@@ -22,6 +22,7 @@ export default function TestRunForm({ workflowId, disabled, onStarted }: { workf
   const [issues, setIssues] = useState<RowIssue[]>([])
   const [refusal, setRefusal] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [dry, setDry] = useState(false)
   const [started, setStarted] = useState<string | null>(null)
 
   const [outcome, setOutcome] = useState<ExecutionDetailData | null>(null)
@@ -61,14 +62,14 @@ export default function TestRunForm({ workflowId, disabled, onStarted }: { workf
     setBusy(true)
     setRefusal(null)
     setIssues([])
-    const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[] }>(EXEC_API, { method: 'POST', json: { workflowId, mode: 'test', source: { kind: 'rows', rows: sent } } })
+    const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[] }>(EXEC_API, { method: 'POST', json: { workflowId, mode: 'test', source: { kind: 'rows', rows: sent }, ...(dry ? { dry: true } : {}) } })
     setBusy(false)
     if (!ok) {
       setIssues(data.rows ?? [])
       setRefusal(data.error || 'Could not start the test execution')
       return toast.error(data.error || 'Could not start the test execution')
     }
-    toast.success('Test execution started')
+    toast.success(dry ? 'Dry run started' : 'Test execution started')
     setStarted(data.execution.id)
     onStarted?.(data.execution.id)
   }
@@ -77,11 +78,16 @@ export default function TestRunForm({ workflowId, disabled, onStarted }: { workf
     <div className="space-y-4">
       <Card title="Test execution" hint="Runs the published version for 1 to 5 subjects, exactly like production: the same inputs, channels and guards. A test to a real number really calls and messages it.">
         {!fields.length && <p className="mb-3 text-sm text-foreground-muted">This workflow needs no extra fields; each row is one subject.</p>}
+        <label className="mb-3 flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" checked={dry} onChange={e => setDry(e.target.checked)} disabled={disabled || busy} aria-label="Dry run (sends nothing)" />
+          Dry run (sends nothing)
+          <span className="text-xs text-foreground-muted">Any contact will do; channel steps show what they would send, and a waiting step can be simulated on the run page.</span>
+        </label>
         <InputsGrid fields={fields} rows={rows} onChange={setRows} maxRows={TEST_MAX_ROWS} issues={issues} disabled={disabled || busy} />
         {refusal && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{refusal}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className={btnPrimary} disabled={disabled || busy || !!problem} onClick={submit}>
-            {busy ? 'Starting…' : 'Start test execution'}
+            {busy ? 'Starting…' : dry ? 'Start dry run' : 'Start test execution'}
           </button>
           {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
         </div>

@@ -49,6 +49,31 @@ describe('RunsSearchClient', () => {
     await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('status=failed'))).toBe(true))
   })
 
+  it('filters by tag, node, meta key=value and dry, and shows the top failures panel', async () => {
+    render(<RunsSearchClient />)
+    await screen.findByText('Acme 0 · ••••3210')
+    fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'refund' } })
+    fireEvent.change(screen.getByLabelText('Node reached'), { target: { value: 'wa' } })
+    fireEvent.change(screen.getByLabelText('Run data'), { target: { value: 'order=A-1' } })
+    fireEvent.change(screen.getByLabelText('Dry'), { target: { value: '1' } })
+    await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('tag=refund') && c.includes('node=wa') && c.includes('meta.order=A-1') && c.includes('dry=1'))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Top failures' }))
+    await waitFor(() => expect(calls.some(c => c.includes('/runs/top-failures?period=24h'))).toBe(true))
+  })
+
+  it('shows Dry and tag badges and a column per saved meta key', async () => {
+    vi.mocked(fetch).mockImplementation(async (url: any) => {
+      calls.push(String(url))
+      const body = String(url).includes('/runs?') ? { runs: [mk(0, { is_dry: true, annotation: { tags: ['vip'], by: 'a', at: 'x' }, meta: { order: 'A-9' } })] } : { workflows: [] }
+      return { ok: true, json: async () => body } as Response
+    })
+    render(<RunsSearchClient />)
+    expect(await screen.findByText('Dry')).toBeTruthy()
+    expect(screen.getByText('vip')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'order' })).toBeTruthy()
+    expect(screen.getByText('A-9')).toBeTruthy()
+  })
+
   it('loads more from the started_at of the last row', async () => {
     render(<RunsSearchClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))

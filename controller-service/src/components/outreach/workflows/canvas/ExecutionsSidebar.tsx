@@ -1,0 +1,66 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw, X } from 'lucide-react'
+import { api, Badge, when } from '@/components/admin/kit/core'
+import IconButton from '@/components/ui/IconButton'
+import { RUN_STATUS_TONE, WF_API, type RunListRow } from '../types'
+
+/** This workflow's recent runs beside the canvas; picking one draws it on the graph (the run overlay). */
+export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect, onClose, refreshKey = 0 }: { workflowId: string; selectedRunId: string | null; onSelect: (runId: string | null) => void; onClose: () => void; refreshKey?: number }) {
+  const [rows, setRows] = useState<RunListRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const load = useCallback(async () => {
+    const { ok, data } = await api<{ runs: RunListRow[] }>(`${WF_API}/${workflowId}/runs`)
+    if (!ok) return setError(data.error || 'Could not load the runs')
+    setError(null)
+    setRows(data.runs.slice(0, 50))
+  }, [workflowId])
+  useEffect(() => {
+    load()
+  }, [load, refreshKey])
+  useEffect(() => {
+    const t = setInterval(load, 15000)
+    return () => clearInterval(t)
+  }, [load])
+
+  return (
+    <aside aria-label="Executions" data-testid="executions-sidebar" className="nodrag absolute bottom-28 left-3 top-14 z-10 flex w-64 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+      <div className="flex items-center gap-1 border-b border-border-default px-3 py-2">
+        <h3 className="text-xs font-semibold text-foreground">Executions</h3>
+        <span className="ml-auto flex items-center gap-1">
+          <IconButton icon={RefreshCw} label="Refresh executions" size="sm" onClick={load} />
+          <IconButton icon={X} label="Close executions" size="sm" onClick={onClose} />
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {error ? (
+          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+        ) : !rows ? (
+          <div className="h-16 animate-pulse rounded bg-surface-secondary" />
+        ) : rows.length === 0 ? (
+          <p className="text-xs text-foreground-muted">No runs yet.</p>
+        ) : (
+          <ul className="space-y-1">
+            {rows.map(r => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  aria-pressed={selectedRunId === r.id}
+                  onClick={() => onSelect(selectedRunId === r.id ? null : r.id)}
+                  className={`w-full rounded-md border px-2 py-1.5 text-left text-xs ${selectedRunId === r.id ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{r.status}</Badge>
+                    <span className="ml-auto text-[10px] text-foreground-muted">{when(r.started_at)}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-foreground">{r.contact?.name ?? r.subject?.label ?? '-'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </aside>
+  )
+}

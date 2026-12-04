@@ -1,3 +1,5 @@
+import { outreachPool } from '../../db'
+import type { OutreachContact } from '../../types'
 import type { NodeExecutor } from './types'
 
 // A trigger only hands its run's trigger data to the next node.
@@ -12,4 +14,73 @@ export const TRIGGER_NODES: Record<string, NodeExecutor> = {
   'trigger.list': start,
   'trigger.event': start,
   'trigger.webhook': start,
+  // schedule: { scheduledFor, firedAt, timezone }; message: { text, messageId, hasMedia, buttonId, phone }.
+  'trigger.schedule': start,
+  'trigger.message': start,
+}
+
+// ---- trigger.message ----
+
+export interface InboundMessage {
+  text: string
+  messageId: string | null
+  hasMedia?: boolean
+  buttonId?: string | null
+}
+
+/** Whether a message passes a trigger.message node's filter: any, a keyword it contains or starts with (comma separated), or a regex (case ignored). */
+export function messageMatches(config: Record<string, unknown> | undefined, text: string): boolean {
+  const mode = config?.match
+  const pattern = typeof config?.pattern === 'string' ? config.pattern.trim() : ''
+  if (!mode || mode === 'any') return true
+  const body = String(text ?? '').slice(0, 1000)
+  if (mode === 'regex') {
+    if (!pattern || pattern.length > 200) return false
+    try {
+      return new RegExp(pattern, 'i').test(body)
+    } catch {
+      return false
+    }
+  }
+  const words = pattern.split(',').map(w => w.trim().toLowerCase()).filter(Boolean)
+  const t = body.trim().toLowerCase()
+  if (mode === 'starts_with') return words.some(w => t.startsWith(w))
+  if (mode === 'contains') return words.some(w => t.includes(w))
+  return false
+}
+
+const MAX_MESSAGE_WORKFLOWS = 50
+
+/**
+ * Starts a run for every active workflow whose trigger.message accepts this inbound message (source 'message', source_ref
+ * msg:<message id>, so a redelivery starts nobody twice). The caller makes it only when no waiting run of the contact took
+ * the reply. Never throws; returns how many runs started.
+ */
+export async function startMessageTriggeredRuns(contact: OutreachContact, m: InboundMessage): Promise<number> {
+  try {
+    const r = await outreachPool().query(
+      `SELECT w.id, v.graph FROM workflows w JOIN workflow_versions v ON v.id = w.current_version_id
+        WHERE w.scope = 'outreach' AND w.status = 'active' AND w.archived_at IS NULL AND (w.audience IS NULL OR w.audience = $1)
+          AND v.graph->'nodes' @> '[{"type": "trigger.message"}]'::jsonb LIMIT ${MAX_MESSAGE_WORKFLOWS}`,
+      [contact.kind ?? 'lead']
+    )
+    const { startRun } = await import('../runs')
+    let started = 0
+    for (const row of r.rows ?? []) {
+      const trigger = (row.graph?.nodes ?? []).find((n: { type: string }) => n.type === 'trigger.message')
+      if (!trigger || !messageMatches(trigger.config, m.text)) continue
+      const res = await startRun({
+        workflowId: row.id,
+        subject: { type: 'contact', id: contact.id },
+        source: 'message',
+        sourceRef: m.messageId ? `msg:${m.messageId}` : null,
+        triggerData: { text: m.text, messageId: m.messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null, phone: contact.phone },
+      }).catch(() => null)
+      if (res && 'run' in res) started++
+    }
+    return started
+  } catch (e) {
+    console.error('[workflow] message trigger failed:', (e as Error)?.message)
+    return 0
+  }
 }

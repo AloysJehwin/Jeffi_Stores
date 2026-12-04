@@ -1,0 +1,359 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "order-help-desk",
+    "name": "Order help desk",
+    "description": "A customer writes in about an order: check the message, answer from the store’s facts when the AI is sure, otherwise open a ticket and give your team a task.",
+    "category": "Support",
+    "trigger": "trigger.manual",
+    "requirements": []
+  },
+  "workflow": {
+    "name": "Order help desk",
+    "description": "A customer writes in about an order: check the message, answer from the store’s facts when the AI is sure, otherwise open a ticket and give your team a task.",
+    "audience": "shopper",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "ask",
+          "type": "whatsapp.text",
+          "label": "Ask",
+          "config": {
+            "text": "Hi {{contact.name}}, what can we help you with about your order?"
+          },
+          "position": {
+            "x": 280,
+            "y": 300
+          }
+        },
+        {
+          "id": "wait",
+          "type": "wait.any",
+          "label": "Reply or closed",
+          "config": {
+            "events": [
+              "whatsapp.reply",
+              "custom"
+            ],
+            "name": "helpdesk.closed",
+            "timeoutMinutes": 1440
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "check",
+          "type": "ai.moderate",
+          "label": "Check the message",
+          "config": {
+            "text": "{{nodes.last_reply.text}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "abuse",
+          "type": "notify.staff",
+          "label": "Alert the team",
+          "config": {
+            "title": "Abusive message from {{contact.name}}",
+            "message": "{{nodes.last_reply.text}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "answer",
+          "type": "ai.answer",
+          "label": "Answer from the store",
+          "config": {
+            "question": "{{nodes.last_reply.text}}",
+            "minConfidence": 60
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "reply",
+          "type": "whatsapp.text",
+          "label": "Send the answer",
+          "config": {
+            "text": "{{nodes.answer.answer}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "ticket",
+          "type": "support.ticket",
+          "label": "Open a ticket",
+          "config": {
+            "summary": "{{nodes.last_reply.text}}",
+            "priority": "medium"
+          },
+          "position": {
+            "x": 1400,
+            "y": 450
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Team follows up",
+          "config": {
+            "title": "Follow up with {{contact.name}}",
+            "details": "{{nodes.last_reply.text}}",
+            "assignee": "Support",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1680,
+            "y": 450
+          }
+        },
+        {
+          "id": "answered",
+          "type": "end",
+          "label": "Answered",
+          "config": {
+            "outcome": "answered"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "resolved",
+          "type": "end",
+          "label": "Resolved by the team",
+          "config": {
+            "outcome": "resolved_by_team"
+          },
+          "position": {
+            "x": 1960,
+            "y": 450
+          }
+        },
+        {
+          "id": "stale",
+          "type": "end",
+          "label": "Task timed out",
+          "config": {
+            "outcome": "team_did_not_finish"
+          },
+          "position": {
+            "x": 1960,
+            "y": 600
+          }
+        },
+        {
+          "id": "abusive",
+          "type": "end",
+          "label": "Abusive",
+          "config": {
+            "outcome": "abusive"
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "spam",
+          "type": "end",
+          "label": "Spam",
+          "config": {
+            "outcome": "spam"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "closed",
+          "type": "end",
+          "label": "Closed",
+          "config": {
+            "outcome": "closed"
+          },
+          "position": {
+            "x": 840,
+            "y": 600
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No reply",
+          "config": {
+            "outcome": "no_reply"
+          },
+          "position": {
+            "x": 840,
+            "y": 750
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The first message was not sent: {{nodes.ask.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 600
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>ask",
+          "from": "start",
+          "fromPort": "out",
+          "to": "ask"
+        },
+        {
+          "id": "ask.ok>wait",
+          "from": "ask",
+          "fromPort": "ok",
+          "to": "wait"
+        },
+        {
+          "id": "ask.error>unsent",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "wait.whatsapp.reply>check",
+          "from": "wait",
+          "fromPort": "whatsapp.reply",
+          "to": "check"
+        },
+        {
+          "id": "wait.custom>closed",
+          "from": "wait",
+          "fromPort": "custom",
+          "to": "closed"
+        },
+        {
+          "id": "wait.timeout>silent",
+          "from": "wait",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "check.safe>answer",
+          "from": "check",
+          "fromPort": "safe",
+          "to": "answer"
+        },
+        {
+          "id": "check.abusive>abuse",
+          "from": "check",
+          "fromPort": "abusive",
+          "to": "abuse"
+        },
+        {
+          "id": "check.spam>spam",
+          "from": "check",
+          "fromPort": "spam",
+          "to": "spam"
+        },
+        {
+          "id": "abuse.ok>abusive",
+          "from": "abuse",
+          "fromPort": "ok",
+          "to": "abusive"
+        },
+        {
+          "id": "abuse.error>abusive",
+          "from": "abuse",
+          "fromPort": "error",
+          "to": "abusive"
+        },
+        {
+          "id": "answer.answered>reply",
+          "from": "answer",
+          "fromPort": "answered",
+          "to": "reply"
+        },
+        {
+          "id": "answer.unsure>ticket",
+          "from": "answer",
+          "fromPort": "unsure",
+          "to": "ticket"
+        },
+        {
+          "id": "reply.ok>answered",
+          "from": "reply",
+          "fromPort": "ok",
+          "to": "answered"
+        },
+        {
+          "id": "reply.error>ticket",
+          "from": "reply",
+          "fromPort": "error",
+          "to": "ticket"
+        },
+        {
+          "id": "ticket.ok>task",
+          "from": "ticket",
+          "fromPort": "ok",
+          "to": "task"
+        },
+        {
+          "id": "ticket.error>task",
+          "from": "ticket",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "task.done>resolved",
+          "from": "task",
+          "fromPort": "done",
+          "to": "resolved"
+        },
+        {
+          "id": "task.timeout>stale",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "stale"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

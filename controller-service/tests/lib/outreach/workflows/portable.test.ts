@@ -72,6 +72,18 @@ describe('toPortable / fromPortable', () => {
     expect(p.requires.workflows).toEqual(['error-handler'])
     expect(fromPortable(p.graph, maps).graph.nodes[0].config.listId).toBe(L1)
   })
+
+  it("names an agent's tool workflows and maps them back", async () => {
+    const maps = await loadRefMaps()
+    const g = { nodes: [{ id: 'ta', type: 'ai.tool_agent', config: { tools: [W2] }, position: pos }], edges: [] }
+    const p = toPortable(g as any, maps)
+    expect(p.graph.nodes[0].config.tools).toEqual(['error-handler'])
+    expect(p.requires.workflows).toEqual(['error-handler'])
+    expect(fromPortable(p.graph, maps).graph.nodes[0].config.tools).toEqual([W2])
+    const lost = fromPortable({ nodes: [{ id: 'ta', type: 'ai.tool_agent', config: { tools: ['gone'] }, position: pos }], edges: [] }, maps)
+    expect(lost.graph.nodes[0].config.tools).toEqual([])
+    expect(lost.unresolved).toEqual([{ kind: 'workflow', name: 'gone', nodeId: 'ta', field: 'tools' }])
+  })
 })
 
 describe('exportWorkflow', () => {

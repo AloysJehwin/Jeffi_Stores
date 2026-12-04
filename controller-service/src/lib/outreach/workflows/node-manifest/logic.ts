@@ -8,6 +8,10 @@ export const LOGIC_NODES: Record<string, NodeSpec> = {
     category: 'logic',
     description: 'Compares a value from the run and branches.',
     ports: ['true', 'false'],
+    outputs: [
+      { key: 'value', type: 'string', help: 'The value that was tested.' },
+      { key: 'result', type: 'boolean', help: 'True when the condition held.' },
+    ],
     fields: [
       { key: 'value', label: 'Value', kind: 'text', required: true, help: 'For example {{nodes.reply.text}} or {{contact.city}}.' },
       {
@@ -34,6 +38,9 @@ export const LOGIC_NODES: Record<string, NodeSpec> = {
     category: 'logic',
     description: 'Routes by a value: one exit per case, plus "default".',
     ports: casePorts('cases', 'default'),
+    outputs: [
+      { key: 'value', type: 'string', help: 'The value that was matched.' },
+    ],
     fields: [
       { key: 'value', label: 'Value', kind: 'text', required: true },
       { key: 'cases', label: 'Cases', kind: 'labels', required: true },

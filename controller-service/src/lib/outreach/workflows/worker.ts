@@ -1,7 +1,9 @@
 import { advanceDueRuns, failTimedOutRuns, oldestOverdueSeconds, startEventTriggeredRuns, startListTriggeredRuns } from './engine/cron'
 import { startDueExecutions } from './executions'
 import { drainInbox } from './inbox'
+import { rollupStats } from './insights'
 import { cleanupWorkflowData } from './retention'
+import { fireDueSchedules } from './schedules'
 
 // The workflow worker: one call (api/internal/workflows/worker, every minute) works through WORKER_PHASES in order, each
 // with its own budget, and takes no new work after STOP_MS. Whatever it leaves keeps its lease or its wake time and is
@@ -32,7 +34,9 @@ export const WORKER_PHASES: WorkerPhase[] = [
   { name: 'event-starts', everyMs: 10 * 60_000, budgetMs: 10_000, run: async now => startEventTriggeredRuns(now) },
   { name: 'run-time-limits', everyMs: 0, budgetMs: 5_000, run: async now => failTimedOutRuns(now) },
   { name: 'inbox', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => drainInbox(now, Math.max(0, Math.min(10_000, ctx.deadline - Date.now()))) },
+  { name: 'schedules', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => fireDueSchedules(now, ctx) },
   { name: 'due-runs', everyMs: 0, budgetMs: 40_000, run: async (now, ctx) => advanceDueRuns(now, { stop: ctx.stop }) },
+  { name: 'insights', everyMs: 60 * 60_000, budgetMs: 15_000, run: async now => rollupStats(now) },
   { name: 'retention', everyMs: 60 * 60_000, budgetMs: 5_000, run: async now => cleanupWorkflowData({ now }) },
 ]
 

@@ -38,6 +38,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   const [lists, setLists] = useState<ListOption[]>([])
   const [workflowId, setWorkflowId] = useState('')
   const [mode, setMode] = useState<ExecMode>('test')
+  const [dry, setDry] = useState(false)
   const [source, setSource] = useState<SourceKind>('rows')
   const [rows, setRows] = useState<InputRow[]>([blankRow()])
   const [listId, setListId] = useState('')
@@ -118,7 +119,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     const schedule = iso || repeat !== 'none' ? { ...(iso ? { at: iso } : {}), ...(repeat !== 'none' ? { repeat } : {}) } : undefined
     const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[]; missing?: string[] }>(EXEC_API, {
       method: 'POST',
-      json: { workflowId, mode, source: kind === 'list' ? { kind: 'list', listId } : { kind: 'rows', rows: sent }, ...(schedule ? { schedule } : {}) },
+      json: { workflowId, mode, source: kind === 'list' ? { kind: 'list', listId } : { kind: 'rows', rows: sent }, ...(schedule ? { schedule } : {}), ...(test && dry ? { dry: true } : {}) },
     })
     setBusy(false)
     setConfirm(false)
@@ -127,7 +128,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
       setError(data.error || 'Could not start the execution')
       return
     }
-    toast.success(test ? 'Test execution started' : 'Execution started')
+    toast.success(test ? (dry ? 'Dry run started' : 'Test execution started') : 'Execution started')
     onCreated(data.execution)
   }
 
@@ -177,6 +178,14 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
             </div>
           </div>
         </div>
+
+        {test && (
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={dry} onChange={e => setDry(e.target.checked)} disabled={busy} aria-label="Dry run (sends nothing)" />
+            Dry run (sends nothing)
+            <span className="text-xs text-foreground-muted">Any contact will do; channel steps show what they would send.</span>
+          </label>
+        )}
 
         {fieldsError && <p className="text-sm text-red-600 dark:text-red-400">{fieldsError}</p>}
         {workflowId && !fields && !fieldsError && <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />}

@@ -361,6 +361,61 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
     }, 60_000)
   })
 
+  describe('flow.for_each_run', () => {
+    it('starts one child per item, and a replay of the step starts nobody twice', async () => {
+      const child = await publish('each child', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, endNode('e', 'child-done')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] })
+      await store.setWorkflowStatus(child.id, 'active', actor)
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('each parent', graphOf('flow.for_each_run', { items: '["a","b","c"]', workflowId: child.id, wait: true, perMinute: 20, timeoutMinutes: 60 }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting' })
+      const kids = async () => (await q(`SELECT source_ref, parent_run_id FROM workflow_runs WHERE workflow_id = $1 ORDER BY source_ref`, [child.id])).rows
+      expect((await kids()).map(r => r.source_ref)).toEqual([0, 1, 2].map(i => `each:${runId}:n:${i}`))
+      expect((await kids()).every(r => r.parent_run_id === runId)).toBe(true)
+
+      // The advance crashed before it saved: the run is back at the node, which runs again.
+      await q(`UPDATE workflow_runs SET status = 'running', wait = NULL, wake_at = NULL, current_node_id = 'n', lease_until = NULL WHERE id = $1`, [runId])
+      await engine.advanceRun(runId)
+      expect(await kids()).toHaveLength(3)
+    }, 60_000)
+
+    it('goes on at once when it does not wait, with the counts of what it started', async () => {
+      const child = await publish('each child 2', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, endNode('e', 'child-done')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] })
+      await store.setWorkflowStatus(child.id, 'active', actor)
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('each parent 2', graphOf('flow.for_each_run', { items: '[{"id":1},{"id":2}]', workflowId: child.id, wait: false }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
+      expect((await stepsOf(runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ total: 2, started: 2, skipped: 0 })
+    }, 60_000)
+
+    it('starts one batch per tick, re-parking on the node between batches (C10)', async () => {
+      const child = await publish('each child 3', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, endNode('e', 'child-done')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] })
+      await store.setWorkflowStatus(child.id, 'active', actor)
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('each parent 3', graphOf('flow.for_each_run', { items: '["a","b","c"]', workflowId: child.id, wait: false, perMinute: 1 }))
+      const { runId } = await startTest(wf.id, phone)
+      const kids = async () => (await q(`SELECT id FROM workflow_runs WHERE workflow_id = $1`, [child.id])).rows.length
+      const tick = async () => {
+        await q(`UPDATE workflow_runs SET context = jsonb_set(context, '{nodes,n,nextAt}', to_jsonb(now() - interval '1 minute')) WHERE id = $1`, [runId])
+        await dueNow(runId)
+      }
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting' })
+      expect(await kids()).toBe(1)
+      await tick()
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting', current_node_id: 'n' })
+      expect(await kids()).toBe(2)
+      expect((await runOf(runId)).context.nodes.n).toMatchObject({ total: 3, nextIndex: 2, started: 2 })
+      await tick()
+      expect(await kids()).toBe(3)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
+      expect((await stepsOf(runId)).filter(s => s.node_id === 'n' && s.status === 'waiting').length).toBeGreaterThanOrEqual(2)
+    }, 60_000)
+  })
+
   describe('flow.dedupe and event.emit', () => {
     it('flow.dedupe lets a contact through once: the second run for the same contact takes repeat', async () => {
       const phone = nextPhone()

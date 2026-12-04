@@ -1,0 +1,177 @@
+'use client'
+
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { inputCls } from '@/components/admin/kit/core'
+import { evaluate } from '@controller/lib/outreach/workflows/expr'
+import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
+import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
+
+const DEBOUNCE_MS = 250
+
+const shownResult = (v: unknown): string => {
+  if (v === undefined) return '(nothing)'
+  const s = typeof v === 'string' ? v : JSON.stringify(v)
+  return s.length > 300 ? `${s.slice(0, 299)}…` : s
+}
+
+/** The value a fixed field takes back from an expression that is only a literal; anything else clears it. */
+function literalOf(expr: string): unknown {
+  try {
+    const v = JSON.parse(expr)
+    return v !== null && typeof v === 'object' ? '' : v
+  } catch {
+    return ''
+  }
+}
+
+type Preview = { text: string } | { error: string } | null
+
+/**
+ * A field that is either Fixed (the control for its kind, or a text box with {{templates}}) or an Expression (stored as
+ * `{{= ... }}`). Under it, the value against the run picked in the data panel, or the error. Names drag in from the input
+ * tree; in expression mode the scope names, functions and fields complete as you type.
+ */
+export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint }: {
+  label: string
+  value: unknown
+  onChange: (v: unknown) => void
+  disabled?: boolean
+  multiline?: boolean
+  placeholder?: string
+  /** The fixed-mode control of a number, select or toggle field; text fields leave it out. */
+  children?: ReactNode
+  /** Under the fixed text box: the insert chips. */
+  hint?: ReactNode
+}) {
+  const ndv = useContext(NdvContext)
+  const expr = exprOf(value)
+  const isExpr = expr !== null
+  const str = typeof value === 'string' ? value : value == null ? '' : String(value)
+  const text = isExpr ? expr : str
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  const [caret, setCaret] = useState(0)
+  const [focused, setFocused] = useState(false)
+  const [preview, setPreview] = useState<Preview>(null)
+  const latest = useRef({ text, isExpr, onChange })
+  latest.current = { text, isExpr, onChange }
+
+  const set = (next: string) => onChange(isExpr ? wrapExpr(next) : next)
+  const insert = (token: string) => {
+    const l = latest.current
+    const pos = ref.current ? ref.current.selectionStart : null
+    const next = spliceAt(l.text, token, pos)
+    l.onChange(l.isExpr ? wrapExpr(next) : next)
+  }
+  const claim = () => {
+    if (ndv.target) ndv.target.current = { expression: latest.current.isExpr, insert }
+  }
+
+  useEffect(() => {
+    const src = isExpr ? expr! : str
+    if (!ndv.scope || (isExpr ? !src.trim() : !src.includes('{{'))) {
+      setPreview(null)
+      return
+    }
+    let live = true
+    const t = setTimeout(async () => {
+      try {
+        if (isExpr) {
+          const v = await evaluate(expr!, ndv.scope)
+          if (live) setPreview({ text: shownResult(v) })
+        } else {
+          let failure: string | null = null
+          const out = await renderTemplateAsync(str, ndv.scope, { keep: p => p.startsWith('secrets.'), onError: f => (failure ??= f.message) })
+          if (live) setPreview(failure ? { error: failure } : { text: shownResult(out) })
+        }
+      } catch (e) {
+        if (live) setPreview({ error: e instanceof Error ? e.message : String(e) })
+      }
+    }, DEBOUNCE_MS)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [isExpr, expr, str, ndv.scope])
+
+  const toggle = () => (isExpr ? onChange(literalOf(expr!)) : onChange(wrapExpr(str === '' ? '' : JSON.stringify(str))))
+
+  const onDrop = (e: React.DragEvent) => {
+    const raw = e.dataTransfer.getData(NDV_MIME)
+    if (!raw || disabled) return
+    e.preventDefault()
+    try {
+      const { root, segments } = JSON.parse(raw) as { root: string; segments: (string | number)[] }
+      insert(tokenFor(root, segments, isExpr))
+    } catch {
+      /* not ours */
+    }
+  }
+
+  const suggestions = isExpr && focused && !disabled ? completionsFor(text.slice(0, caret), ndv.scope, ndv.nodeKeys) : []
+  const apply = (s: string) => {
+    const before = text.slice(0, caret)
+    const after = text.slice(caret)
+    const m = /\$[A-Za-z0-9_.]*$/.exec(before)
+    if (!m) return
+    const start = s.startsWith('$') ? before.length - m[0].length : before.lastIndexOf('.') + 1
+    const next = `${before.slice(0, start)}${s}${after}`
+    set(next)
+    setCaret(next.length - after.length)
+  }
+
+  const common = {
+    ref,
+    'aria-label': label,
+    disabled,
+    value: text,
+    className: `${inputCls} ${isExpr ? 'font-mono' : ''}`,
+    onFocus: () => {
+      setFocused(true)
+      claim()
+    },
+    onBlur: () => setFocused(false),
+    onSelect: (e: React.SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => setCaret((e.target as HTMLInputElement).selectionStart ?? 0),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setCaret(e.target.selectionStart ?? e.target.value.length)
+      set(e.target.value)
+    },
+  }
+
+  return (
+    <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
+      <div className="flex items-center justify-end gap-1" role="group" aria-label={`${label} mode`}>
+        {(['Fixed', 'Expression'] as const).map(m => (
+          <button key={m} type="button" disabled={disabled} aria-pressed={(m === 'Expression') === isExpr} className={`rounded border px-1.5 py-0.5 text-[10px] disabled:opacity-60 ${(m === 'Expression') === isExpr ? 'border-foreground text-foreground' : 'border-border-default text-foreground-muted'}`} onClick={() => (m === 'Expression') !== isExpr && toggle()}>
+            {m}
+          </button>
+        ))}
+      </div>
+      {!isExpr && children ? (
+        <div onFocusCapture={claim}>{children}</div>
+      ) : (
+        <div className="relative">
+          {multiline && !isExpr ? <textarea rows={4} {...common} placeholder={placeholder} /> : <input {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
+          {suggestions.length > 0 && (
+            <ul role="listbox" aria-label="Suggestions" className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+              {suggestions.map(s => (
+                <li key={s} role="option" aria-selected={false}>
+                  <button type="button" className="block w-full px-3 py-1 text-left font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {!isExpr && !children && hint}
+      {preview && ('error' in preview ? (
+        <p role="alert" data-testid="expr-error" className="break-words text-[11px] text-red-600 dark:text-red-400">{preview.error}</p>
+      ) : (
+        <p data-testid="expr-preview" className="break-words text-[11px] text-foreground-muted">
+          Result: <span className="font-mono text-foreground-secondary">{preview.text}</span>
+        </p>
+      ))}
+    </div>
+  )
+}

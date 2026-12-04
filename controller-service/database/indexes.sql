@@ -57,3 +57,22 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_parent ON public.workflow_runs (par
 CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_events_dedupe ON public.workflow_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_workflow_events_subject ON public.workflow_events (subject_type, subject_id, status);
 CREATE INDEX IF NOT EXISTS idx_workflow_events_due ON public.workflow_events (status, next_attempt_at);
+
+-- WP2.3: triggers and webhooks
+CREATE INDEX IF NOT EXISTS idx_workflow_schedules_due ON public.workflow_schedules (next_at) WHERE active;
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_resume_token ON public.workflow_runs ((wait->'match'->>'token')) WHERE status = 'waiting';
+
+-- WP2.1: parallel branches and Merge
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_run ON public.workflow_run_branches (run_id, status);
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run_branches (status) WHERE status = 'waiting';
+
+-- WP4.2: workflow insights
+CREATE INDEX IF NOT EXISTS idx_workflow_stats_daily_day ON public.workflow_stats_daily (day);
+
+-- WP4.3: tags on the workflow list
+CREATE INDEX IF NOT EXISTS idx_workflows_tags ON public.workflows USING gin (tags);
+
+-- WP3.4: runs and executions
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_meta ON public.workflow_runs USING gin (meta jsonb_path_ops) WHERE meta IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_annotation_tags ON public.workflow_runs USING gin ((annotation->'tags') jsonb_path_ops) WHERE annotation IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_events_run ON public.workflow_events (run_id, id) WHERE run_id IS NOT NULL;

@@ -1,6 +1,6 @@
 # Controller workflows: n8n parity plan
 
-Status: **plan, not started** (2026-12-04). Owner of the engine today: `controller-service/src/lib/outreach/workflows/`.
+Status: **built, not yet checked** (2026-12-04): WP0 and Phase 1 shipped in #660; Phases 2–4 written on `claude/n8n-plan-11031a`, waiting on checks and merge. WP4.5 (Code node) stays a decision. Founder decisions taken: 2 (structured fork/join) and 5 (AI runs for real in dry runs). Owner of the engine today: `controller-service/src/lib/outreach/workflows/`.
 Earlier plans this one builds on: `OUTREACH_WORKFLOWS.md` (the design), `WORKFLOWS_UPGRADE.md` (retries, limits,
 alerts, run log), `WORKFLOWS_PLATFORM.md` (the Workflows section, Executions, the node set; in progress),
 `WORKFLOW_NODES_AUDIT.md` (per-node failure audit and the conformance suite), `WORKFLOWS_BEYOND_OUTREACH.md` (store
@@ -784,6 +784,7 @@ Packages of one phase build at the same time, so these seams are fixed here.
 | C6 | A node package adds `node-manifest/<file>.ts` and one spread line in the manifest barrel, its executors file and one spread line in `nodes/index.ts`, and its rows in `node-fixtures.ts`. | WP0 | every node package |
 | C7 | `WorkflowEditorClient` holds `selectedRunId`; `Inspector` takes `runId`; `NodeDataPanel` takes an `actions` slot for the test-step button. | WP3.3 (state), WP3.1 (props) | WP3.2 |
 | C8 | `workflow_runs.is_dry` and `NodeContext.dry` mean "send nothing". Every channel node and `http.request` honour it through `dry-run.ts`, never through their own checks. | WP3.2 | later node packages |
+| C9 | A node may end a run with `{ kind: 'end', outcome, result }`; the engine keeps `result` as `run.context.result`, and `finish()` emits `workflow.finished` with `{ runId, parentRunId, status, outcome, result }` (dedupe key `finished:<runId>`), addressed to the parent run's subject when there is a parent. | WP2.1 | WP2.2 (fan-out waits), WP2.4 (`workflow.return`, `flow.subworkflow`) |
 
 Merge order inside a phase: the order of the package numbers. The main session merges, resolves additive conflicts
 (two blocks appended to one SQL file, two lines in a barrel) by keeping both, and runs the full checks once per

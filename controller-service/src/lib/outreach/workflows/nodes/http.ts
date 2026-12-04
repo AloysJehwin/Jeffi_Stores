@@ -4,6 +4,7 @@ import { isIP } from 'node:net'
 import { currentRunLog } from '../run-log'
 import { redact, redactHeaders, redactString, redactUrl } from '../redact'
 import { resolveSecrets } from '../secrets'
+import { applyAuth, ConnectionError, loadConnection, resolveUrl, scrubSecrets, type Connection, type TokenFetch } from '../connections'
 import { errText } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -201,12 +202,56 @@ const logBody = (text: string | null, o: { secrets: string[] }): unknown => {
   return s.length > MAX_LOG_BODY ? `${s.slice(0, MAX_LOG_BODY)}…[truncated]` : s
 }
 
+/** Token requests of an OAuth2 connection go through the same vetting, pinning and size limit as any other call. */
+export const httpTokenFetch: TokenFetch = {
+  async post(tokenUrl, form) {
+    const target = await vetUrl(tokenUrl)
+    const res = await send(target, 'POST', form, { 'content-type': 'application/x-www-form-urlencoded' })
+    if (res.truncated) throw new HttpRefused('response_too_large', 'The token answer was too large')
+    return { status: res.status, body: res.body }
+  },
+}
+
+const MAX_TEST_EXCERPT = 500
+
+export interface ConnectionTestResult {
+  ok: boolean
+  status: number
+  ms: number
+  bodyExcerpt: string
+  error?: string
+}
+
+/** The Test button: a GET to `rawUrl` (or the base URL) with the connection's auth. Everything returned is redacted. */
+export async function testConnection(conn: Connection, rawUrl?: string, fetcher: TokenFetch = httpTokenFetch): Promise<ConnectionTestResult> {
+  const started = Date.now()
+  let secrets: string[] = []
+  const done = (r: Omit<ConnectionTestResult, 'ms' | 'bodyExcerpt'> & { body?: string }): ConnectionTestResult => ({
+    ok: r.ok,
+    status: r.status,
+    ms: Date.now() - started,
+    bodyExcerpt: redactString(scrubSecrets(r.body ?? '', secrets), { secrets, maskPhones: true }).slice(0, MAX_TEST_EXCERPT),
+    ...(r.error ? { error: redactString(r.error, { secrets }) } : {}),
+  })
+  try {
+    const target = await vetUrl(resolveUrl(conn, rawUrl?.trim() || conn.settings.baseUrl || ''))
+    const auth = await applyAuth(conn, { url: target.url, method: 'GET', body: null }, fetcher)
+    secrets = auth.secrets
+    for (const [k, v] of auth.query) target.url.searchParams.set(k, v)
+    const res = await send(target, 'GET', null, auth.headers)
+    return done({ ok: res.status >= 200 && res.status < 300, status: res.status, body: res.body, ...(res.truncated ? { error: 'response_too_large' } : {}) })
+  } catch (e) {
+    return done({ ok: false, status: 0, error: e instanceof HttpRefused || e instanceof ConnectionError ? `${e.code}: ${e.message}` : errText(e) })
+  }
+}
+
 export const httpRequest: NodeExecutor = {
   async execute(ctx) {
     const method = String(ctx.config.method || 'POST').toUpperCase() === 'GET' ? 'GET' : 'POST'
     const started = Date.now()
     const log = currentRunLog()
     let rawUrl = stripSecretTokens(String(ctx.config.url ?? ''))
+    const connectionId = typeof ctx.config.connectionId === 'string' ? ctx.config.connectionId.trim() : ''
     let secrets: string[] = []
     let reqHeaders: Record<string, string> = {}
     let reqBody: string | null = null
@@ -238,6 +283,12 @@ export const httpRequest: NodeExecutor = {
       }
     }
     try {
+      let conn: Connection | null = null
+      if (connectionId) {
+        conn = await loadConnection(connectionId)
+        if (!conn) throw new HttpRefused('connection_missing', 'The connection no longer exists')
+        rawUrl = resolveUrl(conn, rawUrl)
+      }
       const target = await vetUrl(rawUrl)
       const built = await buildHeaders(ctx.config.headers)
       reqHeaders = built.headers
@@ -245,6 +296,14 @@ export const httpRequest: NodeExecutor = {
       log?.addSecrets(secrets)
       const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
       reqBody = method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null
+      if (conn) {
+        // Applied at send time; the secret values and any fetched token only go to the redaction list.
+        const auth = await applyAuth(conn, { url: target.url, method, body: reqBody }, httpTokenFetch)
+        reqHeaders = { ...reqHeaders, ...auth.headers }
+        for (const [k, v] of auth.query) target.url.searchParams.set(k, v)
+        secrets = [...secrets, ...auth.secrets]
+        log?.addSecrets(auth.secrets)
+      }
       const res = await send(target, method, reqBody, reqHeaders, ctx.signal)
       status = res.status
       resBody = res.body
@@ -259,13 +318,14 @@ export const httpRequest: NodeExecutor = {
       } catch {
         /* a plain-text answer is kept as text */
       }
-      const output = { ok: res.status >= 200 && res.status < 300, status: res.status, body: parsed }
+      const output = { ok: res.status >= 200 && res.status < 300, status: res.status, body: scrubSecrets(parsed, secrets) }
       note()
       return res.status >= 200 && res.status < 300 ? { kind: 'next', port: 'ok', output } : { kind: 'next', port: 'error', output: { ...output, error: `http_${res.status}` } }
     } catch (e) {
-      failure = e instanceof HttpRefused ? e.code : errText(e)
+      const refused = e instanceof HttpRefused || e instanceof ConnectionError ? e : null
+      failure = redactString(refused ? refused.code : errText(e), { secrets })
       note()
-      return { kind: 'next', port: 'error', output: { ok: false, error: failure, ...(e instanceof HttpRefused ? { message: e.message } : {}) } }
+      return { kind: 'next', port: 'error', output: { ok: false, error: failure, ...(refused ? { message: redactString(refused.message, { secrets }) } : {}) } }
     }
   },
 }

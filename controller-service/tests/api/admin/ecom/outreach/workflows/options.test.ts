@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ skills: vi.fn(), lists: vi.fn(), fetch: vi.fn(), workflows: vi.fn() }))
+const m = vi.hoisted(() => ({ skills: vi.fn(), lists: vi.fn(), fetch: vi.fn(), workflows: vi.fn(), callable: vi.fn(), connections: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ listSkills: m.skills }))
 vi.mock('@controller/lib/outreach/lists', () => ({ listLists: m.lists }))
 vi.mock('@controller/lib/outreach/workflows/store', () => ({ listWorkflows: m.workflows }))
+vi.mock('@controller/lib/outreach/workflows/nodes/callable', () => ({ callableInputsByWorkflow: m.callable }))
+vi.mock('@controller/lib/outreach/workflows/connections', () => ({ listConnections: m.connections }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({ SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: (a: string) => (a === 'shopper' ? 'store' : 'showcase-offer') }))
 vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 't', slug: 'platform' }), serviceToken: () => 'tok' }))
 vi.mock('@/lib/messaging/wa-provider', () => ({
@@ -30,6 +32,8 @@ beforeEach(() => {
     { id: 's2', slug: 'old', title: 'Old', description: null, status: 'paused', audience: 'shopper', archived_at: '2026-01-01' },
   ])
   m.workflows.mockResolvedValue([{ id: 'w1', name: 'Follow-up', status: 'active', audience: 'lead', published: true, slug: 'follow-up', runs: {} }])
+  m.callable.mockResolvedValue(new Map())
+  m.connections.mockResolvedValue([])
   m.lists.mockImplementation(async (p: string) => [{ id: `l-${p}`, name: p, program: p }])
   m.fetch.mockImplementation(async (url: string) => ({
     ok: true,
@@ -62,6 +66,12 @@ describe('GET /api/admin/ecom/outreach/workflows/options', () => {
     expect(names).not.toContain('endCall')
     expect(names).not.toContain('switchLanguage')
     expect(names).toContain('getOrder')
+  })
+
+  it('adds a callable workflow’s declared inputs to its entry', async () => {
+    m.callable.mockResolvedValue(new Map([['w1', [{ name: 'phone', type: 'text', required: true }]]]))
+    const body = await (await get()).json()
+    expect(body.workflows[0].inputs).toEqual([{ name: 'phone', type: 'text', required: true }])
   })
 
   it('gives empty template pickers when the messaging service is down', async () => {

@@ -83,6 +83,19 @@ beforeEach(() => {
       resume: (_c: unknown, ev: any) => (ev === 'timeout' ? { port: 'timeout' } : { port: 'event', output: ev.data }),
     },
     'whatsapp.template': { execute: vi.fn(async () => ({ kind: 'next', port: 'ok', output: { sent: true } })) },
+    // The engine forks and joins itself (WP2.1); these are never called but must exist.
+    'flow.parallel': { execute: async () => ({ kind: 'next', port: 'a' }) },
+    'flow.merge': { execute: async () => ({ kind: 'next', port: 'out' }) },
+    'flow.stop': { execute: async () => ({ kind: 'fail', error: 'boom' }) },
+    // A node whose resume parks it again twice, then lets it go (C10).
+    ask: {
+      execute: async () => ({ kind: 'wait', wait: { event: 'call.ended', match: {}, timeoutAt: '2026-12-02T08:00:00.000Z' } }),
+      resume: vi.fn((ctx: any) => {
+        const n = Number((ctx.run.context.nodes.ask as any)?.asked ?? 0)
+        return n < 2 ? { kind: 'wait', wait: { event: 'call.ended', match: {}, timeoutAt: '2026-12-02T09:00:00.000Z' }, output: { asked: n + 1 } } : { port: 'out', output: { asked: n } }
+      }),
+    },
+    answer: { execute: vi.fn(async () => ({ kind: 'end', outcome: 'ok', result: { x: 1 } })) },
   })
 })
 afterEach(() => vi.useRealTimers())
@@ -584,5 +597,152 @@ describe('per-node onError', () => {
   it('validation rejects an unknown value', () => {
     const bad = validateGraph(line([node('t', 'trigger.manual'), ({ ...node('s', 'set', { values: { a: '1' } }), settings: { onError: 'explode' } } as ReturnType<typeof node>), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 's'), edge('s', 'out', 'e')]))
     expect(bad.errors.some(e => e.nodeId === 's' && e.field === 'settings.onError')).toBe(true)
+  })
+})
+
+describe('parallel branches and Merge (WP2.1)', () => {
+  const fork = (mode: string, a: ReturnType<typeof node>[], b: ReturnType<typeof node>[], extra: ReturnType<typeof edge>[] = []) =>
+    line([node('t', 'trigger.manual'), node('p', 'flow.parallel', { branches: ['a', 'b'] }), ...a, ...b, node('m', 'flow.merge', { mode }), node('e', 'end', { outcome: 'joined' })], [edge('t', 'out', 'p'), edge('p', 'a', a[0].id), edge('p', 'b', b[0].id), edge('m', 'out', 'e'), ...extra])
+  const waits = [edge('wr', 'reply', 'm'), edge('wr', 'timeout', 'm'), edge('we', 'event', 'm'), edge('we', 'timeout', 'm')]
+  const replyEvent = () => reply({ text: 'yes' })
+
+  it('fork and join on all: both branches run, the merge hands on their last outputs, in one advance', async () => {
+    start(fork('all', [node('sa', 'set', { values: { x: '1' } })], [node('sb', 'set', { values: { y: '2' } })], [edge('sa', 'out', 'm'), edge('sb', 'out', 'm')]))
+    expect(await advanceRun('r1')).toEqual({ status: 'completed' })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'joined' })
+    expect(db.runs.r1.context.nodes.m.branches).toEqual({ a: { x: '1' }, b: { y: '2' } })
+    expect(db.branches.map(b => b.status)).toEqual(['done', 'done'])
+    expect(db.steps.find(s => s.node_id === 'sa')!.branch_id).toBe(db.branches[0].id)
+    expect(stepLog(db).filter(x => x.startsWith('m:'))).toEqual(['m:ok:out'])
+  })
+
+  it('on first: the first reply continues the run; the other branch is cancelled and its wait closed', async () => {
+    start(fork('first', [node('wr', 'wait.reply', {})], [node('we', 'wait.event', { event: 'call.ended' })], waits))
+    expect(await advanceRun('r1')).toEqual({ status: 'waiting' })
+    expect(db.branches.map(b => b.status)).toEqual(['waiting', 'waiting'])
+    expect(db.runs.r1.wait).toBeNull()
+    expect(await emitWorkflowEvent(replyEvent())).toEqual({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'joined' })
+    expect(db.branches.map(b => `${b.exit}:${b.status}`)).toEqual(['a:done', 'b:cancelled'])
+    expect(db.branches[1].wait).toBeNull()
+    expect(db.runs.r1.context.nodes.m.branches).toEqual({ a: { text: 'yes' } })
+  })
+
+  it('an event resumes one branch only; on all the merge holds until the other arrives', async () => {
+    start(fork('all', [node('wr', 'wait.reply', {})], [node('we', 'wait.event', { event: 'call.ended' })], waits))
+    await advanceRun('r1')
+    await emitWorkflowEvent(replyEvent())
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(db.branches.map(b => `${b.exit}:${b.status}`)).toEqual(['a:arrived', 'b:waiting'])
+    await emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: {} })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'joined' })
+  })
+
+  it('the merge time limit leaves by "timeout" with what has arrived and cancels the rest', async () => {
+    const g = line(
+      [node('t', 'trigger.manual'), node('p', 'flow.parallel', { branches: ['a', 'b'] }), node('sa', 'set', { values: { x: '1' } }), node('we', 'wait.event', { event: 'call.ended' }), node('m', 'flow.merge', { mode: 'all', timeoutMinutes: 30 }), node('e', 'end', { outcome: 'joined' }), node('to', 'end', { outcome: 'gave-up' })],
+      [edge('t', 'out', 'p'), edge('p', 'a', 'sa'), edge('p', 'b', 'we'), edge('sa', 'out', 'm'), edge('we', 'event', 'm'), edge('we', 'timeout', 'm'), edge('m', 'out', 'e'), edge('m', 'timeout', 'to')]
+    )
+    start(g)
+    await advanceRun('r1')
+    expect(db.runs.r1.wake_at).toBe(min(30).toISOString())
+    vi.setSystemTime(min(31))
+    await runDueWorkflows(min(31))
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'gave-up' })
+    expect(db.runs.r1.context.nodes.m).toEqual({ timedOut: true, branches: { a: { x: '1' } } })
+    expect(db.branches.map(b => `${b.exit}:${b.status}`)).toEqual(['a:done', 'b:cancelled'])
+  })
+
+  it('a failing branch fails the run and cancels its sibling', async () => {
+    start(fork('all', [node('x', 'flow.stop', {})], [node('we', 'wait.event', { event: 'call.ended' })], [edge('we', 'event', 'm'), edge('we', 'timeout', 'm')]))
+    expect(await advanceRun('r1')).toEqual({ status: 'failed' })
+    expect(db.runs.r1).toMatchObject({ status: 'failed', error: 'boom' })
+    expect(db.branches.map(b => b.status)).toEqual(['cancelled', 'cancelled'])
+  })
+
+  it('nested parallels join inside out', async () => {
+    const g = line(
+      [
+        node('t', 'trigger.manual'),
+        node('p', 'flow.parallel', { branches: ['a', 'b'] }),
+        node('q', 'flow.parallel', { branches: ['c', 'd'] }),
+        node('sc', 'set', { values: { c: '1' } }),
+        node('sd', 'set', { values: { d: '1' } }),
+        node('m2', 'flow.merge', { mode: 'all' }),
+        node('sb', 'set', { values: { b: '1' } }),
+        node('m', 'flow.merge', { mode: 'all' }),
+        node('e', 'end', { outcome: 'nested' }),
+      ],
+      [edge('t', 'out', 'p'), edge('p', 'a', 'q'), edge('p', 'b', 'sb'), edge('q', 'c', 'sc'), edge('q', 'd', 'sd'), edge('sc', 'out', 'm2'), edge('sd', 'out', 'm2'), edge('m2', 'out', 'm'), edge('sb', 'out', 'm'), edge('m', 'out', 'e')]
+    )
+    expect(validateGraph(g).errors).toEqual([])
+    start(g)
+    expect(await advanceRun('r1')).toEqual({ status: 'completed' })
+    expect(db.runs.r1.outcome).toBe('nested')
+    expect(Object.keys(db.runs.r1.context.nodes.m.branches).sort()).toEqual(['a', 'b'])
+  })
+
+  it('validation refuses an edge between branches, a lone Merge and a parallel exit left open', () => {
+    const crossing = fork('all', [node('wr', 'wait.reply', {})], [node('we', 'wait.event', { event: 'call.ended' })], [edge('wr', 'reply', 'we'), edge('wr', 'timeout', 'm'), edge('we', 'event', 'm'), edge('we', 'timeout', 'm')])
+    expect(validateGraph(crossing).errors.some(e => /crosses/.test(e.message))).toBe(true)
+    const lone = line([node('t', 'trigger.manual'), node('m', 'flow.merge', {}), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'm'), edge('m', 'out', 'e')])
+    expect(validateGraph(lone).errors.some(e => /closes no/.test(e.message))).toBe(true)
+    const open = line([node('t', 'trigger.manual'), node('p', 'flow.parallel', { branches: ['a', 'b'] }), node('s', 'set', { values: { a: '1' } }), node('m', 'flow.merge', {}), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'p'), edge('p', 'a', 's'), edge('s', 'out', 'm'), edge('m', 'out', 'e')])
+    expect(validateGraph(open).errors.some(e => /Connect the "b" branch/.test(e.message))).toBe(true)
+    expect(validateGraph(fork('all', [node('sa', 'set', { values: { x: '1' } })], [node('sb', 'set', { values: { y: '2' } })], [edge('sa', 'out', 'm'), edge('sb', 'out', 'm')])).errors).toEqual([])
+  })
+
+  it('a run that never forks takes the old path: no branch rows, no marker, no branch writes', async () => {
+    start(line([node('t', 'trigger.manual'), node('w', 'wait.reply', {}), node('e', 'end', { outcome: 'plain' })], [edge('t', 'out', 'w'), edge('w', 'reply', 'e')]))
+    await advanceRun('r1')
+    await emitWorkflowEvent(reply({ text: 'x' }))
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'plain' })
+    expect(db.branches).toEqual([])
+    expect(db.runs.r1.context._branched).toBeUndefined()
+    expect(db.statements.some(x => /^(INSERT INTO|UPDATE) workflow_run_branches/.test(x))).toBe(false)
+  })
+})
+
+describe('a resume that parks the node again (C10)', () => {
+  const graph = () => line([node('t', 'trigger.manual'), node('ask', 'ask', {}), node('e', 'end', { outcome: 'answered' })], [edge('t', 'out', 'ask'), edge('ask', 'out', 'e')])
+  const call = { kind: 'call.ended' as const, subjectType: 'contact' as const, subjectId: 'c1', data: {} }
+
+  it('waits twice more on the same node, then takes its next edge', async () => {
+    start(graph())
+    await advanceRun('r1')
+    for (let i = 0; i < 2; i++) {
+      expect(await emitWorkflowEvent(call)).toEqual({ resumed: 1 })
+      expect(db.runs.r1).toMatchObject({ status: 'waiting', wake_at: '2026-12-02T09:00:00.000Z', current_node_id: 'ask' })
+      expect(db.runs.r1.wait).toMatchObject({ nodeId: 'ask', event: 'call.ended', since: NOW.toISOString() })
+    }
+    expect(stepLog(db).filter(x => x.startsWith('ask:waiting'))).toHaveLength(3)
+    await emitWorkflowEvent(call)
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'answered' })
+  })
+
+  it('also on the timeout path: the wait is replaced, not dropped', async () => {
+    start(graph())
+    await advanceRun('r1')
+    await runDueWorkflows(min(150))
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', wake_at: '2026-12-02T09:00:00.000Z' })
+  })
+})
+
+describe('workflow.finished (C9)', () => {
+  it("carries the End result and goes to the parent run's subject", async () => {
+    const stored: any[][] = []
+    h.pool = makePool(db, (sql, p) => {
+      if (sql.startsWith('SELECT subject_type, subject_id FROM workflow_runs WHERE id')) return { rows: [{ subject_type: 'contact', subject_id: 'c9' }] }
+      if (sql.startsWith('INSERT INTO workflow_events')) stored.push(p)
+      return { rows: [] }
+    })
+    start(line([node('t', 'trigger.manual'), node('a', 'answer', {})], [edge('t', 'out', 'a')]), { parent_run_id: 'p1' })
+    await advanceRun('r1')
+    expect(db.runs.r1.context.result).toEqual({ x: 1 })
+    expect(stored).toHaveLength(1)
+    expect(stored[0][0]).toBe('workflow.finished')
+    expect(stored[0][2]).toBe('c9')
+    expect(stored[0][4]).toBe('finished:r1')
+    expect(JSON.parse(stored[0][3])).toMatchObject({ runId: 'r1', parentRunId: 'p1', status: 'completed', outcome: 'ok', result: { x: 1 } })
   })
 })

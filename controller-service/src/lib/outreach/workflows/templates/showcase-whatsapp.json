@@ -1,0 +1,416 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "showcase-whatsapp",
+    "name": "Showcase on WhatsApp",
+    "description": "Message a lead, classify the reply, let the Showcase agent take over, build a preview, send it and publish on a yes.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "showcase-offer"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "details_needed"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Showcase on WhatsApp",
+    "description": "Message a lead, classify the reply, let the Showcase agent take over, build a preview, send it and publish on a yes.",
+    "audience": "lead",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "intro",
+          "type": "whatsapp.template",
+          "label": "Intro message",
+          "config": {
+            "template": "details_needed",
+            "variables": {}
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for reply",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "classify",
+          "type": "ai.classify",
+          "label": "Interested?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "interested",
+              "not_interested",
+              "later"
+            ],
+            "instruction": "Are they interested in a free website for their business?"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent",
+          "type": "ai.agent",
+          "label": "Showcase agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "instruction": "Learn what the business does, then get the site started.",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "build",
+          "type": "showcase.build",
+          "label": "Build the site",
+          "config": {
+            "timeoutMinutes": 30
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "preview",
+          "type": "link.send",
+          "label": "Send preview",
+          "config": {
+            "link": "preview"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "decision",
+          "type": "wait.reply",
+          "label": "Wait for decision",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1960,
+            "y": 0
+          }
+        },
+        {
+          "id": "decide",
+          "type": "ai.classify",
+          "label": "Go live?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "yes",
+              "no",
+              "question"
+            ],
+            "instruction": "Do they want the site to go live?"
+          },
+          "position": {
+            "x": 2240,
+            "y": 0
+          }
+        },
+        {
+          "id": "publish",
+          "type": "showcase.publish",
+          "label": "Publish",
+          "config": {},
+          "position": {
+            "x": 2520,
+            "y": 0
+          }
+        },
+        {
+          "id": "published",
+          "type": "end",
+          "label": "Published",
+          "config": {
+            "outcome": "published"
+          },
+          "position": {
+            "x": 2800,
+            "y": 0
+          }
+        },
+        {
+          "id": "later",
+          "type": "delay",
+          "label": "Try again tomorrow",
+          "config": {
+            "minutes": 1440,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "Showcase workflow: needs a person"
+          },
+          "position": {
+            "x": 2240,
+            "y": 300
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 2520,
+            "y": 300
+          }
+        },
+        {
+          "id": "declined",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 1120,
+            "y": 450
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No reply",
+          "config": {
+            "outcome": "no_reply"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The intro message was not sent: {{nodes.intro.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>intro",
+          "from": "start",
+          "fromPort": "out",
+          "to": "intro"
+        },
+        {
+          "id": "intro.ok>reply",
+          "from": "intro",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "intro.error>unsent",
+          "from": "intro",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>classify",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "classify"
+        },
+        {
+          "id": "reply.timeout>silent",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "classify.interested>agent",
+          "from": "classify",
+          "fromPort": "interested",
+          "to": "agent"
+        },
+        {
+          "id": "classify.later>later",
+          "from": "classify",
+          "fromPort": "later",
+          "to": "later"
+        },
+        {
+          "id": "classify.not_interested>declined",
+          "from": "classify",
+          "fromPort": "not_interested",
+          "to": "declined"
+        },
+        {
+          "id": "classify.other>person",
+          "from": "classify",
+          "fromPort": "other",
+          "to": "person"
+        },
+        {
+          "id": "later.out>intro",
+          "from": "later",
+          "fromPort": "out",
+          "to": "intro"
+        },
+        {
+          "id": "agent.done>build",
+          "from": "agent",
+          "fromPort": "done",
+          "to": "build"
+        },
+        {
+          "id": "agent.handed_off>handed",
+          "from": "agent",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent.failed>person",
+          "from": "agent",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "build.ready>preview",
+          "from": "build",
+          "fromPort": "ready",
+          "to": "preview"
+        },
+        {
+          "id": "build.failed>person",
+          "from": "build",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "preview.ok>decision",
+          "from": "preview",
+          "fromPort": "ok",
+          "to": "decision"
+        },
+        {
+          "id": "preview.error>person",
+          "from": "preview",
+          "fromPort": "error",
+          "to": "person"
+        },
+        {
+          "id": "decision.reply>decide",
+          "from": "decision",
+          "fromPort": "reply",
+          "to": "decide"
+        },
+        {
+          "id": "decision.timeout>silent",
+          "from": "decision",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "decide.yes>publish",
+          "from": "decide",
+          "fromPort": "yes",
+          "to": "publish"
+        },
+        {
+          "id": "decide.no>declined",
+          "from": "decide",
+          "fromPort": "no",
+          "to": "declined"
+        },
+        {
+          "id": "decide.question>person",
+          "from": "decide",
+          "fromPort": "question",
+          "to": "person"
+        },
+        {
+          "id": "decide.other>person",
+          "from": "decide",
+          "fromPort": "other",
+          "to": "person"
+        },
+        {
+          "id": "publish.ok>published",
+          "from": "publish",
+          "fromPort": "ok",
+          "to": "published"
+        },
+        {
+          "id": "publish.error>person",
+          "from": "publish",
+          "fromPort": "error",
+          "to": "person"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "showcase-offer"
+    ],
+    "lists": [],
+    "templates": [
+      "details_needed"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

@@ -1,0 +1,84 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, btnGhost } from '@/components/admin/kit/core'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { WF_API } from './types'
+
+interface ListenState {
+  listening: boolean
+  until: string | null
+  sample: { body: unknown; headers: Record<string, string>; at: string } | null
+  url: string
+  testUrl: string
+}
+
+const POLL_MS = 2000
+
+/**
+ * The webhook trigger's test call: "Listen for a test call" opens a 2-minute window, and one POST to the test URL in that time
+ * is kept as the trigger's sample (shown here) instead of starting a run. Other triggers have nothing to listen for.
+ */
+export default function TriggerListen({ workflowId, nodeType, disabled }: { workflowId?: string; nodeType: string; disabled?: boolean }) {
+  const canWrite = useCanWrite('ecom_outreach:write')
+  const [state, setState] = useState<ListenState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const live = useRef(true)
+  const webhook = nodeType === 'trigger.webhook' && !!workflowId
+
+  const load = useCallback(async () => {
+    const { ok, data } = await api<ListenState>(`${WF_API}/${workflowId}/listen`)
+    if (!live.current) return
+    if (ok) setState(data)
+    else setError(data.error ?? 'Could not read the test call')
+  }, [workflowId])
+
+  useEffect(() => {
+    live.current = true
+    if (webhook) void load()
+    return () => {
+      live.current = false
+    }
+  }, [webhook, load])
+
+  const listening = !!state?.listening
+  useEffect(() => {
+    if (!listening) return
+    const t = setInterval(() => void load(), POLL_MS)
+    return () => clearInterval(t)
+  }, [listening, load])
+
+  if (!webhook) return null
+
+  async function toggle(on: boolean) {
+    setBusy(true)
+    setError(null)
+    const { ok, data } = await api<ListenState>(`${WF_API}/${workflowId}/listen`, { method: on ? 'POST' : 'DELETE' })
+    setBusy(false)
+    if (ok) setState(data)
+    else setError(data.error ?? 'Could not change listening')
+  }
+
+  const off = disabled || !canWrite
+  return (
+    <div className="space-y-2 border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="trigger-listen">
+      <p className="font-semibold text-foreground">Test call</p>
+      <p className="text-[11px]">Listen for two minutes, then POST to the test URL with the same x-workflow-token. The call is kept as a sample and starts no run.</p>
+      {state && <p className="break-all font-mono text-[11px] text-foreground" data-testid="test-url">{state.testUrl}</p>}
+      {!off && (
+        <button type="button" className={btnGhost} disabled={busy} onClick={() => void toggle(!listening)}>
+          {listening ? 'Stop listening' : 'Listen for a test call'}
+        </button>
+      )}
+      {listening && <p role="status">Listening… send a POST to the test URL.</p>}
+      {state?.sample && (
+        <details open data-testid="trigger-sample">
+          <summary className="cursor-pointer select-none">Sample from {new Date(state.sample.at).toLocaleString()}</summary>
+          <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(state.sample.body, null, 2)}</pre>
+        </details>
+      )}
+      {error && <p className="text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  )
+}
