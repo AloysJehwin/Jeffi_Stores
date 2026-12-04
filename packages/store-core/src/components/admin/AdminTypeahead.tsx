@@ -33,8 +33,9 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
   return (
     <>
+      {/* split() with a capture group puts the matches at odd indexes */}
       {parts.map((part, i) =>
-        pattern.test(part) ? (
+        i % 2 === 1 ? (
           <mark
             key={i}
             className="bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 rounded-sm not-italic font-semibold"
