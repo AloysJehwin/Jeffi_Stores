@@ -84,7 +84,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        className="flex h-7 w-7 max-md:relative max-md:hit-44 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -99,7 +99,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
                 setOpen(false)
                 it.onClick()
               }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
+              className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
             >
               <it.icon className="h-4 w-4 shrink-0" />
               {it.label}

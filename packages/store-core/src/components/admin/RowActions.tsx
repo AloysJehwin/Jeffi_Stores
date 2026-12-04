@@ -49,8 +49,10 @@ interface RowActionsProps {
 }
 
 export default function RowActions({ actions, size = 'sm', className = '' }: RowActionsProps) {
+  // Phones: space the buttons to a 44px pitch, so neighbouring tap areas do not cover each other.
+  const gap = size === 'sm' ? 'max-md:gap-4' : 'max-md:gap-3'
   return (
-    <div className={`flex items-center justify-end gap-1 ${className}`}>
+    <div className={`flex items-center justify-end gap-1 ${gap} ${className}`}>
       {actions.map(a => (
         <ActionItem key={a.key} action={a} size={size} />
       ))}

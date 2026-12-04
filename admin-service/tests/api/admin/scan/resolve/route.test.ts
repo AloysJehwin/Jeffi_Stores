@@ -29,8 +29,28 @@ describe('POST /api/admin/scan/resolve', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(admin)
     vi.mocked(hasScope).mockReturnValue(false)
     expect((await call({ code: 'A' })).status).toBe(403)
-    expect(hasScope).toHaveBeenLastCalledWith('admin', [], 'quick_scan:write')
+    expect(vi.mocked(hasScope).mock.calls.map(c => c[2])).toEqual([
+      'quick_scan:write', 'invoices:write', 'quotations:write', 'inventory:write', 'orders:write', 'labels:write',
+    ])
     expect(mockQ).not.toHaveBeenCalled()
+  })
+
+  it('lets a member who only edits quotations resolve a code', async () => {
+    vi.mocked(hasScope).mockImplementation((_role, _scopes, required) => required === 'quotations:write')
+    mockQ.mockResolvedValueOnce({ id: 'p1' })
+    expect((await call({ code: 'sku-1' })).status).toBe(200)
+  })
+
+  it('resolves a variant id, then a product id', async () => {
+    const id = '0f8b6c1e-3a2d-4c5b-9e7f-1a2b3c4d5e6f'
+    mockQ.mockResolvedValueOnce({ id: 'v1' })
+    expect(await (await call({ code: id })).json()).toEqual({ kind: 'variant', code: id, item: { id: 'v1' } })
+    expect(mockQ.mock.calls[0][0]).toContain('pv.id = $1')
+    mockQ.mockReset()
+    mockQ.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'p1' })
+    expect(await (await call({ code: id })).json()).toEqual({ kind: 'product', code: id, item: { id: 'p1' } })
+    expect(mockQ.mock.calls[1][0]).toContain('p.id = $1')
+    expect(mockQ.mock.calls[1][1]).toEqual([id])
   })
 
   it('returns 400 for a blank code', async () => {

@@ -265,7 +265,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               disabled={!canWrite || busyAi}
               onClick={() => setAi(!chatAi)}
               title={chatAi ? 'The AI reads this chat and suggests replies' : 'The AI is off for this chat'}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
+              className={`relative max-md:hit-44 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
             >
               {busyAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3 h-3" />} AI {chatAi ? 'on' : 'off'}
             </button>

@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -146,6 +147,20 @@ export interface ConfirmDialogProps {
   /** Present for usePrompt: a single text input. */
   input?: { value: string; placeholder?: string; onChange: (v: string) => void }
   onClose: (confirmed: boolean) => void
+}
+
+/** For actions that are a lone icon on phones, where a mis-tap is easy: ask first there, run at once on desktop. */
+export function usePhoneConfirm({ title, message, confirmLabel, run }: { title: string; message: string; confirmLabel: string; run: () => void }) {
+  const phone = useIsMobile()
+  const [asking, setAsking] = useState(false)
+  const answer = (ok: boolean) => {
+    setAsking(false)
+    if (ok) run()
+  }
+  return {
+    trigger: () => (phone ? setAsking(true) : run()),
+    dialog: asking ? <ConfirmDialog open title={title} message={message} confirmLabel={confirmLabel} onClose={answer} /> : null,
+  }
 }
 
 /** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext): Enter confirms, Esc cancels. */

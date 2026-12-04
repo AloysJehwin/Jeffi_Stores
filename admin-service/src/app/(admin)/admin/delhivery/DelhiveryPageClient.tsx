@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
+import { MobileSort, SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -700,6 +700,7 @@ export default function DelhiveryPageClient({
         ) : (
           <>
             <div className="md:hidden p-4 space-y-3">
+              <MobileSort cols={ORDER_COLS} ns="eligible" />
               <EligibleOrdersMobileList orders={pagedOrders} selected={selected} onToggle={toggle} />
             </div>
             <div className="hidden md:block overflow-x-auto">
@@ -822,6 +823,7 @@ export default function DelhiveryPageClient({
             <ExportButton exportKey="delhivery.pickups" />
           </div>
           <div className="md:hidden px-4 py-4 space-y-3">
+            <MobileSort cols={PICKUP_COLS} ns="pickups" />
             <PickupHistoryMobileList
               requests={pagedHistory}
               canWrite={canWrite}

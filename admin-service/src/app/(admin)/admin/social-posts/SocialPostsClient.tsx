@@ -38,6 +38,7 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
   const [autoPick, setAutoPick] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const reload = useCallback(() => setReloadKey(k => k + 1), [])
+  const [composeAt, setComposeAt] = useState('')
 
   useEffect(() => {
     api<{ networks: NetworkInfo[] }>('/api/admin/social/networks').then(r =>
@@ -74,9 +75,16 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
   function setTab(next: Tab) {
     setTabState(next)
     setBanner(null)
+    setComposeAt('')
     const params = new URLSearchParams(window.location.search)
     params.set('tab', next)
     router.push(`${ap('/admin/social-posts')}?${params.toString()}`, { scroll: false })
+  }
+
+  // "Add on this day" in the phone calendar: Compose opens with that time filled in.
+  function addOn(at: string) {
+    setTab('compose')
+    setComposeAt(at)
   }
 
   const waiting = new Set(
@@ -101,9 +109,10 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
   return (
     <div className="space-y-4">
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'calendar' && <Calendar reloadKey={reloadKey} />}
+      {tab === 'calendar' && <Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} />}
       {tab === 'compose' && (
         <Composer
+          initialAt={composeAt}
           networks={networks}
           canApprove={canApprove}
           goAccounts={() => setTab('accounts')}

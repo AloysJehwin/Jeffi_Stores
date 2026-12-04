@@ -99,7 +99,7 @@ export default function EcomDialogShell({
       <div
         ref={panel}
         tabIndex={-1}
-        className="ecom-scope relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up"
+        className="ecom-scope relative flex max-h-[90vh] max-md:max-h-full w-full max-w-2xl flex-col rounded-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-default px-6 pb-4 pt-6">

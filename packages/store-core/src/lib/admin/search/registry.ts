@@ -19,7 +19,7 @@ interface ExtraPage {
 /** Searchable pages that aren't in the sidebar. */
 export const EXTRA_PAGES: ExtraPage[] = [
   { href: '/admin/inflation', label: 'Inflation pricing', scope: 'inflation:read', group: 'Team & settings' },
-  // Not in the sidebar: scanning sits in the editors; the orders list links here for packing slips on phones.
+  // In the sidebar only for scanners without Orders; for the rest the orders list links here on phones.
   { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment' },
   { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI assistant' },
   { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Online store' },

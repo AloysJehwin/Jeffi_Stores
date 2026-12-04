@@ -33,6 +33,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import Toggle from '@/components/ui/Toggle'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import InvoicesMobileList from './_components/InvoicesMobileList'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
@@ -1666,6 +1667,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
             <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <LineItemsSection
+                writeScope="invoices:write"
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}
@@ -1911,6 +1913,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   </table>
                 </div>
 
+                <MobileSort cols={DRAFT_SORT_COLS} ns="drafts" className="px-4 pt-3" />
                 <div className="divide-y divide-amber-500/20 md:hidden">
                   {pagedDrafts.shown.map(draft => (
                     <div key={draft.id} className="space-y-2 p-4">
@@ -2109,6 +2112,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
             </div>
 
+            <MobileSort cols={INVOICE_SORT_COLS} className="mb-2" />
             <InvoicesMobileList invoices={invoices} canWrite={canWrite} sendingEmailId={sendingEmailId} cancellingId={cancellingId} onSendEmail={sendInvoiceEmail} onCancel={cancelInvoice} />
           </>
         ))}

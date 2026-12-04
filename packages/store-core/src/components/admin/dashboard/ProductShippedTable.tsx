@@ -25,7 +25,7 @@ export function ProductShippedTable({ products, className = '' }: ProductShipped
   if (products.length === 0) return <p className={`py-6 text-center text-xs text-foreground-muted ${className}`}>No products shipped in this range.</p>
   return (
     <div className={`overflow-x-auto ${className}`}>
-      <table className="w-full min-w-[420px] text-xs">
+      <table className="table-stack w-full min-w-[420px] text-xs">
         <thead>
           <tr className="text-left text-[11px] font-medium text-foreground-muted">
             <th scope="col" className="pb-2 pr-2 font-medium">Product</th>
@@ -39,10 +39,10 @@ export function ProductShippedTable({ products, className = '' }: ProductShipped
           {products.map(p => (
             <tr key={p.id}>
               <td className="max-w-[10rem] truncate py-2 pr-2 font-medium text-foreground" title={p.name}>{p.name}</td>
-              <td className="px-2 py-2 text-right tabular-nums text-foreground">{nf(p.shipped)}</td>
-              <td className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.onTimePct == null ? '–' : `${Math.round(p.onTimePct)}%`}</td>
-              <td className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.avgDays == null ? '–' : `${dec1(p.avgDays)}d`}</td>
-              <td className="py-2 pl-2 text-right">
+              <td data-label="Shipped" className="px-2 py-2 text-right tabular-nums text-foreground">{nf(p.shipped)}</td>
+              <td data-label="On-time" className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.onTimePct == null ? '–' : `${Math.round(p.onTimePct)}%`}</td>
+              <td data-label="Avg days" className="px-2 py-2 text-right tabular-nums text-foreground-secondary">{p.avgDays == null ? '–' : `${dec1(p.avgDays)}d`}</td>
+              <td data-label="Last 8 wks" className="py-2 pl-2 text-right">
                 <MiniBars values={p.weekly} />
               </td>
             </tr>

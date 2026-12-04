@@ -68,7 +68,7 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
     document.addEventListener('mousedown', off)
     return () => document.removeEventListener('mousedown', off)
   }, [onClose])
-  const item = 'w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-surface-secondary text-left'
+  const item = 'w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary text-left'
   const run = (fn: () => void) => () => {
     fn()
     onClose()

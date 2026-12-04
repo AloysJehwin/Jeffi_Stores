@@ -244,7 +244,7 @@ export default function AdminTypeahead({
                 e.preventDefault()
                 selectItem(item)
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-11 text-left transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
             >
               <div className="flex-1 min-w-0">
                 <p title={item.label} className="text-sm text-foreground font-medium truncate">

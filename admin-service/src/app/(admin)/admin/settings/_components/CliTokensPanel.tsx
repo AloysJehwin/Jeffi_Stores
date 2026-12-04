@@ -93,7 +93,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
           <EmptyState bare title="No tokens" body="Run jeffi login in a terminal, or copy an extension token from the Account tab." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
                   <th className="px-4 sm:px-5 py-2 font-medium">Token</th>
@@ -117,10 +117,10 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
                         {t.clientIp ? ` · ${t.clientIp}` : ''} · created {when(t.createdAt)}
                       </div>
                     </td>
-                    {all && <td className="px-3 py-2 text-foreground">{t.holder ?? '-'}{t.mine ? ' (you)' : ''}</td>}
-                    <td className="px-3 py-2 text-foreground-secondary">{t.scopes.includes('*') ? 'Everything the holder can do' : `${t.scopes.length} scope(s)`}</td>
-                    <td className="px-3 py-2 text-foreground-secondary">{when(t.lastUsedAt)}</td>
-                    <td className="px-3 py-2 text-foreground-secondary">{t.revokedAt ? `Revoked ${when(t.revokedAt)}` : t.expiresAt ? when(t.expiresAt) : 'Never'}</td>
+                    {all && <td data-label="Holder" className="px-3 py-2 text-foreground">{t.holder ?? '-'}{t.mine ? ' (you)' : ''}</td>}
+                    <td data-label="Access" className="px-3 py-2 text-foreground-secondary">{t.scopes.includes('*') ? 'Everything the holder can do' : `${t.scopes.length} scope(s)`}</td>
+                    <td data-label="Last used" className="px-3 py-2 text-foreground-secondary">{when(t.lastUsedAt)}</td>
+                    <td data-label="Expires" className="px-3 py-2 text-foreground-secondary">{t.revokedAt ? `Revoked ${when(t.revokedAt)}` : t.expiresAt ? when(t.expiresAt) : 'Never'}</td>
                     <td className="w-px px-4 sm:px-5 py-2 text-right">
                       {t.live && (t.mine || owner) && (
                         <IconButton icon={ACTION_ICONS.revoke.icon} label="Revoke" variant="danger" size="sm" onClick={() => revoke(t)} />

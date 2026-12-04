@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { ScanBarcode } from 'lucide-react'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { productLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { parseLabelUrl } from '@/lib/admin/scan-code'
 
 export interface BatchOption {
   id: string
@@ -109,6 +113,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
   const [scanMsg, setScanMsg] = useState<{ text: string; kind: 'ok' | 'err' | 'info' } | null>(null)
   // Default OFF: click-select by default; toggle Scan on for a hardware scanner.
   const [scanEnabled, setScanEnabled] = useState(false)
+  const isMobile = useIsMobile()
+  const [cameraOpen, setCameraOpen] = useState(false)
 
   // Select (add-only) a specific batch on a specific item from a scan.
   function selectBatchOn(item: BatchPickerItem, batch: BatchOption) {
@@ -125,15 +131,16 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
   //    match a batch by lot_number locally.
   //  • Serialized / both products → operator scans a UNIT's serial; resolve it and
   //    select the batch it belongs to (serial.batch_id).
-  async function handleBatchScan(code: string) {
+  // Resolves to null once a batch is selected, else to why not (the camera stays open on that).
+  async function handleBatchScan(code: string): Promise<string | null> {
     const c = code.trim()
-    if (!c) return
-    // (a) local lot-number match across all items needing selection
+    if (!c) return null
+    // (a) local match across all items needing selection: lot number, or the BATCH:<id> a batch label's QR holds
     for (const item of itemsNeedingSelection) {
-      const b = item.batches.find(x => (x.lot_number || '').toLowerCase() === c.toLowerCase())
+      const b = item.batches.find(x => (x.lot_number || '').toLowerCase() === c.toLowerCase() || c === `BATCH:${x.id}`)
       if (b) {
         selectBatchOn(item, b)
-        return
+        return null
       }
     }
     // (b) fall back to resolve: a scanned serial → its batch_id
@@ -150,14 +157,22 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           const b = item.batches.find(x => x.id === data.serial.batch_id)
           if (b) {
             selectBatchOn(item, b)
-            return
+            return null
           }
         }
       }
     } catch {
       /* ignore lookup failure */
     }
-    setScanMsg({ text: `No matching batch for "${c}"`, kind: 'err' })
+    const message = `No matching batch for "${c}"`
+    setScanMsg({ text: message, kind: 'err' })
+    return message
+  }
+
+  async function addFromCamera(code: string) {
+    // A product QR names no batch.
+    if (parseLabelUrl(code.trim())) return 'That is the product code. Scan the lot or serial barcode.'
+    return handleBatchScan(code)
   }
 
   // captureInInputs: true — a focused checkbox/qty input would otherwise cause the
@@ -247,6 +262,16 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
         </div>
 
         <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
+          {isMobile && itemsNeedingSelection.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCameraOpen(true)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
+            >
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+              Scan with camera
+            </button>
+          )}
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">No batches available for:</p>
@@ -422,6 +447,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           </button>
         </div>
       </div>
+      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title="Scan a lot or serial" />
     </div>
   )
 }

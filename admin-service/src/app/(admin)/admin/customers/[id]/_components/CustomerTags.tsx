@@ -174,7 +174,7 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
                         add(def.tag)
                         setOpen(false)
                       }}
-                      className="flex items-center gap-2 px-2 h-control-sm rounded-lg text-sm hover:bg-surface-secondary transition-colors disabled:opacity-50 text-left"
+                      className="flex items-center gap-2 px-2 h-control-sm max-md:h-11 rounded-lg text-sm hover:bg-surface-secondary transition-colors disabled:opacity-50 text-left"
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${cls.pill}`} />
                       <span className="text-foreground">{def.tag}</span>

@@ -19,6 +19,7 @@ import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import HoverCard from '@/components/ui/HoverCard'
 import RowActions from '@/components/admin/RowActions'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { ap } from '@/lib/shared/admin-path'
 import BatchPickerModal, { type BatchPickerItem } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, {
@@ -899,6 +900,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             <div className="md:col-span-2 space-y-4">
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <LineItemsSection
+                  writeScope="invoices:write"
                   items={items}
                   onChange={setItems}
                   onStockBadgeClick={handleStockBadgeClick}
@@ -1202,6 +1204,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </div>
 
             <div className="md:hidden p-3 space-y-3">
+              <MobileSort cols={SORT_COLS} />
               <CashSaleMobileList
                 sales={sortedSales}
                 canWrite={canWrite}

@@ -6,6 +6,7 @@ import { Loader2, Mail } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Badge } from '@/components/admin/kit/core'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { usePhoneConfirm } from '@/components/admin/kit/dialog'
 
 export default function RetryPaymentEmailButton({ orderId }: { orderId: string }) {
   const toast = useActionToast()
@@ -24,6 +25,8 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
     }
   }
 
+  const confirm = usePhoneConfirm({ title: 'Send re-order email?', message: 'This emails the customer now.', confirmLabel: 'Send email', run: handleClick })
+
   if (state === 'sent') {
     return (
       <Badge tone="green">Email sent</Badge>
@@ -35,7 +38,7 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
   return (
     <RequireWrite scope="orders:write">
       <button
-        onClick={handleClick}
+        onClick={confirm.trigger}
         disabled={state === 'loading'}
         aria-label={label}
         title={label}
@@ -44,6 +47,7 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
         {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <Mail className="h-4 w-4 max-md:h-5 max-md:w-5" />}
         {label}
       </button>
+      {confirm.dialog}
     </RequireWrite>
   )
 }

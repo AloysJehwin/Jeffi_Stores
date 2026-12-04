@@ -113,12 +113,14 @@ export default function DateTimePicker({
     function reposition() {
       if (!containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
-      const popupW = 288
-      const popupH = 360
       const margin = 8
       const vw = window.innerWidth
       const vh = window.innerHeight
-      let left = rect.left
+      // Phones get a wider, taller popup (44px cells); keep these in step with its max-md classes.
+      const phone = vw < 768
+      const popupW = phone ? Math.min(332, vw - 2 * margin) : 288
+      const popupH = phone ? 425 : 360
+      let left = phone ? Math.max(margin, rect.left) : rect.left
       if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
       let top = rect.bottom + 4
       if (top + popupH + margin > vh) {
@@ -240,7 +242,7 @@ export default function DateTimePicker({
             ref={popupRef}
             style={{ position: 'fixed', top: popupPos.top, left: popupPos.left }}
             data-datepicker-popup
-            className="z-[9999] w-72 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+            className="z-[9999] w-72 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
           >
             {mode === 'day' && (
               <>
@@ -248,7 +250,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={prevMonth}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -257,14 +259,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setMode('month')}
-                    className="text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
+                    className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
                     {MONTHS[viewMonth]} {viewYear}
                   </button>
                   <button
                     type="button"
                     onClick={nextMonth}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -291,7 +293,7 @@ export default function DateTimePicker({
                         type="button"
                         disabled={dis}
                         onClick={() => selectDay(d)}
-                        className={`w-8 h-8 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -311,7 +313,7 @@ export default function DateTimePicker({
                     <button
                       type="button"
                       onClick={clearValue}
-                      className="text-xs text-red-500 hover:text-red-600 font-medium transition-colors"
+                      className="max-md:min-h-11 max-md:px-4 text-xs text-red-500 hover:text-red-600 font-medium transition-colors"
                     >
                       Clear
                     </button>
@@ -326,7 +328,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 1)}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -335,14 +337,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setMode('year')}
-                    className="text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
+                    className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
                     {viewYear}
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 1)}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -358,7 +360,7 @@ export default function DateTimePicker({
                         setViewMonth(m)
                         setMode('day')
                       }}
-                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-secondary'
                       }`}
                     >
@@ -375,7 +377,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 12)}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -387,7 +389,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 12)}
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -403,7 +405,7 @@ export default function DateTimePicker({
                         setViewYear(y)
                         setMode('month')
                       }}
-                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDT(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -424,13 +426,13 @@ export default function DateTimePicker({
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   <div>
                     <p className="text-xs text-foreground-muted mb-1.5">Hour</p>
-                    <div className="h-40 overflow-y-auto rounded-lg border border-border-default bg-surface-secondary p-1 space-y-0.5 scrollbar-thin">
+                    <div className="h-40 max-md:h-48 overflow-y-auto rounded-lg border border-border-default bg-surface-secondary p-1 space-y-0.5 scrollbar-thin">
                       {HOUR_OPTIONS.map(h => (
                         <button
                           key={h}
                           type="button"
                           onClick={() => setSelHour(h)}
-                          className={`w-full text-center py-1 rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
                             selHour === h ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -447,7 +449,7 @@ export default function DateTimePicker({
                           key={m}
                           type="button"
                           onClick={() => setSelMinute(m)}
-                          className={`w-full text-center py-1.5 rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1.5 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
                             selMinute === m ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -461,14 +463,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setMode('day')}
-                    className="flex-1 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
                   >
                     ← Back
                   </button>
                   <button
                     type="button"
                     onClick={confirmTime}
-                    className="flex-1 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
                     Confirm
                   </button>

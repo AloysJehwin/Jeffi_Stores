@@ -47,11 +47,14 @@ export default function Composer({
   canApprove,
   onCreated,
   goAccounts,
+  initialAt = '',
 }: {
   networks: NetworkInfo[] | null
   canApprove: boolean
   onCreated: () => void
   goAccounts: () => void
+  /** Local 'YYYY-MM-DDTHH:mm' to schedule for, when opened from a calendar day. */
+  initialAt?: string
 }) {
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
@@ -72,8 +75,8 @@ export default function Composer({
   const [adCardLoading, setAdCardLoading] = useState(false)
   const [videoUrl, setVideoUrl] = useState('')
   const [productTags, setProductTags] = useState<ProductTag[]>([])
-  const [when, setWhen] = useState<'asap' | 'at'>('asap')
-  const [at, setAt] = useState('')
+  const [when, setWhen] = useState<'asap' | 'at'>(initialAt ? 'at' : 'asap')
+  const [at, setAt] = useState(initialAt)
   const [requestApproval, setRequestApproval] = useState(false)
   const [templates, setTemplates] = useState<Template[]>([])
   const [suggested, setSuggested] = useState<string[]>([])

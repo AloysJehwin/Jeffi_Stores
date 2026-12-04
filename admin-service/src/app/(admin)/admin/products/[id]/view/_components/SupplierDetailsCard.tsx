@@ -67,7 +67,7 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
     <div className="space-y-2">
       <p className="mb-1 text-[11px] font-medium text-foreground-secondary">{label}</p>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs tabular-nums">
+        <table className="table-stack w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
               <th className="pb-1.5 pr-3 text-left font-medium">Supplier</th>
@@ -88,10 +88,10 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
                     </Link>
                     {isBest && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-accent-500">Best</span>}
                   </td>
-                  <td className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
-                  <td className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>
-                  <td className="py-1.5 pr-3 text-right text-foreground-muted">{row.moq ?? '—'}</td>
-                  <td className="py-1.5 text-right text-foreground-muted">{row.lead_time_days ?? '—'}</td>
+                  <td data-label="Buy Price" className="py-1.5 pr-3 text-right font-semibold text-foreground">{inr2(Number(row.unit_cost))}</td>
+                  <td data-label="Preferred" className="py-1.5 pr-3 text-center">{row.is_preferred ? '★' : '—'}</td>
+                  <td data-label="MOQ" className="py-1.5 pr-3 text-right text-foreground-muted">{row.moq ?? '—'}</td>
+                  <td data-label="Lead (days)" className="py-1.5 text-right text-foreground-muted">{row.lead_time_days ?? '—'}</td>
                 </tr>
               )
             })}
@@ -125,7 +125,7 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs tabular-nums">
+        <table className="table-stack w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
               <th className="pb-1.5 pr-3 text-left font-medium">PO #</th>
@@ -145,9 +145,9 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
                     {row.po_number}
                   </Link>
                 </td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-foreground-secondary">{shortDate(row.order_date)}</td>
-                <td className="py-1.5 pr-3 text-foreground">{row.supplier_name}</td>
-                <td className="py-1.5 pr-3 text-foreground-muted">
+                <td data-label="Date" className="whitespace-nowrap py-1.5 pr-3 text-foreground-secondary">{shortDate(row.order_date)}</td>
+                <td data-label="Supplier" className="py-1.5 pr-3 text-foreground">{row.supplier_name}</td>
+                <td data-label="SKU" className="py-1.5 pr-3 text-foreground-muted">
                   {row.sku ? (
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground">
                       {row.sku}
@@ -162,9 +162,9 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
                     row.variant_name || '—'
                   )}
                 </td>
-                <td className="py-1.5 pr-3 text-right text-foreground">{row.quantity}</td>
-                <td className="py-1.5 pr-3 text-right text-foreground">{inr2(Number(row.unit_cost))}</td>
-                <td className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? inr2(Number(row.line_total_incl_gst)) : '—'}</td>
+                <td data-label="Qty" className="py-1.5 pr-3 text-right text-foreground">{row.quantity}</td>
+                <td data-label="Unit Cost" className="py-1.5 pr-3 text-right text-foreground">{inr2(Number(row.unit_cost))}</td>
+                <td data-label="Total" className="py-1.5 text-right text-foreground">{row.line_total_incl_gst != null ? inr2(Number(row.line_total_incl_gst)) : '—'}</td>
               </tr>
             ))}
           </tbody>

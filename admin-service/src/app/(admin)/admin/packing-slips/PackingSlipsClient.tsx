@@ -13,6 +13,7 @@ import {
   useListSort,
   type SortCol,
 } from '@/components/admin/kit'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
@@ -202,6 +203,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         ) : (
           <>
             <div className="lg:hidden p-4 space-y-3">
+              <MobileSort cols={SORT_COLS} />
               <PackingSlipsMobileList
                 orders={orders}
                 statusColors={STATUS_COLORS}

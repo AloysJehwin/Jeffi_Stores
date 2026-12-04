@@ -1,6 +1,7 @@
 'use client'
 
-import { Empty, Kpi, KpiGrid, Section, Table, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, KpiGrid, Section, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { SearchData, SearchTerm } from '@/lib/traffic/types'
 import { Note, rateText, ratio } from './shared'
 

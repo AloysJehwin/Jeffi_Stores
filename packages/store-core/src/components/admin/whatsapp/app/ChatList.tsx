@@ -95,7 +95,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
     setMenu(null)
     await fn()
   }
-  const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary'
+  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary'
 
   return (
     <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
@@ -147,12 +147,13 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
             aria-haspopup="menu"
             aria-expanded={!!menu}
             onClick={() => setMenu(m => (m ? null : 'main'))}
-            className={`flex h-6 w-6 items-center justify-center rounded-full bg-surface-elevated text-foreground-secondary shadow ring-1 ring-border-default hover:bg-surface-secondary focus:opacity-100 [@media(hover:none)]:opacity-100 ${menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+            className={`flex h-6 w-6 max-md:relative max-md:hit-44 items-center justify-center rounded-full bg-surface-elevated text-foreground-secondary shadow ring-1 ring-border-default hover:bg-surface-secondary focus:opacity-100 [@media(hover:none)]:opacity-100 ${menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
           {menu && (
-            <div role="menu" aria-label="Chat actions" className="absolute bottom-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+            // Phones open it downward: the list can scroll to what hangs below it, not to what is above its first row.
+            <div role="menu" aria-label="Chat actions" className="absolute bottom-7 max-md:bottom-auto max-md:top-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {menu === 'main' ? (
                 <>
                   <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { pinned: !c.pinnedAt }))}>

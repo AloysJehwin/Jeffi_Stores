@@ -360,7 +360,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
     <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-surface-elevated w-full sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[94vh] flex flex-col sm:max-w-7xl"
+        className="relative bg-surface-elevated w-full sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[94vh] max-md:max-h-[94dvh] flex flex-col sm:max-w-7xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between px-5 pt-5 pb-4 border-b border-border-default shrink-0">

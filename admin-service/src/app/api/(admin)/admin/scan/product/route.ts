@@ -6,9 +6,9 @@ import { queryOne } from '@/lib/shared/db'
 export const dynamic = 'force-dynamic'
 
 // Lightweight product resolver for the scan-action popup. A member who can read products or work a
-// scan-driven flow (stock, orders, invoices, QuickScan) may look up a scanned product's display fields;
-// the action buttons are scope-gated client-side and each target page enforces its own scope.
-const READ_SCOPES = ['products:read', 'inventory:read', 'quick_scan:read', 'orders:read', 'invoices:read']
+// scan-driven flow (stock, orders, invoices, quotations, labels, QuickScan) may look up a scanned product's
+// display fields; the action buttons are scope-gated client-side and each target page enforces its own scope.
+const READ_SCOPES = ['products:read', 'inventory:read', 'quick_scan:read', 'orders:read', 'invoices:read', 'quotations:read', 'labels:read']
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)

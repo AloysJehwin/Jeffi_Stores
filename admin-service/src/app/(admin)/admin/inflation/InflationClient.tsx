@@ -9,6 +9,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import InflationHistoryMobileList from './_components/InflationHistoryMobileList'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import InflationOverview from './_components/InflationOverview'
 import { TabLinks, useListTab } from '../products/_components/catalog-overview'
 
@@ -577,6 +578,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
             ) : (
               <div>
                 <div className="md:hidden p-4 pt-3 space-y-3">
+                  <MobileSort cols={LOG_COLS} ns="log" />
                   <InflationHistoryMobileList
                     logs={pagedLogs}
                     canWrite={canWrite}

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, KpiGrid, Section, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AcquisitionData, ChannelRow, DrillRow } from '@/lib/traffic/types'
 import { BarSeries } from '@/components/admin/traffic/charts'
 import { Change, Note, bucketLabel, rateText, ratio } from './shared'

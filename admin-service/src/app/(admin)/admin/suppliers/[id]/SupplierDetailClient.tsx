@@ -262,13 +262,13 @@ export default function SupplierDetailClient({
 
         {tab === 'pos' && (
           <Card flush>
-            <DataTable sortNs="pos" paged rows={pos} cols={poCols} rowKey={r => String(r.id)} empty="No purchase orders found" bare />
+            <DataTable autoCards sortNs="pos" paged rows={pos} cols={poCols} rowKey={r => String(r.id)} empty="No purchase orders found" bare />
           </Card>
         )}
 
         {tab === 'expenses' && (
           <Card flush>
-            <DataTable sortNs="bills" paged rows={expenses} cols={expenseCols} rowKey={r => String(r.id)} empty="No bills/expenses found" bare />
+            <DataTable autoCards sortNs="bills" paged rows={expenses} cols={expenseCols} rowKey={r => String(r.id)} empty="No bills/expenses found" bare />
           </Card>
         )}
 
@@ -276,6 +276,7 @@ export default function SupplierDetailClient({
           <div className="space-y-4">
             <Card title="Linked (buy-price list)" flush>
               <DataTable
+                autoCards
                 sortNs="linked"
                 paged
                 rows={linkedProducts}
@@ -287,6 +288,7 @@ export default function SupplierDetailClient({
             </Card>
             <Card title="Purchased (from POs)" flush>
               <DataTable
+                autoCards
                 sortNs="bought"
                 paged
                 rows={purchasedProducts}

@@ -14,7 +14,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="table-stack w-full text-sm">
           <thead>
             <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
               <th className={th}>Cycle</th>
@@ -28,10 +28,10 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
             {shown.map(c => (
               <tr key={c.id} className="border-b border-border-default/60 last:border-0">
                 <td className="px-4 sm:px-5 py-2.5">#{c.cycleNumber}</td>
-                <td className="px-4 sm:px-5 py-2.5">{fmtDate(c.createdAt)}</td>
-                <td className="px-4 sm:px-5 py-2.5 text-right tabular-nums">{inr(c.amount)}</td>
-                <td className="px-4 sm:px-5 py-2.5 font-mono text-xs">{c.razorpayPaymentId}</td>
-                <td className="px-4 sm:px-5 py-2.5">
+                <td data-label="Charged" className="px-4 sm:px-5 py-2.5">{fmtDate(c.createdAt)}</td>
+                <td data-label="Amount" className="px-4 sm:px-5 py-2.5 text-right tabular-nums">{inr(c.amount)}</td>
+                <td data-label="Payment" className="px-4 sm:px-5 py-2.5 font-mono text-xs">{c.razorpayPaymentId}</td>
+                <td data-label="Order" className="px-4 sm:px-5 py-2.5">
                   {c.order && c.orderHref ? (
                     <Link href={c.orderHref} className="text-accent-500 hover:underline">
                       {c.order.orderNumber}

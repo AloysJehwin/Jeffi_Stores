@@ -240,7 +240,7 @@ export default function FilterValueHelp({
                       return (
                         <tr
                           key={r.value}
-                          className={`cursor-pointer transition-colors hover:bg-surface-secondary/60 ${isSelected ? 'bg-accent-50 dark:bg-accent-900/10' : ''}`}
+                          className={`max-md:h-11 cursor-pointer transition-colors hover:bg-surface-secondary/60 ${isSelected ? 'bg-accent-50 dark:bg-accent-900/10' : ''}`}
                           onClick={() => toggle(r.value)}
                         >
                           {multi && (
