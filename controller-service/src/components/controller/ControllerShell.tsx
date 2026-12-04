@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AdminSidebarNav from '@/components/admin/AdminSidebarNav'
 import AdminMobileNav from '@/components/admin/AdminMobileNav'
+import { PageIconLinks } from '@/components/admin/kit/page-icon'
 import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
@@ -95,7 +96,9 @@ export default function ControllerShell({
           </div>
           <div className="flex flex-row flex-1 min-h-0">
             <AdminSidebarNav navLinks={links} collapsed={collapsed} />
-            <main className="flex-1 min-w-0 bg-surface-secondary overflow-y-auto overflow-x-clip relative z-0">{children}</main>
+            <main className="flex-1 min-w-0 bg-surface-secondary overflow-y-auto overflow-x-clip relative z-0">
+              <PageIconLinks links={links}>{children}</PageIconLinks>
+            </main>
           </div>
           <ControllerSessionWatch />
           <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
