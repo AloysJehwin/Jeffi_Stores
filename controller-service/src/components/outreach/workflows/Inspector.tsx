@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-react'
 import { Badge, btnGhost, inputCls } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
@@ -13,6 +13,10 @@ import type { NodeRetry, NodeSettings, WorkflowNode } from '@controller/lib/outr
 import ConditionsField from './fields/ConditionsField'
 import { CATEGORY_LABEL, isTrigger, TEMPLATE_PATHS } from './graph-utils'
 import TriggerListen from './TriggerListen'
+import ExpressionInput from './ndv/ExpressionInput'
+import NodeDataPanel from './ndv/NodeDataPanel'
+import { NdvContext, scopeOfSample, tokenFor, type NdvCtx, type NdvTarget } from './ndv/data'
+import { useSample } from './ndv/useSample'
 import type { Options } from './types'
 
 interface PickOption {
@@ -303,33 +307,31 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
   const label = spec.label
   switch (spec.kind) {
     case 'text':
-      return (
-        <>
-          <input aria-label={label} className={inputCls} disabled={disabled} value={str} onChange={e => onChange(e.target.value)} />
-          <TemplateHint nodeIds={nodeIds} disabled={disabled} onInsert={p => onChange(`${str}${p}`)} />
-        </>
-      )
+      return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} hint={<TemplateHint nodeIds={nodeIds} disabled={disabled} onInsert={p => onChange(`${str}${p}`)} />} />
     case 'textarea':
-      return (
-        <>
-          <textarea aria-label={label} rows={4} className={inputCls} disabled={disabled} value={str} onChange={e => onChange(e.target.value)} />
-          <TemplateHint nodeIds={nodeIds} disabled={disabled} onInsert={p => onChange(`${str}${p}`)} />
-        </>
-      )
+      return <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} multiline hint={<TemplateHint nodeIds={nodeIds} disabled={disabled} onInsert={p => onChange(`${str}${p}`)} />} />
     case 'number':
     case 'minutes':
       return (
-        <div className="flex items-center gap-2">
-          <input aria-label={label} type="number" min={0} className={inputCls} disabled={disabled} value={str} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
-          {spec.kind === 'minutes' && <span className="text-xs text-foreground-muted">min</span>}
-        </div>
+        <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled}>
+          <div className="flex items-center gap-2">
+            <input aria-label={label} type="number" min={0} className={inputCls} disabled={disabled} value={str} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+            {spec.kind === 'minutes' && <span className="text-xs text-foreground-muted">min</span>}
+          </div>
+        </ExpressionInput>
       )
     case 'boolean':
-      return <Toggle checked={!!value} onChange={onChange} disabled={disabled} label={label} />
+      return (
+        <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled}>
+          <Toggle checked={!!value} onChange={onChange} disabled={disabled} label={label} />
+        </ExpressionInput>
+      )
     case 'select':
     case 'event':
       return (
-        <AdminSelect ariaLabel={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
+        <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled}>
+          <AdminSelect ariaLabel={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
+        </ExpressionInput>
       )
     case 'multiselect':
       return <MultiSelectField label={label} value={value} onChange={onChange} options={spec.options ?? []} disabled={disabled} />
@@ -350,7 +352,11 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
     case 'mapping':
       return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} valueHint="{{template}} or $.json.path" />
     case 'datetime':
-      return <DateTimeField label={label} value={str} onChange={onChange} disabled={disabled} />
+      return (
+        <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled}>
+          <DateTimeField label={label} value={str} onChange={onChange} disabled={disabled} />
+        </ExpressionInput>
+      )
     case 'skill': {
       const pool = options.agents.filter(a => !audience || a.audience === audience || a.id === str)
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable={!spec.required} options={pool.map(a => ({ value: a.id, label: a.title, hint: a.status === 'active' ? undefined : a.status }))} placeholder="Search agents…" />
@@ -468,8 +474,15 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
 }
 
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, audience, disabled, onChange, onDelete, workflowId }: {
+export default function Inspector({ node, nodeIds, options, audience, disabled, onChange, onDelete, workflowId, runId, onRunChange, ndvActions, nodeTypes }: {
   workflowId?: string
+  /** The run the data panel and the live previews read; null is the latest test run. Kept in the Inspector when onRunChange is absent. */
+  runId?: string | null
+  onRunChange?: (runId: string | null) => void
+  /** Beside the data panel's title (the "Test step" button). */
+  ndvActions?: (node: WorkflowNode, runId: string | null) => ReactNode
+  /** Node id to node type, so a node that has not run still offers its manifest's output fields. */
+  nodeTypes?: Record<string, string>
   node: WorkflowNode
   nodeIds: string[]
   options: Options
@@ -479,9 +492,29 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
   onDelete: () => void
 }) {
   const spec = nodeSpec(node.type)
+  const [ownRun, setOwnRun] = useState<string | null>(null)
+  const pickedRun = onRunChange ? (runId ?? null) : ownRun
+  const pickRun = onRunChange ?? setOwnRun
+  const { sample, loading, error } = useSample(workflowId, pickedRun)
+  const target = useRef<NdvTarget | null>(null)
+  const ndv = useMemo<NdvCtx>(() => {
+    const nodeKeys: Record<string, string[]> = {}
+    for (const id of nodeIds) {
+      const out = sample?.context?.nodes?.[id]
+      const t = nodeTypes?.[id] ?? sample?.steps.find(s => s.node_id === id)?.node_type
+      if (out && typeof out === 'object' && !Array.isArray(out)) nodeKeys[id] = Object.keys(out)
+      else nodeKeys[id] = (t ? nodeSpec(t)?.outputs : undefined)?.map(o => o.key) ?? []
+    }
+    return { scope: scopeOfSample(sample), target, nodeKeys }
+  }, [sample, nodeIds, nodeTypes])
   if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">Unknown node type {node.type}. Delete it.</p>
   const setField = (key: string, v: unknown) => onChange({ config: { ...node.config, [key]: v } })
+  const pick = (root: string, segments: (string | number)[]) => {
+    const t = target.current
+    if (t) t.insert(tokenFor(root, segments, t.expression))
+  }
   return (
+    <NdvContext.Provider value={ndv}>
     <div className="space-y-4" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -504,6 +537,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
           </dl>
         </details>
       )}
+      <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />
       <label className="block space-y-1 text-xs text-foreground-muted">
         Name on the canvas
         <input aria-label="Node name" className={inputCls} disabled={disabled} placeholder={spec.label} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
@@ -521,5 +555,6 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
       {isTrigger(node) && <TriggerListen workflowId={workflowId} nodeType={node.type} disabled={disabled} />}
       {!isTrigger(node) && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
     </div>
+    </NdvContext.Provider>
   )
 }

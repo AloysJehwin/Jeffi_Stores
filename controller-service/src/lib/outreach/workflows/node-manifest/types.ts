@@ -54,7 +54,7 @@ export interface NodeSpec {
    */
   needsContact?: boolean
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
-  outputs?: readonly { key: string; help: string }[]
+  outputs?: readonly { key: string; help: string; /** string, number, boolean, object, array or any: the schema view before a run. */ type?: string }[]
 }
 
 /** Marks every node of a category as needing the contact. */

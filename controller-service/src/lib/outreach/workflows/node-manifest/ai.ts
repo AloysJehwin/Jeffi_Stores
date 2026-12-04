@@ -22,6 +22,9 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Sorts a text (usually the last reply) into one of your labels; one exit per label, plus "other".',
     ports: casePorts('labels', 'other'),
+    outputs: [
+      { key: 'label', type: 'string', help: 'The chosen label, or other.' },
+    ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'labels', label: 'Labels', kind: 'labels', required: true, default: ['interested', 'not_interested', 'later'] },
@@ -72,6 +75,10 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Pulls named facts out of a text (a name, an order number, a date) into {{vars.<field>}}.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when nothing could be read.' },
+      { key: 'fields', type: 'object', help: 'The extracted values by name.' },
+    ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'fields', label: 'Fields to extract', kind: 'labels', required: true, help: 'Short names like order_number or city.' },
@@ -83,6 +90,10 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Shortens a text. The result is {{nodes.<id>.summary}}.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when no summary came back.' },
+      { key: 'summary', type: 'string', help: 'The summary.' },
+    ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true },
       {
@@ -103,6 +114,11 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Translates a text. The result is {{nodes.<id>.text}}.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when no translation came back.' },
+      { key: 'text', type: 'string', help: 'The translated text.' },
+      { key: 'language', type: 'string', help: 'The language it was translated to.' },
+    ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true },
       { key: 'language', label: 'Translate into', kind: 'text', required: true, default: 'Hindi' },
@@ -113,6 +129,9 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Reads the mood of a text. If the AI cannot be reached it takes "neutral", never a guess.',
     ports: ['positive', 'neutral', 'negative'],
+    outputs: [
+      { key: 'sentiment', type: 'string', help: 'positive, neutral or negative.' },
+    ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'instruction', label: 'How to decide', kind: 'textarea' },
@@ -123,6 +142,10 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Writes a message or a piece of text from your prompt. The result is {{nodes.<id>.text}}; it is not sent.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when nothing came back.' },
+      { key: 'text', type: 'string', help: 'The generated text.' },
+    ],
     fields: [
       { key: 'prompt', label: 'What to write', kind: 'textarea', required: true },
       { key: 'context', label: 'Facts to use', kind: 'text', help: 'Text the writer may draw on, for example {{nodes.summary.summary}}.' },
@@ -136,6 +159,12 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Scores a text from 0 to 100 against your rubric and sorts it into hot, warm or cold. If the AI cannot be reached it takes "error", never a guess.',
     ports: ['hot', 'warm', 'cold', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when it could not be scored.' },
+      { key: 'score', type: 'number', help: 'The score.' },
+      { key: 'band', type: 'string', help: 'The band the score fell in.' },
+      { key: 'reason', type: 'string', help: 'Why, in a sentence.' },
+    ],
     fields: [
       { key: 'text', label: 'Text to score', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'rubric', label: 'Rubric', kind: 'textarea', required: true, help: 'What makes a high score, in plain words.' },
@@ -149,6 +178,9 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Answers a yes/no question about a text. When the AI is unsure or cannot be reached it takes "unsure".',
     ports: ['yes', 'no', 'unsure'],
+    outputs: [
+      { key: 'answer', type: 'string', help: 'yes, no or unsure.' },
+    ],
     fields: [
       { key: 'question', label: 'Question', kind: 'textarea', required: true, help: 'For example: Is the customer asking for a refund?' },
       { key: 'text', label: 'Text to read', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
@@ -159,6 +191,11 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Answers a customer’s question from the store’s details and matching products, only from those facts. "unsure" when they do not cover it or the AI is not sure.',
     ports: ['answered', 'unsure'],
+    outputs: [
+      { key: 'answered', type: 'boolean', help: 'Whether it found an answer.' },
+      { key: 'answer', type: 'string', help: 'The answer.' },
+      { key: 'confidence', type: 'number', help: 'How sure it is, 0 to 1.' },
+    ],
     fields: [
       { key: 'question', label: 'Question', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'instruction', label: 'Style', kind: 'textarea', help: 'Optional: tone or rules, like "short, friendly, in the customer’s language".' },
@@ -170,6 +207,9 @@ export const AI_NODES: Record<string, NodeSpec> = {
     category: 'ai',
     description: 'Sorts a message into safe, abusive or spam. If the AI cannot be reached it takes "safe".',
     ports: ['safe', 'abusive', 'spam'],
+    outputs: [
+      { key: 'verdict', type: 'string', help: 'safe or flagged.' },
+    ],
     fields: [{ key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}', help: 'The message to check, usually the customer’s last reply.' }],
   },
 }

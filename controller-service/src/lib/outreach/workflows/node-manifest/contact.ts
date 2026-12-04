@@ -57,6 +57,11 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
     category: 'contact',
     description: 'Checks the contact: opted out, suppressed, handed to a person, outreach off for this number, and for the channel you pick, consent, DND and the calling window. The reason is in the output.',
     ports: ['ok', 'blocked'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'True when the channel may be used.' },
+      { key: 'blocked', type: 'boolean', help: 'True when it is blocked.' },
+      { key: 'reason', type: 'string', help: 'The first reason it is blocked.' },
+    ],
     fields: [
       {
         key: 'channel',

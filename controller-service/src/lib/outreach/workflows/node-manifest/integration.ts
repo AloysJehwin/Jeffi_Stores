@@ -16,6 +16,12 @@ export const INTEGRATION_NODES: Record<string, NodeSpec> = {
     category: 'integration',
     description: 'Calls an https URL (n8n, Zapier, your API) with the run as JSON; the JSON answer is kept as this node’s output.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'True for a 2xx answer.' },
+      { key: 'status', type: 'number', help: 'The HTTP status.' },
+      { key: 'body', type: 'object', help: 'The parsed answer (JSON or text).' },
+      { key: 'error', type: 'string', help: 'http_<status> or the failure, on the error exit.' },
+    ],
     fields: [
       { key: 'url', label: 'URL (https)', kind: 'text', required: true },
       { key: 'method', label: 'Method', kind: 'select', default: 'POST', options: [{ value: 'POST', label: 'POST' }, { value: 'GET', label: 'GET' }] },
