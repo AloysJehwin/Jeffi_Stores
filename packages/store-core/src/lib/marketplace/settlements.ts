@@ -5,7 +5,7 @@ import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
 import { CHANNEL_LABEL, type MarketplaceChannel, type OrderChannel } from './types'
 
-// Settlement reports (uploaded, or pulled for Flipkart by flipkart-reports.ts): a saved column mapping turns
+// Settlement reports (uploaded until the marketplaces offer an API): a saved column mapping turns
 // each report row into a settlement line, lines are grouped into payouts by settlement reference
 // (or by settlement date when the report has none) and matched to our marketplace orders.
 // Re-importing a payout replaces its lines. Receivable = delivered orders with nothing settled.

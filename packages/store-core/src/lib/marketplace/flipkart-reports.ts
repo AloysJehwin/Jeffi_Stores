@@ -6,6 +6,7 @@ import { actorOf, channelError } from '@/lib/channels/route'
 import { errorText } from '@/lib/channels/sync-run'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
+import { queryMany } from '@/lib/shared/db'
 import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoints'
 import { flipkartAccessToken, flipkartTokenKey } from './flipkart-auth'
 import { istDate, logShapeOnce } from './flipkart-shapes'
@@ -93,6 +94,17 @@ async function download(location: string, ep: ResolvedEndpoints, token: string):
   return buf
 }
 
+/** The API must not undo a payout the owner uploaded. */
+async function notUploaded(lines: NormalizedLine[]): Promise<NormalizedLine[]> {
+  if (!lines.length) return lines
+  const held = await queryMany<{ ref: string }>(
+    `SELECT settlement_ref AS ref FROM marketplace_settlements WHERE channel = 'flipkart' AND source = 'upload' AND settlement_ref = ANY($1::text[])`,
+    [[...new Set(lines.map(l => l.settlementRef))]]
+  )
+  const keep = new Set(held.map(h => h.ref))
+  return lines.filter(l => !keep.has(l.settlementRef))
+}
+
 async function loadState(): Promise<PullState> {
   try {
     return JSON.parse((await readSetting(STATE_KEY)) ?? '{}') ?? {}
@@ -135,14 +147,19 @@ export async function pullFlipkartSettlements({ manual, now = new Date() }: { ma
         return { status: 'failed', message: `Flipkart did not finish the report for ${period} within a day. Pull again.` }
       }
       const buf = await download(String(detail.location), ep, await token(false))
-      const { lines, sheets } = parseSettlementReport(buf, await savedSettlementMapping('flipkart'))
-      if (!sheets.length) {
+      const report = parseSettlementReport(buf, await savedSettlementMapping('flipkart'))
+      if (!report.sheets.length) {
         await drop()
         return { status: 'failed', message: 'The Flipkart report has no settlement columns we recognise. Download it from Seller Hub and upload it to map them.' }
       }
+      const lines = await notUploaded(report.lines)
       const done = lines.length ? await importSettlementLines('flipkart', lines, { fileName: `Flipkart report ${period}`, source: 'api' }) : { lines: 0, matched: 0 }
       await saveState({ ...state, reportId: null, lastTo: state.to })
-      const message = lines.length ? `Imported ${done.lines} settlement line(s) for ${period}.` : `Flipkart reports no settlements for ${period}.`
+      const message = lines.length
+        ? `Imported ${done.lines} settlement line(s) for ${period}.`
+        : report.lines.length
+          ? `The payouts for ${period} were already uploaded.`
+          : `Flipkart reports no settlements for ${period}.`
       return { status: 'imported', message, lines: done.lines, matched: done.matched }
     } catch (e) {
       // Kept for another try unless it has been failing for a day.
