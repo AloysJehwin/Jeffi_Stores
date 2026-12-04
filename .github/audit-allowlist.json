@@ -1,3 +1,11 @@
 {
-  "advisories": []
+  "advisories": [
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "project": ".",
+      "package": "zod",
+      "reason": "Only @a2ui/react and @a2ui/web_core 0.17.0 pull zod 3.25.76, to validate the admin agent's A2UI surfaces; the fix is zod 4.6.6 and there is no fixed 3.x. Drop this when @a2ui moves to zod 4.",
+      "review_by": "2027-01-04"
+    }
+  ]
 }

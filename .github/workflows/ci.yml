@@ -266,6 +266,7 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: low
+          allow-ghsas: GHSA-mrhx-c7xc-m3w5
           comment-summary-in-pr: on-failure
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
