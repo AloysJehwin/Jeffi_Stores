@@ -172,6 +172,7 @@ function ItemBody({ body }: { body: string }) {
     <div className="mt-1">
       <p
         ref={ref}
+        title={long && !expanded ? body : undefined}
         className={`text-sm text-foreground-secondary whitespace-pre-line break-words ${expanded ? '' : 'line-clamp-3'}`}
       >
         {body}
