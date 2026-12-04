@@ -22,6 +22,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -29,6 +32,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs delhivery_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -59,6 +63,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -66,6 +73,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs cancel_stale_orders POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -96,6 +104,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -103,6 +114,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs sweep_auto_tasks POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -133,6 +145,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -140,6 +155,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs dispatch_mailer POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -170,6 +186,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -177,6 +196,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs run_campaigns POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -207,6 +227,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -214,6 +237,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs compute_health POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -244,6 +268,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -251,6 +278,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs daily_briefing POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -281,6 +309,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -288,6 +319,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs provisioning_worker GET /api/internal/provisioning/worker']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -318,6 +350,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -325,6 +360,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs import_worker GET /api/internal/import/worker']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -355,6 +391,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -362,6 +401,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs custom_domain_verify POST /api/internal/domains/verify-cron']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -392,6 +432,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -399,6 +442,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs domain_orders POST /api/internal/domains/orders-cron']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -429,6 +473,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -436,6 +483,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs domain_renew POST /api/internal/domains/renew-cron']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -466,6 +514,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -473,6 +524,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs node_db_backup POST /api/internal/tenants/backup-node-dbs']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -503,6 +555,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -510,6 +565,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs provisioning_reconcile POST /api/internal/provisioning/reconcile']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -540,6 +596,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -547,6 +606,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs billing_sweep POST /api/cron/billing-sweep']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -577,6 +637,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -584,6 +647,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs cost_sync POST /api/cron/cost-sync']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -614,6 +678,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -621,6 +688,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs messaging_numbers_online POST /api/cron/messaging-numbers-online']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -651,6 +719,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -658,6 +729,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs publish_social_posts POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -688,6 +760,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -695,6 +770,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs customer_notes_digest POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -725,6 +801,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -732,6 +811,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs loyalty_reconcile POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -762,6 +842,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -769,6 +852,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs sweep_idle_sessions POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -799,6 +883,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -806,6 +893,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs embed_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -836,6 +924,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -843,6 +934,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs google_ads_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -873,6 +965,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -880,6 +975,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs google_ads_refresh POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -910,6 +1006,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -917,6 +1016,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs google_ads_conversions POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -947,6 +1047,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -954,6 +1057,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs google_ads_audiences POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -984,6 +1088,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -991,6 +1098,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs google_ads_digest POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1021,6 +1129,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1028,6 +1139,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs gmc_reports POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1058,6 +1170,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1065,6 +1180,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs gmc_status_refresh POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1095,6 +1211,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1102,6 +1221,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_pricing POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1132,6 +1252,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1139,6 +1262,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_fees POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1169,6 +1293,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1176,6 +1303,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_status POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1206,6 +1334,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1213,6 +1344,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_orders POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1243,6 +1375,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1250,6 +1385,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_notifications GET /api/cron/amazon-notifications']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1280,6 +1416,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1287,6 +1426,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_stock POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1317,6 +1457,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1324,6 +1467,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_reports POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1354,6 +1498,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1361,6 +1508,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs merchant_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1391,6 +1539,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1398,6 +1549,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1428,6 +1580,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1435,6 +1590,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs amazon_ads_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1465,6 +1621,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1472,6 +1631,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs meta_ads_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1502,6 +1662,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1509,6 +1672,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs social_insights POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1539,6 +1703,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1546,6 +1713,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs social_inbox POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1576,6 +1744,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1583,6 +1754,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs social_autopost POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1613,6 +1785,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1620,6 +1795,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs meta_capi POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1650,6 +1826,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1657,6 +1836,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs prune_push_devices POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1687,6 +1867,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1694,6 +1877,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs support_away_notify POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1724,6 +1908,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1731,6 +1918,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs drive_purge_trash POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1761,6 +1949,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1768,6 +1959,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs razorpay_settlements POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1798,6 +1990,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1805,6 +2000,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs razorpay_sweep POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1835,6 +2031,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1842,6 +2041,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs upi_sweep POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1872,6 +2072,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1879,6 +2082,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs subscription_renewals POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1909,6 +2113,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1916,6 +2123,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs myntra_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1946,6 +2154,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1953,6 +2164,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ajio_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -1983,6 +2195,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -1990,6 +2205,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs flipkart_sync POST /api/cron/fanout']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2020,6 +2236,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2027,6 +2246,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs reconcile_settlements GET /api/cron/reconcile-settlements']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2057,6 +2277,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2064,6 +2287,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs retry_reversals GET /api/cron/retry-reversals']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2094,6 +2318,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2101,6 +2328,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs wallet_drift GET /api/cron/wallet-drift']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2131,6 +2359,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2138,6 +2369,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ai_hold_sweep POST /api/cron/ai-hold-sweep']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2168,6 +2400,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2175,6 +2410,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ecom_conversions GET /api/cron/ecom-conversions']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2205,6 +2441,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2212,6 +2451,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs outreach_calls GET /api/cron/outreach-calls']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2242,6 +2482,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2249,6 +2492,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs outreach_triggers GET /api/cron/outreach-triggers']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2279,6 +2523,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2286,6 +2533,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs workflow_worker GET /api/internal/workflows/worker']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2316,6 +2564,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2323,6 +2574,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs s3_usage GET /api/cron/s3-usage']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2353,6 +2605,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2360,6 +2615,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs ai_health GET /api/internal/ai/health']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2390,6 +2646,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2397,6 +2656,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs access_expiry POST /api/cron/access-expiry']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2427,6 +2687,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2434,6 +2697,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs team_access_reconcile POST /api/cron/team-access-reconcile']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2464,6 +2728,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2471,6 +2738,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs team_activity POST /api/cron/team-activity']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }
@@ -2501,6 +2769,9 @@ spec:
           labels: { app.kubernetes.io/part-of: jeffi-cron }
         spec:
           restartPolicy: Never
+          priorityClassName: jeffi-batch
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           imagePullSecrets: [{ name: regcred }]
           containers:
@@ -2508,6 +2779,7 @@ spec:
               image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-controller-service:latest
               # sleep: images before the retry in k8s-cron.mjs drop the first connection (netpol race)
               command: [sh, -c, 'sleep 3 && exec node deploy/k8s-cron.mjs compliance_expiry POST /api/cron/compliance-expiry']
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
               env:
                 - name: CRON_SECRET
                   valueFrom: { secretKeyRef: { name: cron-secret, key: CRON_SECRET } }

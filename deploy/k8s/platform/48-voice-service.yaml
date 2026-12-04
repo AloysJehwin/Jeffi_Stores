@@ -51,6 +51,7 @@ spec:
     metadata:
       labels: { app: voice-service, jeffi.io/service: voice, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
@@ -81,7 +82,7 @@ spec:
             - { name: AZURE_SPEECH_KEY, valueFrom: { secretKeyRef: { name: voice-service, key: AZURE_SPEECH_KEY, optional: true } } }
             - { name: ANTHROPIC_API_KEY, valueFrom: { secretKeyRef: { name: voice-service, key: ANTHROPIC_API_KEY, optional: true } } }
           # SERVICE_AUTH_SECRET (required) and VOICE_WS_KEY.
-          envFrom: [{ secretRef: { name: voice-service, optional: true } }]
+          envFrom: [{ configMapRef: { name: jeffi-telemetry, optional: true } }, { secretRef: { name: voice-service, optional: true } }]
           resources:
             requests: { cpu: 250m, memory: 512Mi }
             limits: { cpu: 2, memory: 1536Mi }
@@ -91,7 +92,7 @@ spec:
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] }, seccompProfile: { type: RuntimeDefault } }
           volumeMounts:
             - { name: state, mountPath: /state }
             - { name: tmp, mountPath: /tmp }
@@ -102,7 +103,7 @@ spec:
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 100m, memory: 96Mi }
-          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] }, seccompProfile: { type: RuntimeDefault } }
           volumeMounts:
             - { name: wif, mountPath: /wif }
             - { name: wif-minter-script, mountPath: /scripts, readOnly: true }

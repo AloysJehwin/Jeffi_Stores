@@ -159,10 +159,15 @@ spec:
         spec:
           restartPolicy: Never
           serviceAccountName: pg-backup
+          automountServiceAccountToken: false
+          # Not batch: a skipped backup is not caught up.
+          priorityClassName: jeffi-platform-core
+          securityContext: { seccompProfile: { type: RuntimeDefault } }
           nodeSelector: { jeffi.io/role: core }
           initContainers:
             - name: dump
               image: pgvector/pgvector:pg16
+              securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
               command:
                 - sh
                 - -c
@@ -187,6 +192,7 @@ spec:
           containers:
             - name: upload
               image: mcr.microsoft.com/azure-cli:2.67.0
+              securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
               command:
                 - sh
                 - -c

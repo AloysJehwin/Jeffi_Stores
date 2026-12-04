@@ -7,6 +7,7 @@ metadata:
   namespace: jeffi
   labels: { app: messaging-service, jeffi.io/service: messaging, jeffi.io/tenant: jeffi-stores }
 spec:
+  # One pod, no HPA: the WhatsApp template and delivery pollers run in-process and would run once per pod.
   replicas: 1
   revisionHistoryLimit: 5
   strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
@@ -15,15 +16,18 @@ spec:
     metadata:
       labels: { app: messaging-service, jeffi.io/service: messaging, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-messaging-service:latest
           ports: [{ name: http, containerPort: 3101 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
             - { name: SM_SECRET_ID, value: jeffi/messaging/production }
             - { name: NODE_OPTIONS, value: --max-old-space-size=320 }
@@ -33,11 +37,12 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 192Mi }
             limits: { cpu: 500m, memory: 384Mi }
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, failureThreshold: 24 }
-          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }

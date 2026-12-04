@@ -18,8 +18,12 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
           ports: [{ containerPort: 6379 }]
+          startupProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 6 }
           resources:
-            requests: { cpu: 10m, memory: 32Mi }
+            # Request = limit: sessions' pub/sub and the locks are never first out when the node is short.
+            requests: { cpu: 10m, memory: 128Mi }
             limits: { memory: 128Mi }
           volumeMounts: [{ name: data, mountPath: /data }]
       volumes:
