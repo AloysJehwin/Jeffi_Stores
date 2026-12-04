@@ -1,4 +1,4 @@
-import { ask, asData, clip, DATA_RULE, parseJsonObject } from './ai-util'
+import { ask, asData, clip, DATA_RULE, metered, parseJsonObject } from './ai-util'
 import { callTool, errText } from './shared'
 import type { NodeResult } from '../types'
 import type { NodeExecutor } from './types'
@@ -22,7 +22,7 @@ const asNumber = (v: unknown): number => (typeof v === 'number' ? v : typeof v =
 const num = (v: unknown, fallback: number): number => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? fallback : Number(v))
 const clamp100 = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
 
-export const aiScore: NodeExecutor = {
+const aiScoreRaw: NodeExecutor = {
   async execute(ctx) {
     const text = clip(ctx.config.text, 4000)
     const rubric = clip(ctx.config.rubric, 1500)
@@ -51,7 +51,7 @@ export const aiScore: NodeExecutor = {
   },
 }
 
-export const aiDecide: NodeExecutor = {
+const aiDecideRaw: NodeExecutor = {
   async execute(ctx) {
     const question = clip(ctx.config.question, 500)
     const text = clip(ctx.config.text, 3000)
@@ -70,7 +70,7 @@ export const aiDecide: NodeExecutor = {
   },
 }
 
-export const aiModerate: NodeExecutor = {
+const aiModerateRaw: NodeExecutor = {
   async execute(ctx) {
     const text = clip(ctx.config.text, 3000)
     if (!text) return { kind: 'next', port: 'safe', output: { verdict: 'safe', reason: 'no_text' } }
@@ -100,7 +100,7 @@ async function storeFacts(ctx: Parameters<NodeExecutor['execute']>[0], question:
   return Object.keys(facts).length ? JSON.stringify(facts).slice(0, 4000) : ''
 }
 
-export const aiAnswer: NodeExecutor = {
+const aiAnswerRaw: NodeExecutor = {
   async execute(ctx) {
     const question = clip(ctx.config.question, 1000)
     if (!question) return unsure({ error: 'no_question' })
@@ -128,3 +128,8 @@ export const aiAnswer: NodeExecutor = {
     }
   },
 }
+
+export const aiScore = metered(aiScoreRaw)
+export const aiDecide = metered(aiDecideRaw)
+export const aiModerate = metered(aiModerateRaw)
+export const aiAnswer = metered(aiAnswerRaw)

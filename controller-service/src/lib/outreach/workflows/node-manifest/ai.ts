@@ -74,15 +74,17 @@ export const AI_NODES: Record<string, NodeSpec> = {
     label: 'Extract fields',
     category: 'ai',
     description: 'Pulls named facts out of a text (a name, an order number, a date) into {{vars.<field>}}.',
-    ports: ['ok', 'error'],
+    ports: ['ok', 'error', 'invalid'],
     outputs: [
       { key: 'ok', type: 'boolean', help: 'False when nothing could be read.' },
       { key: 'fields', type: 'object', help: 'The extracted values by name.' },
+      { key: 'data', type: 'object', help: 'The answer, checked against the output schema when one is set.' },
     ],
     fields: [
       { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
       { key: 'fields', label: 'Fields to extract', kind: 'labels', required: true, help: 'Short names like order_number or city.' },
       { key: 'instruction', label: 'Hints', kind: 'textarea' },
+      { key: 'schema', label: 'Output schema (JSON, optional)', kind: 'textarea', help: 'A JSON schema the answer must match (type, required, properties, items, enum). The answer is checked, asked again once if it does not fit, and takes "invalid" if it still does not. It is then {{nodes.<id>.data}}.' },
     ],
   },
   'ai.summarize': {
@@ -141,15 +143,33 @@ export const AI_NODES: Record<string, NodeSpec> = {
     label: 'Write text',
     category: 'ai',
     description: 'Writes a message or a piece of text from your prompt. The result is {{nodes.<id>.text}}; it is not sent.',
-    ports: ['ok', 'error'],
+    ports: ['ok', 'error', 'invalid'],
     outputs: [
       { key: 'ok', type: 'boolean', help: 'False when nothing came back.' },
       { key: 'text', type: 'string', help: 'The generated text.' },
+      { key: 'data', type: 'object', help: 'The answer, checked against the output schema when one is set.' },
     ],
     fields: [
       { key: 'prompt', label: 'What to write', kind: 'textarea', required: true },
       { key: 'context', label: 'Facts to use', kind: 'text', help: 'Text the writer may draw on, for example {{nodes.summary.summary}}.' },
       { key: 'maxChars', label: 'Up to (characters)', kind: 'number', default: 400 },
+      { key: 'schema', label: 'Output schema (JSON, optional)', kind: 'textarea', help: 'To get structured data instead of free text: a JSON schema the answer must match. It is checked, asked again once if it does not fit, and takes "invalid" if it still does not. The result is {{nodes.<id>.data}}.' },
+    ],
+  },
+  'ai.tool_agent': {
+    label: 'AI agent with tools',
+    category: 'ai',
+    description: 'Answers a message with an AI that may call your callable workflows ("Called by another workflow") as tools, each described by its declared inputs, and can remember the conversation. The answer is {{nodes.<id>.text}}; it is not sent.',
+    ports: ['done', 'error'],
+    fields: [
+      { key: 'instruction', label: 'Role and rules', kind: 'textarea', required: true, help: 'Who the agent is and what it may do, like "You are the support agent of a store. Look up the order before answering."' },
+      { key: 'message', label: 'Message to answer', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'tools', label: 'Workflows it may call', kind: 'labels', help: 'Workflow ids of published workflows that start with "Called by another workflow". At most 8.' },
+      { key: 'maxToolCalls', label: 'Most tool calls', kind: 'number', default: 5 },
+      { key: 'remember', label: 'Remember the conversation', kind: 'boolean', default: false, help: 'Keeps a summary and the latest messages per contact, in the database.' },
+      { key: 'rememberTurns', label: 'Latest messages to keep', kind: 'number', default: 6, help: 'Older messages are folded into the summary.' },
+      { key: 'memoryKey', label: 'Memory name', kind: 'text', help: 'Optional: separate memories per topic.' },
+      { key: 'subjectKey', label: 'Remember by (runs with no contact)', kind: 'text', help: 'For a run with no contact: the value to remember by, like an email address.' },
     ],
   },
 
