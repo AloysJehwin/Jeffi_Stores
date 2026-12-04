@@ -114,8 +114,8 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
     tokenTtlSecs: 3600,
   },
   // Flipkart Marketplace Seller API v3 (seller.flipkart.com/api-docs). The token is a GET with Basic app
-  // id:secret; orders are shipments, and listingTask is the listing-details call. Ack and settlements have no
-  // Flipkart call (settlements come from the Seller Hub report).
+  // id:secret; orders are shipments, and listingTask is the listing-details call. Ack has no Flipkart call.
+  // settlements is the Reports API (no /sellers prefix): {taskId} is the report type, then the report id.
   flipkart: {
     baseUrl: 'https://api.flipkart.net',
     sandboxBaseUrl: 'https://sandbox-api.flipkart.net',
@@ -132,7 +132,7 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       listings: '/sellers/listings/v3',
       listingTask: '/sellers/listings/v3/details',
       returns: '/sellers/v2/returns/{action}',
-      settlements: '/sellers/v2/returns',
+      settlements: '/reports/{taskId}',
       selfShipDispatch: '/sellers/v3/shipments/selfShip/dispatch',
       selfShipDeliver: '/sellers/v3/shipments/selfShip/delivery',
       shipmentDetails: '/sellers/v3/shipments',
