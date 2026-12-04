@@ -108,6 +108,8 @@ describe('handleCallEvent', () => {
     expect(r.body).toEqual({ ok: true, turns: 2 })
     const upd = sqlCalls('UPDATE outreach_calls SET transcript')[0]
     expect(JSON.parse(upd[1][1])).toEqual([{ role: 'caller', text: 'hello', at: 'x' }, { role: 'agent', text: 'hi' }])
+    // A resent batch adds nothing.
+    expect(upd[0]).toContain('WHERE NOT EXISTS')
     expect(eventKinds()).toEqual([])
   })
 
