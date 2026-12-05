@@ -147,5 +147,544 @@
     "providers": "Prov",
     "infrastructure": "Infra",
     "teamAccess": "Team"
+  },
+  "providers": {
+    "central": {
+      "webhook": {
+        "none": "Last webhook received none yet",
+        "justNow": "Last webhook received just now",
+        "minutes": "Last webhook received {count} minutes ago",
+        "hours": "{count, plural, one {Last webhook received {count} hour ago} other {Last webhook received {count} hours ago}}",
+        "yesterday": "Last webhook received yesterday",
+        "days": "Last webhook received {count} days ago"
+      },
+      "health": {
+        "notSet": "Not set",
+        "testMode": "Test mode",
+        "live": "Live"
+      },
+      "stores": "{count, plural, one {{formatted} store} other {{formatted} stores}}",
+      "usedByRoute": "{count, plural, one {Used by Jeffi Stores + {formatted} store on Route} other {Used by Jeffi Stores + {formatted} stores on Route}}",
+      "usedByPlatform": "{count, plural, one {Used by Jeffi Stores + {formatted} store on the platform account} other {Used by Jeffi Stores + {formatted} stores on the platform account}}",
+      "usedByNothing": "Used by nothing yet",
+      "noKey": "No key",
+      "copyWebhookUrl": "Copy webhook URL",
+      "copied": "Copied",
+      "copy": "Copy",
+      "done": "Done.",
+      "failed": "Something went wrong.",
+      "notSetTitle": "The {name} account is not set",
+      "addSecret": "Add <code>{env}</code> to the platform secrets, then redeploy.",
+      "accountLabel": "{name} account",
+      "account": "Account",
+      "platformSecrets": "Platform secrets",
+      "keyId": "Key id",
+      "apiToken": "API token",
+      "mode": "Mode",
+      "modes": {
+        "live": "live",
+        "test": "test"
+      },
+      "secrets": "Secrets",
+      "keySecretSet": "Key secret set",
+      "keySecretNotSet": "Key secret not set",
+      "webhookSecretSet": "Webhook secret set",
+      "webhookSecretNotSet": "Webhook secret not set",
+      "webhookUrl": "Webhook URL",
+      "lastWebhook": "Last webhook",
+      "runsOnLabel": "Runs on this {name} account",
+      "runsOn": "Runs on this account",
+      "testing": "Testing…",
+      "testConnection": "Test connection",
+      "loadError": "Could not load the central providers",
+      "loading": "Loading…",
+      "razorpay": {
+        "description": "The platform's money account.",
+        "breaks": "Without it Jeffi Stores cannot collect, wallet top-ups and workspace subscriptions fail, and stores without their own account cannot be paid out.",
+        "collections": "Jeffi Stores' own collections",
+        "topUps": "Wallet top-ups",
+        "subscriptions": "Workspace subscriptions",
+        "payouts": "Route payouts",
+        "ownStores": "Stores on their own Razorpay"
+      },
+      "delhivery": {
+        "description": "The platform's shipping account.",
+        "breaks": "Without it Jeffi Stores cannot ship, and stores on the platform account cannot book shipments.",
+        "shipments": "Jeffi Stores' shipments",
+        "platformStores": "Stores on the platform account, billed to their wallets",
+        "ownStores": "Stores on their own Delhivery"
+      }
+    },
+    "centralDescription": "The platform's own Razorpay and Delhivery accounts. Jeffi Stores uses them like a store would; stores without their own account use them too. Their keys live in the platform's secrets.",
+    "description": "Which providers send SMS and WhatsApp and serve AI by default, and the stores that use their own."
+  },
+  "numbers": {
+    "blurbs": {
+      "customer": "Shoppers on the storefront: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.",
+      "admin": "Flagship staff: the admin assistant and staff sign-in codes. WhatsApp only.",
+      "ecom": "Store owners on the ecom portal; messages to it reach the support inbox. WhatsApp and SMS."
+    },
+    "audiences": {
+      "customer": "Customer-facing",
+      "admin": "Admin-facing",
+      "ecom": "Ecom portal"
+    },
+    "intro": "One number per audience. Store numbers are assigned per store in Stores → a store → Numbers. Point each number's incoming-message webhook at <code>{url}</code> (Twilio) or the AWS SNS topic: the number messaged decides who answers. Get a number (admin-facing and ecom) buys one in the platform's Twilio account with the webhook already set.",
+    "emptyCustomer": "Not set: {channel} goes out from the platform default number.",
+    "emptyOther": "Not set: uses the customer-facing {channel} number.",
+    "badge": {
+      "waiting": "Waiting for WhatsApp",
+      "own": "Own number",
+      "platformDefault": "Platform default",
+      "usesCustomer": "Uses customer number"
+    },
+    "keysNote": "Twilio and AWS keys come from the platform's secrets and are never entered here.",
+    "description": "The flagship's senders. A store's numbers are on its page under Stores."
+  },
+  "platformApps": {
+    "description": "Reviews of the platform's own apps (Google, Meta, Amazon and others) that every store signs in through unless it brings its own app, and where each stands."
+  },
+  "cli": {
+    "title": "Sign in a terminal",
+    "description": "Enter the code your terminal is showing.",
+    "failed": "Something went wrong.",
+    "approved": "Approved. Go back to your terminal on {machine}.",
+    "refused": "Refused. The terminal on {machine} was not signed in.",
+    "seeTerminals": "See signed-in terminals",
+    "code": "Code",
+    "codeHint": "Only enter a code from a terminal you started yourself just now. Nobody should send you one.",
+    "codeValue": "code {code}",
+    "differentNetwork": "That terminal is on a different network than this browser. I started it myself.",
+    "willReceive": "{count, plural, one {It will receive these {count} development credential:} other {It will receive these {count} development credentials:}}",
+    "receivesNone": "Your role receives no dev credentials.",
+    "approve": "Approve",
+    "refuse": "Refuse",
+    "anotherCode": "Enter another code"
+  },
+  "account": {
+    "methods": {
+      "emailOtp": "email otp",
+      "google": "google",
+      "passkey": "passkey",
+      "totp": "totp",
+      "recoveryCode": "recovery code"
+    },
+    "serverErrors": {
+      "requestFailed": "Request failed",
+      "passkeyExists": "This passkey is already registered on this account.",
+      "passkeyPrompt": "The passkey prompt failed.",
+      "popupBlocked": "Popup was blocked. Please allow popups and try again.",
+      "signInTimedOut": "Sign-in timed out. Please try again."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "custom": "Your own set, changed from the {role} role by a team manager.",
+      "fromRole": "From your {role} role. A team manager can change them.",
+      "listLabel": "Your permissions",
+      "read": "Read",
+      "readWrite": "Read & write",
+      "approveAccess": "Approve cloud access",
+      "yes": "Yes",
+      "none": "No access beyond Settings."
+    },
+    "loadError": "Could not load your profile",
+    "failed": "Something went wrong",
+    "loading": "Loading…",
+    "toast": {
+      "nameSaved": "Name saved.",
+      "githubSaved": "GitHub username saved.",
+      "githubRemoved": "GitHub username removed.",
+      "passkeyAdded": "Passkey added.",
+      "passkeyRemoved": "Passkey removed.",
+      "totpSaved": "Authenticator app saved.",
+      "totpRemoved": "Authenticator app removed.",
+      "sessionSignedOut": "Session signed out.",
+      "othersSignedOut": "Other sessions signed out."
+    },
+    "profile": {
+      "title": "Profile",
+      "name": "Name",
+      "github": "GitHub username",
+      "githubHint": "Needed for GitHub access grants.",
+      "email": "Email",
+      "emailHint": "Set when you were invited; it can't be changed here.",
+      "role": "Role",
+      "bootstrapOwner": "Bootstrap owner",
+      "accessEnds": "Access ends",
+      "noEndDate": "No end date"
+    },
+    "confirmRemove": "Confirm remove",
+    "passkeys": {
+      "title": "Passkeys",
+      "hint": "A passkey is needed for every sign-in. Keep at least one.",
+      "newName": "New passkey name",
+      "add": "Add a passkey",
+      "unsupported": "This browser can't create passkeys. Use one that can.",
+      "empty": "No passkeys yet.",
+      "name": "Passkey name",
+      "synced": "Synced",
+      "notHere": "Not on this device",
+      "addedUsed": "Added {added} · last used {used}",
+      "addedNeverUsed": "Added {added} · never used",
+      "rename": "Rename",
+      "onlyOne": "Your only passkey can’t be removed"
+    },
+    "totp": {
+      "title": "Authenticator app",
+      "hint": "An optional backup to your passkey.",
+      "scan": "Scan this code with your authenticator app, or type the key in by hand.",
+      "scanReplace": "Scan this code with your authenticator app, or type the key in by hand. This replaces your current app.",
+      "qrAlt": "Authenticator QR code",
+      "key": "Key: <code>{secret}</code>",
+      "code": "Authenticator code",
+      "verify": "Verify and save",
+      "setUp": "Set up",
+      "setUpOn": "Set up on {date}",
+      "notSetUp": "Not set up",
+      "replace": "Replace authenticator app",
+      "start": "Set up authenticator app"
+    },
+    "recovery": {
+      "title": "Recovery codes",
+      "hint": "Each code works once if you lose your passkey and authenticator.",
+      "left": "{count, plural, one {{count} code left} other {{count} codes left}}",
+      "make": "Make new codes",
+      "saveNow": "Save these now, they won't be shown again. Your previous codes no longer work.",
+      "listLabel": "New recovery codes",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Select the codes and copy them by hand.",
+      "download": "Download",
+      "done": "Done"
+    },
+    "sessions": {
+      "title": "Sessions",
+      "signOutOthers": "Sign out other sessions",
+      "confirmEverywhere": "Confirm sign out everywhere",
+      "everywhere": "Sign out everywhere",
+      "unknownDevice": "Unknown device",
+      "thisDevice": "This device",
+      "lastSeen": "Last seen {date}",
+      "signOut": "Sign out"
+    },
+    "description": "Your profile, sign-in methods, sessions and preferences. Separate from the store admin.",
+    "preferences": {
+      "themeHint": "Applies to the whole controller on this browser.",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "sidebar": "Sidebar",
+      "sidebarHint": "How the sidebar looks when a page loads. The button in the top bar still toggles it.",
+      "sidebarLabel": "Sidebar on load",
+      "expanded": "Expanded",
+      "collapsed": "Collapsed"
+    }
+  },
+  "noAccess": {
+    "title": "Not part of your role",
+    "body": "Your controller role doesn't include this page. Ask an administrator if you need it.",
+    "overview": "Go to overview"
+  },
+  "comingSoon": {
+    "title": "Coming soon"
+  },
+  "github": {
+    "noLogin": "You have no repository access yet: your GitHub username is missing. <link>Add it in Settings</link>.",
+    "invite": "Accept your GitHub invitation to get repository access: <links></links>."
+  },
+  "search": {
+    "groups": {
+      "tenants": "Stores",
+      "tenantTabs": "Stores · {tab}",
+      "owners": "Owners",
+      "team": "Team members",
+      "support": "Support conversations",
+      "provisioning": "Provisioning jobs"
+    },
+    "nouns": {
+      "tenants": "Store",
+      "tenantTabs": "Store",
+      "owners": "Owner",
+      "team": "Team member",
+      "support": "Conversation",
+      "provisioning": "Provisioning job"
+    },
+    "storeTabs": {
+      "overview": "Overview",
+      "provisioning": "Provisioning",
+      "infrastructure": "Infrastructure",
+      "commerce": "Commerce",
+      "shipments": "Shipments",
+      "access": "Access",
+      "certificates": "Certificates",
+      "kyc": "KYC",
+      "messaging": "Messaging",
+      "numbers": "SMS & WhatsApp numbers"
+    },
+    "placeholder": "Search pages, stores, owners…",
+    "quickAction": "Quick action",
+    "toggleSidebar": "Collapse or expand sidebar",
+    "sections": {
+      "recent": "Recent",
+      "goTo": "Go to",
+      "quickActions": "Quick actions",
+      "jumpTo": "Jump to",
+      "commands": "Commands"
+    },
+    "label": "Search the controller",
+    "results": "Search results",
+    "searching": "Searching…",
+    "noMatches": "Nothing matches “{query}”",
+    "emptyHint": "Try a page name, a store, an owner’s email or a teammate.",
+    "keys": {
+      "move": "Move",
+      "complete": "Complete",
+      "open": "Open",
+      "newTab": "New tab"
+    },
+    "searchingRecords": "Searching records",
+    "closeSearch": "Close search",
+    "clearSearch": "Clear search"
+  },
+  "login": {
+    "metaTitle": "Sign in · Jeffi Controller",
+    "steps": {
+      "email": "Email",
+      "name": "Name",
+      "passkey": "Passkey",
+      "totp": "Authenticator",
+      "recovery": "Recovery codes",
+      "terms": "Terms"
+    },
+    "unexpected": "Unexpected response",
+    "noPasskeyUsed": "No passkey was used. Choose another way below, such as your authenticator code.",
+    "failed": "Something went wrong",
+    "expired": "{message} Sign in again to continue where you left off.",
+    "googleFailed": "Google sign-in failed. Please try again.",
+    "switch": {
+      "passkey": "Use a passkey",
+      "totp": "Use authenticator code",
+      "recoveryCode": "Use a recovery code"
+    },
+    "eyebrow": "Platform control",
+    "headline": "Every store, its billing and the infrastructure behind it.",
+    "points": {
+      "invited": "Members invited by an administrator",
+      "secondStep": "Email or Google, then a passkey or authenticator code at every sign-in",
+      "confirmAgain": "Changes ask you to confirm again after 15 minutes"
+    },
+    "footnote": "Separate from the store admin. All access is logged.",
+    "title": "Sign in to the controller",
+    "intro": "Controller members only. Confirm your email or Google account, then a passkey or authenticator code, every time.",
+    "setupTitle": "Set up your access",
+    "stepsLabel": "Setup steps",
+    "google": "Continue with Google",
+    "or": "or",
+    "welcomeInvite": "Welcome to the Jeffi controller. We'll email you a code to confirm it's you.",
+    "email": "Email",
+    "sendingCode": "Sending code…",
+    "emailMeCode": "Email me a code",
+    "sendCode": "Send verification code",
+    "codeSentTo": "Enter the 6-digit code sent to <b>{email}</b>",
+    "verifying": "Verifying…",
+    "differentEmail": "← Use a different email",
+    "resendIn": "Resend code in {seconds}s",
+    "resend": "Resend code",
+    "waitingPasskey": "Waiting for your passkey…",
+    "usePasskey": "Use your passkey",
+    "authenticatorPrompt": "Enter the 6-digit code from your authenticator app",
+    "verifyAndContinue": "Verify and Continue",
+    "recoveryPrompt": "Enter one of your recovery codes",
+    "useRecoveryCode": "Use recovery code",
+    "differentAccount": "← Use a different account",
+    "yourName": "Your name",
+    "saving": "Saving…",
+    "passkeyExplain": "A passkey is needed for every sign-in. It stays on this device or in your password manager, and unlocks with your fingerprint, face or screen lock.",
+    "createPasskey": "Create a passkey",
+    "passkeyUnsupported": "This browser can't create passkeys. Open this page in a browser that can, such as a current Chrome, Safari or Edge.",
+    "totpExplain": "Add an authenticator app as a backup. It gives you a second way in if your passkey isn't at hand.",
+    "setUpTotp": "Set up an authenticator app",
+    "appCodePrompt": "Enter the 6-digit code from the app",
+    "verifyContinue": "Verify and continue",
+    "skip": "Skip for now",
+    "recoveryExplain": "Recovery codes get you in if you lose your passkey and authenticator. Each works once. Coming back to this step makes a new set and the old ones stop working.",
+    "showCodes": "Show my recovery codes",
+    "savedCodes": "I saved these codes somewhere safe",
+    "terms": {
+      "title": "Controller access terms",
+      "personal": "Your access is personal and every action is logged.",
+      "neverShare": "Never share your codes, passkeys or recovery codes.",
+      "leastPrivilege": "Use only the access your work needs (least privilege).",
+      "removal": "Access can be suspended or removed at any time.",
+      "audited": "Activity is audited.",
+      "version": "Version {version}",
+      "accept": "I have read and accept these terms"
+    },
+    "finishing": "Finishing…",
+    "finish": "Finish setup"
+  },
+  "certportal": {
+    "portal": {
+      "navTitle": "Certificate Portal",
+      "heading": "Admin Certificate Portal",
+      "description": "Sign in with the account you were invited on to download your admin certificate.",
+      "footnote": "You can download a certificate once. Save it somewhere safe when you do.",
+      "emailHint": "The email your invitation was sent to",
+      "brandHeading": "Your admin certificate, safely in your hands.",
+      "points": {
+        "download": "Download your admin certificate securely",
+        "signIn": "Sign in with Google or a one-time email code",
+        "oneTime": "One-time download - no certificate is emailed",
+        "help": "Step-by-step install help included"
+      },
+      "brandFootnote": "Certificates are never sent by email - you download yours here, once.",
+      "mobileIntro": "Download and install your admin certificate on this device."
+    },
+    "loading": "Loading",
+    "signOut": "Sign out",
+    "status": {
+      "available": "Available",
+      "downloaded": "Downloaded",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "certs": {
+      "title": "Your certificates",
+      "intro": "Download your admin certificate, then install it in your browser or system keychain. Each certificate can be downloaded once - save it and its password somewhere safe.",
+      "loading": "Loading certificates",
+      "signInAgain": "Please sign in again.",
+      "downloadFailed": "Download failed",
+      "none": "No certificates are associated with this Google account. If you were invited, make sure you signed in with the exact email the invitation was sent to.",
+      "controllerAt": "<muted>Use it to sign in to the controller at </muted><link>{host}</link>",
+      "adminPanel": "<muted>Admin panel: </muted><link>{host}</link>",
+      "expires": "Expires {date}",
+      "expiresDownloaded": "Expires {date} · downloaded {downloaded}",
+      "downloading": "Downloading…",
+      "download": "Download certificate (once)",
+      "password": "Import password",
+      "passwordNote": "You will need this password when installing the certificate. It is shown only now — copy it before leaving this page."
+    },
+    "mobile": {
+      "failed": "Something went wrong. Try again.",
+      "title": "Verify your mobile number to download",
+      "hint": "We send a code on WhatsApp, or by SMS. The admin assistant can also answer you on this number.",
+      "sendAgain": "Send again",
+      "send": "Send code",
+      "sent": "Code sent on {channel}. It is valid for 10 minutes.",
+      "codePlaceholder": "6-digit code",
+      "verify": "Verify"
+    },
+    "install": {
+      "title": "How to install the certificate",
+      "mac": "Double-click the .p12, enter the import password, then set the certificate to \"Always Trust\" in Keychain Access.",
+      "windows": "Double-click the .p12 to open the Certificate Import Wizard, choose \"Current User\", enter the password, and let Windows select the store automatically.",
+      "chrome": "Settings > Privacy and security > Security > Manage certificates > Your certificates > Import, then choose the .p12 and enter the password.",
+      "troubleTitle": "Certificate not working?",
+      "trouble": "Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and confirm the certificate is not expired or revoked above. If it still fails, ask a super admin to re-issue it."
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Site preview",
+    "yourStore": "Your store",
+    "yourBusiness": "Your business",
+    "notDesigned": "{page} appears here once it is designed.",
+    "notPart": "This page is not part of your site.",
+    "pageNotDesigned": "Your page appears here once it is designed.",
+    "bridge": {
+      "move": "↕ Move",
+      "dragHint": "Drag to move this section",
+      "moving": "Moving {label}",
+      "movingSection": "Moving section"
+    },
+    "sample": {
+      "pendingTitle": "Almost there",
+      "join": "Join {store}",
+      "welcomeBack": "Welcome back",
+      "pendingBody": "Your trade account is being reviewed. We will email you as soon as it is approved.",
+      "yourName": "Your name",
+      "emailOrMobile": "Email or mobile",
+      "createAccount": "Create account",
+      "sendCode": "Send me a code",
+      "google": "Continue with Google",
+      "notFoundTitle": "This page wandered off",
+      "notFoundBody": "The link may be old. Everything else is right where you left it.",
+      "backToShop": "Back to the shop",
+      "topics": {
+        "whereOrder": "Where is my order?",
+        "changeAddress": "Changing an address",
+        "payments": "Payments and refunds",
+        "talk": "Talk to us",
+        "overview": "Overview",
+        "eligibility": "Eligibility",
+        "howToStart": "How to start",
+        "refunds": "Refund timelines"
+      },
+      "updated": "Updated recently · {store}",
+      "policyText": "Your own policy text goes here. It is written from your store details when your store is set up, and you can change any of it later.",
+      "view": "View",
+      "addToCart": "Add to cart",
+      "hello": "Hello, {name}",
+      "tiles": {
+        "orders": {
+          "title": "Orders",
+          "body": "Manage your orders."
+        },
+        "quotes": {
+          "title": "Quotes",
+          "body": "Manage your quotes."
+        },
+        "invoices": {
+          "title": "Invoices",
+          "body": "Manage your invoices."
+        },
+        "addresses": {
+          "title": "Addresses",
+          "body": "Manage your addresses."
+        },
+        "team": {
+          "title": "Team",
+          "body": "Manage your team."
+        },
+        "profile": {
+          "title": "Profile",
+          "body": "Manage your profile."
+        },
+        "wishlist": {
+          "title": "Wishlist",
+          "body": "Manage your wishlist."
+        },
+        "rewards": {
+          "title": "Rewards",
+          "body": "Manage your rewards."
+        },
+        "referrals": {
+          "title": "Referrals",
+          "body": "Manage your referrals."
+        }
+      },
+      "open": "Open →",
+      "requestQuote": "Request a quote",
+      "addAddress": "Add an address",
+      "yourPoints": "Your points",
+      "friendsJoined": "Friends who joined",
+      "howPoints": "How points work",
+      "copyLink": "Copy your link",
+      "addresses": {
+        "home": "Home",
+        "office": "Office",
+        "parents": "Parents",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Delivered",
+        "shipped": "Shipped",
+        "processing": "Processing",
+        "sent": "Sent",
+        "accepted": "Accepted",
+        "draft": "Draft",
+        "default": "Default",
+        "saved": "Saved"
+      }
+    }
   }
 }

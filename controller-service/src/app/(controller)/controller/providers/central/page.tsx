@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { hasControllerScope } from '@/lib/controller-auth/roles'
@@ -7,11 +8,12 @@ export const dynamic = 'force-dynamic'
 
 export default async function CentralProvidersRoute() {
   const session = await controllerPageArea('providers')
+  const t = await getTranslations('controller.console')
   return (
     <PageBody>
       <PageHeader
-        title="Central providers"
-        description="The platform's own Razorpay and Delhivery accounts. Jeffi Stores uses them like a store would; stores without their own account use them too. Their keys live in the platform's secrets."
+        title={t('nav.providersCentral')}
+        description={t('providers.centralDescription')}
       />
       <CentralProviders canWrite={hasControllerScope(session, 'providers:write')} />
     </PageBody>

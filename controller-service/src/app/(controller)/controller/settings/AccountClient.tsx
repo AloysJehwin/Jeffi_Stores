@@ -1,14 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { LogOut, Pencil, Trash2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { Card } from '@/components/admin/kit/layout'
-import { Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AREA_LABELS, CONTROLLER_AREAS, ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
+import { clientError } from '@controller/components/controller/client-errors'
 
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null; backed_up: boolean; usableHere: boolean }
 interface Session { id: string; created_at: string; last_seen_at: string | null; expires_at: string; user_agent: string | null; ip_address: string | null; methods: string[]; current: boolean }
@@ -44,32 +47,50 @@ function download(name: string, text: string) {
 
 export type AccountSection = 'profile' | 'security' | 'sessions'
 
+// i18n-keys: controller.console.roles.*
+// i18n-keys: controller.console.areas.*
+// i18n-keys: controller.console.account.methods.*
+const METHODS: Record<string, string> = {
+  email_otp: 'account.methods.emailOtp',
+  google: 'account.methods.google',
+  passkey: 'account.methods.passkey',
+  totp: 'account.methods.totp',
+  recovery_code: 'account.methods.recoveryCode',
+}
+
 /** What a member may do, area by area (read only). */
 function Permissions({ scopes, custom, roleLabel }: { scopes: string[]; custom: boolean; roleLabel: string }) {
-  const rows = CONTROLLER_AREAS.map(a => ({ a, level: scopes.includes(`${a}:write`) ? 'Read & write' : scopes.includes(`${a}:read`) ? 'Read' : null })).filter(r => r.level)
+  const t = useTranslations('controller.console')
+  const rows = CONTROLLER_AREAS.map(a => ({ a, level: scopes.includes(`${a}:write`) ? 'write' : scopes.includes(`${a}:read`) ? 'read' : null })).filter(r => r.level)
   return (
-    <Card title="Permissions" hint={custom ? `Your own set, changed from the ${roleLabel} role by a team manager.` : `From your ${roleLabel} role. A team manager can change them.`}>
-      <ul aria-label="Your permissions" className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <Card title={t('account.permissions.title')} hint={custom ? t('account.permissions.custom', { role: roleLabel }) : t('account.permissions.fromRole', { role: roleLabel })}>
+      <ul aria-label={t('account.permissions.listLabel')} className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {rows.map(r => (
           <li key={r.a} className="flex items-center justify-between gap-3">
-            <span className="text-foreground">{AREA_LABELS[r.a]}</span>
-            <Badge tone={r.level === 'Read' ? undefined : 'green'}>{r.level}</Badge>
+            <span className="text-foreground">{t.has(`areas.${r.a}`) ? t(`areas.${r.a}`) : AREA_LABELS[r.a]}</span>
+            <Badge tone={r.level === 'read' ? undefined : 'green'}>{r.level === 'read' ? t('account.permissions.read') : t('account.permissions.readWrite')}</Badge>
           </li>
         ))}
         {scopes.includes('access:approve') && (
           <li className="flex items-center justify-between gap-3">
-            <span className="text-foreground">Approve cloud access</span>
-            <Badge tone="green">Yes</Badge>
+            <span className="text-foreground">{t('account.permissions.approveAccess')}</span>
+            <Badge tone="green">{t('account.permissions.yes')}</Badge>
           </li>
         )}
       </ul>
-      {!rows.length && <p className="text-sm text-foreground-muted">No access beyond Settings.</p>}
+      {!rows.length && <p className="text-sm text-foreground-muted">{t('account.permissions.none')}</p>}
     </Card>
   )
 }
 
 /** The member's own sign-in settings; `section` shows one part of it (all of it when omitted). */
 export default function AccountClient({ section }: { section?: AccountSection }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const when = (v: string) => f.date(v, { dateStyle: 'medium', timeStyle: 'short' })
+  const shown = (message: string) => clientError(t, message)
+  const methodName = (m: string) => (METHODS[m] ? t(METHODS[m]) : m.replace(/_/g, ' '))
   const [data, setData] = useState<Profile | null>(null)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
@@ -92,9 +113,9 @@ export default function AccountClient({ section }: { section?: AccountSection })
       setData(d)
       setLoadError('')
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not load your profile')
+      setLoadError(e instanceof Error ? e.message : t('account.loadError'))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     load()
@@ -110,24 +131,24 @@ export default function AccountClient({ section }: { section?: AccountSection })
       if (msg) toast.success(msg)
       if (reload) await load()
     } catch (e) {
-      if (!(e instanceof PasskeyCancelled)) setError(e instanceof Error ? e.message : 'Something went wrong')
+      if (!(e instanceof PasskeyCancelled)) setError(e instanceof Error ? e.message : t('account.failed'))
     } finally {
       setBusy(false)
       setConfirm(null)
     }
   }
 
-  if (loadError && !data) return <ErrorState body={loadError} />
-  if (!data) return <p className="text-sm text-foreground-muted">Loading…</p>
+  if (loadError && !data) return <ErrorState body={shown(loadError)} />
+  if (!data) return <p className="text-sm text-foreground-muted">{t('account.loading')}</p>
 
   const { user, passkeys, totp, recovery, sessions } = data
-  const roleLabel = ROLE_LABELS[user.role as ControllerRole] ?? user.role
+  const roleLabel = t.has(`roles.${user.role}`) ? t(`roles.${user.role}`) : ROLE_LABELS[user.role as ControllerRole] ?? user.role
 
   const saveName = () =>
     run(async () => {
       await call('PATCH', '/api/controller/profile', { name: (editName ?? '').trim() })
       setEditName(null)
-      return 'Name saved.'
+      return t('account.toast.nameSaved')
     })
 
   const saveGithub = () =>
@@ -135,7 +156,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
       const githubLogin = (editGithub ?? '').trim()
       await call('PATCH', '/api/controller/profile', { githubLogin })
       setEditGithub(null)
-      return githubLogin ? 'GitHub username saved.' : 'GitHub username removed.'
+      return githubLogin ? t('account.toast.githubSaved') : t('account.toast.githubRemoved')
     })
 
   const addPasskey = () =>
@@ -143,7 +164,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
       const { challengeId, options } = await postJson('/api/controller/profile/passkeys', {})
       const response = await createPasskey(options)
       await postJson('/api/controller/profile/passkeys', { challengeId, response, name: passkeyName.trim() || defaultPasskeyName() })
-      return 'Passkey added.'
+      return t('account.toast.passkeyAdded')
     })
 
   const renamePasskey = () =>
@@ -155,7 +176,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
   const removePasskey = (id: string) =>
     run(async () => {
       await call('DELETE', `/api/controller/profile/passkeys/${id}`)
-      return 'Passkey removed.'
+      return t('account.toast.passkeyRemoved')
     })
 
   const startTotp = () =>
@@ -170,14 +191,14 @@ export default function AccountClient({ section }: { section?: AccountSection })
     return run(async () => {
       await postJson('/api/controller/profile/totp', { code: totpCode })
       setTotpSetup(null)
-      return 'Authenticator app saved.'
+      return t('account.toast.totpSaved')
     })
   }
 
   const removeTotp = () =>
     run(async () => {
       await call('DELETE', '/api/controller/profile/totp')
-      return 'Authenticator app removed.'
+      return t('account.toast.totpRemoved')
     })
 
   const newCodes = () =>
@@ -192,7 +213,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
       await navigator.clipboard.writeText((codes ?? []).join('\n'))
       setCopied(true)
     } catch {
-      setError('Could not copy. Select the codes and copy them by hand.')
+      setError(t('account.recovery.copyFailed'))
     }
   }
 
@@ -200,14 +221,14 @@ export default function AccountClient({ section }: { section?: AccountSection })
     run(async () => {
       const d = await call('DELETE', `/api/controller/profile/sessions/${id}`)
       if (d.signedOut) return void window.location.assign('/login')
-      return 'Session signed out.'
+      return t('account.toast.sessionSignedOut')
     })
 
   const signOutMany = (includeThis: boolean) =>
     run(async () => {
       const d = await call('DELETE', '/api/controller/profile/sessions', includeThis ? { includeThis: true } : {})
       if (d.signedOut) return void window.location.assign('/login')
-      return 'Other sessions signed out.'
+      return t('account.toast.othersSignedOut')
     })
 
   const others = sessions.filter(s => !s.current).length
@@ -217,64 +238,64 @@ export default function AccountClient({ section }: { section?: AccountSection })
     <div className="space-y-5">
       {error && (
         <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
-          {error}
+          {shown(error)}
         </div>
       )}
 
       {show('profile') && (
       <>
-      <Card title="Profile">
+      <Card title={t('account.profile.title')}>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
           <div className="min-w-0">
-            <dt className="text-xs text-foreground-muted">Name</dt>
+            <dt className="text-xs text-foreground-muted">{t('account.profile.name')}</dt>
             <dd className="mt-1">
               {editName === null ? (
                 <span className="flex items-center gap-2">
                   <span className="font-medium text-foreground break-words">{user.name || '-'}</span>
-                  <IconButton size="sm" icon={Pencil} label="Edit" onClick={() => setEditName(user.name)} />
+                  <IconButton size="sm" icon={Pencil} label={tc('actions.edit')} onClick={() => setEditName(user.name)} />
                 </span>
               ) : (
                 <form onSubmit={e => { e.preventDefault(); saveName() }} className="flex flex-wrap items-center gap-2">
-                  <input aria-label="Name" value={editName} onChange={e => setEditName(e.target.value)} maxLength={80} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
-                  <button type="submit" disabled={busy || !editName.trim()} className={btnPrimary}>Save</button>
-                  <IconButton size="sm" icon={X} label="Cancel" onClick={() => setEditName(null)} />
+                  <input aria-label={t('account.profile.name')} value={editName} onChange={e => setEditName(e.target.value)} maxLength={80} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
+                  <button type="submit" disabled={busy || !editName.trim()} className={btnPrimary}>{tc('actions.save')}</button>
+                  <IconButton size="sm" icon={X} label={tc('actions.cancel')} onClick={() => setEditName(null)} />
                 </form>
               )}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-foreground-muted">GitHub username</dt>
+            <dt className="text-xs text-foreground-muted">{t('account.profile.github')}</dt>
             <dd className="mt-1">
               {editGithub === null ? (
                 <span className="flex items-center gap-2">
                   <span className="font-medium text-foreground break-all">{user.github_login || '-'}</span>
-                  <IconButton size="sm" icon={Pencil} label="Edit" onClick={() => setEditGithub(user.github_login ?? '')} />
+                  <IconButton size="sm" icon={Pencil} label={tc('actions.edit')} onClick={() => setEditGithub(user.github_login ?? '')} />
                 </span>
               ) : (
                 <form onSubmit={e => { e.preventDefault(); saveGithub() }} className="flex flex-wrap items-center gap-2">
-                  <input aria-label="GitHub username" value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
-                  <button type="submit" disabled={busy} className={btnPrimary}>Save</button>
-                  <IconButton size="sm" icon={X} label="Cancel" onClick={() => setEditGithub(null)} />
+                  <input aria-label={t('account.profile.github')} value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
+                  <button type="submit" disabled={busy} className={btnPrimary}>{tc('actions.save')}</button>
+                  <IconButton size="sm" icon={X} label={tc('actions.cancel')} onClick={() => setEditGithub(null)} />
                 </form>
               )}
-              <p className="mt-1 text-xs text-foreground-muted">Needed for GitHub access grants.</p>
+              <p className="mt-1 text-xs text-foreground-muted">{t('account.profile.githubHint')}</p>
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-foreground-muted">Email</dt>
+            <dt className="text-xs text-foreground-muted">{t('account.profile.email')}</dt>
             <dd className="mt-1 font-medium text-foreground break-all">{user.email}</dd>
-            <dd className="mt-0.5 text-xs text-foreground-muted">Set when you were invited; it can&apos;t be changed here.</dd>
+            <dd className="mt-0.5 text-xs text-foreground-muted">{t('account.profile.emailHint')}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-foreground-muted">Role</dt>
+            <dt className="text-xs text-foreground-muted">{t('account.profile.role')}</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2 font-medium text-foreground">
               {roleLabel}
-              {user.owner && <Badge tone="blue">Bootstrap owner</Badge>}
+              {user.owner && <Badge tone="blue">{t('account.profile.bootstrapOwner')}</Badge>}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-foreground-muted">Access ends</dt>
-            <dd className="mt-1 font-medium text-foreground">{user.access_expires_at ? when(user.access_expires_at) : 'No end date'}</dd>
+            <dt className="text-xs text-foreground-muted">{t('account.profile.accessEnds')}</dt>
+            <dd className="mt-1 font-medium text-foreground">{user.access_expires_at ? when(user.access_expires_at) : t('account.profile.noEndDate')}</dd>
           </div>
         </dl>
       </Card>
@@ -284,15 +305,15 @@ export default function AccountClient({ section }: { section?: AccountSection })
 
       {show('security') && (
       <>
-      <Card title="Passkeys" hint="A passkey is needed for every sign-in. Keep at least one." action={
+      <Card title={t('account.passkeys.title')} hint={t('account.passkeys.hint')} action={
         <div className="flex flex-wrap items-center gap-2">
-          {passkeysSupported() && <div className="w-48 max-w-full"><input aria-label="New passkey name" value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={inputCls} /></div>}
-          <button type="button" onClick={addPasskey} disabled={busy || !passkeysSupported()} className={btnPrimary}>Add a passkey</button>
+          {passkeysSupported() && <div className="w-48 max-w-full"><input aria-label={t('account.passkeys.newName')} value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={inputCls} /></div>}
+          <button type="button" onClick={addPasskey} disabled={busy || !passkeysSupported()} className={btnPrimary}>{t('account.passkeys.add')}</button>
         </div>
       }>
-        {!passkeysSupported() && <p className="mb-3 text-xs text-foreground-muted">This browser can&apos;t create passkeys. Use one that can.</p>}
+        {!passkeysSupported() && <p className="mb-3 text-xs text-foreground-muted">{t('account.passkeys.unsupported')}</p>}
         {!passkeys.length ? (
-          <p className="text-sm text-foreground-muted">No passkeys yet.</p>
+          <p className="text-sm text-foreground-muted">{t('account.passkeys.empty')}</p>
         ) : (
           <ul className="divide-y divide-border-default">
             {passkeys.map(p => (
@@ -300,32 +321,32 @@ export default function AccountClient({ section }: { section?: AccountSection })
                 <div className="min-w-0">
                   {renaming?.id === p.id ? (
                     <form onSubmit={e => { e.preventDefault(); renamePasskey() }} className="flex flex-wrap items-center gap-2">
-                      <input aria-label="Passkey name" value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} maxLength={60} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
-                      <button type="submit" disabled={busy || !renaming.name.trim()} className={btnPrimary}>Save</button>
-                      <IconButton size="sm" icon={X} label="Cancel" onClick={() => setRenaming(null)} />
+                      <input aria-label={t('account.passkeys.name')} value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} maxLength={60} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
+                      <button type="submit" disabled={busy || !renaming.name.trim()} className={btnPrimary}>{tc('actions.save')}</button>
+                      <IconButton size="sm" icon={X} label={tc('actions.cancel')} onClick={() => setRenaming(null)} />
                     </form>
                   ) : (
                     <>
                       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                         {p.name}
-                        {p.backed_up && <Badge>Synced</Badge>}
-                        {!p.usableHere && <Badge tone="amber">Not on this device</Badge>}
+                        {p.backed_up && <Badge>{t('account.passkeys.synced')}</Badge>}
+                        {!p.usableHere && <Badge tone="amber">{t('account.passkeys.notHere')}</Badge>}
                       </p>
-                      <p className="text-xs text-foreground-muted">Added {when(p.created_at)} · {p.last_used_at ? `last used ${when(p.last_used_at)}` : 'never used'}</p>
+                      <p className="text-xs text-foreground-muted">{p.last_used_at ? t('account.passkeys.addedUsed', { added: when(p.created_at), used: when(p.last_used_at) }) : t('account.passkeys.addedNeverUsed', { added: when(p.created_at) })}</p>
                     </>
                   )}
                 </div>
                 {renaming?.id !== p.id && (
                   <div className="flex items-center gap-2">
-                    <IconButton size="sm" icon={Pencil} label="Rename" onClick={() => setRenaming({ id: p.id, name: p.name })} />
+                    <IconButton size="sm" icon={Pencil} label={t('account.passkeys.rename')} onClick={() => setRenaming({ id: p.id, name: p.name })} />
                     {confirm === `pk:${p.id}` ? (
                       <>
-                        <button type="button" onClick={() => removePasskey(p.id)} disabled={busy} className={DANGER}>Confirm remove</button>
-                        <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>Cancel</button>
+                        <button type="button" onClick={() => removePasskey(p.id)} disabled={busy} className={DANGER}>{t('account.confirmRemove')}</button>
+                        <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>{tc('actions.cancel')}</button>
                       </>
                     ) : (
-                      <span title={passkeys.length <= 1 ? 'Your only passkey can’t be removed' : undefined}>
-                        <IconButton size="sm" variant="danger" icon={Trash2} label="Remove" onClick={() => setConfirm(`pk:${p.id}`)} disabled={busy || passkeys.length <= 1} />
+                      <span title={passkeys.length <= 1 ? t('account.passkeys.onlyOne') : undefined}>
+                        <IconButton size="sm" variant="danger" icon={Trash2} label={tc('actions.remove')} onClick={() => setConfirm(`pk:${p.id}`)} disabled={busy || passkeys.length <= 1} />
                       </span>
                     )}
                   </div>
@@ -336,54 +357,54 @@ export default function AccountClient({ section }: { section?: AccountSection })
         )}
       </Card>
 
-      <Card title="Authenticator app" hint="An optional backup to your passkey.">
+      <Card title={t('account.totp.title')} hint={t('account.totp.hint')}>
         {totpSetup ? (
           <form onSubmit={confirmTotp} className="space-y-4 max-w-sm">
-            <p className="text-sm text-foreground-muted">Scan this code with your authenticator app, or type the key in by hand.{totp.enabled ? ' This replaces your current app.' : ''}</p>
+            <p className="text-sm text-foreground-muted">{totp.enabled ? t('account.totp.scanReplace') : t('account.totp.scan')}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={totpSetup.qr_data_url} alt="Authenticator QR code" width={176} height={176} className="rounded-lg bg-white p-2" />
-            <p className="text-xs text-foreground-muted">Key: <code className="font-mono text-foreground break-all select-all">{totpSetup.secret}</code></p>
-            <input aria-label="Authenticator code" value={totpCode} onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${inputCls} tracking-widest`} />
+            <img src={totpSetup.qr_data_url} alt={t('account.totp.qrAlt')} width={176} height={176} className="rounded-lg bg-white p-2" />
+            <p className="text-xs text-foreground-muted">{t.rich('account.totp.key', { secret: totpSetup.secret, code: chunks => <code className="font-mono text-foreground break-all select-all">{chunks}</code> })}</p>
+            <input aria-label={t('account.totp.code')} value={totpCode} onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${inputCls} tracking-widest`} />
             <div className="flex items-center gap-2">
-              <button type="submit" disabled={busy || totpCode.length !== 6} className={btnPrimary}>Verify and save</button>
-              <button type="button" onClick={() => setTotpSetup(null)} className={LINKBTN}>Cancel</button>
+              <button type="submit" disabled={busy || totpCode.length !== 6} className={btnPrimary}>{t('account.totp.verify')}</button>
+              <button type="button" onClick={() => setTotpSetup(null)} className={LINKBTN}>{tc('actions.cancel')}</button>
             </div>
           </form>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-foreground">
-              {totp.enabled ? <>Set up{totp.enrolledAt ? ` on ${when(totp.enrolledAt)}` : ''}</> : <span className="text-foreground-muted">Not set up</span>}
+              {totp.enabled ? <>{totp.enrolledAt ? t('account.totp.setUpOn', { date: when(totp.enrolledAt) }) : t('account.totp.setUp')}</> : <span className="text-foreground-muted">{t('account.totp.notSetUp')}</span>}
             </p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={startTotp} disabled={busy} className={btnGhost}>{totp.enabled ? 'Replace authenticator app' : 'Set up authenticator app'}</button>
+              <button type="button" onClick={startTotp} disabled={busy} className={btnGhost}>{totp.enabled ? t('account.totp.replace') : t('account.totp.start')}</button>
               {totp.enabled && (confirm === 'totp' ? (
                 <>
-                  <button type="button" onClick={removeTotp} disabled={busy} className={DANGER}>Confirm remove</button>
-                  <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>Cancel</button>
+                  <button type="button" onClick={removeTotp} disabled={busy} className={DANGER}>{t('account.confirmRemove')}</button>
+                  <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>{tc('actions.cancel')}</button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirm('totp')} disabled={busy} className={DANGER}>Remove</button>
+                <button type="button" onClick={() => setConfirm('totp')} disabled={busy} className={DANGER}>{tc('actions.remove')}</button>
               ))}
             </div>
           </div>
         )}
       </Card>
 
-      <Card title="Recovery codes" hint="Each code works once if you lose your passkey and authenticator.">
+      <Card title={t('account.recovery.title')} hint={t('account.recovery.hint')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-foreground">{recovery.remaining} {recovery.remaining === 1 ? 'code' : 'codes'} left</p>
-          <button type="button" onClick={newCodes} disabled={busy} className={btnGhost}>Make new codes</button>
+          <p className="text-sm text-foreground">{t('account.recovery.left', { count: recovery.remaining })}</p>
+          <button type="button" onClick={newCodes} disabled={busy} className={btnGhost}>{t('account.recovery.make')}</button>
         </div>
         {codes && (
           <div className="mt-4 space-y-3">
-            <p className="text-xs text-amber-700 dark:text-amber-400">Save these now, they won&apos;t be shown again. Your previous codes no longer work.</p>
-            <ul aria-label="New recovery codes" className="grid max-w-md grid-cols-2 gap-2 rounded-lg border border-border-default bg-surface p-3 font-mono text-sm text-foreground">
+            <p className="text-xs text-amber-700 dark:text-amber-400">{t('account.recovery.saveNow')}</p>
+            <ul aria-label={t('account.recovery.listLabel')} className="grid max-w-md grid-cols-2 gap-2 rounded-lg border border-border-default bg-surface p-3 font-mono text-sm text-foreground">
               {codes.map(c => <li key={c} className="select-all">{c}</li>)}
             </ul>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={copyCodes} className={btnGhost}>{copied ? 'Copied' : 'Copy'}</button>
-              <button type="button" onClick={() => download('jeffi-controller-recovery-codes.txt', codes.join('\n') + '\n')} className={btnGhost}>Download</button>
-              <button type="button" onClick={() => setCodes(null)} className={LINKBTN}>Done</button>
+              <button type="button" onClick={copyCodes} className={btnGhost}>{copied ? t('account.recovery.copied') : t('account.recovery.copy')}</button>
+              <button type="button" onClick={() => download('jeffi-controller-recovery-codes.txt', codes.join('\n') + '\n')} className={btnGhost}>{t('account.recovery.download')}</button>
+              <button type="button" onClick={() => setCodes(null)} className={LINKBTN}>{t('account.recovery.done')}</button>
             </div>
           </div>
         )}
@@ -392,16 +413,16 @@ export default function AccountClient({ section }: { section?: AccountSection })
       )}
 
       {show('sessions') && (
-      <Card title="Sessions" action={
+      <Card title={t('account.sessions.title')} action={
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => signOutMany(false)} disabled={busy || !others} className={btnGhost}>Sign out other sessions</button>
+          <button type="button" onClick={() => signOutMany(false)} disabled={busy || !others} className={btnGhost}>{t('account.sessions.signOutOthers')}</button>
           {confirm === 'everywhere' ? (
             <>
-              <button type="button" onClick={() => signOutMany(true)} disabled={busy} className={DANGER}>Confirm sign out everywhere</button>
-              <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>Cancel</button>
+              <button type="button" onClick={() => signOutMany(true)} disabled={busy} className={DANGER}>{t('account.sessions.confirmEverywhere')}</button>
+              <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>{tc('actions.cancel')}</button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirm('everywhere')} disabled={busy} className={DANGER}>Sign out everywhere</button>
+            <button type="button" onClick={() => setConfirm('everywhere')} disabled={busy} className={DANGER}>{t('account.sessions.everywhere')}</button>
           )}
         </div>
       }>
@@ -410,14 +431,14 @@ export default function AccountClient({ section }: { section?: AccountSection })
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="break-words">{s.user_agent || 'Unknown device'}</span>
-                  {s.current && <Badge tone="green">This device</Badge>}
+                  <span className="break-words">{s.user_agent || t('account.sessions.unknownDevice')}</span>
+                  {s.current && <Badge tone="green">{t('account.sessions.thisDevice')}</Badge>}
                 </p>
                 <p className="text-xs text-foreground-muted">
-                  Last seen {when(s.last_seen_at ?? s.created_at)}{s.ip_address ? ` · ${s.ip_address}` : ''}{s.methods?.length ? ` · ${s.methods.join(', ').replace(/_/g, ' ')}` : ''}
+                  {t('account.sessions.lastSeen', { date: when(s.last_seen_at ?? s.created_at) })}{s.ip_address ? ` · ${s.ip_address}` : ''}{s.methods?.length ? ` · ${s.methods.map(methodName).join(', ')}` : ''}
                 </p>
               </div>
-              <IconButton size="sm" variant="danger" icon={LogOut} label="Sign out" onClick={() => signOut(s.id)} disabled={busy} />
+              <IconButton size="sm" variant="danger" icon={LogOut} label={t('account.sessions.signOut')} onClick={() => signOut(s.id)} disabled={busy} />
             </li>
           ))}
         </ul>

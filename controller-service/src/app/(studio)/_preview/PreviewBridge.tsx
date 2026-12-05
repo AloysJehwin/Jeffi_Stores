@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Runs inside the studio's preview frame. Links don't navigate (a link to another page of the site asks the wizard to
 // show it instead), forms don't submit, and in picking mode a click selects the section under the pointer. While the
@@ -40,6 +41,7 @@ const send = (msg: object) => window.parent?.postMessage({ type: 'studio-preview
 
 /** `pages`: the session's page keys, so a link opens its page's own design or, without one, the page that stands in. */
 export default function PreviewBridge({ audience, pages }: { audience: 'store' | 'business'; pages?: string[] }) {
+  const t = useTranslations('controller.console')
   const planned = pages?.join('|') ?? ''
   useEffect(() => {
     const has = new Set(planned.split('|'))
@@ -91,7 +93,11 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
       send({ event: 'open', page: `${audience}:${instead && !has.has(`${audience}:${page}`) ? instead : page}` })
     }
     const onSubmit = (e: Event) => e.preventDefault()
-    const mover = arranger(() => arrange && !picking)
+    const mover = arranger(() => arrange && !picking, {
+      handle: t('studioPreview.bridge.move'),
+      hint: t('studioPreview.bridge.dragHint'),
+      moving: label => (label ? t('studioPreview.bridge.moving', { label }) : t('studioPreview.bridge.movingSection')),
+    })
     window.addEventListener('message', onMessage)
     window.addEventListener('click', onClick, true)
     window.addEventListener('submit', onSubmit, true)
@@ -102,12 +108,12 @@ export default function PreviewBridge({ audience, pages }: { audience: 'store' |
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('submit', onSubmit, true)
     }
-  }, [audience, planned])
+  }, [audience, planned, t])
   return null
 }
 
 /** The drag handle, drop line and 'move' message for arranging sections; `on` says whether arranging is allowed now. */
-function arranger(on: () => boolean) {
+function arranger(on: () => boolean, words: { handle: string; hint: string; moving: (label?: string) => string }) {
   const blockOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('[data-studio-block]') : null)
   const part = (css: string) => {
     const el = document.createElement('div')
@@ -116,8 +122,8 @@ function arranger(on: () => boolean) {
     return el
   }
   const handle = part('cursor:grab;touch-action:none;user-select:none;padding:5px 9px;border-radius:999px;font:600 12px/1.2 system-ui,sans-serif;color:#fff;background:#c46a46;box-shadow:0 1px 4px rgba(0,0,0,.3)')
-  handle.textContent = '↕ Move'
-  handle.title = 'Drag to move this section'
+  handle.textContent = words.handle
+  handle.title = words.hint
   handle.setAttribute('aria-hidden', 'true')
   const line = part('height:4px;border-radius:2px;pointer-events:none;background:#c46a46;box-shadow:0 0 0 2px rgba(255,255,255,.85)')
   const ghost = part('pointer-events:none;padding:5px 9px;border-radius:7px;font:500 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(27,23,20,.9);white-space:nowrap')
@@ -196,7 +202,7 @@ function arranger(on: () => boolean) {
     hovered.style.opacity = '0.45'
     document.documentElement.style.cursor = 'grabbing'
     handle.style.display = 'none'
-    ghost.textContent = `Moving ${hovered.dataset.studioLabel || 'section'}`
+    ghost.textContent = words.moving(hovered.dataset.studioLabel)
     ghost.style.display = 'block'
     drag.raf = requestAnimationFrame(tick)
     onMove(e)
