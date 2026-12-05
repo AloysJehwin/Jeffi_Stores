@@ -410,8 +410,7 @@
     "planFacts": {
       "from": "{price}/mo + GST",
       "plansFrom": "Plans from {price}/mo + GST · live 1–2 business days after review",
-      "paidPlans": "Paid monthly plans · live 1–2 business days after review",
-      "reviewTime": "live 1–2 business days after review"
+      "paidPlans": "Paid monthly plans · live 1–2 business days after review"
     },
     "domain": {
       "buy": "Yes. On any plan you can buy a domain through {brand} and we connect it, with the certificate and DNS handled.",
