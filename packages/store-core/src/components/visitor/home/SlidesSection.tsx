@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
 import Slides, { useSlide, type SlidesProps } from '@/components/visitor/slides/Slides'
 import SlideImage from '@/components/visitor/slides/SlideImage'
 import {
@@ -74,6 +75,7 @@ export interface SlidesSectionProps {
 }
 
 export default function SlidesSection({ data, eyebrow, title, preview = false }: SlidesSectionProps) {
+  const t = useTranslations('storefront.home.slides')
   const { layout, aspect, slides } = data
   if (slides.length === 0) return null
 
@@ -94,7 +96,7 @@ export default function SlidesSection({ data, eyebrow, title, preview = false }:
       <div className="px-3 sm:px-6 md:px-8">
         <Slides
           layout={layout}
-          ariaLabel={title ?? 'Slides'}
+          ariaLabel={title ?? t('label')}
           autoplay={data.autoplay ? data.intervalSeconds * 1000 : false}
           {...layoutProps(layout, aspect, slides.length)}
         >
@@ -123,6 +125,7 @@ interface SlideProps {
 }
 
 function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
+  const t = useTranslations('storefront.home.slides')
   const { current, clone } = useSlide()
   const reduced = !!useReducedMotion()
   const wide = layout === 'banner'
@@ -190,11 +193,11 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
 
   const price = product && slide.price != null ? slide.price : null
   const mrp = price != null && slide.mrp != null && slide.mrp > price ? slide.mrp : null
-  const from = product?.hasVariants ? 'From ' : ''
+  const priceText = price == null ? null : product?.hasVariants ? t('from', { price: formatINR(price) }) : formatINR(price)
 
   const face: Omit<PromoFaceProps, 'backdrop'> = {
     href: preview ? null : slide.href,
-    label: [slide.title, slide.badge, slide.sub, price != null && `${from}${formatINR(price)}`]
+    label: [slide.title, slide.badge, slide.sub, priceText]
       .filter(Boolean)
       .join(', '),
     tabIndex: clone ? -1 : undefined,
@@ -208,8 +211,7 @@ function Slide({ slide, layout, aspect, seconds, preview }: SlideProps) {
     footer: price != null && (
       <p className={`flex flex-wrap items-baseline gap-x-2 text-white ${wide ? 'mt-3' : 'mt-2 pr-10'}`}>
         <span className={`font-black ${wide ? 'text-xl sm:text-2xl' : 'text-lg'}`}>
-          {from}
-          {formatINR(price)}
+          {priceText}
         </span>
         {mrp != null && <span className="text-sm text-white/60 line-through">{formatINR(mrp)}</span>}
       </p>

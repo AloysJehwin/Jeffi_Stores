@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ProductCardSkeleton } from './listing'
 import { HomeLayoutSkeleton } from './sections'
@@ -9,56 +10,51 @@ type Portal = 'store' | 'business'
 
 const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 
-const WHY_US: [string, string, string][] = [
-  [
-    'Quality Products',
-    'We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more.',
-    'bg-primary-100',
-  ],
-  ['24/7 Support', 'Get round-the-clock assistance with our 24/7 support--always here when you need us!', 'bg-accent-100'],
-  ['Wide Range', 'From bolts and nuts to power tools and belts, we have everything you need in one place.', 'bg-green-100'],
-  ['Expert Team', 'Our knowledgeable staff is ready to help you find exactly what you need.', 'bg-purple-100'],
+// i18n-keys: storefront.skeleton.about.*
+const WHY_US: [string, string][] = [
+  ['quality', 'bg-primary-100'],
+  ['support', 'bg-accent-100'],
+  ['range', 'bg-green-100'],
+  ['team', 'bg-purple-100'],
 ]
 
 /** /about: the store name and the category cards shimmer; the copy is the page's own. */
 export function AboutSkeleton() {
+  const t = useTranslations('storefront.skeleton.about')
   return (
-    <div className="bg-surface" role="status" aria-busy="true" aria-label="Loading about">
+    <div className="bg-surface" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <h1 className="flex flex-wrap items-center gap-x-3 text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
-            About <Sk className="inline-block h-9 w-48" />
+            {t.rich('title', { store: () => <Sk className="inline-block h-9 w-48" /> })}
           </h1>
-          <p className="text-foreground-secondary">Your trusted partner for quality products and services</p>
+          <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
       <div className="container mx-auto px-4 py-12">
         <div className={`${CARD} overflow-hidden mb-8`}>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 sm:p-6 lg:p-8">
             <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Who We Are</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whoWeAre')}</h2>
               <p className="text-foreground-secondary mb-4 leading-relaxed">
-                <Sk className="inline-block h-4 w-28 align-middle" /> is your trusted partner, offering a wide selection of
-                quality products. We guarantee high availability of quality components for all your needs.
+                {t.rich('intro', { store: () => <Sk className="inline-block h-4 w-28 align-middle" /> })}
               </p>
               <p className="text-foreground-secondary mb-4 leading-relaxed">
-                With years of experience, we&apos;ve built a reputation for reliability, quality, and exceptional customer
-                service. Our mission is to keep your operations running smoothly with the right tools and products.
+                {t('experience')}
               </p>
               <p className="text-foreground-secondary mb-4 leading-relaxed">
-                We ensure high availability of quality products and components. Count on us for reliable products and
-                expert service to keep your operations seamless!
+                {t('availability')}
               </p>
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-foreground mb-6">Why Choose Us</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('whyUs')}</h2>
               <div className="space-y-6">
-                {WHY_US.map(([title, text, tone]) => (
-                  <div key={title} className="flex items-start gap-4">
+                {WHY_US.map(([key, tone]) => (
+                  <div key={key} className="flex items-start gap-4">
                     <div className={`w-12 h-12 rounded-lg flex-shrink-0 ${tone}`} />
                     <div>
-                      <h3 className="font-semibold text-foreground mb-1">{title}</h3>
-                      <p className="text-foreground-secondary text-sm">{text}</p>
+                      <h3 className="font-semibold text-foreground mb-1">{t(`${key}.title`)}</h3>
+                      <p className="text-foreground-secondary text-sm">{t(`${key}.body`)}</p>
                     </div>
                   </div>
                 ))}
@@ -68,10 +64,10 @@ export function AboutSkeleton() {
         </div>
         <div className={`${CARD} p-4 sm:p-6 lg:p-8 mb-8`}>
           <div className="flex items-center gap-3 mb-2">
-            <h2 className="text-2xl font-bold text-foreground">What We Offer</h2>
+            <h2 className="text-2xl font-bold text-foreground">{t('offer')}</h2>
             <Sk className="h-6 w-24 rounded-full" />
           </div>
-          <p className="text-foreground-secondary text-sm mb-6">Premium products from the brands you trust</p>
+          <p className="text-foreground-secondary text-sm mb-6">{t('offerNote')}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 border border-border-default rounded-xl p-4 bg-surface">
@@ -85,16 +81,16 @@ export function AboutSkeleton() {
           </div>
           <div className="mt-8 text-center">
             <span className="inline-flex items-center gap-2 bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">
-              View All Categories
+              {t('viewCategories')}
             </span>
           </div>
         </div>
         <div className="bg-gradient-to-r from-primary-600 to-primary-800 rounded-lg shadow-sm p-4 sm:p-6 lg:p-8 text-center text-white">
-          <h2 className="text-3xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-lg mb-6 text-primary-50">Contact us today for all your product and service needs.</p>
+          <h2 className="text-3xl font-bold mb-4">{t('ctaTitle')}</h2>
+          <p className="text-lg mb-6 text-primary-50">{t('ctaBody')}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <span className="bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">Contact Us</span>
-            <span className="bg-surface-elevated text-primary-700 px-8 py-3 rounded-lg font-semibold">Browse Products</span>
+            <span className="bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">{t('contact')}</span>
+            <span className="bg-surface-elevated text-primary-700 px-8 py-3 rounded-lg font-semibold">{t('browse')}</span>
           </div>
         </div>
       </div>
@@ -102,21 +98,13 @@ export function AboutSkeleton() {
   )
 }
 
+// i18n-keys: storefront.skeleton.support.*
 const QUICK_LINKS: Record<Portal, string[]> = {
-  store: ['My Orders', 'My Account', 'Wishlist', 'Browse Products', 'All Categories', 'About Us'],
-  business: ['My Orders', 'My Quotes', 'My Account', 'Browse Products', 'All Categories', 'About Us'],
+  store: ['orders', 'account', 'wishlist', 'products', 'categories', 'about'],
+  business: ['orders', 'quotes', 'account', 'products', 'categories', 'about'],
 }
 
-const LEGAL_LINKS = [
-  'Privacy Policy',
-  'Terms & Conditions',
-  'Return & Refund Policy',
-  'Shipping Policy',
-  'Cancellation Policy',
-  'Warranty Policy',
-  'FAQ',
-  'Grievance Redressal',
-]
+const LEGAL_LINKS = ['privacy', 'terms', 'returns', 'shipping', 'cancellation', 'warranty', 'faq', 'grievance']
 
 function LinkList({ title, links }: { title: string; links: string[] }) {
   return (
@@ -138,25 +126,26 @@ function LinkList({ title, links }: { title: string; links: string[] }) {
 
 /** /support: contact details shimmer; the link lists and headings are the page's own. */
 export function SupportSkeleton({ portal = 'store' }: { portal?: Portal }) {
+  const t = useTranslations('storefront.skeleton.support')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading support">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="mb-6 md:mb-8">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Help &amp; Support</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">How can we help?</h1>
-          <p className="text-foreground-secondary mt-1.5 text-sm">Chat with our support bot or reach us directly.</p>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('eyebrow')}</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-1.5 text-sm">{t('subtitle')}</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
-            <h2 className="font-bold text-foreground text-sm">Contact Us</h2>
-            {['Phone', 'Email', 'Address'].map(l => (
+            <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
+            {['phone', 'email', 'address'].map(l => (
               <div key={l}>
-                <p className="text-xs text-foreground-muted mb-1">{l}</p>
+                <p className="text-xs text-foreground-muted mb-1">{t(l)}</p>
                 <Sk className="h-4 w-40 max-w-full" />
               </div>
             ))}
             <div className="pt-1 border-t border-border-default">
-              <p className="text-xs text-foreground-muted mb-1.5">Business Hours</p>
+              <p className="text-xs text-foreground-muted mb-1.5">{t('hours')}</p>
               <div className="space-y-1.5">
                 {[0, 1, 2].map(i => (
                   <div key={i} className="flex justify-between gap-3">
@@ -167,12 +156,12 @@ export function SupportSkeleton({ portal = 'store' }: { portal?: Portal }) {
               </div>
             </div>
           </div>
-          <LinkList title="Quick Links" links={QUICK_LINKS[portal]} />
-          <LinkList title="Legal & Policies" links={LEGAL_LINKS} />
+          <LinkList title={t('quickLinks')} links={QUICK_LINKS[portal].map(k => t(`links.${k}`))} />
+          <LinkList title={t('legalTitle')} links={LEGAL_LINKS.map(k => t(`policies.${k}`))} />
         </div>
         <div className="mb-2">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Support Chat</p>
-          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">Chat with us</h2>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('chatEyebrow')}</p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">{t('chatTitle')}</h2>
         </div>
         <Sk className="w-full h-[65vh] min-h-[480px] max-h-[680px] rounded-2xl" />
       </div>
@@ -182,8 +171,9 @@ export function SupportSkeleton({ portal = 'store' }: { portal?: Portal }) {
 
 /** The section-driven home page: the hero, then a product row. */
 export function HomeSkeleton() {
+  const t = useTranslations('storefront.skeleton.home')
   return (
-    <div className="bg-surface" role="status" aria-busy="true" aria-label="Loading home">
+    <div className="bg-surface" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="bg-surface px-3 sm:px-6 md:px-8 pt-3 pb-0 md:pt-6 h-[clamp(20rem,60svh,32rem)] sm:h-[clamp(22rem,58svh,34rem)] lg:h-[clamp(24rem,56svh,38rem)]">
         <Sk className="w-full h-full rounded-2xl" />
       </div>

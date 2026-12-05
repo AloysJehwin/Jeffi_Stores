@@ -1,7 +1,8 @@
 'use client'
 
 import { Fragment } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import Slides, { useSlide } from '@/components/visitor/slides/Slides'
 import SlideImage from '@/components/visitor/slides/SlideImage'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
@@ -27,58 +28,20 @@ export interface HeroSlide {
   hero_image_desktop?: string | null
 }
 
-// Legacy per-category copy — used only when a slide has no DB-provided badge/subtitle.
+// Legacy per-category copy — used only when a slide has no DB-provided badge/subtitle. Both are message keys.
+// i18n-keys: storefront.home.hero.badges.*
+// i18n-keys: storefront.home.hero.subtitles.*
 const LEGACY_COPY: Record<string, { badge: string; badgeColor: string; subtitle: string }> = {
-  fasteners: {
-    badge: 'New Arrivals',
-    badgeColor: 'bg-primary-500',
-    subtitle: 'Bolts, nuts, screws & more — precision engineered for industrial use',
-  },
-  'power-transmission': {
-    badge: 'Top Picks',
-    badgeColor: 'bg-red-500',
-    subtitle: 'V-belts, timing belts, bearings and transmission components',
-  },
-  'tools-equipment': {
-    badge: 'Best Sellers',
-    badgeColor: 'bg-accent-500',
-    subtitle: 'Drill bits, cutting tools and accessories for every job',
-  },
-  'welding-supplies': {
-    badge: 'Trusted Quality',
-    badgeColor: 'bg-emerald-600',
-    subtitle: 'Welding rods, electrodes and accessories for every application',
-  },
-  'electrical-cables': {
-    badge: 'In Stock',
-    badgeColor: 'bg-blue-600',
-    subtitle: 'Industrial cables, wires and electrical accessories',
-  },
-  'industrial-components': {
-    badge: 'Precision Parts',
-    badgeColor: 'bg-purple-600',
-    subtitle: 'Gears, flanges, bearings and machined components',
-  },
-  'material-handling': {
-    badge: 'Heavy Duty',
-    badgeColor: 'bg-orange-600',
-    subtitle: 'Chains, hooks, pulleys and lifting equipment',
-  },
-  abrasives: {
-    badge: 'Top Picks',
-    badgeColor: 'bg-yellow-600',
-    subtitle: 'Grinding wheels, cutting discs and abrasive products',
-  },
-  'lubricants-chemicals': {
-    badge: 'In Stock',
-    badgeColor: 'bg-teal-600',
-    subtitle: 'Industrial lubricants, greases and specialty chemicals',
-  },
-  'safety-equipment': {
-    badge: 'Stay Safe',
-    badgeColor: 'bg-rose-600',
-    subtitle: 'PPE, helmets, gloves and workplace safety gear',
-  },
+  fasteners: { badge: 'newArrivals', badgeColor: 'bg-primary-500', subtitle: 'fasteners' },
+  'power-transmission': { badge: 'topPicks', badgeColor: 'bg-red-500', subtitle: 'powerTransmission' },
+  'tools-equipment': { badge: 'bestSellers', badgeColor: 'bg-accent-500', subtitle: 'tools' },
+  'welding-supplies': { badge: 'trustedQuality', badgeColor: 'bg-emerald-600', subtitle: 'welding' },
+  'electrical-cables': { badge: 'inStock', badgeColor: 'bg-blue-600', subtitle: 'electrical' },
+  'industrial-components': { badge: 'precisionParts', badgeColor: 'bg-purple-600', subtitle: 'components' },
+  'material-handling': { badge: 'heavyDuty', badgeColor: 'bg-orange-600', subtitle: 'materialHandling' },
+  abrasives: { badge: 'topPicks', badgeColor: 'bg-yellow-600', subtitle: 'abrasives' },
+  'lubricants-chemicals': { badge: 'inStock', badgeColor: 'bg-teal-600', subtitle: 'lubricants' },
+  'safety-equipment': { badge: 'staySafe', badgeColor: 'bg-rose-600', subtitle: 'safety' },
 }
 
 const PLACEHOLDER =
@@ -104,12 +67,12 @@ interface Resolved {
   video: string | null
 }
 
-function resolveSlide(s: HeroSlide, i: number): Resolved {
+function resolveSlide(s: HeroSlide, i: number, t: ReturnType<typeof useTranslations>): Resolved {
   const legacy = s.slug ? LEGACY_COPY[s.slug] : undefined
-  const title = s.title ?? s.name ?? 'Shop Now'
-  const badge = s.badge_text ?? legacy?.badge ?? 'Shop Now'
+  const title = s.title ?? s.name ?? t('shopNow')
+  const badge = s.badge_text ?? (legacy ? t(`badges.${legacy.badge}`) : t('shopNow'))
   const badgeColor = s.badge_color ?? legacy?.badgeColor ?? 'bg-primary-500'
-  const subtitle = s.subtitle ?? legacy?.subtitle ?? ''
+  const subtitle = s.subtitle ?? (legacy ? t(`subtitles.${legacy.subtitle}`) : '')
   const href = s.href ?? (s.slug ? `/categories/${s.slug}` : '/products')
   const mobileImg = s.image_url_mobile ?? s.image_url ?? s.hero_image_mobile ?? PLACEHOLDER
   const desktopImg = s.image_url ?? s.image_url_mobile ?? s.hero_image_desktop ?? s.hero_image_mobile ?? PLACEHOLDER
@@ -151,21 +114,23 @@ function Backdrop({ s }: { s: Resolved }) {
 }
 
 export default function HeroCarousel({ slides }: Props) {
+  const t = useTranslations('storefront.home.hero')
+  const th = useTranslations('storefront.home')
   if (!slides.length) return null
 
   return (
     <div className="bg-surface px-3 sm:px-6 md:px-8 pt-3 pb-0 md:pt-6 h-[clamp(20rem,60svh,32rem)] sm:h-[clamp(22rem,58svh,34rem)] lg:h-[clamp(24rem,56svh,38rem)]">
       <Slides
         layout="fade"
-        ariaLabel="Featured"
+        ariaLabel={t('label')}
         autoplay={AUTO_ADVANCE_MS}
         className="relative w-full rounded-2xl overflow-hidden shadow-2xl h-full select-none"
       >
         {slides.map((raw, i) => {
-          const s = resolveSlide(raw, i)
+          const s = resolveSlide(raw, i, t)
           return (
             <Fragment key={s.key}>
-              <Link href={s.href} className="absolute inset-0 z-10" aria-label={`Shop ${s.title}`} />
+              <Link href={s.href} className="absolute inset-0 z-10" aria-label={th('shopName', { name: s.title })} />
 
               {/* The image covers only the right ~60%, and the gradient below it is not fully
                   opaque everywhere. Without a solid base the near-white page background

@@ -458,5 +458,1058 @@
     "checkOut": "Check out {name}",
     "linkCopied": "Link copied to clipboard!",
     "product": "Share product"
+  },
+  "card": {
+    "businessOffer": "Business offer",
+    "sale": "Sale",
+    "digital": "Digital",
+    "brand": "Brand: {name}",
+    "category": "Category: {name}",
+    "businessPrice": "Your business price",
+    "instantAccess": "Instant access",
+    "viewDetails": "View Details",
+    "inclTaxesShort": "Incl. all taxes",
+    "addToCart": "Add to cart",
+    "quickAdd": {
+      "preview": "This is a preview: the cart works once your store is live.",
+      "added": "Added to cart!",
+      "addedCount": "{count, plural, one {{count} added to cart!} other {{count} added to cart!}}",
+      "addFailed": "Could not add to cart",
+      "chooseOptionsFor": "Choose options for {name}",
+      "buyName": "Buy {name}",
+      "addName": "Quick add {name} to cart",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "loadingOptions": "Loading options...",
+      "loadFailed": "Could not load options.",
+      "viewProduct": "View product",
+      "fromRupees": "From Rs. {amount}"
+    }
+  },
+  "wishlist": {
+    "filterAll": "All",
+    "emptyTitle": "Your wishlist is empty",
+    "emptyMessage": "Save your favorite items to buy them later",
+    "removeTitle": "Remove from Wishlist",
+    "removeMessage": "Are you sure you want to remove this item from your wishlist?",
+    "removed": "Item removed from wishlist",
+    "removeFailed": "Failed to remove item",
+    "movedToCart": "Moved to cart",
+    "backInStock": "Back in stock",
+    "priceDropped": "Price dropped {percent}%",
+    "removeNamed": "Remove {name} from wishlist",
+    "was": "Was <s>{price}</s>"
+  },
+  "discovery": {
+    "recentlyViewed": "Recently Viewed",
+    "viewFullDetails": "View Full Details",
+    "youMightAlsoLike": "You Might Also Like",
+    "alsoLike": "You might also like",
+    "featuredForYou": {
+      "eyebrow": "Picked for you",
+      "title": "Featured For You"
+    },
+    "exploreMore": "Explore more",
+    "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}"
+  },
+  "siteContent": {
+    "ratingOutOf": "{rating} out of 5",
+    "reviewBy": "{author} on <product></product>",
+    "labels": {
+      "products": "Products",
+      "categories": "Categories",
+      "brands": "Brands",
+      "reviews": "Reviews",
+      "offers": "Offers",
+      "gallery": "Gallery"
+    },
+    "contact": {
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "openingHours": "Opening hours"
+    },
+    "countdown": {
+      "days": "Days",
+      "hours": "Hours",
+      "mins": "Mins",
+      "secs": "Secs"
+    }
+  },
+  "siteProduct": {
+    "card": {
+      "soldOut": "Sold out",
+      "chooseOptions": "Choose options",
+      "buyNow": "Buy now",
+      "addToCart": "Add to cart",
+      "inStock": "In stock",
+      "sale": "Sale",
+      "fromPrice": "From {price}",
+      "percentOff": "{percent}% off",
+      "rated": "Rated {rating} out of 5",
+      "ratedFrom": "Rated {rating} out of 5 from {count, plural, one {{count} review} other {{count} reviews}}",
+      "wishlistSave": "Save {name} to your wishlist",
+      "wishlistRemove": "Remove {name} from your wishlist"
+    },
+    "badge": {
+      "new": "New",
+      "featured": "Featured"
+    },
+    "relatedProducts": "Related products"
+  },
+  "siteListing": {
+    "emptyFallback": "Nothing matches these filters. Try adjusting them.",
+    "inStock": "In stock",
+    "onSale": "On sale",
+    "showing": "Showing {start}–{end} of {total} {noun}",
+    "count": "{total} {noun}"
+  },
+  "siteTaxonomy": {
+    "resultsFor": "Results for “{term}”",
+    "allProducts": "All products",
+    "more": "+{count} more"
+  },
+  "notFound": {
+    "title": "We couldn't find that page",
+    "body": "The link may be old or mistyped. Search for what you wanted, or carry on from one of these.",
+    "searchLabel": "Search the store",
+    "popularCategories": "Popular categories",
+    "mainPages": "Main pages",
+    "helpAndSupport": "Help and support",
+    "pageTitle": "Page not found",
+    "pageBody": "This page could not be found."
+  },
+  "siteChrome": {
+    "account": "Account",
+    "yourAccount": "Your account, {name}",
+    "alreadySubscribed": "You get our offers at {email}.",
+    "previewSignup": "This is a preview: sign-ups work once your store is live.",
+    "subscribed": "Done: our offers will reach you at {email}.",
+    "signupFailed": "That did not go through. Please try again.",
+    "invalidEmail": "Enter a valid email address.",
+    "emailLabel": "Email address",
+    "signingUp": "Signing up…",
+    "emailPlaceholder": "Your email address",
+    "subscribe": "Subscribe",
+    "logoAlt": "{name} Logo"
+  },
+  "compare": {
+    "similarTitle": "Compare Similar Products",
+    "fullComparison": "Full Comparison",
+    "viewFullComparison": "View Full Comparison",
+    "viewing": "Viewing",
+    "change": "Change",
+    "addProduct": "Add product",
+    "searchToAdd": "Search product to add…",
+    "searchProduct": "Search product…",
+    "sameCategory": "Same cat",
+    "noProducts": "No products found.",
+    "typeMore": "Type at least 2 characters to search.",
+    "remove": "Remove {name}",
+    "selected": "{count} selected",
+    "compareNow": "Compare Now",
+    "stripLabel": "Compare:",
+    "compare": "Compare",
+    "compareCount": "Compare ({count})",
+    "page": {
+      "metaTitle": "Compare Products | {store}",
+      "none": "No products available to compare.",
+      "crumb": "Compare",
+      "title": "Product Comparison",
+      "back": "← Back to Products",
+      "loading": "Loading comparison"
+    },
+    "specs": {
+      "category": "Category",
+      "weight": "Weight",
+      "netWeight": "Net Weight",
+      "safetyRating": "Safety Rating",
+      "hsnCode": "HSN Code",
+      "variantType": "Variant Type",
+      "subVariant": "Sub-Variant",
+      "packageDims": "Package Dims",
+      "packageType": "Package Type",
+      "origin": "Origin",
+      "hazards": "Hazards",
+      "barcode": "Barcode"
+    }
+  },
+  "ai": {
+    "recap": {
+      "title": "Your order at a glance",
+      "badge": "AI summary",
+      "helpful": "Helpful?",
+      "liked": "Liked",
+      "disliked": "Disliked",
+      "thanks": "Thanks for the feedback!",
+      "noted": "Got it, thanks for telling us."
+    },
+    "history": "Matches your history: <b>{matches}</b>"
+  },
+  "reviews": {
+    "starAria": "Rate {count, plural, one {{count} star} other {{count} stars}}",
+    "toast": {
+      "notFound": "We couldn't find your review of this product",
+      "needComment": "Please write a comment",
+      "updated": "Review updated!",
+      "updateFailed": "Failed to update review",
+      "loginSubmit": "Please login to submit a review",
+      "submitted": "Review submitted!",
+      "submitFailed": "Failed to submit review",
+      "generateFailed": "Failed to generate review",
+      "unreachable": "Could not reach the server",
+      "loginWrite": "Please login to write a review"
+    },
+    "eyebrow": "What buyers say",
+    "title": "Customer Reviews",
+    "sortBy": "Sort by",
+    "sort": {
+      "recent": "Most recent",
+      "highest": "Highest rated",
+      "lowest": "Lowest rated"
+    },
+    "editYours": "Edit your review",
+    "write": "Write a Review",
+    "writeShort": "Review",
+    "none": "No reviews yet",
+    "noneHint": "Be the first to share your experience with this product.",
+    "noneHintShort": "Be the first to share your experience",
+    "noRatings": "No ratings yet",
+    "rateFirst": "Be the first to rate",
+    "loading": "Loading reviews",
+    "clearFilter": "Clear filter",
+    "showing": "Showing {count, plural, one {{count} review} other {{count} reviews}} with {stars, plural, one {{stars} star} other {{stars} stars}}",
+    "verified": "Verified",
+    "readMore": "Read more",
+    "noneWithStars": "No {stars}-star reviews",
+    "showMore": "Show more reviews ({count} remaining)",
+    "words": {
+      "poor": "Poor",
+      "fair": "Fair",
+      "good": "Good",
+      "veryGood": "Very good",
+      "excellent": "Excellent"
+    },
+    "form": {
+      "editTitle": "Edit Your Review",
+      "rating": "Rating",
+      "titleLabel": "Title <muted>(optional)</muted>",
+      "titlePlaceholder": "Summarise your experience",
+      "standsOut": "What stands out? <muted>(pick up to 4)</muted>",
+      "generating": "Generating…",
+      "generate": "Generate with AI",
+      "aiNote": "AI writes a draft — you can edit it before submitting.",
+      "review": "Review",
+      "reviewPlaceholder": "Share details about the product quality, delivery, or any tips for other buyers…",
+      "photos": "Photos <muted>(optional, up to 3)</muted>",
+      "addPhotos": "Add photos",
+      "saving": "Saving…",
+      "save": "Save Changes",
+      "submitting": "Submitting…",
+      "submit": "Submit Review"
+    },
+    "tags": {
+      "greatQuality": "Great quality",
+      "fastDelivery": "Fast delivery",
+      "worthPrice": "Worth the price",
+      "asDescribed": "Exactly as described",
+      "wellPacked": "Well packed",
+      "buyAgain": "Will buy again",
+      "recommend": "Highly recommend",
+      "goodQuality": "Good quality",
+      "decentDelivery": "Decent delivery",
+      "goodValue": "Good value",
+      "mostlyAsDescribed": "Mostly as described",
+      "nicelyPacked": "Nicely packed",
+      "considerAgain": "Would consider again",
+      "averageQuality": "Average quality",
+      "deliveryOkay": "Delivery was okay",
+      "acceptablePrice": "Acceptable price",
+      "somewhatAsDescribed": "Somewhat as described",
+      "packagingImprove": "Packaging could improve",
+      "belowExpectations": "Below expectations",
+      "delayedDelivery": "Delayed delivery",
+      "notWorthPrice": "Not worth the price",
+      "notAsDescribed": "Not as described",
+      "poorPackaging": "Poor packaging",
+      "veryPoorQuality": "Very poor quality",
+      "veryLateDelivery": "Very late delivery",
+      "notWorthIt": "Not worth it",
+      "totallyDifferent": "Totally different product",
+      "damagedOnArrival": "Damaged on arrival"
+    }
+  },
+  "consent": {
+    "title": "Cookies on this store",
+    "body": "We use essential cookies to run the store. With your permission we also use analytics cookies to understand how the store is used and advertising cookies to personalise and measure ads. See our <link>privacy policy</link>.",
+    "essential": "Essential",
+    "essentialHint": "Sign-in, cart and checkout. Always on.",
+    "analytics": "Analytics",
+    "analyticsHint": "Visit and page statistics (Google Analytics).",
+    "advertising": "Advertising",
+    "advertisingHint": "Personalised ads (Google AdSense), ad measurement and remarketing (Google Ads).",
+    "save": "Save choices",
+    "customise": "Customise",
+    "reject": "Reject non-essential",
+    "accept": "Accept all"
+  },
+  "assistant": {
+    "open": "Open AI assistant",
+    "title": "Shopping Assistant",
+    "titleNamed": "{store} Assistant",
+    "subtitle": "Products · Orders · Recommendations",
+    "tryAsking": "Try asking",
+    "prompts": {
+      "gift": "Help me find a gift",
+      "new": "What's new this week?",
+      "popular": "What's popular right now?",
+      "orders": "Show me my recent orders",
+      "recommend": "Recommend products based on what I've bought"
+    },
+    "resultsFor": "Search results for “{query}”",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "placeholder": "Ask about products or your orders…",
+    "send": "Send",
+    "unavailable": "The assistant is not available right now.",
+    "trouble": "I'm having trouble responding right now. Please try again in a moment.",
+    "network": "Network error. Please try again.",
+    "status": {
+      "delivered": "delivered",
+      "granted": "Access granted",
+      "shipped": "shipped",
+      "processing": "processing",
+      "confirmed": "confirmed",
+      "pending": "pending",
+      "cancelled": "cancelled"
+    }
+  },
+  "support": {
+    "starters": {
+      "order": {
+        "label": "Where is my order?",
+        "text": "Where is my order?"
+      },
+      "cancel": {
+        "label": "Cancel an order",
+        "text": "I want to cancel an order"
+      },
+      "refund": {
+        "label": "Return or refund",
+        "text": "I want to return an item"
+      },
+      "address": {
+        "label": "Change delivery address",
+        "text": "I need to change the delivery address on my order"
+      },
+      "payment": {
+        "label": "Payment issue",
+        "text": "I have a problem with a payment"
+      },
+      "person": {
+        "label": "Talk to a person",
+        "text": "I would like to talk to a person"
+      }
+    },
+    "fallbackName": "Support",
+    "teamName": "{store} Support",
+    "assistantName": "{store} Assistant",
+    "startFailed": "Could not start the chat",
+    "actionFailed": "Could not do that",
+    "assistantTyping": "Assistant is typing",
+    "nameTyping": "{name} is typing",
+    "agent": "Agent",
+    "ended": "Chat ended",
+    "online": "Online",
+    "joiningSoon": "A support specialist will join shortly",
+    "instant": "Replies instantly · a person can join anytime",
+    "endChat": "End chat",
+    "welcome": "Hi! How can we help?",
+    "welcomeBody": "Our assistant can track, cancel or return orders, change a delivery address and answer questions right away. Ask for a person anytime.",
+    "newChat": "Start a new chat…",
+    "typeMessage": "Type your message",
+    "loading": "Loading…",
+    "endedNote": "This chat has ended. Write below to start a new one.",
+    "endTitle": "End this chat?",
+    "endBody": "You can start a new one anytime. The conversation stays in your history.",
+    "keepChatting": "Keep chatting"
+  },
+  "select": {
+    "placeholder": "Select..."
+  },
+  "reviewPage": {
+    "missingToken": "Missing review token.",
+    "invalidLink": "Invalid or expired link.",
+    "loadFailed": "Failed to load review. Please try again.",
+    "needRating": "Please select a star rating",
+    "store": "Store",
+    "linkExpired": "Link expired or invalid",
+    "goToStore": "Go to Store",
+    "alreadyTitle": "Already reviewed!",
+    "alreadyBody": "You have already left a review for this product. Thank you for your feedback!",
+    "shopMore": "Shop More",
+    "thanksTitle": "Thank you for your review!",
+    "thanksBody": "Your review has been submitted and will appear after approval.",
+    "continueShopping": "Continue Shopping",
+    "title": "How did we do?",
+    "subtitle": "Share your experience to help other customers",
+    "yourRating": "Your rating",
+    "liked": "What did you like? <muted>(optional)</muted>",
+    "titleLabel": "Review title <muted>(optional)</muted>",
+    "yourReview": "Your review",
+    "commentPlaceholder": "Tell others about your experience…",
+    "loading": "Loading review"
+  },
+  "birthday": {
+    "loading": "Loading",
+    "missingCode": "This link is missing its code.",
+    "invalidLink": "This link is no longer valid.",
+    "saveFailed": "Could not save your birthday.",
+    "cannotUse": "This link can't be used",
+    "addFromAccount": "Add it from my account",
+    "thankYou": "Thank you!",
+    "allSet": "You are all set",
+    "savedBody": "We have your birthday. Look out for a treat from us when it comes around.",
+    "alreadyBody": "Your birthday is already saved. You can change it from your account.",
+    "continueShopping": "Continue shopping",
+    "askNamed": "When is your birthday, {name}?",
+    "ask": "When is your birthday?",
+    "intro": "Tell us once and we will send you a birthday treat every year.",
+    "dob": "Date of birth",
+    "invalidDob": "Enter a valid date of birth",
+    "saving": "Saving",
+    "save": "Save my birthday",
+    "privacy": "We only use this to send you birthday offers."
+  },
+  "home": {
+    "shopName": "Shop {name}",
+    "hero": {
+      "label": "Featured",
+      "shopNow": "Shop Now",
+      "badges": {
+        "newArrivals": "New Arrivals",
+        "topPicks": "Top Picks",
+        "bestSellers": "Best Sellers",
+        "trustedQuality": "Trusted Quality",
+        "inStock": "In Stock",
+        "precisionParts": "Precision Parts",
+        "heavyDuty": "Heavy Duty",
+        "staySafe": "Stay Safe"
+      },
+      "subtitles": {
+        "fasteners": "Bolts, nuts, screws & more — precision engineered for industrial use",
+        "powerTransmission": "V-belts, timing belts, bearings and transmission components",
+        "tools": "Drill bits, cutting tools and accessories for every job",
+        "welding": "Welding rods, electrodes and accessories for every application",
+        "electrical": "Industrial cables, wires and electrical accessories",
+        "components": "Gears, flanges, bearings and machined components",
+        "materialHandling": "Chains, hooks, pulleys and lifting equipment",
+        "abrasives": "Grinding wheels, cutting discs and abrasive products",
+        "lubricants": "Industrial lubricants, greases and specialty chemicals",
+        "safety": "PPE, helmets, gloves and workplace safety gear"
+      },
+      "carousel": "carousel",
+      "slide": "slide",
+      "position": "{number} of {total}",
+      "previous": "Previous slide",
+      "next": "Next slide",
+      "goTo": "Go to slide {number}: {title}"
+    },
+    "offers": {
+      "label": "Offers",
+      "goTo": "Go to offer {number}"
+    },
+    "viewAll": "View All",
+    "learnMore": "Learn More",
+    "trust": {
+      "freeDelivery": "Free delivery above {amount}",
+      "gstInvoice": "GST invoice on every order",
+      "productsInStock": "10,000+ products in stock",
+      "securePayments": "Secure payments",
+      "cod": "Cash on delivery available"
+    },
+    "benefits": {
+      "gst": {
+        "title": "Save up to 18% with GST",
+        "sub": "Claim input tax credit on every purchase with a valid GSTIN invoice"
+      },
+      "bulk": {
+        "title": "Bulk order discounts",
+        "sub": "Special pricing for businesses ordering in volume — contact us for a quote"
+      },
+      "manager": {
+        "title": "Dedicated account manager",
+        "sub": "Registered businesses get priority support and a personal account manager"
+      }
+    },
+    "whyUs": {
+      "eyebrow": "Why us",
+      "title": "Built for Industry",
+      "tenantTitle": "Why shop with us",
+      "fastDelivery": {
+        "title": "Fast Delivery",
+        "desc": "Prompt dispatch and reliable delivery to your doorstep across India."
+      },
+      "wideRange": {
+        "title": "Wide Range",
+        "desc": "Fasteners, power tools, electrical, welding, and hundreds of industrial categories."
+      },
+      "support": {
+        "title": "24/7 Support",
+        "desc": "Expert team always available to help you source the right product fast."
+      },
+      "packed": {
+        "title": "Packed with care",
+        "desc": "Every order is checked and packed before it ships, with tracking to your door."
+      },
+      "checkout": {
+        "title": "Secure checkout",
+        "desc": "Pay safely by UPI, card or net banking."
+      },
+      "help": {
+        "title": "Here to help",
+        "desc": "Write or call us about any order and we will sort it out."
+      }
+    },
+    "categoryGrid": {
+      "eyebrow": "Explore"
+    },
+    "brands": {
+      "eyebrow": "Trusted Names",
+      "title": "Shop by Brand",
+      "all": "All brands",
+      "itemCount": "{count, plural, one {{count} items} other {{count} items}}"
+    },
+    "deal": {
+      "eyebrow": "Limited Time",
+      "title": "Deal of the Day"
+    },
+    "countdown": {
+      "days": "Days",
+      "hrs": "Hrs",
+      "min": "Min",
+      "sec": "Sec",
+      "endsIn": "Offer ends in"
+    },
+    "countdownDeal": {
+      "eyebrow": "Limited time",
+      "title": "Deal ends soon",
+      "cta": "Grab the deal"
+    },
+    "about": {
+      "eyebrow": "About Us",
+      "tenantEyebrow": "About us",
+      "title": "Your Trusted Hardware Partner",
+      "tenantTitle": "Our story",
+      "body": "We combine product breadth with expert service so your operations stay seamless and efficient.",
+      "tenantCta": "Learn more",
+      "teamAlt": "{storeName} team",
+      "years": "Years in Business",
+      "customers": "Happy Customers",
+      "story": "{storeName} brings you a curated range of quality products, delivered across India."
+    },
+    "businessCta": {
+      "eyebrow": "For Business",
+      "tenantEyebrow": "For business",
+      "title": "Buying for a business?",
+      "subtitle": "Bulk discounts, GSTIN invoicing, and a dedicated account manager. Trusted by 500+ businesses across India.",
+      "tenantSubtitle": "Business prices, GST invoices and quotes for bulk orders.",
+      "cta": "Register Now",
+      "tenantCta": "Register now",
+      "tieredPricing": "Tiered bulk pricing",
+      "gstInvoices": "GST-compliant invoices",
+      "rfq": "24h RFQ turnaround",
+      "quotes": "Quotes on request"
+    },
+    "testimonials": {
+      "eyebrow": "Customer reviews",
+      "title": "What our customers say",
+      "verified": "Verified purchase"
+    },
+    "products": "Products",
+    "bundles": {
+      "title": "Bundle deals",
+      "eyebrow": "Better together",
+      "badge": "Bundle"
+    },
+    "restocked": "Restocked",
+    "categoryTabs": {
+      "eyebrow": "Best sellers",
+      "title": "Top picks by category",
+      "viewAll": "View all {name}"
+    },
+    "blog": {
+      "eyebrow": "Guides",
+      "title": "Tips and how-tos",
+      "readMore": "Read more"
+    },
+    "social": {
+      "eyebrow": "Follow along",
+      "title": "Find us on social",
+      "follow": "Follow us",
+      "openPost": "Open post"
+    },
+    "stats": {
+      "eyebrow": "By the numbers",
+      "title": "Trusted by our customers",
+      "ordersShipped": "Orders shipped",
+      "products": "Products to choose from",
+      "cities": "Cities served",
+      "customers": "Happy customers"
+    },
+    "shopNow": "Shop now",
+    "stories": {
+      "eyebrow": "Fresh today",
+      "title": "Stories",
+      "group": "{title}, {count, plural, one {{count} story} other {{count} stories}}",
+      "groupSeen": "{title}, {count, plural, one {{count} story} other {{count} stories}}, seen",
+      "scrollLeft": "Scroll stories left",
+      "scrollRight": "Scroll stories right",
+      "dialog": "{title} stories",
+      "close": "Close stories",
+      "position": "{title}, {number} of {total}",
+      "previous": "Previous story",
+      "next": "Next story"
+    },
+    "spotlight": {
+      "eyebrow": "Spotlight",
+      "viewProduct": "View product"
+    },
+    "slides": {
+      "label": "Slides",
+      "from": "From {price}"
+    },
+    "rewards": {
+      "eyebrow": "Your reward",
+      "title": "Spin to win",
+      "scratchTitle": "Scratch to win",
+      "cta": "Play now",
+      "intro": {
+        "once": "Play once. Win a coupon and it lands straight in your account.",
+        "daily": "Play once a day. Win a coupon and it lands straight in your account.",
+        "weekly": "Play once a week. Win a coupon and it lands straight in your account."
+      },
+      "signInPrompt": "Sign in to play — any coupon you win is saved for you.",
+      "playing": "Playing…",
+      "scratchHint": "or scratch the card with your finger",
+      "playError": "Could not play right now. Please try again.",
+      "codeCopied": "Coupon code copied",
+      "copyFailed": "Could not copy the code",
+      "signInTitle": "Sign in to play",
+      "signInSaved": "Your coupon is saved to your account.",
+      "signIn": "Sign in",
+      "againOnce": "You've played this one.",
+      "againAfter": "Come back after {when}.",
+      "againTomorrow": "Come back tomorrow.",
+      "againWeek": "Come back next week.",
+      "won": "You won",
+      "thisTime": "This time",
+      "lastPlay": "Your last play",
+      "copy": "Copy",
+      "used": "You have used this coupon.",
+      "expired": "This coupon has expired.",
+      "saved": "Saved to your account. Add something to your cart and apply it there.",
+      "applyInCart": "Apply in cart",
+      "yourCoupons": "Your coupons",
+      "noCoupon": "No coupon this time — thanks for playing.",
+      "wheelLabel": "Prize wheel: {prizes}",
+      "scratchCard": "Scratch card",
+      "scratchCardPrize": "Scratch card: {prize}",
+      "youGot": "You got",
+      "scratchToReveal": "Scratch to reveal",
+      "reveal": "Reveal"
+    },
+    "preview": {
+      "move": "↕ Move",
+      "moveTitle": "Drag to move this block",
+      "moving": "Moving: {text}",
+      "block": "block"
+    },
+    "business": {
+      "signIn": "Sign In",
+      "reorderSignIn": "Sign in to your business account to reorder the products you buy most.",
+      "offersSignIn": "Sign in to your business account to see your business prices.",
+      "accountSignIn": "Sign in to see your orders, payments due and open quotes.",
+      "reorder": {
+        "eyebrow": "Buy again",
+        "title": "Reorder your regulars"
+      },
+      "offers": {
+        "eyebrow": "Business prices",
+        "title": "Your business offers"
+      },
+      "quotes": {
+        "eyebrow": "Quotes",
+        "title": "Buying in bulk?",
+        "subtitle": "Send us your list and get a quote on business terms.",
+        "cta": "Request a quote",
+        "open": "Open quotes",
+        "viewAll": "View all quotes",
+        "itemsOn": "{count, plural, one {{count} item} other {{count} items}} · {date}"
+      },
+      "account": {
+        "eyebrow": "Your account",
+        "title": "Account at a glance",
+        "recentOrders": "Recent orders",
+        "paymentsDue": "Payments due",
+        "noOrders": "No orders yet.",
+        "viewAllOrders": "View all orders",
+        "nothingDue": "Nothing due",
+        "unpaid": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}",
+        "viewOrders": "View orders",
+        "inProgress": "{count, plural, one {Quote in progress} other {Quotes in progress}}",
+        "viewQuotes": "View quotes",
+        "company": "Your business",
+        "gstin": "GSTIN {number}",
+        "contact": "Your sales contact"
+      }
+    }
+  },
+  "announcement": {
+    "label": "Announcement"
+  },
+  "skeleton": {
+    "cart": {
+      "loading": "Loading cart",
+      "title": "Shopping Cart",
+      "orderSummary": "Order Summary",
+      "couponCode": "Coupon code",
+      "apply": "Apply",
+      "saveForLater": "Save for later",
+      "lineSubtotal": "Subtotal:",
+      "subtotalCount": "Subtotal (<count></count>)"
+    },
+    "total": {
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "taxNote": "Price inclusive of all taxes"
+    },
+    "checkout": {
+      "loading": "Loading checkout",
+      "title": "Place Order",
+      "orderItems": "Order Items",
+      "deliveryAddress": "Delivery Address",
+      "change": "Change",
+      "notes": "Order Notes (Optional)",
+      "notesPlaceholder": "Any special instructions or requests...",
+      "paymentMethod": "Payment Method",
+      "delivery": "Delivery",
+      "orderSummary": "Order Summary",
+      "contactUs": "Contact Us"
+    },
+    "trust": {
+      "secure": "Secure Checkout",
+      "ssl": "256-bit SSL encryption",
+      "returns": "Easy Returns",
+      "returnPolicy": "7-day return policy",
+      "genuine": "Genuine Products",
+      "authentic": "100% authentic items",
+      "support": "24×7 Support",
+      "help": "Always here to help"
+    },
+    "review": {
+      "loading": "Loading order review",
+      "title": "Order Review",
+      "subtitle": "Review your order details before placing the order",
+      "deliveryAddress": "Delivery Address",
+      "addAddress": "+ Add New Address",
+      "orderItemsCount": "Order Items (<count></count>)",
+      "orderSummary": "Order Summary",
+      "subtotal": "Subtotal",
+      "deliveryCharges": "Delivery Charges",
+      "haveCoupon": "Have a coupon?",
+      "enterCode": "Enter code",
+      "apply": "Apply",
+      "notes": "Order Notes (Optional)",
+      "notesPlaceholder": "Any special instructions...",
+      "paymentMethod": "Payment Method"
+    },
+    "subscribe": {
+      "loading": "Loading subscription",
+      "title": "Start your subscription",
+      "addNew": "+ Add new",
+      "eachCycle": "Each cycle",
+      "total": "Total per cycle"
+    },
+    "account": {
+      "loading": "Loading account",
+      "totalOrders": "Total Orders",
+      "totalSpent": "Total Spent",
+      "active": "Active",
+      "activeOrders": "Active Orders",
+      "profile": "Profile",
+      "phone": "Phone",
+      "dob": "Date of Birth",
+      "memberSince": "Member since",
+      "defaultAddress": "Default Address",
+      "manage": "Manage",
+      "recentOrders": "Recent Orders"
+    },
+    "orders": {
+      "loading": "Loading orders",
+      "loadingOne": "Loading order",
+      "viewDetails": "View Details",
+      "number": "Order Number",
+      "date": "Order Date",
+      "total": "Total",
+      "viewOrderDetails": "View Order Details",
+      "search": "Search orders…",
+      "heading": "Order #<number></number>",
+      "placedOn": "Placed on <date></date>",
+      "items": "Order Items (<count></count>)",
+      "subtotal": "Subtotal",
+      "grandTotal": "Total"
+    },
+    "addresses": {
+      "loading": "Loading addresses",
+      "all": "All",
+      "shipping": "Shipping",
+      "billing": "Billing",
+      "addNew": "+ Add New Address"
+    },
+    "transactions": {
+      "loading": "Loading transactions",
+      "all": "All",
+      "refunded": "Refunded"
+    },
+    "subscriptions": {
+      "loading": "Loading subscriptions"
+    },
+    "quotes": {
+      "loading": "Loading quotes",
+      "intro": "Track your RFQ submissions. Our team will review and respond."
+    },
+    "rewards": {
+      "loading": "Loading rewards",
+      "redeemTitle": "Redeem points",
+      "pointsToRedeem": "Points to redeem",
+      "history": "Points history",
+      "how": "How it works",
+      "tier": "Tier",
+      "pointsNeeded": "Points needed",
+      "rate": "Earning rate"
+    },
+    "referrals": {
+      "loading": "Loading referrals",
+      "eyebrow": "Refer & Earn",
+      "subtitle": "When a friend signs up with your link and their first order is delivered, the points are yours.",
+      "copy": "Copy",
+      "share": "Share",
+      "orCode": "Or share your code <code></code>",
+      "joined": "Friends joined",
+      "rewarded": "Rewarded",
+      "points": "Points earned",
+      "left": "Left this year",
+      "friends": "Your friends",
+      "how": "How it works"
+    },
+    "wishlist": {
+      "loading": "Loading wishlist"
+    },
+    "auth": {
+      "loadingLogin": "Loading login",
+      "loadingSignup": "Loading sign up",
+      "welcome": "Welcome Back",
+      "create": "Create Account",
+      "loginSubtitle": "Login to your <store></store> account",
+      "joinSubtitle": "Join <store></store> for exclusive deals",
+      "googleLogin": "Continue with Google",
+      "googleSignup": "Sign up with Google",
+      "loginDivider": "or continue with email or mobile",
+      "signupDivider": "or sign up with email",
+      "identifierLabel": "Email or Mobile Number",
+      "identifierPlaceholder": "your@email.com or 10-digit number",
+      "sendVia": "Send OTP via",
+      "firstName": "First Name *",
+      "firstNameExample": "John",
+      "lastName": "Last Name",
+      "lastNameExample": "Doe",
+      "email": "Email Address *",
+      "mobile": "Mobile Number *",
+      "dob": "Date of Birth *",
+      "dobPlaceholder": "dd/mm/yyyy",
+      "channelQuestion": "How would you like to receive your OTP?",
+      "sendCode": "Send Verification Code",
+      "noAccount": "Don't have an account? <link>Create one</link>",
+      "haveAccount": "Already have an account? <link>Login here</link>"
+    },
+    "loadingNamed": "Loading {title}",
+    "businessAuth": {
+      "signin": {
+        "headline": "Your exclusive B2B partner portal",
+        "sub": "Access custom pricing, request quotes on bulk orders, and manage your business purchases, all in one place.",
+        "footnote": "Business accounts are reviewed before trade pricing is unlocked.",
+        "cornerPrompt": "New business partner?",
+        "cornerAction": "Sign up",
+        "title": "Business Sign In",
+        "intro": "Access your <store></store> business partner account",
+        "footer": "New business partner? <link>Apply for access</link>"
+      },
+      "signup": {
+        "headline": "Become a business partner",
+        "sub": "Apply once for trade pricing, bulk quotes and GST invoicing in your company's name.",
+        "footnote": "Applications are reviewed within 24–48 hours.",
+        "cornerPrompt": "Already have an account?",
+        "cornerAction": "Sign in",
+        "title": "Business Sign Up",
+        "intro": "Create a business partner account to access exclusive pricing.",
+        "sendCode": "Send Verification Code",
+        "footer": "Already have an account? <link>Sign in</link>"
+      },
+      "google": "Continue with Google",
+      "backToStore": "← Back to store",
+      "orEmail": "or continue with email",
+      "emailLabel": "Business Email",
+      "sendVia": "Send OTP via",
+      "points": {
+        "rates": "Custom discount rates on your categories",
+        "rfq": "Request for Quote (RFQ) on any product",
+        "support": "Dedicated support for bulk orders",
+        "history": "Full order history and GST invoices"
+      }
+    },
+    "product": {
+      "loading": "Loading product"
+    },
+    "listing": {
+      "loadingProducts": "Loading products",
+      "productsCount": "Products (<count></count>)"
+    },
+    "home": {
+      "loading": "Loading home"
+    },
+    "loading": "Loading",
+    "about": {
+      "loading": "Loading about",
+      "title": "About <store></store>",
+      "subtitle": "Your trusted partner for quality products and services",
+      "whoWeAre": "Who We Are",
+      "intro": "<store></store> is your trusted partner, offering a wide selection of quality products. We guarantee high availability of quality components for all your needs.",
+      "experience": "With years of experience, we've built a reputation for reliability, quality, and exceptional customer service. Our mission is to keep your operations running smoothly with the right tools and products.",
+      "availability": "We ensure high availability of quality products and components. Count on us for reliable products and expert service to keep your operations seamless!",
+      "whyUs": "Why Choose Us",
+      "quality": {
+        "title": "Quality Products",
+        "body": "We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more."
+      },
+      "support": {
+        "title": "24/7 Support",
+        "body": "Get round-the-clock assistance with our 24/7 support--always here when you need us!"
+      },
+      "range": {
+        "title": "Wide Range",
+        "body": "From bolts and nuts to power tools and belts, we have everything you need in one place."
+      },
+      "team": {
+        "title": "Expert Team",
+        "body": "Our knowledgeable staff is ready to help you find exactly what you need."
+      },
+      "offer": "What We Offer",
+      "offerNote": "Premium products from the brands you trust",
+      "viewCategories": "View All Categories",
+      "ctaTitle": "Ready to Get Started?",
+      "ctaBody": "Contact us today for all your product and service needs.",
+      "contact": "Contact Us",
+      "browse": "Browse Products"
+    },
+    "support": {
+      "loading": "Loading support",
+      "eyebrow": "Help & Support",
+      "title": "How can we help?",
+      "subtitle": "Chat with our support bot or reach us directly.",
+      "contactUs": "Contact Us",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "hours": "Business Hours",
+      "quickLinks": "Quick Links",
+      "links": {
+        "orders": "My Orders",
+        "quotes": "My Quotes",
+        "account": "My Account",
+        "wishlist": "Wishlist",
+        "products": "Browse Products",
+        "categories": "All Categories",
+        "about": "About Us"
+      },
+      "legalTitle": "Legal & Policies",
+      "policies": {
+        "privacy": "Privacy Policy",
+        "terms": "Terms & Conditions",
+        "returns": "Return & Refund Policy",
+        "shipping": "Shipping Policy",
+        "cancellation": "Cancellation Policy",
+        "warranty": "Warranty Policy",
+        "faq": "FAQ",
+        "grievance": "Grievance Redressal"
+      },
+      "chatEyebrow": "Support Chat",
+      "chatTitle": "Chat with us"
+    }
+  },
+  "preview": {
+    "signInTitle": "Sign in to your {store} account",
+    "signUpTitle": "Create your {store} account",
+    "channelEmail": "Email",
+    "sendOtp": "Send OTP",
+    "firstName": "First Name",
+    "emailAddress": "Email Address",
+    "mobileNumber": "Mobile Number",
+    "mobilePlaceholder": "10-digit number",
+    "haveAccount": "Already have an account? <link>Login</link>",
+    "editProfile": "Edit profile",
+    "noOrders": "No orders yet",
+    "savedItems": "{count, plural, one {{count} saved item} other {{count} saved items}}",
+    "open": "Open",
+    "status": {
+      "ordered": "Ordered",
+      "confirmed": "Confirmed",
+      "shipped": "Shipped",
+      "outForDelivery": "Out for delivery",
+      "delivered": "Delivered"
+    },
+    "orderHeading": "Order #{number}",
+    "placedOn": "Placed on {date}",
+    "arrivingBy": "Arriving by <b>{date}</b>",
+    "items": "Items",
+    "trackShipment": "Track shipment",
+    "downloadInvoice": "Download invoice",
+    "deliveryAddress": "Delivery Address",
+    "payment": "Payment",
+    "delivery": "Delivery",
+    "free": "Free",
+    "paidByUpi": "Paid by UPI",
+    "addProduct": "+ Add product",
+    "policyText": {
+      "privacy": "How we collect, use and protect your personal information.",
+      "terms": "The terms that apply when you shop with us.",
+      "returns": "How returns, replacements and refunds work.",
+      "shipping": "Where we deliver, how long it takes and what it costs.",
+      "cancellation": "When and how an order can be cancelled.",
+      "faq": "Answers to the questions shoppers ask most."
+    },
+    "legalTitle": "Policies & Legal",
+    "legalIntro": "Everything you need to know about how we operate, your rights, and our commitments to you.",
+    "updated": "Updated {date}",
+    "cantFind": "Can't find what you're looking for? Our support team can help.",
+    "contactSupport": "Contact Support",
+    "returnsTitle": "How to start a return",
+    "returnSteps": {
+      "open": "Open the order in My Orders",
+      "choose": "Choose the items to return or replace, and tell us why",
+      "follow": "Follow the request on the order page"
+    },
+    "goToOrders": "Go to my orders",
+    "sections": {
+      "overview": "Overview",
+      "eligibility": "Eligibility",
+      "refunds": "Refunds"
+    },
+    "returnsPlaceholder": "Your own return and refund policy shows here, written from your store settings when your store is set up. You can change any of it later.",
+    "lastUpdated": "Last updated {date}",
+    "downloadPdf": "Download PDF",
+    "yourPhone": "Your phone number",
+    "chatGreeting": "Hi! How can we help you today?",
+    "typeMessage": "Type your message…"
   }
 }

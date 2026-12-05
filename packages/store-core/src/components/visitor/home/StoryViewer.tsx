@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import StoreImage from '@/components/visitor/StoreImage'
@@ -29,6 +30,7 @@ interface StoryViewerProps {
 }
 
 export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }: StoryViewerProps) {
+  const t = useTranslations('storefront.home')
   const reduced = !!useReducedMotion()
   const [gi, setGi] = useState(startIndex)
   const [si, setSi] = useState(0)
@@ -96,8 +98,8 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
 
   useEffect(() => {
     if (mode !== 'wait' || swipe.pressed) return
-    const t = setTimeout(() => setMode('timer'), CLIP_WAIT_MS)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setMode('timer'), CLIP_WAIT_MS)
+    return () => clearTimeout(timer)
   }, [mode, swipe.pressed, setMode])
 
   // The bar follows the clip; holding pauses the clip, and with it the bar.
@@ -145,7 +147,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label={`${group.title} stories`}
+      aria-label={t('stories.dialog', { title: group.title })}
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -209,7 +211,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
               ref={closeRef}
               type="button"
               onClick={onClose}
-              aria-label="Close stories"
+              aria-label={t('stories.close')}
               className="rounded-full p-2 text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -217,7 +219,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
           </div>
         </div>
         <p className="sr-only" aria-live="polite">
-          {`${group.title}, ${si + 1} of ${slideCount}`}
+          {t('stories.position', { title: group.title, number: si + 1, total: slideCount })}
         </p>
 
         {(slide.caption || slide.url) && (
@@ -230,7 +232,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
                 href={slide.url}
                 className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90"
               >
-                {slide.ctaLabel ?? 'Shop now'}
+                {slide.ctaLabel ?? t('shopNow')}
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
@@ -238,10 +240,10 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
         )}
       </motion.div>
 
-      <button type="button" onClick={prev} aria-label="Previous story" className={`${ARROW} left-4`}>
+      <button type="button" onClick={prev} aria-label={t('stories.previous')} className={`${ARROW} left-4`}>
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </button>
-      <button type="button" onClick={next} aria-label="Next story" className={`${ARROW} right-4`}>
+      <button type="button" onClick={next} aria-label={t('stories.next')} className={`${ARROW} right-4`}>
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
       </button>
     </motion.div>,

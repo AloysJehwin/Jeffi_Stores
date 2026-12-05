@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import type { ReactNode } from 'react'
 import { Award, Check, Clock, Gift, Heart, Leaf, MapPin, Package, Percent, Phone, RefreshCw, Shield, Sparkles, Star, Tag, Truck, type LucideIcon } from 'lucide-react'
 import ProductCard from '@/components/visitor/ProductCard'
@@ -17,7 +18,7 @@ import ComposedCountdown from './ComposedCountdown'
 // `lcp` is spent by the first picture drawn when the block is the page's first with one; `sizes` is the width the
 // current layout gives an image.
 
-type Ctx = { data: ComposedData; gst: boolean; lcp: { on: boolean }; sizes: string }
+type Ctx = { data: ComposedData; gst: boolean; lcp: { on: boolean }; sizes: string; t: Awaited<ReturnType<typeof getTranslations>> }
 
 const claimLcp = (ctx: Ctx) => ctx.lcp.on && !(ctx.lcp.on = false)
 const loadAttrs = (priority: boolean) =>
@@ -67,7 +68,7 @@ function Products({ n, path, ctx }: { n: NodeOf<'products'>; path: string; ctx: 
   const rows = (ctx.data[path] as any[]) ?? []
   if (!rows.length) return null
   return (
-    <Items layout={n.layout} cols={n.cols} label="Products">
+    <Items layout={n.layout} cols={n.cols} label={ctx.t('labels.products')}>
       {rows.map(p => (
         <ProductCard key={p.id} {...productCardProps(p, ctx.gst)} imageAspect={aspectNumber(n.aspect?.web)} />
       ))}
@@ -79,7 +80,7 @@ function Categories({ n, path, ctx }: { n: NodeOf<'categories'>; path: string; c
   const rows = (ctx.data[path] as CategoryTile[]) ?? []
   if (!rows.length) return null
   return (
-    <Items layout={n.layout} cols={n.cols} label="Categories">
+    <Items layout={n.layout} cols={n.cols} label={ctx.t('labels.categories')}>
       {rows.map(c => (
         <Link key={c.id} href={`/categories/${c.slug}`} className="group block">
           <div className={`relative overflow-hidden rounded-lg bg-surface-secondary ${aspectClass(n.aspect)}`}>
@@ -99,7 +100,7 @@ function Brands({ n, path, ctx }: { n: NodeOf<'brands'>; path: string; ctx: Ctx 
   const rows = (ctx.data[path] as BrandTile[]) ?? []
   if (!rows.length) return null
   return (
-    <Items layout={n.layout} cols={{ web: 6, web_mobile: 3 }} label="Brands">
+    <Items layout={n.layout} cols={{ web: 6, web_mobile: 3 }} label={ctx.t('labels.brands')}>
       {rows.map(b => (
         <Link key={b.id} href={`/brands/${b.slug}`} className="flex h-20 items-center justify-center rounded-lg border border-border-default bg-surface px-3">
           {b.logo_url ? (
@@ -118,20 +119,24 @@ function Reviews({ n, path, ctx }: { n: NodeOf<'review'>; path: string; ctx: Ctx
   const rows = (ctx.data[path] as ReviewQuote[]) ?? []
   if (!rows.length) return null
   return (
-    <Items layout={n.layout} cols={{ web: Math.min(3, rows.length), web_mobile: 1 }} label="Reviews">
+    <Items layout={n.layout} cols={{ web: Math.min(3, rows.length), web_mobile: 1 }} label={ctx.t('labels.reviews')}>
       {rows.map(r => (
         <figure key={r.id} className="h-full rounded-2xl border border-border-default bg-surface p-5 text-foreground">
-          <div className="flex gap-0.5 text-accent-500" aria-label={`${r.rating} out of 5`}>
+          <div className="flex gap-0.5 text-accent-500" aria-label={ctx.t('ratingOutOf', { rating: r.rating })}>
             {Array.from({ length: 5 }, (_, i) => (
               <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-current' : 'opacity-30'}`} />
             ))}
           </div>
           <blockquote className="mt-3 text-base text-foreground-secondary">“{r.comment.length > 280 ? `${r.comment.slice(0, 277)}…` : r.comment}”</blockquote>
           <figcaption className="mt-3 text-xs text-foreground-muted">
-            {r.author} on{' '}
-            <Link href={`/products/${r.productSlug}`} className="underline">
-              {r.productName}
-            </Link>
+            {ctx.t.rich('reviewBy', {
+              author: r.author,
+              product: () => (
+                <Link href={`/products/${r.productSlug}`} className="underline">
+                  {r.productName}
+                </Link>
+              ),
+            })}
           </figcaption>
         </figure>
       ))}
@@ -144,7 +149,7 @@ function Offers({ n, path, ctx }: { n: NodeOf<'offers'>; path: string; ctx: Ctx 
   if (!rows.length) return null
   const cols = { web: Math.min(3, rows.length), web_mobile: 1 }
   return (
-    <Items layout={n.layout} cols={cols} label="Offers">
+    <Items layout={n.layout} cols={cols} label={ctx.t('labels.offers')}>
       {rows.map(o => {
         const pic = o.image_url_card ?? o.image_url ?? ''
         return (
@@ -187,7 +192,7 @@ function render(n: ComposedNode, path: string, ctx: Ctx): ReactNode {
       return <div className={`grid grid-cols-1 ${RATIO[n.ratio]} ${GAP[n.gap]} ${n.valign === 'center' ? 'md:items-center' : 'md:items-start'}`}>{kids('(min-width: 768px) 50vw, 100vw')}</div>
     case 'carousel':
       return (
-        <SectionCarousel ariaLabel="Gallery" itemClassName="w-[85%] md:w-[31%]">
+        <SectionCarousel ariaLabel={ctx.t('labels.gallery')} itemClassName="w-[85%] md:w-[31%]">
           {kids('(min-width: 768px) 31vw, 85vw') ?? []}
         </SectionCarousel>
       )
@@ -287,8 +292,9 @@ export default async function ComposedBlock({ props, data: preloaded, priority =
   if (!tree) return null
   const { gstEnabled } = await getFeatureFlags()
   const data = preloaded ?? (await loadComposedData(tree, gstEnabled))
+  const t = await getTranslations('storefront.siteContent')
   let marquee = false
-  const ctx: Ctx = { data, gst: gstEnabled, lcp: { on: priority }, sizes: '100vw' }
+  const ctx: Ctx = { data, gst: gstEnabled, lcp: { on: priority }, sizes: '100vw', t }
   const scan = (n: ComposedNode) => {
     if (n.kind === 'marquee') marquee = true
     n.children?.forEach(scan)

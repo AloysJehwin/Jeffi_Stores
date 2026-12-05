@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
 import { REVIEW_TAGS } from './tags'
@@ -17,6 +18,8 @@ interface ProductInfo {
 }
 
 export default function ReviewPage() {
+  const t = useTranslations('storefront')
+  const tCommon = useTranslations('common.empty')
   const { showToast } = useToast()
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
@@ -35,14 +38,14 @@ export default function ReviewPage() {
   const [aiOff, setAiOff] = useState(false)
   const storeConfig = useStoreConfig()
   const aiEnabled = storeConfig.flags.aiStorefrontEnabled && !aiOff
-  const storeName = storeConfig.identity.name || 'Store'
+  const storeName = storeConfig.identity.name || t('reviewPage.store')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
   const fetchProduct = useCallback(async () => {
     if (!token) {
-      setTokenError('Missing review token.')
+      setTokenError(t('reviewPage.missingToken'))
       setLoading(false)
       return
     }
@@ -50,24 +53,24 @@ export default function ReviewPage() {
       const res = await fetch(`/api/reviews/from-token?token=${encodeURIComponent(token)}`)
       const data = await res.json()
       if (!res.ok) {
-        setTokenError(data.error || 'Invalid or expired link.')
+        setTokenError(data.error || t('reviewPage.invalidLink'))
         setLoading(false)
         return
       }
       setProduct(data)
     } catch {
-      setTokenError('Failed to load review. Please try again.')
+      setTokenError(t('reviewPage.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, t])
 
   useEffect(() => {
     fetchProduct()
   }, [fetchProduct])
 
   function toggleTag(tag: string) {
-    setSelectedTags(prev => (prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]))
+    setSelectedTags(prev => (prev.includes(tag) ? prev.filter(x => x !== tag) : [...prev, tag]))
   }
 
   async function handleGenerate() {
@@ -92,11 +95,11 @@ export default function ReviewPage() {
 
   async function handleSubmit() {
     if (!rating) {
-      setError('Please select a star rating')
+      setError(t('reviewPage.needRating'))
       return
     }
     if (!comment.trim()) {
-      setError('Please write a comment')
+      setError(t('reviews.toast.needComment'))
       return
     }
     setError('')
@@ -115,12 +118,12 @@ export default function ReviewPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to submit review', 'error')
+        showToast(data.error || t('reviews.toast.submitFailed'), 'error')
         return
       }
       setSuccess(true)
     } catch {
-      showToast('Something went wrong. Please try again.', 'error')
+      showToast(tCommon('error'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -142,13 +145,13 @@ export default function ReviewPage() {
               />
             </svg>
           </div>
-          <h2 className="text-lg font-bold text-gray-800 mb-2">Link expired or invalid</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-2">{t('reviewPage.linkExpired')}</h2>
           <p className="text-sm text-gray-500 mb-6">{tokenError}</p>
           <Link
             href="/"
             className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
-            Go to Store
+            {t('reviewPage.goToStore')}
           </Link>
         </div>
       </div>
@@ -162,15 +165,15 @@ export default function ReviewPage() {
           <div className="w-14 h-14 rounded-full bg-yellow-50 flex items-center justify-center mx-auto mb-4">
             <span className="text-3xl">⭐</span>
           </div>
-          <h2 className="text-lg font-bold text-gray-800 mb-2">Already reviewed!</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-2">{t('reviewPage.alreadyTitle')}</h2>
           <p className="text-sm text-gray-500 mb-6">
-            You have already left a review for this product. Thank you for your feedback!
+            {t('reviewPage.alreadyBody')}
           </p>
           <Link
             href="/"
             className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
-            Shop More
+            {t('reviewPage.shopMore')}
           </Link>
         </div>
       </div>
@@ -186,13 +189,13 @@ export default function ReviewPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-lg font-bold text-gray-800 mb-2">Thank you for your review!</h2>
-          <p className="text-sm text-gray-500 mb-6">Your review has been submitted and will appear after approval.</p>
+          <h2 className="text-lg font-bold text-gray-800 mb-2">{t('reviewPage.thanksTitle')}</h2>
+          <p className="text-sm text-gray-500 mb-6">{t('reviewPage.thanksBody')}</p>
           <Link
             href="/"
             className="inline-block px-5 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-semibold hover:bg-accent-600 transition-colors"
           >
-            Continue Shopping
+            {t('reviewPage.continueShopping')}
           </Link>
         </div>
       </div>
@@ -210,8 +213,8 @@ export default function ReviewPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
           <div>
-            <h1 className="text-xl font-bold text-gray-800">How did we do?</h1>
-            <p className="text-sm text-gray-500 mt-1">Share your experience to help other customers</p>
+            <h1 className="text-xl font-bold text-gray-800">{t('reviewPage.title')}</h1>
+            <p className="text-sm text-gray-500 mt-1">{t('reviewPage.subtitle')}</p>
           </div>
 
           {/* Product */}
@@ -231,7 +234,7 @@ export default function ReviewPage() {
           {/* Stars */}
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              Your rating <span className="text-red-500">*</span>
+              {t('reviewPage.yourRating')} <span className="text-red-500">*</span>
             </p>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
@@ -252,21 +255,21 @@ export default function ReviewPage() {
           {/* Tags */}
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              What did you like? <span className="text-gray-400">(optional)</span>
+              {t.rich('reviewPage.liked', { muted: chunks => <span className="text-gray-400">{chunks}</span> })}
             </p>
             <div className="flex flex-wrap gap-2">
-              {REVIEW_TAGS.map(tag => (
+              {REVIEW_TAGS.map(({ value, key }) => (
                 <button
-                  key={tag}
+                  key={value}
                   type="button"
-                  onClick={() => toggleTag(tag)}
+                  onClick={() => toggleTag(value)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                    selectedTags.includes(tag)
+                    selectedTags.includes(value)
                       ? 'bg-[#e07b3f] text-white border-[#e07b3f]'
                       : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-[#e07b3f]'
                   }`}
                 >
-                  {tag}
+                  {t(`reviews.tags.${key}`)}
                 </button>
               ))}
             </div>
@@ -286,14 +289,14 @@ export default function ReviewPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                   </svg>{' '}
-                  Generating…
+                  {t('reviews.form.generating')}
                 </>
               ) : (
                 <>
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>{' '}
-                  Generate with AI
+                  {t('reviews.form.generate')}
                 </>
               )}
             </button>
@@ -302,14 +305,14 @@ export default function ReviewPage() {
           {/* Title */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Review title <span className="text-gray-400">(optional)</span>
+              {t.rich('reviewPage.titleLabel', { muted: chunks => <span className="text-gray-400">{chunks}</span> })}
             </label>
             <input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
               maxLength={120}
-              placeholder="Summarise your experience"
+              placeholder={t('reviews.form.titlePlaceholder')}
               className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#e07b3f]/40 focus:border-[#e07b3f]"
             />
           </div>
@@ -317,14 +320,14 @@ export default function ReviewPage() {
           {/* Comment */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Your review <span className="text-red-500">*</span>
+              {t('reviewPage.yourReview')} <span className="text-red-500">*</span>
             </label>
             <textarea
               value={comment}
               onChange={e => setComment(e.target.value)}
               maxLength={2000}
               rows={4}
-              placeholder="Tell others about your experience…"
+              placeholder={t('reviewPage.commentPlaceholder')}
               className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#e07b3f]/40 focus:border-[#e07b3f] resize-none"
             />
           </div>
@@ -337,7 +340,7 @@ export default function ReviewPage() {
             disabled={isSubmitting}
             className="w-full py-3 rounded-lg bg-[#e07b3f] hover:bg-[#c9692e] text-white text-sm font-bold disabled:opacity-50 transition-colors"
           >
-            {isSubmitting ? 'Submitting…' : 'Submit Review'}
+            {isSubmitting ? t('reviews.form.submitting') : t('reviews.form.submit')}
           </button>
         </div>
       </div>

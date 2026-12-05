@@ -1,6 +1,7 @@
 'use client'
 
 import { Children, isValidElement, useId, useState, type ReactElement, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Tabs for code sections. Every panel is server-rendered (hidden ones stay in the HTML for search engines); the
 // buttons only switch which one shows. Tab elements pass their label as a prop.
@@ -16,6 +17,7 @@ const STYLES: Record<string, { list: string; tab: string; on: string; off: strin
 }
 
 export default function Tabs({ variant = 'underline', align = 'left', className, children }: { variant?: string; align?: 'left' | 'center'; className?: string; children?: ReactNode }) {
+  const t = useTranslations('ui.showcaseParts')
   const id = useId()
   const [active, setActive] = useState(0)
   const panels = Children.toArray(children).filter((c): c is ReactElement<{ label?: string; children?: ReactNode }> => isValidElement(c))
@@ -35,7 +37,7 @@ export default function Tabs({ variant = 'underline', align = 'left', className,
             onClick={() => setActive(i)}
             className={`${s.tab} ${i === active ? s.on : s.off}`}
           >
-            {p.props.label || `Tab ${i + 1}`}
+            {p.props.label || t('tab', { number: i + 1 })}
           </button>
         ))}
       </div>

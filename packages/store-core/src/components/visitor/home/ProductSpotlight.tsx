@@ -1,17 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight, Check, Package } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import StoreImage from '@/components/visitor/StoreImage'
 import QuickAddButton from '@/components/visitor/QuickAddButton'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
 import type { CardProps } from '@/lib/catalog/product-card-props'
-
-const COPY = SECTION_COPY_DEFAULTS.product_spotlight
-
-const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // Points (0–1 across the pinned scroll) where each part settles on desktop.
 const IMAGE_SETTLES = 0.3
@@ -28,6 +25,7 @@ interface ProductSpotlightProps {
 }
 
 export default function ProductSpotlight({ product, headline, callouts, eyebrow, ctaLabel }: ProductSpotlightProps) {
+  const t = useTranslations('storefront')
   const ref = useRef<HTMLElement>(null)
   const reduced = !!useReducedMotion()
   // Phones get a plain stacked card: a sticky viewport is unreadable on a short screen.
@@ -50,7 +48,9 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
   const image = product.primaryImage
   const inStock = product.isDigital || product.effectiveStock > 0
   const mrp = product.mrp != null && product.mrp > product.displayPrice ? product.mrp : null
-  const label = ctaLabel ?? COPY.ctaLabel
+  const label = ctaLabel ?? t('home.shopNow')
+  const price = formatMoney(product.displayPrice)
+  const off = t('product.price.off', { percent: product.mrpDiscount })
   const ctaAt = CALLOUT_START + callouts.length * CALLOUT_STEP
 
   return (
@@ -78,14 +78,14 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 )}
                 {product.mrpDiscount > 0 && (
                   <span className="absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
-                    {product.mrpDiscount}% off
+                    {off}
                   </span>
                 )}
               </Link>
             </motion.div>
 
             <div className="flex flex-col items-start gap-4 md:gap-5">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">{eyebrow ?? COPY.eyebrow}</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">{eyebrow ?? t('home.spotlight.eyebrow')}</p>
               <h2 className="text-3xl font-black leading-[1.05] tracking-tight text-foreground md:text-5xl">
                 {headline ?? product.name}
               </h2>
@@ -99,13 +99,13 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
               )}
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400 md:text-4xl">
-                  {product.hasVariants ? 'From ' : ''}&#x20B9;{inr(product.displayPrice)}
+                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
                 </span>
                 {mrp != null && (
                   <>
-                    <span className="text-base text-foreground-muted line-through">&#x20B9;{inr(mrp)}</span>
+                    <span className="text-base text-foreground-muted line-through">{formatMoney(mrp)}</span>
                     <span className="rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-bold text-accent-600 dark:text-accent-400">
-                      {product.mrpDiscount}% off
+                      {off}
                     </span>
                   </>
                 )}
@@ -163,14 +163,14 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                     disabled={!inStock}
                     className="text-sm font-bold text-foreground disabled:text-foreground-muted"
                   >
-                    {inStock ? label : 'Out of stock'}
+                    {inStock ? label : t('product.bundle.outOfStock')}
                   </button>
                 </div>
                 <Link
                   href={href}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-600 underline-offset-4 hover:underline dark:text-accent-400"
                 >
-                  View product
+                  {t('home.spotlight.viewProduct')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </ScrollIn>

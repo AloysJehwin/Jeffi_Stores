@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -66,7 +68,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const confirm = useConfirm()
   const { user } = useAuth()
   const { remove: removeFromWishlist, has: saved, ready: savedReady } = useWishlist()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront')
+  const tc = useTranslations('common')
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -140,18 +144,18 @@ function WishlistInner({ cards }: { cards?: Cards }) {
 
   const handleRemove = async (productId: string) => {
     const ok = await confirm({
-      title: 'Remove from Wishlist',
-      message: 'Are you sure you want to remove this item from your wishlist?',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Cancel',
+      title: t('wishlist.removeTitle'),
+      message: t('wishlist.removeMessage'),
+      confirmLabel: tc('actions.remove'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
     if (await removeFromWishlist(productId)) {
       setWishlistItems(prev => prev.filter(item => item.product_id !== productId))
-      showToast('Item removed from wishlist', 'success')
+      showToast(t('wishlist.removed'), 'success')
     } else {
-      showToast('Failed to remove item', 'error')
+      showToast(t('wishlist.removeFailed'), 'error')
     }
   }
 
@@ -182,12 +186,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
       // Moving it to the cart takes it off the wishlist, the way a "move to cart" should.
       if (await removeFromWishlist(productId)) {
         setWishlistItems(prev => prev.filter(item => item.product_id !== productId))
-        showToast('Moved to cart', 'success')
+        showToast(t('wishlist.movedToCart'), 'success')
       } else {
-        showToast('Item added to cart!', 'success')
+        showToast(t('product.actions.added'), 'success')
       }
     } catch (error: any) {
-      showToast(error.message || 'Failed to add to cart', 'error')
+      showToast(error.message || t('product.actions.addFailed'), 'error')
     } finally {
       setAddingToCart(prev => {
         const newSet = new Set(prev)
@@ -225,13 +229,13 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                 d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
               />
             </svg>
-            <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">Your wishlist is empty</h3>
-            <p className="text-foreground-secondary mb-6">Save your favorite items to buy them later</p>
+            <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('wishlist.emptyTitle')}</h3>
+            <p className="text-foreground-secondary mb-6">{t('wishlist.emptyMessage')}</p>
             <Link
               href="/products"
               className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
             >
-              Browse Products
+              {t('listing.browseProducts')}
             </Link>
           </div>
         </div>
@@ -251,9 +255,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
         <div className="flex items-center gap-1.5 mb-4">
           {(
             [
-              ['all', 'All'],
-              ['in', 'In Stock'],
-              ['out', 'Out of Stock'],
+              ['all', t('wishlist.filterAll')],
+              ['in', t('product.stock.inStock')],
+              ['out', t('product.stock.outOfStock')],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -283,21 +287,21 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                     {node}
                     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                       <div className="flex flex-wrap gap-1">
-                        {badges.backInStock && <span className="ui-badge rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">Back in stock</span>}
+                        {badges.backInStock && <span className="ui-badge rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">{t('wishlist.backInStock')}</span>}
                         {badges.priceDrop && (
-                          <span className="ui-badge rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">Price dropped {badges.priceDrop.pct}%</span>
+                          <span className="ui-badge rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">{t('wishlist.priceDropped', { percent: badges.priceDrop.pct })}</span>
                         )}
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemove(item.product_id)}
-                        aria-label={`Remove ${item.products.name} from wishlist`}
+                        aria-label={t('wishlist.removeNamed', { name: item.products.name })}
                         className="ui-btn inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
-                        Remove
+                        {tc('actions.remove')}
                       </button>
                     </div>
                   </div>
@@ -387,19 +391,19 @@ function WishlistInner({ cards }: { cards?: Cards }) {
 
                   {mrpDiscount > 0 && (
                     <div className="ui-badge absolute top-3 right-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
-                      {mrpDiscount}% off
+                      {t('product.price.off', { percent: mrpDiscount })}
                     </div>
                   )}
                   {(badges.backInStock || badges.priceDrop) && (
                     <div className="absolute top-3 left-3 flex flex-col items-start gap-1">
                       {badges.backInStock && (
                         <span className="ui-badge bg-emerald-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
-                          Back in stock
+                          {t('wishlist.backInStock')}
                         </span>
                       )}
                       {badges.priceDrop && (
                         <span className="ui-badge bg-rose-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
-                          Price dropped {badges.priceDrop.pct}%
+                          {t('wishlist.priceDropped', { percent: badges.priceDrop.pct })}
                         </span>
                       )}
                     </div>
@@ -412,7 +416,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   <button
                     onClick={() => handleRemove(item.product_id)}
                     className="self-end mb-1 p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
-                    aria-label="Remove from wishlist"
+                    aria-label={t('product.wishlist.remove')}
                   >
                     <svg
                       className="w-4 h-4 text-red-500 dark:text-red-400"
@@ -440,32 +444,29 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   <div className="mt-auto">
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                        {hasVariants ? 'From ' : ''}₹
-                        {Number(price).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {hasVariants
+                          ? t('product.bundle.from', { price: formatMoney(Number(price)) })
+                          : formatMoney(Number(price))}
                       </span>
                       {mrp && mrp > Number(price) && (
                         <span className="text-sm text-foreground-muted line-through">
-                          ₹{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {formatMoney(mrp)}
                         </span>
                       )}
                     </div>
                     {badges.priceDrop && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-1">
-                        Was{' '}
-                        <span className="line-through">
-                          ₹
-                          {badges.priceDrop.was.toLocaleString('en-IN', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
+                        {t.rich('wishlist.was', {
+                          price: formatMoney(badges.priceDrop.was),
+                          s: chunks => <span className="line-through">{chunks}</span>,
+                        })}
                       </p>
                     )}
-                    <p className="text-[10px] text-foreground-muted mb-3">Inclusive of all taxes</p>
+                    <p className="text-[10px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>
-                        {isInStock ? 'In Stock' : 'Out of Stock'}
+                        {isInStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
                       </span>
                     </div>
 
@@ -481,7 +482,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                       {isAddingToCart ? (
                         <>
                           <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
-                          {isDigital ? 'Processing...' : 'Adding...'}
+                          {isDigital ? t('product.actions.processing') : t('product.actions.adding')}
                         </>
                       ) : (
                         <>
@@ -493,7 +494,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                               d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
                             />
                           </svg>
-                          {isDigital ? 'Buy Now' : 'Add to Cart'}
+                          {isDigital ? t('product.actions.buyNow') : t('product.actions.addToCart')}
                         </>
                       )}
                     </button>

@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { backdropImg, onImgError } from '@/lib/shared/image-url'
 import { useAuth } from '@/contexts/AuthContext'
@@ -72,7 +74,9 @@ export default function ProductCard({
   imageAspect,
   deferred = false,
 }: ProductCardProps) {
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront')
+  const locale = useLocale()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -160,7 +164,7 @@ export default function ProductCard({
 
   const eddLabel =
     edd && !digital && inStock
-      ? new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+      ? formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' })
       : null
 
   return (
@@ -229,13 +233,13 @@ export default function ProductCard({
                 Phones keep the corner for the wishlist button instead. */}
           {bizDiscountPct > 0 ? (
             <div className="hidden sm:block absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
-              Business offer
+              {t('card.businessOffer')}
             </div>
           ) : (
             discountPct > 0 &&
             shownMrpDiscount <= 0 && (
               <div className="hidden sm:block absolute top-4 right-[-16px] w-20 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
-                SALE
+                {t('product.gallery.sale')}
               </div>
             )
           )}
@@ -245,21 +249,21 @@ export default function ProductCard({
               {/* A business offer is the only offer label; phones get it here instead of the ribbon. */}
               {bizDiscountPct > 0 ? (
                 <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  Business offer
+                  {t('card.businessOffer')}
                 </div>
               ) : shownMrpDiscount > 0 ? (
                 <div className="ui-badge bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {shownMrpDiscount}% off
+                  {t('product.price.off', { percent: shownMrpDiscount })}
                 </div>
               ) : (
                 discountPct > 0 && (
                   <div className="ui-badge sm:hidden bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                    Sale
+                    {t('card.sale')}
                   </div>
                 )
               )}
               {digital && (
-                <div className="ui-badge bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">Digital</div>
+                <div className="ui-badge bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">{t('card.digital')}</div>
               )}
               {badge && (
                 <div className="ui-badge bg-primary-500 dark:bg-primary-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
@@ -312,7 +316,7 @@ export default function ProductCard({
                   <button
                     onClick={handleWishlist}
                     disabled={wishlistLoading}
-                    aria-label={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                    aria-label={isInWishlist ? t('product.wishlist.remove') : t('product.wishlist.add')}
                     className="ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted hover:text-red-500 hover:border-red-300 transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
                   >
                     {wishlistIcon}
@@ -320,7 +324,7 @@ export default function ProductCard({
                 )}
                 <button
                   onClick={handleShare}
-                  aria-label="Share product"
+                  aria-label={t('share.product')}
                   className="ui-btn hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -336,48 +340,48 @@ export default function ProductCard({
           </div>
           <div className="text-xs text-foreground-muted mb-2 sm:mb-3 space-y-0.5">
             {brandName && (
-              <div className="truncate">Brand: {brandName}</div>
+              <div className="truncate">{t('card.brand', { name: brandName })}</div>
             )}
-            {categoryName && <div className="truncate">Category: {categoryName}</div>}
+            {categoryName && <div className="truncate">{t('card.category', { name: categoryName })}</div>}
           </div>
           <div className="mt-auto">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
               <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
-                {hasVariants ? 'From ' : ''}&#x20B9;
-                {Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {hasVariants
+                  ? t('product.bundle.from', { price: formatMoney(Number(shownPrice)) })
+                  : formatMoney(Number(shownPrice))}
               </span>
               {businessPrice ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  &#x20B9;
-                  {Number(displayPrice).toLocaleString('en-IN', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatMoney(Number(displayPrice))}
                 </span>
               ) : mrp && mrp > Number(displayPrice) ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatMoney(mrp)}
                 </span>
               ) : null}
             </div>
             {businessPrice && (
-              <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">Your business price</p>
+              <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">{t('card.businessPrice')}</p>
             )}
             {gstEnabled && (
-              <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">Inclusive of all taxes</p>
+              <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
             )}
             {/* Wraps: "Instant access" (digital) plus View Details overflow a narrow card on one line. */}
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-1 sm:mt-0">
               <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}>
-                {digital ? 'Instant access' : inStock ? 'In Stock' : 'Out of Stock'}
+                {digital ? t('card.instantAccess') : inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
-                View Details &#x2192;
+                {t('card.viewDetails')} &#x2192;
               </span>
             </div>
             {eddLabel && (
               <p className="text-[11px] sm:text-[10px] text-foreground-muted mt-0.5">
-                Deliver by <span className="font-medium text-foreground">{eddLabel}</span>
+                {t.rich('product.delivery.deliverBy', {
+                  date: eddLabel,
+                  b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                })}
               </p>
             )}
           </div>

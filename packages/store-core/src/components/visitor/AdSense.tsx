@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { splitLocalePrefix } from '@jeffi/i18n'
 import { adsAllowedOn } from '@/lib/analytics/adsense'
 
 type AdsQueue = unknown[] & { pauseAdRequests?: number }
@@ -12,7 +13,8 @@ type AdsQueue = unknown[] & { pauseAdRequests?: number }
 export default function AdSense() {
   const pathname = usePathname()
   useEffect(() => {
-    const allowed = adsAllowedOn(pathname || '/')
+    // Rendered outside the language providers, so the prefix is stripped here rather than with useBarePathname.
+    const allowed = adsAllowedOn(splitLocalePrefix(pathname || '/').pathname)
     document.documentElement.toggleAttribute('data-no-ads', !allowed)
     const w = window as unknown as { adsbygoogle?: AdsQueue }
     w.adsbygoogle = w.adsbygoogle || []

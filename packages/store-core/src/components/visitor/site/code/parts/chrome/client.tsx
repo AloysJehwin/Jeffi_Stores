@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuthOptional } from '@/contexts/AuthContext'
 import { useCartOptional } from '@/contexts/CartContext'
 import SearchBar from '@/components/visitor/SearchBar'
@@ -27,7 +28,9 @@ const searchGlyph = 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
 export function SearchBoxPart({ variant = 'icon', placeholder = 'Search products', className }: { variant?: 'icon' | 'bar'; placeholder?: string; className?: string }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront.search')
+  const common = useTranslations('common.actions')
   if (variant === 'icon')
     return (
       <div className={className}>
@@ -45,12 +48,12 @@ export function SearchBoxPart({ variant = 'icon', placeholder = 'Search products
       }}
     >
       <label className="relative block">
-        <span className="sr-only">Search</span>
+        <span className="sr-only">{common('search')}</span>
         <input
           type="search"
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder={placeholder}
+          placeholder={placeholder === 'Search products' ? t('inputLabel') : placeholder}
           className="w-full rounded-full border border-border-secondary bg-surface pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -69,6 +72,7 @@ const MENU_HIDDEN_FROM = { md: 'md:hidden', lg: 'lg:hidden', xl: 'xl:hidden' } a
 export function MenuButtonPart({ className, from = 'lg' }: { className?: string; from?: keyof typeof MENU_HIDDEN_FROM }) {
   const cart = useCartOptional()
   const [open, setOpen] = useState(false)
+  const t = useTranslations('storefront.chrome.header')
   const count = cart?.cartCount ?? 0
   return (
     <>
@@ -76,7 +80,7 @@ export function MenuButtonPart({ className, from = 'lg' }: { className?: string;
         type="button"
         className={className || `${MENU_HIDDEN_FROM[from] ?? MENU_HIDDEN_FROM.lg} ${MENU_BUTTON}`}
         onClick={() => cart && setOpen(true)}
-        aria-label={count > 0 ? `Open menu, ${count} in cart` : 'Open menu'}
+        aria-label={count > 0 ? t('openMenuInCart', { count }) : t('openMenu')}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -92,8 +96,8 @@ export function AnnouncementTextPart({ messages, href, interval = 5, className }
   const [i, setI] = useState(0)
   useEffect(() => {
     if (messages.length < 2) return
-    const t = setInterval(() => setI(n => (n + 1) % messages.length), Math.max(2, interval) * 1000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setI(n => (n + 1) % messages.length), Math.max(2, interval) * 1000)
+    return () => clearInterval(timer)
   }, [messages.length, interval])
   if (!messages.length) return null
   const text = messages[i % messages.length]
@@ -115,11 +119,14 @@ export function AccountLinkPart({ label, className, preview = false }: { label: 
   const auth = useAuthOptional()
   const user = preview ? null : (auth?.user ?? null)
   const name = user ? user.firstName?.trim() || user.email.split('@')[0] : ''
-  const text = label ? name || label : ''
+  const t = useTranslations('storefront.siteChrome')
+  // 'Account' is the part's default label; a design's own wording stays.
+  const word = label === 'Account' ? t('account') : label
+  const text = label ? name || word : ''
   return (
     <Link
       href="/account"
-      aria-label={user ? `Your account, ${name}` : label || 'Account'}
+      aria-label={user ? t('yourAccount', { name }) : word || t('account')}
       className={className || 'inline-flex items-center gap-2 p-2.5 min-h-[44px] font-medium hover:text-accent-500 transition-colors'}
     >
       {user ? (
@@ -162,7 +169,8 @@ export function NewsletterFormPart({
   preview?: boolean
 }) {
   const user = useAuthOptional()?.user ?? null
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront.siteChrome')
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
   const [note, setNote] = useState('')
@@ -177,21 +185,21 @@ export function NewsletterFormPart({
         const offers = (d?.categories as { category: string; email: boolean }[] | undefined)?.find(c => c.category === 'offers')
         if (live && offers?.email) {
           setState('done')
-          setNote(`You get our offers at ${user.email}.`)
+          setNote(t('alreadySubscribed', { email: user.email }))
         }
       })
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [user, preview])
+  }, [user, preview, t])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (state === 'busy') return
     if (preview) {
       setState('error')
-      setNote('This is a preview: sign-ups work once your store is live.')
+      setNote(t('previewSignup'))
       return
     }
     if (user) {
@@ -204,17 +212,17 @@ export function NewsletterFormPart({
         })
         if (!r.ok) throw new Error(String(r.status))
         setState('done')
-        setNote(`Done: our offers will reach you at ${user.email}.`)
+        setNote(t('subscribed', { email: user.email }))
       } catch {
         setState('error')
-        setNote('That did not go through. Please try again.')
+        setNote(t('signupFailed'))
       }
       return
     }
     const value = email.trim()
     if (!EMAIL.test(value)) {
       setState('error')
-      setNote('Enter a valid email address.')
+      setNote(t('invalidEmail'))
       return
     }
     const signup = portalHere() === 'business' ? bp('/business/signup') : '/signup'
@@ -231,7 +239,7 @@ export function NewsletterFormPart({
     <form onSubmit={onSubmit} noValidate className={className || 'w-full max-w-md'}>
       <div className="flex flex-wrap gap-2">
         <label className="contents">
-          <span className="sr-only">Email address</span>
+          <span className="sr-only">{t('emailLabel')}</span>
           <input
             type="email"
             autoComplete="email"
@@ -240,13 +248,13 @@ export function NewsletterFormPart({
             value={user ? user.email : email}
             readOnly={!!user}
             onChange={e => setEmail(e.target.value)}
-            placeholder={placeholder}
+            placeholder={placeholder === 'Your email address' ? t('emailPlaceholder') : placeholder}
             aria-invalid={state === 'error' && !user ? true : undefined}
             className={inputClassName || NEWSLETTER_INPUT}
           />
         </label>
         <button type="submit" disabled={state === 'busy'} className={buttonClassName || NEWSLETTER_BUTTON}>
-          {state === 'busy' ? 'Signing up…' : button}
+          {state === 'busy' ? t('signingUp') : button === 'Subscribe' ? t('subscribe') : button}
         </button>
       </div>
       <p aria-live="polite" className={note ? 'mt-2 text-sm opacity-80' : 'sr-only'}>

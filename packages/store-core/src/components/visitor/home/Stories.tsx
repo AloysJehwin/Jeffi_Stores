@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
 import StoreImage from '@/components/visitor/StoreImage'
 import { SlideArrows } from '@/components/visitor/slides/SlideControls'
 import StoryViewer from './StoryViewer'
-import { SECTION_COPY_DEFAULTS, type StoryGroup } from '@/lib/catalog/homepage-sections'
+import type { StoryGroup } from '@/lib/catalog/homepage-sections'
 
-const COPY = SECTION_COPY_DEFAULTS.stories
 const FADE = '2.5rem'
 // Each edge fades only while rings hide past it (--fade-l / --fade-r are 0 at that end).
 const EDGE_MASK =
@@ -37,6 +37,7 @@ interface StoriesProps {
 }
 
 export default function Stories({ groups, eyebrow, title }: StoriesProps) {
+  const t = useTranslations('storefront.home.stories')
   const [seen, setSeen] = useState<SeenMap>({})
   const seenRef = useRef<SeenMap>({})
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -101,16 +102,16 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
           <div className="h-10 w-1 rounded-full bg-accent-500" />
           <div>
             <p className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-accent-500">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl font-black tracking-tight text-foreground md:text-4xl">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl font-black tracking-tight text-foreground md:text-4xl">{title ?? t('title')}</h2>
           </div>
         </div>
 
         <div className="relative">
           <ul
             ref={rowRef}
-            aria-label="Stories"
+            aria-label={t('title')}
             style={
               { '--fade-l': edges.atStart ? '0px' : FADE, '--fade-r': edges.atEnd ? '0px' : FADE } as CSSProperties
             }
@@ -124,7 +125,7 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
                   <button
                     type="button"
                     onClick={() => setOpenIndex(i)}
-                    aria-label={`${group.title}, ${n} ${n === 1 ? 'story' : 'stories'}${isSeen ? ', seen' : ''}`}
+                    aria-label={isSeen ? t('groupSeen', { title: group.title, count: n }) : t('group', { title: group.title, count: n })}
                     className="group flex w-full flex-col items-center gap-2"
                   >
                     <span
@@ -160,8 +161,8 @@ export default function Stories({ groups, eyebrow, title }: StoriesProps) {
               onNext={() => page(1)}
               prevDisabled={edges.atStart}
               nextDisabled={edges.atEnd}
-              prevLabel="Scroll stories left"
-              nextLabel="Scroll stories right"
+              prevLabel={t('scrollLeft')}
+              nextLabel={t('scrollRight')}
               className="sm:hidden md:flex"
             />
           )}

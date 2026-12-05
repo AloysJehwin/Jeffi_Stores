@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { motion, useTransform, type MotionValue } from 'motion/react'
 
 export type ArrowsVariant = 'overlay' | 'rail'
@@ -38,11 +39,12 @@ export function SlideArrows({
   onNext,
   prevDisabled,
   nextDisabled,
-  prevLabel = 'Previous slide',
-  nextLabel = 'Next slide',
+  prevLabel,
+  nextLabel,
   variant = 'overlay',
   className = '',
 }: SlideArrowsProps) {
+  const t = useTranslations('ui.showcaseParts.slides')
   const a = ARROW[variant]
   return (
     <>
@@ -50,7 +52,7 @@ export function SlideArrows({
         type="button"
         onClick={onPrev}
         disabled={prevDisabled}
-        aria-label={prevLabel}
+        aria-label={prevLabel ?? t('previous', { kind: 'slide' })}
         className={`${a.base} ${a.prev} ${className}`}
       >
         <ChevronLeft className={a.icon} aria-hidden="true" />
@@ -59,7 +61,7 @@ export function SlideArrows({
         type="button"
         onClick={onNext}
         disabled={nextDisabled}
-        aria-label={nextLabel}
+        aria-label={nextLabel ?? t('next', { kind: 'slide' })}
         className={`${a.base} ${a.next} ${className}`}
       >
         <ChevronRight className={a.icon} aria-hidden="true" />
@@ -102,9 +104,10 @@ export function SlideDots({
   onSelect,
   tone = 'light',
   size = 'md',
-  label = i => `Go to slide ${i + 1}`,
+  label,
   className = '',
 }: SlideDotsProps) {
+  const t = useTranslations('ui.showcaseParts.slides')
   const [on, off] = DOT[tone][size]
   return (
     <div className={`flex items-center ${size === 'sm' ? 'gap-1' : 'gap-5'} ${className}`}>
@@ -116,7 +119,7 @@ export function SlideDots({
             e.preventDefault()
             onSelect(i)
           }}
-          aria-label={label(i)}
+          aria-label={label ? label(i) : t('goTo', { kind: 'slide', number: i + 1 })}
           aria-current={i === index ? 'true' : undefined}
           className={`${size === 'md' ? 'hit-44 relative ' : ''}rounded-full transition-all duration-300 motion-reduce:transition-none ${i === index ? on : off}`}
         />

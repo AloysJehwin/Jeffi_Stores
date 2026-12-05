@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { productCardProps } from '@/lib/catalog/product-card-props'
 import { money } from '@/lib/site/data/format'
@@ -9,6 +10,8 @@ import type { ProductDetailView, ProductView } from '@/lib/site/data/types'
 
 const NEW_DAYS = 30
 
+type BadgeT = Awaited<ReturnType<typeof getTranslations>>
+
 export async function ratingsFor(ids: string[]): Promise<Map<string, { rating: number; count: number }>> {
   if (!ids.length) return new Map()
   const rows = await queryMany<{ product_id: string; rating: string; n: string }>(
@@ -19,7 +22,7 @@ export async function ratingsFor(ids: string[]): Promise<Map<string, { rating: n
   return new Map(rows.map(r => [r.product_id, { rating: Math.round(Number(r.rating) * 10) / 10, count: Number(r.n) }]))
 }
 
-export function rowView(row: any, gst: boolean, rating?: { rating: number; count: number }, productBase = '/products'): ProductView {
+export function rowView(row: any, gst: boolean, rating?: { rating: number; count: number }, productBase = '/products', t?: BadgeT): ProductView {
   const c = productCardProps(row, gst)
   const images = (Array.isArray(row.product_images) ? row.product_images : []) as { image_url?: string }[]
   const primary = (c.primaryImage as { image_url?: string } | null)?.image_url ?? null
@@ -35,7 +38,14 @@ export function rowView(row: any, gst: boolean, rating?: { rating: number; count
     price: money(Number(c.displayPrice)),
     mrp: c.mrp && c.mrp > Number(c.displayPrice) ? money(c.mrp) : null,
     discountPct: c.mrpDiscount,
-    badge: c.mrpDiscount >= 5 ? `${c.mrpDiscount}% off` : isNew ? 'New' : row.is_featured ? 'Featured' : null,
+    badge:
+      c.mrpDiscount >= 5
+        ? t ? t('card.percentOff', { percent: c.mrpDiscount }) : `${c.mrpDiscount}% off`
+        : isNew
+          ? t ? t('badge.new') : 'New'
+          : row.is_featured
+            ? t ? t('badge.featured') : 'Featured'
+            : null,
     brand: c.brandName,
     category: c.categoryName,
     inStock: c.effectiveStock > 0 || c.isDigital,
@@ -51,7 +61,8 @@ export function rowView(row: any, gst: boolean, rating?: { rating: number; count
 
 export async function rowViews(rows: any[], gst: boolean, productBase = '/products'): Promise<ProductView[]> {
   const ratings = await ratingsFor(rows.map(r => String(r.id))).catch(() => new Map<string, { rating: number; count: number }>())
-  return rows.map(r => rowView(r, gst, ratings.get(String(r.id)), productBase))
+  const t = await getTranslations('storefront.siteProduct')
+  return rows.map(r => rowView(r, gst, ratings.get(String(r.id)), productBase, t))
 }
 
 const attributesOf = (spec: unknown): { name: string; value: string }[] =>
@@ -62,8 +73,8 @@ const attributesOf = (spec: unknown): { name: string; value: string }[] =>
     : []
 
 /** The product page's own row (with its media and review summary) as the `<Product>` binding. */
-export function detailView(row: any, gst: boolean, summary: { average: number; total: number } | null): ProductDetailView {
-  const view = rowView(row, gst, summary && summary.total > 0 ? { rating: Math.round(summary.average * 10) / 10, count: summary.total } : undefined)
+export function detailView(row: any, gst: boolean, summary: { average: number; total: number } | null, t?: BadgeT): ProductDetailView {
+  const view = rowView(row, gst, summary && summary.total > 0 ? { rating: Math.round(summary.average * 10) / 10, count: summary.total } : undefined, '/products', t)
   const fromMedia = resolveImageUrls(row.media ?? [])
   const images = fromMedia.length
     ? fromMedia

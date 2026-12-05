@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -92,6 +94,7 @@ interface QuickAddPickerProps {
 }
 
 const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
+const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const ICON_BTN =
   'flex-shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
@@ -114,6 +117,8 @@ export function QuickAddHeaderActions({
   onClose: () => void
   onStop: (e: React.MouseEvent) => void
 }) {
+  const t = useTranslations('storefront')
+  const tc = useTranslations('common')
   const { isInWishlist, wishlistLoading, handleWishlist, handleShare } = useProductLikeShare({
     id: productId,
     slug,
@@ -127,7 +132,7 @@ export function QuickAddHeaderActions({
           type="button"
           onClick={handleWishlist}
           disabled={wishlistLoading}
-          aria-label={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+          aria-label={isInWishlist ? t('product.wishlist.remove') : t('product.wishlist.add')}
           aria-pressed={isInWishlist}
           className={`${ICON_BTN} ${isInWishlist ? 'text-red-500 border-red-300' : 'hover:text-red-500 hover:border-red-300'}`}
         >
@@ -149,7 +154,7 @@ export function QuickAddHeaderActions({
       <button
         type="button"
         onClick={handleShare}
-        aria-label="Share product"
+        aria-label={t('share.product')}
         className={`${ICON_BTN} hover:text-accent-500 hover:border-accent-400`}
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -166,7 +171,7 @@ export function QuickAddHeaderActions({
           onStop(e)
           onClose()
         }}
-        aria-label="Close"
+        aria-label={tc('actions.close')}
         className="flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
@@ -206,7 +211,9 @@ export default function QuickAddPicker({
   productHref,
 }: QuickAddPickerProps) {
   const prefersReduced = useReducedMotion()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const localize = useLocalizedHref()
+  const t = useTranslations('storefront')
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
@@ -372,7 +379,8 @@ export default function QuickAddPicker({
   const onConfirm = useCallback(async () => {
     if (adding) return
     if (subVariants.length > 0 && !selectedSubVariantId) {
-      showToast(`Please select a ${selectedVariant?.sub_variant_type || 'sub-variant'}`, 'error')
+      const type = selectedVariant?.sub_variant_type || t('product.options.subVariantLower')
+      showToast(t('product.options.selectFirst', { type }), 'error')
       return
     }
     setAdding(true)
@@ -406,10 +414,10 @@ export default function QuickAddPicker({
         quantity,
         variant: selectedSubVariant?.sub_variant_name || selectedVariant?.variant_name || null,
       })
-      showToast('Item added to cart!', 'success')
+      showToast(t('product.actions.added'), 'success')
       onClose()
     } catch (err) {
-      showToast(err instanceof Error && err.message ? err.message : 'Failed to add to cart', 'error')
+      showToast(err instanceof Error && err.message ? err.message : t('product.actions.addFailed'), 'error')
     } finally {
       setAdding(false)
     }
@@ -431,6 +439,7 @@ export default function QuickAddPicker({
     selectedVariantId,
     showToast,
     subVariants.length,
+    t,
   ])
 
   const body = (
@@ -466,16 +475,16 @@ export default function QuickAddPicker({
           {displayPrice != null && (
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                From Rs. {displayPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {t('card.quickAdd.fromRupees', { amount: amount(displayPrice) })}
               </span>
               {mrp != null && mrp > displayPrice && (
                 <span className="text-sm text-foreground-muted line-through">
-                  Rs. {mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {t('product.price.rupees', { amount: amount(mrp) })}
                 </span>
               )}
               {discountPct != null && discountPct > 0 && (
                 <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
-                  {discountPct}% off
+                  {t('product.price.off', { percent: discountPct })}
                 </span>
               )}
             </div>
@@ -490,25 +499,25 @@ export default function QuickAddPicker({
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-foreground-muted'}`} />
-                {inStock ? 'In Stock' : 'Out of Stock'}
+                {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-foreground-muted">Incl. all taxes</span>
+              <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>
             </div>
           )}
         </div>
       )}
 
-      {loading && <div className="py-8 text-center text-sm text-foreground-muted">Loading options...</div>}
+      {loading && <div className="py-8 text-center text-sm text-foreground-muted">{t('card.quickAdd.loadingOptions')}</div>}
 
       {error && !loading && (
         <div className="py-6 text-center">
-          <p className="text-sm text-foreground-muted mb-3">Could not load options.</p>
+          <p className="text-sm text-foreground-muted mb-3">{t('card.quickAdd.loadFailed')}</p>
           <a
-            href={`/products/${slug}`}
+            href={localize(`/products/${slug}`)}
             onClick={onStop}
             className="text-sm font-medium text-accent-600 dark:text-accent-400 underline underline-offset-2"
           >
-            View product
+            {t('card.quickAdd.viewProduct')}
           </a>
         </div>
       )}
@@ -517,7 +526,12 @@ export default function QuickAddPicker({
         <>
           <div>
             <span className="block text-xs font-medium text-foreground-secondary mb-1.5">
-              Select {selectedVariant?.variant_type || variants.find(v => v.variant_type)?.variant_type || 'Variant'}
+              {t('product.options.select', {
+                type:
+                  selectedVariant?.variant_type ||
+                  variants.find(v => v.variant_type)?.variant_type ||
+                  t('product.options.variant'),
+              })}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {variants.map(v => (
@@ -536,8 +550,9 @@ export default function QuickAddPicker({
                         : 'bg-surface-secondary text-foreground-muted border-dashed border-border-default'
                   }`}
                 >
-                  {v.variant_name}
-                  {v.stock_status === 'Out of Stock' && ' (Out of Stock)'}
+                  {v.stock_status === 'Out of Stock'
+                    ? t('product.options.nameOutOfStock', { name: v.variant_name })
+                    : v.variant_name}
                 </button>
               ))}
             </div>
@@ -546,7 +561,9 @@ export default function QuickAddPicker({
           {subVariants.length > 0 && (
             <div>
               <span className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                Select {selectedVariant?.sub_variant_type || 'Sub-Variant'}
+                {t('product.options.select', {
+                  type: selectedVariant?.sub_variant_type || t('product.options.subVariant'),
+                })}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {subVariants.map(sv => (
@@ -565,8 +582,9 @@ export default function QuickAddPicker({
                           : 'bg-surface-secondary text-foreground-muted border-dashed border-border-default'
                     }`}
                   >
-                    {sv.sub_variant_name}
-                    {sv.stock_status === 'Out of Stock' && ' (Out of Stock)'}
+                    {sv.stock_status === 'Out of Stock'
+                      ? t('product.options.nameOutOfStock', { name: sv.sub_variant_name })
+                      : sv.sub_variant_name}
                   </button>
                 ))}
               </div>
@@ -575,11 +593,7 @@ export default function QuickAddPicker({
 
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-              Rs.{' '}
-              {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
+              {t('product.price.rupees', { amount: amount(effectivePrice * unitFactor) })}
             </span>
             {showPerUnit && (
               <span className="text-xs text-foreground-secondary">
@@ -619,13 +633,13 @@ export default function QuickAddPicker({
           >
             {isDigital
               ? adding
-                ? 'Processing...'
-                : 'Buy Now'
+                ? t('product.actions.processing')
+                : t('product.actions.buyNow')
               : adding
-                ? 'Adding...'
+                ? t('product.actions.adding')
                 : cap.full
-                  ? 'Max quantity already in cart'
-                  : 'Add to cart'}
+                  ? t('product.actions.maxInCart')
+                  : t('card.addToCart')}
           </button>
         </>
       )}
@@ -640,7 +654,7 @@ export default function QuickAddPicker({
       onClick={onStop}
       role="dialog"
       aria-modal="true"
-      aria-label={isDigital ? 'Quick buy' : 'Quick add to cart'}
+      aria-label={isDigital ? t('product.sticky.quickBuy') : t('product.sticky.quickAdd')}
     >
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <motion.div

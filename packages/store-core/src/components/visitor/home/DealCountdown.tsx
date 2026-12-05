@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 function remaining(endsAt: number) {
   return Math.max(0, endsAt - Date.now())
@@ -11,6 +12,7 @@ function pad(n: number) {
 }
 
 export default function DealCountdown({ endsAt }: { endsAt: string }) {
+  const t = useTranslations('storefront.home.countdown')
   const target = Date.parse(endsAt)
   // Server and first client paint must agree, so start at null and fill in after mount.
   const [ms, setMs] = useState<number | null>(null)
@@ -30,18 +32,18 @@ export default function DealCountdown({ endsAt }: { endsAt: string }) {
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
 
-  const parts: { value: string; label: string }[] = [
-    ...(days > 0 ? [{ value: pad(days), label: 'Days' }] : []),
-    { value: pad(hours), label: 'Hrs' },
-    { value: pad(minutes), label: 'Min' },
-    { value: pad(seconds), label: 'Sec' },
+  const parts: { id: string; value: string; label: string }[] = [
+    ...(days > 0 ? [{ id: 'days', value: pad(days), label: t('days') }] : []),
+    { id: 'hrs', value: pad(hours), label: t('hrs') },
+    { id: 'min', value: pad(minutes), label: t('min') },
+    { id: 'sec', value: pad(seconds), label: t('sec') },
   ]
 
   return (
-    <div className="flex items-center gap-1.5" role="timer" aria-label="Offer ends in">
+    <div className="flex items-center gap-1.5" role="timer" aria-label={t('endsIn')}>
       {parts.map(part => (
         <div
-          key={part.label}
+          key={part.id}
           className="flex flex-col items-center min-w-[2.5rem] px-2 py-1 rounded-lg bg-primary-500 text-white"
         >
           <span className="text-sm md:text-base font-black leading-none tabular-nums">{part.value}</span>

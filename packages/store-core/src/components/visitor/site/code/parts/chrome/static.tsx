@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import type { ChromeLink } from '@/lib/site/chrome-types'
 import { MenuButtonPart } from './client'
 
@@ -14,6 +15,7 @@ const LINKS_FROM: Record<NavFrom, string> = { md: 'hidden md:block', lg: 'hidden
 
 /** Menu links; below `from` a menu button (the store's drawer), a scrolling row, hidden, or as-is. */
 export function NavList({ links, items, mobile = 'menu', from = 'lg', className }: { links: ChromeLink[]; items?: ReactNode[]; mobile?: NavMobile; from?: NavFrom; className?: string }) {
+  const t = useTranslations('storefront.chrome.menu')
   const list = (
     <ul className={className || NAV_LIST}>
       {links.map((l, i) => (
@@ -29,15 +31,15 @@ export function NavList({ links, items, mobile = 'menu', from = 'lg', className 
       ))}
     </ul>
   )
-  if (mobile === 'show') return <nav aria-label="Main">{list}</nav>
+  if (mobile === 'show') return <nav aria-label={t('main')}>{list}</nav>
   if (mobile === 'scroll')
     return (
-      <nav aria-label="Main" className="max-w-full overflow-x-auto [scrollbar-width:none]">
+      <nav aria-label={t('main')} className="max-w-full overflow-x-auto [scrollbar-width:none]">
         {list}
       </nav>
     )
   return (
-    <nav aria-label="Main" className="flex items-center">
+    <nav aria-label={t('main')} className="flex items-center">
       <div className={LINKS_FROM[from] ?? LINKS_FROM.lg}>{list}</div>
       {mobile === 'menu' && <MenuButtonPart from={from} />}
     </nav>
@@ -50,6 +52,7 @@ export interface FooterColumn {
 }
 
 export function FooterColumns({ columns, items, className }: { columns: FooterColumn[]; items?: ReactNode[]; className?: string }) {
+  const t = useTranslations('storefront.chrome.footer')
   if (!columns.length) return null
   return (
     <div className={className || `grid gap-8 ${columns.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : columns.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
@@ -57,7 +60,7 @@ export function FooterColumns({ columns, items, className }: { columns: FooterCo
         items ? (
           <div key={`${c.title}:${ci}`}>{items[ci]}</div>
         ) : (
-          <nav key={`${c.title}:${ci}`} aria-label={c.title || 'Links'} className="min-w-0">
+          <nav key={`${c.title}:${ci}`} aria-label={c.title || t('links')} className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider opacity-70 mb-2">{c.title}</p>
             <ul className="space-y-1.5">
               {c.links.map((l, li) => (

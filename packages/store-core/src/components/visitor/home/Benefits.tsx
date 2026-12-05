@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import IconByName from './IconByName'
 import { tileDefaultsFor } from '@/lib/catalog/homepage-sections'
 
@@ -13,10 +14,21 @@ interface BenefitsProps {
   items?: BenefitItem[] | null
   flagshipCopy?: boolean
 }
-
+// The built-in tiles by their English title, translated; saved tiles show as written.
+const BUILT_IN = new Map([
+  ['Save up to 18% with GST', 'gst'],
+  ['Bulk order discounts', 'bulk'],
+  ['Dedicated account manager', 'manager'],
+])
 
 export default function Benefits({ title, eyebrow, items, flagshipCopy = true }: BenefitsProps = {}) {
-  const tiles = items && items.length > 0 ? items : ((tileDefaultsFor('benefits', flagshipCopy) ?? []) as unknown as BenefitItem[])
+  const t = useTranslations('storefront.home.benefits')
+  const builtIn = (item: BenefitItem): BenefitItem => {
+    const key = BUILT_IN.get(item.title)
+    // i18n-keys: storefront.home.benefits.*
+    return key ? { ...item, title: t(`${key}.title`), sub: t(`${key}.sub`) } : item
+  }
+  const tiles = items && items.length > 0 ? items : ((tileDefaultsFor('benefits', flagshipCopy) ?? []) as unknown as BenefitItem[]).map(builtIn)
 
   return (
     <section className="py-8 bg-surface border-y border-border-default">

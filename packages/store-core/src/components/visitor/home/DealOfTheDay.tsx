@@ -1,9 +1,7 @@
+import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
 import DealCountdown from './DealCountdown'
 import { productCardProps } from '@/lib/catalog/product-card-props'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.deal_of_the_day
 
 interface DealOfTheDayProps {
   products: any[]
@@ -22,7 +20,8 @@ export default function DealOfTheDay({
   countdownEndsAt,
   portal,
 }: DealOfTheDayProps) {
-  const heading = title ?? COPY.title
+  const t = useTranslations('storefront.home.deal')
+  const heading = title ?? t('title')
   const endsAt = countdownEndsAt && Date.parse(countdownEndsAt) > Date.now() ? countdownEndsAt : null
 
   return (
@@ -33,7 +32,7 @@ export default function DealOfTheDay({
             <div className="w-1 h-10 bg-primary-500 rounded-full" />
             <div>
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-                {eyebrow ?? COPY.eyebrow}
+                {eyebrow ?? t('eyebrow')}
               </p>
               <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
             </div>

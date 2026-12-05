@@ -1,12 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import BusinessProductCard from '@/components/business/ProductCard'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.featured_for_you
 
 interface CardProps {
   id: string
@@ -41,6 +39,7 @@ export default function FeaturedForYou({
   title,
 }: { variant?: 'visitor' | 'business'; href?: string; compact?: boolean; limit?: number; title?: string | null } = {}) {
   const [products, setProducts] = useState<CardProps[]>([])
+  const t = useTranslations('storefront.discovery')
   const Card = variant === 'business' ? BusinessProductCard : ProductCard
 
   useEffect(() => {
@@ -67,8 +66,8 @@ export default function FeaturedForYou({
       <div className="mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em]">{COPY.eyebrow}</p>
-            <h3 className="text-lg font-bold text-foreground">{title || COPY.title}</h3>
+            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em]">{t('featuredForYou.eyebrow')}</p>
+            <h3 className="text-lg font-bold text-foreground">{title || t('featuredForYou.title')}</h3>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -85,14 +84,14 @@ export default function FeaturedForYou({
       <div className="container mx-auto px-4">
         <div className="flex items-end justify-between mb-7">
           <div>
-            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{COPY.eyebrow}</p>
-            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{title || COPY.title}</h2>
+            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{t('featuredForYou.eyebrow')}</p>
+            <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">{title || t('featuredForYou.title')}</h2>
           </div>
           <Link
             href={href}
             className="hidden sm:flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 transition-colors"
           >
-            Explore more
+            {t('exploreMore')}
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>

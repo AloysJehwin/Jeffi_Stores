@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import type { PageKey } from '@jeffi/site-blocks'
 import { MAX_EACH, safeSrc } from '@/lib/site/code/allow'
 import type { RenderCtx } from '@/lib/site/code/registry'
@@ -23,7 +25,6 @@ const MAX_INDEX = 120
 type Layout = 'grid' | 'carousel' | 'list' | 'mosaic'
 const own = (v: unknown) => (typeof v === 'string' && v.trim() ? v : undefined)
 const layoutOf = (v: unknown): Layout => (v === 'carousel' || v === 'list' || v === 'mosaic' ? v : 'grid')
-const plural = (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`
 const wrap = (className: string | undefined, body: ReactNode) => (className ? <div className={className}>{body}</div> : body)
 
 /** The category page's category; off a listing page, the catalogue's first top-level category. */
@@ -155,10 +156,11 @@ export async function renderSearchQuery(ctx: RenderCtx, props: Record<string, un
   if (!q) return null
   const className = own(props.className)
   if (ctx.renderItem) return wrap(className, ctx.renderItem(q))
+  const t = await getTranslations('storefront')
   return (
     <div className={className ?? 'container mx-auto px-4 pt-6'}>
-      <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{`Results for “${q.term}”`}</h1>
-      <p className="mt-1 text-sm text-foreground-muted">{plural(q.total)}</p>
+      <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{t('siteTaxonomy.resultsFor', { term: q.term })}</h1>
+      <p className="mt-1 text-sm text-foreground-muted">{t('listing.productCount', { count: q.total })}</p>
     </div>
   )
 }
@@ -168,56 +170,58 @@ export type Crumb = { name: string; url: string | null; current: boolean }
 /** The page's trail, from what the route mounted (a listing or an index page), else the page the preview shows. */
 export async function crumbsFor(ctx: RenderCtx): Promise<Crumb[]> {
   const kind = listingParts()?.kind ?? indexPage() ?? ctx.page
-  const trail: { name: string; url: string }[] = [{ name: 'Home', url: '/' }]
+  const t = await getTranslations('storefront')
+  const trail: { name: string; url: string }[] = [{ name: t('listing.home'), url: '/' }]
   switch (kind) {
     case 'category': {
       const c = await currentCategory(ctx.data)
-      trail.push({ name: 'Categories', url: '/categories' })
+      trail.push({ name: t('categories.breadcrumb'), url: '/categories' })
       if (c?.parentName && c.parentUrl) trail.push({ name: c.parentName, url: c.parentUrl })
       if (c) trail.push({ name: c.name, url: c.url })
       break
     }
     case 'brand': {
       const b = await currentBrand(ctx.data)
-      trail.push({ name: 'Brands', url: '/brands' })
+      trail.push({ name: t('brands.breadcrumb'), url: '/brands' })
       if (b) trail.push({ name: b.name, url: b.url })
       break
     }
     case 'search': {
       const q = await currentSearch(ctx.data)
-      trail.push({ name: 'Products', url: '/products' })
-      if (q) trail.push({ name: `Results for “${q.term}”`, url: '' })
+      trail.push({ name: t('siteContent.labels.products'), url: '/products' })
+      if (q) trail.push({ name: t('siteTaxonomy.resultsFor', { term: q.term }), url: '' })
       break
     }
     case 'products':
-      trail.push({ name: 'All products', url: '/products' })
+      trail.push({ name: t('siteTaxonomy.allProducts'), url: '/products' })
       break
     case 'categories':
-      trail.push({ name: 'Categories', url: '/categories' })
+      trail.push({ name: t('categories.breadcrumb'), url: '/categories' })
       break
     case 'brands':
-      trail.push({ name: 'Brands', url: '/brands' })
+      trail.push({ name: t('brands.breadcrumb'), url: '/brands' })
       break
     default:
       return []
   }
-  return trail.map((t, i) => (i === trail.length - 1 ? { name: t.name, url: null, current: true } : { name: t.name, url: t.url, current: false }))
+  return trail.map((c, i) => (i === trail.length - 1 ? { name: c.name, url: null, current: true } : { name: c.name, url: c.url, current: false }))
 }
 
 export async function renderBreadcrumbs(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const crumbs = await crumbsFor(ctx)
   if (crumbs.length < 2) return null
   const className = own(props.className)
+  const t = await getTranslations('storefront.categories')
   if (ctx.renderItem) {
     const render = ctx.renderItem
     return (
-      <nav aria-label="Breadcrumb" className={className}>
+      <nav aria-label={t('breadcrumbNav')} className={className}>
         {crumbs.map((c, i) => render(c, i))}
       </nav>
     )
   }
   return (
-    <nav aria-label="Breadcrumb" className={className ?? 'text-sm'}>
+    <nav aria-label={t('breadcrumbNav')} className={className ?? 'text-sm'}>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {crumbs.map((c, i) => (
           <li key={i} className="flex items-center gap-2">
@@ -261,12 +265,13 @@ export async function renderSubCategories(ctx: RenderCtx, props: Record<string, 
   const list = ((await currentCategory(ctx.data))?.children ?? []).slice(0, MAX_EACH)
   if (!list.length) return null
   const tiles = props.variant === 'tiles'
+  const t = await getTranslations('storefront.categories')
   return (
     <ItemsLayout
       layout={layoutOf(props.layout)}
       className={own(props.className)}
       itemClassName={own(props.itemClassName)}
-      label="Subcategories"
+      label={t('subcategories')}
       fallbackGrid={tiles ? 'grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6' : 'flex flex-wrap gap-2'}
     >
       {list.map((s, i) => (ctx.renderItem ? ctx.renderItem(s, i) : tiles ? <CategoryTile key={s.id} c={s} priority={false} fill={props.layout === 'mosaic'} /> : <SubCategoryChip key={s.id} s={s} />))}
@@ -317,13 +322,14 @@ export async function renderSeoText(ctx: RenderCtx, props: Record<string, unknow
 }
 
 function CategoryIndexCard({ c, priority }: { c: CategoryIndexView; priority: boolean }) {
+  const t = useTranslations('storefront')
   return (
     <Link href={c.url} className="group block h-full overflow-hidden rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated transition-shadow hover:shadow-lg">
       {safeSrc(c.image) && <CodeImage src={c.image} alt={c.name} aspect="16:9" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" priority={priority} />}
       <div className="p-4 sm:p-6">
         <h2 className="text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{c.name}</h2>
         {c.tagline && <p className="mt-0.5 text-sm text-foreground-secondary">{c.tagline}</p>}
-        <p className="mt-1 text-sm text-foreground-muted">{plural(c.productCount)}</p>
+        <p className="mt-1 text-sm text-foreground-muted">{t('listing.productCount', { count: c.productCount })}</p>
         {c.description && <p className="mt-3 line-clamp-2 text-sm text-foreground-secondary">{c.description}</p>}
         {c.children.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border-default pt-4">
@@ -332,7 +338,7 @@ function CategoryIndexCard({ c, priority }: { c: CategoryIndexView; priority: bo
                 {s.name}
               </span>
             ))}
-            {c.children.length > 5 && <span className="text-xs font-medium text-accent-600">+{c.children.length - 5} more</span>}
+            {c.children.length > 5 && <span className="text-xs font-medium text-accent-600">{t('siteTaxonomy.more', { count: c.children.length - 5 })}</span>}
           </div>
         )}
       </div>
@@ -341,6 +347,7 @@ function CategoryIndexCard({ c, priority }: { c: CategoryIndexView; priority: bo
 }
 
 function BrandIndexCard({ b }: { b: BrandIndexView }) {
+  const t = useTranslations('storefront.listing')
   const logo = safeSrc(b.logo)
   return (
     <Link href={b.url} className="group flex h-full items-start gap-4 rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 transition-shadow hover:shadow-lg sm:p-6">
@@ -357,7 +364,7 @@ function BrandIndexCard({ b }: { b: BrandIndexView }) {
       <div className="min-w-0">
         <h2 className="text-xl font-bold text-foreground transition-colors group-hover:text-accent-600">{b.name}</h2>
         {b.tagline && <p className="mt-0.5 text-sm text-foreground-secondary">{b.tagline}</p>}
-        <p className="mt-1 text-sm text-foreground-muted">{plural(b.productCount)}</p>
+        <p className="mt-1 text-sm text-foreground-muted">{t('productCount', { count: b.productCount })}</p>
         {b.description && <p className="mt-2 line-clamp-2 text-sm text-foreground-secondary">{b.description}</p>}
       </div>
     </Link>
@@ -369,8 +376,9 @@ const INDEX_GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-
 export async function renderAllCategories(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const list = (await ctx.data.allCategories()).slice(0, MAX_INDEX)
   if (!list.length) return null
+  const t = await getTranslations('storefront.siteContent.labels')
   return (
-    <ItemsLayout layout={layoutOf(props.layout)} className={own(props.className)} itemClassName={own(props.itemClassName)} label="Categories" fallbackGrid={INDEX_GRID}>
+    <ItemsLayout layout={layoutOf(props.layout)} className={own(props.className)} itemClassName={own(props.itemClassName)} label={t('categories')} fallbackGrid={INDEX_GRID}>
       {list.map((c, i) => (ctx.renderItem ? ctx.renderItem(c, i) : <CategoryIndexCard key={c.id} c={c} priority={i === 0 && !!safeSrc(c.image) && ctx.claimPriority()} />))}
     </ItemsLayout>
   )
@@ -384,8 +392,9 @@ export async function brandIndex(data: SiteData, featured: boolean): Promise<Bra
 export async function renderAllBrands(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const list = await brandIndex(ctx.data, props.featured === true)
   if (!list.length) return null
+  const t = await getTranslations('storefront.siteContent.labels')
   return (
-    <ItemsLayout layout={layoutOf(props.layout)} className={own(props.className)} itemClassName={own(props.itemClassName)} label="Brands" fallbackGrid={INDEX_GRID}>
+    <ItemsLayout layout={layoutOf(props.layout)} className={own(props.className)} itemClassName={own(props.itemClassName)} label={t('brands')} fallbackGrid={INDEX_GRID}>
       {list.map((b, i) => (ctx.renderItem ? ctx.renderItem(b, i) : <BrandIndexCard key={b.id} b={b} />))}
     </ItemsLayout>
   )

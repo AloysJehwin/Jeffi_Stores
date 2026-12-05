@@ -1,4 +1,5 @@
 import { Plus, ShoppingBag, ShoppingCart } from 'lucide-react'
+import type { useTranslations } from 'next-intl'
 import type { ProductView } from '@/lib/site/data/types'
 
 // What the card parts share between the server look-alikes (marks.tsx) and the live buttons (CardActions.tsx).
@@ -41,6 +42,14 @@ export function cardProduct(v: unknown): CardProduct | null {
 
 /** The button's words when the design gives none: what a tap does for this product. */
 export const quickAddText = (p: CardProduct) => (!p.inStock ? 'Sold out' : p.hasVariants ? 'Choose options' : p.isDigital ? 'Buy now' : 'Add to cart')
+
+// The built-in words, translated at draw time; a design's own words stay as written.
+// i18n-keys: storefront.siteProduct.card.*
+const BUILT_IN = new Map([['Sold out', 'soldOut'], ['Choose options', 'chooseOptions'], ['Buy now', 'buyNow'], ['Add to cart', 'addToCart'], ['In stock', 'inStock']])
+export const cardWord = (s: string, t: ReturnType<typeof useTranslations>) => {
+  const key = BUILT_IN.get(s)
+  return key ? t(key) : s
+}
 
 /**
  * A card button's classes, kept above the card's stretched link (z-10). `relative` gives the z-index a stacking context,

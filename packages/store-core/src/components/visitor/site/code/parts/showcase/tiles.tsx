@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Quote, Star } from 'lucide-react'
 import type { FaqView, ServiceView, StatView, TestimonialView, WorkView } from '@/lib/showcase/views'
 import Accordion, { AccordionItem } from '../../islands/Accordion'
@@ -20,9 +21,10 @@ export function ServiceCard({ s, aspect, priority }: { s: ServiceView; aspect?: 
 }
 
 export function WorkTile({ w, aspect, priority }: { w: WorkView; aspect?: string; priority?: boolean }) {
+  const tr = useTranslations('ui.showcaseParts')
   const body = (
     <figure className="group relative overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-secondary">
-      <CodeImage src={w.image} alt={w.title || 'Our work'} aspect={aspect ?? '1:1'} sizes="(min-width: 768px) 33vw, 50vw" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.03]" />
+      <CodeImage src={w.image} alt={w.title || tr('ourWork')} aspect={aspect ?? '1:1'} sizes="(min-width: 768px) 33vw, 50vw" priority={priority} className="transition-transform duration-500 group-hover:scale-[1.03]" />
       {(w.title || w.description) && (
         <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
           {w.title && <span className="block text-sm font-semibold">{w.title}</span>}
@@ -41,11 +43,12 @@ export function WorkTile({ w, aspect, priority }: { w: WorkView; aspect?: string
 }
 
 export function TestimonialCard({ t }: { t: TestimonialView }) {
+  const tr = useTranslations('ui.showcaseParts')
   return (
     <figure className="ui-card flex h-full flex-col rounded-xl border border-border-default bg-surface-elevated p-6 text-foreground">
       <Quote aria-hidden className="h-6 w-6 text-accent-500" />
       {t.rating != null && (
-        <div className="mt-3 flex gap-0.5 text-accent-500" aria-label={`${t.rating} out of 5`}>
+        <div className="mt-3 flex gap-0.5 text-accent-500" aria-label={tr('ratingOutOf', { rating: t.rating })}>
           {Array.from({ length: 5 }, (_, i) => (
             <Star key={i} aria-hidden className={`h-4 w-4 ${i < t.rating! ? 'fill-current' : 'opacity-30'}`} />
           ))}

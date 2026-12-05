@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { appFromHost } from '@/lib/tenant-registry'
 import NotFoundView from '@/components/visitor/site/code/parts/utility/NotFoundView'
@@ -11,10 +12,11 @@ import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/
 export default async function NotFound() {
   const host = await getHost()
   if (appFromHost(host) || /^(ecom|certificate)\./.test(host)) {
+    const t = await getTranslations('storefront.notFound')
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 px-4 text-center">
-        <h1 className="text-2xl font-semibold text-foreground">Page not found</h1>
-        <p className="text-sm text-foreground-muted">This page could not be found.</p>
+        <h1 className="text-2xl font-semibold text-foreground">{t('pageTitle')}</h1>
+        <p className="text-sm text-foreground-muted">{t('pageBody')}</p>
       </div>
     )
   }

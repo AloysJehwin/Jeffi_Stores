@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { readUserProfile } from '@/lib/storefront-ai/user-profile'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function SearchInsightBanner({ activeBrands, activeCategories, resultCount }: Props) {
+  const t = useTranslations('storefront.ai')
   const aiEnabled = useStoreConfig().flags.aiStorefrontEnabled
   const [matches, setMatches] = useState<string[]>([])
 
@@ -47,7 +49,7 @@ export default function SearchInsightBanner({ activeBrands, activeCategories, re
         />
       </svg>
       <p className="text-xs text-accent-700 dark:text-accent-300">
-        Matches your history: <span className="font-semibold">{matches.join(', ')}</span>
+        {t.rich('history', { matches: matches.join(', '), b: chunks => <span className="font-semibold">{chunks}</span> })}
       </p>
     </div>
   )

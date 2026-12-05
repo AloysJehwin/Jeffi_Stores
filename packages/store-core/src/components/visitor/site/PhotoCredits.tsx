@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { creditGroups, type StockCredit } from '@/lib/ai/stock-credits'
 
 /**
@@ -13,6 +14,7 @@ export default function PhotoCredits({
   className?: string
   linkClassName?: string
 }) {
+  const t = useTranslations('ui.showcaseParts')
   const groups = creditGroups(credits ?? [])
   if (!groups.length) return null
   const link = (href: string, label: string) => (
@@ -22,17 +24,23 @@ export default function PhotoCredits({
   )
   return (
     <p className={className} data-photo-credits="">
-      Photos:{' '}
+      {t('photos')}{' '}
       {groups.map((g, gi) => (
         <span key={g.source}>
           {gi > 0 && ' · '}
-          {g.people.map((p, pi) => (
-            <span key={`${p.name}:${pi}`}>
-              {pi > 0 && ', '}
-              {link(p.url, p.name)}
-            </span>
-          ))}{' '}
-          on {link(g.url, g.label)}
+          {t.rich('photosOn', {
+            names: () => (
+              <>
+                {g.people.map((p, pi) => (
+                  <span key={`${p.name}:${pi}`}>
+                    {pi > 0 && ', '}
+                    {link(p.url, p.name)}
+                  </span>
+                ))}
+              </>
+            ),
+            source: () => link(g.url, g.label),
+          })}
         </span>
       ))}
     </p>

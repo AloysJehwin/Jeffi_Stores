@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import ProductImageGallery, { Lightbox } from '@/components/visitor/ProductImageGallery'
 import { DeliveryInfo, PdpGallery, PdpMediaExtras, PdpPincodeChecker, PdpShareButton, PdpWishlistButton } from '@/components/visitor/ProductDetailClient'
@@ -24,6 +25,7 @@ import { useProductPage } from '@/components/visitor/pdp/ProductPageProvider'
 type Cls = { className?: string }
 
 export function ProductGalleryPart({ layout = 'carousel', media = true, className }: Cls & { layout?: 'carousel' | 'grid' | 'stacked'; media?: boolean }) {
+  const t = useTranslations('storefront.product')
   const page = useProductPage()
   const [open, setOpen] = useState<number | null>(null)
   if (!page) return null
@@ -58,7 +60,7 @@ export function ProductGalleryPart({ layout = 'carousel', media = true, classNam
           >
             <ImgWithSkeleton
               src={image.image_url}
-              alt={`${name} - Image ${i + 1}`}
+              alt={t('gallery.imageAlt', { name, number: i + 1 })}
               blurhash={image.blurhash}
               loading={i < 2 ? undefined : 'lazy'}
               sizes={layout === 'grid' ? '(min-width: 1024px) 30vw, 50vw' : '(min-width: 1024px) 60vw, 100vw'}
@@ -151,13 +153,14 @@ export function WishlistButtonPart({ share = false, className }: Cls & { share?:
 }
 
 export function DeliveryCheckPart({ policies = true, className }: Cls & { policies?: boolean }) {
+  const t = useTranslations('storefront.product')
   const page = useProductPage()
   if (!page) return null
   if (page.isDigital) {
     return (
       <div className={className}>
         <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-4 text-sm text-foreground-secondary">
-          Digital product — delivered instantly to your vault. No shipping.
+          {t('delivery.digitalNote')}
         </div>
       </div>
     )

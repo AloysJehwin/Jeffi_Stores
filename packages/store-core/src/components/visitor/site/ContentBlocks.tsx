@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import type { Block, PageKey } from '@jeffi/site-blocks'
 import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
 import { storeAddressLine } from '@/lib/catalog/brand'
@@ -130,11 +131,12 @@ function Faq({ p }: { p: P }) {
 
 async function ContactDetails({ p }: { p: P }) {
   const [identity, content, address] = await Promise.all([getStoreIdentity(), getStorefrontContent(), storeAddressLine().catch(() => '')])
+  const t = await getTranslations('storefront.siteContent.contact')
   const hours = parseHours(content.businessHours || '')
   const rows = [
-    p.showEmail !== false && identity.email ? { label: 'Email', value: identity.email, href: `mailto:${identity.email}` } : null,
-    p.showPhone !== false && identity.phone ? { label: 'Phone', value: identity.phone, href: phoneUrl(identity.phone) } : null,
-    p.showAddress !== false && address ? { label: 'Address', value: address, href: mapsUrl(address) } : null,
+    p.showEmail !== false && identity.email ? { label: t('email'), value: identity.email, href: `mailto:${identity.email}` } : null,
+    p.showPhone !== false && identity.phone ? { label: t('phone'), value: identity.phone, href: phoneUrl(identity.phone) } : null,
+    p.showAddress !== false && address ? { label: t('address'), value: address, href: mapsUrl(address) } : null,
   ].filter(Boolean) as { label: string; value: string; href: string }[]
   return (
     <section className="container mx-auto px-4 py-10 md:py-14">
@@ -150,7 +152,7 @@ async function ContactDetails({ p }: { p: P }) {
           ))}
           {p.showHours !== false && hours.length > 0 && (
             <div className="rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 sm:col-span-2">
-              <span className="block text-xs uppercase tracking-wide text-foreground-muted">Opening hours</span>
+              <span className="block text-xs uppercase tracking-wide text-foreground-muted">{t('openingHours')}</span>
               <dl className="mt-2 grid gap-1">
                 {hours.map(h => (
                   <div key={h.label} className="flex justify-between gap-4">

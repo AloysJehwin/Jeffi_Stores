@@ -1,5 +1,5 @@
 import { Fragment, cloneElement, createElement, isValidElement, type Key, type ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/i18n/LocaleLink'
 import { NODE_ID, type PageKey } from '@jeffi/site-blocks'
 import { carouselList, type CodeNode, type CodeValue } from '@/lib/site/code/ast'
 import { FORBIDDEN_KEYS, HTML_TAGS, MAX_DEPTH, MAX_EACH, VOID_TAGS, attrAllowed, safeHref, safeSrc, taxonomyOf } from '@/lib/site/code/allow'

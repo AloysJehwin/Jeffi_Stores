@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { defineCodeComponent, type RenderCtx } from '../registry'
 import { MAX_EACH, safeSrc } from '../allow'
@@ -81,9 +82,10 @@ defineCodeComponent({
     const list = await productList(p, ctx.data)
     if (!list.length) return null
     const card = ctx.renderItem ? null : await siteCard(ctx.data)
+    const t = await getTranslations('storefront.siteContent.labels')
     return (
       // A single product (a spotlight) fills its box: a four-column default would shrink it to a sliver.
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Products" fallbackGrid={list.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5'}>
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('products')} fallbackGrid={list.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5'}>
         {items(list, ctx, (v, i) => (
           <ProductItem key={v.id ?? i} product={v} aspect={p.aspect} card={card} data={ctx.data} priority={!!card && i === 0 && ctx.claimPriority()} />
         ))}
@@ -112,8 +114,9 @@ defineCodeComponent({
     const p = props as z.infer<typeof CategoriesProps>
     const list = await ctx.data.categories({ parent: p.parent ?? null, slugs: p.slugs, limit: p.limit })
     if (!list.length) return null
+    const t = await getTranslations('storefront.siteContent.labels')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Categories" fallbackGrid="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('categories')} fallbackGrid="grid grid-cols-2 gap-4 md:grid-cols-4">
         {items(list, ctx, (c, i) => <CategoryTile key={c.id ?? i} c={c} priority={i === 0 && ctx.claimPriority()} fill={p.layout === 'mosaic'} />)}
       </ItemsLayout>
     )
@@ -135,8 +138,9 @@ defineCodeComponent({
     const p = props as z.infer<typeof BrandsProps>
     const list = await ctx.data.brands({ slugs: p.slugs, featured: p.featured, limit: p.limit })
     if (!list.length) return null
+    const t = await getTranslations('storefront.siteContent.labels')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Brands" fallbackGrid="grid grid-cols-3 gap-3 md:grid-cols-6">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('brands')} fallbackGrid="grid grid-cols-3 gap-3 md:grid-cols-6">
         {items(list, ctx, (b, i) => <BrandTile key={b.id ?? i} b={b} />)}
       </ItemsLayout>
     )
@@ -161,8 +165,9 @@ defineCodeComponent({
     const p = props as z.infer<typeof ReviewsProps>
     const list = await ctx.data.reviews({ productSlug: p.productSlug, minRating: p.minRating, limit: p.limit })
     if (!list.length) return null
+    const t = await getTranslations('storefront.siteContent.labels')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Reviews" fallbackGrid="grid gap-4 md:grid-cols-3">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('reviews')} fallbackGrid="grid gap-4 md:grid-cols-3">
         {items(list, ctx, (r, i) => <ReviewCard key={r.id ?? i} r={r} />)}
       </ItemsLayout>
     )
@@ -184,8 +189,9 @@ defineCodeComponent({
     const p = props as z.infer<typeof OffersProps>
     const list = await ctx.data.offers({ limit: p.limit })
     if (!list.length) return null
+    const t = await getTranslations('storefront.siteContent.labels')
     return (
-      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label="Offers" fallbackGrid="grid gap-4 md:grid-cols-3">
+      <ItemsLayout layout={p.layout} className={str(props.className)} itemClassName={p.itemClassName} label={t('offers')} fallbackGrid="grid gap-4 md:grid-cols-3">
         {items(list, ctx, (o, i) => <OfferCard key={o.id ?? i} o={o} priority={i === 0 && ctx.claimPriority()} fill={p.layout === 'mosaic'} />)}
       </ItemsLayout>
     )

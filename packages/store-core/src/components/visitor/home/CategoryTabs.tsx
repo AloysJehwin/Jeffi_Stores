@@ -1,12 +1,10 @@
 'use client'
 
 import { useId, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import ProductCard from '@/components/visitor/ProductCard'
 import type { CardProps } from '@/lib/catalog/product-card-props'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.category_tabs
 
 export interface CategoryTabData {
   id: string
@@ -23,6 +21,8 @@ interface CategoryTabsProps {
 }
 
 export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryTabsProps) {
+  const t = useTranslations('storefront.home.categoryTabs')
+  const heading = title ?? t('title')
   const [active, setActive] = useState(0)
   const current = tabs[Math.min(active, tabs.length - 1)]
   // Per instance: a listing page can show the same section more than once.
@@ -44,13 +44,13 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
           <div>
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <div
             role="tablist"
-            aria-label={title ?? COPY.title}
+            aria-label={heading}
             onKeyDown={onKeyDown}
             className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
           >
@@ -90,7 +90,7 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
               href={`/products?category=${encodeURIComponent(current.slug)}`}
               className="inline-flex min-h-11 -my-3 items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold"
             >
-              View all {current.name}
+              {t('viewAll', { name: current.name })}
               <svg
                 className="w-4 h-4"
                 fill="none"

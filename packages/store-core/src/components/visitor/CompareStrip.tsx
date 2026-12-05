@@ -1,11 +1,14 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCompare } from '@/contexts/CompareContext'
 
 export default function CompareStrip() {
+  const t = useTranslations('storefront.compare')
+  const tCommon = useTranslations('common.actions')
   const { compareList, removeFromCompare, clearCompare } = useCompare()
-  const router = useRouter()
+  const router = useLocaleRouter()
 
   if (compareList.length === 0) return null
 
@@ -18,7 +21,7 @@ export default function CompareStrip() {
       {/* Thumbnails */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <span className="text-xs font-semibold text-accent-700 dark:text-accent-300 whitespace-nowrap hidden sm:block">
-          Compare:
+          {t('stripLabel')}
         </span>
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {compareList.map(p => (
@@ -47,7 +50,7 @@ export default function CompareStrip() {
               <button
                 onClick={() => removeFromCompare(p.id)}
                 className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                aria-label={`Remove ${p.name}`}
+                aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -82,14 +85,14 @@ export default function CompareStrip() {
           onClick={clearCompare}
           className="text-xs text-accent-600 dark:text-accent-400 hover:text-foreground transition-colors px-2 py-1"
         >
-          Clear
+          {tCommon('clear')}
         </button>
         <button
           onClick={handleCompare}
           disabled={compareList.length < 2}
           className="bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Compare{compareList.length >= 2 ? ` (${compareList.length})` : ''}
+          {compareList.length >= 2 ? t('compareCount', { count: compareList.length }) : t('compare')}
         </button>
       </div>
     </div>
