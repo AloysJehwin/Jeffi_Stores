@@ -1,5 +1,7 @@
 'use client'
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -16,6 +18,8 @@ interface Props {
  * via PATCH /api/admin/orders/[id].
  */
 export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: Props) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
   const toast = useActionToast()
   const [saving, setSaving] = useState(false)
   const canWrite = useCanWrite('financial:write')
@@ -30,7 +34,7 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error || 'Failed to update')
+        throw new Error(j.error || t('orders.cod.failed'))
       }
       window.location.reload()
     } catch (e: any) {
@@ -47,8 +51,7 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
           <p className="text-sm text-foreground">
-            COD {inr} remitted on{' '}
-            {new Date(remittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {t('orders.cod.remittedOn', { amount: inr, date: f.date(remittedAt, { day: 'numeric', month: 'short', year: 'numeric' }) })}
           </p>
         </div>
         {canWrite && (
@@ -57,7 +60,7 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
             disabled={saving}
             className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors"
           >
-            {saving ? '…' : 'Undo'}
+            {saving ? '…' : t('orders.cod.undo')}
           </button>
         )}
       </div>
@@ -68,7 +71,7 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
     <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
       <div className="flex items-center gap-2">
         <AlertCircle className="h-4 w-4 flex-shrink-0 text-amber-600" />
-        <p className="text-sm font-medium text-foreground">COD {inr} not yet remitted</p>
+        <p className="text-sm font-medium text-foreground">{t('orders.cod.notRemitted', { amount: inr })}</p>
       </div>
       {canWrite && (
         <button
@@ -76,7 +79,7 @@ export default function CodRemittanceButton({ orderId, remittedAt, codAmount }: 
           disabled={saving}
           className="control-sm flex-shrink-0 bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Mark as remitted'}
+          {saving ? t('orders.cod.saving') : t('orders.cod.markRemitted')}
         </button>
       )}
     </div>

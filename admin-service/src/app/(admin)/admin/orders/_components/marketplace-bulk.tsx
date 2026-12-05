@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Check, ClipboardList, Package, Tag, Truck } from 'lucide-react'
 import { api } from '@/components/admin/kit/core'
 import type { BulkAction } from '@/components/admin/kit/data-table'
@@ -25,38 +26,39 @@ const canAct = (r: Row, a: Action) => {
   if (a === 'pack') return r.marketplace_status === 'accepted' && r.source !== 'myntra'
   return r.marketplace_status === 'packed' || (r.marketplace_status === 'accepted' && r.source === 'myntra')
 }
-const VERB: Record<Action, string> = { accept: 'Accepted', pack: 'Packed', ready_to_dispatch: 'Marked ready to dispatch' }
+const RESULT_KEY: Record<Action, string> = { accept: 'accept', pack: 'pack', ready_to_dispatch: 'readyToDispatch' }
 
 export function useMarketplaceBulk(): BulkAction<Row>[] {
+  const t = useTranslations('admin.commerce')
   const router = useRouter()
   const toast = useActionToast()
 
   async function act(action: Action, rows: Row[]) {
     const list = rows.filter(r => canAct(r, action))
-    if (!list.length) return toast.warning('None of the selected orders can take this step here.')
+    if (!list.length) return toast.warning(t('orders.bulk.noneEligible'))
     const r = await api<{ done?: number; results?: { id: string; ok: boolean; error?: string }[] }>(`${BASE}/orders/action`, { method: 'POST', json: { action, ids: list.map(o => o.marketplace_order_id) } })
     const failed = r.data.results?.filter(x => !x.ok) ?? []
     const done = r.data.done ?? list.length - failed.length
-    if (!r.ok) toast.error(r.data.error || 'Request failed')
-    else if (failed.length) toast.warning(`${VERB[action]} ${done}; ${failed.length} failed: ${failed[0].error ?? 'unknown error'}`)
-    else toast.success(`${VERB[action]} ${done} order${done === 1 ? '' : 's'}.`)
+    if (!r.ok) toast.error(r.data.error || t('orders.bulk.requestFailed'))
+    else if (failed.length) toast.warning(t(`orders.bulk.${RESULT_KEY[action]}.partial`, { done, failed: failed.length, error: failed[0].error ?? t('orders.bulk.unknownError') }))
+    else toast.success(t(`orders.bulk.${RESULT_KEY[action]}.done`, { count: done }))
     router.refresh()
   }
 
   async function manifest(rows: Row[]) {
     const list = rows.filter(r => mp(r) && r.marketplace_status === 'ready_to_dispatch' && r.source !== 'myntra' && r.source !== 'amazon')
-    if (!list.length) return toast.warning('Select ready-to-dispatch AJIO or Flipkart orders.')
-    if (list.length > MANIFEST_MAX) return toast.error(`A manifest takes at most ${MANIFEST_MAX} packets; ${list.length} are selected.`)
+    if (!list.length) return toast.warning(t('orders.bulk.selectForManifest'))
+    if (list.length > MANIFEST_MAX) return toast.error(t('orders.bulk.manifestLimit', { max: MANIFEST_MAX, count: list.length }))
     const r = await api<{ manifestId?: string; packets?: number }>(`${BASE}/manifest`, { method: 'POST', json: { ids: list.map(o => o.marketplace_order_id) } })
-    if (r.ok) toast.success(`Manifest ${r.data.manifestId} created for ${r.data.packets} packet${r.data.packets === 1 ? '' : 's'}.`)
-    else toast.error(r.data.error || 'Could not create the manifest')
+    if (r.ok) toast.success(t('orders.bulk.manifestCreated', { id: String(r.data.manifestId), count: r.data.packets ?? 0 }))
+    else toast.error(r.data.error || t('orders.bulk.manifestFailed'))
     router.refresh()
   }
 
   async function labels(rows: Row[]) {
     const list = rows.filter(r => mp(r) && r.marketplace_status !== 'created' && r.marketplace_status !== 'rejected')
-    if (!list.length) return toast.warning('None of the selected orders has a label yet.')
-    if (list.length > LABELS_MAX) return toast.error(`Download at most ${LABELS_MAX} labels at a time; ${list.length} are selected.`)
+    if (!list.length) return toast.warning(t('orders.bulk.noLabels'))
+    if (list.length > LABELS_MAX) return toast.error(t('orders.bulk.labelLimit', { max: LABELS_MAX, count: list.length }))
     let failed = 0
     for (const r of list) {
       const res = await fetch(`${BASE}/orders/${r.marketplace_order_id}/document?kind=label`, { credentials: 'include', headers: { 'x-requested-with': 'fetch' } })
@@ -71,15 +73,15 @@ export function useMarketplaceBulk(): BulkAction<Row>[] {
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     }
-    if (failed) toast.warning(`${list.length - failed} label${list.length - failed === 1 ? '' : 's'} downloaded; ${failed} could not be fetched.`)
+    if (failed) toast.warning(t('orders.bulk.labelsPartial', { count: list.length - failed, failed }))
   }
 
   const icon = (I: typeof Check) => <I className="h-3.5 w-3.5" />
   return [
-    { key: 'mp-accept', label: 'Accept', icon: icon(Check), scope: 'orders:write', onRun: rows => act('accept', rows) },
-    { key: 'mp-pack', label: 'Mark packed', icon: icon(Package), scope: 'orders:write', onRun: rows => act('pack', rows) },
-    { key: 'mp-rtd', label: 'Ready to dispatch', icon: icon(Truck), scope: 'orders:write', onRun: rows => act('ready_to_dispatch', rows) },
-    { key: 'mp-labels', label: 'Labels', icon: icon(Tag), onRun: rows => labels(rows) },
-    { key: 'mp-manifest', label: 'Create manifest', icon: icon(ClipboardList), scope: 'orders:write', onRun: rows => manifest(rows) },
+    { key: 'mp-accept', label: t('orders.bulk.accept.label'), icon: icon(Check), scope: 'orders:write', onRun: rows => act('accept', rows) },
+    { key: 'mp-pack', label: t('orders.bulk.pack.label'), icon: icon(Package), scope: 'orders:write', onRun: rows => act('pack', rows) },
+    { key: 'mp-rtd', label: t('orders.bulk.readyToDispatch.label'), icon: icon(Truck), scope: 'orders:write', onRun: rows => act('ready_to_dispatch', rows) },
+    { key: 'mp-labels', label: t('orders.bulk.labels'), icon: icon(Tag), onRun: rows => labels(rows) },
+    { key: 'mp-manifest', label: t('orders.bulk.createManifest'), icon: icon(ClipboardList), scope: 'orders:write', onRun: rows => manifest(rows) },
   ]
 }

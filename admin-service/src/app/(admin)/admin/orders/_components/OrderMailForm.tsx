@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { AlertTriangle, Eye, EyeOff, Loader2, MessageSquareReply, Send, Sparkles, User, Users } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { fieldInputCls } from '@/components/admin/kit/form'
@@ -36,29 +38,36 @@ type Loaded = {
 
 const CUSTOM = 'custom'
 
+type Translate = (key: string) => string
+
 // The order's own details, offered in the composer's "Insert variable" menu ahead of the shared ones.
-const orderVar = (key: string, label: string, description: string, sample: string): ComposerVariable => ({
+// i18n-keys: admin.commerce.orders.mail.variables.*
+const orderVar = (t: Translate, key: string, name: string, sample: string): ComposerVariable => ({
   key,
-  label,
-  description,
+  label: t(`orders.mail.variables.${name}.label`),
+  description: t(`orders.mail.variables.${name}.description`),
   group: 'order',
   sample,
   builtIn: true,
-  section: 'This order',
+  section: t('orders.mail.variables.section'),
 })
-const ORDER_VARIABLES: ComposerVariable[] = [
-  orderVar('order_date', 'Order date', 'The day the order was placed', '4 November 2026'),
-  orderVar('total', 'Order total', 'The order total in rupees', '2,499.00'),
-  orderVar('order_url', 'Order link', 'The customer’s page for this order', 'https://…/orders/…'),
-  orderVar('expected_delivery', 'Expected delivery', 'The courier’s expected delivery date, once known', '12 November 2026'),
-  orderVar('tracking_url', 'Tracking link', 'Where the customer follows the shipment, once shipped', 'https://…/track/…'),
-  orderVar('courier', 'Courier', 'The courier carrying the order, once shipped', 'Delhivery'),
-  orderVar('awb', 'Tracking number', 'The courier’s tracking number, once shipped', '1234567890'),
-  orderVar('delivery_address', 'Delivery address', 'Where the order is going', '12 MG Road, Raipur, Chhattisgarh, 492001'),
-  orderVar('refund_amount', 'Refund amount', 'The amount refunded (or the order total)', '2,499.00'),
-  orderVar('payment_url', 'Payment link', 'A link to pay for the order; created when the email is sent', 'https://rzp.io/…'),
-]
-const ITEM_VARIABLE = orderVar('item_name', 'Item name', 'The item this email is about (picked below)', 'Cordless drill')
+
+function orderVariables(t: Translate, locale: string): ComposerVariable[] {
+  const f = createFormatters(locale)
+  const sampleDate = (day: string) => f.date(`${day}T00:00:00+05:30`, { day: 'numeric', month: 'long', year: 'numeric' })
+  return [
+    orderVar(t, 'order_date', 'orderDate', sampleDate('2026-11-04')),
+    orderVar(t, 'total', 'total', '2,499.00'),
+    orderVar(t, 'order_url', 'orderUrl', 'https://…/orders/…'),
+    orderVar(t, 'expected_delivery', 'expectedDelivery', sampleDate('2026-11-12')),
+    orderVar(t, 'tracking_url', 'trackingUrl', 'https://…/track/…'),
+    orderVar(t, 'courier', 'courier', 'Delhivery'),
+    orderVar(t, 'awb', 'awb', '1234567890'),
+    orderVar(t, 'delivery_address', 'deliveryAddress', '12 MG Road, Raipur, Chhattisgarh, 492001'),
+    orderVar(t, 'refund_amount', 'refundAmount', '2,499.00'),
+    orderVar(t, 'payment_url', 'paymentUrl', 'https://rzp.io/…'),
+  ]
+}
 
 export default function OrderMailForm({
   target,
@@ -72,6 +81,11 @@ export default function OrderMailForm({
   onSent: () => void
   onClose: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const variables = useMemo(() => orderVariables(t, locale), [t, locale])
   const isList = target.kind === 'list'
   const qs = target.kind === 'list' && target.query ? `?${target.query}` : ''
   const templatesUrl = target.kind === 'list' ? `/api/admin/orders/bulk-mail${qs}` : `/api/admin/orders/${target.orderId}/mail-templates`
@@ -103,13 +117,13 @@ export default function OrderMailForm({
   const checkSeq = useRef(0)
   const loadStarted = useRef(false)
 
-  const template = data?.templates.find(t => t.slug === selected) ?? null
+  const template = data?.templates.find(x => x.slug === selected) ?? null
   const scenario = template?.scenario ?? null
   const isCustom = selected === CUSTOM
   // Off: the body goes out exactly as written, without the store's header and footer.
   const layout = !storeLayout ? 'raw' : isCustom ? 'message' : 'template'
-  const fitting = data?.templates.filter(t => t.fits) ?? []
-  const others = data?.templates.filter(t => !t.fits) ?? []
+  const fitting = data?.templates.filter(x => x.fits) ?? []
+  const others = data?.templates.filter(x => !x.fits) ?? []
   const count = data?.count ?? 0
   const sampleNumber = data?.sample?.orderNumber ?? ''
 
@@ -124,12 +138,12 @@ export default function OrderMailForm({
       setStoreLayout(true)
       return
     }
-    const t = list.find(x => x.slug === slug)
-    if (!t) return
-    setStoreLayout(t.layout !== 'none')
-    setSubject(t.subject)
-    setPreheader(t.preheader)
-    setBody(t.body)
+    const picked = list.find(x => x.slug === slug)
+    if (!picked) return
+    setStoreLayout(picked.layout !== 'none')
+    setSubject(picked.subject)
+    setPreheader(picked.preheader)
+    setBody(picked.body)
   }
 
   async function load() {
@@ -140,7 +154,7 @@ export default function OrderMailForm({
       const d = (await res.json()) as Loaded
       setData(d)
       // A list has no one state to suit, so it starts on a blank message rather than the first template.
-      choose(isList ? CUSTOM : d.templates.find(t => t.fits)?.slug ?? CUSTOM, d.templates)
+      choose(isList ? CUSTOM : d.templates.find(x => x.fits)?.slug ?? CUSTOM, d.templates)
     } catch {
       setLoadError(true)
       choose(CUSTOM, [])
@@ -163,7 +177,7 @@ export default function OrderMailForm({
     }
     const seq = ++checkSeq.current
     setChecking(true)
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await fetch(previewUrl, {
           method: 'POST',
@@ -180,7 +194,7 @@ export default function OrderMailForm({
         if (seq === checkSeq.current) setChecking(false)
       }
     }, 500)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [active, selected, subject, body, preheader, itemId, previewUrl, scenario?.id, layout, isList, count])
 
   async function generateFromScenario() {
@@ -196,16 +210,16 @@ export default function OrderMailForm({
             ? {
                 scenario: `This email is sent once per order, to the customer of each of several orders. Do not write any one customer's name or order number: use the variables. ${scenarioPrompt}`,
                 subject,
-                variables: ORDER_VARIABLES.map(v => v.key),
+                variables: variables.map(v => v.key),
               }
             : { scenario: `Order #${target.orderNumber} for ${target.customerName}. ${scenarioPrompt}`, subject }
         ),
       })
       const d = (await res.json()) as { html?: string; error?: string }
-      if (!res.ok || !d.html) setScenarioError(d.error || 'Generation failed')
+      if (!res.ok || !d.html) setScenarioError(d.error || t('orders.mail.generationFailed'))
       else setBody(d.html)
     } catch {
-      setScenarioError('Network error')
+      setScenarioError(t('orders.mail.networkError'))
     } finally {
       setScenarioLoading(false)
     }
@@ -223,9 +237,9 @@ export default function OrderMailForm({
     if (blocked) return
     if (isList) {
       const ok = await confirm({
-        title: `Email ${count.toLocaleString('en-IN')} order${count === 1 ? '' : 's'}?`,
-        message: 'One email goes to the customer of each order matching the current filters. Sent emails cannot be recalled.',
-        confirmLabel: `Send ${count.toLocaleString('en-IN')} email${count === 1 ? '' : 's'}`,
+        title: t('orders.mail.confirmTitle', { count, shown: f.number(count) }),
+        message: t('orders.mail.confirmMessage'),
+        confirmLabel: t('orders.mail.confirmLabel', { count, shown: f.number(count) }),
       })
       if (!ok) return
     }
@@ -246,19 +260,19 @@ export default function OrderMailForm({
       })
       const d = await res.json()
       if (res.ok) {
-        if (!isList) toast.success(scenario?.reply ? 'Email sent. Their reply will show on this order.' : 'Email sent.')
-        else if (d.done) toast[d.sent ? 'success' : 'error'](d.summary || 'Done.')
-        else toast.success(`Sending to ${Number(d.total).toLocaleString('en-IN')} orders. Each email shows in its order’s mail log, and the outcome in the audit log.`)
+        if (!isList) toast.success(scenario?.reply ? t('orders.mail.sentWithReply') : t('orders.mail.sent'))
+        else if (d.done) toast[d.sent ? 'success' : 'error'](d.summary || t('orders.mail.done'))
+        else toast.success(t('orders.mail.sendingMany', { count: f.number(Number(d.total)) }))
         setSelected(null)
         onSent()
       } else {
         if (d.missing) setMissing(d.missing)
         // The list changed under the administrator: show the new count before they send again.
         if (isList && typeof d.count === 'number') setData(prev => (prev ? { ...prev, count: d.count } : prev))
-        toast.error(d.error || 'Failed to send email.')
+        toast.error(d.error || t('orders.mail.sendFailed'))
       }
     } catch {
-      toast.error('Network error. Please try again.')
+      toast.error(t('orders.mail.networkRetry'))
     } finally {
       setSending(false)
     }
@@ -278,7 +292,8 @@ export default function OrderMailForm({
       {label}
     </button>
   )
-  const label = (t: OrderMailTemplate) => t.scenario?.label ?? t.name
+  const label = (x: OrderMailTemplate) => x.scenario?.label ?? x.name
+  const gapTokens = gaps.map(k => `{{${k}}}`).join(', ')
   const aiContext =
     target.kind === 'list'
       ? 'Email sent once per order to the customer of each of several orders. Keep the {{…}} tokens; do not write a specific name or order number.'
@@ -290,7 +305,11 @@ export default function OrderMailForm({
         <div className="flex items-center gap-2 text-sm text-foreground-secondary">
           <User className="h-4 w-4 shrink-0" />
           <span className="min-w-0 break-words">
-            To: <strong className="text-foreground">{target.customerName}</strong> &lt;{data?.order?.email || target.customerEmail}&gt;
+            {t.rich('orders.mail.to', {
+              name: target.customerName,
+              email: `<${data?.order?.email || target.customerEmail}>`,
+              b: chunks => <strong className="text-foreground">{chunks}</strong>,
+            })}
           </span>
         </div>
       ) : (
@@ -298,17 +317,15 @@ export default function OrderMailForm({
           <Users className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="min-w-0 break-words">
             {!data && !loadError ? (
-              'Counting the orders…'
+              t('orders.mail.counting')
             ) : !count ? (
-              'No orders match the current filters.'
+              t('orders.mail.noMatch')
             ) : (
-              <>
-                To: the customer of each of the{' '}
-                <strong className="text-foreground">
-                  {count.toLocaleString('en-IN')} order{count === 1 ? '' : 's'}
-                </strong>{' '}
-                matching the current filters, one email per order.
-              </>
+              t.rich('orders.mail.toEach', {
+                count,
+                shown: f.number(count),
+                b: chunks => <strong className="text-foreground">{chunks}</strong>,
+              })
             )}
           </span>
         </div>
@@ -316,7 +333,7 @@ export default function OrderMailForm({
       {isList && data?.capped && (
         <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
-          More than {(data.cap ?? 0).toLocaleString('en-IN')} orders match. Narrow the filters and send in smaller batches.
+          {t('orders.mail.capped', { cap: f.number(data.cap ?? 0) })}
         </p>
       )}
 
@@ -333,44 +350,42 @@ export default function OrderMailForm({
         <div className="space-y-3">
           {fitting.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-medium text-foreground-muted">{isList ? 'Order templates' : 'For this order'}</p>
-              <div className="flex flex-wrap gap-2">{fitting.map(t => chip(t.slug, label(t)))}</div>
+              <p className="mb-1.5 text-xs font-medium text-foreground-muted">{isList ? t('orders.mail.orderTemplates') : t('orders.mail.forThisOrder')}</p>
+              <div className="flex flex-wrap gap-2">{fitting.map(x => chip(x.slug, label(x)))}</div>
             </div>
           )}
           {others.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-medium text-foreground-muted">Other order templates</p>
-              <div className="flex flex-wrap gap-2">{others.map(t => chip(t.slug, label(t)))}</div>
+              <p className="mb-1.5 text-xs font-medium text-foreground-muted">{t('orders.mail.otherTemplates')}</p>
+              <div className="flex flex-wrap gap-2">{others.map(x => chip(x.slug, label(x)))}</div>
             </div>
           )}
-          <div className="flex flex-wrap gap-2">{chip(CUSTOM, 'Custom message')}</div>
-          {loadError && <p className="text-[11px] text-red-500">Could not load the templates. You can still write a custom message.</p>}
+          <div className="flex flex-wrap gap-2">{chip(CUSTOM, t('orders.mail.customMessage'))}</div>
+          {loadError && <p className="text-[11px] text-red-500">{t('orders.mail.loadFailed')}</p>}
         </div>
       )}
 
       {template && !template.fits && scenario && (
         <p className="flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
-          This template is meant for orders in a different state ({data?.order?.status}).
+          {t('orders.mail.differentState', { status: data?.order?.status ?? '' })}
         </p>
       )}
       {scenario?.reply && (
         <p className="flex items-start gap-1.5 text-[11px] text-foreground-muted">
           <MessageSquareReply className="mt-px h-3.5 w-3.5 shrink-0" />
-          {isList
-            ? 'Customers can reply to this email; each answer is recorded on their order.'
-            : 'The customer can reply to this email; their answer is recorded on this order.'}
+          {isList ? t('orders.mail.replyList') : t('orders.mail.replySingle')}
         </p>
       )}
 
       {!isList && scenario?.pickItem && (
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Which item?</label>
+          <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.whichItem')}</label>
           <AdminSelect
             value={itemId}
             onChange={setItemId}
             options={[
-              { value: '', label: 'Choose the item' },
+              { value: '', label: t('orders.mail.chooseItem') },
               ...(data?.items ?? []).map(i => ({ value: i.id, label: i.quantity > 1 ? `${i.name} (x${i.quantity})` : i.name })),
             ]}
           />
@@ -381,14 +396,14 @@ export default function OrderMailForm({
         <div className="space-y-2 rounded-lg border border-accent-500/40 bg-accent-500/5 p-3">
           <label className="flex items-center gap-1.5 text-xs font-semibold text-accent-600">
             <Sparkles className="h-3.5 w-3.5" />
-            Generate with AI
+            {t('orders.mail.generateWithAi')}
           </label>
           <textarea
             value={scenarioPrompt}
             onChange={e => setScenarioPrompt(e.target.value)}
             rows={2}
             className={`${fieldInputCls} resize-none py-2`}
-            placeholder="Describe the situation, e.g. 'Apologise for the shipping delay and offer 10% off the next order'"
+            placeholder={t('orders.mail.scenarioPlaceholder')}
           />
           <div className="flex items-center gap-2">
             <button
@@ -398,7 +413,7 @@ export default function OrderMailForm({
               className="control-sm bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
             >
               {scenarioLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {scenarioLoading ? 'Generating…' : body ? 'Regenerate' : 'Generate'}
+              {scenarioLoading ? t('orders.mail.generating') : body ? t('orders.mail.regenerate') : t('orders.mail.generate')}
             </button>
             {scenarioError && <span className="text-[11px] text-red-500">{scenarioError}</span>}
           </div>
@@ -408,7 +423,7 @@ export default function OrderMailForm({
       {selected && (
         <>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Subject</label>
+            <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.subject')}</label>
             <AIEnrichButton fieldLabel="Email subject" value={subject} onChange={setSubject} scope="mailer:write" format="subject" write context={aiContext}>
               <input type="text" value={subject} onChange={e => setSubject(e.target.value)} className={`${fieldInputCls} pr-8`} />
             </AIEnrichButton>
@@ -417,38 +432,40 @@ export default function OrderMailForm({
           <div>
             <label className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
               <input type="checkbox" checked={storeLayout} onChange={e => setStoreLayout(e.target.checked)} className="h-4 w-4 accent-accent-500" />
-              Store header &amp; footer
+              {t('orders.mail.storeLayout')}
             </label>
             <p className="mt-1 text-[11px] text-foreground-muted">
-              {storeLayout
-                ? "The message is framed by your store's email header and footer."
-                : 'Sent exactly as written, for a template that carries its own design.'}
+              {storeLayout ? t('orders.mail.framed') : t('orders.mail.asWritten')}
             </p>
           </div>
 
           {(!isCustom || !storeLayout) && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Preview text</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.previewText')}</label>
               <input
                 type="text"
                 value={preheader}
                 maxLength={200}
                 onChange={e => setPreheader(e.target.value)}
                 className={fieldInputCls}
-                placeholder="Shown next to the subject in the inbox"
+                placeholder={t('orders.mail.previewPlaceholder')}
               />
             </div>
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground-muted">Message</label>
+            <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.message')}</label>
             <div className="relative">
               <EmailComposer
                 value={body}
                 onChange={setBody}
-                placeholder="Write your message…"
+                placeholder={t('orders.mail.messagePlaceholder')}
                 minHeight={260}
-                extraVariables={!isList && scenario?.pickItem ? [...ORDER_VARIABLES, ITEM_VARIABLE] : ORDER_VARIABLES}
+                extraVariables={
+                  !isList && scenario?.pickItem
+                    ? [...variables, orderVar(t, 'item_name', 'itemName', t('orders.mail.variables.itemName.sample'))]
+                    : variables
+                }
               />
               <AIEnrichButton
                 placement="in-field"
@@ -463,32 +480,28 @@ export default function OrderMailForm({
               />
             </div>
             <p className="mt-1.5 text-[11px] text-foreground-muted">
-              Tokens like <code className="rounded bg-surface-secondary px-1 font-mono">{'{{order_number}}'}</code> are filled in from{' '}
-              {isList ? 'each order when its email is sent. Use Insert variable to add them.' : 'this order when the email is sent.'}
+              {t.rich(isList ? 'orders.mail.tokensList' : 'orders.mail.tokensSingle', {
+                token: '{{order_number}}',
+                code: chunks => <code className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
+              })}
             </p>
           </div>
 
           {needsItem && (
             <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
-              Choose the item this email is about.
+              {t('orders.mail.chooseItemFirst')}
             </p>
           )}
           {gaps.length > 0 && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-300">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>
-                {isList ? (
-                  <>
-                    The first order{sampleNumber ? ` (#${sampleNumber})` : ''} has nothing for {gaps.map(k => `{{${k}}}`).join(', ')} yet. An order
-                    with nothing for a token is skipped, not sent with a gap.
-                  </>
-                ) : (
-                  <>
-                    This order has nothing for {gaps.map(k => `{{${k}}}`).join(', ')} yet. Remove {gaps.length > 1 ? 'them' : 'it'} or fill in the
-                    text before sending.
-                  </>
-                )}
+                {isList
+                  ? sampleNumber
+                    ? t('orders.mail.gapListNumbered', { number: sampleNumber, tokens: gapTokens })
+                    : t('orders.mail.gapList', { tokens: gapTokens })
+                  : t('orders.mail.gapSingle', { count: gaps.length, tokens: gapTokens })}
               </span>
             </div>
           )}
@@ -501,21 +514,25 @@ export default function OrderMailForm({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600"
               >
                 {showPreview ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                {showPreview ? 'Hide preview' : 'Preview email'}
+                {showPreview ? t('orders.mail.hidePreview') : t('orders.mail.previewEmail')}
               </button>
               {showPreview && (
                 <div className="mt-2 overflow-hidden rounded-lg border border-border-default">
                   <div className="border-b border-border-default bg-surface-secondary px-3 py-2 text-xs text-foreground-muted">
-                    {isList ? `As the customer of the first order${sampleNumber ? ` (#${sampleNumber})` : ''} will see it` : 'As the customer will see it'}
+                    {!isList
+                      ? t('orders.mail.asCustomer')
+                      : sampleNumber
+                        ? t('orders.mail.asFirstNumbered', { number: sampleNumber })
+                        : t('orders.mail.asFirst')}
                   </div>
                   {previewHtml === null || (checking && !previewHtml) ? (
                     <div className="flex items-center gap-2 p-4 text-xs text-foreground-muted">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Loading preview…
+                      <Loader2 className="h-3 w-3 animate-spin" /> {t('orders.mail.loadingPreview')}
                     </div>
                   ) : previewHtml ? (
-                    <iframe srcDoc={previewHtml} className="w-full border-0" style={{ height: 520 }} sandbox="allow-same-origin" title="Email preview" />
+                    <iframe srcDoc={previewHtml} className="w-full border-0" style={{ height: 520 }} sandbox="allow-same-origin" title={t('orders.mail.previewTitle')} />
                   ) : (
-                    <p className="p-4 text-xs text-foreground-muted">Preview unavailable.</p>
+                    <p className="p-4 text-xs text-foreground-muted">{t('orders.mail.previewUnavailable')}</p>
                   )}
                 </div>
               )}
@@ -531,7 +548,7 @@ export default function OrderMailForm({
                 className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {sending ? 'Sending…' : isList ? `Send to ${count.toLocaleString('en-IN')} order${count === 1 ? '' : 's'}` : 'Send email'}
+                {sending ? t('orders.mail.sending') : isList ? t('orders.mail.sendToMany', { count, shown: f.number(count) }) : t('orders.mail.sendEmail')}
               </button>
             )}
             <button
@@ -539,7 +556,7 @@ export default function OrderMailForm({
               onClick={onClose}
               className="control-md border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary"
             >
-              Close
+              {tc('actions.close')}
             </button>
           </div>
         </>

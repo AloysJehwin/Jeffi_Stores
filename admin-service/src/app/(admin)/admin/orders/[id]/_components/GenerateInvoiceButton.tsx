@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Download, FilePlus, FileText, Loader2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -8,6 +9,7 @@ import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { usePhoneConfirm } from '@/components/admin/kit/dialog'
 
 export default function GenerateInvoiceButton({ orderId }: { orderId: string }) {
+  const t = useTranslations('admin.commerce')
   const [loading, setLoading] = useState(false)
   const [invoiceNumber, setInvoiceNumber] = useState<string | null>(null)
   const toast = useActionToast()
@@ -20,19 +22,24 @@ export default function GenerateInvoiceButton({ orderId }: { orderId: string }) 
       })
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error || 'Failed to generate invoice')
+        toast.error(data.error || t('orders.generateInvoice.failed'))
         return
       }
       setInvoiceNumber(data.invoiceNumber)
-      toast.success(`Invoice ${data.invoiceNumber} generated.`)
+      toast.success(t('orders.generateInvoice.generated', { number: data.invoiceNumber }))
     } catch {
-      toast.error('Failed to generate invoice')
+      toast.error(t('orders.generateInvoice.failed'))
     } finally {
       setLoading(false)
     }
   }
 
-  const confirm = usePhoneConfirm({ title: 'Generate invoice?', message: 'This creates the invoice for this order.', confirmLabel: 'Generate', run: handleGenerate })
+  const confirm = usePhoneConfirm({
+    title: t('orders.generateInvoice.confirmTitle'),
+    message: t('orders.generateInvoice.confirmMessage'),
+    confirmLabel: t('orders.generateInvoice.confirmLabel'),
+    run: handleGenerate,
+  })
 
   if (invoiceNumber) {
     return (
@@ -41,16 +48,16 @@ export default function GenerateInvoiceButton({ orderId }: { orderId: string }) 
         target="_blank"
         rel="noopener noreferrer"
         className={`control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary ${phoneIcon}`}
-        aria-label={`Invoice ${invoiceNumber}`}
-        title={`Invoice ${invoiceNumber}`}
+        aria-label={t('orders.generateInvoice.numbered', { number: invoiceNumber })}
+        title={t('orders.generateInvoice.numbered', { number: invoiceNumber })}
       >
         <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
-        Invoice
+        {t('orders.generateInvoice.invoice')}
       </a>
     )
   }
 
-  const label = loading ? 'Generating...' : 'Generate Invoice'
+  const label = loading ? t('orders.generateInvoice.generating') : t('orders.generateInvoice.generate')
 
   return (
     <RequireWrite scope="orders:write">

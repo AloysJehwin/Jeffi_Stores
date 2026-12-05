@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -10,17 +12,17 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { Badge, StatusBadge } from '@/components/admin/kit'
-import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from './status-maps'
+import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 
 interface Props {
   orders: any[]
   backUrl: string
 }
 
-function customerName(order: any) {
+function customerName(order: any, guest: string) {
   return order.users
-    ? `${order.users.first_name || ''} ${order.users.last_name || ''}`.trim() || order.customer_name || 'Guest'
-    : order.customer_name || 'Guest'
+    ? `${order.users.first_name || ''} ${order.users.last_name || ''}`.trim() || order.customer_name || guest
+    : order.customer_name || guest
 }
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
@@ -35,6 +37,12 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function OrdersMobileList({ orders, backUrl }: Props) {
   const router = useRouter()
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const guest = t('orders.guest')
+  const orderStatuses = orderStatusMap(t)
+  const paymentStatuses = paymentStatusMap(t)
+  const shortDate = (v: string) => f.date(v, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const canPackingSlips = useHasScope('packing_slips:read')
   const [selected, setSelected] = useState<any>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -43,7 +51,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: 'View full order',
+        label: t('orders.mobile.viewFull'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/orders/${order.id}/view?back=${encodeURIComponent(backUrl)}`)),
       },
@@ -51,7 +59,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
     if (canPackingSlips && order.status !== 'granted') {
       actions.push({
         key: 'packing',
-        label: 'Packing slip',
+        label: t('orders.mobile.packingSlip'),
         icon: <Printer className="w-4 h-4" />,
         onSelect: () => window.open(`/api/admin/packing-slips/${order.id}`, '_blank', 'noopener,noreferrer'),
       })
@@ -59,7 +67,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
     if (order.awb_number) {
       actions.push({
         key: 'label',
-        label: 'Shipping label',
+        label: t('orders.mobile.shippingLabel'),
         icon: <Truck className="w-4 h-4" />,
         onSelect: () =>
           window.open(`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`, '_blank', 'noopener,noreferrer'),
@@ -68,7 +76,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
     if (order.invoice_number && !order.ajio_invoice) {
       actions.push({
         key: 'invoice',
-        label: 'Invoice PDF',
+        label: t('orders.actions.invoicePdf'),
         icon: <FileText className="w-4 h-4" />,
         onSelect: () => window.open(`/api/orders/${order.id}/invoice`, '_blank', 'noopener,noreferrer'),
       })
@@ -82,7 +90,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
           {orders.map((order: any) => (
             <MobileListCard
               key={order.id}
-              ariaLabel={`Open order ${order.order_number || order.id.slice(0, 8)}`}
+              ariaLabel={t('orders.mobile.openOrder', { number: String(order.order_number || order.id.slice(0, 8)) })}
               onTap={() => setSelected(order)}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -90,24 +98,24 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                   <span className="text-sm font-semibold text-foreground truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
                     #{order.order_number || order.id.slice(0, 8)}
                   </span>
-                  <Badge tone={sourceTone(order.source)}>{sourceLabel(order.source)}</Badge>
+                  <Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge>
                   <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
                 </div>
                 <span className="shrink-0">
-                  <StatusBadge status={order.status} map={ORDER_STATUS_FULL} />
+                  <StatusBadge status={order.status} map={orderStatuses} />
                 </span>
               </div>
               {order.external_order_id && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted" title={order.external_order_id}>{order.external_order_id}</div>}
-              {order.ajio_invoice && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">AJIO invoice {order.invoice_number}</div>}
+              {order.ajio_invoice && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">{t('orders.list.ajioInvoiceNumber', { number: String(order.invoice_number ?? '') })}</div>}
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-sm text-foreground truncate" title={customerName(order)}>{customerName(order)}</span>
+                <span className="text-sm text-foreground truncate" title={customerName(order, guest)}>{customerName(order, guest)}</span>
                 <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{inr(order.total_amount)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-foreground-muted">
-                  {new Date(order.created_at).toLocaleDateString('en-IN')}
+                  {shortDate(order.created_at)}
                 </span>
-                <StatusBadge status={order.payment_status} map={PAYMENT_STATUS_FULL} />
+                <StatusBadge status={order.payment_status} map={paymentStatuses} />
               </div>
             </MobileListCard>
           ))}
@@ -116,37 +124,37 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
             open={!!selected}
             onClose={() => setSelected(null)}
             title={selected ? `#${selected.order_number || selected.id.slice(0, 8)}` : ''}
-            subtitle={selected ? customerName(selected) : undefined}
+            subtitle={selected ? customerName(selected, guest) : undefined}
             footer={
               <button
                 type="button"
                 onClick={() => setActionsOpen(true)}
                 className="control-md w-full justify-center bg-accent-500 font-semibold text-white hover:bg-accent-600"
               >
-                Actions
+                {t('orders.mobile.actions')}
               </button>
             }
           >
             {selected && (
               <div className="p-5 space-y-4">
                 <div className="flex flex-wrap gap-2">
-                  <StatusBadge status={selected.status} map={ORDER_STATUS_FULL} />
-                  <StatusBadge status={selected.payment_status} map={PAYMENT_STATUS_FULL} />
-                  <Badge tone={sourceTone(selected.source)}>{sourceLabel(selected.source)}</Badge>
+                  <StatusBadge status={selected.status} map={orderStatuses} />
+                  <StatusBadge status={selected.payment_status} map={paymentStatuses} />
+                  <Badge tone={sourceTone(selected.source)}>{sourceLabel(selected.source, t)}</Badge>
                 </div>
                 <div>
-                  <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Total</p>
+                  <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('orders.columns.total')}</p>
                   <p className="text-xl font-bold tabular-nums text-foreground">{inr(selected.total_amount)}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
-                  <Field label="Customer" value={customerName(selected)} />
-                  <Field label="Contact" value={selected.users?.email || selected.billing_email || '—'} />
-                  <Field label="Date" value={new Date(selected.created_at).toLocaleDateString('en-IN')} />
+                  <Field label={t('orders.columns.customer')} value={customerName(selected, guest)} />
+                  <Field label={t('orders.mobile.contact')} value={selected.users?.email || selected.billing_email || '—'} />
+                  <Field label={t('orders.columns.date')} value={shortDate(selected.created_at)} />
                   <Field
-                    label="EDD"
+                    label={t('orders.columns.edd')}
                     value={
                       selected.estimated_delivery_date
-                        ? new Date(selected.estimated_delivery_date).toLocaleDateString('en-IN', {
+                        ? f.date(selected.estimated_delivery_date, {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
@@ -155,7 +163,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                     }
                   />
                   <Field label="AWB" value={selected.awb_number || '—'} />
-                  <Field label={selected.ajio_invoice ? 'AJIO invoice' : 'Invoice'} value={selected.invoice_number || '—'} />
+                  <Field label={selected.ajio_invoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice')} value={selected.invoice_number || '—'} />
                 </div>
               </div>
             )}

@@ -18,17 +18,21 @@ export const PAYMENT_STATUS_FULL: StatusMap = {
   completed: { label: 'Completed', tone: 'green' },
 }
 
-export const SOURCE_LABEL: Record<string, string> = {
-  online: 'Online',
-  amazon: 'Amazon',
-  myntra: 'Myntra',
-  ajio: 'AJIO',
-  flipkart: 'Flipkart',
-  business: 'Business',
-  cash_sale: 'Cash Sale',
+// A next-intl translator scoped to admin.commerce.
+export type Translator = {
+  (key: string, values?: Record<string, string | number>): string
+  has(key: string): boolean
 }
+
+const SOURCE_BRAND: Record<string, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
 export const SOURCE_TONE: Record<string, Tone> = { online: 'blue', business: 'green', amazon: 'amber', myntra: 'amber', ajio: 'amber', flipkart: 'amber' }
-export const sourceLabel = (s: string) => SOURCE_LABEL[s] || 'Offline'
+export function sourceLabel(s: string, t: Translator) {
+  if (SOURCE_BRAND[s]) return SOURCE_BRAND[s]
+  if (s === 'online') return t('orders.source.online')
+  if (s === 'business') return t('orders.source.business')
+  if (s === 'cash_sale') return t('orders.source.cashSale')
+  return t('orders.source.offline')
+}
 export const sourceTone = (s: string): Tone => SOURCE_TONE[s] ?? 'muted'
 
 export const inr = (v: unknown) =>
@@ -42,3 +46,20 @@ export const STOCK_STATE: StatusMap = {
   short: { label: 'Short on stock', tone: 'red' },
   unmatched: { label: 'SKU not matched', tone: 'amber' },
 }
+
+// Statuses are snake_case in the DB, catalog keys camelCase.
+function translated(map: StatusMap, prefix: string, t: Translator): StatusMap {
+  return Object.fromEntries(
+    Object.entries(map).map(([status, v]) => {
+      const key = `${prefix}.${status.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())}`
+      return [status, { ...v, label: t.has(key) ? t(key) : v.label }]
+    }),
+  )
+}
+
+// i18n-keys: admin.commerce.orders.status.*
+export const orderStatusMap = (t: Translator) => translated(ORDER_STATUS_FULL, 'orders.status', t)
+// i18n-keys: admin.commerce.orders.paymentStatus.*
+export const paymentStatusMap = (t: Translator) => translated(PAYMENT_STATUS_FULL, 'orders.paymentStatus', t)
+// i18n-keys: admin.commerce.orders.stockState.*
+export const stockStateMap = (t: Translator) => translated(STOCK_STATE, 'orders.stockState', t)

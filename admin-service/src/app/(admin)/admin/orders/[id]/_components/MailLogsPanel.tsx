@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { ChevronDown, Eye, EyeOff, Loader2, Mail } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Badge } from '@/components/admin/kit/core'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -25,21 +27,16 @@ interface Props {
 }
 
 function StatusBadge({ status }: { status: 'sent' | 'failed' }) {
-  return status === 'sent' ? <Badge tone="green">Sent</Badge> : <Badge tone="red">Failed</Badge>
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  return status === 'sent' ? <Badge tone="green">{t('orders.mailLogs.sent')}</Badge> : <Badge tone="red">{tc('status.failed')}</Badge>
 }
 
 export default function MailLogsPanel({ orderId }: Props) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const formatDate = (iso: string) =>
+    f.date(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const [open, setOpen] = useState(false)
   const [logs, setLogs] = useState<MailLog[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -55,7 +52,7 @@ export default function MailLogsPanel({ orderId }: Props) {
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/mail-logs`)
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to load')
+      if (!res.ok) throw new Error(data.error || t('orders.mailLogs.loadFailed'))
       setLogs(data.logs)
     } catch (e: any) {
       setError(e.message)
@@ -94,7 +91,7 @@ export default function MailLogsPanel({ orderId }: Props) {
       <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5" aria-expanded={open}>
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Mail Logs</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.mailLogs.title')}</h2>
           {logs !== null && <Badge>{logs.length}</Badge>}
         </div>
         <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -115,7 +112,7 @@ export default function MailLogsPanel({ orderId }: Props) {
           {error && <p className="text-sm text-red-500 py-4">{error}</p>}
 
           {!loading && !error && logs !== null && logs.length === 0 && (
-            <p className="text-sm text-foreground-muted py-4">No emails sent for this order yet.</p>
+            <p className="text-sm text-foreground-muted py-4">{t('orders.mailLogs.empty')}</p>
           )}
 
           {!loading && !error && logs !== null && logs.length > 0 && (
@@ -134,7 +131,7 @@ export default function MailLogsPanel({ orderId }: Props) {
                         <span className="text-[11px] text-foreground-muted">{formatDate(log.sent_at)}</span>
                       </div>
                       <p className="text-sm font-medium text-foreground mt-1 truncate" title={log.subject}>{log.subject}</p>
-                      <p className="text-xs text-foreground-muted mt-0.5 break-words">To: {log.email}</p>
+                      <p className="text-xs text-foreground-muted mt-0.5 break-words">{t('orders.mailLogs.to', { email: log.email })}</p>
                       {log.status === 'failed' && log.error && (
                         <p className="text-xs text-red-500 mt-1 line-clamp-2" title={log.error}>{log.error}</p>
                       )}
@@ -145,7 +142,7 @@ export default function MailLogsPanel({ orderId }: Props) {
                           size="sm"
                           variant="accent"
                           icon={expandedId === log.id ? EyeOff : Eye}
-                          label={expandedId === log.id ? 'Hide' : 'Preview'}
+                          label={expandedId === log.id ? t('orders.mailLogs.hide') : t('orders.mailLogs.preview')}
                           onClick={() => toggleBody(log.id)}
                         />
                       </div>
@@ -159,7 +156,7 @@ export default function MailLogsPanel({ orderId }: Props) {
                           {bodyLoading === log.id ? (
                             <div className="flex items-center gap-2 p-4 text-xs text-foreground-muted">
                               <Loader2 className="h-3 w-3 animate-spin" />
-                              Loading preview...
+                              {t('orders.mailLogs.loadingPreview')}
                             </div>
                           ) : bodyHtml[log.id] ? (
                             <iframe
@@ -167,16 +164,16 @@ export default function MailLogsPanel({ orderId }: Props) {
                               className="w-full border-0"
                               style={{ height: 420 }}
                               sandbox="allow-same-origin"
-                              title={`Email preview: ${log.subject}`}
+                              title={t('orders.mailLogs.previewTitle', { subject: log.subject })}
                             />
                           ) : (
-                            <p className="text-xs text-foreground-muted p-4">No HTML body recorded.</p>
+                            <p className="text-xs text-foreground-muted p-4">{t('orders.mailLogs.noBody')}</p>
                           )}
                         </div>
                       )}
                 </div>
               ))}
-              <Pager control={paged.pager} noun="emails" />
+              <Pager control={paged.pager} noun={t('orders.mailLogs.noun')} />
             </div>
           )}
         </div>

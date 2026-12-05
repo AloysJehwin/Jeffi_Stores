@@ -1,6 +1,9 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { ScanLine } from 'lucide-react'
 import { RequireScope } from '@/contexts/AdminScopesContext'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
@@ -34,13 +37,16 @@ function sp(resolvedSearchParams: SP, key: string) {
 
 /** KPIs over every order the filters match; the trend keeps its own window. */
 async function OrdersStats({ q }: { q: FilterQuery }) {
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
   const ctx = (await ORDERS_ENTITY.context?.(q)) ?? {}
   const [summary, revenueTrend] = await Promise.all([
     getOrdersSummary(q, ctx),
     getRevenueTrendBySource('12m', filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx })),
   ])
 
-  const money = (v: number) => `Rs. ${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const money = (v: number) => `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return (
     <SplitRow
       at="xl"
@@ -49,12 +55,12 @@ async function OrdersStats({ q }: { q: FilterQuery }) {
       narrow={
         <div className="grid grid-cols-2 auto-rows-fr gap-3">
           <div className="col-span-2 grid">
-            <Kpi label="Total revenue" value={money(summary.paidRevenue)} sub="Paid orders" highlight />
+            <Kpi label={t('orders.kpi.totalRevenue')} value={money(summary.paidRevenue)} sub={t('orders.kpi.paidOrders')} highlight />
           </div>
-          <Kpi label="Total" value={summary.total.toLocaleString('en-IN')} />
-          <Kpi label="Pending" value={summary.pending.toLocaleString('en-IN')} />
-          <Kpi label="Processing" value={summary.processing.toLocaleString('en-IN')} />
-          <Kpi label="Completed" value={summary.completed.toLocaleString('en-IN')} />
+          <Kpi label={t('orders.kpi.total')} value={f.number(summary.total)} />
+          <Kpi label={tc('status.pending')} value={f.number(summary.pending)} />
+          <Kpi label={tc('status.processing')} value={f.number(summary.processing)} />
+          <Kpi label={tc('status.completed')} value={f.number(summary.completed)} />
         </div>
       }
       wide={<RevenueTrendChart data={revenueTrend} query={canonicalQuery(q, ORDER_FIELDS, { omit: ['from', 'to'] })} />}
@@ -95,23 +101,24 @@ async function OrdersListContent({ resolvedSearchParams }: { resolvedSearchParam
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const resolved = await searchParams
   const host = await getHost()
+  const t = await getTranslations('admin.commerce')
   // The old Marketplace tab: every marketplace order now lives in All orders, filtered by source.
   if (sp(resolved, 'tab') === 'marketplace') redirect(ap(`/admin/orders?${new URLSearchParams({ tab: 'list', source: MARKETPLACE_SOURCES.join('|') })}`, host))
   const tab = isListUrl(resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }) ? 'list' : 'overview'
-  const href = (t: string) => ap(tabHref('/admin/orders', t, resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }), host)
+  const href = (id: string) => ap(tabHref('/admin/orders', id, resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }), host)
 
   return (
     <PageBody>
       <PageHeader
-        title="Orders"
-        description="Manage customer orders"
+        title={t('orders.page.title')}
+        description={t('orders.page.description')}
         actions={
           // Phones only: packing-slip QR codes move an order on.
           <RequireScope scope="quick_scan:read">
             <Link
               href={ap('/admin/scan', host)}
-              aria-label="Scan a packing slip"
-              title="Scan a packing slip"
+              aria-label={t('orders.page.scanPackingSlip')}
+              title={t('orders.page.scanPackingSlip')}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground md:hidden"
             >
               <ScanLine className="h-5 w-5" aria-hidden />
@@ -122,8 +129,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'All orders', href: href('list') },
+          { id: 'overview', label: t('orders.tabs.overview'), href: href('overview') },
+          { id: 'list', label: t('orders.tabs.all'), href: href('list') },
         ]}
         value={tab}
       />
@@ -140,6 +147,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 }
 
 function OrdersList({ resolved }: { resolved: SP }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const q = normalizeQuery(ORDERS_ENTITY, resolved)
   return (
     <>
@@ -149,15 +158,15 @@ function OrdersList({ resolved }: { resolved: SP }) {
           <SplitRow
             at="xl"
             narrowFirst
-            narrow={<LoadingKpis labels={['Total revenue', 'Total', 'Pending', 'Processing', 'Completed']} />}
-            wide={<LoadingChart title="Revenue Trend" />}
+            narrow={<LoadingKpis labels={[t('orders.kpi.totalRevenue'), t('orders.kpi.total'), tc('status.pending'), tc('status.processing'), tc('status.completed')]} />}
+            wide={<LoadingChart title={t('orders.page.revenueTrend')} />}
           />
         }
       >
         <OrdersStats q={q} />
       </Suspense>
 
-      <ListFilters entity="orders" fields={ORDER_FIELDS} aliases={ORDER_ALIASES} search={ORDER_SEARCH} noun="Orders" tab="list" exportable>
+      <ListFilters entity="orders" fields={ORDER_FIELDS} aliases={ORDER_ALIASES} search={ORDER_SEARCH} noun={t('orders.page.noun')} tab="list" exportable>
         <BulkOrderMailButton fields={ORDER_FIELDS} search={ORDER_SEARCH.param} />
       </ListFilters>
 
@@ -169,9 +178,20 @@ function OrdersList({ resolved }: { resolved: SP }) {
 // Keys the table Suspense on the query string so filter/pagination changes re-trigger the shimmer
 // while the stats + filters above stay mounted.
 function OrdersListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
+  const t = useTranslations('admin.commerce')
   const key = listKey(resolvedSearchParams)
+  const columns = [
+    t('orders.columns.orderId'),
+    t('orders.columns.source'),
+    t('orders.columns.customer'),
+    t('orders.columns.date'),
+    t('orders.columns.edd'),
+    t('orders.columns.total'),
+    t('orders.columns.payment'),
+    t('orders.columns.status'),
+  ]
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Order ID', 'Source', 'Customer', 'Date', 'EDD', 'Total', 'Payment', 'Status']} numeric={['Total']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={columns} numeric={[t('orders.columns.total')]} />}>
       <OrdersListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )
