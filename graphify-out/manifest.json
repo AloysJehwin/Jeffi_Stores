@@ -7965,8 +7965,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/homepage-model.ts": {
-    "mtime": 1796443320.839934,
-    "ast_hash": "53bf8977b815fb5e5b25c4be075a1718",
+    "mtime": 1796488098.5321424,
+    "ast_hash": "3327bc0dc2659fc9205b529f66f3bbd9",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/homepage-plan.ts": {
@@ -7980,8 +7980,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/listing-model.ts": {
-    "mtime": 1796443320.9954727,
-    "ast_hash": "c86b6dfe3e034833fb252e1f7ec7e4a3",
+    "mtime": 1796488098.5375323,
+    "ast_hash": "bc9f2a7844a00882139f229729cd2e97",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/meta.ts": {
@@ -53005,8 +53005,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/catalog-cache.ts": {
-    "mtime": 1796443297.486121,
-    "ast_hash": "05147a907e4092ca223299e309961520",
+    "mtime": 1796488098.542453,
+    "ast_hash": "c0e4b6391419747df10eada1e43ba276",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/catalog/live-stock.ts": {
@@ -53525,8 +53525,8 @@
     "semantic_hash": ""
   },
   "docs/plans/infra/CACHING.md": {
-    "mtime": 1796443295.318251,
-    "ast_hash": "348a85dd29993348835297cc58c3b961",
+    "mtime": 1796488092.0841303,
+    "ast_hash": "c3d393e2c0ec2b17b3b0687ea7572432",
     "semantic_hash": ""
   },
   "docs/plans/infra/EDGE_AND_NETWORK.md": {
