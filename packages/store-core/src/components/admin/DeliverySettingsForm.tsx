@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import Toggle from '@/components/ui/Toggle'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -15,6 +17,9 @@ const SAMPLE_BASE_CHARGE = 120
 const SAMPLE_SUBTOTALS = [500, 2000, 6000]
 
 export default function DeliverySettingsForm({ initial }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const [settings, setSettings] = useState<DeliverySettings>(initial)
@@ -34,10 +39,10 @@ export default function DeliverySettingsForm({ initial }: Props) {
         body: JSON.stringify({ key, value: typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value) }),
       })
       if (res.ok) {
-        showToast('Saved', 'success')
+        showToast(tc('status.saved'), 'success')
       } else {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to save', 'error')
+        showToast(data.error || t('shared.deliverySettings.saveFailed'), 'error')
       }
     } finally {
       setSaving(null)
@@ -60,11 +65,11 @@ export default function DeliverySettingsForm({ initial }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default">
         <div>
-          <p className="text-sm font-semibold text-foreground">Charge for delivery</p>
+          <p className="text-sm font-semibold text-foreground">{t('shared.deliverySettings.title')}</p>
           <p className="text-xs text-foreground-muted mt-0.5">
             {settings.enabled
-              ? 'Delivery is calculated per Delhivery rates and applied to checkout.'
-              : 'Delivery is FREE on every order. Computed shipping is ignored.'}
+              ? t('shared.deliverySettings.enabled')
+              : t('shared.deliverySettings.disabled')}
           </p>
         </div>
         <Toggle
@@ -76,8 +81,8 @@ export default function DeliverySettingsForm({ initial }: Props) {
 
       <div className={`space-y-5 ${settings.enabled ? '' : 'opacity-50 pointer-events-none'}`}>
         <Field
-          label="Free shipping threshold"
-          hint="Subtotal at or above which shipping is free regardless of zone. 0 disables."
+          label={t('shared.deliverySettings.thresholdLabel')}
+          hint={t('shared.deliverySettings.thresholdHint')}
           prefix="₹"
           value={settings.freeThreshold}
           onChange={v => bump('freeThreshold', v)}
@@ -88,23 +93,23 @@ export default function DeliverySettingsForm({ initial }: Props) {
 
       <div className="bg-surface-secondary rounded-lg border border-border-default p-4">
         <h3 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-3">
-          Preview (base charge ₹{SAMPLE_BASE_CHARGE})
+          {t('shared.deliverySettings.preview', { amount: String(SAMPLE_BASE_CHARGE) })}
         </h3>
         <div className="space-y-1.5">
           {previewRows.map(r => (
             <div key={r.subtotal} className="grid grid-cols-3 gap-3 text-sm">
-              <span className="text-foreground-secondary">Subtotal ₹{r.subtotal.toLocaleString('en-IN')}</span>
+              <span className="text-foreground-secondary">{t('shared.deliverySettings.subtotal', { amount: f.number(r.subtotal) })}</span>
               <span className="text-foreground font-semibold tabular-nums">
                 {r.charge === 0 ? (
-                  <span className="text-green-600 dark:text-green-400">Free</span>
+                  <span className="text-green-600 dark:text-green-400">{t('shared.deliverySettings.free')}</span>
                 ) : (
                   <>₹{r.charge.toFixed(2)}</>
                 )}
               </span>
               <span className="text-xs text-foreground-muted self-center">
-                {r.source === 'admin_disabled' && 'delivery disabled'}
-                {r.source === 'free_threshold' && `≥ ₹${r.freeThreshold} threshold`}
-                {r.source === 'as_is' && 'no rule applied'}
+                {r.source === 'admin_disabled' && t('shared.deliverySettings.sourceDisabled')}
+                {r.source === 'free_threshold' && t('shared.deliverySettings.sourceThreshold', { amount: String(r.freeThreshold) })}
+                {r.source === 'as_is' && t('shared.deliverySettings.sourceNone')}
               </span>
             </div>
           ))}

@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -27,6 +30,10 @@ export function BaseUnitRow({
   onEdit,
   onReset,
 }: BaseUnitRowProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const valueTag = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
   const siLabel =
     unit.dimension === 'area' ? 'm²' : unit.dimension === 'volume' ? 'L' : unit.dimension === 'weight' ? 'kg' : 'm'
   return (
@@ -35,17 +42,13 @@ export function BaseUnitRow({
         <span className="text-sm font-semibold text-foreground">{unit.unit}</span>
         <span className="text-border-secondary">|</span>
         <span className="text-[11px] text-foreground-muted">
-          Dimension:{' '}
-          <span className="text-foreground">{DIMENSION_LABEL[unit.dimension as Dimension] ?? unit.dimension}</span>
+          {t.rich('baseUnit.dimension', { value: DIMENSION_LABEL[unit.dimension as Dimension] ?? unit.dimension, v: valueTag })}
         </span>
         {unit.dimension === 'count' && Number(unit.factor) !== 1 && (
           <>
             <span className="text-border-secondary">·</span>
             <span className="text-[11px] text-foreground-muted">
-              Factor:{' '}
-              <span className="text-foreground">
-                {Number(unit.factor).toLocaleString('en-IN', { maximumFractionDigits: 4 })} pc
-              </span>
+              {t.rich('baseUnit.factor', { value: f.number(Number(unit.factor), { maximumFractionDigits: 4 }), v: valueTag })}
             </span>
           </>
         )}
@@ -53,10 +56,7 @@ export function BaseUnitRow({
           <>
             <span className="text-border-secondary">·</span>
             <span className="text-[11px] text-foreground-muted">
-              SI factor:{' '}
-              <span className="text-foreground">
-                {Number(unit.factor).toLocaleString('en-IN', { maximumFractionDigits: 6 })} {siLabel}
-              </span>
+              {t.rich('baseUnit.siFactor', { value: `${f.number(Number(unit.factor), { maximumFractionDigits: 6 })} ${siLabel}`, v: valueTag })}
             </span>
           </>
         )}
@@ -73,10 +73,7 @@ export function BaseUnitRow({
               <>
                 <span className="text-border-secondary">·</span>
                 <span className="text-[11px] text-foreground-muted">
-                  Size:{' '}
-                  <span className="text-foreground">
-                    {dims} = {Number(unit.factor).toLocaleString('en-IN', { maximumFractionDigits: 4 })} {siLabel}
-                  </span>
+                  {t.rich('baseUnit.size', { value: `${dims} = ${f.number(Number(unit.factor), { maximumFractionDigits: 4 })} ${siLabel}`, v: valueTag })}
                 </span>
               </>
             )
@@ -85,12 +82,12 @@ export function BaseUnitRow({
           <>
             <span className="text-border-secondary">·</span>
             <span className="text-[11px] text-foreground-muted">
-              Label: <span className="text-foreground">{unit.display_label}</span>
+              {t.rich('baseUnit.label', { value: unit.display_label, v: valueTag })}
             </span>
           </>
         )}
         <span className={`${badgeCls('green')} ml-1`}>
-          BASE
+          {t('baseUnit.badge')}
         </span>
         {basePrice != null && basePrice !== '' && !isNaN(Number(basePrice)) && Number(basePrice) > 0 && (
           <>
@@ -99,15 +96,15 @@ export function BaseUnitRow({
               className="text-[11px] text-foreground-muted"
               title={
                 isVariantScope
-                  ? 'Variant selling price (incl. GST) per BASE unit'
-                  : 'Product selling price (incl. GST) per BASE unit'
+                  ? t('baseUnit.variantPriceTitle')
+                  : t('baseUnit.productPriceTitle')
               }
             >
-              Price (incl. GST):{' '}
-              <span className="text-foreground font-medium">
-                ₹{Number(basePrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} /{' '}
-                {unit.unit}
-              </span>
+              {t.rich('baseUnit.price', {
+                price: f.number(Number(basePrice), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                unit: unit.unit,
+                v: chunks => <span className="text-foreground font-medium">{chunks}</span>,
+              })}
             </span>
           </>
         )}
@@ -120,15 +117,15 @@ export function BaseUnitRow({
             disabled={saving}
             className="text-xs text-foreground-muted hover:text-red-500 border border-border-secondary rounded px-2 h-control-sm whitespace-nowrap disabled:opacity-50"
           >
-            {isSubVariantScope ? 'Reset to variant default' : 'Reset to product default'}
+            {isSubVariantScope ? t('baseUnit.resetVariant') : t('baseUnit.resetProduct')}
           </button>
         )}
         {inherited ? (
           <button type="button" onClick={onEdit} className="text-xs text-accent-600 hover:underline">
-            Override
+            {t('baseUnit.override')}
           </button>
         ) : (
-          <IconButton icon={Pencil} label="Edit" size="sm" onClick={onEdit} />
+          <IconButton icon={Pencil} label={tc('actions.edit')} size="sm" onClick={onEdit} />
         )}
       </div>
     </div>
@@ -232,15 +229,18 @@ export default function BaseUnitForm({
   inputCls,
   lockedCls,
 }: BaseUnitFormProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   return (
     <div className="bg-surface border border-border-default rounded-lg p-3 space-y-3">
       <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
-        {baseUnit && !inherited ? 'Edit unit' : 'Set unit'}
+        {baseUnit && !inherited ? t('baseUnit.editUnit') : t('baseUnit.setUnit')}
       </p>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-2 items-end">
         <div>
-          <label className="block text-[10px] text-foreground-muted mb-0.5">Dimension</label>
+          <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.dimensionLabel')}</label>
           <AdminSelect
             value={draftDimension}
             onChange={handleDimensionChange}
@@ -250,21 +250,21 @@ export default function BaseUnitForm({
         </div>
 
         <div>
-          <label className="block text-[10px] text-foreground-muted mb-0.5">Unit name *</label>
+          <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.unitName')}</label>
           {isCustomUnit ? (
             <div className="flex gap-1">
               <input
                 value={draftUnit}
                 onChange={e => setDraftUnit(e.target.value)}
                 className={`${inputCls} flex-1`}
-                placeholder="e.g. roll, pallet"
+                placeholder={t('baseUnit.namePlaceholder')}
                 autoFocus
               />
               <button
                 type="button"
                 onClick={() => handleUnitChange('')}
                 className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded shrink-0"
-                title="Pick from list"
+                title={t('baseUnit.pickFromList')}
               >
                 &#x25C4;
               </button>
@@ -273,10 +273,10 @@ export default function BaseUnitForm({
             <AdminSelect
               value={draftUnit}
               onChange={handleUnitChange}
-              placeholder="— pick —"
+              placeholder={t('baseUnit.pick')}
               options={[
                 ...dimUnits.map(u => ({ value: u.key, label: u.label })),
-                { value: '__custom', label: 'Custom…' },
+                { value: '__custom', label: t('baseUnit.custom') },
               ]}
               sm
             />
@@ -286,12 +286,12 @@ export default function BaseUnitForm({
         {showFactor ? (
           <div>
             <label className="block text-[10px] text-foreground-muted mb-0.5">
-              {isPredefined ? 'Units per pc (locked)' : 'Units per pc *'}
+              {isPredefined ? t('baseUnit.perPcLocked') : t('baseUnit.perPc')}
             </label>
             {isPredefined ? (
-              <div className={lockedCls} title="Predefined — value is fixed">
+              <div className={lockedCls} title={t('baseUnit.predefined')}>
                 <span className="text-foreground font-mono">{draftFactor}</span>
-                <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+                <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
               </div>
             ) : (
               <input
@@ -301,7 +301,7 @@ export default function BaseUnitForm({
                 value={draftFactor}
                 onChange={e => setDraftFactor(e.target.value)}
                 className={inputCls}
-                placeholder="e.g. 12"
+                placeholder={t('baseUnit.factorPlaceholder')}
               />
             )}
           </div>
@@ -310,19 +310,19 @@ export default function BaseUnitForm({
         )}
 
         <div>
-          <label className="block text-[10px] text-foreground-muted mb-0.5">Label (UI)</label>
+          <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.labelUi')}</label>
           <input
             value={draftLabel}
             onChange={e => setDraftLabel(e.target.value)}
             className={inputCls}
-            placeholder="e.g. Box of 12"
+            placeholder={t('baseUnit.labelPlaceholder')}
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-2 gap-y-2 items-end">
         <div>
-          <label className="block text-[10px] text-foreground-muted mb-0.5">Min qty *</label>
+          <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.minQty')}</label>
           <input
             type="number"
             step="any"
@@ -334,7 +334,7 @@ export default function BaseUnitForm({
           />
         </div>
         <div>
-          <label className="block text-[10px] text-foreground-muted mb-0.5">Max qty (blank = stock limit)</label>
+          <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.maxQty')}</label>
           <input
             type="number"
             step="any"
@@ -342,17 +342,17 @@ export default function BaseUnitForm({
             value={draftMaxQty}
             onChange={e => setDraftMaxQty(e.target.value)}
             className={inputCls}
-            placeholder="e.g. 200"
+            placeholder={t('baseUnit.maxPlaceholder')}
           />
         </div>
         <div>
           <label className="block text-[10px] text-foreground-muted mb-0.5">
-            {draftDimension === 'count' ? 'Qty step (locked to 1)' : 'Qty step *'}
+            {draftDimension === 'count' ? t('baseUnit.stepLocked') : t('baseUnit.step')}
           </label>
           {draftDimension === 'count' ? (
             <div className={lockedCls}>
               <span className="text-foreground font-mono">1</span>
-              <span className="ml-2 text-[10px] text-foreground-muted">(fixed)</span>
+              <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
             </div>
           ) : (
             <input
@@ -362,7 +362,7 @@ export default function BaseUnitForm({
               value={draftQtyStep}
               onChange={e => setDraftQtyStep(e.target.value)}
               className={inputCls}
-              placeholder="e.g. 0.25"
+              placeholder={t('baseUnit.stepPlaceholder')}
             />
           )}
         </div>
@@ -370,10 +370,10 @@ export default function BaseUnitForm({
 
       {isCustomUnit && draftDimension !== 'count' && (
         <div className="border border-dashed border-border-secondary rounded p-2 space-y-1">
-          <p className="text-[10px] text-foreground-muted uppercase tracking-wide">Measurements</p>
+          <p className="text-[10px] text-foreground-muted uppercase tracking-wide">{t('baseUnit.measurements')}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
             <div>
-              <label className="block text-[10px] text-foreground-muted mb-0.5">Unit</label>
+              <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.unit')}</label>
               <AdminSelect
                 value={customDimUnit}
                 onChange={v => setCustomDimUnit(v)}
@@ -383,7 +383,7 @@ export default function BaseUnitForm({
             </div>
             <div>
               <label className="block text-[10px] text-foreground-muted mb-0.5">
-                {draftDimension === 'weight' ? 'Weight *' : 'Length *'}
+                {draftDimension === 'weight' ? t('baseUnit.weight') : t('baseUnit.length')}
               </label>
               <input
                 type="number"
@@ -392,12 +392,12 @@ export default function BaseUnitForm({
                 value={customLength}
                 onChange={e => setCustomLength(e.target.value)}
                 className={inputCls}
-                placeholder="e.g. 3"
+                placeholder={t('baseUnit.lengthPlaceholder')}
               />
             </div>
             {(draftDimension === 'area' || draftDimension === 'volume') && (
               <div>
-                <label className="block text-[10px] text-foreground-muted mb-0.5">Width *</label>
+                <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.width')}</label>
                 <input
                   type="number"
                   step="0.001"
@@ -405,13 +405,13 @@ export default function BaseUnitForm({
                   value={customWidth}
                   onChange={e => setCustomWidth(e.target.value)}
                   className={inputCls}
-                  placeholder="e.g. 2"
+                  placeholder={t('baseUnit.widthPlaceholder')}
                 />
               </div>
             )}
             {draftDimension === 'volume' && (
               <div>
-                <label className="block text-[10px] text-foreground-muted mb-0.5">Height *</label>
+                <label className="block text-[10px] text-foreground-muted mb-0.5">{t('baseUnit.height')}</label>
                 <input
                   type="number"
                   step="0.001"
@@ -419,7 +419,7 @@ export default function BaseUnitForm({
                   value={customHeight}
                   onChange={e => setCustomHeight(e.target.value)}
                   className={inputCls}
-                  placeholder="e.g. 1"
+                  placeholder={t('baseUnit.heightPlaceholder')}
                 />
               </div>
             )}
@@ -429,8 +429,11 @@ export default function BaseUnitForm({
 
       {customPreview && (
         <p className="text-[11px] text-accent-600 font-medium">
-          1 {draftUnit || 'unit'} = {customPreview.factor.toLocaleString('en-IN', { maximumFractionDigits: 4 })}{' '}
-          {customPreviewLabel}
+          {t('baseUnit.preview', {
+            unit: draftUnit || t('baseUnit.unitFallback'),
+            factor: f.number(customPreview.factor, { maximumFractionDigits: 4 }),
+            measure: customPreviewLabel,
+          })}
         </p>
       )}
 
@@ -440,7 +443,7 @@ export default function BaseUnitForm({
           onClick={onCancel}
           className="px-3 h-control-sm whitespace-nowrap text-xs text-foreground-muted hover:text-foreground border border-border-secondary rounded"
         >
-          Cancel
+          {tc('actions.cancel')}
         </button>
         <button
           type="button"
@@ -448,7 +451,7 @@ export default function BaseUnitForm({
           disabled={saving}
           className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('baseUnit.saving') : tc('actions.save')}
         </button>
       </div>
     </div>

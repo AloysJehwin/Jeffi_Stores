@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCanUseAi } from '@/contexts/AdminScopesContext'
 import type { AiActionScope } from '@/lib/auth/ai-scope'
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default function AIFillForm({ fields, onFill, scope, context }: Props) {
+  const t = useTranslations('admin.commerce')
   const canUseAi = useCanUseAi(scope)
   const [scenario, setScenario] = useState('')
   const [loading, setLoading] = useState(false)
@@ -41,14 +43,14 @@ export default function AIFillForm({ fields, onFill, scope, context }: Props) {
       })
       const data = (await res.json()) as { fields?: Record<string, unknown>; error?: string }
       if (!res.ok || !data.fields) {
-        setError(data.error || 'AI fill failed')
+        setError(data.error || t('shared.aiFill.failed'))
         return
       }
       onFill(data.fields)
       setFilled(true)
       setTimeout(() => setFilled(false), 3000)
     } catch {
-      setError('Network error')
+      setError(t('shared.aiFill.networkError'))
     } finally {
       setLoading(false)
     }
@@ -72,9 +74,9 @@ export default function AIFillForm({ fields, onFill, scope, context }: Props) {
             d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
           />
         </svg>
-        <span className="text-sm font-semibold text-violet-700 dark:text-violet-300">AI Fill</span>
+        <span className="text-sm font-semibold text-violet-700 dark:text-violet-300">{t('shared.aiFill.title')}</span>
         <span className="text-xs text-violet-500 dark:text-violet-400">
-          Describe what you need — AI fills all fields
+          {t('shared.aiFill.subtitle')}
         </span>
       </div>
       <div className="flex gap-2">
@@ -83,7 +85,7 @@ export default function AIFillForm({ fields, onFill, scope, context }: Props) {
           value={scenario}
           onChange={e => setScenario(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleFill()}
-          placeholder="e.g. 10% discount coupon for new customers, valid 30 days…"
+          placeholder={t('shared.aiFill.placeholder')}
           className="flex-1 min-w-0 px-3 h-control text-sm border border-violet-200 dark:border-violet-700 rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent"
         />
         <button
@@ -98,17 +100,17 @@ export default function AIFillForm({ fields, onFill, scope, context }: Props) {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
               </svg>
-              Filling…
+              {t('shared.aiFill.filling')}
             </>
           ) : filled ? (
             <>
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-              Filled!
+              {t('shared.aiFill.filled')}
             </>
           ) : (
-            'Fill with AI'
+            t('shared.aiFill.fill')
           )}
         </button>
       </div>
