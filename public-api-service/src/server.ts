@@ -16,6 +16,7 @@ import { specFor } from './admin-docs.js'
 import { onClose } from '@jeffi/tenancy/src/lifecycle'
 import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
+import { dedupeKeyFor, idempotencyHooks, idempotencyKey, idempotencyStore } from './idempotency.js'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
@@ -160,22 +161,16 @@ const need =
     }
   }
 
-// Idempotency: replay the stored response for a repeated POST with the same key within 24 h.
-async function idempotent(req: FastifyRequest, reply: FastifyReply) {
-  if (!redis || req.method !== 'POST') return
-  const k = req.headers['idempotency-key']
-  if (!k || typeof k !== 'string') return
-  const cached = await redis.get(`idem:${req.key.id}:${k}`)
-  if (cached) {
-    const { status, body } = JSON.parse(cached)
-    reply.header('idempotent-replayed', 'true')
-    return reply.code(status).send(body)
-  }
-}
-async function remember(req: FastifyRequest, status: number, body: unknown) {
-  if (!redis || req.method !== 'POST') return
-  const k = req.headers['idempotency-key']
-  if (k && typeof k === 'string') await redis.set(`idem:${req.key.id}:${k}`, JSON.stringify({ status, body }), 'EX', 86400)
+// Idempotency-Key on POST/PATCH: the stored response is replayed for 24 h (idempotency.ts).
+const idem = idempotencyHooks(idempotencyStore(cpQuery), req => req.key.id)
+
+// A keyed send carries its dedupe key to messaging, so a re-run after a lost answer doesn't send twice.
+function forwardBody(req: FastifyRequest, path: string): unknown {
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const key = path === '/messages' ? idempotencyKey(req) : null
+  const meta = body.metadata ?? {}
+  if (!key || typeof meta !== 'object' || Array.isArray(meta)) return body
+  return { ...body, metadata: { ...meta, dedupe_key: dedupeKeyFor(req.key.id, key) } }
 }
 
 /** Forward to a service with a short-lived HMAC token carrying the tenant. */
@@ -184,7 +179,7 @@ async function proxy(req: FastifyRequest, reply: FastifyReply, base: string, pat
   const res = await undici(base + path, {
     method: req.method as 'GET' | 'POST' | 'PUT' | 'DELETE',
     headers: { authorization: `Bearer ${token}`, 'x-request-id': req.id, ...(req.method === 'POST' || req.method === 'PUT' ? { 'content-type': 'application/json' } : {}) },
-    body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
+    body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(forwardBody(req, path)) : undefined,
   })
   const ctype = String(res.headers['content-type'] ?? '')
   if (!ctype.includes('json')) {
@@ -201,7 +196,6 @@ async function proxy(req: FastifyRequest, reply: FastifyReply, base: string, pat
   const spend = res.statusCode === 200 && kind ? toPaise(Number(body?.charged_inr ?? body?.price_inr ?? 0)) : 0
   touchKey(req.key.id, res.statusCode === 200 ? kind : null, spend)
   if (map && res.statusCode === 200) body = map(body)
-  await remember(req, res.statusCode, body)
   return reply.code(res.statusCode).send(body)
 }
 
@@ -215,7 +209,8 @@ const qs = (req: FastifyRequest) => {
 app.register(async v1 => {
   v1.addHook('preHandler', auth)
   v1.addHook('preHandler', v1.rateLimit())
-  v1.addHook('preHandler', idempotent)
+  v1.addHook('preHandler', idem.preHandler)
+  v1.addHook('onSend', idem.onSend)
 
   v1.post('/messages', { preHandler: need('messages:send', 'messaging') }, (req, reply) => proxy(req, reply, MESSAGING_URL, '/messages', 'messages'))
   v1.post('/media', { preHandler: need('messages:send', 'messaging'), bodyLimit: 22_000_000 }, (req, reply) => proxy(req, reply, MESSAGING_URL, '/media', null))

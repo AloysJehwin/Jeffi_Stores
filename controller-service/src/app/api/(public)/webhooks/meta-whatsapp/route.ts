@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { metaWhatsAppEnv, verifyMetaSignature } from '@/lib/messaging/meta-graph'
 import { handleMetaEntry } from '@controller/lib/messaging/meta-webhook'
+import { bodyEventId } from '@/lib/reliability/inbox'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -32,12 +34,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Bad request' }, { status: 400 })
   }
   if (body?.object !== 'whatsapp_business_account') return NextResponse.json({ ok: true })
-  for (const entry of Array.isArray(body.entry) ? body.entry : []) {
-    try {
-      await handleMetaEntry(entry)
-    } catch (err) {
-      console.error('[meta-whatsapp] entry failed', err instanceof Error ? err.message : err)
+  const ok = () => NextResponse.json({ ok: true })
+  return inWebhookInbox({ provider: 'meta-whatsapp', eventId: bodyEventId(raw), payload: raw }, async failed => {
+    for (const entry of Array.isArray(body.entry) ? body.entry : []) {
+      try {
+        await handleMetaEntry(entry)
+      } catch (err) {
+        console.error('[meta-whatsapp] entry failed', err instanceof Error ? err.message : err)
+        failed(err)
+      }
     }
-  }
-  return NextResponse.json({ ok: true })
+    return ok()
+  }, { duplicate: ok, inFlight: ok })
 }

@@ -4,6 +4,9 @@ import { dispatchRazorpayEvent, TransientWebhookError, verifyRazorpaySignature }
 import { noteRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
 import { onBillingSubscription } from '@controller/lib/billing/webhook'
 import { centralRazorpay } from '@/lib/integrations/central'
+import { bodyEventId } from '@/lib/reliability/inbox'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
+import { startOutboxRelay } from '@/lib/reliability/relay'
 
 /**
  * The central Razorpay account's webhook (secret saved in the controller, env fallback). It hits one fixed URL with no store host, so each handler
@@ -19,22 +22,29 @@ async function handle(request: NextRequest) {
   if (!secret) return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
   if (!verifyRazorpaySignature(rawBody, signature, secret)) return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   noteRazorpayWebhook(null)
+  startOutboxRelay()
 
-  try {
-    const event = JSON.parse(rawBody)
-    await dispatchRazorpayEvent(event, {
-      source: 'platform',
-      store: null,
-      eventId: request.headers.get('x-razorpay-event-id'),
-      accountId: event?.account_id ?? null,
-      onBillingSubscription,
-    })
-  } catch (err) {
-    // Razorpay disables a webhook that keeps failing, so only a retryable failure gets a 5xx.
-    if (err instanceof TransientWebhookError) return NextResponse.json({ error: 'retry' }, { status: 503 })
-    console.error('[webhook:razorpay] handler failed', err)
-  }
-  return NextResponse.json({ status: 'ok' })
+  const eventId = request.headers.get('x-razorpay-event-id')
+  const ok = (): NextResponse => NextResponse.json({ status: 'ok' })
+  const retry = (): NextResponse => NextResponse.json({ error: 'retry' }, { status: 503 })
+  return inWebhookInbox({ provider: 'razorpay', eventId: eventId || bodyEventId(rawBody), payload: rawBody }, async failed => {
+    try {
+      const event = JSON.parse(rawBody)
+      await dispatchRazorpayEvent(event, {
+        source: 'platform',
+        store: null,
+        eventId,
+        accountId: event?.account_id ?? null,
+        onBillingSubscription,
+      })
+    } catch (err) {
+      // Razorpay disables a webhook that keeps failing, so only a retryable failure gets a 5xx.
+      if (err instanceof TransientWebhookError) return retry()
+      console.error('[webhook:razorpay] handler failed', err)
+      failed(err)
+    }
+    return ok()
+  }, { duplicate: ok, inFlight: retry })
 }
 
 export const POST = (request: NextRequest) => runWithAuditActor('razorpay', () => handle(request))

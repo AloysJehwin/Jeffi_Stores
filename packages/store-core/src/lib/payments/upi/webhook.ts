@@ -5,6 +5,9 @@ import { verifyCallbackAuth } from './phonepe'
 import { platformPhonePeCreds, storedPhonePeCreds } from './creds'
 import { applyPhonePeRefundState, settleUpiIntent } from './settle'
 import { handleAutopayWebhook, isAutopayEvent } from './autopay-webhook'
+import { bodyEventId } from '@/lib/reliability/inbox'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
+import { startOutboxRelay } from '@/lib/reliability/relay'
 
 /**
  * PhonePe webhooks. The platform account's callback hits /api/webhooks/upi with no store host; a
@@ -67,13 +70,22 @@ export async function handlePhonePeCallback(input: { rawBody: string; authHeader
     return { status: 400, body: { error: 'Invalid payload' } }
   }
   const type = String(event?.event ?? event?.type ?? '')
+  startOutboxRelay()
+  const provider = input.scope === 'platform' ? 'phonepe' : `phonepe:${input.scope.tenantId}`
+  return inWebhookInbox({ provider, eventId: bodyEventId(input.rawBody), eventType: type, payload: input.rawBody }, () => handleEvent(input.scope, event, type), {
+    duplicate: () => ok('duplicate'),
+    inFlight: (): WebhookResult => ({ status: 503, body: { error: 'retry' } }),
+  })
+}
+
+async function handleEvent(scope: PhonePeWebhookScope, event: any, type: string): Promise<WebhookResult> {
   const payload = event?.payload ?? {}
 
   if (type.startsWith('checkout.')) {
     const moid = String(payload?.merchantOrderId ?? payload?.merchantId ?? '').trim()
     if (!moid) return ok('ignored', { reason: 'no merchantOrderId' })
     const udf1 = payload?.metaInfo?.udf1 ? String(payload.metaInfo.udf1) : undefined
-    const store = await scopeForEvent(input.scope, udf1)
+    const store = await scopeForEvent(scope, udf1)
     if (store === 'retry') return { status: 503, body: { error: 'retry' } }
     if (!store) return ok('ignored', { reason: 'unknown store' })
     try {
@@ -91,7 +103,7 @@ export async function handlePhonePeCallback(input: { rawBody: string; authHeader
 
   if (isAutopayEvent(type)) {
     const udf1 = payload?.metaInfo?.udf1 ? String(payload.metaInfo.udf1) : undefined
-    const store = await scopeForEvent(input.scope, udf1)
+    const store = await scopeForEvent(scope, udf1)
     if (store === 'retry') return { status: 503, body: { error: 'retry' } }
     if (!store) return ok('ignored', { reason: 'unknown store' })
     try {
@@ -108,7 +120,7 @@ export async function handlePhonePeCallback(input: { rawBody: string; authHeader
     const state = String(payload?.state ?? (type.endsWith('completed') ? 'COMPLETED' : type.endsWith('failed') ? 'FAILED' : 'PENDING')).toUpperCase()
     if (!merchantRefundId || (state !== 'COMPLETED' && state !== 'FAILED')) return ok('ignored')
     // The refund record is in the store's DB: this store's for its own webhook, the flagship's for the platform's.
-    const store = input.scope === 'platform' ? flagshipScope() : await scopeForEvent(input.scope, undefined)
+    const store = scope === 'platform' ? flagshipScope() : await scopeForEvent(scope, undefined)
     if (store === 'retry') return { status: 503, body: { error: 'retry' } }
     if (!store) return ok('ignored')
     try {
