@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { INVOICES_INSIGHTS } from './invoices-insights'
+import { invoicesInsights } from './invoices-insights'
 import { useSearchParams } from 'next/navigation'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -14,21 +15,24 @@ import { ap } from '@/lib/shared/admin-path'
 import type { InvoiceOverview } from '@/lib/overviews/invoices'
 import InvoicesOverviewSkeleton from './InvoicesOverviewSkeleton'
 
+// Series labels are catalog keys, translated at render.
 const SERIES: SeriesDef[] = [
-  { key: 'value', label: 'Invoiced', color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
-  { key: 'invoices', label: 'Invoices', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
-  { key: 'gst', label: 'GST', color: 'rgb(59 130 246)', kind: 'line', axis: 'money', on: false },
+  { key: 'value', label: 'value', color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
+  { key: 'invoices', label: 'invoices', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
+  { key: 'gst', label: 'gst', color: 'rgb(59 130 246)', kind: 'line', axis: 'money', on: false },
 ]
 
-const SOURCE_LABEL: Record<string, string> = {
-  online: 'Online',
-  offline: 'Offline',
-  business: 'Business (B2B)',
-  cash_sale: 'Cash sale',
+// Order source -> catalog key.
+const SOURCE_KEY: Record<string, string> = {
+  online: 'online',
+  offline: 'offline',
+  business: 'businessB2b',
+  cash_sale: 'cashSale',
 }
 const AGING_TONE = ['bg-green-500', 'bg-amber-500', 'bg-orange-500', 'bg-red-500']
 
 export default function InvoicesOverview() {
+  const t = useTranslations('admin.commerce')
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to (the invoice date).
@@ -40,19 +44,19 @@ export default function InvoicesOverview() {
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={INVOICES_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={invoicesInsights(t)} />} />
       <ListFilters
         entity="invoices"
         fields={INVOICE_FIELDS}
         aliases={INVOICE_ALIASES}
         search={INVOICE_SEARCH}
         period
-        noun="Invoices"
+        noun={t('invoices.noun')}
         tab="overview"
       />
       {clamped && (
         <p className="text-xs text-foreground-muted">
-          The overview covers at most {MAX_SPAN_DAYS} days: showing {period.from} to {period.to}.
+          {t('invoices.overview.clamped', { days: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
@@ -62,51 +66,54 @@ export default function InvoicesOverview() {
 }
 
 function Body({ d }: { d: InvoiceOverview }) {
+  const t = useTranslations('admin.commerce')
+  // i18n-keys: admin.commerce.invoices.overview.series.*
+  const series = SERIES.map(s => ({ ...s, label: t(`invoices.overview.series.${s.label}`) }))
   const c = d.kpis.current
   const p = d.kpis.previous
   const collected = c.paidValue + c.unpaidValue ? c.paidValue / (c.paidValue + c.unpaidValue) : null
   return (
     <>
       <KpiGrid>
-        <Kpi label="Invoiced value" value={money(c.value)} delta={delta(c.value, p.value)} highlight />
+        <Kpi label={t('invoices.overview.kpi.invoicedValue')} value={money(c.value)} delta={delta(c.value, p.value)} highlight />
         <Kpi
-          label="Invoices"
+          label={t('invoices.noun')}
           value={count(c.invoices)}
           delta={delta(c.invoices, p.invoices)}
-          sub={`${count(c.customers)} customers`}
+          sub={t('invoices.overview.sub.customers', { count: c.customers, shown: count(c.customers) })}
         />
         <Kpi
-          label="GST collected"
+          label={t('invoices.overview.kpi.gstCollected')}
           value={money(c.gst)}
           delta={delta(c.gst, p.gst)}
-          sub={`on ${money(c.taxable)} taxable`}
+          sub={t('invoices.overview.sub.onTaxable', { amount: money(c.taxable) })}
         />
-        <Kpi label="Average invoice" value={money(c.avgInvoice)} delta={delta(c.avgInvoice, p.avgInvoice)} />
-        <Kpi label="Paid" value={money(c.paidValue)} sub={`${count(c.paid)} invoices, ${pct(collected)} collected`} />
+        <Kpi label={t('invoices.overview.kpi.averageInvoice')} value={money(c.avgInvoice)} delta={delta(c.avgInvoice, p.avgInvoice)} />
+        <Kpi label={t('invoices.overview.kpi.paid')} value={money(c.paidValue)} sub={t('invoices.overview.sub.paid', { count: c.paid, shown: count(c.paid), pct: pct(collected) })} />
         <Kpi
-          label="Unpaid"
+          label={t('invoices.overview.kpi.unpaid')}
           value={money(c.unpaidValue)}
           delta={delta(c.unpaidValue, p.unpaidValue)}
           invert
-          sub={`${count(c.unpaid)} invoices`}
+          sub={t('invoices.overview.sub.invoices', { count: c.unpaid, shown: count(c.unpaid) })}
         />
         <Kpi
-          label="Outstanding (all)"
+          label={t('invoices.overview.kpi.outstanding')}
           value={money(d.outstanding.total)}
-          sub={`${count(d.outstanding.count)} invoices, ${money(d.outstanding.overdue)} over 30 days`}
+          sub={t('invoices.overview.sub.outstanding', { count: d.outstanding.count, shown: count(d.outstanding.count), amount: money(d.outstanding.overdue) })}
         />
         <Kpi
-          label="E-invoice coverage"
+          label={t('invoices.overview.kpi.eInvoiceCoverage')}
           value={pct(c.eInvoiceCoverage)}
-          sub={c.b2b ? `${count(c.b2bIrn)} of ${count(c.b2b)} B2B invoices have an IRN` : 'No B2B invoices in period'}
+          sub={c.b2b ? t('invoices.overview.sub.coverage', { count: c.b2b, withIrn: count(c.b2bIrn), total: count(c.b2b) }) : t('invoices.overview.sub.noB2b')}
         />
-        <Kpi label="Refunded" value={money(c.refundedValue)} invert delta={delta(c.refundedValue, p.refundedValue)} />
-        <Kpi label="Voided" value={count(c.voided)} invert delta={delta(c.voided, p.voided)} />
+        <Kpi label={t('invoices.overview.kpi.refunded')} value={money(c.refundedValue)} invert delta={delta(c.refundedValue, p.refundedValue)} />
+        <Kpi label={t('invoices.overview.kpi.voided')} value={count(c.voided)} invert delta={delta(c.voided, p.voided)} />
       </KpiGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-        <Section title="Unpaid by age">
+        <Section title={t('invoices.overview.unpaidByAge')}>
           <div className="space-y-3">
             {d.outstanding.aging.map((b, i) => {
               const share = d.outstanding.total ? b.amount / d.outstanding.total : 0
@@ -128,54 +135,55 @@ function Body({ d }: { d: InvoiceOverview }) {
               )
             })}
             <p className="text-[11px] text-foreground-muted">
-              Days since the invoice date; no credit terms are stored.
+              {t('invoices.overview.agingNote')}
             </p>
           </div>
         </Section>
       </div>
 
-      <Section title="Invoiced over time">
+      <Section title={t('invoices.overview.overTime')}>
         <TrendChart
           points={d.series}
           bucket={d.bucket}
-          series={SERIES}
-          ariaLabel="Invoiced value and invoices over time"
+          series={series}
+          ariaLabel={t('invoices.overview.chartAria')}
         />
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Section title="Paid vs unpaid">
+        <Section title={t('invoices.overview.paidVsUnpaid')}>
           <DonutSplit
             segments={[
-              { label: 'Paid', value: c.paidValue, color: 'rgb(16 185 129)' },
-              { label: 'Unpaid', value: c.unpaidValue, color: 'rgb(234 179 8)' },
-              { label: 'Refunded', value: c.refundedValue, color: 'rgb(239 68 68)' },
+              { label: t('invoices.overview.kpi.paid'), value: c.paidValue, color: 'rgb(16 185 129)' },
+              { label: t('invoices.overview.kpi.unpaid'), value: c.unpaidValue, color: 'rgb(234 179 8)' },
+              { label: t('invoices.overview.kpi.refunded'), value: c.refundedValue, color: 'rgb(239 68 68)' },
             ]}
-            centerLabel="Invoiced"
+            centerLabel={t('invoices.overview.series.value')}
             centerValue={money(c.value)}
           />
         </Section>
-        <Section title="By channel">
+        <Section title={t('invoices.overview.byChannel')}>
           <RankedBars
             items={d.bySource.map(s => ({
-              name: SOURCE_LABEL[s.source] ?? s.source,
+              // i18n-keys: admin.commerce.invoices.source.*
+              name: SOURCE_KEY[s.source] ? t(`invoices.source.${SOURCE_KEY[s.source]}`) : s.source,
               value: s.amount,
               sub: `${money(s.amount)} (${count(s.count)})`,
             }))}
           />
         </Section>
-        <Section title="By GST rate">
+        <Section title={t('invoices.overview.byGstRate')}>
           <Table
             rows={d.byRate}
             rowKey={r => String(r.rate)}
-            empty="No invoice lines in this period"
+            empty={t('invoices.overview.noLines')}
             cols={[
               {
                 key: 'rate',
-                label: 'Rate',
-                render: r => (r.rate == null ? <Badge tone="amber">Not set</Badge> : `${r.rate}%`),
+                label: t('invoices.overview.rate'),
+                render: r => (r.rate == null ? <Badge tone="amber">{t('invoices.overview.notSet')}</Badge> : `${r.rate}%`),
               },
-              { key: 'taxable', label: 'Taxable', num: true, render: r => money(r.taxable) },
+              { key: 'taxable', label: t('invoices.modal.taxable'), num: true, render: r => money(r.taxable) },
               { key: 'gst', label: 'GST', num: true, render: r => money(r.gst) },
             ]}
           />
@@ -183,44 +191,44 @@ function Body({ d }: { d: InvoiceOverview }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title="Oldest unpaid invoices">
+        <Section title={t('invoices.overview.oldestUnpaid')}>
           <Table
             rows={d.oldestUnpaid}
             rowKey={r => r.id}
-            empty="No unpaid invoices"
+            empty={t('invoices.overview.noUnpaid')}
             cols={[
               {
                 key: 'number',
-                label: 'Invoice',
+                label: t('invoices.overview.invoice'),
                 render: r => (
                   <Link href={ap(r.href)} className="text-accent-500 hover:underline">
                     {r.number}
                   </Link>
                 ),
               },
-              { key: 'customer', label: 'Customer', hideUnder: 'sm', wrap: true, render: r => r.customer },
+              { key: 'customer', label: t('invoices.cols.customer'), hideUnder: 'sm', wrap: true, render: r => r.customer },
               {
                 key: 'days',
-                label: 'Age',
+                label: t('invoices.overview.age'),
                 num: true,
-                render: r => <Badge tone={r.days > 60 ? 'red' : r.days > 30 ? 'amber' : 'muted'}>{r.days}d</Badge>,
+                render: r => <Badge tone={r.days > 60 ? 'red' : r.days > 30 ? 'amber' : 'muted'}>{t('invoices.overview.daysShort', { days: r.days })}</Badge>,
               },
-              { key: 'amount', label: 'Amount', num: true, render: r => money(r.amount) },
+              { key: 'amount', label: t('invoices.cols.amount'), num: true, render: r => money(r.amount) },
             ]}
           />
         </Section>
-        <Section title="Top customers">
+        <Section title={t('invoices.overview.topCustomers')}>
           <Table
             rows={d.topCustomers}
             rowKey={r => r.name}
-            empty="No invoices in this period"
+            empty={t('invoices.overview.noInvoices')}
             cols={[
-              { key: 'name', label: 'Customer', wrap: true, render: r => r.name },
-              { key: 'count', label: 'Invoices', num: true, hideUnder: 'sm', render: r => count(r.count) },
-              { key: 'amount', label: 'Value', num: true, render: r => money(r.amount) },
+              { key: 'name', label: t('invoices.cols.customer'), wrap: true, render: r => r.name },
+              { key: 'count', label: t('invoices.noun'), num: true, hideUnder: 'sm', render: r => count(r.count) },
+              { key: 'amount', label: t('invoices.overview.value'), num: true, render: r => money(r.amount) },
               {
                 key: 'unpaid',
-                label: 'Unpaid',
+                label: t('invoices.overview.kpi.unpaid'),
                 num: true,
                 render: r =>
                   r.unpaid ? <span className="text-amber-600 dark:text-amber-400">{money(r.unpaid)}</span> : '-',

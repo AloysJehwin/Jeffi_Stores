@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { ExternalLink, Download, Mail, Trash2, FileText } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -21,17 +23,7 @@ interface Props {
 }
 
 function fmt2(n: number | string) {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function fmtDate(d: string) {
-  if (!d) return ''
-  const dt = new Date(d)
-  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function statusLabel(status: string) {
-  return status === 'final' ? 'Final' : 'Draft'
+  return formatNumber(Number(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
@@ -51,12 +43,18 @@ export default function QuotationsMobileList({
   onDelete,
   onConvert,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const fmtDate = (d: string) => (d ? f.date(d) : '')
+  const statusLabel = (status: string) => (status === 'final' ? t('quotations.status.final') : t('quotations.status.draft'))
   const [selected, setSelected] = useState<Quotation | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
   const confirm = useConfirm()
 
   async function deleteQuote(q: Quotation) {
-    if (!(await confirm({ title: 'Delete this quotation?', message: `Quotation ${q.quote_number} is deleted.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('quotations.mobile.deleteTitle'), message: t('quotations.mobile.deleteMessage', { number: q.quote_number }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     onDelete(q.id)
   }
 
@@ -64,13 +62,13 @@ export default function QuotationsMobileList({
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: 'View detail',
+        label: t('quotations.mobile.viewDetail'),
         icon: <ExternalLink className="w-4 h-4" />,
         onSelect: () => window.open(ap(`/admin/quotations/${q.id}/view`), '_self'),
       },
       {
         key: 'pdf',
-        label: 'Download PDF',
+        label: t('quotations.downloadPdf'),
         icon: <Download className="w-4 h-4" />,
         onSelect: () => window.open(`/api/admin/quotations/${q.id}/pdf`, '_blank', 'noopener,noreferrer'),
       },
@@ -78,7 +76,7 @@ export default function QuotationsMobileList({
     if (q.status === 'final' && q.consignee_email) {
       actions.push({
         key: 'email',
-        label: 'Send email',
+        label: t('quotations.mobile.sendEmail'),
         icon: <Mail className="w-4 h-4" />,
         disabled: sendingEmailId === q.id,
         onSelect: () => onSendEmail(q.id),
@@ -87,7 +85,7 @@ export default function QuotationsMobileList({
     if (q.status === 'final' && !q.converted_order_id && canWrite) {
       actions.push({
         key: 'convert',
-        label: 'Convert to invoice',
+        label: t('quotations.mobile.convert'),
         icon: <FileText className="w-4 h-4" />,
         onSelect: () => onConvert(q),
       })
@@ -95,7 +93,7 @@ export default function QuotationsMobileList({
     if (q.status === 'final' && q.converted_order_id) {
       actions.push({
         key: 'invoiced',
-        label: 'View invoice',
+        label: t('quotations.mobile.viewInvoice'),
         icon: <ExternalLink className="w-4 h-4" />,
         onSelect: () => window.open(ap(`/admin/invoices/${q.converted_order_id}/view`), '_self'),
       })
@@ -103,7 +101,7 @@ export default function QuotationsMobileList({
     if (q.status === 'draft' && canWrite) {
       actions.push({
         key: 'delete',
-        label: 'Delete quotation',
+        label: t('quotations.mobile.delete'),
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
         onSelect: () => deleteQuote(q),
@@ -116,7 +114,7 @@ export default function QuotationsMobileList({
     <div className="md:hidden divide-y divide-border-default">
       {quotations.map(q => (
         <div key={q.id} className="py-3 first:pt-0 last:pb-0">
-          <MobileListCard ariaLabel={`Open quotation ${q.quote_number}`} onTap={() => setSelected(q)}>
+          <MobileListCard ariaLabel={t('quotations.mobile.open', { number: q.quote_number })} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-mono font-semibold text-sm text-foreground truncate">{q.quote_number}</div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">₹{fmt2(Number(q.total_amount))}</span>
@@ -131,7 +129,7 @@ export default function QuotationsMobileList({
               </span>
               {q.converted_order_id && (
                 <span className={badgeCls('blue')}>
-                  Invoiced
+                  {t('quotations.mobile.invoiced')}
                 </span>
               )}
               <DraftLockBadge lock={q.lock} mine={q.lock?.mine} />
@@ -151,7 +149,7 @@ export default function QuotationsMobileList({
             onClick={() => setActionsOpen(true)}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
           >
-            Actions
+            {t('quotations.cols.actions')}
           </button>
         }
       >
@@ -165,26 +163,26 @@ export default function QuotationsMobileList({
               </span>
               {selected.converted_order_id && (
                 <span className={badgeCls('blue')}>
-                  Invoiced
+                  {t('quotations.mobile.invoiced')}
                 </span>
               )}
             </div>
             <div>
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Total</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('quotations.cols.total')}</p>
               <p className="text-xl font-bold text-primary-500">₹{fmt2(Number(selected.total_amount))}</p>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
-              <Field label="Consignee" value={selected.consignee_name || '—'} />
-              <Field label="Phone" value={selected.consignee_phone || '—'} />
+              <Field label={t('quotations.cols.consignee')} value={selected.consignee_name || '—'} />
+              <Field label={t('quotations.cols.phone')} value={selected.consignee_phone || '—'} />
               <Field
-                label="City"
+                label={t('quotations.cols.city')}
                 value={
                   selected.consignee_city
                     ? `${selected.consignee_city}${selected.consignee_state ? `, ${selected.consignee_state}` : ''}`
                     : '—'
                 }
               />
-              <Field label="Email" value={selected.consignee_email || '—'} />
+              <Field label={t('quotations.detail.email')} value={selected.consignee_email || '—'} />
             </div>
           </div>
         )}

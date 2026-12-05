@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS } from '@jeffi/list-filters/fields'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
@@ -22,14 +23,15 @@ const LIST_KEYS = [
 ].filter(k => k !== 'from' && k !== 'to')
 
 export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const tab = resolveOverviewTab(sp, LIST_KEYS)
   const editing = sp.get('view') === 'editor'
 
-  const go = (t: OverviewTab) => {
+  const go = (next: OverviewTab) => {
     const p = new URLSearchParams(sp.toString())
-    p.set('tab', t)
+    p.set('tab', next)
     router.replace(ap(`/admin/quotations?${p}`), { scroll: false })
   }
 
@@ -44,11 +46,11 @@ export default function QuotationsTabs({ canWrite }: { canWrite: boolean }) {
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <PageHeader title="Quotations" description="Create and manage B2B quotations" />
+        <PageHeader title={t('quotations.noun')} description={t('quotations.page.description')} />
         <Tabs
           tabs={[
-            { id: 'overview', label: 'Overview' },
-            { id: 'list', label: 'Quotations' },
+            { id: 'overview', label: t('quotations.tabs.overview') },
+            { id: 'list', label: t('quotations.noun') },
             { id: 'drafts', label: <DraftsTabLabel type="quotation" /> },
           ]}
           value={tab}
