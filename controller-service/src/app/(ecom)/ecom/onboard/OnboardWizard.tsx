@@ -710,11 +710,13 @@ export default function OnboardWizard({
   const entityLabel = ENTITY_TYPES.some(e => e.id === kyb.entityType) ? t(`onboard.entityType.${camel(kyb.entityType)}`) : undefined
   // i18n-keys: controller.ecom.onboard.gstExempt.*
   const exemptLabel = GST_EXEMPT_REASONS.some(r => r.id === kyb.gstExemptReason) ? t(`onboard.gstExempt.${camel(kyb.gstExemptReason)}`) : undefined
-  const legalLink = (href: string) => (chunks: ReactNode) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline">
-      {chunks}
-    </a>
-  )
+  const legalLink = (href: string) => function LegalLink(chunks: ReactNode) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline">
+        {chunks}
+      </a>
+    )
+  }
 
   return (
     <OnboardShell

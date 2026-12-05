@@ -58,11 +58,13 @@ export default function PolicyConsentGate() {
   }
 
   const b = (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
-  const policyLink = (href: string) => (chunks: ReactNode) => (
-    <LocaleLink href={href} target="_blank" className="text-accent-500 hover:underline font-medium">
-      {chunks}
-    </LocaleLink>
-  )
+  const policyLink = (href: string) => function PolicyLink(chunks: ReactNode) {
+    return (
+      <LocaleLink href={href} target="_blank" className="text-accent-500 hover:underline font-medium">
+        {chunks}
+      </LocaleLink>
+    )
+  }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
