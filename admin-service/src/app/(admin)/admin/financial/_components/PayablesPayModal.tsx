@@ -1,10 +1,11 @@
 'use client'
 
 import { Dispatch, SetStateAction } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog, FormField, TextInput, NumberInput } from '@/components/admin/kit'
-import { PAYMENT_METHOD_OPTIONS, btnPrimary, btnSecondary, formatINR } from './shared'
+import { paymentMethodOptions, btnPrimary, btnSecondary, formatINR } from './shared'
 
 type PayForm = { amount: string; payment_date: string; payment_method: string; reference: string }
 
@@ -23,6 +24,8 @@ export function PayablesPayModal({
   submitPayment: () => void
   closePayModal: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const hasBank = !!(payModal.supplier_account_number && payModal.supplier_ifsc)
   const hasUpi = !!payModal.supplier_upi_id
   return (
@@ -30,14 +33,14 @@ export function PayablesPayModal({
       open
       onClose={closePayModal}
       title={payModal.supplier_name}
-      description={`Remaining: ${formatINR(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount))}`}
+      description={t('financial.payModal.remaining', { amount: formatINR(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount)) })}
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={closePayModal}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} onClick={submitPayment} disabled={paying}>
-            {paying ? 'Saving...' : 'Record Payment'}
+            {paying ? tc('status.saving') : t('financial.payModal.recordPayment')}
           </button>
         </>
       }
@@ -47,12 +50,12 @@ export function PayablesPayModal({
           <div className="rounded-lg bg-surface-secondary px-3 py-2 text-xs space-y-0.5 break-words">
             {payModal.supplier_bank_name && (
               <p className="text-foreground-secondary">
-                Bank: <span className="text-foreground">{payModal.supplier_bank_name}</span>
+                {t('financial.payModal.bank')} <span className="text-foreground">{payModal.supplier_bank_name}</span>
               </p>
             )}
             {hasBank && (
               <p className="text-foreground-secondary">
-                A/C: <span className="text-foreground font-mono">{payModal.supplier_account_number}</span> · IFSC:{' '}
+                {t('financial.payModal.account')} <span className="text-foreground font-mono">{payModal.supplier_account_number}</span> · IFSC:{' '}
                 <span className="text-foreground font-mono">{payModal.supplier_ifsc}</span>
               </p>
             )}
@@ -65,19 +68,19 @@ export function PayablesPayModal({
         )}
 
         <div className="space-y-3">
-          <FormField label="Amount" required>
+          <FormField label={t('financial.col.amount')} required>
             <NumberInput step="0.01" value={payForm.amount} onChange={e => setPayForm(f => ({ ...f, amount: e.target.value }))} />
           </FormField>
-          <FormField label="Payment Date" required>
+          <FormField label={t('financial.payModal.paymentDate')} required>
             <DatePicker className="w-full" value={payForm.payment_date} onChange={v => setPayForm(f => ({ ...f, payment_date: v }))} />
           </FormField>
           <AdminSelect
-            label="Method"
+            label={t('financial.col.method')}
             value={payForm.payment_method}
             onChange={v => setPayForm(f => ({ ...f, payment_method: v }))}
-            options={PAYMENT_METHOD_OPTIONS}
+            options={paymentMethodOptions(t)}
           />
-          <FormField label="Reference / UTR">
+          <FormField label={t('financial.payModal.referenceUtr')}>
             <TextInput value={payForm.reference} onChange={e => setPayForm(f => ({ ...f, reference: e.target.value }))} />
           </FormField>
         </div>

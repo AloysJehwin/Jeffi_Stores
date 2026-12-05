@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
+import { pickupStatusWord } from './delhivery-insights'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -31,20 +34,6 @@ interface Props {
   onStatusChange: (req: PickupRequest, status: PickupStatus) => void | Promise<void>
 }
 
-function pickupDate(s: string) {
-  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function requestedAt(s: string) {
-  return new Date(s).toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  })
-}
-
 export default function PickupHistoryMobileList({
   requests,
   canWrite,
@@ -57,6 +46,10 @@ export default function PickupHistoryMobileList({
   onRefresh,
   onStatusChange,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
+  const pickupDate = (s: string) => formatters.date(s, { day: '2-digit', month: 'short', year: 'numeric' })
+  const requestedAt = (s: string) => formatters.date(s, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const [active, setActive] = useState<PickupRequest | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -65,7 +58,7 @@ export default function PickupHistoryMobileList({
     if ((req.awbs ?? []).length > 0) {
       actions.push({
         key: 'labels',
-        label: downloadingId === req.id ? 'Generating labels...' : 'Download labels',
+        label: downloadingId === req.id ? t('delhivery.mobile.generating') : t('delhivery.mobile.download'),
         disabled: downloadingId === req.id,
         onSelect: () => onDownloadLabels(req),
       })
@@ -73,7 +66,7 @@ export default function PickupHistoryMobileList({
     if (req.pickup_status === 'pending') {
       actions.push({
         key: 'refresh',
-        label: refreshingId === req.id ? 'Refreshing...' : 'Refresh status',
+        label: refreshingId === req.id ? t('delhivery.mobile.refreshing') : t('delhivery.mobile.refresh'),
         disabled: refreshingId === req.id,
         onSelect: () => onRefresh(req),
       })
@@ -83,7 +76,7 @@ export default function PickupHistoryMobileList({
         if (opt.value === req.pickup_status) continue
         actions.push({
           key: `status-${opt.value}`,
-          label: `Mark ${opt.label}`,
+          label: t('delhivery.mobile.mark', { status: opt.label }),
           disabled: updatingId === req.id,
           onSelect: () => {
             setActive(null)
@@ -102,7 +95,7 @@ export default function PickupHistoryMobileList({
         return (
           <MobileListCard
             key={req.id}
-            ariaLabel={`Open pickup ${req.pickup_id ?? req.id.slice(0, 8)}`}
+            ariaLabel={t('delhivery.mobile.openPickup', { id: req.pickup_id ?? req.id.slice(0, 8) })}
             onTap={() => setActive(req)}
           >
             <div className="min-w-0 space-y-1">
@@ -111,7 +104,7 @@ export default function PickupHistoryMobileList({
                 <span
                   className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusStyles[status] ?? statusStyles.pending}`}
                 >
-                  {status.replace('_', ' ')}
+                  {pickupStatusWord(t, status)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
@@ -127,7 +120,7 @@ export default function PickupHistoryMobileList({
       <MobileDetailSheet
         open={!!active}
         onClose={() => setActive(null)}
-        title={active ? `Pickup ${active.pickup_id ?? active.id.slice(0, 8)}` : ''}
+        title={active ? t('delhivery.mobile.pickupTitle', { id: active.pickup_id ?? active.id.slice(0, 8) }) : ''}
         subtitle={active ? pickupDate(active.pickup_date) : undefined}
         footer={
           active && buildActions(active).length > 0 ? (
@@ -136,7 +129,7 @@ export default function PickupHistoryMobileList({
               onClick={() => setActionsOpen(true)}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('delhivery.history.actions')}
             </button>
           ) : undefined
         }
@@ -144,15 +137,15 @@ export default function PickupHistoryMobileList({
         {active && (
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Status</span>
+              <span className="text-foreground-secondary">{t('delhivery.col.status')}</span>
               <span
                 className={`rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusStyles[active.pickup_status] ?? statusStyles.pending}`}
               >
-                {(active.pickup_status || 'pending').replace('_', ' ')}
+                {pickupStatusWord(t, active.pickup_status || 'pending')}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Requested</span>
+              <span className="text-foreground-secondary">{t('delhivery.mobile.requested')}</span>
               <span className="text-foreground">{requestedAt(active.created_at)}</span>
             </div>
             <div className="border-t border-border-default pt-3">
@@ -172,7 +165,7 @@ export default function PickupHistoryMobileList({
       <MobileActionSheet
         open={actionsOpen && !!active}
         onClose={() => setActionsOpen(false)}
-        title={active ? `Pickup ${active.pickup_id ?? active.id.slice(0, 8)}` : undefined}
+        title={active ? t('delhivery.mobile.pickupTitle', { id: active.pickup_id ?? active.id.slice(0, 8) }) : undefined}
         actions={active ? buildActions(active) : []}
       />
     </>

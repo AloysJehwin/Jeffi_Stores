@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -24,17 +26,10 @@ interface Props {
   onToggle: (id: string) => void
 }
 
-function placedAt(s: string) {
-  return new Date(s).toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  })
-}
-
 export default function EligibleOrdersMobileList({ orders, selected, onToggle }: Props) {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
+  const placedAt = (s: string) => formatters.date(s, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
   const [active, setActive] = useState<EligibleOrder | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -46,14 +41,14 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
     return [
       {
         key: 'order',
-        label: 'View order',
+        label: t('delhivery.mobile.viewOrder'),
         onSelect: () => {
           window.location.href = ap(`/admin/orders/${order.id}/view`)
         },
       },
       {
         key: 'select',
-        label: selected.has(order.id) ? 'Remove from pickup' : 'Include in pickup',
+        label: selected.has(order.id) ? t('delhivery.mobile.removeFromPickup') : t('delhivery.mobile.includeInPickup'),
         onSelect: () => onToggle(order.id),
       },
     ]
@@ -65,7 +60,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
         <MobileListCard
           key={order.id}
           accent={selected.has(order.id)}
-          ariaLabel={`Open order ${order.order_number || order.id}`}
+          ariaLabel={t('delhivery.mobile.openOrder', { id: order.order_number || order.id })}
           onTap={() => setActive(order)}
         >
           <div className="flex items-start gap-2">
@@ -75,7 +70,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
               onChange={() => onToggle(order.id)}
               onClick={e => e.stopPropagation()}
               className="mt-0.5 w-4 h-4 rounded border-border-default accent-accent-500"
-              aria-label={`Select order ${order.order_number || order.id}`}
+              aria-label={t('delhivery.mobile.selectOrder', { id: order.order_number || order.id })}
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -106,7 +101,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
               onClick={() => setActionsOpen(true)}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('delhivery.history.actions')}
             </button>
           )
         }
@@ -118,15 +113,15 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
               <span className="text-foreground font-mono">{active.awb_number}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Status</span>
+              <span className="text-foreground-secondary">{t('delhivery.col.status')}</span>
               <span className="text-foreground capitalize">{active.status}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-foreground-secondary shrink-0">Destination</span>
+              <span className="text-foreground-secondary shrink-0">{t('delhivery.col.destination')}</span>
               <span className="text-foreground text-right">{destination(active)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-foreground-secondary">Placed</span>
+              <span className="text-foreground-secondary">{t('delhivery.col.placed')}</span>
               <span className="text-foreground">{placedAt(active.created_at)}</span>
             </div>
           </div>

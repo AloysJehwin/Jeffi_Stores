@@ -1,11 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 import DelhiveryOverviewSkeleton from './_components/DelhiveryOverviewSkeleton'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading title="Delhivery" description="Shipments, deliveries, pickups and COD remittance" back="Orders">
+    <PageLoading title="Delhivery" description={t('delhivery.description')} back={t('delhivery.ordersBack')}>
       <div className="space-y-5">
-        <LoadingTabs tabs={['Overview', 'Pickup requests']} />
+        <LoadingTabs tabs={[t('delhivery.tabs.overview'), t('delhivery.tabs.pickups')]} />
         <div className="space-y-4">
           <Sk className="h-control w-full max-w-2xl rounded-lg" />
           <DelhiveryOverviewSkeleton />

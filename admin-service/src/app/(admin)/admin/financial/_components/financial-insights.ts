@@ -1,11 +1,12 @@
 import { insightsLoader, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { seriesStats } from '../../_insights/stats'
 
-export const FINANCE_INSIGHTS: InsightsConfig = {
-  title: 'Revenue and refunds',
-  copy: { subject: 'Revenue and refunds', unit: 'INR', noun: 'revenue + refunds (INR)', empty: 'No sales in this range.' },
+export const financeInsights = (t: (key: string) => string): InsightsConfig => ({
+  title: t('financial.insights.title'),
+  exportName: 'Revenue and refunds',
+  copy: { subject: t('financial.insights.title'), unit: 'INR', noun: t('financial.insights.noun'), empty: t('financial.insights.empty') },
   load: insightsLoader('/api/admin/financial/insights'),
-  filter: { label: 'Channel', options: [{ value: 'all', label: 'All channels' }, { value: 'online', label: 'Online store' }, { value: 'business', label: 'Business' }, { value: 'offline', label: 'Offline' }] },
+  filter: { label: t('financial.col.channel'), options: [{ value: 'all', label: t('financial.insights.allChannels') }, { value: 'online', label: t('financial.insights.onlineStore') }, { value: 'business', label: t('financial.insights.business') }, { value: 'offline', label: t('financial.insights.offline') }] },
   stats: seriesStats({ money: true }),
-  sections: [weeklySection({ title: 'Revenue vs refunds · weekly', half: false })],
-}
+  sections: [weeklySection({ title: t('financial.insights.weekly'), half: false })],
+})

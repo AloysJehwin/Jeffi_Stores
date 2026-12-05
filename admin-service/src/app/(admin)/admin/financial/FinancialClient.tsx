@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { Tabs } from '@/components/admin/kit'
 import type { Tab } from './_components/shared'
@@ -19,22 +20,23 @@ import { RazorpaySettlementsTab } from './_components/RazorpaySettlementsTab'
 import { RoutePayoutsTab } from './_components/RoutePayoutsTab'
 import { MarketplaceSettlementsTab } from './_components/MarketplaceSettlementsTab'
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'receivables', label: 'Receivables' },
-  { key: 'payables', label: 'Payables' },
-  { key: 'transactions', label: 'Transactions' },
-  { key: 'pl', label: 'P&L' },
-  { key: 'cashflow', label: 'Cashflow' },
-  { key: 'cod_remittance', label: 'COD Remittance' },
-  { key: 'razorpay', label: 'Razorpay settlements' },
-  { key: 'marketplaces', label: 'Marketplaces' },
-  { key: 'disputes', label: 'Disputes' },
-  { key: 'messaging', label: 'Messaging' },
-  { key: 'ai_costs', label: 'AI costs' },
+const TABS: { key: Tab; labelKey: string }[] = [
+  { key: 'overview', labelKey: 'overview' },
+  { key: 'receivables', labelKey: 'receivables' },
+  { key: 'payables', labelKey: 'payables' },
+  { key: 'transactions', labelKey: 'transactions' },
+  { key: 'pl', labelKey: 'pl' },
+  { key: 'cashflow', labelKey: 'cashflow' },
+  { key: 'cod_remittance', labelKey: 'codRemittance' },
+  { key: 'razorpay', labelKey: 'razorpay' },
+  { key: 'marketplaces', labelKey: 'marketplaces' },
+  { key: 'disputes', labelKey: 'disputes' },
+  { key: 'messaging', labelKey: 'messaging' },
+  { key: 'ai_costs', labelKey: 'aiCosts' },
 ]
 
 export default function FinancialClient({ razorpayTab }: { razorpayTab: { route: boolean; ownPending: boolean } | null }) {
+  const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
   const router = useRouter()
   const tabParam = searchParams.get('tab') as Tab | null
@@ -89,7 +91,8 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
   return (
     <div className="space-y-5">
       <Tabs
-        tabs={TABS.filter(t => validTabs.includes(t.key)).map(t => ({ id: t.key, label: t.key === 'razorpay' && razorpayTab?.route ? 'Settlements' : t.label }))}
+        // i18n-keys: admin.commerce.financial.tabs.*
+        tabs={TABS.filter(x => validTabs.includes(x.key)).map(x => ({ id: x.key, label: x.key === 'razorpay' && razorpayTab?.route ? t('financial.tabs.settlements') : t(`financial.tabs.${x.labelKey}`) }))}
         value={tab}
         onChange={handleTabChange}
       />

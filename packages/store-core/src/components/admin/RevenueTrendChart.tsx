@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import type { RevenueTrend } from '@/lib/queries'
 import AdminSelect from '@/components/admin/AdminSelect'
 
@@ -13,27 +15,26 @@ const VIEW_H = 140
 // Tight padding so the lines use as much width as possible (left just clears the Y labels).
 const PAD = { top: 10, right: 8, bottom: 20, left: 34 }
 
-const PERIODS: { value: string; label: string }[] = [
-  { value: '3m', label: '3 Months' },
-  { value: '6m', label: '6 Months' },
-  { value: '12m', label: '12 Months' },
-  { value: 'ytd', label: 'This Year' },
-  { value: 'all', label: 'All Time' },
-]
-
 function formatINR(n: number): string {
   return `₹${Math.round(n).toLocaleString('en-IN')}`
 }
 
-function shortMonth(m: string): string {
-  if (!m) return ''
-  const [y, mm] = m.split('-')
-  const d = new Date(Number(y), Number(mm) - 1, 1)
-  return d.toLocaleDateString('en-IN', { month: 'short' })
-}
-
 /** `query`: the list's filters, kept when the period changes. */
 export default function RevenueTrendChart({ data: initial, query = '' }: { data: RevenueTrend; query?: string }) {
+  const t = useTranslations('admin.commerce')
+  const formatters = createFormatters(useLocale())
+  const periods = [
+    { value: '3m', label: t('revenueChart.months3') },
+    { value: '6m', label: t('revenueChart.months6') },
+    { value: '12m', label: t('revenueChart.months12') },
+    { value: 'ytd', label: t('revenueChart.thisYear') },
+    { value: 'all', label: t('revenueChart.allTime') },
+  ]
+  const shortMonth = (m: string) => {
+    if (!m) return ''
+    const [y, mm] = m.split('-')
+    return formatters.date(new Date(Date.UTC(Number(y), Number(mm) - 1, 1)), { month: 'short' })
+  }
   const [data, setData] = useState<RevenueTrend>(initial)
   const [period, setPeriod] = useState('12m')
   const [loading, setLoading] = useState(false)
@@ -73,13 +74,13 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">Revenue Trend</p>
+        <p className="text-sm font-semibold text-foreground">{t('revenueChart.title')}</p>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-foreground-muted hidden sm:inline">by source ·</span>
+          <span className="text-xs text-foreground-muted hidden sm:inline">{t('revenueChart.bySource')}</span>
           <AdminSelect
             xs
             value={period}
-            options={PERIODS}
+            options={periods}
             onChange={changePeriod}
             disabled={loading}
             className="w-28"
@@ -89,25 +90,25 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
 
       {!hasData ? (
         <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">
-          {loading ? 'Loading…' : 'No revenue data yet'}
+          {loading ? t('revenueChart.loading') : t('revenueChart.empty')}
         </div>
       ) : (
         <>
           <div className={`relative flex-1 min-h-0 transition-opacity ${loading ? 'opacity-50' : ''}`}>
             <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-full" preserveAspectRatio="none">
-              {yTicks.map((t, i) => (
+              {yTicks.map((tick, i) => (
                 <g key={i}>
                   <line
                     x1={PAD.left}
                     x2={VIEW_W - PAD.right}
-                    y1={y(t)}
-                    y2={y(t)}
+                    y1={y(tick)}
+                    y2={y(tick)}
                     className="stroke-border-default"
                     strokeWidth={1}
                     strokeDasharray={i === 0 ? undefined : '3 3'}
                   />
-                  <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
-                    {t >= 1000 ? `${Math.round(t / 1000)}k` : Math.round(t)}
+                  <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
+                    {tick >= 1000 ? `${Math.round(tick / 1000)}k` : Math.round(tick)}
                   </text>
                 </g>
               ))}
