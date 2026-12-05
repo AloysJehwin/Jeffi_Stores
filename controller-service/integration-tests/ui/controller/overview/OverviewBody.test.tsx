@@ -6,7 +6,7 @@ vi.mock('@controller/app/(controller)/controller/_components/overview/sections',
 vi.mock('@controller/app/(controller)/controller/_components/overview/OverviewPeriodBar', () => ({ default: () => <div data-testid="periodbar" /> }))
 
 import { OverviewBody } from '@controller/app/(controller)/controller/_components/overview/OverviewBody'
-import { GROUPS } from '@controller/app/(controller)/controller/_components/overview/header'
+import { useTranslations } from 'next-intl'
 import { period } from './fixtures'
 
 describe('OverviewBody', () => {
@@ -21,9 +21,10 @@ describe('OverviewBody', () => {
 
   it('labels the three groups', () => {
     render(<OverviewBody period={period} />)
-    for (const g of Object.values(GROUPS)) {
-      expect(screen.getByText(g.title)).toBeInTheDocument()
-      expect(screen.getByText(g.hint)).toBeInTheDocument()
+    const t = useTranslations('controller.console')
+    for (const g of ['money', 'usage', 'activity']) {
+      expect(screen.getByText(t(`overview.groups.${g}.title`))).toBeInTheDocument()
+      expect(screen.getByText(t(`overview.groups.${g}.hint`))).toBeInTheDocument()
     }
   })
 

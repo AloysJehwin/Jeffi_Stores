@@ -176,8 +176,6 @@ function Body({
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
   if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
   if (tab === 'settlements') return <SettlementsPanel channel={channel} />
-  // i18n-keys: admin.marketing.marketplace.console.coming.*
-  if (tab !== 'overview') return <EmptyState title={t('marketplace.console.nothingHere')} body={t(`marketplace.console.coming.${tab}`, { channel: name })} />
   return (
     <div className="space-y-5">
     <MarketplaceOverview channel={channel} />

@@ -2748,12 +2748,6 @@
       "connectFirst": "आधी {channel} कनेक्ट करा",
       "enterDetails": "गियरमध्ये (वर उजवीकडे) तुमचे {channel} विक्रेता तपशील टाका.",
       "connectButton": "कनेक्ट करा",
-      "nothingHere": "इथे अजून काही नाही",
-      "coming": {
-        "listings": "{channel} लिस्टिंग मॅपिंग इथे दिसतील.",
-        "inventory": "{channel} ला पाठवलेला स्टॉक इथे दिसेल.",
-        "settlements": "इंपोर्ट केल्यावर {channel} सेटलमेंट अहवाल इथे दिसतील."
-      },
       "connection": "कनेक्शन",
       "lastEvent": "शेवटचा इव्हेंट",
       "noEventYet": "अजून काहीही नाही",

@@ -2748,12 +2748,6 @@
       "connectFirst": "Connect {channel} first",
       "enterDetails": "Enter your {channel} seller details in the gear (top right).",
       "connectButton": "Connect",
-      "nothingHere": "Nothing here yet",
-      "coming": {
-        "listings": "{channel} listing mappings appear here.",
-        "inventory": "{channel} stock pushed to the marketplace appears here.",
-        "settlements": "{channel} settlement reports appear here once imported."
-      },
       "connection": "Connection",
       "lastEvent": "Last event",
       "noEventYet": "None yet",
