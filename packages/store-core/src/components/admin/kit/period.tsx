@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw } from 'lucide-react'
 import { PERIOD_PRESETS, matchPreset, parsePeriod, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api } from './core'
@@ -32,25 +33,28 @@ export function usePeriod(fallback: PeriodPreset = '30d'): [Period, (p: Period) 
 
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
 export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode }) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
   const active = matchPreset(value)
   const prev = previousPeriod(value)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SegmentedControl
-        ariaLabel="Period presets"
-        options={PERIOD_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+        ariaLabel={t('period.presetsLabel')}
+        // i18n-keys: admin.kit.period.presets.*
+        options={PERIOD_PRESETS.map(p => ({ value: p.id, label: t(`period.presets.${p.id}`) }))}
         value={active}
         onChange={id => onChange(parsePeriod(null, null, undefined, id))}
       />
       <div className="flex items-center gap-1 text-xs">
-<DatePicker aria-label="From" value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
-        <span className="text-foreground-muted">to</span>
-<DatePicker aria-label="To" value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
+<DatePicker aria-label={t('period.from')} value={value.from} max={value.to} onChange={v => v && onChange({ from: v, to: value.to })} />
+        <span className="text-foreground-muted">{t('period.between')}</span>
+<DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
       </div>
-      <span className="text-xs text-foreground-muted">vs {formatDisplay(prev.from) || prev.from} to {formatDisplay(prev.to) || prev.to}</span>
+      <span className="text-xs text-foreground-muted">{t('period.versus', { from: formatDisplay(prev.from, locale) || prev.from, to: formatDisplay(prev.to, locale) || prev.to })}</span>
       {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       {onRefresh && (
-        <button type="button" onClick={onRefresh} aria-label="Refresh" className={`${actions ? '' : 'ml-auto '}control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated`}>
+        <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className={`${actions ? '' : 'ml-auto '}control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated`}>
           <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
         </button>
       )}
@@ -63,17 +67,19 @@ export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value
 export function useOverviewData<T = any>(url: string | null): { data: T | null; error: string | null; loading: boolean; reload: () => void } {
   const [state, setState] = useState<{ url: string; data?: T; error?: string } | null>(null)
   const [key, setKey] = useState(0)
+  const t = useTranslations('admin.kit')
+  const failed = t('period.failed')
   useEffect(() => {
     if (!url) return
     let live = true
     api<T>(url).then(r => {
       if (!live) return
-      setState(r.ok ? { url, data: r.data } : { url, error: (r.data as any)?.error || 'Failed to load' })
+      setState(r.ok ? { url, data: r.data } : { url, error: (r.data as any)?.error || failed })
     })
     return () => {
       live = false
     }
-  }, [url, key])
+  }, [url, key, failed])
   const mine = state && state.url === url ? state : null
   return { data: (mine?.data as T) ?? null, error: mine?.error ?? null, loading: !!url && !mine, reload: () => setKey(k => k + 1) }
 }
@@ -87,14 +93,15 @@ const SEV = {
   info: { Icon: Info, cls: 'text-blue-500' },
 }
 
-export function AttentionList({ items, title = 'Needs attention', empty = 'Nothing needs attention right now.' }: { items: AttentionItem[]; title?: string; empty?: string }) {
+export function AttentionList({ items, title, empty }: { items: AttentionItem[]; title?: string; empty?: string }) {
+  const t = useTranslations('admin.kit')
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{title}</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{title ?? t('period.needsAttention')}</h3>
       {items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircle2 className="w-4 h-4" />
-          {empty}
+          {empty ?? t('period.allClear')}
         </p>
       ) : (
         <ul className="divide-y divide-border-default">

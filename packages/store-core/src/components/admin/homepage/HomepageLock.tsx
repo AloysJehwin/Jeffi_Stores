@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useDraftLock, type UseDraftLockResult } from '@/hooks/useDraftLock'
 import { lockHeaders, type DraftLockState } from '@/lib/client/draft-lock-client'
@@ -31,6 +32,7 @@ export interface HomepageLock {
 }
 
 export function useHomepageLock(): HomepageLock {
+  const t = useTranslations('admin.core')
   const ctx = useContext(Ctx)
   const { showToast } = useToast()
   const lock = ctx?.lock ?? null
@@ -43,11 +45,11 @@ export function useHomepageLock(): HomepageLock {
     async (res: Response) => {
       if (res.status !== 423) return false
       const body = await res.json().catch(() => ({}))
-      showToast(body.error || 'Someone else is editing the homepage', 'error')
+      showToast(body.error || t('homepage.lock.taken'), 'error')
       lock?.markLocked()
       return true
     },
-    [lock, showToast]
+    [lock, showToast, t]
   )
   const readOnly = !!ctx && (!lockId || !!lock?.readOnly)
   return useMemo(() => ({ lock, lockId, readOnly, headers, locked }), [lock, lockId, readOnly, headers, locked])

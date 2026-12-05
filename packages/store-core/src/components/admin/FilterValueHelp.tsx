@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { X, Search } from 'lucide-react'
 import { joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
 
@@ -34,9 +35,11 @@ export default function FilterValueHelp({
   placeholder,
   multi = true,
   endpoint = '/api/admin/products/attribute-values',
-  noun = 'Products',
+  noun,
   context = '',
 }: Props) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<ValueRow[]>([])
@@ -112,7 +115,7 @@ export default function FilterValueHelp({
           onClick={() => setOpen(true)}
         >
           {selected.length === 0 && (
-            <span className="text-foreground-muted text-sm px-1">{placeholder || `Any ${label}`}</span>
+            <span className="text-foreground-muted text-sm px-1">{placeholder || t('filters.values.any', { label })}</span>
           )}
           {selected.map(v => (
             <span
@@ -138,7 +141,7 @@ export default function FilterValueHelp({
           type="button"
           onClick={() => setOpen(true)}
           className="hit-44 absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
-          title={`Browse ${label} values`}
+          title={t('filters.values.browse', { label })}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <rect x="8" y="3" width="13" height="13" rx="1" />
@@ -160,9 +163,9 @@ export default function FilterValueHelp({
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border-default">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-foreground">Select {label}</h2>
+                <h2 className="text-base font-semibold text-foreground">{t('filters.values.select', { label })}</h2>
                 {multi && selected.length > 0 && (
-                  <p className="text-xs text-foreground-muted mt-0.5">{selected.length} selected</p>
+                  <p className="text-xs text-foreground-muted mt-0.5">{t('filters.selected', { count: selected.length })}</p>
                 )}
               </div>
               <button
@@ -183,7 +186,7 @@ export default function FilterValueHelp({
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder={`Search ${label}…`}
+                  placeholder={t('filters.values.search', { label })}
                   className="w-full pl-9 pr-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder:text-foreground-muted"
                 />
               </div>
@@ -208,7 +211,7 @@ export default function FilterValueHelp({
                   onClick={() => onChange('')}
                   className="text-xs text-foreground-muted hover:text-foreground underline"
                 >
-                  Clear all
+                  {t('filters.clearAll')}
                 </button>
               </div>
             )}
@@ -220,17 +223,17 @@ export default function FilterValueHelp({
                   <div className="w-6 h-6 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : rows.length === 0 ? (
-                <p className="text-sm text-foreground-muted text-center py-12">No values found</p>
+                <p className="text-sm text-foreground-muted text-center py-12">{t('filters.values.none')}</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="bg-surface-secondary sticky top-0">
                     <tr>
                       {multi && <th className="w-10 px-4 py-2.5" />}
                       <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                        Value
+                        {t('filters.values.value')}
                       </th>
                       <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                        {noun}
+                        {noun ?? t('filters.values.products')}
                       </th>
                     </tr>
                   </thead>
@@ -283,7 +286,7 @@ export default function FilterValueHelp({
                     onClick={() => fetchValues(search, page + 1)}
                     className="px-4 h-control-sm max-md:h-11 text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                   >
-                    {loadingMore ? 'Loading…' : 'Load more'}
+                    {loadingMore ? t('filters.values.loading') : t('filters.values.loadMore')}
                   </button>
                 </div>
               )}
@@ -296,14 +299,14 @@ export default function FilterValueHelp({
                 onClick={() => onChange('')}
                 className="px-4 h-control max-md:h-11 whitespace-nowrap text-sm text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
               >
-                Clear
+                {tc('actions.clear')}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="px-6 h-control max-md:h-11 whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
               >
-                {multi ? `Apply (${selected.length} selected)` : 'Close'}
+                {multi ? t('filters.values.apply', { count: selected.length }) : tc('actions.close')}
               </button>
             </div>
           </div>

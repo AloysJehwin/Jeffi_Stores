@@ -1,5 +1,6 @@
 import { listTemplateVariables } from '@/lib/templates/variables'
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiChat } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
@@ -48,7 +49,10 @@ Sign off referencing the {store_name} team. Do not fabricate customer names, cod
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, 'mailer:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
 
@@ -56,12 +60,14 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidJson') }, { status: 400 })
   }
 
   const scenario = (body.scenario || '').trim()
   if (scenario.length < 10) {
-    return NextResponse.json({ error: 'Scenario too short' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.ai.scenarioTooShort') }, { status: 400 })
   }
 
   const userPrompt = [body.subject ? `Subject: ${body.subject}` : null, scenario].filter(Boolean).join('\n')
@@ -93,13 +99,15 @@ export async function POST(request: NextRequest) {
 
     const html = extractHtml(r.content.trim())
     if (!html) {
-      return NextResponse.json({ error: 'AI returned empty result' }, { status: 502 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.aiGenerateEmail.emptyResult') }, { status: 502 })
     }
 
     return NextResponse.json({ html })
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'unknown'
-    return NextResponse.json({ error: `AI error: ${msg}` }, { status: 503 })
+    const t = await getTranslations('admin.core')
+    const msg = err instanceof Error ? err.message : t('api.aiGenerateEmail.unknownError')
+    return NextResponse.json({ error: t('api.aiGenerateEmail.aiError', { message: msg }) }, { status: 503 })
   }
 }
 

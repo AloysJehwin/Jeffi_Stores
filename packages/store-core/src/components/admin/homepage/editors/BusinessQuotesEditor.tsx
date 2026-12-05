@@ -1,46 +1,51 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   Grid,
   HeadingFields,
   NumberField,
   Text,
   TextArea,
-  copyHint,
   sectionCopy,
+  useCopyHint,
   useSectionBinding,
   type EditorProps,
 } from './fields'
 
 export default function BusinessQuotesEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Quotes." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.businessQuotes.eyebrowHint')} />
       <TextArea
-        label="Subtitle"
+        label={t('homepage.editors.shared.subtitle')}
+        aiLabel="Subtitle"
         value={section.subtitle ?? d.subtitle ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.subtitle == null && !!d.subtitle)}
+        hint={hintFor(section.subtitle == null && !!d.subtitle)}
         onCommit={b.subtitle}
       />
       <Text
-        label="Button label"
+        label={t('homepage.fields.buttonLabel')}
+        aiLabel="Button label"
         value={section.cta_label ?? d.ctaLabel ?? ''}
         disabled={!canWrite}
-        placeholder="Request a quote"
-        hint={copyHint(section.cta_label == null && !!d.ctaLabel, 'Opens the quote request form.')}
+        placeholder={t('homepage.editors.businessQuotes.buttonPlaceholder')}
+        hint={hintFor(section.cta_label == null && !!d.ctaLabel, t('homepage.editors.businessQuotes.buttonHint'))}
         maxLength={100}
         onCommit={b.ctaLabel}
       />
       <NumberField
-        label="Open quotes listed"
+        label={t('homepage.editors.businessQuotes.listed')}
         value={Math.min(b.limit, 10)}
         disabled={!canWrite}
-        hint="Up to 10, newest first. A business with none, and signed-out visitors, see only the request button."
+        hint={t('homepage.editors.businessQuotes.listedHint')}
         onCommit={v => b.saveConfig({ limit: Math.min(v, 10) })}
       />
     </Grid>

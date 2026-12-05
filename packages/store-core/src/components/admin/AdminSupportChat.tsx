@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import SupportConversation from '@/components/admin/support/SupportConversation'
 import type { SupportSession } from '@/lib/support/types'
 
 /** The customer page's support chat: their open conversation, else the latest one (read-only). */
 export default function AdminSupportChat({ customerId }: { customerId: string; autoOpen?: boolean }) {
+  const t = useTranslations('admin.core')
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [state, setState] = useState<'loading' | 'none' | 'ready'>('loading')
 
@@ -27,7 +29,7 @@ export default function AdminSupportChat({ customerId }: { customerId: string; a
     }
   }, [customerId])
 
-  if (state === 'loading') return <div className="h-full flex items-center justify-center text-sm text-foreground-muted">Loading…</div>
-  if (!sessionId) return <div className="h-full flex items-center justify-center text-sm text-foreground-muted p-6 text-center">This customer has no support chats yet.</div>
+  if (state === 'loading') return <div className="h-full flex items-center justify-center text-sm text-foreground-muted">{t('supportChat.loading')}</div>
+  if (!sessionId) return <div className="h-full flex items-center justify-center text-sm text-foreground-muted p-6 text-center">{t('supportChat.none')}</div>
   return <SupportConversation sessionId={sessionId} inCustomerPage />
 }

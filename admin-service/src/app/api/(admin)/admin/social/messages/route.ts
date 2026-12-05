@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
@@ -9,9 +10,11 @@ export const dynamic = 'force-dynamic'
 // Instagram Direct conversations, read live from Meta (nothing stored). The flagship's tenant id is null.
 const THREAD_ID = /^[A-Za-z0-9_:.-]{3,200}$/
 
-const fail = (e: unknown) => {
+const fail = async (e: unknown) => {
   const status = e instanceof DmError ? e.status : 502
-  return NextResponse.json({ error: e instanceof Error ? e.message : 'Request failed' }, { status })
+  if (e instanceof Error) return NextResponse.json({ error: e.message }, { status })
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.social.requestFailed') }, { status })
 }
 
 export async function GET(request: NextRequest) {
@@ -21,7 +24,10 @@ export async function GET(request: NextRequest) {
   const thread = request.nextUrl.searchParams.get('thread')
   try {
     if (thread) {
-      if (!THREAD_ID.test(thread)) return NextResponse.json({ error: 'Unknown conversation' }, { status: 400 })
+      if (!THREAD_ID.test(thread)) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.social.unknownConversation') }, { status: 400 })
+      }
       return NextResponse.json({ thread: await loadDmThread(tenantId, thread) })
     }
     return NextResponse.json(await loadDmThreads(tenantId))
@@ -36,8 +42,14 @@ export async function POST(request: NextRequest) {
   const body = await readJson(request)
   const threadId = typeof body?.threadId === 'string' ? body.threadId : ''
   const text = typeof body?.text === 'string' ? body.text.trim() : ''
-  if (!THREAD_ID.test(threadId)) return NextResponse.json({ error: 'Unknown conversation' }, { status: 400 })
-  if (!text) return NextResponse.json({ error: 'Write a message' }, { status: 400 })
+  if (!THREAD_ID.test(threadId)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.unknownConversation') }, { status: 400 })
+  }
+  if (!text) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.writeMessage') }, { status: 400 })
+  }
   try {
     return NextResponse.json({ ok: true, ...(await sendDm(await resolveTenantId(), threadId, text)) })
   } catch (e) {

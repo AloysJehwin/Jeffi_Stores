@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
 
@@ -47,6 +48,7 @@ function Tile({ label, icon, path, primary, host }: Action & { host: string }) {
 // chevron expands the rest in-place into the same grid (mirrors the
 // products-list AdvancedFilterPanel toggle).
 export default function QuickActionBar({ primary, more, host }: { primary: Action[]; more: Action[]; host: string }) {
+  const t = useTranslations('admin.core')
   const [expanded, setExpanded] = useState(false)
   const actions = expanded ? [...primary, ...more] : primary
 
@@ -54,7 +56,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
     <div className="bg-surface-elevated rounded-xl border border-border-default p-2">
       <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-1">
         {actions.map(a => (
-          <Tile key={a.label} {...a} host={host} />
+          <Tile key={a.path} {...a} host={host} />
         ))}
       </div>
 
@@ -64,7 +66,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
             type="button"
             onClick={() => setExpanded(e => !e)}
             aria-expanded={expanded}
-            aria-label={expanded ? 'Show fewer actions' : 'Show more actions'}
+            aria-label={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
             className="flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
           >
             <svg

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
 import { revokeSession, revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
     return res
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { readJson } from '@/lib/channels/route'
@@ -26,7 +27,10 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
   const network = manualNetwork((await params).network)
-  if (!network) return NextResponse.json({ error: 'Unknown network' }, { status: 404 })
+  if (!network) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.social.unknownNetwork') }, { status: 404 })
+  }
   const body = await readJson(request)
   const accessToken = str(body?.accessToken, 8192)
   const refreshToken = str(body?.refreshToken, 8192)
@@ -34,10 +38,18 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const clientSecret = str(body?.clientSecret, 512)
   const targetId = str(body?.targetId, 512)
   const targetName = str(body?.targetName, 200)
-  if (!accessToken) return NextResponse.json({ error: 'Enter the access token' }, { status: 400 })
-  if (!targetId) return NextResponse.json({ error: 'Enter the target ID' }, { status: 400 })
-  if (!!clientId !== !!clientSecret)
-    return NextResponse.json({ error: 'Enter both the Client ID and the Client Secret, or neither' }, { status: 400 })
+  if (!accessToken) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.social.enterAccessToken') }, { status: 400 })
+  }
+  if (!targetId) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.social.enterTargetId') }, { status: 400 })
+  }
+  if (!!clientId !== !!clientSecret) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.social.clientPair') }, { status: 400 })
+  }
 
   const oauth = providerFor(network).oauth!
   const label = providerFor(network).label
@@ -48,21 +60,25 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const hit = targets.find(t => t.id === targetId)
     if (!hit) {
       const known = targets.map(t => `${t.name} (${t.id})`).join(', ')
+      const tk = await getTranslations('admin.core')
       return NextResponse.json(
-        { error: `${targetId} is not reachable with this token. ${known ? `It can post to: ${known}.` : 'It has nothing to post to.'}` },
+        { error: known ? tk('api.social.targetUnreachableList', { targetId, targets: known }) : tk('api.social.targetUnreachableNone', { targetId }) },
         { status: 400 }
       )
     }
     name = targetName || hit.name
   } catch (e: any) {
-    const msg = String(e?.message ?? e ?? 'Could not check the token')
+    const tk = await getTranslations('admin.core')
+    const msg = String(e?.message ?? e ?? tk('api.social.checkTokenFailed'))
     const hint = network === 'gbp' ? gbpQuotaHint(msg) : null
-    warnings.push(`Saved without checking: ${label} refused to list targets (${msg}).${hint ? ` ${hint}` : ''}`)
+    warnings.push(`${tk('api.social.savedUnchecked', { network: label, reason: msg })}${hint ? ` ${hint}` : ''}`)
   }
 
   const canRefresh = !!refreshToken && (!!clientId || oauth.env.every(k => !!process.env[k]))
-  if (refreshToken && !canRefresh)
-    warnings.push('Without your app Client ID and Secret the token cannot be refreshed; re-enter it when it expires.')
+  if (refreshToken && !canRefresh) {
+    const tk = await getTranslations('admin.core')
+    warnings.push(tk('api.social.cannotRefresh'))
+  }
 
   const extra: Record<string, string> = { via: 'manual' }
   if (clientId) Object.assign(extra, { clientId, clientSecret })

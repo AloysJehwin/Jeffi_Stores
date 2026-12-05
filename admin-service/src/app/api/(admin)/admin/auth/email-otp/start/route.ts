@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
 import { sendAdminOTPEmail } from '@/lib/email'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
@@ -6,7 +7,6 @@ import { reviewCodeFor, reviewOtpKey } from '@/lib/auth/admin-review'
 
 export const dynamic = 'force-dynamic'
 
-const SENT = { message: 'A verification code has been sent to your email.' }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Layer 2 (identity) — send an email OTP to a registered admin. By product choice this
@@ -17,13 +17,15 @@ export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json().catch(() => ({}))
     if (!email || typeof email !== 'string' || !EMAIL_RE.test(email)) {
-      return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.auth.validEmailRequired') }, { status: 400 })
     }
 
     const rate = await checkSendOtpRateLimit(email)
     if (!rate.allowed) {
+      const t = await getTranslations('admin.core')
       return NextResponse.json(
-        { error: 'Please wait before requesting another code.', retryAfter: rate.retryAfter },
+        { error: t('api.auth.waitBeforeCode'), retryAfter: rate.retryAfter },
         { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } }
       )
     }
@@ -32,7 +34,8 @@ export async function POST(request: NextRequest) {
     // rejected here so the client stays on the email step instead of the OTP step.
     const admin = await resolveAdminByEmail(email)
     if (!admin) {
-      return NextResponse.json({ error: 'No admin account found for this email.' }, { status: 404 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.auth.noAdminAccount') }, { status: 404 })
     }
 
     // Cert gate (prod). A cert failure for a real admin is a genuine 403.
@@ -54,8 +57,10 @@ export async function POST(request: NextRequest) {
     }
     await recordSendOtp(email)
 
-    return NextResponse.json({ ...SENT, nextCooldown: rate.nextCooldown })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ message: t('api.auth.codeSent'), nextCooldown: rate.nextCooldown })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }

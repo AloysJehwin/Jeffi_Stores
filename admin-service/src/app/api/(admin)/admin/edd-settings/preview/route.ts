@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
@@ -14,20 +15,29 @@ export const dynamic = 'force-dynamic'
 // when given, so the admin sees the effect before saving; the same computeEdd as checkout.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:read'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const body = await request.json().catch(() => null)
   const pin = String(body?.pin ?? '').replace(/\D/g, '')
-  if (!/^\d{6}$/.test(pin)) return NextResponse.json({ error: 'Enter a 6-digit pincode' }, { status: 400 })
+  if (!/^\d{6}$/.test(pin)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.eddSettings.enterPincode') }, { status: 400 })
+  }
 
   const bv = await getBusinessValues()
   let settings = eddSettingsFromValues(bv)
   if (body?.settings !== undefined) {
     const parsed = eddSettingsSchema.safeParse(body.settings)
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid settings' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.eddSettings.invalidSettings') }, { status: 400 })
     }
     settings = parsed.data
   }

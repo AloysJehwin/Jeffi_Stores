@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -32,7 +33,10 @@ const Body = z.object({
 // POST /api/admin/ai/image: generate, charge and persist images for one admin feature.
 export async function POST(request: NextRequest) {
   const body = Body.safeParse(await request.json().catch(() => null))
-  if (!body.success) return NextResponse.json({ error: body.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
+  if (!body.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: body.error.issues[0]?.message || t('api.ai.invalidBody') }, { status: 400 })
+  }
   const { feature } = body.data
   // One literal :write scope per feature (the write-scope audit reads these).
   const admin =
@@ -53,15 +57,20 @@ export async function POST(request: NextRequest) {
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   // attachToProductId writes product_images, so it also needs products:write.
   if (body.data.attachToProductId && aiDenial(admin.role, admin.scopes, 'products:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   try {
     const r = await generateImage({ ...body.data, actor: admin.email ?? null, tenantId: await resolveTenantId() })
     return NextResponse.json({ images: r.images, provider: r.provider, model: r.model, usageId: r.usageId, priceInr: r.priceInr })
   } catch (err) {
-    return aiMediaErrorResponse(err, 'Image generation failed')
+    const t = await getTranslations('admin.core')
+    return aiMediaErrorResponse(err, t('api.ai.imageFailed'))
   }
 }

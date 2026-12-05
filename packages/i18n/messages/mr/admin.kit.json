@@ -1,0 +1,1171 @@
+{
+  "dialog": {
+    "areYouSure": "तुम्हाला खात्री आहे का?",
+    "ok": "ठीक आहे"
+  },
+  "infinite": {
+    "retry": "पुन्हा प्रयत्न करा",
+    "loadingMore": "आणखी लोड होत आहे...",
+    "loadMore": "आणखी लोड करा",
+    "rows": "ओळी",
+    "showing": "<n>{shown}</n> {noun} दाखवत आहे",
+    "showingOf": "<n>{total}</n> पैकी <n>{shown}</n> {noun} दाखवत आहे",
+    "failed": "लोड करता आले नाही"
+  },
+  "select": {
+    "placeholder": "निवडा..."
+  },
+  "nav": {
+    "unread": "{count} न वाचलेले",
+    "notInPlan": "{label} (तुमच्या प्लॅनमध्ये नाही)",
+    "open": "नेव्हिगेशन उघडा",
+    "close": "नेव्हिगेशन बंद करा",
+    "adminPanel": "अॅडमिन पॅनेल"
+  },
+  "states": {
+    "loadingNamed": "{title} लोड होत आहे",
+    "loading": "लोड होत आहे",
+    "couldNotLoad": "हे लोड करता आले नाही"
+  },
+  "status": {
+    "active": {
+      "true": "सक्रिय",
+      "false": "निष्क्रिय"
+    },
+    "order": {
+      "pending": "प्रलंबित",
+      "confirmed": "पुष्टी झाली",
+      "processing": "प्रक्रिया सुरू आहे",
+      "shipped": "पाठवली",
+      "out_for_delivery": "डिलिव्हरीसाठी निघाली",
+      "delivered": "डिलिव्हर झाली",
+      "granted": "अॅक्सेस दिला",
+      "cancel_requested": "रद्द करण्याची विनंती",
+      "cancelled": "रद्द झाली",
+      "returned": "परत आली",
+      "refunded": "परतावा दिला"
+    },
+    "payment": {
+      "paid": "भरले",
+      "cod_collected": "COD रक्कम मिळाली",
+      "partial": "अंशतः भरले",
+      "pending": "प्रलंबित",
+      "cod": "COD",
+      "cod_pending": "COD प्रलंबित",
+      "unpaid": "न भरलेले",
+      "failed": "अयशस्वी",
+      "refunded": "परतावा दिला",
+      "cancelled": "रद्द झाले"
+    },
+    "shipment": {
+      "created": "तयार केले",
+      "picked_up": "पिकअप झाले",
+      "in_transit": "वाटेत",
+      "out_for_delivery": "डिलिव्हरीसाठी निघाले",
+      "delivery_attempted": "डिलिव्हरीचा प्रयत्न झाला",
+      "delivered": "डिलिव्हर झाले",
+      "rto_initiated": "RTO सुरू झाले",
+      "rto_in_transit": "RTO वाटेत",
+      "rto_out_for_return": "RTO परत देण्यासाठी निघाले",
+      "rto_delivered": "RTO पोहोचले"
+    },
+    "invoice": {
+      "draft": "ड्राफ्ट",
+      "finalized": "अंतिम केले"
+    },
+    "quotation": {
+      "draft": "ड्राफ्ट",
+      "final": "अंतिम",
+      "sent": "पाठवले",
+      "accepted": "स्वीकारले",
+      "rejected": "नाकारले",
+      "expired": "मुदत संपली"
+    },
+    "step": {
+      "todo": "करायचे आहे",
+      "in_progress": "प्रतीक्षेत",
+      "done": "पूर्ण",
+      "needs_attention": "लक्ष देणे आवश्यक",
+      "skipped": "वगळले"
+    }
+  },
+  "stats": {
+    "vsPrevious": "मागील कालावधीच्या तुलनेत",
+    "daysShort": "{days}दि.",
+    "noData": "अजून डेटा नाही."
+  },
+  "charts": {
+    "weekOf": "{day} चा आठवडा",
+    "noData": "या कालावधीत डेटा नाही.",
+    "noDataShort": "या कालावधीत डेटा नाही",
+    "overPeriod": "कालावधीतील {title}.",
+    "keyboardHint": "{label}. प्रत्येक बिंदू वाचण्यासाठी अॅरो की वापरा.",
+    "revenueOrders": "कालानुसार महसूल आणि ऑर्डर",
+    "turnOnSeries": "वरील एखादी मालिका सुरू करा",
+    "units": "नग",
+    "orders": "ऑर्डर",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "सर्वाधिक गर्दीची वेळ {from}:00 ते {to}:00, {max} {unit} सह (IST)",
+    "noUnit": "या कालावधीत {unit} नाहीत.",
+    "granHint": {
+      "day": "दिवसानुसार",
+      "week": "आठवड्यानुसार",
+      "month": "महिन्यानुसार"
+    },
+    "series": {
+      "revenue": "महसूल",
+      "orders": "ऑर्डर",
+      "paidOrders": "पेमेंट झालेल्या ऑर्डर",
+      "aov": "AOV",
+      "units": "नग",
+      "customers": "ग्राहक"
+    },
+    "funnel": {
+      "pending": "प्रलंबित",
+      "processing": "प्रक्रियेत",
+      "shipped": "पाठवल्या",
+      "out_for_delivery": "डिलिव्हरीसाठी निघाल्या",
+      "delivered": "डिलिव्हर झाल्या",
+      "cancelled": "रद्द"
+    }
+  },
+  "period": {
+    "presetsLabel": "कालावधीचे पर्याय",
+    "presets": {
+      "today": "आज",
+      "yesterday": "काल",
+      "7d": "7 दिवस",
+      "30d": "30 दिवस",
+      "month": "हा महिना",
+      "last_month": "मागील महिना",
+      "90d": "90 दिवस",
+      "fy": "हे आर्थिक वर्ष"
+    },
+    "from": "पासून",
+    "between": "ते",
+    "to": "पर्यंत",
+    "versus": "{from} ते {to} च्या तुलनेत",
+    "refresh": "रिफ्रेश करा",
+    "failed": "लोड करता आले नाही",
+    "needsAttention": "लक्ष देणे आवश्यक",
+    "allClear": "सध्या कशाकडेही लक्ष देण्याची गरज नाही."
+  },
+  "draftLock": {
+    "admin": "अॅडमिन",
+    "viewerEditing": "{name} (संपादन करत आहे)",
+    "viewerViewing": "{name} (पाहत आहे)",
+    "lastActive": "शेवटची सक्रियता {when}",
+    "you": "तुम्ही",
+    "anotherAdmin": "दुसरा अॅडमिन",
+    "viewDraft": "ड्राफ्ट पहा (फक्त वाचता येईल) · {name}",
+    "handoverTitle": "ड्राफ्ट सोपवा",
+    "handoverDescription": "ते एडिटर बनतील; तुमच्याकडे फक्त वाचण्याचा अॅक्सेस राहील.",
+    "handOver": "सोपवा",
+    "loading": "लोड होत आहे…",
+    "noCandidates": "हा ड्राफ्ट संपादित करू शकणारा दुसरा कोणताही सक्रिय अॅडमिन नाही.",
+    "takeoverTitle": "ड्राफ्ट ताब्यात घ्या",
+    "takeoverDescription": "{name} चा संपादन अॅक्सेस जाईल आणि त्यांना तुमच्या कारणासह कळवले जाईल. त्यांचे सेव्ह न झालेले बदल ठेवले जात नाहीत.",
+    "currentEditor": "सध्याचा एडिटर",
+    "takeOver": "ताब्यात घ्या",
+    "reason": "कारण",
+    "mine": "तुम्ही हा ड्राफ्ट संपादित करत आहात",
+    "release": "सोडून द्या",
+    "readOnly": "<b>फक्त वाचता येईल.</b> {summary} · सक्रिय {when}",
+    "readOnlyTakenOver": "<b>फक्त वाचता येईल.</b> {summary} · सक्रिय {when} · ताब्यात घेतला: {reason}",
+    "requestAccess": "अॅक्सेसची विनंती करा",
+    "ownerLostAccess": "{name} आता हा ड्राफ्ट संपादित करू शकत नाही.",
+    "theEditor": "एडिटर",
+    "noEditor": "सध्या कोणीही हा ड्राफ्ट संपादित करत नाही.",
+    "unsaved": "तुमचे शेवटचे बदल सेव्ह झाले नव्हते — <btn>ते कॉपी करा</btn>"
+  },
+  "form": {
+    "show": "दाखवा",
+    "lockedByOther": "हा ड्राफ्ट दुसरे कोणीतरी संपादित करत आहे",
+    "discardDraft": "ड्राफ्ट टाकून द्या",
+    "unsavedChanges": "सेव्ह न केलेले बदल",
+    "chooseFile": "फाइल निवडा",
+    "noFile": "कोणतीही फाइल निवडलेली नाही"
+  },
+  "drafts": {
+    "restore": "पुनर्संचयित करा",
+    "discard": "टाकून द्या",
+    "discardChanges": "बदल टाकून द्यायचे?",
+    "localNewer": "या ड्राफ्टचा अधिक नवीन लोकल ऑटोसेव्ह उपलब्ध आहे.",
+    "editing": "तुम्ही ड्राफ्ट संपादित करत आहात. प्रकाशित करेपर्यंत लाइव्ह रेकॉर्ड बदलत नाही.",
+    "status": {
+      "saving": "सेव्ह होत आहे…",
+      "saved": "ड्राफ्ट सेव्ह झाला",
+      "error": "सेव्ह अयशस्वी",
+      "locked": "फक्त वाचता येईल",
+      "idle": "ड्राफ्ट"
+    }
+  },
+  "actions": {
+    "noWriteAccess": "तुम्हाला बदल करण्याचा अॅक्सेस नाही",
+    "copy": "कॉपी करा",
+    "done": "झाले.",
+    "failed": "काहीतरी चूक झाली.",
+    "kind": {
+      "view": "पहा",
+      "edit": "संपादित करा",
+      "delete": "हटवा",
+      "send": "पाठवा",
+      "run": "आता चालवा",
+      "toggle": "सुरू/बंद करा",
+      "download": "डाउनलोड करा",
+      "open": "उघडा",
+      "email": "ईमेल करा",
+      "print": "प्रिंट करा",
+      "duplicate": "डुप्लिकेट करा",
+      "revoke": "रद्दबातल करा",
+      "document": "दस्तऐवज"
+    },
+    "confirmNamed": "{label}?"
+  },
+  "table": {
+    "all": "सर्व",
+    "selectRow": "ओळ निवडा",
+    "empty": "इथे अजून काहीही नाही.",
+    "retry": "पुन्हा प्रयत्न करा",
+    "selectAll": "लोड झालेल्या सर्व ओळी निवडा",
+    "actions": "क्रिया",
+    "selected": "{count} निवडले <m>(लोड झालेल्या {total} पैकी)</m>",
+    "clearSelection": "निवड साफ करा"
+  },
+  "filters": {
+    "any": "कोणतेही",
+    "count": "{count, plural, one {{count} फिल्टर} other {{count} फिल्टर}}",
+    "hide": "फिल्टर लपवा",
+    "more": "आणखी फिल्टर",
+    "general": "सामान्य",
+    "yes": "होय",
+    "no": "नाही",
+    "yesOnly": "फक्त होय",
+    "min": "किमान",
+    "max": "कमाल",
+    "from": "पासून",
+    "to": "पर्यंत",
+    "chipFrom": "{value} पासून",
+    "chipTo": "{value} पर्यंत",
+    "filterBy": "{label} नुसार फिल्टर करा",
+    "title": "फिल्टर",
+    "titleDot": "फिल्टर · {count}",
+    "titleCount": "फिल्टर ({count})",
+    "selected": "{count} निवडले",
+    "removeNamed": "{label} फिल्टर काढा",
+    "reset": "रीसेट करा",
+    "apply": "लागू करा",
+    "clearAll": "सर्व साफ करा",
+    "resetAll": "सर्व रीसेट करा",
+    "applyFilters": "फिल्टर लागू करा",
+    "values": {
+      "any": "कोणतेही {label}",
+      "browse": "{label} ची मूल्ये ब्राउझ करा",
+      "select": "{label} निवडा",
+      "search": "{label} शोधा…",
+      "none": "कोणतीही मूल्ये सापडली नाहीत",
+      "value": "मूल्य",
+      "products": "उत्पादने",
+      "loading": "लोड होत आहे…",
+      "loadMore": "आणखी लोड करा",
+      "apply": "लागू करा ({count} निवडले)"
+    }
+  },
+  "list": {
+    "sortBy": "यानुसार क्रम लावा",
+    "sortDefault": "क्रम: डीफॉल्ट",
+    "sortNamed": "क्रम: {label}",
+    "sortReverse": "क्रम उलटा करा",
+    "sortDir": {
+      "text": {
+        "asc": "चढत्या क्रमाने",
+        "desc": "उतरत्या क्रमाने"
+      },
+      "number": {
+        "asc": "कमी ते जास्त",
+        "desc": "जास्त ते कमी"
+      },
+      "date": {
+        "asc": "सर्वात जुने आधी",
+        "desc": "सर्वात नवीन आधी"
+      }
+    }
+  },
+  "pager": {
+    "rows": "ओळी",
+    "retry": "पुन्हा प्रयत्न करा",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{total}</n> पैकी <n>{from}–{to}</n> {noun}",
+    "loading": "लोड होत आहे",
+    "previous": "मागील पेज",
+    "next": "पुढील पेज",
+    "failed": "लोड करता आले नाही"
+  },
+  "savedViews": {
+    "networkError": "नेटवर्क त्रुटी",
+    "saveTitle": "व्ह्यू सेव्ह करा",
+    "saveMessage": "फिल्टरच्या या संचाला नाव द्या.",
+    "namePlaceholder": "उदा. पाठवायच्या COD ऑर्डर",
+    "saved": "\"{name}\" सेव्ह केले",
+    "renameTitle": "व्ह्यूचे नाव बदला",
+    "newName": "नवीन नाव",
+    "rename": "नाव बदला",
+    "deleteTitle": "व्ह्यू हटवा",
+    "deleteMessage": "\"{name}\" हटवायचे?",
+    "deleted": "व्ह्यू हटवला",
+    "linkCopied": "लिंक कॉपी केली",
+    "copyFailed": "लिंक कॉपी करता आली नाही",
+    "by": "{owner} कडून",
+    "sharedWithTeam": "टीमसोबत शेअर केलेले",
+    "updateToCurrent": "सध्याच्या फिल्टरनुसार अपडेट करा",
+    "updated": "व्ह्यू अपडेट केला",
+    "stopSharing": "शेअर करणे थांबवा",
+    "shareWithTeam": "टीमसोबत शेअर करा",
+    "unshared": "आता शेअर केलेले नाही",
+    "copyLink": "लिंक कॉपी करा",
+    "views": "व्ह्यू",
+    "saveCurrent": "सध्याचे फिल्टर व्ह्यू म्हणून सेव्ह करा",
+    "loading": "लोड होत आहे…",
+    "empty": "अजून सेव्ह केलेले व्ह्यू नाहीत. फिल्टर लावा आणि इथे सेव्ह करा.",
+    "mine": "माझे व्ह्यू",
+    "shared": "शेअर केलेले",
+    "filtersCopied": "या फिल्टरची लिंक कॉपी केली",
+    "shareFilters": "हे फिल्टर शेअर करा",
+    "share": "शेअर करा"
+  },
+  "layout": {
+    "desktopTitle": "हे कॉम्प्युटरवर उघडा",
+    "desktopMessage": "यासाठी मोठी स्क्रीन लागते. बदल करण्यासाठी हेच पेज कॉम्प्युटरवर उघडा.",
+    "goBack": "मागे जा"
+  },
+  "gallery": {
+    "driveVideoTitle": "ड्राइव्हमधून व्हिडिओ निवडा",
+    "driveTitle": "ड्राइव्हमधून निवडा",
+    "use": "वापरा",
+    "makePublic": "सार्वजनिक करायचे?",
+    "publishMessage": "{count, plural, one {दुकानाला ही फाइल दाखवता यावी म्हणून तिची एक प्रत सार्वजनिक गॅलरीमध्ये जाते. लिंक असलेले कोणीही ती प्रत पाहू शकतात; ड्राइव्हमधील मूळ फाइल खाजगीच राहते.} other {दुकानाला या {count} फाइल दाखवता याव्यात म्हणून त्यांच्या प्रती सार्वजनिक गॅलरीमध्ये जातात. लिंक असलेले कोणीही प्रत पाहू शकतात; ड्राइव्हमधील मूळ फाइल खाजगीच राहतात.}}",
+    "addToGallery": "गॅलरीमध्ये जोडा",
+    "chooseVideo": "व्हिडिओ निवडा",
+    "chooseFromGallery": "गॅलरीमधून निवडा",
+    "addCount": "{count, plural, one {{count} इमेज} other {{count} इमेज}} जोडा",
+    "addImages": "इमेज जोडा",
+    "images": "इमेज",
+    "videos": "व्हिडिओ",
+    "searchByName": "नावाने शोधा…",
+    "fromDrive": "ड्राइव्हमधून",
+    "allCategories": "सर्व श्रेणी",
+    "noImageMatches": "तुमच्या फिल्टरशी जुळणाऱ्या इमेज नाहीत.",
+    "noImages": "गॅलरीमध्ये अजून इमेज नाहीत.",
+    "imagesNoun": "इमेज",
+    "videosNoun": "व्हिडिओ",
+    "noVideoMatches": "तुमच्या शोधाशी जुळणारे व्हिडिओ नाहीत.",
+    "noVideos": "गॅलरीमध्ये अजून व्हिडिओ नाहीत.",
+    "video": "व्हिडिओ",
+    "aiVideo": "AI व्हिडिओ"
+  },
+  "media": {
+    "urlPlaceholder": "https://… किंवा अपलोड करा",
+    "uploading": "अपलोड होत आहे…",
+    "uploadingVideo": "व्हिडिओ अपलोड होत आहे…",
+    "upload": "अपलोड करा",
+    "gallery": "गॅलरी",
+    "uploadFailed": "अपलोड अयशस्वी",
+    "copyImageFailed": "इमेज कॉपी करता आली नाही",
+    "imageOrVideoTypes": "PNG, JPEG, WebP, GIF, MP4 किंवा WebM फाइल वापरा",
+    "imageTypes": "PNG, JPEG, WebP किंवा GIF इमेज वापरा",
+    "imageTooBig": "इमेज 5 MB पेक्षा कमी असावी",
+    "imageUpdated": "इमेज अपडेट केली",
+    "videoTypes": "MP4 किंवा WebM व्हिडिओ वापरा",
+    "videoTooBig": "व्हिडिओ 50 MB पेक्षा कमी असावा",
+    "videoUpdated": "व्हिडिओ अपडेट केला",
+    "videoFailed": "व्हिडिओ अपलोड अयशस्वी",
+    "empty": "रिकामे",
+    "video": "व्हिडिओ",
+    "generateImage": "इमेज तयार करा",
+    "generateVideo": "व्हिडिओ तयार करा",
+    "removeVideo": "व्हिडिओ काढा",
+    "clearSlot": "हा स्लॉट रिकामा करा",
+    "loopNote": "आवाज बंद ठेवून पुन्हा पुन्हा चालतो. इमेज हे त्याचे पोस्टर असते आणि व्हिडिओ बंद असेल तिथे ती दिसते."
+  },
+  "setupParts": {
+    "progress": "{total} पैकी {done} पूर्ण",
+    "needAttention": "{count} कडे लक्ष देणे आवश्यक",
+    "waiting": "{count} प्रतीक्षेत",
+    "skippedCount": "{count} वगळले",
+    "register": "कशाची नोंदणी करायची",
+    "copyNamed": "{label} कॉपी करा",
+    "appliedOn": "अर्ज केल्याची तारीख",
+    "noteOptional": "टीप (ऐच्छिक)",
+    "notePlaceholder": "संदर्भ क्रमांक, संपर्क…",
+    "markApplied": "अर्ज केला म्हणून नोंदवा",
+    "approved": "मंजूर",
+    "skip": "वगळा",
+    "youApplied": "तुम्ही अर्ज केला",
+    "youAppliedOn": "तुम्ही {date} रोजी अर्ज केला",
+    "markedApproved": "मंजूर म्हणून नोंदवले",
+    "skipped": "वगळले",
+    "missingKeys": "या admin-service मध्ये या की नाहीत: {keys}",
+    "allKeys": "सर्व की सेट केलेल्या आहेत ({keys})",
+    "howToGet": "ते कसे मिळवायचे",
+    "consoles": "कन्सोल",
+    "steps": "पायऱ्या",
+    "approvals": "मंजुऱ्या आणि नेहमी लागणारा वेळ",
+    "rejections": "नाकारले जाण्याची नेहमीची कारणे",
+    "loadFailed": "लोड करता आले नाही",
+    "platformNote": "या मंजुऱ्या फक्त प्लॅटफॉर्मच करतो. कींची स्थिती या admin-service मधून वाचली जाते; मंजुऱ्या म्हणजे तुम्ही इथे केलेल्या नोंदी."
+  },
+  "dashboard": {
+    "channel": "चॅनेल",
+    "daysShort": "{days}दि.",
+    "activity": {
+      "title": "पाठवलेल्या ऑर्डर",
+      "unit": "पाठवल्या",
+      "noun": "ऑर्डर",
+      "empty": "या कालावधीत कोणतीही शिपमेंट नाही.",
+      "channels": {
+        "all": "सर्व चॅनेल",
+        "online": "ऑनलाइन",
+        "cod": "COD",
+        "business": "बिझनेस"
+      },
+      "sections": {
+        "weekdayRhythm": "वारानुसार कल",
+        "timeToShip": "पाठवण्यास लागणारा वेळ",
+        "throughput": "पूर्तता · साप्ताहिक",
+        "topProducts": "सर्वाधिक पाठवलेली उत्पादने"
+      }
+    },
+    "compare": {
+      "current": "हा कालावधी",
+      "previous": "मागील",
+      "empty": "या कालावधीत डेटा नाही.",
+      "label": "{previous} च्या तुलनेत {current}, {count, plural, one {{count} बिंदू} other {{count} बिंदू}}. तपासण्यासाठी अॅरो की वापरा."
+    },
+    "delta": {
+      "noData": "बदलाचा डेटा नाही",
+      "flat": "बदल नाही",
+      "up": "{value} टक्के वाढ",
+      "down": "{value} टक्के घट"
+    },
+    "calendar": {
+      "less": "कमी",
+      "more": "जास्त",
+      "empty": "अजून कोणतीही शिपमेंट नाही.",
+      "label": "{weeks, plural, one {{weeks} आठवड्यात} other {{weeks} आठवड्यांत}} दररोज पाठवलेल्या ऑर्डर",
+      "shipped": "{count} पाठवल्या",
+      "order": "सोम – रवि, वरून खाली"
+    },
+    "flow": {
+      "empty": "या कालावधीत कोणतीही ऑर्डर आली नाही.",
+      "placed": "आलेल्या",
+      "paid": "पेमेंट झालेल्या",
+      "shipped": "पाठवलेल्या",
+      "delivered": "डिलिव्हर झालेल्या",
+      "cancelled": "रद्द <b>{count}</b>",
+      "returned": "परत आलेल्या <b>{count}</b>"
+    },
+    "iso": {
+      "subject": "पाठवलेल्या ऑर्डर",
+      "unit": "पाठवल्या",
+      "empty": "या कालावधीत कोणतीही शिपमेंट नाही.",
+      "summary": "{weeks, plural, one {{weeks} आठवड्यात} other {{weeks} आठवड्यांत}} दररोज {subject}: एकूण {total}.",
+      "summaryBusiest": "{weeks, plural, one {{weeks} आठवड्यात} other {{weeks} आठवड्यांत}} दररोज {subject}: एकूण {total}, सर्वाधिक {date} रोजी {value}.",
+      "rotate": "{summary} फिरवण्यासाठी डाव्या आणि उजव्या अॅरो की वापरा.",
+      "cell": "{date}: {value} {unit}",
+      "busiest": "सर्वाधिक गर्दीचा",
+      "vsAverage": "{unit} · दैनिक सरासरीच्या {ratio}×",
+      "others": "इतर",
+      "hintBar": "तपशीलासाठी बारवर होव्हर करा · फिरवण्यासाठी ओढा",
+      "hintCell": "तपशीलासाठी सेलवर होव्हर करा",
+      "date": "तारीख",
+      "details": "तपशील"
+    },
+    "metrics": {
+      "empty": "अजून फुलफिलमेंट डेटा नाही."
+    },
+    "products": {
+      "empty": "या कालावधीत कोणतेही उत्पादन पाठवले नाही.",
+      "product": "उत्पादन",
+      "shipped": "पाठवले",
+      "onTime": "वेळेवर",
+      "avgDays": "सरासरी दिवस",
+      "lastWeeks": "मागील 8 आठ.",
+      "trend": "मागील {count, plural, one {{count} आठवडा} other {{count} आठवडे}}: {values}"
+    },
+    "spark": {
+      "label": "कल",
+      "noData": "{label}: डेटा नाही"
+    },
+    "throughput": {
+      "shipped": "पाठवलेल्या",
+      "placed": "आलेल्या",
+      "empty": "अजून साप्ताहिक हालचाल नाही.",
+      "backlog": "बाकी {count}",
+      "name": "आठवड्यानुसार आलेल्या आणि पाठवलेल्या ऑर्डर",
+      "label": "{name}, {count, plural, one {{count} आठवडा} other {{count} आठवडे}}. तपासण्यासाठी अॅरो की वापरा.",
+      "weekOf": "{date} चा आठवडा"
+    },
+    "timeToShip": {
+      "empty": "अजून पाठवलेल्या ऑर्डर नाहीत.",
+      "median": "मध्यक {days}दि.",
+      "bucket": "{bucket}: {count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}",
+      "within": "{percent}% ऑर्डर 2 दिवसांत पाठवल्या जातात"
+    },
+    "weekdayBars": {
+      "day": "{date}: {count} आलेल्या",
+      "dayToday": "{date}: {count} आलेल्या (आज)",
+      "average": "सरासरी {value}",
+      "empty": "या आठवड्यात अजून कोणतीही ऑर्डर आली नाही."
+    },
+    "rhythm": {
+      "unit": "पाठवल्या",
+      "empty": "अजून कोणतीही शिपमेंट नाही.",
+      "bar": "{day}: दररोज सरासरी {value} {unit}",
+      "summary": "{day} ला सर्वाधिक · शनि-रवि {value}"
+    }
+  },
+  "drive": {
+    "items": {
+      "moreActions": "आणखी क्रिया",
+      "systemFolder": "सिस्टम फोल्डर",
+      "owner": "मालक: {name}",
+      "team": "टीम",
+      "count": "{count, plural, one {{count} आयटम} other {{count} आयटम}}"
+    },
+    "columns": {
+      "uploadedBy": "अपलोड करणारे",
+      "name": "नाव",
+      "amount": "रक्कम",
+      "size": "आकार",
+      "deleted": "हटवल्याची तारीख",
+      "added": "जोडल्याची तारीख",
+      "supplier": "पुरवठादार",
+      "customer": "ग्राहक"
+    },
+    "folders": "फोल्डर",
+    "files": "फाइल",
+    "select": "{name} निवडा",
+    "loadingFiles": "फाइल लोड होत आहेत",
+    "drive": "ड्राइव्ह",
+    "myDrive": "माझा ड्राइव्ह",
+    "gallery": "गॅलरी",
+    "trash": "ट्रॅश",
+    "documents": "दस्तऐवज",
+    "privacyNote": "इथल्या फाइल खाजगी असून फक्त स्टाफसाठी आहेत. लिंक साइन केलेल्या असतात आणि काही मिनिटांनी त्यांची मुदत संपते. गॅलरीतील गोष्टी सार्वजनिक असतात.",
+    "picker": {
+      "title": "ड्राइव्हमधून निवडा",
+      "wrongType": "हा प्रकार इथे वापरता येत नाही",
+      "tooLarge": "{size} पेक्षा मोठी",
+      "onlyKindsAndSize": "फक्त {kinds}, {size} पर्यंत",
+      "onlyKinds": "फक्त {kinds}",
+      "upTo": "{size} पर्यंत",
+      "pickUpTo": "जास्तीत जास्त {max} निवडा",
+      "attachCount": "{count, plural, one {{count} फाइल} other {{count} फाइल}} जोडा",
+      "attach": "जोडा",
+      "folder": "फोल्डर",
+      "searchAll": "सर्व फाइलमध्ये शोधा",
+      "noMatch": "तुमच्या शोधाशी जुळणाऱ्या फाइल नाहीत.",
+      "emptyUpload": "इथे अजून काहीही नाही. वापरण्यासाठी एक फाइल अपलोड करा.",
+      "empty": "इथे अजून काहीही नाही.",
+      "nouns": {
+        "image": "इमेज",
+        "video": "व्हिडिओ",
+        "audio": "ऑडिओ",
+        "pdf": "PDF",
+        "doc": "दस्तऐवज",
+        "other": "इतर फाइल"
+      }
+    },
+    "kinds": {
+      "all": "सर्व प्रकार",
+      "image": "इमेज",
+      "video": "व्हिडिओ",
+      "audio": "ऑडिओ",
+      "pdf": "PDF",
+      "doc": "दस्तऐवज",
+      "other": "इतर"
+    },
+    "selected": "{count} निवडले",
+    "searchFolder": "या फोल्डरमध्ये शोधा",
+    "upload": "अपलोड करा",
+    "showMore": "आणखी दाखवा",
+    "showMoreOf": "आणखी दाखवा ({total} पैकी {shown})",
+    "openFolder": "एखादे फोल्डर उघडा",
+    "noFolders": "आत कोणतेही फोल्डर नाहीत",
+    "openRecord": "रेकॉर्ड उघडा",
+    "openInGoogle": "Google मध्ये उघडा",
+    "download": "डाउनलोड करा",
+    "saveToGoogle": "Google Drive मध्ये सेव्ह करा",
+    "linkGoogleFolder": "Google फोल्डर लिंक करा",
+    "clearSelection": "निवड साफ करा",
+    "fromRecords": "· तुमच्या रेकॉर्डवरून तयार, नेहमी अद्ययावत",
+    "move": {
+      "topLevel": "सर्वात वरचा स्तर",
+      "moveTo": "इथे हलवा: {place}",
+      "up": "वर",
+      "folder": "फोल्डर हलवा",
+      "file": "फाइल हलवा",
+      "files": "{count} फाइल हलवा"
+    },
+    "preview": {
+      "public": "सार्वजनिक (गॅलरी)",
+      "newTab": "नवीन टॅबमध्ये उघडा",
+      "noPreview": "या प्रकारच्या फाइलचा प्रीव्ह्यू नाही. उघडण्यासाठी ती डाउनलोड करा."
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "पाहू शकतात",
+          "hint": "उघडणे आणि डाउनलोड करणे"
+        },
+        "edit": {
+          "label": "संपादित करू शकतात",
+          "hint": "तसेच अपलोड करणे, नाव बदलणे, हलवणे आणि हटवणे"
+        },
+        "manage": {
+          "label": "व्यवस्थापित करू शकतात",
+          "hint": "तसेच इतरांसोबत शेअर करणे"
+        }
+      },
+      "everyone": "{role} असलेले सर्वजण",
+      "roles": "भूमिका",
+      "staff": "स्टाफ सदस्य",
+      "people": "व्यक्ती",
+      "title": "“{name}” शेअर करा",
+      "description": "फक्त स्टाफलाच अॅक्सेस देता येतो. फाइल खाजगीच राहतात: लिंक साइन केलेल्या असतात आणि काही मिनिटांनी त्यांची मुदत संपते.",
+      "general": "सामान्य अॅक्सेस",
+      "add": "व्यक्ती किंवा भूमिका जोडा",
+      "choose": "व्यक्ती किंवा भूमिका निवडा",
+      "loading": "लोड होत आहे…",
+      "share": "शेअर करा",
+      "withAccess": "अॅक्सेस असलेल्या व्यक्ती",
+      "none": "अजून कोणासोबतही शेअर केलेले नाही.",
+      "role": "भूमिका: {role}",
+      "remove": "अॅक्सेस काढा"
+    },
+    "visibility": {
+      "private": "खाजगी",
+      "team": "संपूर्ण टीम",
+      "shared": "शेअर केलेले"
+    },
+    "visibilityHint": {
+      "private": "फक्त तुम्ही आणि तुम्ही ज्यांच्यासोबत शेअर करता ते",
+      "team": "ड्राइव्हचा अॅक्सेस असलेले सर्वजण",
+      "shared": "तुम्ही ज्यांच्यासोबत शेअर करता ते"
+    },
+    "docs": {
+      "invoices": {
+        "name": "इन्व्हॉइस",
+        "search": "इन्व्हॉइस शोधा",
+        "none": "अजून इन्व्हॉइस नाहीत"
+      },
+      "cashSales": {
+        "name": "रोख विक्री पावत्या",
+        "search": "रोख विक्री पावत्या शोधा",
+        "none": "अजून रोख विक्री पावत्या नाहीत"
+      },
+      "quotations": {
+        "name": "कोटेशन",
+        "search": "कोटेशन शोधा",
+        "none": "अजून कोटेशन नाहीत"
+      },
+      "purchaseOrders": {
+        "name": "खरेदी ऑर्डर",
+        "search": "खरेदी ऑर्डर शोधा",
+        "none": "अजून खरेदी ऑर्डर नाहीत"
+      },
+      "packingSlips": {
+        "name": "पॅकिंग स्लिप",
+        "search": "पॅकिंग स्लिप शोधा",
+        "none": "अजून पॅकिंग स्लिप नाहीत"
+      },
+      "shippingLabels": {
+        "name": "शिपिंग लेबल",
+        "search": "शिपिंग लेबल शोधा",
+        "none": "अजून शिपिंग लेबल नाहीत"
+      }
+    },
+    "toast": {
+      "savedOne": "माझ्या फाइलमध्ये सेव्ह केली",
+      "savedMany": "{count} फाइल माझ्या फाइलमध्ये सेव्ह केल्या",
+      "trashedOne": "ट्रॅशमध्ये हलवले",
+      "trashedMany": "{count} फाइल ट्रॅशमध्ये हलवल्या",
+      "folderDeleted": "फोल्डर हटवले",
+      "restoredOne": "पुनर्संचयित केले",
+      "restoredMany": "{count} फाइल पुनर्संचयित केल्या",
+      "addedToGallery": "गॅलरीमध्ये जोडले",
+      "moved": "हलवले"
+    },
+    "rename": {
+      "file": "फाइलचे नाव बदला",
+      "folder": "फोल्डरचे नाव बदला",
+      "newName": "नवीन नाव"
+    },
+    "delete": {
+      "fileTitle": "फाइल हटवायची?",
+      "filesTitle": "{count} फाइल हटवायच्या?",
+      "filesMessage": "त्या ट्रॅशमध्ये जातात आणि 30 दिवसांपर्यंत पुनर्संचयित करता येतात.",
+      "folderTitle": "“{name}” हटवायचे?",
+      "folderMessage": "फोल्डर आणि त्यातील सर्व काही ट्रॅशमध्ये जाईल."
+    },
+    "publish": {
+      "title": "गॅलरीमध्ये जोडायचे?",
+      "message": "“{name}” ची एक प्रत सार्वजनिक गॅलरीमध्ये जाईल, जिथे लिंक असलेले कोणीही ती पाहू शकतात. मूळ फाइल इथे खाजगीच राहते."
+    },
+    "menu": {
+      "open": "उघडा",
+      "restore": "पुनर्संचयित करा",
+      "rename": "नाव बदला",
+      "move": "हलवा",
+      "share": "शेअर करा",
+      "shareAccess": "शेअर आणि अॅक्सेस",
+      "addToGallery": "गॅलरीमध्ये जोडा",
+      "linkGoogle": "Google Drive ला लिंक करा"
+    },
+    "google": {
+      "importedFrom": "Google Drive मधून इम्पोर्ट केलेले",
+      "summary": {
+        "imported": "{count, plural, one {{count} फाइल इम्पोर्ट केली} other {{count} फाइल इम्पोर्ट केल्या}}",
+        "saved": "{count, plural, one {{count} फाइल सेव्ह केली} other {{count} फाइल सेव्ह केल्या}}",
+        "leftOut": "{count} वगळल्या",
+        "moreSmaller": "आणखी बाकी आहेत, कमी फाइल निवडून पुन्हा चालवा",
+        "inSync": "आधीच सिंक आहे",
+        "fromGoogle": "Google वरून {count, plural, one {{count} फाइल} other {{count} फाइल}}",
+        "toGoogle": "Google वर {count, plural, one {{count} फाइल} other {{count} फाइल}}",
+        "moreSync": "आणखी बाकी आहेत, पुन्हा सिंक करा"
+      },
+      "syncFinished": "सिंक पूर्ण झाले",
+      "unlinkTitle": "हे फोल्डर अनलिंक करायचे?",
+      "unlinkMessage": "त्याचे “{name}” सोबत सिंक होणे थांबते. दोन्ही बाजूंच्या फाइल तशाच राहतात.",
+      "unlink": "अनलिंक करा",
+      "unlinked": "अनलिंक केले",
+      "linkedTo": "Google Drive फोल्डर <strong>{name}</strong> ला लिंक केलेले",
+      "syncedAt": "· सिंक झाले {time}",
+      "notSynced": "· अजून सिंक झालेले नाही",
+      "syncing": "सिंक होत आहे…",
+      "syncNow": "आता सिंक करा",
+      "saveTo": "“{name}” मध्ये सेव्ह करा",
+      "saveNote": "तुम्ही निवडलेल्या फोल्डरमध्ये एक प्रत जाते. पुन्हा सेव्ह केल्यास ती प्रत अपडेट होते, ती Google मध्ये संपादित केलेली नसल्यास.",
+      "savedTo": "Google Drive मध्ये सेव्ह केले",
+      "linkTitle": "“{name}” Google Drive ला लिंक करा",
+      "linkPick": "“{name}” लिंक करा",
+      "linkNote": "तुम्ही “आता सिंक करा” दाबेपर्यंत काहीही हलत नाही. सिंक दोन्ही बाजूंना कॉपी करते, अधिक नवीन फाइल टिकते आणि काहीही हटवले जात नाही. हे फोल्डर उघडू शकणाऱ्या सर्वांना आत येणाऱ्या फाइल दिसतील.",
+      "linked": "लिंक केले. फाइल कॉपी करण्यासाठी “आता सिंक करा” दाबा.",
+      "working": "काम सुरू आहे…",
+      "sharedDrive": "शेअर केलेला ड्राइव्ह",
+      "allowTitle": "तुमच्या Google Drive चा अॅक्सेस द्या",
+      "connectWorkspace": "Google Workspace कनेक्ट करा",
+      "browseBody": "तुमचा Google Drive आणि शेअर केलेले ड्राइव्ह इथे ब्राउझ करा आणि त्यात शोधा, मग निवडलेल्या फाइल इम्पोर्ट करा. तुम्ही क्लिक करेपर्यंत काहीही कॉपी होत नाही.",
+      "allowDrive": "Google Drive ला परवानगी द्या",
+      "connectDrive": "Google Drive कनेक्ट करा",
+      "noPreview": "या फाइलचा प्रीव्ह्यू नाही",
+      "searchResults": "· शोध निकाल",
+      "searchPlaceholder": "Google Drive आणि शेअर केलेल्या ड्राइव्हमध्ये शोधा",
+      "import": "इम्पोर्ट करा",
+      "connectAgain": "पुन्हा कनेक्ट करा",
+      "openNamed": "{name} Google मध्ये उघडा",
+      "sharedDrives": "शेअर केलेले ड्राइव्ह",
+      "importOne": "“{name}” इम्पोर्ट करा",
+      "importMany": "{count} आयटम इम्पोर्ट करा",
+      "importTo": "इथे इम्पोर्ट करा: {place}",
+      "myFiles": "माझ्या फाइल",
+      "arriveAs": "Google Docs, Sheets आणि Slides या स्वरूपात येतात",
+      "office": "Word, Excel आणि PowerPoint फाइल",
+      "pdf": "PDF फाइल",
+      "errors": {
+        "accessDenied": "Google साइन-इन रद्द केले गेले",
+        "scopeDenied": "परवानगी दिली गेली नाही, त्यामुळे काहीही बदलले नाही",
+        "exchangeFailed": "Google ने साइन-इन पूर्ण केले नाही. पुन्हा प्रयत्न करा.",
+        "notConfigured": "या प्लॅटफॉर्मवर Google साइन-इन अजून सेट केलेले नाही",
+        "other": "Google साइन-इन पूर्ण झाले नाही"
+      },
+      "connectFailed": "Google Workspace कनेक्ट करता आले नाही. {reason}",
+      "connected": "Google Workspace कनेक्ट केले",
+      "disconnectTitle": "Google Workspace डिस्कनेक्ट करायचे?",
+      "disconnectMessage": "Google या अॅपचा त्या खात्यावरील अॅक्सेस काढून टाकते. त्यात त्याच Google खात्याने कनेक्ट केलेले इतर सर्व काही येते, जसे Merchant Center, Ads, YouTube किंवा शीट सिंक. आधीच इम्पोर्ट केलेल्या फाइल इथेच राहतात आणि Google मध्ये काहीही हटवले जात नाही.",
+      "disconnect": "डिस्कनेक्ट करा",
+      "disconnected": "डिस्कनेक्ट केले",
+      "removedHere": "इथून काढले. Google ने पुष्टी केली नाही, म्हणून myaccount.google.com/permissions वरूनही अॅप काढा.",
+      "on": {
+        "connected": "कनेक्ट केलेले",
+        "connectedAs": "{email} म्हणून कनेक्ट केलेले",
+        "notConnected": "कनेक्ट केलेले नाही"
+      },
+      "notSetUp": "या प्लॅटफॉर्मवर Google साइन-इन अजून सेट केलेले नाही.",
+      "features": {
+        "base": {
+          "name": "Google Sheets एक्सपोर्ट",
+          "what": "याद्या Google Sheets मध्ये एक्सपोर्ट करा आणि रिफ्रेश करा. फक्त या अॅपने तयार केलेल्या फाइलनाच हात लावला जातो."
+        },
+        "drive": {
+          "what": "तुमचा ड्राइव्ह आणि शेअर केलेले ड्राइव्ह ब्राउझ करा आणि त्यात शोधा, इथे फाइल इम्पोर्ट करा, तिथे फाइल सेव्ह करा आणि तुम्ही लिंक केलेली फोल्डर सिंक करा."
+        },
+        "docs": {
+          "what": "उत्पादनांची वर्णने, पेजचा मजकूर आणि कोटेशनच्या टिपा Google Docs मध्ये संपादित करा आणि मजकूर परत आणा."
+        }
+      },
+      "feature": {
+        "on": "सुरू",
+        "allow": "परवानगी द्या",
+        "off": "बंद",
+        "note": "प्रत्येक सुविधा पहिल्या वेळी Google कडे स्वतःची परवानगी मागते. कोणी क्लिक केल्यावरच फाइल हलतात."
+      },
+      "allowFeature": "{name} ला परवानगी द्या",
+      "continue": "Google वर पुढे जा",
+      "askAdmin": "हे सुरू करण्यासाठी ड्राइव्ह संपादित करू शकणाऱ्या अॅडमिनला सांगा.",
+      "asksYou": "Google तुम्हाला परवानगी देण्यास सांगते. तुम्ही काहीतरी क्लिक करेपर्यंत Google आणि या स्टोअरमध्ये काहीही हलत नाही.",
+      "newTab": "साइन-इन नवीन टॅबमध्ये उघडते, त्यामुळे हे पेज आहे तसेच राहते.",
+      "done": "झाले"
+    },
+    "search": {
+      "trash": "ट्रॅशमध्ये शोधा",
+      "all": "तुमच्या सर्व फाइलमध्ये शोधा"
+    },
+    "empty": {
+      "noMatch": "तुमच्या शोधाशी जुळणाऱ्या फाइल नाहीत",
+      "trash": "ट्रॅश रिकामा आहे",
+      "gallery": "गॅलरीमध्ये अजून इमेज नाहीत",
+      "root": "तुमचा ड्राइव्ह रिकामा आहे",
+      "folder": "हे फोल्डर रिकामे आहे",
+      "trashBody": "हटवलेल्या फाइल कायमच्या काढून टाकण्यापूर्वी 30 दिवस इथे राहतात.",
+      "uploadBody": "फाइल इथे टाका किंवा “अपलोड करा” वापरा. सहाय्य चॅटमध्ये आणि सहाय्यकाला पाठवलेल्या फाइलही ड्राइव्हमध्ये ठेवल्या जातात."
+    },
+    "drop": {
+      "gallery": "गॅलरीमध्ये अपलोड करण्यासाठी इथे टाका",
+      "folder": "{name} मध्ये अपलोड करण्यासाठी इथे टाका",
+      "myFiles": "माझ्या फाइलमध्ये अपलोड करण्यासाठी इथे टाका"
+    },
+    "layout": {
+      "label": "लेआउट",
+      "grid": "ग्रिड",
+      "list": "यादी"
+    },
+    "uploads": {
+      "done": "अपलोड",
+      "running": "{count} अपलोड होत आहेत…"
+    },
+    "newFolder": {
+      "title": "नवीन फोल्डर",
+      "create": "तयार करा",
+      "name": "फोल्डरचे नाव",
+      "who": "कोण पाहू शकते"
+    }
+  },
+  "providers": {
+    "errors": {
+      "save": "{key} सेव्ह करता आले नाही",
+      "reset": "{key} रीसेट करता आले नाही"
+    },
+    "keys": {
+      "inSecrets": "की सीक्रेट्समध्ये आहेत",
+      "missing": "{name} नाही",
+      "missingMore": "{name} आणि आणखी {count} नाहीत",
+      "ready": "तयार",
+      "notReady": "तयार नाही"
+    },
+    "twilio": {
+      "title": "Twilio चाचणी लाइन",
+      "fromFormat": "E.164, उदा. +14155550100.",
+      "keys": "Account SID आणि टोकन",
+      "testHint": "सीक्रेट्समधील Twilio खाते तपासते. कोणताही कॉल केला जात नाही.",
+      "save": "चाचणी लाइन सेव्ह करा",
+      "from": "कॉल करणारा नंबर",
+      "fromHelp": "व्हॉइस कॉल करू शकणारा Twilio नंबर. तो फक्त चाचणी नंबरनाच कॉल करतो.",
+      "numbers": "चाचणी नंबर",
+      "addNumber": "चाचणी नंबर जोडा",
+      "numbersHelp": "चाचणी लाइन फक्त याच नंबरना कॉल करू शकते.",
+      "numberFormat": "E.164 वापरा: + नंतर देशाचा कोड आणि नंबर."
+    },
+    "saveFailed": "सेव्ह अयशस्वी",
+    "sectionSaved": "{label} सेव्ह केले",
+    "unsaved": "सेव्ह न केलेले बदल",
+    "saving": "सेव्ह होत आहे…",
+    "test": {
+      "couldNotRun": "चाचणी चालवता आली नाही",
+      "passed": "चाचणी यशस्वी",
+      "failed": "चाचणी अयशस्वी",
+      "testing": "चाचणी सुरू आहे…",
+      "button": "चाचणी करा"
+    },
+    "title": "प्रोव्हायडर",
+    "storeOverride": "स्टोअर ओव्हरराइड",
+    "inherited": "प्लॅटफॉर्मकडून घेतलेले",
+    "platformDefault": "प्लॅटफॉर्म डीफॉल्ट",
+    "reset": "रीसेट करा",
+    "channels": {
+      "calling": "कॉलिंग",
+      "sendingThrough": "{provider} मार्फत पाठवले जात आहे",
+      "neither": "{first} आणि {second} यापैकी एकही सेट केलेले नाही, त्यामुळे {channel} पाठवता येत नाही.",
+      "fallback": "{provider} अजून सेट केलेले नाही, त्यामुळे ते होईपर्यंत {channel} {other} मार्फत पाठवले जात आहे.",
+      "needed": "आवश्यक: {needs}",
+      "resetDone": "{channel} प्लॅटफॉर्म डीफॉल्टवर रीसेट केले",
+      "messagingAndCalling": "मेसेजिंग आणि कॉलिंग",
+      "messaging": "मेसेजिंग",
+      "save": "प्रोव्हायडर सेव्ह करा",
+      "providerOf": "{channel} प्रोव्हायडर",
+      "notSet": "सेट केलेले नाही",
+      "managed": "प्लॅटफॉर्मद्वारे व्यवस्थापित",
+      "notSetKeep": "सेट केलेले नाही: स्टोअरची आधीची निवड कायम राहते",
+      "resetAria": "{channel} प्लॅटफॉर्म डीफॉल्टवर रीसेट करा"
+    },
+    "page": {
+      "unreachable": "सर्व्हरशी संपर्क होऊ शकला नाही",
+      "loadFailed": "प्रोव्हायडर लोड करता आले नाहीत",
+      "overridesTitle": "स्टोअर ओव्हरराइड",
+      "overridesIntro": "स्टोअरचे स्वतःचे प्रोव्हायडर आणि AI राउटिंग, ज्यांना प्लॅटफॉर्म डीफॉल्टपेक्षा प्राधान्य मिळते.",
+      "readOnly": "फक्त वाचता येईल: बदल कंट्रोलरमध्ये केले जातात.",
+      "configOnly": "फक्त कॉन्फिगरेशन.",
+      "keys": "की प्लॅटफॉर्मच्या सीक्रेट्समध्ये राहतात.",
+      "store": "स्टोअर",
+      "showing": "दाखवत आहे",
+      "scope": "स्कोप",
+      "pickStore": "एक स्टोअर निवडा",
+      "pickStoreBody": "त्याचे SMS, WhatsApp आणि AI राउटिंग इथे दिसते. त्याने ओव्हरराइड न केलेले सर्व काही प्लॅटफॉर्म डीफॉल्टनुसार चालते.",
+      "showingStore": "<store>{name}</store> दाखवत आहे. स्टोअर ओव्हरराइड नसलेले सर्व काही प्लॅटफॉर्म डीफॉल्टनुसार चालते.",
+      "thisStore": "हे स्टोअर",
+      "loading": "प्रोव्हायडर लोड होत आहेत"
+    },
+    "caps": {
+      "text": "मजकूर आणि चॅट",
+      "image": "इमेज",
+      "video": "व्हिडिओ",
+      "stt": "आवाजावरून मजकूर",
+      "tts": "मजकुरावरून आवाज",
+      "embed": "एम्बेडिंग"
+    },
+    "capNotes": {
+      "text": "व्हिजन मजकुराच्या सेटिंगनुसार चालते."
+    },
+    "routing": {
+      "title": "AI राउटिंग",
+      "unhealthy": "नादुरुस्त: गेटवे सध्या याला वगळत आहे",
+      "notConfigured": "प्लॅटफॉर्मवर कॉन्फिगर केलेले नाही",
+      "followsAgain": "{capability} पुन्हा प्लॅटफॉर्मनुसार चालते",
+      "storeDescription": "प्रत्येक क्षमता तिचे प्रोव्हायडर क्रमाने वापरून पाहते आणि एक अयशस्वी झाल्यास पुढच्याकडे जाते. किंमती म्हणजे हे स्टोअर प्रत्येक वापरासाठी देते ती रक्कम.",
+      "platformDescription": "प्रत्येक क्षमता तिचे प्रोव्हायडर क्रमाने वापरून पाहते आणि एक अयशस्वी झाल्यास पुढच्याकडे जाते. स्टोअरने स्वतःचे ठरवले नसल्यास ती हेच वापरतात. किंमती म्हणजे स्टोअर प्रत्येक वापरासाठी देते ती रक्कम.",
+      "save": "AI राउटिंग सेव्ह करा",
+      "gatewayDown": "AI गेटवेने प्रतिसाद दिला नाही. सेव्ह केलेल्या सेटिंग्जवरून राउटिंग संपादित करता येते; गेटवे परत येईपर्यंत मॉडेलच्या याद्या आणि तयारीची स्थिती कळणार नाही.",
+      "defaultQuality": "डीफॉल्ट गुणवत्ता",
+      "imageQuality": "डीफॉल्ट इमेज गुणवत्ता",
+      "callerDecides": "विनंती करणारा ठरवतो",
+      "resetAria": "{capability} प्लॅटफॉर्मप्रमाणे रीसेट करा",
+      "orderOf": "{capability} चा क्रम",
+      "addOne": "किमान एक प्रोव्हायडर जोडा.",
+      "notInOrder": "क्रमात नाही",
+      "addTo": "{capability} मध्ये {provider} जोडा",
+      "notConfiguredTag": "· कॉन्फिगर केलेले नाही",
+      "modelFor": "{provider} साठी {capability} मॉडेल",
+      "modelsUnknown": "गेटवे बंद असताना मॉडेलची यादी कळत नाही",
+      "defaultModel": "डीफॉल्ट मॉडेल",
+      "default": "डीफॉल्ट",
+      "notOffered": "{model} (उपलब्ध नाही)",
+      "noPrice": "किंमत ठरवलेली नाही",
+      "position": "स्थान",
+      "moveUp": "{capability} मध्ये {provider} वर हलवा",
+      "earlier": "आधी",
+      "moveDown": "{capability} मध्ये {provider} खाली हलवा",
+      "later": "नंतर",
+      "removeFrom": "{capability} मधून {provider} काढा",
+      "removeFromOrder": "क्रमातून काढा",
+      "embedProvider": "एम्बेडिंग प्रोव्हायडर",
+      "reembedStore": "प्रोव्हायडर बदलल्यास या स्टोअरच्या कॅटलॉगचे पुन्हा एम्बेडिंग होते. ते पूर्ण होईपर्यंत शोध कीवर्डवर चालतो.",
+      "reembedPlatform": "प्रोव्हायडर बदलल्यास प्लॅटफॉर्मनुसार चालणाऱ्या प्रत्येक स्टोअरच्या कॅटलॉगचे पुन्हा एम्बेडिंग होते. ते पूर्ण होईपर्यंत शोध कीवर्डवर चालतो."
+    },
+    "quality": {
+      "draft": "ड्राफ्ट",
+      "standard": "स्टँडर्ड",
+      "premium": "प्रीमियम"
+    },
+    "units": {
+      "text": "प्रति 1k इनपुट टोकन",
+      "image": "प्रति इमेज",
+      "video": "प्रति सेकंद",
+      "stt": "प्रति मिनिट",
+      "tts": "प्रति 1k अक्षरे",
+      "embed": "प्रति 1k इनपुट टोकन"
+    },
+    "regions": {
+      "mumbai": "मुंबई",
+      "singapore": "सिंगापूर"
+    },
+    "azureRegions": {
+      "centralindia": "मध्य भारत",
+      "southindia": "दक्षिण भारत",
+      "westindia": "पश्चिम भारत",
+      "southeastasia": "आग्नेय आशिया",
+      "eastasia": "पूर्व आशिया",
+      "uaenorth": "UAE उत्तर"
+    },
+    "languages": {
+      "en": "इंग्रजी",
+      "hi": "हिंदी",
+      "ta": "तमिळ",
+      "te": "तेलुगू",
+      "kn": "कन्नड",
+      "ml": "मल्याळम",
+      "mr": "मराठी",
+      "bn": "बंगाली",
+      "gu": "गुजराती"
+    },
+    "integrations": {
+      "title": "इंटिग्रेशन",
+      "description": "कॉलिंग, कॉलचे व्हॉइस AI आणि भारतातील SMS DLT. फक्त कॉन्फिगरेशन: की प्लॅटफॉर्मच्या सीक्रेट्समधून वाचल्या जातात.",
+      "voiceMissing": "व्हॉइस कॉन्फिगरेशन लोड झाले नाही.",
+      "incomplete": "अपूर्ण"
+    },
+    "exotel": {
+      "title": "Exotel कॉलिंग",
+      "idFormat": "फक्त अक्षरे, अंक, - आणि _.",
+      "phoneFormat": "फोन नंबर, उदा. +911401234567.",
+      "keys": "API की आणि टोकन",
+      "testHint": "सीक्रेट्समधील की वापरून खात्यातील शिल्लक वाचते. कोणताही कॉल केला जात नाही.",
+      "save": "Exotel सेव्ह करा",
+      "accountSid": "Account SID",
+      "accountSidHelp": "Exotel → Settings → API settings.",
+      "region": "प्रदेश",
+      "callerNumber": "कॉल करणारा नंबर",
+      "callerHelp": "तुमचा 140-सीरीज ExoPhone.",
+      "appId": "AgentStream अॅप ID",
+      "appIdHelp": "AgentStream अॅपलेट असलेला App Bazaar फ्लो."
+    },
+    "voice": {
+      "title": "कॉलचा आवाज",
+      "modelFormat": "मॉडेल ID, उदा. claude-haiku-5-5.",
+      "speakerFormat": "लहान लिपीतील (lower-case) स्पीकरचे नाव.",
+      "azureFormat": "hi-IN-SwaraNeural सारखा आवाज.",
+      "federation": "वर्कलोड आयडेंटिटीद्वारे Claude",
+      "testSarvam": "Sarvam ची चाचणी करा",
+      "testSarvamHint": "सीक्रेट्समधील Sarvam की तपासते. काहीही बोलले किंवा लिहून घेतले जात नाही.",
+      "testAzure": "Azure Speech ची चाचणी करा",
+      "testAzureHint": "सीक्रेट्समधील की वापरून प्रदेशाकडे अल्पकालीन टोकन मागते.",
+      "save": "कॉलचा आवाज सेव्ह करा",
+      "sttOrder": "आवाजावरून मजकूर इंजिनांचा क्रम",
+      "thenEngine": "{first}, मग {second}",
+      "takeover": "पहिले सुरू होऊ न शकल्यास दुसरे काम सांभाळते.",
+      "ttsEngine": "मजकुरावरून आवाज इंजिन",
+      "llm": "कॉलसाठी Claude मॉडेल",
+      "llmHelp": "कॉलमधील संवाद चालवते. डीफॉल्ट {model}.",
+      "sttModel": "Sarvam चे आवाजावरून मजकूर मॉडेल",
+      "ttsModel": "Sarvam चे मजकुरावरून आवाज मॉडेल",
+      "azureRegion": "Azure Speech प्रदेश",
+      "perLanguage": "प्रत्येक भाषेसाठी आवाज",
+      "speakers": "Sarvam आणि Azure स्पीकर",
+      "language": "भाषा",
+      "sarvamVoice": "Sarvam आवाज",
+      "azureVoice": "Azure आवाज",
+      "sarvamVoiceFor": "Sarvam {language} आवाज",
+      "azureVoiceFor": "Azure {language} आवाज",
+      "emptyDefault": "रिकाम्या फील्डसाठी दाखवलेले डीफॉल्ट वापरले जाते."
+    },
+    "dlt": {
+      "title": "भारतातील SMS DLT",
+      "digits": "फक्त अंक, DLT पोर्टलवर दाखवल्याप्रमाणे.",
+      "save": "DLT सेव्ह करा",
+      "entityId": "DLT एंटिटी ID",
+      "entityFromEnv": "प्लॅटफॉर्मच्या सीक्रेट्समधून (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "Airtel DLT पोर्टलवरील Principal Entity ID.",
+      "senderIds": "सेंडर ID",
+      "addSender": "सेंडर ID जोडा",
+      "sendersFromEnv": "प्लॅटफॉर्मच्या सीक्रेट्समधून (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "मंजूर 6-अक्षरी हेडर.",
+      "senderFormat": "6 अक्षरे किंवा अंक, उदा. JEFFIS."
+    },
+    "list": {
+      "atMost": "जास्तीत जास्त {max}.",
+      "remove": "{value} काढा",
+      "addTo": "{list} मध्ये जोडा"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "AI",
+        "messaging": "मेसेजिंग",
+        "calling": "कॉलिंग",
+        "voice": "कॉलचा आवाज"
+      },
+      "title": "सीक्रेट्स",
+      "description": "फक्त नावे आणि ती सेट आहेत की नाही हे; मूल्ये सीक्रेट स्टोअरमधून कधीही बाहेर जात नाहीत. तिथे की जोडा किंवा बदला, मग इथे तिची चाचणी करा.",
+      "count": "{total} पैकी {set} सेट",
+      "countUnreachable": "{total} पैकी {set} सेट · AI गेटवेशी संपर्क होत नाही",
+      "none": "कोणत्याही सीक्रेटची स्थिती कळवली गेली नाही.",
+      "groupAria": "{group} सीक्रेट्स",
+      "unknownHint": "AI गेटवेने प्रतिसाद दिला नाही, म्हणून त्याच्या की तपासता येत नाहीत",
+      "unknown": "अज्ञात",
+      "set": "सेट आहे",
+      "missing": "नाही"
+    },
+    "stock": {
+      "done": "झाले.",
+      "failed": "काहीतरी चूक झाली.",
+      "keySet": "की सेट आहे",
+      "noKey": "की नाही: स्टॉक इमेज शोधात हे वगळले जाते",
+      "addKey": "ती प्लॅटफॉर्मच्या सीक्रेट्समध्ये जोडा, मग AI गेटवेचे सीक्रेट पुन्हा तयार करा आणि गेटवे रीस्टार्ट करा. <link>{host}</link> वरून की मिळवा.",
+      "loadFailed": "स्टॉक इमेजच्या की लोड करता आल्या नाहीत",
+      "title": "स्टॉक इमेज",
+      "description": "प्रत्येक स्टोअरसाठी AI निर्मितीपूर्वी ज्यांत शोध घेतला जातो त्या फोटो लायब्ररी. त्यांच्या की प्लॅटफॉर्मच्या सीक्रेट्समधून घेऊन AI गेटवे स्वतःकडे ठेवतो.",
+      "loading": "लोड होत आहे…",
+      "libraries": "स्टॉक फोटो लायब्ररी"
+    }
+  },
+  "stepUp": {
+    "couldNotStart": "पुष्टीकरण सुरू करता आले नाही.",
+    "failed": "ते जमले नाही. पुन्हा प्रयत्न करा.",
+    "passkeyClosed": "पासकीची विंडो बंद केली गेली.",
+    "passkeyFailed": "पासकीची प्रक्रिया अयशस्वी झाली.",
+    "title": "तुम्हीच आहात याची पुष्टी करा",
+    "description": "या बदलासाठी नव्याने पुष्टी आवश्यक आहे.",
+    "loading": "लोड होत आहे…",
+    "usePasskey": "तुमची पासकी वापरा",
+    "totpCode": "ऑथेंटिकेटर अॅपचा कोड",
+    "unavailable": "या पत्त्यावर पासकी किंवा ऑथेंटिकेटर अॅप उपलब्ध नाही.",
+    "setupHint": "सेटिंग्ज › खात्याची सुरक्षा इथे एक जोडा."
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "सुपर अॅडमिन (स्टोअर मालक)",
+      "admin": "अॅडमिन",
+      "moderator": "मॉडरेटर"
+    },
+    "factors": {
+      "passkey": "पासकी",
+      "totp": "ऑथेंटिकेटर अॅप",
+      "phone": "SMS किंवा WhatsApp कोड",
+      "emailCode": "ईमेल कोड"
+    },
+    "stepUp": {
+      "team": "टीममधील बदल",
+      "payouts": "पेआउट आणि वॉलेट टॉप-अप",
+      "pricing": "एकत्रित (बल्क) किंमत बदल"
+    },
+    "needed": {
+      "twoMethods": "दोन पद्धती आवश्यक असेपर्यंत हे लागते",
+      "passkeyRole": "एखाद्या भूमिकेला पासकी आवश्यक असेपर्यंत हे लागते"
+    },
+    "saveFailed": "धोरण सेव्ह करता आले नाही.",
+    "minutes": "{count, plural, one {{count} मिनिट} other {{count} मिनिटे}}",
+    "title": "अॅडमिन साइन-इन धोरण",
+    "hint": "प्रत्येक स्टोअरच्या प्रत्येक अॅडमिनने ईमेल कोड किंवा Google नंतर साइन इन करण्यासाठी काय वापरलेच पाहिजे.",
+    "lastChanged": "शेवटचा बदल {date}.",
+    "defaults": "डीफॉल्ट: अजून कोणीही यात बदल केलेला नाही.",
+    "allowed": "परवानगी असलेल्या पद्धती",
+    "keepStrong": "पासकी आणि ऑथेंटिकेटर अॅप यापैकी किमान एक सुरू ठेवा: संवेदनशील बदलांची पुष्टी त्यापैकी एकाने होते.",
+    "requirePasskey": "यांच्यासाठी पासकी आवश्यक करा",
+    "rolesNote": "या भूमिका असलेल्यांना ईमेल कोडनंतर पासकी विचारली जाते आणि त्यांच्याकडे नसल्यास पुढच्या साइन-इनच्या वेळी ती सेट करावी लागते.",
+    "confirmBefore": "यापूर्वी पुन्हा पुष्टी मागा",
+    "ownMethods": "अॅडमिनच्या स्वतःच्या साइन-इन पद्धती बदलताना नेहमी पुष्टी मागितली जाते.",
+    "minimum": "किमान किती साइन-इन पद्धती सेट असाव्यात",
+    "minimumNote": "रिकव्हरी कोड मोजले जात नाहीत. कमी पद्धती असलेले अॅडमिन पुढच्या साइन-इनच्या वेळी आणखी एक सेट करतात.",
+    "lasts": "पुष्टी किती वेळ टिकते",
+    "saving": "सेव्ह होत आहे…",
+    "save": "धोरण सेव्ह करा",
+    "discard": "टाकून द्या",
+    "saved": "सेव्ह झाले. प्रत्येक अॅडमिन पॅनेल एका मिनिटात हे लागू करते.",
+    "readOnly": "तुम्ही धोरण पाहू शकता; ते बदलण्यासाठी टीम आणि अॅक्सेसमध्ये बदल करण्याची परवानगी आवश्यक आहे."
+  },
+  "siteCode": {
+    "altPlaceholder": "चित्रात काय दिसते",
+    "badLink": "तुमच्या स्टोअरचे एखादे पेज वापरा: / (जसे /products) किंवा # ने सुरुवात करा.",
+    "reading": "विभाग वाचत आहे…",
+    "nothing": "या विभागात स्वतःचे शब्द, लिंक किंवा चित्रे नाहीत: तो तुमच्या स्टोअरचा डेटा दाखवतो. तो बदलण्यासाठी AI ला सांगा."
+  }
+}

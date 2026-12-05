@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
 import { atLeast, folderLevel } from '@/lib/drive/access'
@@ -24,12 +25,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const f = await getFolder(actor, id)
     if (!f) return denied()
-    if (f.access !== 'manage') return NextResponse.json({ error: 'Only the owner can change this folder' }, { status: 403 })
-    if (f.systemKey) return NextResponse.json({ error: 'System folders cannot be changed' }, { status: 400 })
+    if (f.access !== 'manage') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.ownerChangeFolder') }, { status: 403 })
+    }
+    if (f.systemKey) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.systemFolderChange') }, { status: 400 })
+    }
     const { parentId } = parsed.data
     if (parentId !== undefined && parentId !== null) {
-      if (await isWithin(parentId, id)) return NextResponse.json({ error: 'A folder cannot go inside itself' }, { status: 400 })
-      if (!atLeast(await folderLevel(actor, parentId), 'edit')) return NextResponse.json({ error: 'You cannot move it there' }, { status: 403 })
+      if (await isWithin(parentId, id)) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.drive.folderInsideItself') }, { status: 400 })
+      }
+      if (!atLeast(await folderLevel(actor, parentId), 'edit')) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.drive.cannotMoveThere') }, { status: 403 })
+      }
     }
     await updateFolder(id, parsed.data)
     logDriveAccess({ folderId: id, adminId: actor.adminId, action: parentId !== undefined ? 'move' : 'rename' }).catch(() => {})
@@ -45,8 +58,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (actor instanceof NextResponse) return actor
   const f = await getFolder(actor, id)
   if (!f) return denied()
-  if (f.access !== 'manage') return NextResponse.json({ error: 'Only the owner can delete this folder' }, { status: 403 })
-  if (!(await trashFolder(id))) return NextResponse.json({ error: 'System folders cannot be deleted' }, { status: 400 })
+  if (f.access !== 'manage') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.ownerDeleteFolder') }, { status: 403 })
+  }
+  if (!(await trashFolder(id))) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.systemFolderDelete') }, { status: 400 })
+  }
   logDriveAccess({ folderId: id, adminId: actor.adminId, action: 'delete' }).catch(() => {})
   return NextResponse.json({ success: true })
 }

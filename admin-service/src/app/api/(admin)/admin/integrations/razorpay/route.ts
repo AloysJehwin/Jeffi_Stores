@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
@@ -66,17 +67,31 @@ const Body = z.discriminatedUnion('action', [
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'financial:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'financial:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.common.invalidRequest') }, { status: 400 })
+  }
   const account = await razorpayAccountFor()
 
   if (parsed.data.action === 'test') return NextResponse.json(await testRazorpay(account.tenantId ?? undefined))
 
-  if (!account.tenantId || !account.ownFlag)
-    return NextResponse.json({ error: 'This store collects on the central account; its Razorpay keys are not set here.' }, { status: 403 })
-  if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Only the store owner can change the Razorpay keys.' }, { status: 403 })
+  if (!account.tenantId || !account.ownFlag) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.razorpayCentralKeys') }, { status: 403 })
+  }
+  if (!isPlatformOwner(admin.role)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.razorpayOwnerOnly') }, { status: 403 })
+  }
 
   const { key_id, key_secret } = parsed.data
   const check = await verifyRazorpayKeys(key_id, key_secret)

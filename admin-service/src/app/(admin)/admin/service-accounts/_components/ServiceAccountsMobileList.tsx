@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ShieldOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -25,21 +26,23 @@ interface Props {
   canWrite: boolean
 }
 
-function relativeTime(date: string | null): string {
-  if (!date) return 'Never'
+function relativeTime(date: string | null, t: ReturnType<typeof useTranslations>): string {
+  if (!date) return t('serviceAccounts.never')
   const diff = Date.now() - new Date(date).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('serviceAccounts.ago.justNowLower')
+  if (mins < 60) return t('serviceAccounts.ago.minutes', { count: mins })
   const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
+  if (hrs < 24) return t('serviceAccounts.ago.hours', { count: hrs })
   const days = Math.floor(hrs / 24)
-  return `${days}d ago`
+  return t('serviceAccounts.ago.days', { count: days })
 }
 
 export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWrite }: Props) {
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<ServiceAccount | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -47,10 +50,10 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
 
   async function revoke(sa: ServiceAccount) {
     const confirmed = await showConfirm({
-      title: 'Revoke service account?',
-      message: `"${sa.name}" will be permanently revoked. Any systems using this certificate will immediately lose access. This cannot be undone.`,
-      confirmText: 'Revoke',
-      cancelText: 'Cancel',
+      title: t('serviceAccounts.revoke.title'),
+      message: t('serviceAccounts.revoke.message', { name: sa.name }),
+      confirmText: t('serviceAccounts.revoke.confirm'),
+      cancelText: tc('actions.cancel'),
       type: 'danger',
     })
     if (!confirmed || busy) return
@@ -59,11 +62,11 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
       const res = await fetch(`/api/admin/service-accounts/${sa.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to revoke service account', 'error')
+        showToast(data.error || t('serviceAccounts.revoke.failed'), 'error')
         return
       }
       setSelected(null)
-      showToast(`Service account "${sa.name}" revoked`, 'success')
+      showToast(t('serviceAccounts.revoke.done', { name: sa.name }), 'success')
       router.refresh()
     } finally {
       setBusy(false)
@@ -75,7 +78,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
     if (canWrite && !sa.is_revoked) {
       actions.push({
         key: 'revoke',
-        label: 'Revoke service account',
+        label: t('serviceAccounts.mobile.revokeAction'),
         icon: <ShieldOff className="w-4 h-4" />,
         danger: true,
         disabled: busy,
@@ -91,19 +94,19 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
         const saScopes = sa.allowed_scopes || []
         return (
           <div key={sa.id} className="py-3 first:pt-0 last:pb-0">
-            <MobileListCard accent={sa.is_revoked} ariaLabel={`Open ${sa.name}`} onTap={() => setSelected(sa)}>
+            <MobileListCard accent={sa.is_revoked} ariaLabel={t('serviceAccounts.mobile.open', { name: sa.name })} onTap={() => setSelected(sa)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div title={sa.name} className="text-sm font-semibold text-foreground truncate">{sa.name}</div>
                   <div title={sa.common_name} className="text-xs text-foreground-muted font-mono truncate mt-0.5">{sa.common_name}</div>
                 </div>
                 <span className={`flex-shrink-0 ${badgeCls(sa.is_revoked ? 'red' : 'green')}`}>
-                  {sa.is_revoked ? 'Revoked' : 'Active'}
+                  {sa.is_revoked ? t('serviceAccounts.revoked') : tc('status.active')}
                 </span>
               </div>
               <div className="text-xs text-foreground-muted mt-2">
-                {saScopes.length} scope{saScopes.length === 1 ? '' : 's'} ·{' '}
-                {sa.last_used_at ? `used ${relativeTime(sa.last_used_at)}` : 'never used'}
+                {t('serviceAccounts.mobile.scopeCount', { count: saScopes.length })} ·{' '}
+                {sa.last_used_at ? t('serviceAccounts.mobile.used', { ago: relativeTime(sa.last_used_at, t) }) : t('serviceAccounts.mobile.neverUsed')}
               </div>
             </MobileListCard>
           </div>
@@ -122,7 +125,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               onClick={() => setActionsOpen(true)}
               className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('serviceAccounts.columns.actions')}
             </button>
           ) : undefined
         }
@@ -131,11 +134,11 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
               <span className={badgeCls(selected.is_revoked ? 'red' : 'green')}>
-                {selected.is_revoked ? 'Revoked' : 'Active'}
+                {selected.is_revoked ? t('serviceAccounts.revoked') : tc('status.active')}
               </span>
             </div>
             <div>
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Scopes</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('serviceAccounts.columns.scopes')}</p>
               <div className="flex flex-wrap gap-1">
                 {(selected.allowed_scopes || []).length > 0 ? (
                   (selected.allowed_scopes || []).map(s => (
@@ -144,20 +147,20 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-foreground-muted">No scopes</span>
+                  <span className="text-xs text-foreground-muted">{t('serviceAccounts.mobile.noScopes')}</span>
                 )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
               <div>
-                <p className="text-xs text-foreground-muted">Created</p>
+                <p className="text-xs text-foreground-muted">{t('serviceAccounts.columns.created')}</p>
                 <p className="text-sm text-foreground font-medium">
                   {new Date(selected.created_at).toLocaleDateString('en-IN')}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Last used</p>
-                <p className="text-sm text-foreground font-medium">{relativeTime(selected.last_used_at)}</p>
+                <p className="text-xs text-foreground-muted">{t('serviceAccounts.mobile.lastUsed')}</p>
+                <p className="text-sm text-foreground font-medium">{relativeTime(selected.last_used_at, t)}</p>
               </div>
             </div>
           </div>

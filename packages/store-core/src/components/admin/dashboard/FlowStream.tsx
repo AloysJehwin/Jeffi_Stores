@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import type { DashboardSeries } from '../../../lib/dashboard/activity-types'
 import { acc, nf, usePrefersReducedMotion, useMounted } from './viz'
 
@@ -14,15 +16,17 @@ const MAXH = 96
 
 /** Placed → Paid → Shipped → Delivered bands sized by count, with cancelled/returned shown as leaks. */
 export function FlowStream({ flow, className = '' }: FlowStreamProps) {
+  const t = useTranslations('admin.kit')
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
-  if (!flow.placed) return <p className="py-10 text-center text-xs text-foreground-muted">No orders placed in this range.</p>
+  if (!flow.placed) return <p className="py-10 text-center text-xs text-foreground-muted">{t('dashboard.flow.empty')}</p>
   const stages = [
-    { key: 'placed', label: 'Placed', n: flow.placed },
-    { key: 'paid', label: 'Paid', n: flow.paid },
-    { key: 'shipped', label: 'Shipped', n: flow.shipped },
-    { key: 'delivered', label: 'Delivered', n: flow.delivered },
+    { key: 'placed', label: t('dashboard.flow.placed'), n: flow.placed },
+    { key: 'paid', label: t('dashboard.flow.paid'), n: flow.paid },
+    { key: 'shipped', label: t('dashboard.flow.shipped'), n: flow.shipped },
+    { key: 'delivered', label: t('dashboard.flow.delivered'), n: flow.delivered },
   ]
+  const count = (chunks: ReactNode) => <b className="font-semibold tabular-nums text-foreground-secondary">{chunks}</b>
   const xs = stages.map((_, i) => 40 + (i * (W - 80)) / (stages.length - 1))
   const hs = stages.map(s => (s.n > 0 ? Math.max(5, (s.n / flow.placed) * MAXH) : 0))
   const cy = H / 2
@@ -64,8 +68,8 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
         ))}
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground-muted">
-        <span>Cancelled <b className="font-semibold tabular-nums text-foreground-secondary">{nf(flow.cancelled)}</b></span>
-        <span>Returned <b className="font-semibold tabular-nums text-foreground-secondary">{nf(flow.returned)}</b></span>
+        <span>{t.rich('dashboard.flow.cancelled', { b: count, count: nf(flow.cancelled) })}</span>
+        <span>{t.rich('dashboard.flow.returned', { b: count, count: nf(flow.returned) })}</span>
       </p>
     </div>
   )

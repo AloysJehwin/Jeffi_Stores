@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getBrochureProductsByCategories, getBrochureProductsByBrands } from '@/lib/queries'
@@ -15,9 +16,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
     if (!hasScope(admin.role, admin.scopes, 'products:read')) {
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
     }
 
     const sp = request.nextUrl.searchParams
@@ -37,6 +42,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ products })
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Failed to list products' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e?.message || t('api.brochure.listFailed') }, { status: 500 })
   }
 }

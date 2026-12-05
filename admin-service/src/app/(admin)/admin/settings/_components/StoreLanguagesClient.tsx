@@ -1,0 +1,89 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useTranslations } from 'next-intl'
+import { LOCALES, LOCALE_INFO, isLocale, type Locale } from '@jeffi/i18n'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { Card } from '@/components/admin/kit/layout'
+import { FormButton } from '@/components/admin/kit/form'
+import { useActionToast } from '@/components/admin/kit/toast'
+import { saveStoreLanguages } from './languages-actions'
+
+export default function StoreLanguagesClient({ defaultLocale, enabled, canWrite }: { defaultLocale: Locale; enabled: Locale[]; canWrite: boolean }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const toast = useActionToast()
+  const [fallback, setFallback] = useState<Locale>(defaultLocale)
+  const [offered, setOffered] = useState<Locale[]>(enabled)
+  const [saving, startSaving] = useTransition()
+  const isOffered = (code: Locale) => code === fallback || offered.includes(code)
+
+  const toggle = (code: Locale) => setOffered(list => (list.includes(code) ? list.filter(l => l !== code) : [...list, code]))
+
+  const save = () =>
+    startSaving(async () => {
+      const result = await saveStoreLanguages({ defaultLocale: fallback, enabled: LOCALES.filter(isOffered) }).catch(() => null)
+      if (!result?.ok) return toast.error(t('languages.saveFailed'))
+      setFallback(result.defaultLocale)
+      setOffered(result.enabled)
+      toast.success(t('languages.saved'))
+    })
+
+  // i18n-keys: admin.core.languages.names.*
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Card title={t('languages.title')} hint={t('languages.hint')}>
+        <div className="space-y-4">
+          <div>
+            <AdminSelect
+              label={t('languages.defaultLabel')}
+              value={fallback}
+              disabled={!canWrite}
+              onChange={value => isLocale(value) && setFallback(value)}
+              options={LOCALES.map(code => ({ value: code, label: LOCALE_INFO[code].label }))}
+            />
+            <p className="mt-1 text-xs text-foreground-muted">{t('languages.defaultHint')}</p>
+          </div>
+
+          <fieldset disabled={!canWrite}>
+            <legend className="mb-1.5 text-xs font-medium text-foreground-secondary">{t('languages.offeredLabel')}</legend>
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {LOCALES.map(code => {
+                const name = t(`languages.names.${code}`)
+                return (
+                  <li key={code}>
+                    <label className="flex min-h-[44px] items-center gap-3 rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground">
+                      <input type="checkbox" checked={isOffered(code)} disabled={code === fallback} onChange={() => toggle(code)} className="h-4 w-4 accent-accent-500" />
+                      <span className="min-w-0 flex-1">
+                        <span lang={code} className="font-medium">{LOCALE_INFO[code].label}</span>
+                        {name !== LOCALE_INFO[code].label && <span className="ml-2 text-xs text-foreground-muted">{name}</span>}
+                      </span>
+                      {code === fallback && <span className="text-xs text-foreground-muted">{t('languages.defaultBadge')}</span>}
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          </fieldset>
+
+          {canWrite ? (
+            <FormButton type="button" onClick={save} pending={saving} pendingLabel={tc('status.saving')}>
+              {tc('actions.save')}
+            </FormButton>
+          ) : (
+            <p className="text-sm text-foreground-muted">{t('languages.readOnly')}</p>
+          )}
+        </div>
+      </Card>
+
+      <Card title={t('languages.aboutTitle')}>
+        <ul className="list-disc space-y-2 pl-4 text-sm text-foreground-secondary">
+          <li>{t('languages.aboutSwitch')}</li>
+          <li>{t('languages.aboutMessages')}</li>
+          <li>{t('languages.aboutTemplates')}</li>
+          <li>{t('languages.aboutContent')}</li>
+        </ul>
+      </Card>
+    </div>
+  )
+}

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
@@ -17,7 +18,10 @@ export async function GET(request: NextRequest) {
   const tenantId = await resolveImportTenantId()
 
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID
-  if (!clientId) return NextResponse.json({ error: 'Google OAuth not configured' }, { status: 503 })
+  if (!clientId) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.googleNotConfigured') }, { status: 503 })
+  }
 
   const spreadsheetId = extractSpreadsheetId(request.nextUrl.searchParams.get('sheet') || '')
 

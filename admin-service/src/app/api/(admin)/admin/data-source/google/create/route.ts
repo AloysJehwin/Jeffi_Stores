@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import {
@@ -33,7 +34,8 @@ export async function POST(request: NextRequest) {
         ;({ accessToken } = await resolveGoogleSheetsCreds(tenantId))
       } catch (e) {
         if (e instanceof IntegrationNotConnectedError) {
-          return { status: 409, body: { error: 'Connect a Google account first.', code: 'not_connected' } }
+          const t = await getTranslations('admin.core')
+          return { status: 409, body: { error: t('api.dataSource.connectGoogleFirst'), code: 'not_connected' } }
         }
         const f = describeGoogleFailure(e)
         if (f.code === 'reauth') await setSheetsNeedsReconnect(tenantId, true).catch(() => {})
@@ -49,9 +51,10 @@ export async function POST(request: NextRequest) {
           console.error('[data-source/google/create] drive', { message: (e as Error)?.message })
         }
         // A 403 here is the drive.file permission, not access to an existing sheet.
+        const t = await getTranslations('admin.core')
         const error =
           f.code === 'no_access' || f.code === 'scope'
-            ? 'Google did not allow creating a file in Drive. Reconnect and allow "See, edit, create and delete the Google Drive files you use with this app".'
+            ? t('api.dataSource.driveCreateDenied')
             : f.error
         return { status: f.status, body: { error, code: f.code === 'no_access' ? 'scope' : f.code } }
       }
@@ -77,9 +80,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result.body, { status: result.status })
   } catch (e) {
     if (e instanceof ImportBusyError) {
-      return NextResponse.json({ error: 'Another Google Sheet action is in progress. Try again in a moment.' }, { status: 409 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.dataSource.sheetBusy') }, { status: 409 })
     }
     console.error('[data-source/google/create] failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not create the sheet. Try again.' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.createSheetFailed') }, { status: 500 })
   }
 }

@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
 import Select from '@/components/ui/Select'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
@@ -146,6 +147,8 @@ const HIDE_BELOW = { sm: 'hidden sm:block', md: 'hidden md:block', lg: 'hidden l
 
 /** Search + filter selects + clear, bound to the URL with the same semantics as AdminFilters. */
 export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [], hideFiltersBelow, children }: DataToolbarProps) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const { sp, set, router } = useQuery()
   const param = search?.param ?? 'search'
   const [q, setQ] = useState(sp.get(param) || '')
@@ -180,7 +183,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
-              aria-label="Search"
+              aria-label={tc('actions.search')}
               className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </form>
@@ -191,7 +194,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
             className="w-full"
             value={sp.get(f.name) || ''}
             placeholder={f.label}
-            options={[{ value: '', label: `${f.label}: ${f.allLabel ?? 'All'}` }, ...f.options.map(o => ({ value: o.value, label: `${f.label}: ${o.label}` }))]}
+            options={[{ value: '', label: `${f.label}: ${f.allLabel ?? t('table.all')}` }, ...f.options.map(o => ({ value: o.value, label: `${f.label}: ${o.label}` }))]}
             onChange={v => set({ [f.name]: v || null })}
           />
         </div>
@@ -199,7 +202,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
       {active && (
         <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
           <X className="h-4 w-4" />
-          Clear
+          {tc('actions.clear')}
         </button>
       )}
       {children && <div className="ml-auto flex items-center gap-2 shrink-0">{children}</div>}
@@ -247,11 +250,12 @@ interface DataRowProps<T> {
 // Memoized: appending a page renders only the new rows (cols and handlers keep their identity until
 // the parent itself re-renders).
 const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, onToggle, onRowClick, rowActions }: DataRowProps<T>) {
+  const t = useTranslations('admin.kit')
   return (
     <tr onClick={onRowClick ? () => onRowClick(r) : undefined} className={`border-b border-border-default/60 last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-surface-secondary/60' : ''}`}>
       {selectable && (
         <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
-          <input type="checkbox" aria-label="Select row" checked={isSelected} onChange={() => onToggle(k)} />
+          <input type="checkbox" aria-label={t('table.selectRow')} checked={isSelected} onChange={() => onToggle(k)} />
         </td>
       )}
       {cols.map(c => (
@@ -288,6 +292,8 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
 
 export function DataTable<T>(props: DataTableProps<T>) {
   const { rows, cols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const autoCard = useCallback(
     (r: T) => <StackedCard r={r} cols={cols} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />,
     [cols, onRowClick, rowActions]
@@ -361,7 +367,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
   useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)
-  const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: 'Nothing here yet.' })
+  const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
 
   const hasToolbar = !!(search || filters?.length || toolbar)
   const toolbarNode = hasToolbar ? (
@@ -378,7 +384,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
-              aria-label="Search"
+              aria-label={tc('actions.search')}
               className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </div>
@@ -398,7 +404,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         actionNode={
           firstPageError && !props.error ? (
             <button type="button" onClick={infinite?.retry ?? infinite?.loadMore} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">
-              Retry
+              {t('table.retry')}
             </button>
           ) : undefined
         }
@@ -424,8 +430,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     <th className="w-10 px-3 py-2.5">
                       <input
                         type="checkbox"
-                        aria-label="Select all loaded rows"
-                        title="Select all loaded rows"
+                        aria-label={t('table.selectAll')}
+                        title={t('table.selectAll')}
                         checked={allOn}
                         onChange={() => setSelected(prev => (allOn ? new Set([...prev].filter(k => !keys.includes(k))) : new Set([...prev, ...keys])))}
                       />
@@ -450,7 +456,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   })}
                   {rowActions && (
                     <th className="px-3 py-2.5 text-right font-medium">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t('table.actions')}</span>
                     </th>
                   )}
                 </tr>
@@ -474,13 +480,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
       {selectable && bulkActions && selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent-500/40 bg-accent-500/5 px-3 py-2 text-sm">
           <span className="font-medium text-foreground">
-            {selected.size} selected <span className="font-normal text-foreground-muted">(of {loadedRows.length} loaded)</span>
+            {t.rich('table.selected', { count: selected.size, total: loadedRows.length, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
           </span>
           {bulkActions.map(a => (
             <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(new Set())} />
           ))}
           <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-xs text-foreground-muted hover:text-foreground">
-            Clear selection
+            {t('table.clearSelection')}
           </button>
         </div>
       )}

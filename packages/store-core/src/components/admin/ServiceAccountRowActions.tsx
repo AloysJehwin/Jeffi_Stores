@@ -1,20 +1,22 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import RowActions from '@/components/admin/RowActions'
 import { useToast } from '@/contexts/ToastContext'
 
 export default function ServiceAccountRowActions({ id, name }: { id: string; name: string }) {
   const router = useRouter()
   const { showToast } = useToast()
+  const t = useTranslations('admin.core')
 
   async function revoke() {
     const res = await fetch(`/api/admin/service-accounts/${id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json().catch(() => ({})))?.error || 'Failed to revoke service account', 'error')
+      showToast((await res.json().catch(() => ({})))?.error || t('serviceAccounts.revoke.failed'), 'error')
       return
     }
-    showToast(`Service account "${name}" revoked`, 'success')
+    showToast(t('serviceAccounts.revoke.done', { name }), 'success')
     router.refresh()
   }
 
@@ -25,12 +27,12 @@ export default function ServiceAccountRowActions({ id, name }: { id: string; nam
         {
           key: 'revoke',
           kind: 'revoke',
-          label: 'Revoke',
+          label: t('serviceAccounts.revoke.confirm'),
           onSelect: revoke,
           confirm: {
-            title: 'Revoke service account?',
-            message: `"${name}" will be permanently revoked. Any systems using this certificate will immediately lose access. This cannot be undone.`,
-            confirmLabel: 'Revoke',
+            title: t('serviceAccounts.revoke.title'),
+            message: t('serviceAccounts.revoke.message', { name }),
+            confirmLabel: t('serviceAccounts.revoke.confirm'),
             variant: 'danger',
           },
         },

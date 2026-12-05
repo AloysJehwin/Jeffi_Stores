@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload, X } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import GalleryPicker, { type GalleryImage, type GalleryVideo } from '@/components/admin/GalleryPicker'
@@ -68,6 +69,8 @@ export default function MediaField({
   disabled,
 }: Props) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const area = scope ?? AI_FEATURE_SCOPES[aiFeature]
   const canWrite = useCanWrite(area)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -90,33 +93,33 @@ export default function MediaField({
     if (allowVideo && file.type.startsWith('video/')) return uploadVideo(file)
     if (!IMAGE_TYPES.includes(file.type))
       return showToast(
-        allowVideo ? 'Use a PNG, JPEG, WebP, GIF, MP4 or WebM file' : 'Use a PNG, JPEG, WebP or GIF image',
+        allowVideo ? t('media.imageOrVideoTypes') : t('media.imageTypes'),
         'error'
       )
-    if (file.size > IMAGE_MAX) return showToast('Image must be under 5 MB', 'error')
+    if (file.size > IMAGE_MAX) return showToast(t('media.imageTooBig'), 'error')
     setBusy('image')
     try {
       const r = uploadImage ? await uploadImage(file) : await galleryUpload(file, file.name)
       onChange({ ...value, image: r.url, blurhash: r.blurhash ?? null })
-      showToast('Image updated', 'success')
+      showToast(t('media.imageUpdated'), 'success')
     } catch (err) {
-      showToast((err as Error).message || 'Upload failed', 'error')
+      showToast((err as Error).message || t('media.uploadFailed'), 'error')
     } finally {
       setBusy(null)
     }
   }
 
   async function uploadVideo(file: File) {
-    if (!VIDEO_TYPES.includes(file.type)) return showToast('Use an MP4 or WebM video', 'error')
-    if (file.size > VIDEO_MAX) return showToast('Video must be under 50 MB', 'error')
+    if (!VIDEO_TYPES.includes(file.type)) return showToast(t('media.videoTypes'), 'error')
+    if (file.size > VIDEO_MAX) return showToast(t('media.videoTooBig'), 'error')
     setBusy('video')
     try {
       const fallback = image && /^https?:\/\//i.test(image) ? { url: image, blurhash: value.blurhash } : null
       const { video: row, poster } = await uploadGalleryVideo(file, fallback)
       onChange(withVideo(row.url, poster))
-      showToast('Video updated', 'success')
+      showToast(t('media.videoUpdated'), 'success')
     } catch (err) {
-      showToast((err as Error).message || 'Video upload failed', 'error')
+      showToast((err as Error).message || t('media.videoFailed'), 'error')
     } finally {
       setBusy(null)
     }
@@ -173,12 +176,12 @@ export default function MediaField({
             <AdminImage src={image} alt="" blurhash={value.blurhash} className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[10px] text-foreground-muted/60">
-              Empty
+              {t('media.empty')}
             </div>
           )}
           {(video || isGif) && (
             <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1 text-[10px] font-semibold uppercase text-white">
-              {video ? 'Video' : 'GIF'}
+              {video ? t('media.video') : 'GIF'}
             </span>
           )}
           {busy && (
@@ -192,11 +195,11 @@ export default function MediaField({
             <input ref={fileRef} type="file" accept={accept} onChange={onFile} className="hidden" />
             <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy} className={btn}>
               <Upload className="h-3.5 w-3.5" />
-              {busy === 'video' ? 'Uploading video…' : busy === 'image' ? 'Uploading…' : 'Upload'}
+              {busy === 'video' ? t('media.uploadingVideo') : busy === 'image' ? t('media.uploading') : t('media.upload')}
             </button>
             <button type="button" onClick={() => setPicker(true)} disabled={!!busy} className={btn}>
               <Images className="h-3.5 w-3.5" />
-              Gallery
+              {t('media.gallery')}
             </button>
             <AiMediaButton
               feature={aiFeature}
@@ -204,7 +207,7 @@ export default function MediaField({
               sizes={presets.length ? presets : [AI_SIZE_PRESETS.square]}
               defaultPrompt={defaultPrompt}
               usageRef={usageRef}
-              label="Generate image"
+              label={t('media.generateImage')}
               onPick={img => onChange({ ...value, image: img.url, blurhash: img.blurhash ?? null })}
             />
             {allowVideo && (
@@ -215,7 +218,7 @@ export default function MediaField({
                 referenceImageUrl={referenceImage}
                 defaultAspect={nearestVideoAspect(primary.width, primary.height)}
                 usageRef={usageRef}
-                label="Generate video"
+                label={t('media.generateVideo')}
                 onPick={pickAiVideo}
               />
             )}
@@ -226,7 +229,7 @@ export default function MediaField({
                 disabled={!!busy}
                 className="text-[11px] text-foreground-muted underline hover:text-red-500"
               >
-                Remove video
+                {t('media.removeVideo')}
               </button>
             )}
             {(image || video) && (
@@ -235,10 +238,10 @@ export default function MediaField({
                 onClick={() => onChange({ image: null, blurhash: null, video: allowVideo ? null : value.video })}
                 disabled={!!busy}
                 className={`${btn} hover:text-red-500`}
-                title="Clear this slot"
+                title={t('media.clearSlot')}
               >
                 <X className="h-3.5 w-3.5" />
-                Clear
+                {tc('actions.clear')}
               </button>
             )}
           </div>
@@ -246,7 +249,7 @@ export default function MediaField({
       </div>
       {video && (
         <p className="text-[11px] text-foreground-muted">
-          Plays muted on a loop. The image is its poster and shows where video is off.
+          {t('media.loopNote')}
         </p>
       )}
       {picker && (

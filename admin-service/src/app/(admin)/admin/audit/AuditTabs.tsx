@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import { Tabs } from '@/components/admin/channels/ui'
@@ -24,6 +25,7 @@ export function viewFor(sp: URLSearchParams): View {
 }
 
 export default function AuditTabs({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('admin.core')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -37,9 +39,9 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
   }, [sp, view, pathname, router])
   // Keeps ?tab= so the Settings hub stays on this tab, and the audit filters (and period).
   const set = (v: View) => {
-    const t = sp.get('tab')
+    const tab = sp.get('tab')
     const qs = canonicalQuery(sp, AUDIT_FIELDS)
-    router.replace(`${pathname}?${t ? `tab=${encodeURIComponent(t)}&` : ''}view=${v}${qs ? `&${qs}` : ''}`, {
+    router.replace(`${pathname}?${tab ? `tab=${encodeURIComponent(tab)}&` : ''}view=${v}${qs ? `&${qs}` : ''}`, {
       scroll: false,
     })
   }
@@ -48,8 +50,8 @@ export default function AuditTabs({ children }: { children: React.ReactNode }) {
       <div className="px-4 sm:px-6 pt-3 shrink-0">
         <Tabs
           tabs={[
-            { id: 'overview' as View, label: 'Overview' },
-            { id: 'list' as View, label: 'Audit log' },
+            { id: 'overview' as View, label: t('audit.tabs.overview') },
+            { id: 'list' as View, label: t('audit.tabs.list') },
           ]}
           value={view}
           onChange={set}

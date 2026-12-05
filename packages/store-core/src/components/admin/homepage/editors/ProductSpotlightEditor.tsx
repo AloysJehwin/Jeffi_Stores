@@ -1,11 +1,14 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configId } from '@/lib/catalog/homepage-sections'
-import { Grid, HeadingFields, Note, Text, copyHint, sectionCopy, useSectionBinding, type EditorProps } from './fields'
+import { Grid, HeadingFields, Note, Text, sectionCopy, useCopyHint, useSectionBinding, type EditorProps } from './fields'
 import ProductPickerField from './ProductPickerField'
 import TileListEditor from './TileListEditor'
 
 export default function ProductSpotlightEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
+  const hintFor = useCopyHint()
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const d = sectionCopy(props)
@@ -18,41 +21,50 @@ export default function ProductSpotlightEditor(props: EditorProps) {
   return (
     <Grid>
       <ProductPickerField
-        label="Spotlight product"
+        label={t('homepage.editors.productSpotlight.product')}
         ids={productId ? [productId] : []}
         disabled={!canWrite}
-        hint="Shown large with its photo and price from the catalogue."
+        hint={t('homepage.editors.productSpotlight.productHint')}
         onCommit={ids => b.saveConfig({ productId: ids[0] ?? null })}
       />
-      <HeadingFields props={props} eyebrowHint="e.g. Spotlight" />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.productSpotlight.eyebrowHint')} />
       <Text
-        label="Headline"
+        label={t('homepage.editors.shared.headline')}
+        aiLabel="Headline"
         value={b.str('headline')}
         disabled={!canWrite}
-        hint="Shown instead of the product name. Keep it short."
+        hint={t('homepage.editors.productSpotlight.headlineHint')}
         onCommit={v => b.saveConfig({ headline: v || null })}
       />
       <Text
-        label="Button label"
+        label={t('homepage.fields.buttonLabel')}
+        aiLabel="Button label"
         value={section.cta_label ?? d.ctaLabel ?? ''}
         disabled={!canWrite}
-        hint={copyHint(section.cta_label == null && !!d.ctaLabel, 'The button opens the product.')}
+        hint={hintFor(section.cta_label == null && !!d.ctaLabel, t('homepage.editors.shared.opensProduct'))}
         onCommit={b.ctaLabel}
       />
       <TileListEditor
-        label="Callouts"
-        hint="Short lines that appear one by one as the visitor scrolls past, e.g. Free delivery."
+        label={t('homepage.editors.productSpotlight.callouts')}
+        hint={t('homepage.editors.productSpotlight.calloutsHint')}
         tiles={callouts.map(text => ({ text }))}
-        fields={[{ key: 'text', label: 'Callout', placeholder: '2-year warranty' }]}
+        fields={[
+          {
+            key: 'text',
+            label: t('homepage.editors.productSpotlight.callout'),
+            aiLabel: 'Callout',
+            placeholder: t('homepage.editors.productSpotlight.calloutPlaceholder'),
+          },
+        ]}
         blank={{ text: '' }}
         disabled={!canWrite}
         max={4}
         showIcon={false}
-        itemLabel="Callout"
-        onCommit={tiles => b.saveConfig({ callouts: tiles.map(t => t.text) })}
+        itemLabel={t('homepage.editors.productSpotlight.callout')}
+        onCommit={tiles => b.saveConfig({ callouts: tiles.map(row => row.text) })}
       />
 
-      {!productId && <Note>Pick a product. The section stays hidden until one is chosen.</Note>}
+      {!productId && <Note>{t('homepage.editors.shared.pickProductHidden')}</Note>}
     </Grid>
   )
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
@@ -15,9 +16,14 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:read'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const bv = await getBusinessValues()
   const tenantId = (await resolveTenantId()) ?? undefined
@@ -33,14 +39,20 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const body = await request.json().catch(() => null)
   const parsed = eddSettingsSchema.safeParse(body?.settings)
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid settings' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.eddSettings.invalidSettings') }, { status: 400 })
   }
 
   const warehouse = typeof body?.defaultWarehouse === 'string' ? body.defaultWarehouse.trim() : ''
@@ -48,7 +60,10 @@ export async function PUT(request: NextRequest) {
     const bv = await getBusinessValues()
     if (warehouse !== bv.pickupLocation) {
       const r = await setDefaultPickupLocation(warehouse, (await resolveTenantId()) ?? undefined)
-      if (!r.ok) return NextResponse.json({ error: r.error || 'Could not set the warehouse' }, { status: 400 })
+      if (!r.ok) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: r.error || t('api.eddSettings.warehouseFailed') }, { status: 400 })
+      }
     }
   }
 

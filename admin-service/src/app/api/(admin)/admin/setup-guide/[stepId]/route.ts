@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { readJson, withPlan } from '@/lib/channels/route'
 import { STEP_IDS } from '@/lib/setup-guide/registry'
@@ -12,7 +13,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const admin = await withPlan(await requireAdminScope(request, 'setup_guide:write'), 'setup_guide:write', 'Setup guide')
   if (admin instanceof NextResponse) return admin
   const { stepId } = await params
-  if (!STEP_IDS.has(stepId)) return NextResponse.json({ error: 'Unknown step' }, { status: 404 })
+  if (!STEP_IDS.has(stepId)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.unknownStep') }, { status: 404 })
+  }
   const parsed = ManualBody.safeParse(await readJson(request))
   if (!parsed.success) return NextResponse.json({ error: issue(parsed.error) }, { status: 400 })
   const b = parsed.data
@@ -21,6 +25,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ ok: true })
   } catch (e) {
     console.error('[setup-guide] save failed', e)
-    return NextResponse.json({ error: 'Could not save' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.saveFailed') }, { status: 500 })
   }
 }

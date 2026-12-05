@@ -1,10 +1,12 @@
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Card } from '@/components/admin/kit'
 import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
 import type { DraftListing } from '@/lib/admin/draft-branches'
 
 const btn = 'control-sm inline-flex items-center border border-border-secondary bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors'
 
-const when = (at: string) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const when = (at: string, locale: string) => formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /**
  * View-page list of an entity's open drafts. `start` is the start*Draft server action: with
@@ -23,23 +25,25 @@ export default function EntityDrafts({
   me?: string | null
   noun: string
 }) {
+  const t = useTranslations('admin.core')
+  const locale = useLocale()
   return (
     <Card
-      title="Open drafts"
+      title={t('drafts.entity.title')}
       hint={drafts.length ? `${drafts.length}` : undefined}
       action={
         <form action={start} className="flex items-center gap-2">
           <input type="hidden" name="_back" value={back} />
           <input type="hidden" name="_new" value="1" />
-          <input name="_title" maxLength={120} placeholder="Draft name (optional)" className="control-sm w-44 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
+          <input name="_title" maxLength={120} placeholder={t('drafts.entity.namePlaceholder')} className="control-sm w-44 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
           <button type="submit" className={btn}>
-            New draft
+            {t('drafts.entity.newDraft')}
           </button>
         </form>
       }
     >
       {drafts.length === 0 ? (
-        <p className="text-sm text-foreground-muted">No one is editing this {noun}. Edit starts your own draft; others can work on theirs at the same time.</p>
+        <p className="text-sm text-foreground-muted">{t('drafts.entity.empty', { noun })}</p>
       ) : (
         <ul className="divide-y divide-border-default/60">
           {drafts.map(d => {
@@ -48,13 +52,13 @@ export default function EntityDrafts({
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">
-                    {d.title || (mine ? 'Your draft' : `${d.authorName ?? 'An admin'}’s draft`)}
+                    {d.title || (mine ? t('drafts.entity.yourDraft') : t('drafts.entity.theirDraft', { name: d.authorName ?? t('drafts.entity.anAdmin') }))}
                   </p>
                   <p className="text-xs text-foreground-muted">
-                    {d.authorName ?? 'Unknown'} · updated {when(d.updatedAt)}
+                    {d.authorName ?? t('drafts.unknown')} · {t('drafts.entity.updated', { when: when(d.updatedAt, locale) })}
                     {d.behind > 0 && (
                       <span className="text-sky-600 dark:text-sky-400">
-                        {' '}· live changed {d.behind === 1 ? 'once' : `${d.behind} times`} since it started
+                        {' '}· {t('drafts.entity.behind', { count: d.behind })}
                       </span>
                     )}
                   </p>
@@ -65,7 +69,7 @@ export default function EntityDrafts({
                     <input type="hidden" name="_back" value={back} />
                     <input type="hidden" name="_draft" value={d.id} />
                     <button type="submit" className={btn}>
-                      {d.lock && !d.lock.mine ? 'View' : 'Open'}
+                      {d.lock && !d.lock.mine ? t('drafts.entity.view') : t('drafts.entity.open')}
                     </button>
                   </form>
                 </div>

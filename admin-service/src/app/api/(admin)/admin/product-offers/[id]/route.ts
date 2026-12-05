@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
@@ -65,9 +66,13 @@ const MEDIA_COLUMNS: Record<string, string> = {
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const parsed = parseBody(patchSchema, await request.json())
@@ -75,15 +80,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const d = parsed.data as Record<string, unknown>
   const touched = Object.entries(COLUMN_MAP).filter(([key]) => key in d)
   const media = Object.entries(MEDIA_COLUMNS).filter(([key]) => key in d)
-  if (touched.length === 0 && media.length === 0)
-    return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+  if (touched.length === 0 && media.length === 0) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.noFields') }, { status: 400 })
+  }
 
   const actor = actorOf(admin)
   // ?draft=<id>: copy fields go to that draft. Media always goes to the live row.
   const draftId = request.nextUrl.searchParams.get('draft')
   if (draftId && touched.length > 0) {
     const draft = await getDraftRow(offerDrafts, draftId)
-    if (!draft || draft.offer_id !== id) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+    if (!draft || draft.offer_id !== id) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+    }
   }
 
   if (media.length > 0) {
@@ -92,7 +102,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       `UPDATE product_offers SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${media.length + 1}`,
       [...media.map(([key]) => d[key] ?? null), id]
     )
-    if (!res.rowCount) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+    if (!res.rowCount) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+    }
     if (touched.length === 0)
       return NextResponse.json({ offer: await queryOne(`SELECT * FROM product_offers WHERE id = $1`, [id]) })
   }
@@ -144,16 +157,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (changed)
     await recordDirectRevision({ type: 'offer', id, before: offerFieldsOf(changed.before), after: offerFieldsOf(changed.after), actorAdminId: admin.adminId })
   const offer = await queryOne(`SELECT * FROM product_offers WHERE id = $1`, [id])
-  if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+  if (!offer) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+  }
   return NextResponse.json({ offer })
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const actor = actorOf(admin)
   // Deleting the offer drops its drafts: not while someone else holds one (owners may).

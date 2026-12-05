@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { approveDeviceAuth, grantableScopes, tokenTtlSeconds } from '@/lib/auth/api-tokens'
 
@@ -9,7 +10,10 @@ export const runtime = 'nodejs'
 // never do more than this admin can, and the flagship owner's lasts at most a day.
 export async function POST(request: NextRequest) {
   const admin = await signedInAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Sign in to approve a CLI login' }, { status: 401 })
+  if (!admin) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.cli.signInToApprove') }, { status: 401 })
+  }
 
   let body: { user_code?: unknown; decision?: unknown; scopes?: unknown; ttl?: unknown } = {}
   try {
@@ -23,7 +27,10 @@ export async function POST(request: NextRequest) {
   let ttl = 0
   if (decision === 'approve') {
     const s = grantableScopes(body.scopes, { role: admin.role, scopes: admin.scopes, tenantId: admin.tenantId })
-    if (!s || !s.length) return NextResponse.json({ error: 'You can only grant scopes you hold' }, { status: 400 })
+    if (!s || !s.length) {
+      const tk = await getTranslations('admin.core')
+      return NextResponse.json({ error: tk('api.cli.grantHeldScopesOnly') }, { status: 400 })
+    }
     const t = tokenTtlSeconds(body.ttl, admin)
     if (!t) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
     scopes = s
@@ -31,6 +38,9 @@ export async function POST(request: NextRequest) {
   }
 
   const r = await approveDeviceAuth({ userCode: body.user_code, tenantId: admin.tenantId, adminId: admin.adminId, adminRole: admin.role, decision, scopes, ttlSeconds: ttl })
-  if (r === 'not_found') return NextResponse.json({ error: 'This code has expired or was already used. Run jeffi login again.' }, { status: 404 })
+  if (r === 'not_found') {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.cli.codeExpired') }, { status: 404 })
+  }
   return NextResponse.json({ status: r, ...(r === 'approved' ? { scopes, expires_at: new Date(Date.now() + ttl * 1000).toISOString() } : {}) })
 }

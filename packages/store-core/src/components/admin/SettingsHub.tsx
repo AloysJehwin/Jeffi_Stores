@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { TabLinks } from '@/components/admin/kit/core'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { settingsHubHref, visibleSettingsHubTabs, type SettingsHubTabId } from '@/lib/admin/settings-hub'
@@ -20,14 +21,16 @@ export default async function SettingsHub({
     scopes = JSON.parse(h.get('x-user-scopes') || '[]')
   } catch {}
   const host = await getHost()
-  const tabs = visibleSettingsHubTabs(role, scopes).map(t => ({
-    id: t.id,
-    label: t.label,
-    href: ap(settingsHubHref(t.id, role, scopes), host),
+  const t = await getTranslations('admin.core')
+  // i18n-keys: admin.core.settings.tabs.*
+  const tabs = visibleSettingsHubTabs(role, scopes).map(({ id }) => ({
+    id,
+    label: t(`settings.tabs.${id === 'service-accounts' ? 'serviceAccounts' : id}`),
+    href: ap(settingsHubHref(id, role, scopes), host),
   }))
   return (
     <div className="px-4 sm:px-6 pt-4 sm:pt-6 space-y-5">
-      <PageHeader title="Settings" description="Your account, team, service accounts, CLI tokens and the audit log" />
+      <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <TabLinks tabs={tabs} value={active} actions={actions} />
     </div>
   )

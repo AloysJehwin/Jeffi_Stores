@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ExternalLink, FilePlus2, Link2, RefreshCw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { Badge, Banner, Section, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
@@ -16,7 +17,8 @@ export function connectHref(sheet?: string) {
   return `/api/admin/data-source/google/connect${s ? `?sheet=${encodeURIComponent(s)}` : ''}`
 }
 
-async function post(url: string, json?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
+/** `dropped` is the message shown when the request never reaches the server. */
+async function post(url: string, dropped: string, json?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -26,22 +28,18 @@ async function post(url: string, json?: unknown): Promise<{ ok: boolean; status:
     })
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) }
   } catch {
-    return { ok: false, status: 0, data: { error: 'The connection dropped. Check your network and try again.' } }
+    return { ok: false, status: 0, data: { error: dropped } }
   }
 }
 
 /** Run a sheet sync; shared by the tab and the Sync action on the tab line. */
-export async function runSheetSync(sheet?: string) {
-  return post('/api/admin/data-source/google/sync', sheet?.trim() ? { sheet: sheet.trim() } : {})
-}
-
-const VIA: Record<string, string> = {
-  oauth: 'Google sign-in',
-  own_oauth: 'Your own OAuth client',
-  service_account: 'Service account',
+export async function runSheetSync(sheet: string | undefined, dropped: string) {
+  return post('/api/admin/data-source/google/sync', dropped, sheet?.trim() ? { sheet: sheet.trim() } : {})
 }
 
 export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; reload: () => Promise<void> }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('products')
   const { showToast, showConfirm } = useToast()
   const [sheetInput, setSheetInput] = useState(gsheet.spreadsheetId ?? '')
@@ -59,6 +57,15 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
   const chosen = selected ?? new Set(pending.map(p => p.productId))
   const { shown: pendingPage, pager: pendingPager } = usePagedRows(pending, 10, last?.id ?? null)
   const sheetChanged = !!sheetInput.trim() && sheetInput.trim() !== gsheet.spreadsheetId && !sheetInput.includes(gsheet.spreadsheetId ?? '\u0000')
+  const took = last ? duration(last.createdAt, last.finishedAt, t) : null
+  const via =
+    gsheet.connectedVia === 'oauth'
+      ? t('dataSource.sheet.via.oauth')
+      : gsheet.connectedVia === 'own_oauth'
+        ? t('dataSource.sheet.via.ownOauth')
+        : gsheet.connectedVia === 'service_account'
+          ? t('dataSource.sheet.via.serviceAccount')
+          : gsheet.connectedVia
 
   const finish = async (ok: boolean, text: string) => {
     showToast(text, ok ? 'success' : 'error')
@@ -67,17 +74,17 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
 
   const createSheet = async () => {
     setBusy('create')
-    const r = await post('/api/admin/data-source/google/create')
+    const r = await post('/api/admin/data-source/google/create', t('dataSource.sync.dropped'))
     if (r.ok && r.data.spreadsheetId) setSheetInput(r.data.spreadsheetId)
-    await finish(r.ok, r.ok ? 'Created a template sheet in your Google Drive. Fill it in, then Sync now.' : r.data.error || `Could not create the sheet (${r.status}).`)
+    await finish(r.ok, r.ok ? t('dataSource.sheet.created') : r.data.error || t('dataSource.sheet.createFailed', { status: r.status }))
     setBusy(null)
   }
 
   const syncNow = async () => {
     setBusy('sync')
-    const r = await runSheetSync(sheetChanged ? sheetInput : undefined)
-    const extra = r.ok && r.data.invalid ? ` ${r.data.invalid} row(s) already have problems and will be skipped.` : ''
-    await finish(r.ok, r.ok ? `Sync queued: ${r.data.totalRows} row(s) from the sheet.${extra}` : r.data.error || `Sync failed (${r.status}).`)
+    const r = await runSheetSync(sheetChanged ? sheetInput : undefined, t('dataSource.sync.dropped'))
+    const extra = r.ok && r.data.invalid ? ` ${t('dataSource.sync.skipped', { count: r.data.invalid })}` : ''
+    await finish(r.ok, r.ok ? `${t('dataSource.sync.queued', { total: r.data.totalRows })}${extra}` : r.data.error || t('dataSource.sync.failed', { status: r.status }))
     setBusy(null)
   }
 
@@ -85,17 +92,17 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
     if (!last || chosen.size === 0) return
     if (decision === 'approve') {
       const ok = await showConfirm({
-        title: `Remove ${chosen.size} product(s)?`,
-        message: 'Products with no order history are deleted; products with orders are deactivated instead. This cannot be undone.',
-        confirmText: 'Remove',
-        cancelText: 'Cancel',
+        title: t('dataSource.sheet.removeTitle', { count: chosen.size }),
+        message: t('dataSource.sheet.removeMessage'),
+        confirmText: tc('actions.remove'),
+        cancelText: tc('actions.cancel'),
         type: 'danger',
       })
       if (!ok) return
     }
     setBusy('reconcile')
     const all = chosen.size === pending.length
-    const r = await post('/api/admin/data-source/google/reconcile', {
+    const r = await post('/api/admin/data-source/google/reconcile', t('dataSource.sync.dropped'), {
       jobId: last.id,
       decision,
       ...(all ? {} : { productIds: [...chosen] }),
@@ -105,9 +112,9 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
       r.ok,
       r.ok
         ? decision === 'approve'
-          ? `Removed ${r.data.applied} product(s) that left the sheet.`
-          : `Kept ${r.data.applied} product(s); they are now managed manually.`
-        : r.data.error || `Could not apply the decision (${r.status}).`
+          ? t('dataSource.sheet.removed', { count: r.data.applied })
+          : t('dataSource.sheet.kept', { count: r.data.applied })
+        : r.data.error || t('dataSource.sheet.decisionFailed', { status: r.status })
     )
     setBusy(null)
   }
@@ -123,75 +130,71 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
     <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
       <div className="md:col-span-3 space-y-4">
         <Section
-          title="Connection"
+          title={t('dataSource.sheet.connection')}
           action={
             <Badge tone={state === 'connected' ? 'green' : state === 'needs_reconnect' ? 'red' : 'muted'}>
-              {state === 'connected' ? 'Connected' : state === 'needs_reconnect' ? 'Reconnect needed' : 'Not connected'}
+              {state === 'connected' ? t('dataSource.sheet.connected') : state === 'needs_reconnect' ? t('dataSource.sheet.reconnectNeeded') : t('dataSource.sheet.notConnected')}
             </Badge>
           }
         >
           {state === 'needs_reconnect' && (
             <div className="mb-3">
-              <Banner ok={false}>Google refused the saved sign-in (it expired or access was removed). Reconnect to keep syncing.</Banner>
+              <Banner ok={false}>{t('dataSource.sheet.refused')}</Banner>
             </div>
           )}
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-            <Field label="Google account" value={gsheet.account || (state === 'not_connected' ? '-' : 'Connected (email not recorded)')} />
-            {gsheet.connectedVia && <Field label="Method" value={VIA[gsheet.connectedVia] ?? gsheet.connectedVia} />}
-            <Field label="Connected" value={gsheet.connectedAt ? when(gsheet.connectedAt) : '-'} />
+            <Field label={t('dataSource.sheet.account')} value={gsheet.account || (state === 'not_connected' ? '-' : t('dataSource.sheet.noEmail'))} />
+            {gsheet.connectedVia && <Field label={t('dataSource.sheet.method')} value={via} />}
+            <Field label={t('dataSource.sheet.connected')} value={gsheet.connectedAt ? when(gsheet.connectedAt) : '-'} />
             <Field
-              label="Sheet"
+              label={t('dataSource.sheet.sheet')}
               value={
                 gsheet.spreadsheetId ? (
                   <a href={sheetUrl(gsheet.spreadsheetId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-500 hover:underline break-all">
-                    Open in Google Sheets <ExternalLink className="w-3.5 h-3.5" />
+                    {t('dataSource.sheet.openInSheets')} <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 ) : (
-                  'None yet'
+                  t('dataSource.sheet.noneYet')
                 )
               }
             />
-            <Field label="Schedule" value="Manual: syncs run when you press Sync now" />
+            <Field label={t('dataSource.sheet.schedule')} value={t('dataSource.sheet.manual')} />
           </dl>
         </Section>
 
-        <Section title="Last sync" action={last ? <JobBadge status={last.status} errors={last.errorCount} /> : undefined}>
+        <Section title={t('dataSource.sheet.lastSync')} action={last ? <JobBadge status={last.status} errors={last.errorCount} /> : undefined}>
           {last ? (
             <div className="space-y-3">
               <p className="text-xs text-foreground-muted">
-                Started {when(last.createdAt)}
-                {duration(last.createdAt, last.finishedAt) ? `, took ${duration(last.createdAt, last.finishedAt)}` : ''}
+                {took ? t('dataSource.sheet.startedTook', { date: when(last.createdAt), duration: took }) : t('dataSource.sheet.started', { date: when(last.createdAt) })}
               </p>
               <JobDetail key={`${last.id}:${last.status}`} id={last.id} />
             </div>
           ) : (
-            <p className="text-sm text-foreground-muted">{state === 'connected' ? 'No sync yet. Create or link a sheet, then Sync now.' : 'Connect Google to sync products from a sheet.'}</p>
+            <p className="text-sm text-foreground-muted">{state === 'connected' ? t('dataSource.sheet.noSync') : t('dataSource.sheet.connectToSync')}</p>
           )}
         </Section>
 
         {pending.length > 0 && (
-          <Section title={`${pending.length} product(s) left the sheet`}>
-            <p className="text-sm text-foreground-secondary mb-3">
-              These were synced from the sheet before and are missing from the latest sync. Remove deletes products without orders and deactivates the rest; Keep leaves them in the
-              store as manually managed.
-            </p>
+          <Section title={t('dataSource.sheet.left', { count: pending.length })}>
+            <p className="text-sm text-foreground-secondary mb-3">{t('dataSource.sheet.leftHelp')}</p>
             <ul className="divide-y divide-border-default rounded-lg border border-border-default">
               {pendingPage.map(p => (
                 <li key={p.productId} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  {canWrite && <input type="checkbox" aria-label={`Select ${p.name}`} checked={chosen.has(p.productId)} onChange={() => toggle(p.productId)} />}
+                  {canWrite && <input type="checkbox" aria-label={t('dataSource.sheet.select', { name: p.name })} checked={chosen.has(p.productId)} onChange={() => toggle(p.productId)} />}
                   <span className="text-foreground truncate">{p.name}</span>
                   <span className="ml-auto font-mono text-xs text-foreground-muted">{p.sku}</span>
                 </li>
               ))}
             </ul>
-            <Pager control={pendingPager} noun="products" />
+            <Pager control={pendingPager} noun={t('dataSource.sheet.products')} />
             {canWrite && (
               <div className="flex flex-wrap gap-2 mt-3">
                 <button type="button" onClick={() => reconcile('approve')} disabled={!!busy || syncing || chosen.size === 0} className={`${btnPrimary} !bg-red-600 hover:!bg-red-700`}>
-                  {busy === 'reconcile' ? 'Working...' : `Remove ${chosen.size === pending.length ? 'all' : chosen.size}`}
+                  {busy === 'reconcile' ? t('dataSource.sheet.working') : chosen.size === pending.length ? t('dataSource.sheet.removeAll') : t('dataSource.sheet.removeCount', { count: chosen.size })}
                 </button>
                 <button type="button" onClick={() => reconcile('keep')} disabled={!!busy || syncing || chosen.size === 0} className={btnGhost}>
-                  Keep {chosen.size === pending.length ? 'all' : chosen.size}
+                  {chosen.size === pending.length ? t('dataSource.sheet.keepAll') : t('dataSource.sheet.keepCount', { count: chosen.size })}
                 </button>
               </div>
             )}
@@ -200,49 +203,47 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
       </div>
 
       <div className="md:col-span-2 space-y-4 lg:self-start admin-sticky-pane">
-        <Section title="Actions">
+        <Section title={t('dataSource.sheet.actions')}>
           {!canWrite ? (
-            <p className="text-sm text-foreground-muted">Read-only: you need products write access to connect or sync a sheet.</p>
+            <p className="text-sm text-foreground-muted">{t('dataSource.sheet.readOnly')}</p>
           ) : (
             <div className="space-y-4">
               <Action
-                title={state === 'not_connected' ? 'Connect Google' : 'Reconnect Google'}
-                text="Sign in with Google and allow reading your sheets and creating the template sheet."
+                title={state === 'not_connected' ? t('dataSource.sheet.connectGoogle') : t('dataSource.sheet.reconnectGoogle')}
+                text={t('dataSource.sheet.signInHelp')}
               >
                 <a href={connectHref(sheetChanged ? sheetInput : undefined)} className={state === 'connected' ? btnGhost : btnPrimary}>
-                  <Link2 className="w-4 h-4" /> {state === 'not_connected' ? 'Connect' : 'Reconnect'}
+                  <Link2 className="w-4 h-4" /> {state === 'not_connected' ? t('dataSource.sheet.connect') : t('dataSource.sheet.reconnect')}
                 </a>
                 <div className="mt-2">
                   <SheetOwnCredentials sheet={sheetChanged ? sheetInput : undefined} onDone={finish} />
                 </div>
               </Action>
-              <Action title="Create sheet" text="Make a new sheet from the import template in your Google Drive and use it for syncs.">
+              <Action title={t('dataSource.sheet.createSheet')} text={t('dataSource.sheet.createHelp')}>
                 <button type="button" onClick={createSheet} disabled={state !== 'connected' || !!busy || gsheet.canCreate === false} className={btnGhost}>
-                  <FilePlus2 className="w-4 h-4" /> {busy === 'create' ? 'Creating...' : 'Create sheet'}
+                  <FilePlus2 className="w-4 h-4" /> {busy === 'create' ? t('dataSource.sheet.creating') : t('dataSource.sheet.createSheet')}
                 </button>
                 {state === 'connected' && gsheet.canCreate === false && (
                   <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                    {gsheet.connectedVia === 'service_account'
-                      ? 'A service account cannot create sheets. Make one yourself, share it with the service account and paste its link.'
-                      : 'Drive access was not granted. Reconnect and allow it to create sheets.'}
+                    {gsheet.connectedVia === 'service_account' ? t('dataSource.sheet.noCreateServiceAccount') : t('dataSource.sheet.noCreateDrive')}
                   </p>
                 )}
               </Action>
-              <Action title="Sync now" text="Read the sheet and create or update products by SKU. Runs in the background; progress shows on the left.">
+              <Action title={t('dataSource.sheet.syncNow')} text={t('dataSource.sheet.syncHelp')}>
                 <input
                   value={sheetInput}
                   onChange={e => setSheetInput(e.target.value)}
-                  placeholder="Sheet link or id (optional)"
-                  aria-label="Google Sheet link or id"
+                  placeholder={t('dataSource.sheet.linkPlaceholder')}
+                  aria-label={t('dataSource.sheet.linkLabel')}
                   className={`${inputCls} mb-2`}
                 />
                 <button type="button" onClick={syncNow} disabled={state !== 'connected' || !!busy || syncing} className={btnPrimary}>
                   <RefreshCw className={`w-4 h-4 ${busy === 'sync' || syncing ? 'animate-spin' : ''}`} />
-                  {busy === 'sync' ? 'Queuing...' : syncing ? 'Sync running' : sheetChanged ? 'Use this sheet and sync' : 'Sync now'}
+                  {busy === 'sync' ? t('dataSource.sheet.queuing') : syncing ? t('dataSource.sheet.syncRunning') : sheetChanged ? t('dataSource.sheet.useAndSync') : t('dataSource.sheet.syncNow')}
                 </button>
               </Action>
               {state !== 'not_connected' && (
-                <Action title="Disconnect" text="Stop syncing. Products already synced stay in the store and become manually managed.">
+                <Action title={t('dataSource.sheet.disconnect')} text={t('dataSource.sheet.disconnectHelp')}>
                   <GoogleSheetDisconnect
                     disabled={!!busy || syncing}
                     onDone={async r => {

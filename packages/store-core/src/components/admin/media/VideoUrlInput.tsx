@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload } from 'lucide-react'
 import GalleryPicker from '@/components/admin/GalleryPicker'
 import AiVideoButton from '@/components/admin/ai/AiVideoButton'
@@ -41,6 +42,7 @@ export default function VideoUrlInput({
   upload?: boolean
   gallery?: boolean
 }) {
+  const t = useTranslations('admin.kit')
   const file = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -49,14 +51,14 @@ export default function VideoUrlInput({
   async function pick(f: File | undefined) {
     if (file.current) file.current.value = ''
     if (!f) return
-    if (!VIDEO_TYPES.includes(f.type)) return setErr('Use an MP4 or WebM video')
-    if (f.size > VIDEO_MAX) return setErr('Video must be under 50 MB')
+    if (!VIDEO_TYPES.includes(f.type)) return setErr(t('media.videoTypes'))
+    if (f.size > VIDEO_MAX) return setErr(t('media.videoTooBig'))
     setBusy(true)
     setErr(null)
     try {
       onChange((await uploadGalleryVideo(f)).video.url)
     } catch (e) {
-      setErr((e as Error).message || 'Video upload failed')
+      setErr((e as Error).message || t('media.videoFailed'))
     } finally {
       setBusy(false)
     }
@@ -68,7 +70,7 @@ export default function VideoUrlInput({
         <input
           value={value}
           onChange={e => onChange(e.target.value)}
-          placeholder={placeholder ?? 'https://… or upload'}
+          placeholder={placeholder ?? t('media.urlPlaceholder')}
           className={`${className} min-w-[10rem] flex-1`}
         />
         {upload && (
@@ -82,13 +84,13 @@ export default function VideoUrlInput({
             />
             <button type="button" onClick={() => file.current?.click()} disabled={busy} className={sideBtn}>
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-              {busy ? 'Uploading…' : 'Upload'}
+              {busy ? t('media.uploading') : t('media.upload')}
             </button>
           </>
         )}
         {gallery && (
           <button type="button" onClick={() => setPicker(true)} disabled={busy} className={sideBtn}>
-            <Images className="h-3.5 w-3.5" /> Gallery
+            <Images className="h-3.5 w-3.5" /> {t('media.gallery')}
           </button>
         )}
         {ai && (

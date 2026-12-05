@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Lock, Users } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { lockSummary, type DraftViewer, type UseDraftLockResult } from '@/hooks/useDraftLock'
@@ -27,9 +28,14 @@ const initials = (n: string | null) =>
     .join('') || '?'
 
 export function ViewerAvatars({ viewers }: { viewers: DraftViewer[] }) {
+  const t = useTranslations('admin.kit')
   if (!viewers.length) return null
+  const line = (v: DraftViewer) => {
+    const name = v.name ?? t('draftLock.admin')
+    return v.mode === 'edit' ? t('draftLock.viewerEditing', { name }) : t('draftLock.viewerViewing', { name })
+  }
   return (
-    <span className="inline-flex items-center gap-1" title={viewers.map(v => `${v.name ?? 'Admin'} (${v.mode === 'edit' ? 'editing' : 'viewing'})`).join(', ')}>
+    <span className="inline-flex items-center gap-1" title={viewers.map(line).join(', ')}>
       <Users className="h-3.5 w-3.5 text-foreground-muted" aria-hidden />
       <span className="flex -space-x-1.5">
         {viewers.slice(0, 4).map(v => (
@@ -48,24 +54,26 @@ export function ViewerAvatars({ viewers }: { viewers: DraftViewer[] }) {
 
 /** "Priya editing" chip for list rows and view pages. */
 export function DraftLockBadge({ lock, mine }: { lock: Pick<DraftLockView, 'ownerName' | 'ownerId' | 'lastActiveAt'> | null | undefined; mine?: boolean }) {
+  const t = useTranslations('admin.kit')
   if (!lock?.ownerId) return null
   return (
-    <span className={`${badgeCls(mine ? 'blue' : 'amber')} inline-flex items-center gap-1`} title={`Last active ${timeAgo(lock.lastActiveAt)}`}>
+    <span className={`${badgeCls(mine ? 'blue' : 'amber')} inline-flex items-center gap-1`} title={t('draftLock.lastActive', { when: timeAgo(lock.lastActiveAt) })}>
       <Lock className="h-3 w-3" aria-hidden />
-      {mine ? 'You' : (lock.ownerName ?? 'Another admin')}
+      {mine ? t('draftLock.you') : (lock.ownerName ?? t('draftLock.anotherAdmin'))}
     </span>
   )
 }
 
 /** View-page action while another admin holds the draft: opens the editor read-only. */
 export function ViewDraftLink({ held, compact }: { held: { ownerName: string; href: string }; compact?: boolean }) {
+  const t = useTranslations('admin.kit')
   return (
     <Link
       href={held.href}
       className={`${compact ? 'control-sm text-xs' : 'control-md'} inline-flex items-center gap-1.5 border border-amber-500/40 bg-amber-500/10 font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-400`}
     >
       <Lock className="h-3.5 w-3.5" aria-hidden />
-      View draft (read-only) · {held.ownerName}
+      {t('draftLock.viewDraft', { name: held.ownerName })}
     </Link>
   )
 }
@@ -80,6 +88,8 @@ export function LockedFieldset({ readOnly, children, className = '' }: { readOnl
 }
 
 export function HandoverDialog({ lock, open, onClose }: { lock: UseDraftLockResult; open: boolean; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [list, setList] = useState<{ adminId: string; name: string }[] | null>(null)
   const [pick, setPick] = useState('')
   const { candidates } = lock
@@ -93,12 +103,12 @@ export function HandoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
     <Dialog
       open={open}
       onClose={onClose}
-      title="Hand over draft"
-      description="They become the editor; you keep read-only access."
+      title={t('draftLock.handoverTitle')}
+      description={t('draftLock.handoverDescription')}
       footer={
         <>
           <button type="button" className={ghost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <FormButton
             type="button"
@@ -107,15 +117,15 @@ export function HandoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
               if (await lock.handover(pick)) onClose()
             }}
           >
-            Hand over
+            {t('draftLock.handOver')}
           </FormButton>
         </>
       }
     >
       {list == null ? (
-        <p className="text-sm text-foreground-muted">Loading…</p>
+        <p className="text-sm text-foreground-muted">{t('draftLock.loading')}</p>
       ) : list.length === 0 ? (
-        <p className="text-sm text-foreground-muted">No other active admin can edit this draft.</p>
+        <p className="text-sm text-foreground-muted">{t('draftLock.noCandidates')}</p>
       ) : (
         <div className="max-h-72 space-y-1 overflow-y-auto">
           {list.map(c => (
@@ -131,6 +141,8 @@ export function HandoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
 }
 
 export function TakeoverDialog({ lock, open, onClose }: { lock: UseDraftLockResult; open: boolean; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [reason, setReason] = useState('')
   useEffect(() => {
     if (open) setReason('')
@@ -140,12 +152,12 @@ export function TakeoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
     <Dialog
       open={open}
       onClose={onClose}
-      title="Take over draft"
-      description={`${lock.lock?.ownerName ?? 'The current editor'} loses edit access and is notified with your reason. Their unsaved changes are not kept.`}
+      title={t('draftLock.takeoverTitle')}
+      description={t('draftLock.takeoverDescription', { name: lock.lock?.ownerName ?? t('draftLock.currentEditor') })}
       footer={
         <>
           <button type="button" className={ghost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <FormButton
             type="button"
@@ -154,13 +166,13 @@ export function TakeoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
               if (await lock.takeover(reason.trim())) onClose()
             }}
           >
-            Take over
+            {t('draftLock.takeOver')}
           </FormButton>
         </>
       }
     >
       <label className="mb-1.5 block text-xs font-medium text-foreground-secondary" htmlFor="takeover-reason">
-        Reason <span className="text-red-500">*</span>
+        {t('draftLock.reason')} <span className="text-red-500">*</span>
       </label>
       <TextArea id="takeover-reason" value={reason} onChange={e => setReason(e.target.value)} rows={3} maxLength={500} autoFocus />
     </Dialog>
@@ -173,6 +185,8 @@ export function TakeoverDialog({ lock, open, onClose }: { lock: UseDraftLockResu
  */
 export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraftLockResult; scope: string; className?: string }) {
   const canWrite = useCanWrite(scope)
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [dialog, setDialog] = useState<'handover' | 'takeover' | null>(null)
   if (!lock.loaded && !lock.unsaved) return null
   const l = lock.lock
@@ -189,14 +203,14 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
   let text: ReactNode = null
   const actions: ReactNode[] = []
   if (lock.isMine) {
-    text = <span className="text-foreground-secondary">You are editing this draft</span>
+    text = <span className="text-foreground-secondary">{t('draftLock.mine')}</span>
     if (canWrite) {
       actions.push(
         <button key="handover" type="button" className={ghost} disabled={lock.busy} onClick={() => setDialog('handover')}>
-          Hand over
+          {t('draftLock.handOver')}
         </button>,
         <button key="release" type="button" className={ghost} disabled={lock.busy} onClick={() => void lock.release()}>
-          Release
+          {t('draftLock.release')}
         </button>
       )
     }
@@ -205,31 +219,35 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
     text = <span className="text-foreground-secondary">{lockSummary(l)}</span>
   } else if (l?.ownerId && !lock.claimable) {
     tone = 'border-amber-500/40 bg-amber-500/5'
+    const parts = {
+      summary: lockSummary(l),
+      when: timeAgo(l.lastActiveAt),
+      b: (c: ReactNode) => <span className="font-semibold text-foreground">{c}</span>,
+    }
     text = (
       <span className="text-foreground-secondary">
-        <span className="font-semibold text-foreground">Read-only.</span> {lockSummary(l)} · active {timeAgo(l.lastActiveAt)}
-        {l.via === 'takeover' && l.reason ? ` · taken over: ${l.reason}` : ''}
+        {l.via === 'takeover' && l.reason ? t.rich('draftLock.readOnlyTakenOver', { ...parts, reason: l.reason }) : t.rich('draftLock.readOnly', parts)}
       </span>
     )
     if (canWrite) {
       actions.push(
         <button key="request" type="button" className={ghost} disabled={lock.busy} onClick={() => void lock.requestAccess()}>
-          Request access
+          {t('draftLock.requestAccess')}
         </button>
       )
       if (lock.canTakeOver)
         actions.push(
           <button key="takeover" type="button" className={accent} disabled={lock.busy} onClick={() => setDialog('takeover')}>
-            Take over
+            {t('draftLock.takeOver')}
           </button>
         )
     }
   } else if (lock.claimable) {
-    text = <span className="text-foreground-secondary">{l?.ownerId ? `${l.ownerName ?? 'The editor'} can no longer edit this draft.` : 'No one is editing this draft.'}</span>
+    text = <span className="text-foreground-secondary">{l?.ownerId ? t('draftLock.ownerLostAccess', { name: l.ownerName ?? t('draftLock.theEditor') }) : t('draftLock.noEditor')}</span>
     if (canWrite)
       actions.push(
         <button key="claim" type="button" className={accent} disabled={lock.busy} onClick={() => void lock.claim()}>
-          Edit
+          {tc('actions.edit')}
         </button>
       )
   } else if (!lock.unsaved) {
@@ -244,10 +262,13 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
         <ViewerAvatars viewers={lock.viewers} />
         {lock.unsaved && (
           <span className="text-foreground-secondary">
-            Your last unsaved changes weren&apos;t saved —{' '}
-            <button type="button" className="font-semibold text-accent-500 underline" onClick={() => void copy()}>
-              Copy them
-            </button>
+            {t.rich('draftLock.unsaved', {
+              btn: c => (
+                <button type="button" className="font-semibold text-accent-500 underline" onClick={() => void copy()}>
+                  {c}
+                </button>
+              ),
+            })}
           </span>
         )}
       </div>

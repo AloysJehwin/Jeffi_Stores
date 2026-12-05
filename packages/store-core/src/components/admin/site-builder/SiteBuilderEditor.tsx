@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import {
   LayoutTemplate,
   Link2,
@@ -66,60 +68,34 @@ import { BlockListSkeleton, BusyOverlay, EditorSkeleton, PanelSkeleton, PreviewS
 // Every change autosaves into the draft; nothing is live until Publish. Desktop and phone share one layout while
 // "Same on phone" is on (the AI Site Studio installs them that way).
 
-const SURFACE_LABEL: Record<SiteSurface, string> = { web: 'Desktop web', web_mobile: 'Phone web', app: 'App' }
 const SURFACE_LAYOUT: Record<SiteSurface, 'desktop' | 'mobile' | 'app'> = { web: 'desktop', web_mobile: 'mobile', app: 'app' }
 const SURFACE_WIDTH: Record<SiteSurface, number> = { web: 1280, web_mobile: 390, app: 390 }
 const CARD: string = 'card'
-const PAGES: { key: PageKey; label: string }[] = [
-  { key: 'home', label: 'Home' },
-  { key: 'products', label: 'All products' },
-  { key: 'category', label: 'Category pages' },
-  { key: 'brand', label: 'Brand pages' },
-  { key: 'categories', label: 'All categories' },
-  { key: 'brands', label: 'All brands' },
-  { key: 'about', label: 'About' },
-  { key: 'contact', label: 'Contact' },
-  { key: 'support', label: 'Support' },
-  { key: 'returns', label: 'Returns' },
-  { key: 'product', label: 'Product page (every product)' },
-  { key: 'cart', label: 'Cart' },
-  { key: 'checkout', label: 'Checkout' },
-  { key: 'search', label: 'Search results' },
-  { key: 'login', label: 'Sign in' },
-  { key: 'signup', label: 'Sign up' },
-  { key: 'account', label: 'Account home' },
-  { key: 'track', label: 'Order tracking (every order)' },
-  { key: 'wishlist', label: 'Wishlist' },
-  { key: 'compare', label: 'Compare' },
-  { key: 'legal', label: 'Legal pages (every policy)' },
-  { key: 'not_found', label: 'Page not found' },
-  { key: 'catalog', label: 'Catalogue' },
-  { key: 'quotes', label: 'Quotes' },
-  { key: 'orders', label: 'Orders' },
-  { key: 'header', label: 'Header (every page)' },
-  { key: 'footer', label: 'Footer (every page)' },
-  { key: 'announcement', label: 'Announcement bar (every page)' },
+// Named by siteBuilder.editor.pages.<key>.
+const PAGES: PageKey[] = [
+  'home', 'products', 'category', 'brand', 'categories', 'brands', 'about', 'contact', 'support', 'returns', 'product', 'cart',
+  'checkout', 'search', 'login', 'signup', 'account', 'track', 'wishlist', 'compare', 'legal', 'not_found', 'catalog', 'quotes',
+  'orders', 'header', 'footer', 'announcement',
   // The site-wide product card (AI Site Studio), once the site has that page.
-  ...(isPageKey(CARD) ? [{ key: CARD, label: 'Product card (every product tile)' }] : []),
+  ...(isPageKey(CARD) ? [CARD] : []),
 ]
 
 type Panel = 'block' | 'ai' | 'add' | 'templates' | 'theme'
 
 // The picker reads as a site map: every storefront page, in these groups (a page missing here lands in "Every page").
-const GROUPS: { label: string; pages: PageKey[] }[] = [
-  { label: 'Shop', pages: ['home', 'products', 'product', 'categories', 'category', 'brands', 'brand', 'search', 'wishlist', 'compare'] },
-  { label: 'Checkout & account', pages: ['cart', 'checkout', 'login', 'signup', 'account', 'track'] },
-  { label: 'Info pages', pages: ['about', 'contact', 'support', 'returns', 'legal', 'not_found'] },
-  { label: 'Every page', pages: ['header', 'footer', 'announcement', CARD as PageKey] },
+const GROUPS: { id: string; pages: PageKey[] }[] = [
+  { id: 'shop', pages: ['home', 'products', 'product', 'categories', 'category', 'brands', 'brand', 'search', 'wishlist', 'compare'] },
+  { id: 'checkoutAccount', pages: ['cart', 'checkout', 'login', 'signup', 'account', 'track'] },
+  { id: 'info', pages: ['about', 'contact', 'support', 'returns', 'legal', 'not_found'] },
+  { id: 'everyPage', pages: ['header', 'footer', 'announcement', CARD as PageKey] },
 ]
-const groupOf = (page: PageKey) => GROUPS.find(g => g.pages.includes(page))?.label ?? 'Every page'
-const BY_GROUP = (list: { key: PageKey; label: string }[]) =>
-  [...GROUPS.map(g => g.label)].flatMap(label => list.filter(p => groupOf(p.key) === label).map(p => ({ value: p.key as string, label: p.label, group: label })))
+const groupOf = (page: PageKey) => GROUPS.find(g => g.pages.includes(page))?.id ?? 'everyPage'
+const BY_GROUP = (list: PageKey[]) => GROUPS.flatMap(g => list.filter(page => groupOf(page) === g.id).map(page => ({ page, group: g.id })))
 
 // The business portal's pages Site Builder lays out.
 const BUSINESS_ONLY: PageKey[] = ['catalog', 'quotes', 'orders']
 const BUSINESS_PAGES: PageKey[] = ['home', 'about', 'support', ...BUSINESS_ONLY]
-const STORE_PAGES = PAGES.filter(p => !BUSINESS_ONLY.includes(p.key))
+const STORE_PAGES = PAGES.filter(p => !BUSINESS_ONLY.includes(p))
 
 // Where the canvas opens each previewable page on the store (the header, footer and announcement bar on the home page,
 // the product card on the product list).
@@ -129,13 +105,7 @@ const previewPathOf = (page: PageKey) => PREVIEW_PATH[page] ?? (page === CARD ? 
 const SAMPLED: PageKey[] = ['product', 'category', 'brand', 'search', 'track']
 type Samples = { product: string | null; category: string | null; brand: string | null; search: string | null; order: string | null }
 // Why a sampled page can't preview yet: the store has nothing to show it on.
-const NEEDS: Partial<Record<PageKey, [keyof Samples, string]>> = {
-  product: ['product', 'Add a product to preview the product page.'],
-  category: ['category', 'Add a category to preview the category page.'],
-  brand: ['brand', 'Add a brand to preview the brand page.'],
-  search: ['search', 'Add a product to preview the search results.'],
-  track: ['order', 'Place an order to preview order tracking.'],
-}
+const NEEDS: Partial<Record<PageKey, keyof Samples>> = { product: 'product', category: 'category', brand: 'brand', search: 'search', track: 'order' }
 const NO_SAMPLES: Samples = { product: null, category: null, brand: null, search: null, order: null }
 type Work = { title: string; step: string }
 type History = { past: PageDoc[]; future: PageDoc[] }
@@ -184,9 +154,10 @@ export interface SiteBuilderEditorProps {
 
 /** The builder needs a larger screen; phones don't load it. */
 export default function SiteBuilderEditor(props: SiteBuilderEditorProps) {
+  const t = useTranslations('admin.core')
   const isMobile = useIsMobile()
   if (isMobile) {
-    return <DesktopOnlyNotice title="Build your site on a computer" message="The site builder needs a larger screen. Your live store stays as it is." />
+    return <DesktopOnlyNotice title={t('siteBuilder.editor.desktopOnly.title')} message={t('siteBuilder.editor.desktopOnly.message')} />
   }
   return (
     <div className="max-md:hidden">
@@ -196,6 +167,13 @@ export default function SiteBuilderEditor(props: SiteBuilderEditorProps) {
 }
 
 function Builder({ options, planTypes, business, initialDraftId, drafts: draftsProp, live = true, customPages = [], visual = false, hasApp = true }: SiteBuilderEditorProps) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  // i18n-keys: admin.core.siteBuilder.editor.pages.*
+  const pageName = (key: string) => (PAGES.includes(key as PageKey) ? t(`siteBuilder.editor.pages.${key}`) : undefined)
+  // i18n-keys: admin.core.siteBuilder.editor.surfaces.*
+  const surfaceName = (s: SiteSurface) => t(`siteBuilder.editor.surfaces.${s}`)
   const canWrite = useCanWrite('settings:write')
   const canAi = useCanUseAi('settings:write')
   const [picking, setPicking] = useState(true)
@@ -287,13 +265,14 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const previewable = !!previewPath
   const frameId = `${frameKey}:${audience}:${surface}:${previewPath}`
   const need = NEEDS[ref.page]
+  // i18n-keys: admin.core.siteBuilder.editor.needs.*
   const previewReason = isChromePage(ref.page)
-    ? 'The header, footer and announcement bar show on every page. Edit them here; they appear on the store once you publish.'
-    : need && samples && !samples[need[0]]
-      ? `${need[1]} Changes to this page still save to the draft and go live when you publish.`
+    ? t('siteBuilder.editor.preview.chrome')
+    : need && samples && !samples[need]
+      ? t(`siteBuilder.editor.needs.${ref.page}`)
       : ref.page === 'custom' && !ref.slug
-        ? 'Pick or create a page to preview it.'
-        : 'This page has no preview here. Changes to it still save to the draft and go live when you publish.'
+        ? t('siteBuilder.editor.preview.pickPage')
+        : t('siteBuilder.editor.preview.none')
   const samplesPending = ref.page in NEEDS && !samples
 
   useEffect(() => {
@@ -303,12 +282,12 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   useEffect(() => {
     if (surfaceAllows(surface, page)) return
     setPage('home')
-    showToast('The app lays out Home, All products, Category and Brand pages; the other pages are the web layouts.')
-  }, [surface, page, showToast])
+    showToast(t('siteBuilder.editor.appPages'))
+  }, [surface, page, showToast, t])
 
   function createPage() {
     const s = (newPage ?? '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
-    if (s.length < 2) return showToast('Give the page a web address of at least two letters, like "our-story"', 'error')
+    if (s.length < 2) return showToast(t('siteBuilder.editor.addressTooShort'), 'error')
     if (!customs.some(c => c.slug === s)) setCustoms(c => [...c, { slug: s, title: null }])
     setPage('custom')
     setSlug(s)
@@ -401,7 +380,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       if (stop || !ok || !j || j.status !== 'running') return
       const [aud, pg] = j.key.split(':') as [SiteAudience, PageKey]
       const keys = (j.surfaces ?? ['web']).map(s => pageRefKey({ audience: aud, surface: s, page: pg, slug: '' }))
-      setPageRedo(r => r ?? { key: j.key, label: PAGES.find(p => p.key === pg)?.label ?? pg, keys, before: {}, status: 'running' })
+      setPageRedo(r => r ?? { key: j.key, label: pg, keys, before: {}, status: 'running' })
     })
     return () => {
       stop = true
@@ -412,21 +391,21 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     if (!draftId || pageRedo?.status !== 'running') return
     const job = pageRedo
     let settled = false
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const { ok, data } = await api<{ job: { key: string; status: string; error?: string; skipped?: number } | null }>(`/api/admin/site-builder/ai/page?draft=${draftId}`)
       const j = data?.job
       if (settled || !ok || !j || j.key !== job.key || j.status === 'running') return
       settled = true
-      clearInterval(t)
-      if (j.status !== 'done') return setPageRedo({ ...job, status: 'failed', message: j.error || 'The AI could not design this page again.' })
+      clearInterval(timer)
+      if (j.status !== 'done') return setPageRedo({ ...job, status: 'failed', message: j.error || t('siteBuilder.editor.redesign.failed') })
       const pages = (await loadDraft(draftId))?.pages ?? {}
       setDocs(d => ({ ...d, ...Object.fromEntries(job.keys.filter(k => pages[k]).map(k => [k, pages[k]])) }))
       setHistory(h => ({ ...h, ...Object.fromEntries(Object.entries(job.before).map(([k, b]) => [k, { past: [...(h[k]?.past ?? []).slice(-49), b], future: [] }])) }))
       setFrameKey(n => n + 1)
-      setPageRedo({ ...job, status: 'done', message: j.skipped ? `${j.skipped} section(s) could not be written; the page has the rest.` : undefined })
+      setPageRedo({ ...job, status: 'done', message: j.skipped ? t('siteBuilder.editor.redesign.skipped', { count: j.skipped }) : undefined })
     }, 4000)
-    return () => clearInterval(t)
-  }, [draftId, pageRedo, loadDraft])
+    return () => clearInterval(timer)
+  }, [draftId, pageRedo, loadDraft, t])
 
   async function startRedo() {
     if (!draftId || !doc || !canWrite) return
@@ -435,14 +414,13 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     // Changed by hand in the visual editor: ask first, and offer to keep the words written on it.
     let keepWords = false
     if (visual && Object.values(doc.blocks).some(b => b.type === 'code_section' && !!b.props?.tree)) {
-      const go = await showConfirm({ title: 'Design this page again?', message: 'You changed this page by hand. A new design replaces those changes (Undo brings them back).', confirmText: 'Design again' })
+      const go = await showConfirm({ title: t('siteBuilder.editor.redesign.title'), message: t('siteBuilder.editor.redesign.message'), confirmText: t('siteBuilder.editor.redesign.confirm') })
       if (!go) return
-      keepWords = await showConfirm({ title: 'Keep your words?', message: 'The new design can reuse the words you wrote on this page, or start from fresh copy.', confirmText: 'Keep my words', cancelText: 'Start fresh' })
+      keepWords = await showConfirm({ title: t('siteBuilder.editor.redesign.keepTitle'), message: t('siteBuilder.editor.redesign.keepMessage'), confirmText: t('siteBuilder.editor.redesign.keep'), cancelText: t('siteBuilder.editor.redesign.fresh') })
     }
     const { ok, data } = await api<{ error?: string }>('/api/admin/site-builder/ai/page', { method: 'POST', json: { draftId, ref: { audience: ref.audience, page: ref.page }, surfaces, ...(keepWords ? { keepWords: true } : {}) } })
-    if (!ok) return showToast(data.error || 'The AI could not start; try again shortly', 'error')
-    const label = PAGES.find(p => p.key === ref.page)?.label ?? ref.page
-    setPageRedo({ key: `${ref.audience}:${ref.page}`, label, keys, before: Object.fromEntries(keys.filter(k => docs[k]).map(k => [k, docs[k]])), status: 'running' })
+    if (!ok) return showToast(data.error || t('siteBuilder.editor.redesign.startFailed'), 'error')
+    setPageRedo({ key: `${ref.audience}:${ref.page}`, label: ref.page, keys, before: Object.fromEntries(keys.filter(k => docs[k]).map(k => [k, docs[k]])), status: 'running' })
   }
 
   // ── Canvas ─────────────────────────────────────────────────────────────────────────────────────
@@ -501,14 +479,14 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       timers.current[k] = setTimeout(async () => {
         const { ok, data } = await api<{ error?: string }>(`/api/admin/site-builder/drafts/${draftId}`, { method: 'PUT', json: { page: { ref: r, doc: next } } })
         setSaving(ok ? 'saved' : 'error')
-        if (!ok) showToast(data.error || 'Could not save the draft', 'error')
+        if (!ok) showToast(data.error || t('siteBuilder.editor.saveDraftFailed'), 'error')
         else {
           if (draftDocs.current) draftDocs.current[k] = next
           if (reload) setFrameKey(n => n + 1)
         }
       }, 700)
     },
-    [draftId, showToast]
+    [draftId, showToast, t]
   )
 
   // The page's new document, on both copies while desktop and phone are linked.
@@ -552,9 +530,9 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     const other = docs[siblingKey] ?? (await storedDoc(siblingKey))
     if (!other || !sameDoc(other, doc)) {
       const ok = await showConfirm({
-        title: `Use this layout on ${SURFACE_LABEL[sibling]} too?`,
-        message: `${SURFACE_LABEL[sibling]} becomes a copy of this ${SURFACE_LABEL[surface]} layout, and your changes then apply to both. Nothing is live until you publish.`,
-        confirmText: 'Use on both',
+        title: t('siteBuilder.editor.link.title', { other: surfaceName(sibling) }),
+        message: t('siteBuilder.editor.link.message', { other: surfaceName(sibling), surface: surfaceName(surface) }),
+        confirmText: t('siteBuilder.editor.link.confirm'),
       })
       if (!ok) return
       setDocs(d => ({ ...d, [siblingKey]: doc }))
@@ -578,7 +556,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       if (!def) return
       block = { id, type: item.type, v: def.v, props: def.props.parse(ref.page === 'home' ? {} : { config: { placement: { after: PLACEMENT_DEFAULT_AFTER } } }) as Record<string, unknown> }
     }
-    if (parent && !isSectionBlock(block.type)) return showToast('Only sections can go between the products', 'error')
+    if (parent && !isSectionBlock(block.type)) return showToast(t('siteBuilder.editor.onlySections'), 'error')
     change(d => insertBlock(d, block, at, parent))
     setSelected(id)
     setPanel('block')
@@ -644,14 +622,14 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   // A move dropped on the canvas: before or after the block under the pointer, in that block's list.
   latest.current.onMove = ({ id, target, place }) => {
     if (!doc || !canWrite || id === target || !doc.blocks[id] || !doc.blocks[target]) return
-    const t = blockPlace(doc, target)
-    if (!t || t.parent?.id === id) return
-    if (t.parent && !isSectionBlock(doc.blocks[id].type)) return showToast('Only sections can go between the products', 'error')
-    const rest = listAt(doc, t.parent).filter(x => x !== id)
+    const to = blockPlace(doc, target)
+    if (!to || to.parent?.id === id) return
+    if (to.parent && !isSectionBlock(doc.blocks[id].type)) return showToast(t('siteBuilder.editor.onlySections'), 'error')
+    const rest = listAt(doc, to.parent).filter(x => x !== id)
     const at = rest.indexOf(target) + (place === 'after' ? 1 : 0)
     const was = blockPlace(doc, id)
-    if (was && (was.parent?.id ?? null) === (t.parent?.id ?? null) && was.index === at) return
-    change(d => moveBlock(d, id, at, t.parent))
+    if (was && (was.parent?.id ?? null) === (to.parent?.id ?? null) && was.index === at) return
+    change(d => moveBlock(d, id, at, to.parent))
     setSelected(id)
   }
 
@@ -659,11 +637,14 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
 
   async function copyFrom(from: SiteSurface) {
     const src = await sourceDoc(pageRefKey({ ...ref, surface: from }))
-    if (!src) return showToast(`${SURFACE_LABEL[from]} has no layout for this page yet`, 'error')
+    if (!src) return showToast(t('siteBuilder.editor.copy.none', { surface: surfaceName(from) }), 'error')
     const ok = await showConfirm({
-      title: `Replace the ${SURFACE_LABEL[surface]} layout?`,
-      message: `It becomes a copy of ${SURFACE_LABEL[from]}${isLinked && sibling ? ` (and so does ${SURFACE_LABEL[sibling]}, which shares this layout)` : ''}. Other layouts are not changed, and nothing is live until you publish.`,
-      confirmText: 'Replace',
+      title: t('siteBuilder.editor.copy.title', { surface: surfaceName(surface) }),
+      message:
+        isLinked && sibling
+          ? t('siteBuilder.editor.copy.messageLinked', { from: surfaceName(from), sibling: surfaceName(sibling) })
+          : t('siteBuilder.editor.copy.message', { from: surfaceName(from) }),
+      confirmText: t('siteBuilder.editor.copy.confirm'),
       type: 'danger',
     })
     if (!ok) return
@@ -674,19 +655,19 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     setSelected(null)
   }
 
-  async function applyTemplate(t: SiteTemplate) {
-    const p = t.pages.find(x => x.page === ref.page && x.surface === surface && x.audience === audience) ?? t.pages.find(x => x.page === ref.page)
+  async function applyTemplate(tpl: SiteTemplate) {
+    const p = tpl.pages.find(x => x.page === ref.page && x.surface === surface && x.audience === audience) ?? tpl.pages.find(x => x.page === ref.page)
     if (!p) return
     const ok = await showConfirm({
-      title: `Use "${t.name}"?`,
-      message: `The ${SURFACE_LABEL[surface]} layout of this page is replaced with the template. Undo brings it back; nothing is live until you publish.`,
-      confirmText: 'Use template',
+      title: t('siteBuilder.editor.template.useTitle', { name: tpl.name }),
+      message: t('siteBuilder.editor.template.useMessage', { surface: surfaceName(surface) }),
+      confirmText: t('siteBuilder.editor.template.use'),
     })
     if (!ok) return
     change(() => prepareDoc(cloneDoc(p.doc, () => crypto.randomUUID()), ref.page))
     setSelected(null)
     setPanel('block')
-    showToast(`Applied "${t.name}" to this layout. Undo brings the old one back.`, 'success')
+    showToast(t('siteBuilder.editor.template.applied', { name: tpl.name }), 'success')
   }
 
   async function saveTemplate(name: string) {
@@ -695,27 +676,27 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       method: 'POST',
       json: { name, pages: [{ audience, surface, page: ref.page, doc }] },
     })
-    showToast(ok ? `Saved "${name}" to your templates` : data.error || 'Could not save the template', ok ? 'success' : 'error')
+    showToast(ok ? t('siteBuilder.editor.template.saved', { name }) : data.error || t('siteBuilder.editor.template.saveFailed'), ok ? 'success' : 'error')
     if (ok) api<{ builtIn: SiteTemplate[]; saved: SiteTemplate[] }>('/api/admin/site-builder/templates').then(r => r.ok && setTemplates(r.data))
   }
 
-  async function applyPack(t: SiteTemplate) {
+  async function applyPack(tpl: SiteTemplate) {
     if (!draftId) return
     const ok = await showConfirm({
-      title: `Apply "${t.name}" to the whole site?`,
-      message: `Its theme and ${new Set(t.pages.map(p => p.page)).size} page layouts (desktop and phone) replace those pages in this draft. Products, categories and brands fill from your catalogue; review the copy, add your pictures, then publish.`,
-      confirmText: 'Apply style',
+      title: t('siteBuilder.editor.pack.title', { name: tpl.name }),
+      message: t('siteBuilder.editor.pack.message', { count: new Set(tpl.pages.map(p => p.page)).size }),
+      confirmText: t('siteBuilder.editor.pack.confirm'),
     })
     if (!ok) return
-    const count = new Set(t.pages.map(p => p.page)).size
-    setWork({ title: `Applying ${t.name}`, step: `Writing ${count} pages… this takes up to a minute` })
-    const { ok: done, data } = await api<{ pages?: number; error?: string }>(`/api/admin/site-builder/drafts/${draftId}/pack`, { method: 'POST', json: { packId: t.id } })
+    const count = new Set(tpl.pages.map(p => p.page)).size
+    setWork({ title: t('siteBuilder.editor.pack.applying', { name: tpl.name }), step: t('siteBuilder.editor.pack.writing', { count }) })
+    const { ok: done, data } = await api<{ pages?: number; error?: string }>(`/api/admin/site-builder/drafts/${draftId}/pack`, { method: 'POST', json: { packId: tpl.id } })
     if (!done) {
       setWork(null)
-      return showToast(data.error || 'Could not apply the style', 'error')
+      return showToast(data.error || t('siteBuilder.editor.pack.failed'), 'error')
     }
     // Reload every page and the theme from the draft.
-    setWork({ title: `Applying ${t.name}`, step: 'Loading the pages…' })
+    setWork({ title: t('siteBuilder.editor.pack.applying', { name: tpl.name }), step: t('siteBuilder.editor.pack.loading') })
     const d = await loadDraft(draftId)
     setHistory({})
     setSelected(null)
@@ -725,25 +706,25 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     if (own) setTheme(normalizeTheme(own))
     setFrameKey(n => n + 1)
     setWork(null)
-    showToast(`Applied ${t.name} to ${data.pages ?? 0} layouts. Review, then publish.`, 'success')
+    showToast(t('siteBuilder.editor.pack.applied', { name: tpl.name, count: data.pages ?? 0 }), 'success')
   }
 
-  async function deleteTemplate(t: SiteTemplate) {
-    if (!(await showConfirm({ title: 'Delete this saved item?', message: `"${t.name}" is removed.`, confirmText: 'Delete', type: 'danger' }))) return
-    const { ok } = await api(`/api/admin/site-builder/templates?id=${t.id}`, { method: 'DELETE' })
-    if (ok) setTemplates(x => (x ? { ...x, saved: x.saved.filter(s => s.id !== t.id) } : x))
+  async function deleteTemplate(tpl: SiteTemplate) {
+    if (!(await showConfirm({ title: t('siteBuilder.editor.template.deleteTitle'), message: t('siteBuilder.editor.template.deleteMessage', { name: tpl.name }), confirmText: tc('actions.delete'), type: 'danger' }))) return
+    const { ok } = await api(`/api/admin/site-builder/templates?id=${tpl.id}`, { method: 'DELETE' })
+    if (ok) setTemplates(x => (x ? { ...x, saved: x.saved.filter(s => s.id !== tpl.id) } : x))
   }
 
   const themeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  function changeTheme(t: ThemeTokens) {
-    setTheme(t)
+  function changeTheme(next: ThemeTokens) {
+    setTheme(next)
     if (!draftId) return
     clearTimeout(themeTimer.current)
     setSaving('saving')
     themeTimer.current = setTimeout(async () => {
-      const { ok } = await api(`/api/admin/site-builder/drafts/${draftId}`, { method: 'PUT', json: { theme: { audience, tokens: t } } })
+      const { ok } = await api(`/api/admin/site-builder/drafts/${draftId}`, { method: 'PUT', json: { theme: { audience, tokens: next } } })
       setSaving(ok ? 'saved' : 'error')
-      if (!ok) showToast('Could not save the theme', 'error')
+      if (!ok) showToast(t('siteBuilder.editor.themeSaveFailed'), 'error')
       else setFrameKey(n => n + 1)
     }, 600)
   }
@@ -766,30 +747,28 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const refreshDrafts = () => api<{ drafts: typeof drafts }>('/api/admin/site-builder/drafts').then(r => r.ok && setDrafts(r.data.drafts))
 
   async function newDraft() {
-    setWork({ title: 'Starting a draft', step: 'Creating the draft…' })
+    setWork({ title: t('siteBuilder.editor.draft.starting'), step: t('siteBuilder.editor.draft.creating') })
     const { ok, data } = await api<{ id: string }>('/api/admin/site-builder/drafts', { method: 'POST', json: {} })
     setWork(null)
     if (ok) openDraft(data.id)
-    else showToast('Could not start a draft', 'error')
+    else showToast(t('siteBuilder.editor.draft.startFailed'), 'error')
   }
 
   async function publish() {
     if (!draftId) return
-    if (saving === 'saving') return showToast('Still saving your last change; publish in a moment.', 'error')
+    if (saving === 'saving') return showToast(t('siteBuilder.editor.publish.stillSaving'), 'error')
     const ok = await showConfirm({
-      title: 'Publish this draft?',
-      message: live
-        ? 'Every page and theme change in it goes live for customers now.'
-        : 'Its pages and theme are saved as Site Builder’s published version. Customers keep seeing the Block builder until you make Site Builder live.',
-      confirmText: 'Publish',
+      title: t('siteBuilder.editor.publish.title'),
+      message: live ? t('siteBuilder.editor.publish.messageLive') : t('siteBuilder.editor.publish.messageSaved'),
+      confirmText: t('siteBuilder.editor.publish.button'),
     })
     if (!ok) return
-    setWork({ title: 'Publishing', step: 'Publishing pages and theme…' })
+    setWork({ title: t('siteBuilder.editor.publish.working'), step: t('siteBuilder.editor.publish.step') })
     const res = await api<{ published?: { pages: string[]; conflicts: Record<string, string[]> }; error?: string }>(`/api/admin/site-builder/drafts/${draftId}`, { method: 'POST' })
     setWork(null)
-    if (!res.ok) return showToast(res.data.error || 'Publish failed', 'error')
+    if (!res.ok) return showToast(res.data.error || t('siteBuilder.editor.publish.failed'), 'error')
     const conflicts = Object.values(res.data.published?.conflicts ?? {}).flat().length
-    showToast(conflicts ? `Published. ${conflicts} block(s) were also changed by someone else; your version was kept.` : 'Published', 'success')
+    showToast(conflicts ? t('siteBuilder.editor.publish.doneWithConflicts', { count: conflicts }) : t('siteBuilder.editor.publish.done'), 'success')
     openDraft(null)
     void refreshDrafts()
   }
@@ -806,9 +785,9 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
 
   async function discard() {
     if (!draftId) return
-    const ok = await showConfirm({ title: 'Delete this draft?', message: 'Its changes are lost; the live site is not affected.', confirmText: 'Delete', type: 'danger' })
+    const ok = await showConfirm({ title: t('siteBuilder.editor.draft.deleteTitle'), message: t('siteBuilder.editor.draft.deleteMessage'), confirmText: tc('actions.delete'), type: 'danger' })
     if (!ok) return
-    setWork({ title: 'Deleting the draft', step: 'Removing its changes…' })
+    setWork({ title: t('siteBuilder.editor.draft.deleting'), step: t('siteBuilder.editor.draft.removing') })
     await api(`/api/admin/site-builder/drafts/${draftId}`, { method: 'DELETE' })
     setWork(null)
     openDraft(null)
@@ -823,21 +802,21 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
       {audience === 'store' && <AiSiteBuilder onOpen={openDraft} />}
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-4">
         <div>
-          <p className="text-sm font-semibold text-foreground">You are looking at the live site</p>
-          <p className="text-xs text-foreground-muted mt-1">Changes go into a draft and reach customers only when you publish.</p>
+          <p className="text-sm font-semibold text-foreground">{t('siteBuilder.liveSite')}</p>
+          <p className="text-xs text-foreground-muted mt-1">{t('siteBuilder.editor.draft.note')}</p>
         </div>
         {canWrite && (
           <button type="button" disabled={busy} onClick={newDraft} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
-            <Plus className="w-4 h-4" /> New draft
+            <Plus className="w-4 h-4" /> {t('siteBuilder.editor.draft.new')}
           </button>
         )}
         {drafts.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Open drafts</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.openDrafts')}</p>
             {drafts.map(d => (
               <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:border-accent-500">
-                <span className="min-w-0 break-words text-foreground">{d.title || 'Untitled draft'}</span>
-                <span className="shrink-0 text-xs text-foreground-muted">{new Date(d.updated_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="min-w-0 break-words text-foreground">{d.title || t('siteBuilder.editor.draft.untitled')}</span>
+                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               </button>
             ))}
           </div>
@@ -852,7 +831,8 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
     <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
       {(['store', 'business'] as const).map(a => (
         <button key={a} type="button" className={tab(audience === a)} onClick={() => (setAudience(a), setSelected(null))}>
-          {a === 'store' ? 'Store' : 'Business'}
+          {/* i18n-keys: admin.core.siteBuilder.editor.audiences.* */}
+          {t(`siteBuilder.editor.audiences.${a}`)}
         </button>
       ))}
     </div>
@@ -866,7 +846,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             sm
             value={BUSINESS_PAGES.includes(page) ? page : 'home'}
             disabled={busy}
-            options={BUSINESS_PAGES.filter(p => surfaceAllows(surface, p)).map(p => ({ value: p, label: PAGES.find(x => x.key === p)?.label ?? p, group: 'Business portal' }))}
+            options={BUSINESS_PAGES.filter(p => surfaceAllows(surface, p)).map(p => ({ value: p, label: pageName(p) ?? p, group: t('siteBuilder.editor.businessPortal') }))}
             onChange={v => (setPage(v as PageKey), setSelected(null))}
           />
         </div>
@@ -878,9 +858,10 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             disabled={busy}
             value={page === 'custom' ? `custom:${slug}` : page}
             options={[
-              ...BY_GROUP(STORE_PAGES.filter(p => surfaceAllows(surface, p.key))),
-              ...(surface === 'app' ? [] : customs.map(c => ({ value: `custom:${c.slug}`, label: `${c.title ?? c.slug} (/p/${c.slug})`, group: 'Custom pages' }))),
-              ...(surface === 'app' || !canWrite || !withNew ? [] : [{ value: '__new', label: '+ New page…', group: 'Custom pages' }]),
+              // i18n-keys: admin.core.siteBuilder.editor.groups.*
+              ...BY_GROUP(STORE_PAGES.filter(p => surfaceAllows(surface, p))).map(({ page: p, group }) => ({ value: p as string, label: pageName(p) ?? p, group: t(`siteBuilder.editor.groups.${group}`) })),
+              ...(surface === 'app' ? [] : customs.map(c => ({ value: `custom:${c.slug}`, label: `${c.title ?? c.slug} (/p/${c.slug})`, group: t('siteBuilder.editor.customPages') }))),
+              ...(surface === 'app' || !canWrite || !withNew ? [] : [{ value: '__new', label: t('siteBuilder.editor.newPage'), group: t('siteBuilder.editor.customPages') }]),
             ]}
             onChange={v => {
               setSelected(null)
@@ -898,7 +879,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   // The visual editor works on the desktop web layout of a page the canvas can show. With the flag on it is the main
   // editor; the forms below are the classic one, for the app layout and pages it can't show, or by choice.
   const canVisual = visual && previewable && !!token && surface !== 'app'
-  if (visual && visualOn && draftId && surface !== 'app' && (tokenFor !== draftId || samplesPending)) return <EditorSkeleton label="Opening the visual editor…" />
+  if (visual && visualOn && draftId && surface !== 'app' && (tokenFor !== draftId || samplesPending)) return <EditorSkeleton label={t('siteBuilder.editor.visual.opening')} />
   if (canVisual && visualOn && draftId && token) {
     return (
       <div className="relative space-y-3">
@@ -906,12 +887,12 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
           {audienceTabs}
           {pagePicker(false)}
-          <span className="text-xs text-foreground-muted">The desktop layout; phones share it while Same on phone is on.</span>
+          <span className="text-xs text-foreground-muted">{t('siteBuilder.editor.visual.layoutNote')}</span>
         </div>
         <VisualEditor
         draftId={draftId}
         pageRef={ref}
-        title={`${PAGES.find(p => p.key === ref.page)?.label ?? ref.slug ?? ref.page} · ${audience === 'business' ? 'Business' : 'Store'}`}
+        title={`${pageName(ref.page) ?? ref.slug ?? ref.page} · ${t(`siteBuilder.editor.audiences.${audience}`)}`}
         previewUrl={homepagePreviewUrl(audience, token, 'desktop', previewPath)}
         canWrite={canWrite}
         theme={theme}
@@ -934,7 +915,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
         <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
           {(['web', 'web_mobile', 'app'] as const).filter(s => s !== 'app' || hasApp).map(s => (
             <button key={s} type="button" disabled={busy} className={tab(surface === s)} onClick={() => (setSurface(s), !(isLinked && s !== 'app') && setSelected(null))}>
-              {SURFACE_LABEL[s]}
+              {surfaceName(s)}
             </button>
           ))}
         </div>
@@ -945,12 +926,12 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             aria-pressed={isLinked}
             title={
               isLinked
-                ? `Your edits apply to ${SURFACE_LABEL.web} and ${SURFACE_LABEL.web_mobile}. Turn off to change ${SURFACE_LABEL[surface]} on its own.`
-                : `${SURFACE_LABEL[surface]} is edited on its own. Turn on to use this layout on ${SURFACE_LABEL[sibling]} too.`
+                ? t('siteBuilder.editor.link.onTitle', { web: surfaceName('web'), phone: surfaceName('web_mobile'), surface: surfaceName(surface) })
+                : t('siteBuilder.editor.link.offTitle', { surface: surfaceName(surface), other: surfaceName(sibling) })
             }
             className={`inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border ${isLinked ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
           >
-            {isLinked ? <Link2 className="w-3.5 h-3.5" /> : <Unlink2 className="w-3.5 h-3.5" />} Same on {sibling === 'web_mobile' ? 'phone' : 'desktop'}
+            {isLinked ? <Link2 className="w-3.5 h-3.5" /> : <Unlink2 className="w-3.5 h-3.5" />} {sibling === 'web_mobile' ? t('siteBuilder.editor.link.sameOnPhone') : t('siteBuilder.editor.link.sameOnDesktop')}
           </button>
         )}
         {pagePicker(true)}
@@ -960,62 +941,63 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             <input
               autoFocus
               className="h-control w-40 rounded-lg border border-border-default bg-surface px-2 text-sm"
+              // i18n-ignore: an example web address
               placeholder="our-story"
               value={newPage}
               onChange={e => setNewPage(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && createPage()}
             />
             <button type="button" onClick={createPage} className="px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white">
-              Create
+              {t('siteBuilder.editor.create')}
             </button>
             <button type="button" onClick={() => setNewPage(null)} className="px-2 h-control text-sm text-foreground-muted">
-              Cancel
+              {tc('actions.cancel')}
             </button>
           </div>
         )}
         <div className="flex gap-1">
-          <button type="button" className={iconBtn} disabled={busy || !h?.past.length} onClick={undo} aria-label="Undo" title="Undo">
+          <button type="button" className={iconBtn} disabled={busy || !h?.past.length} onClick={undo} aria-label={t('siteBuilder.editor.history.undo')} title={t('siteBuilder.editor.history.undo')}>
             <Undo2 className="w-4 h-4" />
           </button>
-          <button type="button" className={iconBtn} disabled={busy || !h?.future.length} onClick={redo} aria-label="Redo" title="Redo">
+          <button type="button" className={iconBtn} disabled={busy || !h?.future.length} onClick={redo} aria-label={t('siteBuilder.editor.history.redo')} title={t('siteBuilder.editor.history.redo')}>
             <Redo2 className="w-4 h-4" />
           </button>
         </div>
-        <span className="text-xs text-foreground-muted">{saving === 'saving' ? 'Saving…' : saving === 'saved' ? 'Saved to draft' : saving === 'error' ? 'Not saved' : ''}</span>
+        <span className="text-xs text-foreground-muted">{saving === 'saving' ? t('siteBuilder.editor.history.saving') : saving === 'saved' ? t('siteBuilder.editor.history.saved') : saving === 'error' ? t('siteBuilder.editor.history.notSaved') : ''}</span>
         {canVisual && (
           <button
             type="button"
             onClick={() => setVisualOn(true)}
-            title="Back to the visual editor: click and type on the page itself. It edits the desktop layout, which phones share when Same on phone is on."
+            title={t('siteBuilder.editor.visual.backTitle')}
             className="inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10"
           >
-            <WandSparkles className="w-3.5 h-3.5" /> Visual editor
+            <WandSparkles className="w-3.5 h-3.5" /> {t('siteBuilder.editor.visual.button')}
           </button>
         )}
-        {visual && <span className="text-xs font-medium text-foreground-muted">Classic editor</span>}
+        {visual && <span className="text-xs font-medium text-foreground-muted">{t('siteBuilder.editor.classic')}</span>}
         <div className="ml-auto flex flex-wrap gap-2">
           {canWrite && (
             <div className="w-48">
               <AdminSelect
                 sm
                 value=""
-                placeholder="Copy layout from…"
+                placeholder={t('siteBuilder.editor.copy.placeholder')}
                 disabled={busy}
                 options={(['web', 'web_mobile', 'app'] as const)
                   .filter(s => s !== surface && surfaceAllows(s, ref.page) && (s !== 'app' || hasApp))
-                  .map(s => ({ value: s, label: SURFACE_LABEL[s] }))}
+                  .map(s => ({ value: s, label: surfaceName(s) }))}
                 onChange={v => v && copyFrom(v as SiteSurface)}
               />
             </div>
           )}
           {canWrite && (
             <button type="button" disabled={busy} onClick={discard} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm rounded-lg border border-border-default text-foreground-secondary">
-              <Trash2 className="w-4 h-4" /> Delete draft
+              <Trash2 className="w-4 h-4" /> {t('siteBuilder.editor.draft.delete')}
             </button>
           )}
           {canWrite && (
             <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
-              <Rocket className="w-4 h-4" /> Publish
+              <Rocket className="w-4 h-4" /> {t('siteBuilder.editor.publish.button')}
             </button>
           )}
         </div>
@@ -1037,29 +1019,27 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
         <aside className="relative rounded-xl border border-border-default bg-surface-elevated p-3 space-y-2 min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
           {busy && <div className="absolute inset-0 z-30 rounded-xl bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)]" aria-hidden />}
           <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Blocks · {isLinked ? 'Desktop and phone' : SURFACE_LABEL[surface]}</p>
+            <p className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.editor.blocks.heading', { layout: isLinked ? t('siteBuilder.editor.blocks.desktopAndPhone') : surfaceName(surface) })}</p>
             {canWrite && (
               <button type="button" onClick={() => setPanel('add')} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent-600">
-                <Plus className="w-3.5 h-3.5" /> Add
+                <Plus className="w-3.5 h-3.5" /> {tc('actions.add')}
               </button>
             )}
           </div>
           {!doc && <BlockListSkeleton />}
-          {doc && blocks.length === 0 && <p className="text-sm text-foreground-muted">No blocks on this layout yet. Add one (or drag it in from Add), copy another layout or start from a template.</p>}
+          {doc && blocks.length === 0 && <p className="text-sm text-foreground-muted">{t('siteBuilder.editor.blocks.empty')}</p>}
           {doc && <BlockList doc={doc} dnd={dnd} selected={selected} canWrite={canWrite} actions={actions} />}
         </aside>
 
         <div className="min-w-0 space-y-2 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
         {audience === 'business' && ref.page !== 'home' && (
           <p className="text-xs text-foreground-muted">
-            Business portal pages need a business sign-in, so the preview shows the sign-in page unless you are signed in there as a
-            business customer. Your blocks are saved either way.
+            {t('siteBuilder.editor.preview.business')}
           </p>
         )}
         {(ref.page === 'login' || ref.page === 'signup') && (
           <p className="text-xs text-foreground-muted">
-            If you are signed in to the store in this browser, its sign-in pages send you on, so the preview may show another page. Open
-            the store in a private window to see them as a new visitor would.
+            {t('siteBuilder.editor.preview.signIn')}
           </p>
         )}
         <div ref={frameBox} className="relative rounded-xl border border-border-default bg-surface-secondary overflow-hidden min-w-0">
@@ -1067,11 +1047,11 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             <button
               type="button"
               onClick={() => setPicking(p => !p)}
-              title={picking ? 'Arrow on: click a block in the preview to select it' : 'Arrow off: the preview works like the live site'}
+              title={picking ? t('siteBuilder.editor.preview.arrowOn') : t('siteBuilder.editor.preview.arrowOff')}
               aria-pressed={picking}
               className={`absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium shadow ${picking ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary border border-border-default'}`}
             >
-              <MousePointer2 className="w-4 h-4" /> {picking ? 'Select' : 'Browse'}
+              <MousePointer2 className="w-4 h-4" /> {picking ? t('siteBuilder.editor.preview.select') : t('siteBuilder.editor.preview.browse')}
             </button>
           )}
           <BusyOverlay work={work} />
@@ -1082,7 +1062,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
                 key={frameId}
                 ref={frame}
                 onLoad={() => setLoadedFrame(frameId)}
-                title="Site preview"
+                title={t('siteBuilder.editor.preview.frameTitle')}
                 src={homepagePreviewUrl(audience, token, SURFACE_LAYOUT[surface], previewPath)}
                 style={{
                   flexShrink: 0,
@@ -1110,16 +1090,17 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
           <div className={`grid gap-1 ${canAi ? 'grid-cols-5' : 'grid-cols-4'}`}>
             {(
               [
-                ['block', SlidersHorizontal, 'Block'],
-                ...(canAi ? ([['ai', Sparkles, 'AI']] as const) : []),
-                ['add', Plus, 'Add'],
-                ['templates', LayoutTemplate, 'Templates'],
-                ['theme', Palette, 'Theme'],
+                ['block', SlidersHorizontal],
+                ...(canAi ? ([['ai', Sparkles]] as const) : []),
+                ['add', Plus],
+                ['templates', LayoutTemplate],
+                ['theme', Palette],
               ] as const
-            ).map(([id, Icon, label]) => (
+            ).map(([id, Icon]) => (
               <button key={id} type="button" onClick={() => setPanel(id)} className={`flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] ${panel === id ? 'bg-accent-500/10 text-accent-600' : 'text-foreground-muted hover:text-foreground'}`}>
                 <Icon className="w-4 h-4" />
-                {label}
+                {/* i18n-keys: admin.core.siteBuilder.editor.panels.* */}
+                {t(`siteBuilder.editor.panels.${id}`)}
               </button>
             ))}
           </div>
@@ -1136,7 +1117,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
                 pointed={pointed}
               />
             ) : (
-              <p className="text-sm text-foreground-muted">Select a block in the list or click it in the preview.</p>
+              <p className="text-sm text-foreground-muted">{t('siteBuilder.editor.selectBlock')}</p>
             ))}
           {panel === 'ai' && doc && canAi && (
             <AiPanel
@@ -1150,7 +1131,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
               theme={theme}
               onThemeChange={changeTheme}
               draftId={draftId}
-              redo={pageRedo}
+              redo={pageRedo && { ...pageRedo, label: pageName(pageRedo.label) ?? pageRedo.label }}
               onRedo={canWrite && ref.page !== 'custom' ? () => void startRedo() : undefined}
             />
           )}
@@ -1169,12 +1150,12 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
           {panel === 'templates' && (
             <TemplatePanel templates={templates} pageRef={ref} canWrite={canWrite} onApply={applyTemplate} onSave={saveTemplate} onDelete={deleteTemplate} onApplyPack={applyPack} hasApp={hasApp} work={work} />
           )}
-          {panel === 'theme' && (theme ? <ThemePanel theme={theme} canWrite={canWrite} onChange={changeTheme} /> : <PanelSkeleton cards={4} label="Loading the theme" />)}
+          {panel === 'theme' && (theme ? <ThemePanel theme={theme} canWrite={canWrite} onChange={changeTheme} /> : <PanelSkeleton cards={4} label={t('siteBuilder.editor.loadingTheme')} />)}
         </aside>
       </div>
       <DragOverlay dropAnimation={null}>
         {dnd.dragging ? (
-          <div className="rounded-lg border border-accent-400 bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg">{dnd.label || 'Block'}</div>
+          <div className="rounded-lg border border-accent-400 bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg">{dnd.label || t('siteBuilder.editor.panels.block')}</div>
         ) : null}
       </DragOverlay>
       </DndContext>

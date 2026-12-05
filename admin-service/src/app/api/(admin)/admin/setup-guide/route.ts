@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { withPlan } from '@/lib/channels/route'
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
     })
   } catch (e) {
     console.error('[setup-guide] load failed', e)
-    return NextResponse.json({ error: 'Could not load the setup guide' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.setupGuide.loadFailed') }, { status: 500 })
   }
 }

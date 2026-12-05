@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RotateCcw, Trash2, Upload, X, type LucideIcon } from 'lucide-react'
 import { btnGhost } from './core'
 import { phoneIcon } from './phone-icon'
@@ -70,6 +71,7 @@ export interface FormSectionProps {
 
 /** One card of fields: title, short description, then the fields (two columns from md via FormGrid). */
 export function FormSection({ title, description, children, aside, id, collapsible }: FormSectionProps) {
+  const t = useTranslations('admin.kit')
   const head = (
     <div className="min-w-0">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
@@ -81,7 +83,7 @@ export function FormSection({ title, description, children, aside, id, collapsib
       <details id={id} open className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
           {head}
-          <span className="text-xs text-foreground-muted group-open:hidden">Show</span>
+          <span className="text-xs text-foreground-muted group-open:hidden">{t('form.show')}</span>
         </summary>
         <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
       </details>
@@ -294,7 +296,7 @@ export function FormFooter({
   dirty,
   onCancel,
   cancelHref,
-  cancelLabel = 'Cancel',
+  cancelLabel: cancelText,
   secondary,
   autosave,
   draftBadge,
@@ -306,6 +308,9 @@ export function FormFooter({
   sticky = true,
   lock,
 }: FormFooterProps) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
+  const cancelLabel = cancelText ?? tc('actions.cancel')
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const readOnly = !!lock?.readOnly
   const autosaveNode = isAutosaveStatus(autosave) ? <AutosaveStatusPill status={autosave} /> : autosave
@@ -325,7 +330,7 @@ export function FormFooter({
 
   // A sticky bar ends before the assistant's floating button (--dock-offset) instead of running under it.
   // col-span-full: in a grid parent it takes its own full-width row, never a column beside content.
-  const cancelIcon = cancelLabel === 'Back' ? ArrowLeft : X
+  const cancelIcon = cancelLabel === 'Back' || cancelLabel === tc('actions.back') ? ArrowLeft : X
   const discardCls = `${ghostCls} ${phoneIcon} max-md:border-red-500/40 max-md:text-red-600`
   const cancelProps = { 'aria-label': cancelLabel, title: cancelLabel, className: `${ghostCls} ${phoneIcon}` }
 
@@ -336,19 +341,19 @@ export function FormFooter({
       <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
           <AutosaveStatusPill status="locked" />
-          <span>{lockSummary(lock.lock) || 'Someone else is editing this draft'}</span>
+          <span>{lockSummary(lock.lock) || t('form.lockedByOther')}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {discard && lock.canDiscard && (
-            <button type="button" onClick={() => void discard()} aria-label="Discard draft" title="Discard draft" className={discardCls}>
+            <button type="button" onClick={() => void discard()} aria-label={t('form.discardDraft')} title={t('form.discardDraft')} className={discardCls}>
               <PhoneIcon icon={Trash2} />
-              Discard draft
+              {t('form.discardDraft')}
             </button>
           )}
           {cancelHref && (
-            <Link href={cancelHref} aria-label="Back" title="Back" className={`${ghostCls} ${phoneIcon}`}>
+            <Link href={cancelHref} aria-label={tc('actions.back')} title={tc('actions.back')} className={`${ghostCls} ${phoneIcon}`}>
               <PhoneIcon icon={ArrowLeft} />
-              Back
+              {tc('actions.back')}
             </Link>
           )}
         </div>
@@ -363,26 +368,26 @@ export function FormFooter({
         {draftBadge}
         {banner && <span className="text-foreground-muted">{banner}</span>}
         {restore && (
-          <button type="button" onClick={() => void restore()} aria-label="Restore" title="Restore" className={`${ghostAccentCls} ${phoneIcon}`}>
+          <button type="button" onClick={() => void restore()} aria-label={t('drafts.restore')} title={t('drafts.restore')} className={`${ghostAccentCls} ${phoneIcon}`}>
             <PhoneIcon icon={RotateCcw} />
-            Restore
+            {t('drafts.restore')}
           </button>
         )}
-        {dirty && !autosaveNode && <span>Unsaved changes</span>}
+        {dirty && !autosaveNode && <span>{t('form.unsavedChanges')}</span>}
         {secondary}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {discard && (
-          <button type="button" onClick={() => void discard()} aria-label="Discard draft" title="Discard draft" className={discardCls}>
+          <button type="button" onClick={() => void discard()} aria-label={t('form.discardDraft')} title={t('form.discardDraft')} className={discardCls}>
             <PhoneIcon icon={Trash2} />
-            Discard draft
+            {t('form.discardDraft')}
           </button>
         )}
         {cancel ? (
           confirmingCancel ? (
             // The question stays in words on every screen.
             <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-11">
-              Discard changes?
+              {t('drafts.discardChanges')}
             </button>
           ) : (
             <button type="button" onClick={handleCancel} {...cancelProps}>
@@ -427,9 +432,10 @@ export interface FileButtonProps {
 
 /** A file picker in the kit's button style: the native input stays (hidden) for forms, refs and tests. */
 export const FileButton = forwardRef<HTMLInputElement, FileButtonProps>(function FileButton(
-  { 'aria-label': ariaLabel, label = 'Choose file', accept, name, disabled, showName, onFile },
+  { 'aria-label': ariaLabel, label, accept, name, disabled, showName, onFile },
   ref
 ) {
+  const t = useTranslations('admin.kit')
   const inner = useRef<HTMLInputElement | null>(null)
   const [picked, setPicked] = useState('')
   const setRef = (el: HTMLInputElement | null) => {
@@ -441,7 +447,7 @@ export const FileButton = forwardRef<HTMLInputElement, FileButtonProps>(function
     <span className="inline-flex min-w-0 items-center gap-2">
       <button type="button" className={btnGhost} disabled={disabled} onClick={() => inner.current?.click()}>
         <Upload aria-hidden className="h-4 w-4" />
-        {label}
+        {label ?? t('form.chooseFile')}
       </button>
       <input
         ref={setRef}
@@ -458,7 +464,7 @@ export const FileButton = forwardRef<HTMLInputElement, FileButtonProps>(function
           onFile?.(f)
         }}
       />
-      {showName && <span className="min-w-0 truncate text-xs text-foreground-muted">{picked || 'No file chosen'}</span>}
+      {showName && <span className="min-w-0 truncate text-xs text-foreground-muted">{picked || t('form.noFile')}</span>}
     </span>
   )
 })

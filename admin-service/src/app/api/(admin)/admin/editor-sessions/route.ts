@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { openSession, RESOURCE_TYPES, type ResourceType } from '@/lib/admin/editor-sessions'
@@ -26,19 +27,31 @@ const WRITE_SCOPE: Record<ResourceType, string> = {
 
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
 
   const raw = await req.json().catch(() => null)
-  if (!raw) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  if (!raw) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidJson') }, { status: 400 })
+  }
 
   const resourceType = raw.resource_type as string
   const resourceId = raw.resource_id as string
-  if (!RESOURCE_TYPES.includes(resourceType as ResourceType))
-    return NextResponse.json({ error: 'Invalid resource_type' }, { status: 400 })
-  if (!zUuid.safeParse(resourceId).success)
-    return NextResponse.json({ error: 'Invalid resource_id' }, { status: 400 })
-  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[resourceType as ResourceType]))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!RESOURCE_TYPES.includes(resourceType as ResourceType)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.editorSessions.invalidResourceType') }, { status: 400 })
+  }
+  if (!zUuid.safeParse(resourceId).success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.editorSessions.invalidResourceId') }, { status: 400 })
+  }
+  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[resourceType as ResourceType])) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   // Opening a session takes the draft lock (423 when another admin holds it).
   const actor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }
@@ -50,7 +63,10 @@ export async function POST(req: NextRequest) {
     if (locked) return locked
     throw err
   }
-  if (!session) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!session) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
   if (session.lock) await announceDraftLock(actor, resourceType as never, resourceId, session.lock)
 
   return NextResponse.json({

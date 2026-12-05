@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import { useToast } from '@/contexts/ToastContext'
@@ -26,6 +27,7 @@ export default function OfferSliderControl({
   section: HomepageSection
   saveConfig: SaveSectionConfig
 }) {
+  const t = useTranslations('admin.core')
   const { showToast } = useToast()
   const { readOnly } = useHomepageLock()
   const canPick = useCanWrite('settings:write') && !readOnly
@@ -46,11 +48,11 @@ export default function OfferSliderControl({
       const d = await res.json()
       setOffers(Array.isArray(d.offers) ? d.offers : [])
     } catch {
-      showToast('Could not load offers', 'error')
+      showToast(t('homepage.offerControl.loadFailed'), 'error')
     } finally {
       setLoading(false)
     }
-  }, [showToast])
+  }, [showToast, t])
 
   useEffect(() => {
     load()
@@ -89,26 +91,23 @@ export default function OfferSliderControl({
     setOffers(prev => prev.map(o => (o.id === id ? { ...o, ...patch } : o)))
   }, [])
 
+  const offersLink = (chunks: React.ReactNode) => (
+    <a href={ap('/admin/offers?tab=offers')} className="text-accent-600 dark:text-accent-400 hover:underline">
+      {chunks}
+    </a>
+  )
+
   return (
     <div className="space-y-3">
       <div className="rounded-lg border border-border-default bg-surface-secondary/40 px-3 py-2 text-xs text-foreground-muted">
-        Pick which offers appear as slides, set their order, and style each card here. Checked offers show first, in the
-        order below.{' '}
-        <a href={ap('/admin/offers?tab=offers')} className="text-accent-600 dark:text-accent-400 hover:underline">
-          Edit offer data and products in the Offers page
-        </a>
-        .
+        {t.rich('homepage.offerControl.intro', { link: offersLink })}
       </div>
 
       {loading ? (
-        <p className="text-xs text-foreground-muted py-3 text-center">Loading offers…</p>
+        <p className="text-xs text-foreground-muted py-3 text-center">{t('homepage.offerControl.loading')}</p>
       ) : offers.length === 0 ? (
         <p className="text-xs text-foreground-muted py-3 text-center">
-          No offers yet.{' '}
-          <a href={ap('/admin/offers?tab=offers')} className="text-accent-600 dark:text-accent-400 hover:underline">
-            Create one in the Offers page
-          </a>
-          .
+          {t.rich('homepage.offerControl.empty', { link: offersLink })}
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -116,6 +115,10 @@ export default function OfferSliderControl({
             const checked = chosen.includes(offer.id)
             const pos = chosen.indexOf(offer.id)
             const isEditing = editing === offer.id
+            const count = offer.is_active
+              ? t('homepage.offerControl.products', { count: offer.product_count })
+              : t('homepage.offerControl.productsHidden', { count: offer.product_count })
+            const summary = offer.badge_text ? `${offer.badge_text} · ${count}` : count
             return (
               <li key={offer.id} className="rounded-lg border border-border-default bg-surface px-2.5 py-2">
                 <div className="flex items-center gap-2">
@@ -125,7 +128,7 @@ export default function OfferSliderControl({
                     disabled={!canPick}
                     onChange={e => toggle(offer.id, e.target.checked)}
                     className="w-4 h-4 max-md:w-5 max-md:h-5 shrink-0 accent-accent-500 disabled:opacity-40"
-                    aria-label={`Include ${offer.title} in the slider`}
+                    aria-label={t('homepage.offerControl.include', { title: offer.title })}
                   />
 
                   <div className="w-9 h-9 shrink-0 overflow-hidden rounded bg-surface-secondary">
@@ -141,13 +144,8 @@ export default function OfferSliderControl({
 
                   <div className="flex-1 min-w-0">
                     <span className="block text-sm text-foreground truncate" title={offer.title}>{offer.title}</span>
-                    <span
-                      className="block text-[11px] text-foreground-muted truncate"
-                      title={`${offer.badge_text ? `${offer.badge_text} · ` : ''}${offer.product_count} product${offer.product_count === 1 ? '' : 's'}${!offer.is_active ? ' · hidden' : ''}`}
-                    >
-                      {offer.badge_text ? `${offer.badge_text} · ` : ''}
-                      {offer.product_count} product{offer.product_count === 1 ? '' : 's'}
-                      {!offer.is_active && ' · hidden'}
+                    <span className="block text-[11px] text-foreground-muted truncate" title={summary}>
+                      {summary}
                     </span>
                   </div>
 
@@ -157,11 +155,11 @@ export default function OfferSliderControl({
                         type="button"
                         onClick={() => setEditing(isEditing ? null : offer.id)}
                         className={`inline-flex items-center gap-1 px-2 h-control-sm max-md:h-11 rounded text-xs shrink-0 hover:bg-surface-secondary ${isEditing ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted hover:text-foreground'}`}
-                        aria-label={`Edit ${offer.title} card display`}
+                        aria-label={t('homepage.offerControl.editDisplay', { title: offer.title })}
                         aria-expanded={isEditing}
                       >
                         <Pencil className="w-3.5 h-3.5" />
-                        {isEditing ? 'Done' : 'Edit card'}
+                        {isEditing ? t('homepage.offerControl.done') : t('homepage.offerControl.editCard')}
                       </button>
                       <div className="flex flex-col shrink-0">
                         <button
@@ -169,7 +167,7 @@ export default function OfferSliderControl({
                           onClick={() => move(offer.id, -1)}
                           disabled={!canPick || pos === 0}
                           className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
-                          aria-label={`Move ${offer.title} up`}
+                          aria-label={t('homepage.offerControl.moveUp', { title: offer.title })}
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
                         </button>
@@ -178,7 +176,7 @@ export default function OfferSliderControl({
                           onClick={() => move(offer.id, 1)}
                           disabled={!canPick || pos === chosen.length - 1}
                           className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
-                          aria-label={`Move ${offer.title} down`}
+                          aria-label={t('homepage.offerControl.moveDown', { title: offer.title })}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
                         </button>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../products/_components/loading-parts'
 
@@ -5,13 +6,14 @@ import { LoadingAttention } from '../products/_components/loading-parts'
 
 /** Overview body: KPIs, then attention beside the by-member and by-action lists. */
 export function AuditOverviewSkeleton() {
+  const t = useTranslations('admin.core')
   return (
     <>
-      <LoadingKpis labels={['Actions logged', 'Members acting', 'Risky actions', 'Failed sign-ins']} />
+      <LoadingKpis labels={[t('audit.overview.actionsLogged'), t('audit.overview.membersActing'), t('audit.overview.riskyActions'), t('audit.overview.failedSignIns')]} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <LoadingAttention />
-        <LoadingSection title="By member" lines={5} />
-        <LoadingSection title="By action" lines={5} />
+        <LoadingSection title={t('audit.overview.byMember')} lines={5} />
+        <LoadingSection title={t('audit.overview.byAction')} lines={5} />
       </div>
     </>
   )

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -24,7 +25,10 @@ const Body = z.object({
 // POST /api/admin/ai/video: pre-authorise and start a video job; the client polls video/[jobId].
 export async function POST(request: NextRequest) {
   const body = Body.safeParse(await request.json().catch(() => null))
-  if (!body.success) return NextResponse.json({ error: body.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
+  if (!body.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: body.error.issues[0]?.message || t('api.ai.invalidBody') }, { status: 400 })
+  }
   const { feature } = body.data
   // One literal :write scope per feature (the write-scope audit reads these).
   const admin =
@@ -36,12 +40,16 @@ export async function POST(request: NextRequest) {
   const denied = aiDenial(admin.role, admin.scopes, AI_FEATURE_SCOPES[feature])
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   try {
     const r = await generateVideo({ ...body.data, actor: admin.email ?? null })
     return NextResponse.json(r)
   } catch (err) {
-    return aiMediaErrorResponse(err, 'Video start failed')
+    const t = await getTranslations('admin.core')
+    return aiMediaErrorResponse(err, t('api.ai.videoStartFailed'))
   }
 }

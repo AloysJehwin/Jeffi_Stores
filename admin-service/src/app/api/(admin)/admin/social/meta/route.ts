@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
@@ -30,22 +31,34 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const Body = z.object({ pageId: z.string().regex(/^\d{1,30}$/, 'Choose a Page') })
+// The schema's message is a key, worded at the response.
+const Body = z.object({ pageId: z.string().regex(/^\d{1,30}$/, 'choosePage') })
 
 export async function POST(request: NextRequest) {
   const g = await gate(request)
   if ('error' in g) return g.error
   const parsed = Body.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    const message = parsed.error.issues[0]?.message
+    return NextResponse.json({ error: message === 'choosePage' ? t('api.social.choosePage') : message }, { status: 400 })
+  }
   const pending = await readPendingPagePick(g.tenantId)
-  if (!pending) return NextResponse.json({ error: 'The Facebook sign-in expired. Connect with Facebook again.' }, { status: 409 })
+  if (!pending) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.signInExpired') }, { status: 409 })
+  }
   let page
   try {
     page = (await listMetaPages(pending.userToken)).find(p => p.pageId === parsed.data.pageId)
   } catch (e: any) {
-    return NextResponse.json({ error: `Meta refused to list the Pages: ${String(e?.message ?? e).slice(0, 200)}` }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.listPagesRefused', { reason: String(e?.message ?? e).slice(0, 200) }) }, { status: 502 })
   }
-  if (!page) return NextResponse.json({ error: 'That Page is not reachable with this sign-in.' }, { status: 400 })
+  if (!page) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.pageUnreachable') }, { status: 400 })
+  }
   await saveMetaPage(g.tenantId, page, pending)
   await clearPendingPagePick(g.tenantId)
   return NextResponse.json({ ok: true, page_name: page.pageName, instagram: !!page.igUserId })

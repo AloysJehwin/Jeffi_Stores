@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { readJson } from '@/lib/channels/route'
 import { suggestHashtags } from '@/lib/social/hashtags'
@@ -10,10 +11,14 @@ export async function POST(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const body = await readJson(request)
   const text = typeof body?.text === 'string' ? body.text.trim() : ''
-  if (!text) return NextResponse.json({ error: 'Write a caption or pick a product first' }, { status: 400 })
+  if (!text) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.social.captionOrProduct') }, { status: 400 })
+  }
   try {
     return NextResponse.json({ hashtags: await suggestHashtags(text) })
   } catch (e: any) {
-    return NextResponse.json({ error: String(e?.message ?? 'Suggestion failed') }, { status: e?.status === 403 ? 403 : 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: String(e?.message ?? t('api.social.suggestionFailed')) }, { status: e?.status === 403 ? 403 : 502 })
   }
 }

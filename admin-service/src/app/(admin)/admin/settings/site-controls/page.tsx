@@ -1,7 +1,8 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
-import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
+import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
 import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
@@ -111,10 +112,11 @@ async function loadOpsEmailCard() {
     ),
     resolveTenantId().catch(() => null),
   ])
+  const t = await getTranslations('admin.core')
   const lockLabel = async (scope: string | null | undefined) => {
     if (!scope || planHas(scope) || !tenantId) return null
     const plan = (await planGate(tenantId, scope)).upgradeRequired
-    return plan ? `${plan[0].toUpperCase()}${plan.slice(1)} plan` : 'Not in your plan'
+    return plan ? t('siteControls.dailyEmail.planLock', { plan: `${plan[0].toUpperCase()}${plan.slice(1)}` }) : t('siteControls.dailyEmail.notInPlan')
   }
   const lockedSections: Record<string, string> = {}
   for (const id of OPS_SECTION_IDS) {
@@ -188,12 +190,14 @@ export default async function SiteControlsPage() {
     hasScope(admin.role, adminScopes, BUILTIN_SHORTCUT_SCOPES[field].scope)
   const uaHeader = headersList.get('user-agent') || ''
   const isMac = /mac/i.test(uaHeader) && !/iphone|ipad/i.test(uaHeader)
+  // i18n-keys: admin.core.siteControls.messagingLocks.*
+  const t = await getTranslations('admin.core')
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader
-        title="Site Controls"
-        description="One place to control your store: branding, contact info, feature toggles, delivery rules and storefront content. Changes take effect within 30 seconds."
+        title={t('siteControls.title')}
+        description={t('siteControls.description')}
       />
 
       <Suspense fallback={null}>
@@ -201,13 +205,13 @@ export default async function SiteControlsPage() {
           tabs={[
             {
               id: 'store',
-              label: 'Store',
+              label: t('siteControls.tabs.store'),
               content: (
                 <>
                   <div>
                     <SectionCard
-                      title="Store Identity"
-                      description="Name, logo and contact details used across the site, emails, invoices and documents."
+                      title={t('siteControls.identity.title')}
+                      description={t('siteControls.identity.description')}
                       columns
                     >
                       <FullSpan>
@@ -219,16 +223,17 @@ export default async function SiteControlsPage() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={inv.business_favicon_url}
-                              alt="Favicon"
+                              alt={t('siteControls.identity.faviconAlt')}
                               className="h-8 w-8 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
                           <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_favicon_url"
-                              label="Favicon URL"
-                              hint="Shown in the browser tab. Defaults to your logo until you set a dedicated icon."
+                              label={t('siteControls.identity.favicon')}
+                              hint={t('siteControls.identity.faviconHint')}
                               initial={inv.business_favicon_url || ''}
+                              // i18n-ignore
                               placeholder="https://…/favicon.png"
                             />
                           </div>
@@ -236,50 +241,52 @@ export default async function SiteControlsPage() {
                       </FullSpan>
                       <TextControl
                         settingKey="business_name"
-                        label="Store name"
-                        hint="Shown in the header, footer, emails ({store_name}) and page titles."
+                        label={t('siteControls.identity.name')}
+                        hint={t('siteControls.identity.nameHint')}
                         initial={c.identity.name}
-                        placeholder="Your store name"
+                        placeholder={t('siteControls.identity.namePlaceholder')}
                       />
                       <TextControl
                         settingKey="business_email"
-                        label="Contact email"
+                        label={t('siteControls.identity.email')}
                         type="email"
                         initial={c.identity.email}
+                        // i18n-ignore
                         placeholder="hello@jeffistores.in"
                       />
                       <TextControl
                         settingKey="business_phone"
-                        label="Contact phone"
+                        label={t('siteControls.identity.phone')}
                         initial={c.identity.phone}
                         placeholder="+91 96853 54099"
                       />
                       <TextControl
                         settingKey="business_web"
-                        label="Website URL"
-                        hint="Customer-facing site URL used in emails ({store_web})."
+                        label={t('siteControls.identity.web')}
+                        hint={t('siteControls.identity.webHint')}
                         initial={c.identity.web}
+                        // i18n-ignore
                         placeholder="jeffistores.in"
                       />
                       <TextControl
                         settingKey="business_email_accent"
-                        label="Email accent colour"
-                        hint="Buttons and links in every email; the logo above heads them."
+                        label={t('siteControls.identity.accent')}
+                        hint={t('siteControls.identity.accentHint')}
                         type="color"
                         initial={c.identity.emailAccent || '#2563eb'}
                       />
                       <TextControl
                         settingKey="meta_tagline"
-                        label="Tagline"
-                        hint="Under your logo and in the browser tab."
+                        label={t('siteControls.identity.tagline')}
+                        hint={t('siteControls.identity.taglineHint')}
                         initial={c.storefront.metaTagline}
-                        placeholder="Handwoven silk from Kanchipuram"
+                        placeholder={t('siteControls.identity.taglinePlaceholder')}
                       />
                       <FullSpan>
                         <TextAreaControl
                           settingKey="business_hours"
-                          label="Business hours"
-                          hint="Shown on the Support page. One per line, e.g. Mon – Fri: 9 AM – 7 PM."
+                          label={t('siteControls.identity.hours')}
+                          hint={t('siteControls.identity.hoursHint')}
                           initial={inv.business_hours ?? c.storefront.businessHours}
                           rows={3}
                         />
@@ -288,62 +295,62 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <SectionCard
-                      title="WhatsApp & social links"
-                      description="Shown on your site so customers can message and follow you. Paste a profile link or type the handle; leave a field empty to hide it."
+                      title={t('siteControls.social.title')}
+                      description={t('siteControls.social.description')}
                       columns
                     >
                       <TextControl
                         settingKey="business_whatsapp"
-                        label="WhatsApp number"
-                        hint="With the country code."
+                        label={t('siteControls.social.whatsapp')}
+                        hint={t('siteControls.social.whatsappHint')}
                         initial={c.identity.whatsapp ? `+${c.identity.whatsapp}` : ''}
                         placeholder="+91 98765 43210"
                       />
-                      <TextControl settingKey="social_instagram" label="Instagram" initial={c.identity.socials.instagram ?? ''} placeholder="@yourstore" />
-                      <TextControl settingKey="social_facebook" label="Facebook" initial={c.identity.socials.facebook ?? ''} placeholder="facebook.com/yourstore" />
-                      <TextControl settingKey="social_youtube" label="YouTube" initial={c.identity.socials.youtube ?? ''} placeholder="@yourstore" />
-                      <TextControl settingKey="social_x" label="X" initial={c.identity.socials.x ?? ''} placeholder="@yourstore" />
-                      <TextControl settingKey="social_linkedin" label="LinkedIn" initial={c.identity.socials.linkedin ?? ''} placeholder="linkedin.com/company/yourstore" />
-                      <TextControl settingKey="social_pinterest" label="Pinterest" initial={c.identity.socials.pinterest ?? ''} placeholder="pinterest.com/yourstore" />
+                      <TextControl settingKey="social_instagram" label="Instagram" initial={c.identity.socials.instagram ?? ''} placeholder="@yourstore" /> {/* i18n-ignore */}
+                      <TextControl settingKey="social_facebook" label="Facebook" initial={c.identity.socials.facebook ?? ''} placeholder="facebook.com/yourstore" /> {/* i18n-ignore */}
+                      <TextControl settingKey="social_youtube" label="YouTube" initial={c.identity.socials.youtube ?? ''} placeholder="@yourstore" /> {/* i18n-ignore */}
+                      <TextControl settingKey="social_x" label="X" initial={c.identity.socials.x ?? ''} placeholder="@yourstore" /> {/* i18n-ignore */}
+                      <TextControl settingKey="social_linkedin" label="LinkedIn" initial={c.identity.socials.linkedin ?? ''} placeholder="linkedin.com/company/yourstore" /> {/* i18n-ignore */}
+                      <TextControl settingKey="social_pinterest" label="Pinterest" initial={c.identity.socials.pinterest ?? ''} placeholder="pinterest.com/yourstore" /> {/* i18n-ignore */}
                     </SectionCard>
                   </div>
                   <div>
                     <SectionCard
-                      title="Legal & Banking"
-                      description="Business identity and bank details printed on invoices, quotations and purchase orders."
+                      title={t('siteControls.legal.title')}
+                      description={t('siteControls.legal.description')}
                       columns
                     >
                       <TextControl
                         settingKey="business_legal_name"
-                        label="Legal name"
+                        label={t('siteControls.legal.legalName')}
                         initial={inv.business_legal_name || ''}
                       />
                       <TextControl
                         settingKey="business_trade_name"
-                        label="Trade name"
+                        label={t('siteControls.legal.tradeName')}
                         initial={inv.business_trade_name || ''}
                       />
                       <TextControl settingKey="business_gstin" label="GSTIN" initial={inv.business_gstin || ''} />
                       <FullSpan>
                         <TextAreaControl
                           settingKey="business_address"
-                          label="Registered address"
+                          label={t('siteControls.legal.address')}
                           initial={inv.business_address || ''}
                           rows={3}
                         />
                       </FullSpan>
-                      <TextControl settingKey="business_city" label="City" initial={inv.business_city || ''} />
-                      <TextControl settingKey="business_pincode" label="Pincode" initial={inv.business_pincode || ''} />
-                      <TextControl settingKey="business_state" label="State" initial={inv.business_state || ''} />
+                      <TextControl settingKey="business_city" label={t('siteControls.legal.city')} initial={inv.business_city || ''} />
+                      <TextControl settingKey="business_pincode" label={t('siteControls.legal.pincode')} initial={inv.business_pincode || ''} />
+                      <TextControl settingKey="business_state" label={t('siteControls.legal.state')} initial={inv.business_state || ''} />
                       <TextControl
                         settingKey="business_state_code"
-                        label="State code"
-                        hint="GST state code (e.g. 22 = Chhattisgarh). Used for CGST/SGST vs IGST determination."
+                        label={t('siteControls.legal.stateCode')}
+                        hint={t('siteControls.legal.stateCodeHint')}
                         initial={inv.business_state_code || c.values.businessStateCode}
                       />
                       <TextControl
                         settingKey="invoice_prefix"
-                        label="Invoice number prefix"
+                        label={t('siteControls.legal.invoicePrefix')}
                         initial={inv.invoice_prefix || 'JS'}
                       />
                       <FullSpan>
@@ -352,16 +359,17 @@ export default async function SiteControlsPage() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={inv.business_seal_url}
-                              alt="Seal"
+                              alt={t('siteControls.legal.sealAlt')}
                               className="h-12 w-12 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
                           <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_seal_url"
-                              label="Seal / signature URL"
-                              hint="Printed in the Authorised Signatory box on invoices and on your policy PDFs."
+                              label={t('siteControls.legal.seal')}
+                              hint={t('siteControls.legal.sealHint')}
                               initial={inv.business_seal_url || ''}
+                              // i18n-ignore
                               placeholder="https://…/seal.png"
                             />
                           </div>
@@ -372,13 +380,13 @@ export default async function SiteControlsPage() {
                       </FullSpan>
                       <TextControl
                         settingKey="bank_holder_name"
-                        label="Account holder name"
+                        label={t('siteControls.legal.accountHolder')}
                         initial={inv.bank_holder_name || ''}
                       />
-                      <TextControl settingKey="bank_name" label="Bank name" initial={inv.bank_name || ''} />
-                      <TextControl settingKey="bank_account" label="Account number" initial={inv.bank_account || ''} />
-                      <TextControl settingKey="bank_ifsc" label="IFSC code" initial={inv.bank_ifsc || ''} />
-                      <TextControl settingKey="bank_branch" label="Branch" initial={inv.bank_branch || ''} />
+                      <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
+                      <TextControl settingKey="bank_account" label={t('siteControls.legal.accountNumber')} initial={inv.bank_account || ''} />
+                      <TextControl settingKey="bank_ifsc" label={t('siteControls.legal.ifsc')} initial={inv.bank_ifsc || ''} />
+                      <TextControl settingKey="bank_branch" label={t('siteControls.legal.branch')} initial={inv.bank_branch || ''} />
                     </SectionCard>
                   </div>
                   <div>
@@ -389,58 +397,58 @@ export default async function SiteControlsPage() {
             },
             {
               id: 'payments',
-              label: 'Payments & tax',
+              label: t('siteControls.tabs.payments'),
               content: (
                 <>
                   <div>
                     <SectionCard
-                      title="Payments & Tax"
-                      description="Toggle online payments and GST. These affect checkout and invoicing — verify after changing."
+                      title={t('siteControls.payments.title')}
+                      description={t('siteControls.payments.description')}
                       columns
                     >
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_razorpay_enabled"
-                          label="Online payments (Razorpay)"
-                          hint="When off, online card/UPI payment is hidden at checkout. Customers can still use COD if enabled."
+                          label={t('siteControls.payments.razorpay')}
+                          hint={t('siteControls.payments.razorpayHint')}
                           initial={c.flags.razorpayEnabled}
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_upi_enabled"
-                          label="UPI payments"
-                          hint="Shows a UPI section at checkout and on order payments. Paid through PhonePe, or to your UPI ID with staff confirming the UTR, as set for your store."
+                          label={t('siteControls.payments.upi')}
+                          hint={t('siteControls.payments.upiHint')}
                           initial={c.flags.upiEnabled}
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_cod_enabled"
-                          label="Cash on delivery (COD)"
-                          hint="Site-level COD switch. COD is offered only when this is on AND the product itself allows COD. When off, COD is hidden everywhere."
+                          label={t('siteControls.payments.cod')}
+                          hint={t('siteControls.payments.codHint')}
                           initial={c.flags.codEnabled}
                           locked={!c.ownDelhivery}
-                          lockedHint="COD needs your own Delhivery account. Connect one in onboarding or on the Delhivery page to enable it."
+                          lockedHint={t('siteControls.payments.codLock')}
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_gst_enabled"
-                          label="GST calculation"
-                          hint="When off, orders and invoices are created without tax lines."
+                          label={t('siteControls.payments.gst')}
+                          hint={t('siteControls.payments.gstHint')}
                           initial={c.flags.gstEnabled}
                         />
                       </FullSpan>
                       <NumberControl
                         settingKey="cod_surcharge_flat"
-                        label="COD surcharge (flat)"
+                        label={t('siteControls.payments.surchargeFlat')}
                         prefix="₹"
                         initial={c.values.codSurchargeFlat}
                       />
                       <NumberControl
                         settingKey="cod_surcharge_pct"
-                        label="COD surcharge (percentage)"
+                        label={t('siteControls.payments.surchargePct')}
                         suffix="%"
                         step={0.5}
                         initial={c.values.codSurchargePct}
@@ -455,29 +463,29 @@ export default async function SiteControlsPage() {
             },
             {
               id: 'orders',
-              label: 'Orders & delivery',
+              label: t('siteControls.tabs.orders'),
               content: (
                 <>
                   <div>
-                    <SectionCard title="Orders" description="Order lifecycle rules." columns>
+                    <SectionCard title={t('siteControls.orders.title')} description={t('siteControls.orders.description')} columns>
                       <NumberControl
                         settingKey="min_order_amount"
-                        label="Minimum order amount"
-                        hint="Minimum cart subtotal required to checkout. 0 disables."
+                        label={t('siteControls.orders.minAmount')}
+                        hint={t('siteControls.orders.minAmountHint')}
                         prefix="₹"
                         initial={parseFloat(inv.min_order_amount || '0') || 0}
                       />
                       <NumberControl
                         settingKey="order_auto_cancel_minutes"
-                        label="Auto-cancel unpaid orders after"
-                        suffix="min"
+                        label={t('siteControls.orders.autoCancel')}
+                        suffix={t('siteControls.orders.minutes')}
                         min={1}
                         initial={c.values.orderAutoCancelMinutes}
                       />
                       <NumberControl
                         settingKey="return_standard_charge"
-                        label="Return standard charge"
-                        hint="Flat fee deducted from a return refund (covers reverse pickup). Net refund = returned value − this, floored at 0."
+                        label={t('siteControls.orders.returnCharge')}
+                        hint={t('siteControls.orders.returnChargeHint')}
                         prefix="₹"
                         initial={c.values.returnStandardCharge}
                       />
@@ -486,7 +494,7 @@ export default async function SiteControlsPage() {
                           initialStatus={c.values.defaultOrderStatus}
                           initialValidation={hasInventory ? c.flags.inventoryValidationEnabled : false}
                           validationLocked={!hasInventory}
-                          validationLockedHint="Requires Growth plan — stock validation is disabled for Basic plan."
+                          validationLockedHint={t('siteControls.orders.validationLock')}
                           initialAutoAwb={c.flags.autoAwbEnabled}
                           withoutSync={withoutSync}
                         />
@@ -495,8 +503,8 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <SectionCard
-                      title="Delivery & Shipping"
-                      description="Free-delivery thresholds, shipping charge caps and default weights. The default warehouse origin and pickup identity are below (also editable under Delhivery)."
+                      title={t('siteControls.delivery.title')}
+                      description={t('siteControls.delivery.description')}
                       columns
                     >
                       <FullSpan>
@@ -507,15 +515,15 @@ export default async function SiteControlsPage() {
                       </FullSpan>
                       <NumberControl
                         settingKey="delivery_rate_per_kg"
-                        label="Shipping rate per kg"
-                        hint="Leave 0 to charge the live Delhivery rate. Set a value to price shipping as rate × charged weight instead, where charged weight is the greater of actual and volumetric weight. Still bounded by the min/max charge below."
+                        label={t('siteControls.delivery.ratePerKg')}
+                        hint={t('siteControls.delivery.ratePerKgHint')}
                         prefix="₹"
                         initial={delivery.ratePerKg}
                       />
                       <NumberControl
                         settingKey="delivery_free_weight_ceiling_kg"
-                        label="Free-weight ceiling"
-                        hint="Weight below which the free-shipping threshold applies."
+                        label={t('siteControls.delivery.freeCeiling')}
+                        hint={t('siteControls.delivery.freeCeilingHint')}
                         suffix="kg"
                         min={0}
                         step={0.5}
@@ -526,30 +534,30 @@ export default async function SiteControlsPage() {
                       </FullSpan>
                       <NumberControl
                         settingKey="shipping_min_charge"
-                        label="Minimum shipping charge"
-                        hint="Floor applied to computed shipping (0 = none)."
+                        label={t('siteControls.delivery.minCharge')}
+                        hint={t('siteControls.delivery.minChargeHint')}
                         prefix="₹"
                         initial={c.values.shippingMinCharge}
                       />
                       <NumberControl
                         settingKey="shipping_max_charge"
-                        label="Maximum shipping charge"
-                        hint="Cap applied to computed shipping (0 = none)."
+                        label={t('siteControls.delivery.maxCharge')}
+                        hint={t('siteControls.delivery.maxChargeHint')}
                         prefix="₹"
                         initial={c.values.shippingMaxCharge}
                       />
                       <NumberControl
                         settingKey="default_product_weight_g"
-                        label="Default product weight"
-                        hint="Assumed weight for products with no weight set."
+                        label={t('siteControls.delivery.productWeight')}
+                        hint={t('siteControls.delivery.productWeightHint')}
                         suffix="g"
                         min={1}
                         initial={c.values.defaultProductWeightG}
                       />
                       <NumberControl
                         settingKey="default_weight_g"
-                        label="Default weight (low-weight items)"
-                        hint="Used when a product's weight is 50g or less, so under-weighed items still price against a realistic parcel."
+                        label={t('siteControls.delivery.lowWeight')}
+                        hint={t('siteControls.delivery.lowWeightHint')}
                         suffix="g"
                         min={1}
                         initial={c.values.defaultWeightG}
@@ -558,40 +566,40 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <SectionCard
-                      title="Default warehouse"
-                      description="The default ship-from warehouse. Its pincode is the origin the buyer delivery charge and expected-delivery date are computed against. Shared with the Delhivery page."
+                      title={t('siteControls.warehouse.title')}
+                      description={t('siteControls.warehouse.description')}
                       columns
                     >
                       <TextControl
                         settingKey="delhivery_pickup_location"
-                        label="Pickup location name"
-                        hint="Registered Delhivery pickup location name."
+                        label={t('siteControls.warehouse.location')}
+                        hint={t('siteControls.warehouse.locationHint')}
                         initial={c.values.pickupLocation}
                       />
                       <TextControl
                         settingKey="delhivery_seller_name"
-                        label="Seller name"
-                        hint="Seller/return name on shipments."
+                        label={t('siteControls.warehouse.seller')}
+                        hint={t('siteControls.warehouse.sellerHint')}
                         initial={c.values.sellerName}
                       />
                       <FullSpan>
                         <TextAreaControl
                           settingKey="delhivery_seller_address"
-                          label="Pickup / return address"
-                          hint="Warehouse address used for pickups and returns."
+                          label={t('siteControls.warehouse.address')}
+                          hint={t('siteControls.warehouse.addressHint')}
                           initial={c.values.sellerAddress}
                           rows={2}
                         />
                       </FullSpan>
                       <TextControl
                         settingKey="delhivery_seller_phone"
-                        label="Pickup / return phone"
+                        label={t('siteControls.warehouse.phone')}
                         initial={c.values.sellerPhone}
                       />
                       <TextControl
                         settingKey="delhivery_origin_pincode"
-                        label="Ship-from pincode"
-                        hint="Origin pincode used for the Delhivery rate, shipment creation and expected-delivery date."
+                        label={t('siteControls.warehouse.pincode')}
+                        hint={t('siteControls.warehouse.pincodeHint')}
                         initial={c.values.delhiveryOriginPincode}
                       />
                     </SectionCard>
@@ -606,43 +614,43 @@ export default async function SiteControlsPage() {
               ? [
                   {
                     id: 'notifications',
-                    label: 'Notifications',
+                    label: t('siteControls.tabs.notifications'),
                     content: (
                       <>
                         <div>
                           <SectionCard
-                            title="Notifications"
-                            description="SMS, WhatsApp and (for stores with a mobile app) app push channels for customer OTP, order updates and marketing. Growth plan and above."
+                            title={t('siteControls.notifications.title')}
+                            description={t('siteControls.notifications.description')}
                             columns
                           >
                             <FullSpan>
                               <ToggleControl
                                 settingKey="feature_sms_enabled"
-                                label="SMS notifications"
-                                hint="When off, SMS channel is hidden from signin/signup and no SMS messages are sent."
+                                label={t('siteControls.notifications.sms')}
+                                hint={t('siteControls.notifications.smsHint')}
                                 initial={c.flags.smsEnabled}
                                 locked={!!c.locks.sms}
-                                lockedHint={c.locks.sms && MESSAGING_LOCK_HINT[c.locks.sms]}
+                                lockedHint={c.locks.sms && t(`siteControls.messagingLocks.${c.locks.sms}`)}
                               />
                             </FullSpan>
                             <FullSpan>
                               <ToggleControl
                                 settingKey="feature_whatsapp_enabled"
-                                label="WhatsApp notifications"
-                                hint="When off, WhatsApp channel is hidden from signin/signup and no WhatsApp messages are sent."
+                                label={t('siteControls.notifications.whatsapp')}
+                                hint={t('siteControls.notifications.whatsappHint')}
                                 initial={c.flags.whatsappEnabled}
                                 locked={!!c.locks.whatsapp}
-                                lockedHint={c.locks.whatsapp && MESSAGING_LOCK_HINT[c.locks.whatsapp]}
+                                lockedHint={c.locks.whatsapp && t(`siteControls.messagingLocks.${c.locks.whatsapp}`)}
                               />
                             </FullSpan>
                             {!isTenant && (
                               <FullSpan>
                                 <TextControl
                                   settingKey="mobile_app_build_id"
-                                  label="Store app build ID"
-                                  hint="EAS project ID of your store's mobile app. App notifications in campaigns and messaging show only once it's set."
+                                  label={t('siteControls.notifications.buildId')}
+                                  hint={t('siteControls.notifications.buildIdHint')}
                                   initial={c.mobileApp.buildId ?? ''}
-                                  placeholder="e.g. 821b6f4c-8f52-4bbe-88f6-fcf69366efaa"
+                                  placeholder={t('siteControls.eg', { value: '821b6f4c-8f52-4bbe-88f6-fcf69366efaa' })}
                                   refreshOnSave
                                 />
                               </FullSpan>
@@ -652,29 +660,31 @@ export default async function SiteControlsPage() {
                               <FullSpan>
                                 <ToggleControl
                                   settingKey="feature_push_enabled"
-                                  label="App push notifications"
-                                  hint="Order updates pushed to the mobile app. When off, nothing is pushed; customers still see every update in the app's inbox."
+                                  label={t('siteControls.notifications.push')}
+                                  hint={t('siteControls.notifications.pushHint')}
                                   initial={c.flags.pushEnabled}
                                   locked={!!c.locks.push}
-                                  lockedHint={c.locks.push && MESSAGING_LOCK_HINT[c.locks.push]}
+                                  lockedHint={c.locks.push && t(`siteControls.messagingLocks.${c.locks.push}`)}
                                 />
                               </FullSpan>
                               <FullSpan>
                                 <ToggleControl
                                   settingKey="feature_marketing_push_enabled"
-                                  label="Marketing push notifications"
-                                  hint="Offers and price alerts pushed to the app. Needs app push on; each customer's own notification settings still apply."
+                                  label={t('siteControls.notifications.marketingPush')}
+                                  hint={t('siteControls.notifications.marketingPushHint')}
                                   initial={c.flags.marketingPushEnabled}
                                   locked={!!c.locks.push}
-                                  lockedHint={c.locks.push && MESSAGING_LOCK_HINT[c.locks.push]}
+                                  lockedHint={c.locks.push && t(`siteControls.messagingLocks.${c.locks.push}`)}
                                 />
                               </FullSpan>
                               </>
                             )}
                             <FullSpan>
                               <p className="text-xs text-foreground-muted">
-                                SMS is sent through {providerLabel(providerPolicy.smsProvider)} and WhatsApp through{' '}
-                                {providerLabel(providerPolicy.whatsappProvider)}. Providers are managed by the platform.
+                                {t('siteControls.notifications.providers', {
+                                  sms: providerLabel(providerPolicy.smsProvider),
+                                  whatsapp: providerLabel(providerPolicy.whatsappProvider),
+                                })}
                               </p>
                             </FullSpan>
                           </SectionCard>
@@ -686,48 +696,48 @@ export default async function SiteControlsPage() {
               : []),
             {
               id: 'customers',
-              label: 'Customers',
+              label: t('siteControls.tabs.customers'),
               content: (
                 <>
                   <div>
                     <SectionCard
-                      title="Customer programs"
-                      description="Switch customer-facing reward programs on or off for the whole store."
+                      title={t('siteControls.customers.title')}
+                      description={t('siteControls.customers.description')}
                       columns
                     >
                       <FullSpan>
                         <ToggleControl
                           settingKey="loyalty_enabled"
-                          label="Loyalty"
-                          hint="Customers earn points on delivered online orders, climb tiers and redeem points for coupons from a Rewards page. The first time it's switched on, past orders are counted without emailing anyone and tier-upgrade emails are switched on. Settings are under Marketing > Customer Programs."
+                          label={t('siteControls.customers.loyalty')}
+                          hint={t('siteControls.customers.loyaltyHint')}
                           initial={hasCustomerPrograms ? loyalty.enabled : false}
                           locked={!hasCustomerPrograms}
-                          lockedHint="Requires the Pro plan — customer reward programs are not included in Basic or Growth."
+                          lockedHint={t('siteControls.customers.proLock')}
                           refreshOnSave
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="referral_enabled"
-                          label="Refer & Earn"
-                          hint="Customers get a personal link and earn loyalty points when a friend's first order is delivered. Reward size and yearly limit are under Marketing > Customer Programs."
+                          label={t('siteControls.customers.referral')}
+                          hint={t('siteControls.customers.referralHint')}
                           initial={hasCustomerPrograms ? referral.enabled : false}
                           locked={!hasCustomerPrograms || (!loyalty.enabled && !referral.enabled)}
                           lockedHint={
                             !hasCustomerPrograms
-                              ? 'Requires the Pro plan — customer reward programs are not included in Basic or Growth.'
-                              : 'Turn on Loyalty first. Referral rewards are paid in loyalty points.'
+                              ? t('siteControls.customers.proLock')
+                              : t('siteControls.customers.loyaltyFirst')
                           }
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_birthday_enabled"
-                          label="Birthday rewards"
-                          hint="Shows the 'add your birthday' prompt and the birthday link page, and lets the Birthday and Birthday Collection campaigns run. Each campaign is still switched on in Marketing > Campaigns; coverage is under Marketing > Customer Programs."
+                          label={t('siteControls.customers.birthday')}
+                          hint={t('siteControls.customers.birthdayHint')}
                           initial={hasCustomerPrograms ? c.flags.birthdayEnabled : false}
                           locked={!hasCustomerPrograms}
-                          lockedHint="Requires the Pro plan — customer reward programs are not included in Basic or Growth."
+                          lockedHint={t('siteControls.customers.proLock')}
                         />
                       </FullSpan>
                     </SectionCard>
@@ -740,21 +750,21 @@ export default async function SiteControlsPage() {
             },
             {
               id: 'storefront',
-              label: 'Storefront',
+              label: t('siteControls.tabs.storefront'),
               content: (
                 <>
                   <div>
-                    <SectionCard title="Storefront Content" description="Homepage layout and copy." columns>
+                    <SectionCard title={t('siteControls.storefront.title')} description={t('siteControls.storefront.description')} columns>
                       <NumberControl
                         settingKey="storefront_featured_limit"
-                        label="Featured products count"
+                        label={t('siteControls.storefront.featured')}
                         min={1}
                         max={24}
                         initial={c.storefront.featuredLimit}
                       />
                       <NumberControl
                         settingKey="storefront_new_arrivals_limit"
-                        label="New arrivals count"
+                        label={t('siteControls.storefront.newArrivals')}
                         min={1}
                         max={24}
                         initial={c.storefront.newArrivalsLimit}
@@ -762,8 +772,8 @@ export default async function SiteControlsPage() {
                       <FullSpan>
                         <TextAreaControl
                           settingKey="storefront_about_copy"
-                          label="About section copy"
-                          hint="Default story for the homepage About section; Settings > Homepage > About can replace it. Leave empty for the default."
+                          label={t('siteControls.storefront.about')}
+                          hint={t('siteControls.storefront.aboutHint')}
                           initial={c.storefront.aboutCopy}
                           rows={4}
                           ai={{
@@ -774,8 +784,8 @@ export default async function SiteControlsPage() {
                       <FullSpan>
                         <TextAreaControl
                           settingKey="storefront_stats_json"
-                          label="Homepage stats (JSON)"
-                          hint={`Default About stats, an array like [{"label":"Years in Business","value":"10+"}]; Settings > Homepage > About can replace them. Leave empty for defaults.`}
+                          label={t('siteControls.storefront.stats')}
+                          hint={t('siteControls.storefront.statsHint', { example: '[{"label":"Years in Business","value":"10+"}]' })}
                           initial={c.storefront.statsJson}
                           rows={4}
                         />
@@ -783,66 +793,66 @@ export default async function SiteControlsPage() {
                     </SectionCard>
                   </div>
                   <div>
-                    <SectionCard title="Product media" description="Upload limits in the product editor's Media tab." columns>
+                    <SectionCard title={t('siteControls.media.title')} description={t('siteControls.media.description')} columns>
                       <NumberControl
                         settingKey="media_max_per_scope"
-                        label="Items per product / variant / sub-variant"
+                        label={t('siteControls.media.perScope')}
                         min={1}
                         max={50}
                         initial={c.media.maxPerScope}
                       />
                       <NumberControl
                         settingKey="media_image_mb"
-                        label="Image size (MB)"
+                        label={t('siteControls.media.imageMb')}
                         min={1}
                         max={20}
                         initial={c.media.imageMb}
                       />
                       <NumberControl
                         settingKey="media_video_mb"
-                        label="Video size (MB)"
+                        label={t('siteControls.media.videoMb')}
                         min={1}
                         max={50}
                         initial={c.media.videoMb}
                       />
                       <NumberControl
                         settingKey="media_video_seconds"
-                        label="Video length (seconds)"
+                        label={t('siteControls.media.videoSeconds')}
                         min={5}
                         max={1800}
                         initial={c.media.videoSeconds}
                       />
                       <NumberControl
                         settingKey="media_document_mb"
-                        label="PDF size (MB)"
+                        label={t('siteControls.media.documentMb')}
                         min={1}
                         max={50}
                         initial={c.media.documentMb}
                       />
                       <NumberControl
                         settingKey="media_audio_mb"
-                        label="Audio size (MB)"
+                        label={t('siteControls.media.audioMb')}
                         min={1}
                         max={50}
                         initial={c.media.audioMb}
                       />
                       <NumberControl
                         settingKey="media_audio_seconds"
-                        label="Audio length (seconds)"
+                        label={t('siteControls.media.audioSeconds')}
                         min={5}
                         max={3600}
                         initial={c.media.audioSeconds}
                       />
                       <NumberControl
                         settingKey="media_model_mb"
-                        label="3D model size (MB)"
+                        label={t('siteControls.media.modelMb')}
                         min={1}
                         max={100}
                         initial={c.media.modelMb}
                       />
                       <NumberControl
                         settingKey="media_spin_frames"
-                        label="360° frames"
+                        label={t('siteControls.media.spinFrames')}
                         min={2}
                         max={180}
                         initial={c.media.spinFrames}
@@ -864,12 +874,12 @@ export default async function SiteControlsPage() {
             },
             {
               id: 'sign-in',
-              label: 'Sign-in methods',
+              label: t('siteControls.tabs.signIn'),
               content: <SignInMethodsCard methods={signInMethods} redirectUris={signInUris} />,
             },
             {
               id: 'daily-email',
-              label: 'Daily email',
+              label: t('siteControls.tabs.dailyEmail'),
               content: (
                 <OpsEmailCard
                   initial={opsEmail.cfg}
@@ -881,16 +891,16 @@ export default async function SiteControlsPage() {
             },
             {
               id: 'ai',
-              label: 'AI & shortcuts',
+              label: t('siteControls.tabs.ai'),
               content: (
                 <>
                   <div>
-                    <SectionCard title="Admin Assistant" description="The AI assistant in the admin panel." columns>
+                    <SectionCard title={t('siteControls.assistant.title')} description={t('siteControls.assistant.description')} columns>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_agent_dock_enabled"
-                          label="Floating assistant button"
-                          hint="A chat button at the bottom-right of every admin page. When off, the assistant still opens from the robot icon in the top bar."
+                          label={t('siteControls.assistant.dock')}
+                          hint={t('siteControls.assistant.dockHint')}
                           initial={c.flags.agentDockEnabled}
                         />
                       </FullSpan>
@@ -898,8 +908,8 @@ export default async function SiteControlsPage() {
                         <FullSpan>
                           <ToggleControl
                             settingKey="feature_agent_whatsapp_enabled"
-                            label="Assistant on WhatsApp"
-                            hint="Admins message the store's WhatsApp number from the mobile they verified (Account) and the assistant answers. Changes it prepares are approved by replying YES; refunds, payments, cancellations, bulk emails and ads changes are approved in the panel only."
+                            label={t('siteControls.assistant.whatsapp')}
+                            hint={t('siteControls.assistant.whatsappHint')}
                             initial={c.flags.agentWhatsappEnabled}
                           />
                         </FullSpan>
@@ -907,20 +917,20 @@ export default async function SiteControlsPage() {
                     </SectionCard>
                   </div>
                   <div>
-                    <SectionCard title="Customer replies" description="When the store asks a customer something (an order change, a quotation or RFQ offer, an invoice or failed payment, a delay or unavailable item, a subscription renewal), they can answer by replying to the WhatsApp or email." columns>
+                    <SectionCard title={t('siteControls.replies.title')} description={t('siteControls.replies.description')} columns>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_reply_actions_enabled"
-                          label="Act on customer replies"
-                          hint="The AI reads the reply, links it to the order or quotation, and acts on it. Off: replies go to the support inbox only."
+                          label={t('siteControls.replies.act')}
+                          hint={t('siteControls.replies.actHint')}
                           initial={c.flags.replyActionsEnabled}
                         />
                       </FullSpan>
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_reply_auto_apply"
-                          label="Apply clear answers automatically"
-                          hint="A clear yes/no on something low-risk (approving an order change with no extra payment, accepting a quotation) is applied straight away. Refunds and anything unusual always wait for an admin. Off: an admin approves every reply."
+                          label={t('siteControls.replies.autoApply')}
+                          hint={t('siteControls.replies.autoApplyHint')}
                           initial={c.flags.replyAutoApply}
                         />
                       </FullSpan>
@@ -928,15 +938,15 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <SectionCard
-                      title="AI shopping summaries"
-                      description="Short AI lines on the product page, cart, checkout and order confirmation. Written on the server by the store's text model (Settings → Providers) and charged to the store's AI wallet like any other AI use."
+                      title={t('siteControls.summaries.title')}
+                      description={t('siteControls.summaries.description')}
                       columns
                     >
                       <FullSpan>
                         <ToggleControl
                           settingKey="feature_ondevice_summary_enabled"
-                          label="AI shopping summaries"
-                          hint="Shows the AI pitch, cart insight, checkout recap and order note. Needs Storefront AI on the store's plan."
+                          label={t('siteControls.summaries.title')}
+                          hint={t('siteControls.summaries.hint')}
                           initial={c.flags.ondeviceSummaryEnabled}
                         />
                       </FullSpan>
@@ -944,56 +954,56 @@ export default async function SiteControlsPage() {
                   </div>
                   <div>
                     <SectionCard
-                      title="Keyboard Shortcuts"
-                      description="Assign a shortcut to each quick action. Choose a modifier (⌘/Ctrl, ⌘/Ctrl+Shift, or a standalone F-key), then click the key box and press any letter or number to record it."
+                      title={t('siteControls.shortcuts.title')}
+                      description={t('siteControls.shortcuts.description')}
                       columns
                     >
                       {canShortcut('newProduct') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_new_product"
-                          label="New Product"
+                          label={t('siteControls.shortcuts.newProduct')}
                           initial={c.shortcuts.newProduct}
                         />
                       )}
                       {canShortcut('cashSale') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_cash_sale"
-                          label="Cash Sale"
+                          label={t('siteControls.shortcuts.cashSale')}
                           initial={c.shortcuts.cashSale}
                         />
                       )}
                       {canShortcut('quotation') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_quotation"
-                          label="Quotation"
+                          label={t('siteControls.shortcuts.quotation')}
                           initial={c.shortcuts.quotation}
                         />
                       )}
                       {canShortcut('newPo') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_new_po"
-                          label="New PO"
+                          label={t('siteControls.shortcuts.newPo')}
                           initial={c.shortcuts.newPo}
                         />
                       )}
                       {canShortcut('orders') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_orders"
-                          label="Orders"
+                          label={t('siteControls.shortcuts.orders')}
                           initial={c.shortcuts.orders}
                         />
                       )}
                       {canShortcut('packingSlips') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_packing_slips"
-                          label="Packing Slips"
+                          label={t('siteControls.shortcuts.packingSlips')}
                           initial={c.shortcuts.packingSlips}
                         />
                       )}
                       {canShortcut('returns') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_returns"
-                          label="Returns"
+                          label={t('siteControls.shortcuts.returns')}
                           initial={c.shortcuts.returns}
                         />
                       )}
@@ -1003,42 +1013,42 @@ export default async function SiteControlsPage() {
                       {canShortcut('labels') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_labels"
-                          label="Labels"
+                          label={t('siteControls.shortcuts.labels')}
                           initial={c.shortcuts.labels}
                         />
                       )}
                       {canShortcut('inventory') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_inventory"
-                          label="Inventory"
+                          label={t('siteControls.shortcuts.inventory')}
                           initial={c.shortcuts.inventory}
                         />
                       )}
                       {canShortcut('coupons') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_coupons"
-                          label="Coupons"
+                          label={t('siteControls.shortcuts.coupons')}
                           initial={c.shortcuts.coupons}
                         />
                       )}
                       {canShortcut('campaign') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_campaign"
-                          label="Campaign"
+                          label={t('siteControls.shortcuts.campaign')}
                           initial={c.shortcuts.campaign}
                         />
                       )}
                       {canShortcut('financial') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_financial"
-                          label="Financial"
+                          label={t('siteControls.shortcuts.financial')}
                           initial={c.shortcuts.financial}
                         />
                       )}
                       {canShortcut('customers') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_customers"
-                          label="Customers"
+                          label={t('siteControls.shortcuts.customers')}
                           initial={c.shortcuts.customers}
                         />
                       )}
@@ -1048,7 +1058,7 @@ export default async function SiteControlsPage() {
                       {canShortcut('reviews') && (
                         <KeyboardShortcutControl
                           settingKey="shortcut_reviews"
-                          label="Reviews"
+                          label={t('siteControls.shortcuts.reviews')}
                           initial={c.shortcuts.reviews}
                         />
                       )}
@@ -1056,7 +1066,7 @@ export default async function SiteControlsPage() {
                         <FullSpan>
                           <KeyboardShortcutControl
                             settingKey="shortcut_ai_agent"
-                            label="AI Agent"
+                            label={t('siteControls.shortcuts.aiAgent')}
                             initial={c.shortcuts.aiAgent}
                           />
                         </FullSpan>
@@ -1064,7 +1074,7 @@ export default async function SiteControlsPage() {
                       <FullSpan>
                         <div className="pt-2 border-t border-border-default">
                           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">
-                            Custom Shortcuts
+                            {t('siteControls.shortcuts.custom')}
                           </p>
                           <CustomShortcutsCard initial={customShortcuts} isMac={isMac} />
                         </div>

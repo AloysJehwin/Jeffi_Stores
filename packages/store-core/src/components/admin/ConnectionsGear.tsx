@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { Settings, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
@@ -10,11 +11,6 @@ const DOT: Record<ConnectionState, string> = {
   connected: 'bg-green-500',
   pending: 'bg-amber-500',
   none: 'bg-gray-400',
-}
-const STATE_TEXT: Record<ConnectionState, string> = {
-  connected: 'Connected',
-  pending: 'Choose an account to finish connecting',
-  none: 'Not connected',
 }
 
 /** Header gear for an integration page: a status dot, and a dialog holding the page's connection panel.
@@ -35,7 +31,11 @@ export default function ConnectionsGear({
   onOpenChange: (open: boolean) => void
   children: React.ReactNode
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite(scope)
+  // i18n-keys: admin.core.shell.connections.state.*
+  const stateText = t(`shell.connections.state.${state}`)
 
   useEffect(() => {
     if (!open) return
@@ -49,8 +49,8 @@ export default function ConnectionsGear({
       <button
         type="button"
         onClick={() => onOpenChange(true)}
-        title={`${title}: ${STATE_TEXT[state]}`}
-        aria-label={`${title} (${STATE_TEXT[state]})`}
+        title={t('shell.connections.tooltip', { title, state: stateText })}
+        aria-label={t('shell.connections.label', { title, state: stateText })}
         className="relative inline-flex items-center justify-center w-8 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors"
       >
         <Settings className="w-4 h-4" />
@@ -76,12 +76,12 @@ export default function ConnectionsGear({
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span className={`w-2.5 h-2.5 rounded-full ${DOT[state]}`} aria-hidden />
                 <h2 className="text-base font-bold text-foreground">{title}</h2>
-                <span className="text-xs text-foreground-muted">{STATE_TEXT[state]}</span>
+                <span className="text-xs text-foreground-muted">{stateText}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                aria-label="Close"
+                aria-label={tc('actions.close')}
                 className="p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
               >
                 <X className="w-5 h-5" />
@@ -90,7 +90,7 @@ export default function ConnectionsGear({
             <div className="space-y-4 p-4 sm:p-6">
               {!canWrite && (
                 <p className="text-xs text-foreground-muted">
-                  View only. An admin with write access to this integration can change the connection.
+                  {t('shell.connections.viewOnly')}
                 </p>
               )}
               {children}
@@ -104,17 +104,18 @@ export default function ConnectionsGear({
 
 /** Body shown on an integration page while it is not connected; the button opens the same gear dialog. */
 export function NotConnectedState({ provider, onOpen }: { provider: string; onOpen: () => void }) {
+  const t = useTranslations('admin.core')
   return (
     <div className="rounded-xl border border-dashed border-border-default bg-surface-elevated px-6 py-10 text-center space-y-3">
       <p className="text-sm text-foreground-secondary">
-        Not connected. Use the gear (top right) to connect your {provider} account.
+        {t('shell.connections.notConnected', { provider })}
       </p>
       <button
         type="button"
         onClick={onOpen}
         className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
       >
-        <Settings className="w-4 h-4" /> Connect
+        <Settings className="w-4 h-4" /> {t('shell.connections.connect')}
       </button>
     </div>
   )

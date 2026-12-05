@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -36,10 +37,11 @@ function KeyChip({ k }: { k: string }) {
   )
 }
 
-function keyError(key: string): string {
-  if (!key) return 'Key is required'
-  if (!VARIABLE_KEY_RE.test(key)) return 'Lowercase letters, digits and underscores only'
-  if (BUILTIN_VARIABLE_KEYS.has(key)) return 'That key is a built-in variable'
+// Returns the id of admin.core.siteControls.templateVariables.keyErrors.<id>.
+function keyError(key: string): '' | 'required' | 'format' | 'builtIn' {
+  if (!key) return 'required'
+  if (!VARIABLE_KEY_RE.test(key)) return 'format'
+  if (BUILTIN_VARIABLE_KEYS.has(key)) return 'builtIn'
   return ''
 }
 
@@ -54,6 +56,8 @@ function VariableForm({
   onSave: (d: Draft) => void
   onCancel?: () => void
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [d, setD] = useState<Draft>(initial)
   const err = d.key ? keyError(d.key) : ''
   const canSave = !busy && !keyError(d.key) && d.label.trim().length > 0
@@ -64,16 +68,17 @@ function VariableForm({
           <input
             value={d.key}
             onChange={e => setD({ ...d, key: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
-            placeholder="key (e.g. support_hours)"
+            placeholder={t('siteControls.templateVariables.keyPlaceholder')}
             maxLength={64}
             className={`${INPUT} font-mono`}
           />
-          {err && <p className="text-xs text-red-600 mt-1">{err}</p>}
+          {/* i18n-keys: admin.core.siteControls.templateVariables.keyErrors.* */}
+          {err && <p className="text-xs text-red-600 mt-1">{t(`siteControls.templateVariables.keyErrors.${err}`)}</p>}
         </div>
         <input
           value={d.label}
           onChange={e => setD({ ...d, label: e.target.value })}
-          placeholder="Label (e.g. Support hours)"
+          placeholder={t('siteControls.templateVariables.labelPlaceholder')}
           maxLength={120}
           className={INPUT}
         />
@@ -81,29 +86,29 @@ function VariableForm({
       <input
         value={d.description}
         onChange={e => setD({ ...d, description: e.target.value })}
-        placeholder="Description (optional)"
+        placeholder={t('siteControls.templateVariables.descriptionPlaceholder')}
         className={INPUT}
       />
       <textarea
         value={d.value}
         onChange={e => setD({ ...d, value: e.target.value })}
-        placeholder="Value inserted into emails"
+        placeholder={t('siteControls.templateVariables.valuePlaceholder')}
         rows={2}
         className={INPUT}
       />
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <label className="inline-flex items-center gap-2 text-sm text-foreground max-md:min-h-11">
           <input type="checkbox" checked={d.isEnabled} onChange={e => setD({ ...d, isEnabled: e.target.checked })} />
-          Enabled
+          {t('siteControls.templateVariables.enabled')}
         </label>
         <div className="flex gap-2">
           {onCancel && (
             <button type="button" onClick={onCancel} disabled={busy} className={BTN_GHOST}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
           )}
           <button type="button" onClick={() => onSave(d)} disabled={!canSave} className={BTN_PRIMARY}>
-            Save
+            {tc('actions.save')}
           </button>
         </div>
       </div>
@@ -112,6 +117,8 @@ function VariableForm({
 }
 
 export default function TemplateVariablesPanel() {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [builtIns, setBuiltIns] = useState<TemplateVariableDef[]>([])
   const [custom, setCustom] = useState<CustomVar[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -122,7 +129,7 @@ export default function TemplateVariablesPanel() {
   const confirm = useConfirm()
 
   async function remove(v: CustomVar) {
-    if (!(await confirm({ title: 'Delete this variable?', message: `"${v.label}" is removed, and templates that use it no longer get its value.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('siteControls.templateVariables.deleteTitle'), message: t('siteControls.templateVariables.deleteMessage', { label: v.label }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     await call(`/api/admin/template-variables/${v.id}`, 'DELETE')
   }
 
@@ -151,7 +158,7 @@ export default function TemplateVariablesPanel() {
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
         const field = d.fields ? Object.values(d.fields)[0] : ''
-        throw new Error((field as string) || d.error || 'Request failed')
+        throw new Error((field as string) || d.error || t('siteControls.templateVariables.requestFailed'))
       }
       await load()
       return true
@@ -165,30 +172,34 @@ export default function TemplateVariablesPanel() {
 
   return (
     <SectionCard
-      title="Insert variables"
-      description="Placeholders every email composer can insert. Built-ins are filled per recipient; add your own with a fixed value."
+      title={t('siteControls.templateVariables.title')}
+      description={t('siteControls.templateVariables.description')}
     >
       <div className="space-y-5">
         <div>
-          <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">Built-in</p>
+          <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">{t('siteControls.templateVariables.builtIn')}</p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg">
-            {builtIns.map(v => (
-              <div key={v.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-                <KeyChip k={v.key} />
-                <span className="text-sm font-medium text-foreground">{v.label}</span>
-                <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{v.description}</span>
-                <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">e.g. {v.sample}</span>
-              </div>
-            ))}
+            {/* i18n-keys: admin.core.siteControls.templateVariables.builtins.* */}
+            {builtIns.map(v => {
+              const known = BUILTIN_VARIABLE_KEYS.has(v.key)
+              return (
+                <div key={v.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                  <KeyChip k={v.key} />
+                  <span className="text-sm font-medium text-foreground">{known ? t(`siteControls.templateVariables.builtins.${v.key}.label`) : v.label}</span>
+                  <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{known ? t(`siteControls.templateVariables.builtins.${v.key}.description`) : v.description}</span>
+                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: v.sample })}</span>
+                </div>
+              )
+            })}
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between gap-2 mb-2">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Custom</p>
+            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.templateVariables.custom')}</p>
             {canWrite && !adding && (
               <button type="button" onClick={() => setAdding(true)} disabled={busy} className={BTN_GHOST}>
-                Add variable
+                {t('siteControls.templateVariables.addVariable')}
               </button>
             )}
           </div>
@@ -205,7 +216,7 @@ export default function TemplateVariablesPanel() {
             </div>
           )}
           {custom.length === 0 && !adding ? (
-            <p className="text-xs text-foreground-muted italic">No custom variables yet.</p>
+            <p className="text-xs text-foreground-muted italic">{t('siteControls.templateVariables.none')}</p>
           ) : (
             <div className="divide-y divide-border-default border border-border-default rounded-lg">
               {custom.map(v =>
@@ -229,7 +240,7 @@ export default function TemplateVariablesPanel() {
                       {v.label}
                     </span>
                     <span className="text-xs text-foreground-muted flex-1 min-w-[12rem] truncate" title={v.value}>
-                      {v.value || <em>empty</em>}
+                      {v.value || <em>{t('siteControls.templateVariables.empty')}</em>}
                     </span>
                     <div className="ml-auto flex shrink-0 items-center gap-1">
                       <label className="mr-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
@@ -241,14 +252,14 @@ export default function TemplateVariablesPanel() {
                             call(`/api/admin/template-variables/${v.id}`, 'PATCH', { isEnabled: e.target.checked })
                           }
                         />
-                        Enabled
+                        {t('siteControls.templateVariables.enabled')}
                       </label>
                       {canWrite && (
                         <>
-                          <IconButton icon={Pencil} label="Edit" size="sm" onClick={() => setEditing(v.id)} disabled={busy} />
+                          <IconButton icon={Pencil} label={tc('actions.edit')} size="sm" onClick={() => setEditing(v.id)} disabled={busy} />
                           <IconButton
                             icon={Trash2}
-                            label="Delete"
+                            label={tc('actions.delete')}
                             size="sm"
                             variant="danger"
                             onClick={() => remove(v)}

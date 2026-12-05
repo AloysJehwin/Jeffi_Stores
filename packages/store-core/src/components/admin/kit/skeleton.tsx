@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronLeft } from 'lucide-react'
 import { CurrentPageIcon } from './page-icon'
+import { kitWordId } from './word-id'
 
 // Page-shaped loading screens. Each page's loading.tsx composes these with its own real text (title,
 // tabs, KPI labels, column headings, section and field labels) so the page appears at once and only
-// the data shimmers in. Server-safe: no hooks, so loading.tsx and client components can both use them.
+// the data shimmers in. Server-safe: no client-only hooks, so loading.tsx and client components can both use them.
 
 const card = 'rounded-xl border border-border-default bg-surface-elevated'
 const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-2/5', 'w-3/5']
@@ -34,8 +36,12 @@ export function PageLoading({
   media?: ReactNode
   children?: ReactNode
 }) {
+  // i18n-keys: admin.kit.states.*
+  const all = useTranslations(undefined)
+  const id = kitWordId(all, title ? 'states.loadingNamed' : 'states.loading')
+  const busyLabel = id ? all(id, { title: title ?? '' }) : title ? `Loading ${title}` : 'Loading'
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={title ? `Loading ${title}` : 'Loading'}>
+    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={busyLabel}>
       <header className="space-y-1.5">
         {back && (
           <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">

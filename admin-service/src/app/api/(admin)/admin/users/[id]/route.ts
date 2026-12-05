@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp, resetAdminFactors } from '@/lib/auth/account-security'
 import { query, queryOne } from '@/lib/shared/db'
@@ -27,7 +28,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const admin = await authenticateAdmin(request)
     if (!admin || !isPlatformOwner(admin.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
     const stepUp = await requireStepUp(request, admin, 'team')
     if (stepUp) return stepUp
@@ -39,7 +41,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // The admin is asked for a number again before their next certificate download.
     if (reset_mobile === true) {
       const target = await queryOne('SELECT id FROM admins WHERE id = $1', [id])
-      if (!target) return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
+      if (!target) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.common.adminNotFound') }, { status: 404 })
+      }
       await clearAdminMobile(await resolveRequestTenantId(), id)
       return NextResponse.json({ success: true })
     }
@@ -58,7 +63,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (scopes !== undefined) {
       const allowed = await assignableScopeKeys(await resolveRequestTenantId())
       if (!Array.isArray(scopes) || scopes.some((s: string) => !allowed.includes(s))) {
-        return NextResponse.json({ error: 'Invalid scopes' }, { status: 400 })
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.users.invalidScopes') }, { status: 400 })
       }
       updates.push(`scopes = $${i++}`)
       values.push(JSON.stringify(scopes))
@@ -66,7 +72,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     if (role !== undefined) {
       if (!(TEAM_ROLES as readonly string[]).includes(role)) {
-        return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.users.invalidRole') }, { status: 400 })
       }
       updates.push(`role = $${i++}`)
       values.push(role)
@@ -82,14 +89,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // the allowed choices.
       const { ADMIN_IDLE_TIMEOUT_CHOICES } = await import('@/lib/auth/auth-sessions')
       if (idle_timeout_minutes !== null && !ADMIN_IDLE_TIMEOUT_CHOICES.includes(idle_timeout_minutes)) {
-        return NextResponse.json({ error: 'Invalid idle timeout' }, { status: 400 })
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.users.invalidIdleTimeout') }, { status: 400 })
       }
       updates.push(`idle_timeout_minutes = $${i++}`)
       values.push(idle_timeout_minutes)
     }
 
     if (updates.length === 0) {
-      return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.noFields') }, { status: 400 })
     }
 
     values.push(id)
@@ -99,7 +108,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     )
 
     if (!updated) {
-      return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.adminNotFound') }, { status: 404 })
     }
 
     // Role/scopes are snapshotted onto auth_sessions at login; if they changed here the
@@ -128,7 +138,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return NextResponse.json({ success: true, admin: updated })
   } catch (err) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }
 
@@ -136,7 +147,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     const admin = await authenticateAdmin(request)
     if (!admin || !isPlatformOwner(admin.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
     const stepUp = await requireStepUp(request, admin, 'team')
     if (stepUp) return stepUp
@@ -144,7 +156,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { id } = await params
 
     if (id === admin.adminId) {
-      return NextResponse.json({ error: 'Cannot delete your own account' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.deleteSelf') }, { status: 400 })
     }
 
     // Read the serials before the hard delete so the central registry can be revoked for them —
@@ -162,7 +175,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const deleted = await queryOne('DELETE FROM admins WHERE id = $1 RETURNING id, user_id', [id])
 
     if (!deleted) {
-      return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.adminNotFound') }, { status: 404 })
     }
 
     if (deleted.user_id) {
@@ -171,6 +185,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true })
   } catch (err) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }

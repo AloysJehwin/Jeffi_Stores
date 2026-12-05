@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Lock } from 'lucide-react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { queryOne } from '@/lib/shared/db'
 import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope } from '@/lib/auth/scopes'
@@ -39,39 +40,11 @@ import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
 import { Badge, PageHeader, TabStrip } from '@/components/admin/kit'
 import { resnapshotHomepageSession, startHomepageDraft } from './actions'
 
-const PAGE_COPY: Record<HomepagePage, { tab: string; description: string }> = {
-  home: {
-    tab: 'Home',
-    description:
-      'Everything on the homepage, row by row: a row is one full-width section or two side by side. Desktop web, mobile web and the app each have a layout of their own, so a change on one never touches the others. Drag to reorder or pair sections, and expand a section to edit it. Hero slides are edited inside the Hero section; offer slides inside the Offer Slider section. Changes are saved as a draft and go live only when you publish.',
-  },
-  products: {
-    tab: 'All products',
-    description:
-      'Sections shown between the products on the all-products page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish.',
-  },
-  category: {
-    tab: 'Category pages',
-    description:
-      'Sections shown between the products on every category page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish.',
-  },
-  brand: {
-    tab: 'Brand pages',
-    description:
-      'Sections shown between the products on every brand page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish.',
-  },
-}
-
-const BUSINESS_DESCRIPTION =
-  'The homepage business accounts see at /business and on the business store in the app. Each device has a layout of its own. Drag to reorder or pair sections, and expand a section to edit it. Until a device has sections of its own it shows the store homepage there. Changes are saved as a draft and go live only when you publish.'
-
-const AUDIENCE_TAB: Record<HomepageAudience, string> = { store: 'Store', business: 'Business' }
 // The kit's tabCls is client-only; same classes, usable from this server page.
 const tabCls = (active: boolean) =>
   `inline-flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
-const SURFACE_TAB: Record<HomepageSurface, string> = { web: 'Desktop web', web_mobile: 'Mobile web', app: 'App' }
 
 const changed = (d: DraftDiff) => d.added + d.removed + d.edited + (d.reordered ? 1 : 0) > 0
 
@@ -95,6 +68,7 @@ export default async function HomepagePage({
   if (!admin || !hasScope(admin.role, adminScopes, 'settings:write')) {
     redirect(ap('/admin/settings', host))
   }
+  const t = await getTranslations('admin.core')
 
   // ?draft=<id> edits that draft; without one the live homepage shows read-only.
   const askedDraft = params.draft && /^[0-9a-f-]{36}$/i.test(params.draft) ? params.draft : null
@@ -167,10 +141,11 @@ export default async function HomepagePage({
   const pill = (on: boolean) =>
     `flex items-center gap-1.5 px-3 text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
   const deviceTabs = (
-    <div role="tablist" aria-label="Device" className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
+    <div role="tablist" aria-label={t('homepage.page.deviceLabel')} className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
       {surfaces.map(s => (
         <Link key={s} href={hrefFor(page, audience, s)} scroll={false} role="tab" aria-selected={s === surface} className={pill(s === surface)}>
-          {SURFACE_TAB[s]}
+          {/* i18n-keys: admin.core.homepage.devices.* */}
+          {t(`homepage.devices.${s}`)}
         </Link>
       ))}
     </div>
@@ -178,7 +153,7 @@ export default async function HomepagePage({
   const audienceTabs = (
     <div
       role="tablist"
-      aria-label="Homepage"
+      aria-label={t('homepage.page.homepage')}
       className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit"
     >
       {HOMEPAGE_AUDIENCES.map(a =>
@@ -188,12 +163,13 @@ export default async function HomepagePage({
           role="tab"
           aria-selected={false}
           aria-disabled="true"
-          title={businessNeeds ? `The business homepage comes with ${businessNeeds}` : 'Not in your plan'}
+          title={businessNeeds ? t('homepage.page.businessComesWith', { plan: businessNeeds }) : t('homepage.page.notInPlan')}
           className="flex items-center gap-1.5 px-3 text-xs font-medium rounded-md text-foreground-muted opacity-70 cursor-not-allowed"
         >
           <Lock className="w-3 h-3" aria-hidden="true" />
-          {AUDIENCE_TAB[a]}
-          {businessNeeds && <span className="font-normal">· Comes with {businessNeeds}</span>}
+          {/* i18n-keys: admin.core.homepage.page.audiences.* */}
+          {t(`homepage.page.audiences.${a}`)}
+          {businessNeeds && <span className="font-normal">{t('homepage.page.comesWith', { plan: businessNeeds })}</span>}
         </span>
       ) : (
         <Link
@@ -204,7 +180,7 @@ export default async function HomepagePage({
           aria-selected={a === audience}
           className={pill(a === audience)}
         >
-          {AUDIENCE_TAB[a]}
+          {t(`homepage.page.audiences.${a}`)}
           {pendingFor[a] > 0 && <span className="tabular-nums opacity-80">{pendingFor[a]}</span>}
         </Link>
       )
@@ -218,13 +194,14 @@ export default async function HomepagePage({
     <HomepageLockProvider draftId={draftId} initial={initialLock}>
       <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
         <PageHeader
-          title={draftId ? `Homepage · ${editable.draft?.title || 'Draft'}` : 'Homepage'}
-          description={business ? BUSINESS_DESCRIPTION : PAGE_COPY[page].description}
+          title={draftId ? t('homepage.page.draftHeading', { name: editable.draft?.title || t('homepage.page.draft') }) : t('homepage.page.homepage')}
+          // i18n-keys: admin.core.homepage.page.pages.*
+          description={business ? t('homepage.page.businessDescription') : t(`homepage.page.pages.${page}.description`)}
           badges={
             draftId ? (
-              draftPending ? <Badge tone="amber">Draft pending</Badge> : <Badge tone="muted">Draft · no changes yet</Badge>
+              draftPending ? <Badge tone="amber">{t('homepage.page.draftPending')}</Badge> : <Badge tone="muted">{t('homepage.page.draftNoChanges')}</Badge>
             ) : drafts.length ? (
-              <Badge tone="amber">{drafts.length === 1 ? '1 open draft' : `${drafts.length} open drafts`}</Badge>
+              <Badge tone="amber">{t('homepage.page.openDrafts', { count: drafts.length })}</Badge>
             ) : null
           }
         />
@@ -250,7 +227,7 @@ export default async function HomepagePage({
           }
         >
           <Link href={draftId ? `${base}?draft=${draftId}` : base} scroll={false} role="tab" aria-selected={!showDrafts} className={tabCls(!showDrafts)}>
-            {draftId ? 'Editor' : 'Live homepage'}
+            {draftId ? t('homepage.page.editor') : t('homepage.page.liveHomepage')}
           </Link>
           <Link href={`${base}?view=drafts`} scroll={false} role="tab" aria-selected={showDrafts} className={tabCls(showDrafts)}>
             <DraftsTabLabel type="homepage" />
@@ -261,7 +238,7 @@ export default async function HomepagePage({
             const count = business ? 0 : pendingOnPage(p)
             return (
               <Link key={p} href={hrefFor(p)} scroll={false} role="tab" aria-selected={on} className={tabCls(on)}>
-                {PAGE_COPY[p].tab}
+                {t(`homepage.page.pages.${p}.tab`)}
                 {count ? <span className="text-xs text-accent-500">({count})</span> : null}
               </Link>
             )
@@ -275,30 +252,30 @@ export default async function HomepagePage({
 
         {showDrafts ? (
           <PageDrafts type="homepage">
-            <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun="homepage" />
+            <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
           </PageDrafts>
         ) : (
           <>
         {draftGone && (
           <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm text-foreground">
-            That draft was published or discarded. You are looking at the live homepage.
+            {t('homepage.page.draftGone')}
           </p>
         )}
         {!draftId && (
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">You are looking at the live homepage</p>
+              <p className="text-sm font-semibold text-foreground">{t('homepage.page.liveTitle')}</p>
               <p className="text-xs text-foreground-muted">
-                Edits go into a draft and reach the store only when you publish. Several admins can each work on their own draft.
+                {t('homepage.page.liveHelp')}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <form action={startHomepageDraft} className="flex items-center gap-2">
                 {tabFields}
                 <input type="hidden" name="_new" value="1" />
-                <input name="_title" maxLength={120} placeholder="Draft name (optional)" className="control-sm w-44 border border-border-secondary bg-surface px-2 text-xs" />
+                <input name="_title" maxLength={120} placeholder={t('homepage.page.draftName')} className="control-sm w-44 border border-border-secondary bg-surface px-2 text-xs" />
                 <button type="submit" className="control-sm inline-flex items-center border border-border-secondary bg-surface text-xs text-foreground-secondary hover:bg-surface-secondary">
-                  New draft
+                  {t('homepage.page.newDraft')}
                 </button>
               </form>
               {myDraft && (
@@ -306,7 +283,7 @@ export default async function HomepagePage({
                   {tabFields}
                   <input type="hidden" name="_draft" value={myDraft.id} />
                   <button type="submit" className="control-sm inline-flex items-center bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600">
-                    Continue my draft
+                    {t('homepage.page.continueDraft')}
                   </button>
                 </form>
               )}
@@ -314,7 +291,7 @@ export default async function HomepagePage({
           </section>
         )}
         {!draftId && drafts.length > 0 && (
-          <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun="homepage" />
+          <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
         )}
         {draftId && params.merge === '1' && (
           <MergeOnLoad
@@ -323,16 +300,18 @@ export default async function HomepagePage({
             closeHref={hrefFor(page)}
           />
         )}
-        {draftId && <DraftBehindBanner info={behind} siblings={drafts.length - 1} noun="homepage" />}
+        {draftId && <DraftBehindBanner info={behind} siblings={drafts.length - 1} noun={t('homepage.draftNoun')} />}
 
         <HomepageLockBanner />
         {siteBuilderOn && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-            The site builder is live, so customers see the pages built there, not these layouts. Edit the site in{' '}
-            <Link href={ap('/admin/settings/site-builder', host)} className="font-medium underline">
-              Site builder
-            </Link>
-            , or make the Block builder live again.
+            {t.rich('homepage.page.siteBuilderLive', {
+              link: chunks => (
+                <Link href={ap('/admin/settings/site-builder', host)} className="font-medium underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </div>
         )}
 

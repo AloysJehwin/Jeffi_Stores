@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { useTranslations } from 'next-intl'
 import { acc, linePath, nf, pctChange, svgId, TIP_CLASS, useIndexNav, NEUTRAL_LINE, GRID_LINE } from './viz'
 
 export interface ComparePoint {
@@ -25,11 +26,14 @@ const PT = 10
 const PB = 8
 
 /** This period (accent line + fading area) against the previous one (neutral dashed), with a hover guide and card. */
-export function CompareArea({ points, format = nf, currentLabel = 'This period', previousLabel = 'Previous', className = '' }: CompareAreaProps) {
+export function CompareArea({ points, format = nf, currentLabel: currentProp, previousLabel: previousProp, className = '' }: CompareAreaProps) {
+  const t = useTranslations('admin.kit')
+  const currentLabel = currentProp ?? t('dashboard.compare.current')
+  const previousLabel = previousProp ?? t('dashboard.compare.previous')
   const id = svgId(useId())
   const { idx, setIdx, onKeyDown } = useIndexNav(points.length)
   if (points.length === 0 || points.every(p => !p.current && !p.previous)) {
-    return <p className="py-10 text-center text-xs text-foreground-muted">No data in this range.</p>
+    return <p className="py-10 text-center text-xs text-foreground-muted">{t('dashboard.compare.empty')}</p>
   }
   const max = Math.max(1, ...points.flatMap(p => [p.current, p.previous]))
   const x = (i: number) => (points.length <= 1 ? W / 2 : (i / (points.length - 1)) * W)
@@ -44,7 +48,7 @@ export function CompareArea({ points, format = nf, currentLabel = 'This period',
       className={`relative ${className}`}
       tabIndex={0}
       role="group"
-      aria-label={`${currentLabel} against ${previousLabel}, ${points.length} points. Use arrow keys to inspect.`}
+      aria-label={t('dashboard.compare.label', { current: currentLabel, previous: previousLabel, count: points.length })}
       onKeyDown={onKeyDown}
       onBlur={() => setIdx(null)}
       onPointerLeave={() => setIdx(null)}

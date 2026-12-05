@@ -1,21 +1,22 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
 import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 
-const SOURCE_LABELS: Record<string, string> = {
-  online: 'Online store',
-  offline: 'Counter / offline',
-  pos: 'Point of sale',
-  business: 'Business portal',
-  amazon: 'Amazon',
-}
-const sourceLabel = (s: string) => SOURCE_LABELS[s] || s.replace(/_/g, ' ')
-
 export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
+  const t = useTranslations('admin.core')
+  const sourceLabels: Record<string, string> = {
+    online: t('dashboard.growth.sources.online'),
+    offline: t('dashboard.growth.sources.offline'),
+    pos: t('dashboard.growth.sources.pos'),
+    business: t('dashboard.growth.sources.business'),
+    amazon: 'Amazon',
+  }
+  const sourceLabel = (s: string) => sourceLabels[s] || s.replace(/_/g, ' ')
   const {
     conversion: cv,
     engagement: e,
@@ -44,61 +45,61 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        <Section title="Acquisition & Traffic" action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? 'Traffic' : undefined} />}>
+        <Section title={t('dashboard.growth.acquisition')} action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? t('dashboard.links.traffic') : undefined} />}>
           <div className="grid grid-cols-2 gap-2">
             <CompactStat
-              label="Sessions"
+              label={t('dashboard.growth.sessions')}
               value={numStr(cv.sessions)}
-              sub={`Prev ${numStr(cv.sessionsPrev)}`}
+              sub={t('dashboard.growth.prev', { value: numStr(cv.sessionsPrev) })}
               pct={delta(cv.sessions, cv.sessionsPrev)}
             />
             <CompactStat
-              label="Product views"
+              label={t('dashboard.growth.productViews')}
               value={numStr(cv.productViews)}
-              sub={`Prev ${numStr(cv.productViewsPrev)}`}
+              sub={t('dashboard.growth.prev', { value: numStr(cv.productViewsPrev) })}
               pct={delta(cv.productViews, cv.productViewsPrev)}
             />
             <CompactStat
-              label="Sign-ups"
+              label={t('dashboard.growth.signups')}
               value={numStr(e.signups)}
-              sub={`Prev ${numStr(e.signupsPrev)}`}
+              sub={t('dashboard.growth.prev', { value: numStr(e.signupsPrev) })}
               pct={e.signupsPct}
               href={canCustomers ? ap('/admin/customers', host) : undefined}
             />
             <CompactStat
-              label="Paid orders"
+              label={t('dashboard.growth.paidOrders')}
               value={numStr(cv.paidOrders)}
-              sub={`Prev ${numStr(cv.paidOrdersPrev)}`}
+              sub={t('dashboard.growth.prev', { value: numStr(cv.paidOrdersPrev) })}
               pct={delta(cv.paidOrders, cv.paidOrdersPrev)}
               href={ap('/admin/orders', host)}
             />
           </div>
           <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
             <MiniStat
-              label="Session to online paid order"
+              label={t('dashboard.growth.sessionToOrder')}
               value={pctStr(cv.rate, 2)}
-              sub={cv.ratePrev != null ? `prev ${pctStr(cv.ratePrev, 2)}` : undefined}
+              sub={cv.ratePrev != null ? t('dashboard.growth.prevRate', { value: pctStr(cv.ratePrev, 2) }) : undefined}
             />
             <MiniStat
-              label="New vs returning buyers"
+              label={t('dashboard.growth.newVsReturning')}
               value={`${numStr(data.customerSplit.newCustomers)} / ${numStr(data.customerSplit.returningCustomers)}`}
               href={canCustomers ? ap('/admin/customers', host) : undefined}
             />
           </div>
         </Section>
 
-        <Section title="Promotions" action={<SectionLink href={canCoupons ? ap('/admin/coupons', host) : undefined} label={canCoupons ? 'Coupons' : undefined} />}>
+        <Section title={t('dashboard.growth.promotions')} action={<SectionLink href={canCoupons ? ap('/admin/coupons', host) : undefined} label={canCoupons ? t('dashboard.links.coupons') : undefined} />}>
           <div className="space-y-0.5">
             <MiniStat
-              label="Discounts given"
+              label={t('dashboard.growth.discounts')}
               value={rs(p.discountTotal)}
-              sub={p.discountPctOfRevenue != null ? `${pctStr(p.discountPctOfRevenue)} of gross sales` : undefined}
+              sub={p.discountPctOfRevenue != null ? t('dashboard.growth.ofGross', { percent: pctStr(p.discountPctOfRevenue) }) : undefined}
             />
-            <MiniStat label="Discounted orders" value={numStr(p.discountedOrders)} />
+            <MiniStat label={t('dashboard.growth.discountedOrders')} value={numStr(p.discountedOrders)} />
             <MiniStat
-              label="Coupon redemptions"
+              label={t('dashboard.growth.redemptions')}
               value={numStr(p.couponUses)}
-              sub={p.couponUses ? `${rs(p.couponDiscount)} off` : undefined}
+              sub={p.couponUses ? t('dashboard.growth.amountOff', { amount: rs(p.couponDiscount) }) : undefined}
               href={canCoupons ? ap('/admin/coupons', host) : undefined}
             />
           </div>
@@ -109,51 +110,51 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
                 items={p.topCoupons.map(c => ({
                   name: c.code,
                   value: c.uses,
-                  sub: `${c.uses} uses, ${rs(c.discount)}`,
+                  sub: t('dashboard.growth.couponUses', { count: c.uses, amount: rs(c.discount) }),
                 }))}
               />
             </div>
           )}
         </Section>
 
-        <Section title="Carts" action={<SectionLink href={canCustomers ? ap('/admin/customers', host) : undefined} label={canCustomers ? 'Customers' : undefined} />}>
+        <Section title={t('dashboard.growth.carts')} action={<SectionLink href={canCustomers ? ap('/admin/customers', host) : undefined} label={canCustomers ? t('dashboard.links.customers') : undefined} />}>
           <div className="grid grid-cols-2 gap-2">
-            <CompactStat label="Active carts" value={numStr(k.activeCarts)} sub={rsCompact(k.cartValue)} />
+            <CompactStat label={t('dashboard.growth.activeCarts')} value={numStr(k.activeCarts)} sub={rsCompact(k.cartValue)} />
             <CompactStat
-              label="Abandoned"
+              label={t('dashboard.growth.abandoned')}
               value={numStr(k.abandonedCarts)}
-              sub={`${rsCompact(k.abandonedValue)}, idle 1 day+`}
+              sub={t('dashboard.growth.idle', { amount: rsCompact(k.abandonedValue) })}
               tone={k.abandonedCarts ? 'text-amber-600 dark:text-amber-400' : undefined}
             />
           </div>
           <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
-            <MiniStat label="Saved for later" value={numStr(k.savedForLater)} sub="items" />
+            <MiniStat label={t('dashboard.growth.savedForLater')} value={numStr(k.savedForLater)} sub={t('dashboard.growth.items')} />
             <MiniStat
-              label="Cart to order"
+              label={t('dashboard.growth.cartToOrder')}
               value={
                 k.activeCarts + cv.paidOrders > 0
                   ? pctStr((cv.paidOrders / (k.activeCarts + cv.paidOrders)) * 100, 0)
-                  : 'n/a'
+                  : t('dashboard.growth.na')
               }
-              sub="paid orders vs open carts"
+              sub={t('dashboard.growth.cartToOrderSub')}
             />
           </div>
         </Section>
 
-        <Section title="Customer Health" action={<SectionLink href={canCrm ? ap('/admin/crm', host) : undefined} label={canCrm ? 'CRM' : undefined} />}>
+        <Section title={t('dashboard.growth.health')} action={<SectionLink href={canCrm ? ap('/admin/crm', host) : undefined} label={canCrm ? t('dashboard.links.crm') : undefined} />}>
           {healthTotal === 0 ? (
             <p className="text-xs text-foreground-muted py-4 text-center">
-              Health scores appear after the first nightly computation.
+              {t('dashboard.growth.healthPending')}
             </p>
           ) : (
             <DonutSplit
               size={120}
               centerValue={h.avgScore != null ? `${h.avgScore}` : String(healthTotal)}
-              centerLabel={h.avgScore != null ? 'avg score / 100' : 'scored'}
+              centerLabel={h.avgScore != null ? t('dashboard.growth.avgScore') : t('dashboard.growth.scored')}
               segments={[
-                { label: `Healthy (${h.healthy})`, value: h.healthy, color: 'rgb(16 185 129)' },
-                { label: `Rising concern (${h.rising})`, value: h.rising, color: 'rgb(245 158 11)' },
-                { label: `High churn risk (${h.high})`, value: h.high, color: 'rgb(239 68 68)' },
+                { label: t('dashboard.growth.healthy', { count: h.healthy }), value: h.healthy, color: 'rgb(16 185 129)' },
+                { label: t('dashboard.growth.rising', { count: h.rising }), value: h.rising, color: 'rgb(245 158 11)' },
+                { label: t('dashboard.growth.highRisk', { count: h.high }), value: h.high, color: 'rgb(239 68 68)' },
               ]}
             />
           )}
@@ -161,26 +162,26 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <Section title="Peak Hours" action={<SectionLink href={ap('/admin/orders', host)} label="Orders" />}>
+        <Section title={t('dashboard.growth.peakHours')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.orders')} />}>
           <div className="space-y-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted mb-1.5">
-                Orders by hour
+                {t('dashboard.growth.ordersByHour')}
               </p>
-              <HourBars counts={byHour} unit="orders" />
+              <HourBars counts={byHour} unit={t('dashboard.growth.ordersUnit')} />
             </div>
             <div className="pt-3 border-t border-border-default/70">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted mb-1.5">
-                Traffic by hour
+                {t('dashboard.growth.trafficByHour')}
               </p>
-              <HourBars counts={trafficByHour} tone="sky" unit="visits" />
+              <HourBars counts={trafficByHour} tone="sky" unit={t('dashboard.growth.visitsUnit')} />
             </div>
           </div>
         </Section>
 
-        <Section title="Channels & Regions">
+        <Section title={t('dashboard.growth.regions')}>
           <div className="space-y-0.5">
-            {bySource.length === 0 && <p className="text-xs text-foreground-muted py-2">No orders in this range.</p>}
+            {bySource.length === 0 && <p className="text-xs text-foreground-muted py-2">{t('dashboard.growth.noOrders')}</p>}
             {bySource.map(s => (
               <MiniStat key={s.source} label={sourceLabel(s.source)} value={numStr(s.orders)} sub={rs(s.revenue)} />
             ))}
@@ -188,47 +189,47 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
           {topStates.length > 0 && (
             <div className="mt-3 pt-3 border-t border-border-default">
               <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">
-                Top shipping states
+                {t('dashboard.growth.topStates')}
               </p>
               <RankedBars
                 barClass="bg-sky-500"
                 items={topStates.map(s => ({
                   name: s.state,
                   value: s.orders,
-                  sub: `${s.orders} orders, ${rsCompact(s.revenue)}`,
+                  sub: t('dashboard.growth.stateOrders', { count: s.orders, amount: rsCompact(s.revenue) }),
                 }))}
               />
             </div>
           )}
         </Section>
 
-        <Section title={canFinancial ? 'Cash & Costs' : 'Pipeline'} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={canFinancial ? 'Financial' : undefined} />}>
+        <Section title={canFinancial ? t('dashboard.growth.cash') : t('dashboard.growth.pipeline')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={canFinancial ? t('dashboard.links.financial') : undefined} />}>
           <div className="space-y-0.5">
             {canFinancial && (
               <>
-                <MiniStat label="GST collected" value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />
+                <MiniStat label={t('dashboard.growth.gst')} value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />
                 <MiniStat
-                  label="Shipping charged vs cost"
+                  label={t('dashboard.growth.shippingVsCost')}
                   value={`${rsCompact(cash.shippingCharged)} / ${rsCompact(cash.shippingCost)}`}
-                  sub={shippingRecovery != null ? `${shippingRecovery}% recovered` : undefined}
+                  sub={shippingRecovery != null ? t('dashboard.growth.recovered', { percent: shippingRecovery }) : undefined}
                   tone={
                     shippingRecovery != null && shippingRecovery < 100
                       ? 'text-amber-600 dark:text-amber-400'
                       : undefined
                   }
                 />
-                <MiniStat label="COD fees collected" value={rs(cash.codFees)} />
+                <MiniStat label={t('dashboard.growth.codFees')} value={rs(cash.codFees)} />
                 {canInvoices && (
                   <MiniStat
-                    label="Cash sales"
+                    label={t('dashboard.growth.cashSales')}
                     value={numStr(cash.cashSales)}
                     sub={rs(cash.cashSalesValue)}
                     href={ap('/admin/cash-sale', host)}
                   />
                 )}
-                <MiniStat label="Expenses in range" value={rs(cash.expenses)} href={ap('/admin/financial', host)} />
+                <MiniStat label={t('dashboard.growth.expenses')} value={rs(cash.expenses)} href={ap('/admin/financial', host)} />
                 <MiniStat
-                  label="Overdue bills"
+                  label={t('dashboard.growth.overdueBills')}
                   value={numStr(a.overdueBills)}
                   sub={a.overdueBills ? rs(cash.overdueBillsAmount) : undefined}
                   tone={a.overdueBills ? 'text-red-500' : undefined}
@@ -238,7 +239,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
             )}
             {canQuotes && (
               <MiniStat
-                label="Open quotations"
+                label={t('dashboard.growth.openQuotes')}
                 value={numStr(cash.openQuotes)}
                 sub={cash.openQuotes ? rsCompact(cash.openQuotesValue) : undefined}
                 href={ap('/admin/quotations', host)}
@@ -246,7 +247,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
             )}
             {canRfqs && (
               <MiniStat
-                label="Pending RFQs"
+                label={t('dashboard.growth.pendingRfqs')}
                 value={numStr(a.pendingRfqs)}
                 tone={a.pendingRfqs ? 'text-amber-600 dark:text-amber-400' : undefined}
                 href={ap('/admin/business/rfqs', host)}
@@ -254,7 +255,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
             )}
             {canInventory && (
               <MiniStat
-                label="Open purchase orders"
+                label={t('dashboard.growth.openPos')}
                 value={numStr(cash.openPos)}
                 sub={cash.openPos ? rsCompact(cash.openPosValue) : undefined}
                 href={ap('/admin/inventory/po', host)}

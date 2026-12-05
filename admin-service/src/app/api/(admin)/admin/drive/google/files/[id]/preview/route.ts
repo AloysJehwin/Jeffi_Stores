@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { driveActor } from '@/lib/drive/http'
 import { previewFile } from '@/lib/google-workspace/browse'
 import { isGoogleId } from '@/lib/google-workspace/types'
@@ -12,7 +13,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return actor
   const { id } = await params
-  if (!isGoogleId(id)) return NextResponse.json({ error: 'Invalid file' }, { status: 400 })
+  if (!isGoogleId(id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.invalidFile') }, { status: 400 })
+  }
   try {
     const f = await previewFile(id)
     const download = request.nextUrl.searchParams.get('download') === '1'

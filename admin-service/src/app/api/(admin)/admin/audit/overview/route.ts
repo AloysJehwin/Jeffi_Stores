@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { parsePeriod } from '@/lib/overview/period'
@@ -17,6 +18,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await getAuditOverview(parsePeriod(sp.get('from'), sp.get('to')), scope))
   } catch (err) {
     console.error('[audit overview]', err)
-    return NextResponse.json({ error: 'Failed to load overview' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.overviewFailed') }, { status: 500 })
   }
 }

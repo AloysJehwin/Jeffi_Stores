@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { failStaleImportJobs, getGsheetStatus, getImportStats, resolveImportTenantId } from '@/lib/import/jobs'
@@ -27,7 +28,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(await overview())
   } catch (e) {
     console.error('[data-source/overview] failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not load the overview. Try again.' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.overviewFailed') }, { status: 500 })
   }
 }
 

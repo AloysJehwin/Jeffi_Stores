@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
@@ -16,7 +17,10 @@ async function manageable(request: NextRequest, id: string) {
   if (actor instanceof NextResponse) return actor
   const f = await fileFor(actor, id)
   if (!f) return denied()
-  if (f.level !== 'manage') return NextResponse.json({ error: 'Only the owner can share this file' }, { status: 403 })
+  if (f.level !== 'manage') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.ownerShareFile') }, { status: 403 })
+  }
   return actor
 }
 

@@ -2,9 +2,10 @@
 
 import { type ReactNode, useCallback, useState } from 'react'
 import { Check, CircleAlert, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { runTest, type SaveResult } from './model'
+import { providerLabel, runTest, type KeyState, type SaveResult } from './model'
 
 // Building blocks shared by the Providers sections.
 
@@ -32,27 +33,51 @@ export function Panel({ title, description, actions, children, id }: { title: st
 
 export type SaveState = { saving: boolean; saved: boolean; error: string | null }
 
+/** The message of a failed save or reset. */
+export function useSaveError() {
+  const t = useTranslations('admin.kit')
+  // i18n-keys: admin.kit.providers.errors.*
+  return useCallback((r: SaveResult) => (r.fallback ? t(`providers.errors.${r.fallback.action}`, { key: r.fallback.key }) : r.error), [t])
+}
+
+export function useKeyStatusText() {
+  const t = useTranslations('admin.kit')
+  // i18n-keys: admin.kit.providers.keys.*
+  return (s: KeyState) => t(`providers.keys.${s.id}`, { name: s.name ?? '', count: s.more ?? 0 })
+}
+
+/** Brand names stay as written; the test line is a description. */
+export function useProviderName() {
+  const t = useTranslations('admin.kit')
+  return (p: string) => (p === 'twilio_test' ? t('providers.twilio.title') : providerLabel(p))
+}
+
 /** Saving / saved / error state for one section's Save; toasts the outcome too. */
 export function useSectionSave(label: string) {
+  const t = useTranslations('admin.kit')
+  const errorText = useSaveError()
   const toast = useActionToast()
   const [state, setState] = useState<SaveState>({ saving: false, saved: false, error: null })
   const run = useCallback(
     async (fn: () => Promise<SaveResult>, after?: () => Promise<void>) => {
       setState({ saving: true, saved: false, error: null })
-      const r = await fn().catch((e: unknown) => ({ ok: false, error: e instanceof Error ? e.message : 'Save failed' }))
-      setState({ saving: false, saved: r.ok, error: r.ok ? null : r.error || 'Save failed' })
-      toast.result({ ok: r.ok, text: r.ok ? `${label} saved` : r.error || 'Save failed' })
+      const r = await fn().catch((e: unknown): SaveResult => ({ ok: false, error: e instanceof Error ? e.message : t('providers.saveFailed') }))
+      const failure = r.ok ? null : errorText(r) || t('providers.saveFailed')
+      setState({ saving: false, saved: r.ok, error: failure })
+      toast.result({ ok: r.ok, text: failure ?? t('providers.sectionSaved', { label }) })
       if (r.ok && after) await after()
       return r.ok
     },
-    [label, toast]
+    [label, toast, errorText, t]
   )
   const touch = useCallback(() => setState(s => (s.saved || s.error ? { saving: false, saved: false, error: null } : s)), [])
   return { state, run, touch }
 }
 
 /** The section's Save button with its outcome beside it. */
-export function SaveButton({ label = 'Save', dirty, invalid, state, onSave }: { label?: string; dirty: boolean; invalid?: boolean; state: SaveState; onSave: () => void }) {
+export function SaveButton({ label, dirty, invalid, state, onSave }: { label?: string; dirty: boolean; invalid?: boolean; state: SaveState; onSave: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   return (
     <div className="flex items-center gap-2">
       {state.error ? (
@@ -63,14 +88,14 @@ export function SaveButton({ label = 'Save', dirty, invalid, state, onSave }: { 
       ) : state.saved && !dirty ? (
         <span role="status" className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
           <Check className="h-3.5 w-3.5" />
-          Saved
+          {tc('status.saved')}
         </span>
       ) : dirty ? (
-        <span className="text-xs text-foreground-muted">Unsaved changes</span>
+        <span className="text-xs text-foreground-muted">{t('providers.unsaved')}</span>
       ) : null}
       <button type="button" className={btnPrimary} disabled={!dirty || invalid || state.saving} onClick={onSave}>
         {state.saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-        {state.saving ? 'Saving…' : label}
+        {state.saving ? t('providers.saving') : (label ?? tc('actions.save'))}
       </button>
     </div>
   )
@@ -127,7 +152,8 @@ export function TextField({
 }
 
 /** Runs the credentials test route for one provider (it reads the platform's secrets) and shows the result. */
-export function TestButton({ provider, label = 'Test', hint, disabled }: { provider: string; label?: string; hint?: string; disabled?: boolean }) {
+export function TestButton({ provider, label, hint, disabled }: { provider: string; label?: string; hint?: string; disabled?: boolean }) {
+  const t = useTranslations('admin.kit')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
   return (
@@ -139,12 +165,13 @@ export function TestButton({ provider, label = 'Test', hint, disabled }: { provi
         title={hint}
         onClick={async () => {
           setBusy(true)
-          setResult(await runTest(provider).catch(() => ({ ok: false, message: 'Could not run the test' })))
+          const r = await runTest(provider).catch(() => ({ ok: false, message: t('providers.test.couldNotRun'), fallback: false }))
+          setResult(r.fallback ? { ok: r.ok, message: r.ok ? t('providers.test.passed') : t('providers.test.failed') } : r)
           setBusy(false)
         }}
       >
         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-        {busy ? 'Testing…' : label}
+        {busy ? t('providers.test.testing') : (label ?? t('providers.test.button'))}
       </button>
       {result && (
         <p role="status" className={`flex items-start gap-1 text-xs ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>

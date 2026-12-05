@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne, query, withTransaction } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -106,9 +107,14 @@ function buildFilterQuery(filters: Record<string, string>) {
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'controls:read'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'controls:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const sp = Object.fromEntries(new URL(request.url).searchParams.entries())
   const { sql, params } = buildFilterQuery(sp)
@@ -121,9 +127,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'controls:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'controls:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   // Bulk image change uploads files → multipart. Everything else is JSON.
   const contentType = request.headers.get('content-type') || ''
@@ -134,8 +145,14 @@ export async function POST(request: NextRequest) {
   const body = await request.json()
   const { operation, value, product_ids, filters = {}, inherit_to_variants = true } = body
 
-  if (!operation) return NextResponse.json({ error: 'operation required' }, { status: 400 })
-  if (!product_ids?.length) return NextResponse.json({ error: 'product_ids required' }, { status: 400 })
+  if (!operation) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.operationRequired') }, { status: 400 })
+  }
+  if (!product_ids?.length) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.productIdsRequired') }, { status: 400 })
+  }
 
   const ids: string[] = product_ids
 
@@ -279,7 +296,10 @@ export async function POST(request: NextRequest) {
       // ── price inflation ───────────────────────────────────────────────────
       if (operation === 'inflate_price') {
         const pct = parseFloat(value)
-        if (!pct || pct <= 0) throw new Error('percentage must be > 0')
+        if (!pct || pct <= 0) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.percentagePositive'))
+        }
 
         const products = await client.query(
           `SELECT p.id, p.mrp_ex_gst, p.discount_pct, p.gst_percentage, p.has_variants
@@ -351,7 +371,10 @@ export async function POST(request: NextRequest) {
       // ── set discount % ────────────────────────────────────────────────────
       else if (operation === 'set_discount') {
         const disc = parseFloat(value)
-        if (isNaN(disc) || disc < 0 || disc > 100) throw new Error('discount must be 0–100')
+        if (isNaN(disc) || disc < 0 || disc > 100) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.discountRange'))
+        }
 
         const products = await client.query(
           `SELECT id, mrp_ex_gst, gst_percentage FROM products WHERE id=ANY($1::uuid[])`,
@@ -411,7 +434,10 @@ export async function POST(request: NextRequest) {
       // ── set MRP ex-GST directly ───────────────────────────────────────────
       else if (operation === 'set_mrp_ex_gst') {
         const mrpEx = parseFloat(value)
-        if (isNaN(mrpEx) || mrpEx <= 0) throw new Error('MRP must be > 0')
+        if (isNaN(mrpEx) || mrpEx <= 0) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.mrpPositive'))
+        }
 
         const products = await client.query(
           `SELECT id, discount_pct, gst_percentage FROM products WHERE id=ANY($1::uuid[])`,
@@ -442,7 +468,10 @@ export async function POST(request: NextRequest) {
         updated = ids.length
       } else if (operation === 'set_handling_days') {
         const days = parseInt(value)
-        if (isNaN(days) || days < 0) throw new Error('handling_days must be >= 0')
+        if (isNaN(days) || days < 0) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.handlingDaysMin'))
+        }
         await client.query(`UPDATE products SET handling_days=$1, updated_at=NOW() WHERE id=ANY($2::uuid[])`, [
           days,
           ids,
@@ -450,7 +479,10 @@ export async function POST(request: NextRequest) {
         updated = ids.length
       } else if (operation === 'set_warranty_months') {
         const months = parseInt(value)
-        if (isNaN(months) || months < 0) throw new Error('warranty_months must be >= 0')
+        if (isNaN(months) || months < 0) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.warrantyMonthsMin'))
+        }
         await client.query(`UPDATE products SET warranty_months=$1, updated_at=NOW() WHERE id=ANY($2::uuid[])`, [
           months,
           ids,
@@ -496,11 +528,20 @@ export async function POST(request: NextRequest) {
         ])
         updated = ids.length
       } else if (operation === 'set_selling_unit') {
-        if (!value || typeof value !== 'object') throw new Error('unit config required')
+        if (!value || typeof value !== 'object') {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.unitConfigRequired'))
+        }
         const { unit, factor, dimension = 'count', display_label, min_qty, max_qty, qty_step } = value as any
-        if (!unit) throw new Error('unit name required')
+        if (!unit) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.unitNameRequired'))
+        }
         const f = parseFloat(factor)
-        if (!Number.isFinite(f) || f <= 0) throw new Error('factor must be > 0')
+        if (!Number.isFinite(f) || f <= 0) {
+          const t = await getTranslations('admin.core')
+          throw new Error(t('api.controls.factorPositive'))
+        }
         const minQ = parseFloat(min_qty) || 1
         const maxQ = max_qty != null && max_qty !== '' ? parseFloat(max_qty) : null
         const stepQ = parseFloat(qty_step) || 1
@@ -545,7 +586,8 @@ export async function POST(request: NextRequest) {
           )
         }
       } else {
-        throw new Error(`Unknown operation: ${operation}`)
+        const t = await getTranslations('admin.core')
+        throw new Error(t('api.controls.unknownOperation', { operation }))
       }
 
       // ── insert operation log ─────────────────────────────────────────────
@@ -568,7 +610,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, updated, log_id: logId })
   } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Operation failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e.message || t('api.controls.operationFailed') }, { status: 500 })
   }
 }
 
@@ -584,12 +627,15 @@ async function handleBulkImages(request: NextRequest, admin: { email?: string | 
   try {
     form = await request.formData()
   } catch {
-    return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.invalidFormData') }, { status: 400 })
   }
 
   const operation = String(form.get('operation') || '')
-  if (operation !== 'set_images')
-    return NextResponse.json({ error: 'Unsupported multipart operation' }, { status: 400 })
+  if (operation !== 'set_images') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.unsupportedMultipart') }, { status: 400 })
+  }
 
   let ids: string[] = []
   try {
@@ -597,21 +643,28 @@ async function handleBulkImages(request: NextRequest, admin: { email?: string | 
   } catch {
     ids = []
   }
-  if (!Array.isArray(ids) || ids.length === 0)
-    return NextResponse.json({ error: 'product_ids required' }, { status: 400 })
+  if (!Array.isArray(ids) || ids.length === 0) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.productIdsRequired') }, { status: 400 })
+  }
 
   const altText = (form.get('alt_text') as string | null)?.trim() || null
   // Slot is 1-based in the UI; convert to 0-based display_order.
   const slot = parseInt(String(form.get('slot') || '1'), 10)
-  if (!Number.isFinite(slot) || slot < 1) return NextResponse.json({ error: 'Invalid image slot' }, { status: 400 })
+  if (!Number.isFinite(slot) || slot < 1) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.invalidImageSlot') }, { status: 400 })
+  }
   const targetOrder = slot - 1
 
   // Source is EITHER an uploaded file OR a gallery image reference.
   const file = form.get('image_0')
   const galleryImageId = (form.get('gallery_image_id') as string | null)?.trim() || null
   const hasFile = file instanceof File && file.size > 0
-  if (!hasFile && !galleryImageId)
-    return NextResponse.json({ error: 'An image (upload or gallery) is required' }, { status: 400 })
+  if (!hasFile && !galleryImageId) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.imageRequired') }, { status: 400 })
+  }
 
   // The background worker outlives this request, so buffer the uploaded bytes now
   // (the FormData stream is gone once we respond) and rebuild a File per product.
@@ -642,7 +695,10 @@ async function handleBulkImages(request: NextRequest, admin: { email?: string | 
        FROM gallery_images WHERE id = $1`,
       [galleryImageId]
     )
-    if (!g.length) return NextResponse.json({ error: 'Gallery image not found' }, { status: 404 })
+    if (!g.length) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.controls.galleryImageNotFound') }, { status: 404 })
+    }
     gallery = g[0]
   }
 
@@ -676,7 +732,8 @@ async function handleBulkImages(request: NextRequest, admin: { email?: string | 
   const skipped = ids.length - targetIds.length
 
   if (targetIds.length === 0) {
-    return NextResponse.json({ error: `None of the selected products have an image in slot ${slot}.` }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.noImageInSlot', { slot }) }, { status: 400 })
   }
 
   // Enqueue the job and return immediately; the heavy S3 loop runs detached.
@@ -689,7 +746,8 @@ async function handleBulkImages(request: NextRequest, admin: { email?: string | 
     )
     jobId = jobRow!.id
   } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Could not create job' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e.message || t('api.controls.createJobFailed') }, { status: 500 })
   }
 
   // ── background worker (fire-and-forget; not awaited) ──────────────────────────

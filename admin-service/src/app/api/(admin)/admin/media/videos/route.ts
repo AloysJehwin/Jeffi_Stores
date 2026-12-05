@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -16,8 +17,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // GET /api/admin/media/videos?page=&limit=&search= — gallery videos, newest first.
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const sp = request.nextUrl.searchParams
   const page = Math.max(1, parseInt(sp.get('page') || '1') || 1)
   const limit = Math.min(100, Math.max(1, parseInt(sp.get('limit') || '24') || 24))
@@ -41,13 +48,19 @@ const Body = z.object({
 // be under 50 MB and be the declared MP4/WebM; otherwise it is deleted.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!WRITE_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const body = Body.safeParse(await request.json().catch(() => null))
-  if (!body.success)
-    return NextResponse.json({ error: body.error.issues[0]?.message || 'Invalid body' }, { status: 400 })
+  if (!body.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: body.error.issues[0]?.message || t('api.media.invalidBody') }, { status: 400 })
+  }
   const d = body.data
   try {
     const video = await registerGalleryVideo({
@@ -64,6 +77,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ video })
   } catch (err) {
     if (err instanceof GalleryVideoError) return NextResponse.json({ error: err.message }, { status: err.status })
-    return NextResponse.json({ error: (err as Error).message || 'Could not save the video' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: (err as Error).message || t('api.media.videoSaveFailed') }, { status: 500 })
   }
 }

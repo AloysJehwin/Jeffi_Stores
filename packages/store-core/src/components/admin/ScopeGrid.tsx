@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { assignableScopes, type ScopeDefinition } from '@/lib/auth/scopes'
 
 interface Props {
@@ -39,7 +40,9 @@ const GROUP_ORDER = ['Dashboard', 'Catalogue', 'Orders', 'Sales', 'Fulfilment', 
 
 const keysOf = (pairs: Pair[]) => pairs.flatMap(p => [p.read?.key, p.write?.key].filter(Boolean) as string[])
 
-function ScopeButton({ scope, on, tone, onToggle }: { scope: ScopeDefinition; on: boolean; tone: 'read' | 'write'; onToggle: (k: string) => void }) {
+type Shown = { label: string; description: string }
+
+function ScopeButton({ scope, text, on, tone, onToggle }: { scope: ScopeDefinition; text: Shown; on: boolean; tone: 'read' | 'write'; onToggle: (k: string) => void }) {
   const onCls =
     tone === 'read'
       ? 'border-secondary-400 bg-secondary-500/10 dark:bg-secondary-500/15 shadow-sm'
@@ -51,8 +54,8 @@ function ScopeButton({ scope, on, tone, onToggle }: { scope: ScopeDefinition; on
       aria-pressed={on}
       className={`text-left rounded-xl border px-4 py-3 transition-all ${on ? onCls : 'border-border-default bg-surface hover:border-border-strong hover:bg-surface-secondary/50'}`}
     >
-      <p className={`text-sm font-semibold leading-tight ${on ? (tone === 'read' ? 'text-secondary-400' : 'text-amber-400') : 'text-foreground'}`}>{scope.label}</p>
-      <p className="text-xs text-foreground-muted mt-0.5 leading-snug">{scope.description}</p>
+      <p className={`text-sm font-semibold leading-tight ${on ? (tone === 'read' ? 'text-secondary-400' : 'text-amber-400') : 'text-foreground'}`}>{text.label}</p>
+      <p className="text-xs text-foreground-muted mt-0.5 leading-snug">{text.description}</p>
     </button>
   )
 }
@@ -60,6 +63,15 @@ function ScopeButton({ scope, on, tone, onToggle }: { scope: ScopeDefinition; on
 export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll, allowedKeys }: Props) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
+  const t = useTranslations('admin.core')
+
+  // The catalogue's English stands in for a scope or group with no message yet.
+  // i18n-keys: admin.core.scopes.*
+  const word = (key: string, english: string) => (t.has(`scopes.${key}`) ? t(`scopes.${key}`) : english)
+  const shown = (s: ScopeDefinition): Shown => {
+    const id = s.key.replace(/[:_](\w)/g, (_, c) => c.toUpperCase())
+    return { label: word(`${id}.label`, s.label), description: word(`${id}.description`, s.description) }
+  }
 
   const grid = useMemo(() => {
     const base = assignableScopes(false)
@@ -67,7 +79,8 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
   }, [allowedKeys])
 
   const q = query.trim().toLowerCase()
-  const match = (s?: ScopeDefinition) => !!s && (s.label.toLowerCase().includes(q) || s.key.includes(q) || s.description.toLowerCase().includes(q))
+  const match = (s?: ScopeDefinition) =>
+    !!s && [shown(s).label, shown(s).description, s.label, s.description, s.key].some(v => v.toLowerCase().includes(q))
   const groups = GROUP_ORDER.filter(g => grid[g])
     .map(g => ({ name: g, pairs: q ? grid[g].filter(p => match(p.read) || match(p.write)) : grid[g] }))
     .filter(g => g.pairs.length)
@@ -84,7 +97,7 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Find a permission"
+            placeholder={t('scopes.grid.findPlaceholder')}
             className="w-full h-control rounded-lg border border-border-default bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-secondary-400/40"
           />
         </label>
@@ -92,20 +105,20 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
           <div className="flex items-center gap-1 text-xs font-medium">
             {onSelectAll && (
               <button type="button" onClick={onSelectAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
-                Select All
+                {t('scopes.grid.selectAll')}
               </button>
             )}
             {onSelectAll && onClearAll && <span className="text-foreground-secondary">|</span>}
             {onClearAll && (
               <button type="button" onClick={onClearAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
-                Clear All
+                {t('scopes.grid.clearAll')}
               </button>
             )}
           </div>
         )}
       </div>
 
-      {groups.length === 0 && <p className="text-sm text-foreground-muted py-4 text-center">No permission matches “{query}”.</p>}
+      {groups.length === 0 && <p className="text-sm text-foreground-muted py-4 text-center">{t('scopes.grid.noMatch', { query })}</p>}
 
       {groups.map(({ name, pairs }) => {
         const keys = keysOf(grid[name])
@@ -121,9 +134,9 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
                 className="flex-1 min-w-0 flex items-center gap-2 text-left"
               >
                 <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden />
-                <span className="text-sm font-semibold text-foreground truncate">{name}</span>
+                <span className="text-sm font-semibold text-foreground truncate">{word(`groups.${name.toLowerCase()}`, name)}</span>
                 <span className={`text-xs tabular-nums shrink-0 ${picked ? 'text-secondary-400 font-medium' : 'text-foreground-muted'}`}>
-                  {picked} of {keys.length}
+                  {t('scopes.grid.pickedOf', { picked, total: keys.length })}
                 </span>
               </button>
               <button
@@ -131,15 +144,15 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
                 onClick={() => setGroup(keys, picked < keys.length)}
                 className="shrink-0 px-2 h-control-sm rounded-md text-xs font-medium text-secondary-400 hover:bg-surface-secondary transition-colors"
               >
-                {picked < keys.length ? 'All' : 'None'}
+                {picked < keys.length ? t('scopes.grid.all') : t('scopes.grid.none')}
               </button>
             </div>
             {isOpen && (
               <div className="px-3 sm:px-4 pb-4 space-y-2">
                 {pairs.map(({ read, write }) => (
                   <div key={read?.key ?? write?.key} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {read ? <ScopeButton scope={read} tone="read" on={selected.includes(read.key)} onToggle={onToggle} /> : <div className="hidden md:block" />}
-                    {write ? <ScopeButton scope={write} tone="write" on={selected.includes(write.key)} onToggle={onToggle} /> : <div className="hidden md:block" />}
+                    {read ? <ScopeButton scope={read} text={shown(read)} tone="read" on={selected.includes(read.key)} onToggle={onToggle} /> : <div className="hidden md:block" />}
+                    {write ? <ScopeButton scope={write} text={shown(write)} tone="write" on={selected.includes(write.key)} onToggle={onToggle} /> : <div className="hidden md:block" />}
                   </div>
                 ))}
               </div>

@@ -2,14 +2,19 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 
 interface Props {
   scopeKey: string
+  /** English: it goes into the access request. */
   scopeLabel: string
+  /** The same, in the viewer's language. */
+  scopeName?: string
 }
 
-export default function AccessDenied({ scopeKey, scopeLabel }: Props) {
+export default function AccessDenied({ scopeKey, scopeLabel, scopeName }: Props) {
+  const t = useTranslations('admin.core')
   const pathname = usePathname()
   const sentRef = useRef(false)
 
@@ -36,19 +41,18 @@ export default function AccessDenied({ scopeKey, scopeLabel }: Props) {
             />
           </svg>
         </div>
-        <h2 className="text-xl font-semibold text-foreground">Access Restricted</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t('access.restricted')}</h2>
         <p className="text-sm text-foreground-muted">
-          You do not have the <span className="font-semibold text-foreground">{scopeLabel}</span> permission to view
-          this page.
+          {t.rich('access.noPermission', { scope: scopeName ?? scopeLabel, b: c => <span className="font-semibold text-foreground">{c}</span> })}
         </p>
         <p className="text-xs text-foreground-muted">
-          An access request has been sent to the super admin. Contact them to have this scope added to your account.
+          {t('access.requestSent')}
         </p>
         <a
           href={ap('/admin/dashboard')}
           className="mt-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
         >
-          Back to Dashboard
+          {t('access.backToDashboard')}
         </a>
       </div>
     </div>

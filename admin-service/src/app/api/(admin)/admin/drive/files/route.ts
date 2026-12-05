@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { hasScope } from '@/lib/auth/scopes'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { atLeast, folderLevel } from '@/lib/drive/access'
@@ -20,21 +21,36 @@ export async function POST(request: NextRequest) {
   try {
     const form = await request.formData()
     const file = form.get('file')
-    if (!(file instanceof File)) return NextResponse.json({ error: 'No file' }, { status: 400 })
+    if (!(file instanceof File)) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.noFile') }, { status: 400 })
+    }
     const target = String(form.get('folderId') || '') || null
 
     if (target === GALLERY_FOLDER_ID) {
       const admin = await authenticateAdmin(request)
       const canGallery = !!admin && ['products:write', 'settings:write', 'coupons:write', 'social:write'].some(s => hasScope(admin.role, admin.scopes, s))
-      if (!canGallery) return NextResponse.json({ error: 'You cannot add to the gallery' }, { status: 403 })
-      if (!file.type.startsWith('image/')) return NextResponse.json({ error: 'Only images can be uploaded to the gallery here' }, { status: 415 })
-      if (file.size > GALLERY_MAX_BYTES) return NextResponse.json({ error: 'Images can be up to 20 MB' }, { status: 413 })
+      if (!canGallery) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.drive.cannotAddToGallery') }, { status: 403 })
+      }
+      if (!file.type.startsWith('image/')) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.drive.galleryImagesOnly') }, { status: 415 })
+      }
+      if (file.size > GALLERY_MAX_BYTES) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.drive.imageTooLarge') }, { status: 413 })
+      }
       const row = await insertGalleryImage(Buffer.from(await file.arrayBuffer()), file.name, file.type, { customName: file.name.replace(/\.[^.]+$/, '') })
       return NextResponse.json({ gallery: { id: row.id, url: row.image_url } })
     }
 
     const folderId = target ?? (await homeFolder(actor.adminId))
-    if (!atLeast(await folderLevel(actor, folderId), 'edit')) return NextResponse.json({ error: 'You cannot upload here' }, { status: 403 })
+    if (!atLeast(await folderLevel(actor, folderId), 'edit')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.cannotUploadHere') }, { status: 403 })
+    }
     const f = await storeFile({ bytes: Buffer.from(await file.arrayBuffer()), name: file.name, mime: file.type, folderId, source: 'upload', adminId: actor.adminId })
     logDriveAccess({ fileId: f.id, adminId: actor.adminId, action: 'upload', ...reqMeta(request) }).catch(() => {})
     return NextResponse.json({ file: { ...toDriveFile(f), access: 'manage' } })

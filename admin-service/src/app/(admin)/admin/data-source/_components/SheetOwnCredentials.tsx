@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { KeyRound } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 
 type Mode = 'oauth' | 'service_account'
@@ -17,6 +18,8 @@ export default function SheetOwnCredentials({
   sheet?: string
   onDone: (ok: boolean, text: string) => Promise<void>
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<Mode>('oauth')
   const [f, setF] = useState(EMPTY)
@@ -38,19 +41,19 @@ export default function SheetOwnCredentials({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }).catch(() => null)
-    const data = res ? await res.json().catch(() => ({})) : { error: 'The connection dropped. Try again.' }
+    const data = res ? await res.json().catch(() => ({})) : { error: t('dataSource.credentials.dropped') }
     setBusy(false)
-    if (!res?.ok) return setError(data.error || 'Could not save the credentials')
+    if (!res?.ok) return setError(data.error || t('dataSource.credentials.saveFailed'))
     setF(EMPTY)
     setOpen(false)
-    await onDone(true, 'Google credentials saved. Sync now reads the sheet with them.')
+    await onDone(true, t('dataSource.credentials.saved'))
   }
 
   if (!canWrite) return null
   if (!open) {
     return (
       <button type="button" className={btnGhost} onClick={() => setOpen(true)}>
-        <KeyRound className="w-4 h-4" /> Use your own credentials
+        <KeyRound className="w-4 h-4" /> {t('dataSource.credentials.use')}
       </button>
     )
   }
@@ -73,30 +76,22 @@ export default function SheetOwnCredentials({
       <div className="flex flex-wrap gap-2">
         {(['oauth', 'service_account'] as const).map(m => (
           <button key={m} type="button" aria-pressed={mode === m} className={mode === m ? btnPrimary : btnGhost} onClick={() => setMode(m)}>
-            {m === 'oauth' ? 'Own OAuth client' : 'Service account'}
+            {m === 'oauth' ? t('dataSource.credentials.ownOauth') : t('dataSource.credentials.serviceAccount')}
           </button>
         ))}
       </div>
       {mode === 'oauth' ? (
         <>
-          <p className="text-xs text-foreground-muted">
-            Create an OAuth client (Web application) in your Google Cloud project with https://developers.google.com/oauthplayground
-            as a redirect URI, then get a refresh token for it in the Google OAuth Playground with the scopes
-            spreadsheets.readonly and drive.file. A consent screen left in Testing gives tokens that expire
-            after 7 days.
-          </p>
-          {field('clientId', 'OAuth client ID')}
-          {field('clientSecret', 'OAuth client secret', true)}
-          {field('refreshToken', 'Refresh token', true)}
+          <p className="text-xs text-foreground-muted">{t('dataSource.credentials.oauthHelp')}</p>
+          {field('clientId', t('dataSource.credentials.clientId'))}
+          {field('clientSecret', t('dataSource.credentials.clientSecret'), true)}
+          {field('refreshToken', t('dataSource.credentials.refreshToken'), true)}
         </>
       ) : (
         <>
-          <p className="text-xs text-foreground-muted">
-            Paste a service account key, then share your sheet with the service account&apos;s email (Viewer). A service
-            account cannot create the template sheet; make it yourself and paste its link.
-          </p>
+          <p className="text-xs text-foreground-muted">{t('dataSource.credentials.serviceAccountHelp')}</p>
           <label className="block text-xs space-y-1">
-            <span className="text-foreground-muted">Service account key (JSON)</span>
+            <span className="text-foreground-muted">{t('dataSource.credentials.serviceAccountKey')}</span>
             <textarea
               rows={5}
               value={f.serviceAccountJson}
@@ -110,10 +105,10 @@ export default function SheetOwnCredentials({
       {error && <p className="text-xs text-red-600 dark:text-red-400 break-words">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btnPrimary} disabled={busy || !ready} onClick={save}>
-          {busy ? 'Checking...' : 'Verify and save'}
+          {busy ? t('dataSource.credentials.checking') : t('dataSource.credentials.verify')}
         </button>
         <button type="button" className={btnGhost} disabled={busy} onClick={() => setOpen(false)}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { useAgentChanges } from '@/lib/client/agent-events'
 import type { PageResult } from './infinite'
@@ -26,8 +27,9 @@ export interface PagerControl {
 }
 
 /** "11–20 of 240 orders" with previous and next arrows. Hidden when everything fits on one page. */
-export function Pager({ control, noun = 'rows', className = '', dock = false }: { control: PagerControl; noun?: string; className?: string; dock?: boolean }) {
+export function Pager({ control, noun, className = '', dock = false }: { control: PagerControl; noun?: string; className?: string; dock?: boolean }) {
   const { page, pageSize, total, hasNext, loading, error, setPage, retry } = control
+  const t = useTranslations('admin.kit')
   if (page <= 1 && !hasNext && !error) return null
   const from = (page - 1) * pageSize + 1
   const to = total != null ? Math.min(page * pageSize, total) : page * pageSize
@@ -43,29 +45,26 @@ export function Pager({ control, noun = 'rows', className = '', dock = false }: 
         <span role="alert" className="flex items-center gap-2 text-red-600 dark:text-red-400">
           {error}
           <button type="button" onClick={retry ?? (() => setPage(page))} className="control-xs border border-red-500/40 hover:bg-red-500/10">
-            Retry
+            {t('pager.retry')}
           </button>
         </span>
       ) : (
         <span className="tabular-nums" aria-live="polite">
-          <span className="font-medium text-foreground">
-            {from}–{to}
-          </span>
-          {total != null && (
-            <>
-              {' '}
-              of <span className="font-medium text-foreground">{total}</span>
-            </>
-          )}{' '}
-          {noun}
+          {t.rich(total != null ? 'pager.rangeOf' : 'pager.range', {
+            from,
+            to,
+            total: total ?? 0,
+            noun: noun ?? t('pager.rows'),
+            n: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+          })}
         </span>
       )}
       <span className="flex items-center gap-1.5">
-        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Loading" />}
-        <button type="button" className={btn} onClick={() => setPage(page - 1)} disabled={page <= 1 || loading} aria-label="Previous page">
+        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label={t('pager.loading')} />}
+        <button type="button" className={btn} onClick={() => setPage(page - 1)} disabled={page <= 1 || loading} aria-label={t('pager.previous')}>
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <button type="button" className={btn} onClick={() => setPage(page + 1)} disabled={!hasNext || loading} aria-label="Next page">
+        <button type="button" className={btn} onClick={() => setPage(page + 1)} disabled={!hasNext || loading} aria-label={t('pager.next')}>
           <ChevronRight className="h-4 w-4" />
         </button>
       </span>
@@ -116,6 +115,9 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
   const [nonce, setNonce] = useState(0)
   const fetchRef = useRef(fetchPage)
   fetchRef.current = fetchPage
+  const tk = useTranslations('admin.kit')
+  const failedRef = useRef('')
+  failedRef.current = tk('pager.failed')
 
   const [prevKey, setPrevKey] = useState(key)
   if (prevKey !== key) {
@@ -149,7 +151,7 @@ export function usePagedList<T>({ key, pageSize = EMBEDDED_PAGE_SIZE, fetchPage 
       })
       .catch(e => {
         if (c.signal.aborted) return
-        setError(e instanceof Error && e.message ? e.message : 'Failed to load')
+        setError(e instanceof Error && e.message ? e.message : failedRef.current)
         setLoaded(true)
       })
       .finally(() => {

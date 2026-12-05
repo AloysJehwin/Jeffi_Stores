@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -17,9 +18,13 @@ const bodySchema = z.object({ resolutions: z.record(z.string(), z.unknown()).opt
 // another published draft also changed; resend with { resolutions } to settle them.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const draftId = homepageDraftIdFrom(request)
   if (!draftId) return noHomepageDraft()
@@ -35,7 +40,8 @@ export async function POST(request: NextRequest) {
       return homepageDraftOr(err)
     } catch {
       console.error('[homepage-draft publish]', err)
-      return NextResponse.json({ error: 'Publish failed; the live homepage was not changed.' }, { status: 500 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.homepageDraft.publishFailed') }, { status: 500 })
     }
   }
 

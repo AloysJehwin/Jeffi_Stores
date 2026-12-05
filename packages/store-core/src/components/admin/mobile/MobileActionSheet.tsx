@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 export interface MobileAction {
@@ -22,6 +23,7 @@ interface MobileActionSheetProps {
 }
 
 export default function MobileActionSheet({ open, onClose, title, actions }: MobileActionSheetProps) {
+  const tc = useTranslations('common')
   const prefersReduced = useReducedMotion()
 
   useEffect(() => {
@@ -87,7 +89,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
               onClick={onClose}
               className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
             >
-              Cancel
+              {tc('actions.cancel')}
             </button>
           </motion.div>
         </div>

@@ -1,17 +1,20 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Blocks, ClipboardCheck, Loader2, MousePointer2, RefreshCw, Sparkles, Wand2 } from 'lucide-react'
 import { insertBlock, normalizeTheme, updateBlock, type Block, type PageDoc, type PageKey, type PageRef, type SiteAudience, type ThemeTokens } from '@jeffi/site-blocks'
 import { api } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { siteRegistry } from '@/lib/site/blocks'
 import { UTILITY_SPECS } from '@/lib/site/studio/utility'
+import { blockText } from './BlockList'
 
-const PAGE_IDEAS = ['A festive sale homepage with offers up top', 'Calm and premium: big imagery, few blocks', 'Lead with best sellers and reviews']
-const BLOCK_IDEAS = ['Make the heading shorter and punchier', 'Rewrite for a festive sale', 'Switch to a carousel of 8 products']
+// Example asks, by id; the chosen one is typed into the box in the admin's language.
+const PAGE_IDEAS = ['page.festive', 'page.premium', 'page.bestSellers']
+const BLOCK_IDEAS = ['block.punchier', 'block.festive', 'block.carousel']
 type Finding = { severity: 'error' | 'warn'; message: string; fixable: boolean }
-const NEW_BLOCK_IDEAS = ['Shop by category tiles with a short intro', 'Best sellers beside a big heading and a button', 'Three reviews and a countdown to our sale']
+const NEW_BLOCK_IDEAS = ['newBlock.categoryTiles', 'newBlock.bestSellers', 'newBlock.reviewsCountdown']
 
 // The pages the AI Site Studio designs (lib/site/studio/plan.ts), so "Design this page again" is offered on them.
 const STUDIO_PAGES: Record<SiteAudience, PageKey[]> = {
@@ -56,13 +59,14 @@ export default function AiPanel({
   /** Designs this page again with the AI Site Studio's writer (offered on the pages it designs). */
   onRedo?: () => void
 }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('settings:write')
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState<'block' | 'page' | 'new' | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [checking, setChecking] = useState(false)
   const [check, setCheck] = useState<{ findings: Finding[]; fixedNote?: string } | null>(null)
-  const label = block ? siteRegistry.get(block.type)?.label ?? block.type : null
+  const label = block ? blockText(t, block.type, 'name') : null
   const composed = block?.type === 'composed'
   const canCompose = !!siteRegistry.get('composed')?.pages?.includes(pageRef.page as never)
   const redoHere = redo?.key === `${pageRef.audience}:${pageRef.page}` ? redo : null
@@ -77,7 +81,7 @@ export default function AiPanel({
       json: { page: pageRef.page, prompt, ...(composed && block ? { current: { label: block.props.label, tree: block.props.tree }, hint: pointed } : {}) },
     })
     setBusy(null)
-    if (!ok || !data.tree) return setResult({ ok: false, text: data.error || 'The AI could not build that block' })
+    if (!ok || !data.tree) return setResult({ ok: false, text: data.error || t('siteBuilder.ai.buildBlockFailed') })
     const props = { label: data.label ?? 'Custom block', tree: data.tree }
     let next: PageDoc
     if (composed && block) next = updateBlock(doc, block.id, { props })
@@ -85,8 +89,8 @@ export default function AiPanel({
       const at = block && doc.order.includes(block.id) ? doc.order.indexOf(block.id) + 1 : doc.order.length
       next = insertBlock(doc, { id: crypto.randomUUID(), type: 'composed', v: 1, props }, at)
     }
-    onApply(next, data.summary ?? 'Done')
-    setResult({ ok: true, text: `${data.summary ?? 'Done'} Undo reverts it.` })
+    onApply(next, data.summary ?? t('siteBuilder.ai.done'))
+    setResult({ ok: true, text: t('siteBuilder.ai.reverts', { summary: data.summary ?? t('siteBuilder.ai.done') }) })
   }
 
   // A code section is changed the AI Site Studio way (its code rewritten), not field by field.
@@ -98,9 +102,9 @@ export default function AiPanel({
       json: { ref: { audience: pageRef.audience, page: pageRef.page }, block: { id: b.id, label: String(b.props.label ?? ''), source: String(b.props.source ?? '') }, instruction: prompt, hint: pointed, draftId },
     })
     setBusy(null)
-    if (!ok || !data.source) return setResult({ ok: false, text: data.error || 'The AI could not make that change' })
-    onApply(updateBlock(doc, b.id, { props: { ...b.props, source: data.source } }), data.summary ?? 'Done')
-    setResult({ ok: true, text: `${data.summary ?? 'Done'}. Undo reverts it.` })
+    if (!ok || !data.source) return setResult({ ok: false, text: data.error || t('siteBuilder.aiChangeFailed') })
+    onApply(updateBlock(doc, b.id, { props: { ...b.props, source: data.source } }), data.summary ?? t('siteBuilder.ai.done'))
+    setResult({ ok: true, text: t('siteBuilder.code.changed', { summary: data.summary ?? t('siteBuilder.ai.done') }) })
   }
 
   async function run(mode: 'block' | 'page') {
@@ -114,9 +118,9 @@ export default function AiPanel({
       json: { ref: pageRef, doc, prompt, ...(mode === 'block' && block ? { blockId: block.id, hint: pointed } : {}) },
     })
     setBusy(null)
-    if (!ok || !data.doc) return setResult({ ok: false, text: data.error || 'The AI could not make that change' })
-    onApply(data.doc, data.summary ?? 'Done')
-    setResult({ ok: true, text: `${data.summary ?? 'Done'} Undo reverts it.` })
+    if (!ok || !data.doc) return setResult({ ok: false, text: data.error || t('siteBuilder.aiChangeFailed') })
+    onApply(data.doc, data.summary ?? t('siteBuilder.ai.done'))
+    setResult({ ok: true, text: t('siteBuilder.ai.reverts', { summary: data.summary ?? t('siteBuilder.ai.done') }) })
   }
 
   // The critique pass on this page: what customers would see as broken or empty; "Fix" applies what can be fixed.
@@ -127,10 +131,10 @@ export default function AiPanel({
       json: { ref: pageRef, doc, theme, fix },
     })
     setChecking(false)
-    if (!ok) return setCheck({ findings: [], fixedNote: data.error || 'The check did not run; try again' })
-    if (fix && data.doc) onApply(data.doc, `Fixed ${data.fixed} issue(s)`)
+    if (!ok) return setCheck({ findings: [], fixedNote: data.error || t('siteBuilder.ai.check.failed') })
+    if (fix && data.doc) onApply(data.doc, t('siteBuilder.ai.check.fixed', { count: data.fixed ?? 0 }))
     if (fix && data.theme && onThemeChange) onThemeChange(normalizeTheme(data.theme))
-    setCheck({ findings: data.findings ?? [], fixedNote: fix ? `Fixed ${data.fixed ?? 0} issue(s). Undo reverts the page.` : undefined })
+    setCheck({ findings: data.findings ?? [], fixedNote: fix ? t('siteBuilder.ai.check.fixedNote', { count: data.fixed ?? 0 }) : undefined })
   }
 
   const fixable = check?.findings.filter(f => f.fixable).length ?? 0
@@ -140,7 +144,7 @@ export default function AiPanel({
       {onRedo && studioDesigns(pageRef) && (
         <div className="rounded-lg border border-border-default p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-foreground">Design this page again with AI</p>
+            <p className="text-xs font-medium text-foreground">{t('siteBuilder.ai.redo.title')}</p>
             <button
               type="button"
               disabled={!canWrite || redo?.status === 'running'}
@@ -148,44 +152,43 @@ export default function AiPanel({
               className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
             >
               {redoHere?.status === 'running' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              {redoHere?.status === 'running' ? 'Designing…' : 'Design again'}
+              {redoHere?.status === 'running' ? t('siteBuilder.ai.redo.designing') : t('siteBuilder.ai.redo.button')}
             </button>
           </div>
           {redoHere?.status === 'running' ? (
-            <p className="text-xs text-foreground-muted">The AI is planning and writing this page afresh: a few minutes. You can work on other pages meanwhile; changes to this one are replaced when it lands.</p>
+            <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.redo.running')}</p>
           ) : redo?.status === 'running' ? (
-            <p className="text-xs text-foreground-muted">The AI is designing {redo.label} again; one page at a time.</p>
+            <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.redo.otherRunning', { page: redo.label })}</p>
           ) : redoHere?.status === 'done' ? (
-            <p className="text-xs text-foreground-secondary">Designed again.{redoHere.message ? ` ${redoHere.message}` : ''} Undo brings the old page back.</p>
+            <p className="text-xs text-foreground-secondary">{redoHere.message ? t('siteBuilder.ai.redo.doneWithMessage', { message: redoHere.message }) : t('siteBuilder.ai.redo.done')}</p>
           ) : redoHere?.status === 'failed' ? (
-            <p className="text-xs text-red-600">{redoHere.message || 'The AI could not design this page again.'}</p>
+            <p className="text-xs text-red-600">{redoHere.message || t('siteBuilder.ai.redo.failed')}</p>
           ) : (
-            <p className="text-xs text-foreground-muted">The AI Site Studio plans this page afresh and writes every section in your site’s style, with your own products. Charged to your AI wallet like other AI changes; Undo brings the old page back.</p>
+            <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.redo.idle')}</p>
           )}
         </div>
       )}
       <div className="rounded-lg border border-border-default p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-foreground">Check this page</p>
+          <p className="text-xs font-medium text-foreground">{t('siteBuilder.ai.check.title')}</p>
           <div className="flex gap-1.5">
             {fixable > 0 && canWrite && (
               <button type="button" disabled={checking} onClick={() => critique(true)} className="inline-flex items-center gap-1 rounded-md border border-transparent bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50">
-                Fix {fixable}
+                {t('siteBuilder.ai.check.fix', { count: fixable })}
               </button>
             )}
             <button type="button" disabled={checking} onClick={() => critique(false)} className="inline-flex items-center gap-1 rounded-md border border-border-default px-2 py-1 text-xs text-foreground-secondary disabled:opacity-50">
-              <ClipboardCheck className="w-3.5 h-3.5" /> {checking ? 'Checking…' : check ? 'Check again' : 'Check'}
+              <ClipboardCheck className="w-3.5 h-3.5" /> {checking ? t('siteBuilder.ai.check.checking') : check ? t('siteBuilder.ai.check.again') : t('siteBuilder.ai.check.run')}
             </button>
           </div>
         </div>
-        {!check && <p className="text-xs text-foreground-muted">Finds empty blocks, missing pictures, text too long for phones, hard-to-read colours and repeats.</p>}
-        {check && check.findings.length === 0 && <p className="text-xs text-foreground-secondary">Nothing to fix on this page.</p>}
+        {!check && <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.check.intro')}</p>}
+        {check && check.findings.length === 0 && <p className="text-xs text-foreground-secondary">{t('siteBuilder.ai.check.clean')}</p>}
         {check?.findings.map((f, i) => (
           <p key={i} className="flex gap-1.5 text-xs text-foreground-secondary">
             <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${f.severity === 'error' ? 'bg-red-500' : 'bg-amber-500'}`} />
             <span>
-              {f.message}
-              {f.fixable ? '' : ' (needs you)'}
+              {f.fixable ? f.message : t('siteBuilder.ai.check.needsYou', { message: f.message })}
             </span>
           </p>
         ))}
@@ -193,28 +196,29 @@ export default function AiPanel({
       </div>
       <div className="rounded-lg border border-border-default p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-foreground">{block ? `Target: ${label}` : 'Target: the whole page'}</p>
+          <p className="text-xs font-medium text-foreground">{block ? t('siteBuilder.ai.target', { name: label ?? '' }) : t('siteBuilder.ai.targetPage')}</p>
           <button
             type="button"
             onClick={onPickMode}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs ${picking ? 'border border-transparent bg-accent-500 text-white' : 'border border-border-default text-foreground-secondary'}`}
-            title="Arrow tool: click a part of the preview to target it"
+            title={t('siteBuilder.ai.arrowTitle')}
           >
-            <MousePointer2 className="w-3.5 h-3.5" /> {picking ? 'Arrow on' : 'Arrow off'}
+            <MousePointer2 className="w-3.5 h-3.5" /> {picking ? t('siteBuilder.ai.arrowOn') : t('siteBuilder.ai.arrowOff')}
           </button>
         </div>
-        {block && pointed && <p className="text-xs text-foreground-muted truncate" title={pointed}>Pointed at: “{pointed}”</p>}
-        {!block && <p className="text-xs text-foreground-muted">Turn the arrow on and click a block in the preview to correct just that part.</p>}
+        {block && pointed && <p className="text-xs text-foreground-muted truncate" title={pointed}>{t('siteBuilder.code.pointedAt', { pointed })}</p>}
+        {!block && <p className="text-xs text-foreground-muted">{t('siteBuilder.ai.arrowHint')}</p>}
       </div>
       <textarea
         className="w-full min-h-24 rounded-lg border border-border-secondary bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
-        placeholder={block ? `What should change in ${label}?` : 'Describe the page you want'}
+        placeholder={block ? t('siteBuilder.ai.promptBlock', { name: label ?? '' }) : t('siteBuilder.ai.promptPage')}
         value={prompt}
         maxLength={2000}
         onChange={e => setPrompt(e.target.value)}
       />
       <div className="flex flex-wrap gap-1.5">
-        {(block ? BLOCK_IDEAS : canCompose ? [...PAGE_IDEAS.slice(0, 1), ...NEW_BLOCK_IDEAS] : PAGE_IDEAS).map(i => (
+        {/* i18n-keys: admin.core.siteBuilder.ai.ideas.* */}
+        {(block ? BLOCK_IDEAS : canCompose ? [...PAGE_IDEAS.slice(0, 1), ...NEW_BLOCK_IDEAS] : PAGE_IDEAS).map(id => t(`siteBuilder.ai.ideas.${id}`)).map(i => (
           <button key={i} type="button" onClick={() => setPrompt(i)} className="rounded-full border border-border-default px-2.5 py-1 text-[11px] text-foreground-secondary hover:border-accent-500">
             {i}
           </button>
@@ -223,16 +227,16 @@ export default function AiPanel({
       <div className="flex flex-wrap gap-2">
         {block && (
           <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('block')} className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
-            <Wand2 className="w-4 h-4" /> {busy === 'block' || (composed && busy === 'new') ? 'Correcting…' : `Correct ${label}`}
+            <Wand2 className="w-4 h-4" /> {busy === 'block' || (composed && busy === 'new') ? t('siteBuilder.ai.correcting') : t('siteBuilder.ai.correct', { name: label ?? '' })}
           </button>
         )}
         {canCompose && !composed && (
-          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title="The AI builds a new block from your products, categories, reviews and offers">
-            <Blocks className="w-4 h-4" /> {busy === 'new' ? 'Building…' : 'Make a new block'}
+          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title={t('siteBuilder.ai.newBlockTitle')}>
+            <Blocks className="w-4 h-4" /> {busy === 'new' ? t('siteBuilder.ai.building') : t('siteBuilder.ai.newBlock')}
           </button>
         )}
         <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('page')} className={`inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg disabled:opacity-50 ${block ? 'border border-border-default text-foreground' : 'bg-accent-500 text-white'}`}>
-          <Sparkles className="w-4 h-4" /> {busy === 'page' ? 'Building…' : 'Build the whole page'}
+          <Sparkles className="w-4 h-4" /> {busy === 'page' ? t('siteBuilder.ai.building') : t('siteBuilder.ai.buildPage')}
         </button>
       </div>
       {result && <p className={`text-xs ${result.ok ? 'text-foreground-secondary' : 'text-red-600'}`}>{result.text}</p>}

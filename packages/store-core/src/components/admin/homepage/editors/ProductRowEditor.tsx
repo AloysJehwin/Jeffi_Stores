@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configNumber, productSource } from '@/lib/catalog/homepage-sections'
 import {
   CtaFields,
@@ -16,58 +17,49 @@ import {
   type SectionOptions,
 } from './fields'
 
-const SOURCES = [
-  { value: 'featured', label: 'Featured products' },
-  { value: 'new_arrivals', label: 'New arrivals' },
-  { value: 'best_sellers', label: 'Best sellers' },
-  { value: 'on_sale', label: 'On sale' },
-  { value: 'category', label: 'One category' },
-]
+const SOURCES = ['featured', 'new_arrivals', 'best_sellers', 'on_sale', 'category']
 
-const SOURCE_HINTS: Record<string, string> = {
-  featured: 'Products you have flagged as featured in the catalogue.',
-  new_arrivals: 'Newest products first.',
-  best_sellers: 'Ranked by units sold.',
-  on_sale: 'Products with an active discount.',
-  category: 'Every product in the category below.',
-}
-
-function sourceHint(source: string, options?: SectionOptions): string {
-  const base = SOURCE_HINTS[source]
+function availableCount(source: string, options?: SectionOptions): number | undefined {
   const counts = options?.counts
-  if (!counts) return base
+  if (!counts) return undefined
   const available: Record<string, number | undefined> = {
     featured: counts.featured,
     new_arrivals: counts.newArrivals,
     best_sellers: counts.bestSellers,
     on_sale: counts.onSale,
   }
-  const n = available[source]
-  return n === undefined ? base : `${base} ${n} available.`
+  return available[source]
 }
 
 export default function ProductRowEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const source = productSource(section)
+  const available = availableCount(source, props.options)
+  // i18n-keys: admin.core.homepage.editors.productRow.sourceHints.*
+  const sourceNote = t(`homepage.editors.productRow.sourceHints.${source}`)
+  const sourceHint =
+    available === undefined ? sourceNote : `${sourceNote} ${t('homepage.editors.productRow.available', { count: available })}`
 
   return (
     <Grid>
       <Select
-        label="Products"
+        label={t('homepage.editors.shared.products')}
         value={source}
-        options={SOURCES}
+        // i18n-keys: admin.core.homepage.editors.productRow.sources.*
+        options={SOURCES.map(value => ({ value, label: t(`homepage.editors.productRow.sources.${value}`) }))}
         disabled={!canWrite}
-        hint={sourceHint(source, props.options)}
+        hint={sourceHint}
         onChange={v => b.saveConfig({ source: v })}
       />
 
       {source === 'category' ? (
         <Select
-          label="Category"
+          label={t('homepage.editors.shared.category')}
           value={b.str('categorySlug')}
           options={props.options?.categories ?? []}
-          placeholder="Choose a category"
+          placeholder={t('homepage.editors.shared.chooseCategory')}
           disabled={!canWrite}
           onChange={v => b.saveConfig({ categorySlug: v || null })}
         />
@@ -79,15 +71,15 @@ export default function ProductRowEditor(props: EditorProps) {
       <LayoutField props={props} />
 
       <ToggleField
-        label="Just Landed badge"
+        label={t('homepage.editors.productRow.justLanded')}
         checked={section.config?.justLanded === true}
         disabled={!canWrite}
-        hint="Marks recently launched products with a New badge. Uses the launch date, else the date added."
+        hint={t('homepage.editors.productRow.justLandedHint')}
         onChange={v => b.saveConfig({ justLanded: v })}
       />
       {section.config?.justLanded === true ? (
         <NumberField
-          label="Counts as new for (days)"
+          label={t('homepage.editors.productRow.newDays')}
           value={configNumber(section, 'newWithinDays', 30, 365)}
           disabled={!canWrite}
           onCommit={v => b.saveConfig({ newWithinDays: Math.min(v, 365) })}
@@ -96,11 +88,11 @@ export default function ProductRowEditor(props: EditorProps) {
         <div />
       )}
 
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Handpicked." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.productRow.eyebrowHint')} />
       <CtaFields props={props} />
 
       {source === 'category' && !b.str('categorySlug') && (
-        <Note>Pick a category slug — without one this row falls back to featured products.</Note>
+        <Note>{t('homepage.editors.productRow.noCategory')}</Note>
       )}
     </Grid>
   )

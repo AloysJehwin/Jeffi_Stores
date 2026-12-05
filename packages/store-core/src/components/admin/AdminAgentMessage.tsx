@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Fragment, ReactNode } from 'react'
 import { CheckCircle2, Paperclip } from 'lucide-react'
 import { useTrustedMedia } from '@/contexts/TrustedMediaContext'
@@ -18,7 +19,8 @@ const LINK_MD_RE = /(?<!\!)\[([^\]]+)\]\(([^)\s]+)\)/g
 // An image is fetched without a click, so only our own are; any other shows its alt text.
 function MessageImage({ src, alt }: { src: string; alt: string }) {
   const url = useTrustedMedia()(src)
-  if (!url) return <span className="text-foreground-muted">{alt || 'Image not shown'}</span>
+  const t = useTranslations('admin.core')
+  if (!url) return <span className="text-foreground-muted">{alt || t('agent.imageNotShown')}</span>
   return (
     <img
       src={url}
@@ -393,16 +395,17 @@ export function parseQuotationConfirm(text: string): Partial<QuotationConfirmIte
   }
 }
 
-/** One-line stand-in for a control message (chat list previews); null for ordinary text. */
-export function internalMessageLabel(text: string | null | undefined): string | null {
+/** One-line stand-in for a control message (chat list previews); null for ordinary text. English without `t`. */
+export function internalMessageLabel(text: string | null | undefined, t?: (key: string, values?: Record<string, number>) => string): string | null {
   const items = text ? parseQuotationConfirm(text) : null
   if (!items) return null
   const n = items.filter(i => !i.skipped).length
-  return `Confirmed ${n} item${n === 1 ? '' : 's'} for the quotation`
+  return t ? t('agent.message.confirmed', { count: n }) : `Confirmed ${n} item${n === 1 ? '' : 's'} for the quotation`
 }
 
 /** A user bubble's content: plain text, or a readable summary of a control message. */
 export function AdminAgentUserMessage({ text }: { text: string }) {
+  const t = useTranslations('admin.core')
   const items = parseQuotationConfirm(text)
   if (!items) {
     const { text: body, files } = splitAttachmentNotes(text)
@@ -424,8 +427,8 @@ export function AdminAgentUserMessage({ text }: { text: string }) {
       <p className="flex items-center gap-1.5 font-medium">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
         <span>
-          {internalMessageLabel(text)}
-          {skipped > 0 && <span className="font-normal opacity-80"> · {skipped} skipped</span>}
+          {internalMessageLabel(text, t)}
+          {skipped > 0 && <span className="font-normal opacity-80"> · {t('agent.message.skippedCount', { count: skipped })}</span>}
         </span>
       </p>
       {items.length > 0 && (
@@ -433,10 +436,10 @@ export function AdminAgentUserMessage({ text }: { text: string }) {
           {items.map((it, i) => (
             <li key={i} className="flex items-baseline justify-between gap-3">
               <span className={`min-w-0 [overflow-wrap:anywhere] ${it.skipped ? 'line-through opacity-70' : ''}`}>
-                {it.requestedText || `Item ${i + 1}`}
+                {it.requestedText || t('agent.message.item', { number: i + 1 })}
               </span>
               <span className="shrink-0 tabular-nums opacity-90">
-                {it.skipped ? 'skipped' : `→ ${fmtQty(it.quantity)} ${it.buyUnit || 'pcs'}`}
+                {it.skipped ? t('agent.message.skipped') : `→ ${fmtQty(it.quantity)} ${it.buyUnit || t('agent.pcs')}`}
               </span>
             </li>
           ))}

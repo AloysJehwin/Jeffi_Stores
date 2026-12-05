@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
@@ -7,6 +8,7 @@ import { Section, CompactStat, MiniStat, pctStr, hoursStr, daysStr, delta, numSt
 import { SectionLink } from './SectionLink'
 
 export default function OpsInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
+  const t = useTranslations('admin.core')
   const { fulfilment: f, attention: a, engagement: e, cash } = data.insights
   const canReturns = useHasScope('returns:read')
   const canReviews = useHasScope('reviews:read')
@@ -15,43 +17,43 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <Section title="Fulfilment Speed" action={<SectionLink href={ap('/admin/orders?status=processing', host)} label="Processing" />}>
+      <Section title={t('dashboard.ops.speed')} action={<SectionLink href={ap('/admin/orders?status=processing', host)} label={t('dashboard.links.processing')} />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat
-            label="Time to ship"
+            label={t('dashboard.ops.timeToShip')}
             value={hoursStr(f.avgHoursToShip)}
-            sub={`Prev ${hoursStr(f.avgHoursToShipPrev)}`}
+            sub={t('dashboard.ops.prev', { value: hoursStr(f.avgHoursToShipPrev) })}
             pct={delta(f.avgHoursToShip, f.avgHoursToShipPrev)}
             invert
           />
-          <CompactStat label="Delivery time" value={daysStr(f.avgDaysToDeliver)} sub="ship to doorstep" />
+          <CompactStat label={t('dashboard.ops.deliveryTime')} value={daysStr(f.avgDaysToDeliver)} sub={t('dashboard.ops.shipToDoorstep')} />
           <CompactStat
-            label="On-time delivery"
+            label={t('dashboard.ops.onTime')}
             value={pctStr(f.onTimePct, 0)}
-            sub={f.etaSample ? `${numStr(f.etaSample)} delivered with ETA` : 'no ETA data yet'}
+            sub={f.etaSample ? t('dashboard.ops.withEta', { count: numStr(f.etaSample) }) : t('dashboard.ops.noEta')}
           />
           <CompactStat
-            label="Via Delhivery"
+            label={t('dashboard.ops.viaDelhivery')}
             value={numStr(cash.shippedViaDelhivery)}
-            sub="AWBs in range"
+            sub={t('dashboard.ops.awbs')}
             href={ap('/admin/delhivery', host)}
           />
         </div>
         <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
           <MiniStat
-            label="Pending over 24 h"
+            label={t('dashboard.ops.pending24')}
             value={numStr(a.pendingOver24h)}
             tone={a.pendingOver24h ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={ap('/admin/orders?status=pending', host)}
           />
           <MiniStat
-            label="Unshipped over 48 h"
+            label={t('dashboard.ops.unshipped48')}
             value={numStr(a.unshippedOver48h)}
             tone={a.unshippedOver48h ? 'text-red-500' : undefined}
             href={ap('/admin/orders?status=processing', host)}
           />
           <MiniStat
-            label="Delivery attempted"
+            label={t('dashboard.ops.deliveryAttempted')}
             value={numStr(a.deliveryAttempted)}
             tone={a.deliveryAttempted ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={ap('/admin/orders?status=out_for_delivery', host)}
@@ -59,27 +61,27 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
         </div>
       </Section>
 
-      <Section title="Order Quality" action={<SectionLink href={canReturns ? ap('/admin/returns', host) : undefined} label={canReturns ? 'Returns' : undefined} />}>
+      <Section title={t('dashboard.ops.quality')} action={<SectionLink href={canReturns ? ap('/admin/returns', host) : undefined} label={canReturns ? t('dashboard.links.returns') : undefined} />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat
-            label="Cancellation rate"
+            label={t('dashboard.ops.cancelRate')}
             value={pctStr(f.cancelRate)}
-            sub={`Prev ${pctStr(f.cancelRatePrev)}`}
+            sub={t('dashboard.ops.prev', { value: pctStr(f.cancelRatePrev) })}
             pct={delta(f.cancelRate, f.cancelRatePrev)}
             invert
             href={ap('/admin/orders?status=cancelled', host)}
           />
           <CompactStat
-            label="Return rate"
+            label={t('dashboard.ops.returnRate')}
             value={pctStr(f.returnRate)}
-            sub={`${numStr(f.returnsInRange)} requests in range`}
+            sub={t('dashboard.ops.requestsInRange', { count: numStr(f.returnsInRange) })}
             href={canReturns ? ap('/admin/returns', host) : undefined}
           />
-          <CompactStat label="Guest checkouts" value={pctStr(f.guestShare, 0)} sub="of orders in range" />
+          <CompactStat label={t('dashboard.ops.guestCheckouts')} value={pctStr(f.guestShare, 0)} sub={t('dashboard.ops.ofOrders')} />
           <CompactStat
-            label="Cancel requests"
+            label={t('dashboard.ops.cancelRequests')}
             value={numStr(a.cancelRequested)}
-            sub="awaiting decision"
+            sub={t('dashboard.ops.awaitingDecision')}
             tone={a.cancelRequested ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={ap('/admin/orders?status=cancel_requested', host)}
           />
@@ -87,24 +89,24 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
         <div className="mt-3 pt-3 border-t border-border-default space-y-0.5">
           {canReturns && (
             <MiniStat
-              label="Open return requests"
+              label={t('dashboard.ops.openReturns')}
               value={numStr(a.openReturns)}
               tone={a.openReturns ? 'text-amber-600 dark:text-amber-400' : undefined}
               href={ap('/admin/returns', host)}
             />
           )}
           <MiniStat
-            label="RTO in transit"
+            label={t('dashboard.ops.rtoInTransit')}
             value={numStr(data.returns.rtoInTransit)}
             tone={data.returns.rtoInTransit ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={canReturns ? ap('/admin/returns', host) : undefined}
           />
           <MiniStat
-            label="Unpaid online orders"
+            label={t('dashboard.ops.unpaidOnline')}
             value={numStr(a.unpaidOnline)}
             sub={
               a.unpaidOnline
-                ? `Rs ${Math.round(a.unpaidOnlineAmount).toLocaleString('en-IN')} awaiting payment`
+                ? t('dashboard.ops.awaitingPayment', { amount: Math.round(a.unpaidOnlineAmount).toLocaleString('en-IN') })
                 : undefined
             }
             tone={a.unpaidOnline ? 'text-red-500' : undefined}
@@ -113,39 +115,39 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
         </div>
       </Section>
 
-      <Section title="Service & Reviews" action={<SectionLink href={canReviews ? ap('/admin/reviews', host) : undefined} label={canReviews ? 'Reviews' : undefined} />}>
+      <Section title={t('dashboard.ops.service')} action={<SectionLink href={canReviews ? ap('/admin/reviews', host) : undefined} label={canReviews ? t('dashboard.links.reviews') : undefined} />}>
         <div className="space-y-0.5">
           <MiniStat
-            label="Open support chats"
+            label={t('dashboard.ops.openChats')}
             value={numStr(a.supportOpen)}
             tone={a.supportOpen ? 'text-amber-600 dark:text-amber-400' : undefined}
             href={canCrm ? ap('/admin/crm', host) : undefined}
           />
           <MiniStat
-            label="Chats in range"
+            label={t('dashboard.ops.chatsInRange')}
             value={numStr(e.supportInRange)}
-            sub={e.supportResolutionHours != null ? `avg ${hoursStr(e.supportResolutionHours)} to close` : undefined}
+            sub={e.supportResolutionHours != null ? t('dashboard.ops.avgToClose', { duration: hoursStr(e.supportResolutionHours) }) : undefined}
           />
           <MiniStat
-            label="New reviews"
+            label={t('dashboard.ops.newReviews')}
             value={numStr(e.newReviews)}
-            sub={e.avgRating != null ? `avg ${e.avgRating} of 5 in range` : undefined}
+            sub={e.avgRating != null ? t('dashboard.ops.avgRating', { rating: e.avgRating }) : undefined}
             href={canReviews ? ap('/admin/reviews', host) : undefined}
           />
           <MiniStat
-            label="Store rating"
-            value={e.avgRatingAll != null ? `${e.avgRatingAll} / 5` : 'n/a'}
-            sub="all approved reviews"
+            label={t('dashboard.ops.storeRating')}
+            value={e.avgRatingAll != null ? `${e.avgRatingAll} / 5` : t('dashboard.ops.na')}
+            sub={t('dashboard.ops.allReviews')}
           />
           <MiniStat
-            label="Low ratings (2 or less)"
+            label={t('dashboard.ops.lowRatings')}
             value={numStr(e.lowRatingReviews)}
             tone={e.lowRatingReviews ? 'text-red-500' : undefined}
             href={canReviews ? ap('/admin/reviews', host) : undefined}
           />
           {canReviews && (
             <MiniStat
-              label="Awaiting approval"
+              label={t('dashboard.ops.awaitingApproval')}
               value={numStr(a.pendingReviews)}
               tone={a.pendingReviews ? 'text-amber-600 dark:text-amber-400' : undefined}
               href={ap('/admin/reviews', host)}
@@ -153,9 +155,9 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
           )}
           {canTasks && (
             <MiniStat
-              label="Open tasks"
+              label={t('dashboard.ops.openTasks')}
               value={numStr(a.openTasks)}
-              sub={a.overdueTasks ? `${numStr(a.overdueTasks)} overdue` : undefined}
+              sub={a.overdueTasks ? t('dashboard.ops.overdue', { count: numStr(a.overdueTasks) }) : undefined}
               tone={a.overdueTasks ? 'text-red-500' : undefined}
               href={ap('/admin/tasks', host)}
             />

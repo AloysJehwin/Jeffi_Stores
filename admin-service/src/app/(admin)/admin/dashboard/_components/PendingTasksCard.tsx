@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
 interface Task {
@@ -14,9 +16,12 @@ interface Task {
 }
 
 export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]; viewAllHref: string }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const { shown: paginated, pager } = usePagedRows(tasks)
-  const overdueCount = tasks.filter(t => t.overdue).length
+  const overdueCount = tasks.filter(task => task.overdue).length
 
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
@@ -26,11 +31,11 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          aria-label="My Pending Tasks"
+          aria-label={t('dashboard.tasks.title')}
           className="absolute inset-0 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500"
         />
         <div className="flex items-center gap-2">
-          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">My Pending Tasks</p>
+          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('dashboard.tasks.title')}</p>
           {tasks.length > 0 && (
             <span className="inline-flex items-center gap-1">
               <span className="text-xs font-semibold bg-surface-secondary text-foreground-secondary px-1.5 py-0.5 rounded-full">
@@ -38,7 +43,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
               </span>
               {overdueCount > 0 && (
                 <span className="text-xs font-semibold bg-red-500/10 text-red-600 dark:text-red-400 px-1.5 py-0.5 rounded-full">
-                  {overdueCount} overdue
+                  {t('dashboard.tasks.overdueCount', { count: overdueCount })}
                 </span>
               )}
             </span>
@@ -49,7 +54,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
             href={viewAllHref}
             className="relative text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors"
           >
-            View all
+            {tc('actions.viewAll')}
           </Link>
           <svg
             className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
@@ -68,7 +73,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
         <div className="px-4 sm:px-5 py-2 border-t border-border-default/50 flex items-center gap-3 text-xs text-foreground-muted">
           <span className="flex shrink-0 items-center gap-1">
             <span className={`w-1.5 h-1.5 rounded-full ${overdueCount > 0 ? 'bg-red-500' : 'bg-amber-500'}`} />
-            {overdueCount > 0 ? `${overdueCount} overdue` : `${tasks.length} pending`}
+            {overdueCount > 0 ? t('dashboard.tasks.overdueCount', { count: overdueCount }) : t('dashboard.tasks.pendingCount', { count: tasks.length })}
           </span>
           {tasks[0] && <span title={tasks[0].title} className="min-w-0 truncate text-foreground-secondary">{tasks[0].title}</span>}
         </div>
@@ -80,30 +85,30 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
           {tasks.length > 0 ? (
             <>
               <ul className="divide-y divide-border-default/70">
-                {paginated.map(t => (
-                  <li key={t.id}>
+                {paginated.map(task => (
+                  <li key={task.id}>
                     <Link
                       href={viewAllHref}
                       className="flex items-center gap-3 px-4 sm:px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.priority === 'urgent' ? 'bg-red-500' : t.priority === 'high' ? 'bg-amber-500' : 'bg-foreground-muted/50'}`}
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${task.priority === 'urgent' ? 'bg-red-500' : task.priority === 'high' ? 'bg-amber-500' : 'bg-foreground-muted/50'}`}
                       />
                       <span className="flex-1 min-w-0">
-                        <span title={t.title} className="block text-sm text-foreground group-hover:text-accent-600 transition-colors truncate">
-                          {t.title}
+                        <span title={task.title} className="block text-sm text-foreground group-hover:text-accent-600 transition-colors truncate">
+                          {task.title}
                         </span>
-                        {t.customer_name && (
-                          <span title={t.customer_name} className="block text-xs text-foreground-muted truncate">{t.customer_name}</span>
+                        {task.customer_name && (
+                          <span title={task.customer_name} className="block text-xs text-foreground-muted truncate">{task.customer_name}</span>
                         )}
                       </span>
-                      {t.due_date && (
+                      {task.due_date && (
                         <span
-                          className={`text-xs font-medium shrink-0 ${t.overdue ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}
+                          className={`text-xs font-medium shrink-0 ${task.overdue ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}
                         >
-                          {t.overdue
-                            ? 'Overdue'
-                            : new Date(t.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                          {task.overdue
+                            ? t('dashboard.tasks.overdue')
+                            : formatDate(task.due_date, locale, { day: 'numeric', month: 'short' })}
                         </span>
                       )}
                     </Link>
@@ -112,7 +117,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
               </ul>
               {pager.hasNext || pager.page > 1 ? (
                 <div className="px-4 sm:px-5 pb-2.5 border-t border-border-default/50">
-                  <Pager control={pager} noun="tasks" />
+                  <Pager control={pager} noun={t('dashboard.tasks.noun')} />
                 </div>
               ) : null}
             </>
@@ -123,7 +128,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </span>
-              <span className="text-sm">No pending tasks assigned to you.</span>
+              <span className="text-sm">{t('dashboard.tasks.none')}</span>
             </div>
           )}
         </div>

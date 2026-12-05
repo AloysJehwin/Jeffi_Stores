@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
@@ -21,16 +22,33 @@ type Params = { params: Promise<{ channel: string }> }
 
 async function gate(request: NextRequest, { params }: Params) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!isPlatformAdmin(admin.role) || !hasScope(admin.role, admin.scopes, 'settings:write'))
-    return NextResponse.json({ error: 'Only the controller can change the numbers' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!isPlatformAdmin(admin.role) || !hasScope(admin.role, admin.scopes, 'settings:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.controllerOnly') }, { status: 403 })
+  }
   const tenantId = await billingTenantId().catch(() => null)
-  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
-  if (tenantId !== PLATFORM_TENANT_ID) return NextResponse.json({ error: "A store's numbers are assigned by the platform" }, { status: 403 })
+  if (!tenantId) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.storeUnavailable') }, { status: 503 })
+  }
+  if (tenantId !== PLATFORM_TENANT_ID) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.assignedByPlatform') }, { status: 403 })
+  }
   const channel = Channel.safeParse((await params).channel)
-  if (!channel.success) return NextResponse.json({ error: 'Unknown channel' }, { status: 400 })
+  if (!channel.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.unknownChannel') }, { status: 400 })
+  }
   const audience = request.nextUrl.searchParams.get('audience') || 'customer'
-  if (!isSenderAudience(audience) || !audiencesFor(PLATFORM_TENANT_ID).includes(audience)) return NextResponse.json({ error: 'Unknown audience' }, { status: 400 })
+  if (!isSenderAudience(audience) || !audiencesFor(PLATFORM_TENANT_ID).includes(audience)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.unknownAudience') }, { status: 400 })
+  }
   return { admin, channel: channel.data, audience }
 }
 
@@ -52,12 +70,15 @@ export async function PUT(request: NextRequest, ctx: Params) {
   const parsed = parseBody(FlagshipSenderPutSchema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const { provider, sender, config } = parsed.data
-  if (provider === 'aws' && g.channel === 'whatsapp' && !(config as Record<string, string | undefined>).whatsapp_phone_number_id)
-    return NextResponse.json({ error: 'AWS WhatsApp needs the phone number id.' }, { status: 400 })
+  if (provider === 'aws' && g.channel === 'whatsapp' && !(config as Record<string, string | undefined>).whatsapp_phone_number_id) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.numbers.awsPhoneNumberId') }, { status: 400 })
+  }
   try {
     await saveTenantSender({ tenantId: PLATFORM_TENANT_ID, channel: g.channel, audience: g.audience, provider, sender, config, createdBy: g.admin.adminId })
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Could not save the number' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e?.message || t('api.settings.numbers.saveFailed') }, { status: 400 })
   }
   return NextResponse.json(await state(g.channel, g.audience))
 }

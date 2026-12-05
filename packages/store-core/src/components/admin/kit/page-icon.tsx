@@ -12,7 +12,7 @@ export function PageIcon({ children }: { children: ReactNode }) {
   return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent-500">{children}</span>
 }
 
-type IconLink = { href: string; label: string; matchPaths?: string[] }
+type IconLink = { href: string; label: string; matchPaths?: string[]; iconKey?: string }
 
 // Pages the sidebar does not list directly.
 const EXTRA: IconLink[] = [
@@ -49,6 +49,6 @@ export function CurrentPageIcon() {
     }
   }
   if (!best) return null
-  const icon = NavIcon({ label: best.label })
+  const icon = NavIcon({ label: best.iconKey ?? best.label })
   return <PageIcon>{cloneElement(icon, { className: 'h-5 w-5' })}</PageIcon>
 }

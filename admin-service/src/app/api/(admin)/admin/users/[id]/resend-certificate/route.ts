@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
@@ -11,7 +12,8 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     const { id } = await params
     const admin = await authenticateAdmin(_request)
     if (!admin || !isPlatformOwner(admin.role)) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 403 })
     }
 
     const row = await queryOne<any>(
@@ -26,18 +28,23 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       [id]
     )
 
-    if (!row) return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
+    if (!row) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.adminNotFound') }, { status: 404 })
+    }
 
     // Portal-only (#487): re-send the invite link. The cert lives in the portal registry; no .p12
     // is ever re-attached, so no stored blob is required.
     const result = await sendCertInviteEmail(row.email, row.username, row.role)
 
     if (!result.success) {
-      return NextResponse.json({ error: 'Failed to send email' }, { status: 502 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.users.sendEmailFailed') }, { status: 502 })
     }
 
     return NextResponse.json({ success: true })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

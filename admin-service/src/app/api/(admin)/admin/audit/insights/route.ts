@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getInsightsSeries } from '@/lib/queries'
 import { parseInsightsQuery } from '@/lib/insights/series'
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ series })
   } catch (err) {
     console.error('[audit insights]', err)
-    return NextResponse.json({ error: 'Failed to load insights' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.insightsFailed') }, { status: 500 })
   }
 }

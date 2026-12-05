@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import CollapsibleSection from '@/components/admin/CollapsibleSection'
 import { PageBody, PageHeader, StatusBadge, api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
@@ -9,16 +10,16 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { ResolvedHowTo, ResolvedOwnCredentials, ResolvedStep, SetupGuideResult } from '@/lib/setup-guide/status'
 import type { StepStatus } from '@/lib/setup-guide/registry'
-import { type Manual, STEP_STATUS, ProgressHeader, Ext, RegisterList, GuideBlock, List, ManualControls, manualText } from '@/components/admin/setup/guide-parts'
+import { type Manual, STEP_STATUS, ProgressHeader, Ext, RegisterList, GuideBlock, List, ManualControls, manualText, useManualWords } from '@/components/admin/setup/guide-parts'
 
 export type GuidePayload = SetupGuideResult & { canWrite: boolean }
 type Filter = 'all' | 'todo' | 'in_progress' | 'needs_attention' | 'done'
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'todo', label: 'To do' },
-  { id: 'in_progress', label: 'Waiting' },
-  { id: 'needs_attention', label: 'Needs attention' },
-  { id: 'done', label: 'Done' },
+const FILTERS: { id: Filter; key: string }[] = [
+  { id: 'all', key: 'all' },
+  { id: 'todo', key: 'todo' },
+  { id: 'in_progress', key: 'waiting' },
+  { id: 'needs_attention', key: 'needsAttention' },
+  { id: 'done', key: 'done' },
 ]
 
 const OPEN: StepStatus[] = ['todo', 'in_progress', 'needs_attention']
@@ -38,11 +39,12 @@ function GoLink({ href, external, primary, children }: { href: string; external:
 }
 
 function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
+  const t = useTranslations('admin.core')
   return (
     <div className="space-y-4 rounded-lg border border-border-default bg-surface p-3 sm:p-4">
       <p className="text-sm text-foreground-secondary">{g.summary}</p>
       {g.consoles.length > 0 && (
-        <GuideBlock title="Consoles">
+        <GuideBlock title={t('setup.guide.consoles')}>
           <ul className="space-y-1 text-sm">
             {g.consoles.map(c => (
               <li key={c.url}>
@@ -53,16 +55,16 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
         </GuideBlock>
       )}
       {g.create.length > 0 && (
-        <GuideBlock title="What to create">
+        <GuideBlock title={t('setup.guide.create')}>
           <List items={g.create} />
         </GuideBlock>
       )}
-      <GuideBlock title="Steps">
+      <GuideBlock title={t('setup.guide.steps')}>
         <List items={g.steps} ordered />
       </GuideBlock>
       <RegisterList items={g.register} />
       {g.permissions.length > 0 && (
-        <GuideBlock title="Permissions to request">
+        <GuideBlock title={t('setup.guide.permissions')}>
           <ul className="space-y-1 text-sm">
             {g.permissions.map(p => (
               <li key={p.name} className="text-foreground-secondary">
@@ -73,7 +75,7 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
         </GuideBlock>
       )}
       {g.approval.length > 0 && (
-        <GuideBlock title="Approvals and typical waits">
+        <GuideBlock title={t('setup.guide.approvals')}>
           <ul className="space-y-1 text-sm text-foreground-secondary">
             {g.approval.map(a => (
               <li key={a.step}>
@@ -84,7 +86,7 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
           </ul>
         </GuideBlock>
       )}
-      <GuideBlock title="Paste back">
+      <GuideBlock title={t('setup.guide.pasteBack')}>
         <p className="text-sm text-foreground-secondary">{g.paste.fields.join(', ')}</p>
         <div>
           <GoLink href={g.paste.href} external={g.paste.external}>
@@ -93,12 +95,12 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
         </div>
       </GuideBlock>
       {g.rejections.length > 0 && (
-        <GuideBlock title="Common rejections">
+        <GuideBlock title={t('setup.guide.rejections')}>
           <List items={g.rejections} />
         </GuideBlock>
       )}
       {g.notes.length > 0 && (
-        <GuideBlock title="Notes">
+        <GuideBlock title={t('setup.guide.notes')}>
           <List items={g.notes} />
         </GuideBlock>
       )}
@@ -107,23 +109,24 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
 }
 
 function HowToGuide({ h }: { h: ResolvedHowTo }) {
+  const t = useTranslations('admin.core')
   return (
     <div className="space-y-4 rounded-lg border border-border-default bg-surface p-3 sm:p-4">
       {h.before.length > 0 && (
-        <GuideBlock title="Have ready">
+        <GuideBlock title={t('setup.guide.haveReady')}>
           <List items={h.before} />
         </GuideBlock>
       )}
-      <GuideBlock title="Steps">
+      <GuideBlock title={t('setup.guide.steps')}>
         <List items={h.steps} ordered />
       </GuideBlock>
       {h.wait && (
-        <GuideBlock title="Typical wait">
+        <GuideBlock title={t('setup.guide.wait')}>
           <p className="text-sm text-foreground-secondary">{h.wait}</p>
         </GuideBlock>
       )}
       {h.links.length > 0 && (
-        <GuideBlock title="Links">
+        <GuideBlock title={t('setup.guide.links')}>
           <ul className="space-y-1 text-sm">
             {h.links.map(l => (
               <li key={l.url}>
@@ -134,7 +137,7 @@ function HowToGuide({ h }: { h: ResolvedHowTo }) {
         </GuideBlock>
       )}
       {h.notes.length > 0 && (
-        <GuideBlock title="Notes">
+        <GuideBlock title={t('setup.guide.notes')}>
           <List items={h.notes} />
         </GuideBlock>
       )}
@@ -151,21 +154,31 @@ function GuideToggle({ open, onClick, children }: { open: boolean; onClick: () =
   )
 }
 
+/** Catalog key for a registry step: 'a-b' -> 'aB'. */
+const stepKey = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+
 function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrite: boolean; busy: boolean; onSave: (id: string, m: Manual) => void }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const manualWords = useManualWords()
+  // i18n-keys: admin.core.setup.steps.*
+  const at = `setup.steps.${stepKey(step.id)}`
+  const title = t.has(`${at}.title`) ? t(`${at}.title`) : step.title
+  const why = t.has(`${at}.why`) ? t(`${at}.why`) : step.why
   const [guide, setGuide] = useState<'how' | 'own' | null>(null)
   const toggle = (g: 'how' | 'own') => setGuide(cur => (cur === g ? null : g))
   const showConnect = !!step.connect && step.status !== 'done' && step.canOpen
-  const manual = manualText(step.manual)
+  const manual = manualText(step.manual, manualWords)
   return (
     <li className="min-w-0 border-t border-border-default py-3 first:border-t-0 first:pt-0 last:pb-0 space-y-2">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={step.status} map={STEP_STATUS} />
-            <p className="min-w-0 break-words text-sm font-medium text-foreground">{step.title}</p>
-            {step.optional && <span className="text-[11px] text-foreground-muted">Optional</span>}
+            <p className="min-w-0 break-words text-sm font-medium text-foreground">{title}</p>
+            {step.optional && <span className="text-[11px] text-foreground-muted">{t('setup.optional')}</span>}
           </div>
-          <p className="text-sm text-foreground-secondary">{step.why}</p>
+          <p className="text-sm text-foreground-secondary">{why}</p>
           {step.detail && <p className="text-xs text-foreground-muted">{step.detail}</p>}
           {manual && <p className="text-xs text-blue-700 dark:text-blue-400">{manual}</p>}
         </div>
@@ -173,24 +186,24 @@ function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrit
       <div className="flex flex-wrap items-center gap-2">
         {showConnect ? (
           <GoLink href={step.connect!} external={false} primary>
-            Connect
+            {t('setup.connect')}
           </GoLink>
         ) : step.canOpen ? (
           <GoLink href={step.href} external={step.external} primary={step.status === 'todo' || step.status === 'needs_attention'}>
-            {step.status === 'done' ? 'Edit' : 'Open'}
+            {step.status === 'done' ? tc('actions.edit') : t('setup.open')}
           </GoLink>
         ) : (
-          <span className="text-xs text-foreground-muted">You do not have access to this page</span>
+          <span className="text-xs text-foreground-muted">{t('setup.noAccess')}</span>
         )}
         <ManualControls state={step.manual?.state ?? null} canWrite={canWrite} busy={busy} onSave={m => onSave(step.id, m)} />
         {step.howTo && (
           <GuideToggle open={guide === 'how'} onClick={() => toggle('how')}>
-            How to do it
+            {t('setup.howTo')}
           </GuideToggle>
         )}
         {step.ownCredentials && (
           <GuideToggle open={guide === 'own'} onClick={() => toggle('own')}>
-            Use your own credentials
+            {t('setup.ownCredentials')}
           </GuideToggle>
         )}
       </div>
@@ -201,6 +214,7 @@ function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrit
 }
 
 function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promise<void> }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('setup_guide') && data.canWrite
   const [filter, setFilter] = useState<Filter>('all')
   const [busy, setBusy] = useState<string | null>(null)
@@ -220,7 +234,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
   return (
     <div className="space-y-4">
       <ProgressHeader counts={data.counts} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter steps">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('setup.filterSteps')}>
         {FILTERS.map(f => (
           <button
             key={f.id}
@@ -231,17 +245,19 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
               filter === f.id ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
             }`}
           >
-            {f.label} <span className="tabular-nums text-foreground-muted">{filterCount(f.id)}</span>
+            {t(`setup.filters.${f.key}`)} <span className="tabular-nums text-foreground-muted">{filterCount(f.id)}</span>
           </button>
         ))}
       </div>
+      {/* i18n-keys: admin.core.setup.filters.* */}
+      {/* i18n-keys: admin.core.setup.sections.* */}
       {data.sections.map(sec => {
         const steps = data.steps.filter(s => s.section === sec.id)
         const visible = steps.filter(shown)
         if (!visible.length) return null
         const open = steps.filter(s => OPEN.includes(s.status) && !s.optional).length
         return (
-          <CollapsibleSection key={`${sec.id}:${filter}`} title={sec.title} count={open} defaultOpen={filter !== 'all' || open > 0}>
+          <CollapsibleSection key={`${sec.id}:${filter}`} title={t.has(`setup.sections.${sec.id}`) ? t(`setup.sections.${sec.id}`) : sec.title} count={open} defaultOpen={filter !== 'all' || open > 0}>
             <ul>
               {visible.map(s => (
                 <StepRow key={s.id} step={s} canWrite={canWrite} busy={busy === s.id} onSave={save} />
@@ -250,12 +266,13 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
           </CollapsibleSection>
         )
       })}
-      {data.steps.every(s => !shown(s)) && <p className="py-8 text-center text-sm text-foreground-muted">No steps in this view.</p>}
+      {data.steps.every(s => !shown(s)) && <p className="py-8 text-center text-sm text-foreground-muted">{t('setup.noSteps')}</p>}
     </div>
   )
 }
 
 export default function SetupGuideClient({ initial }: { initial: GuidePayload }) {
+  const t = useTranslations('admin.core')
   const [data, setData] = useState(initial)
   const reload = useCallback(async () => {
     const r = await api<GuidePayload>('/api/admin/setup-guide')
@@ -263,7 +280,7 @@ export default function SetupGuideClient({ initial }: { initial: GuidePayload })
   }, [])
   return (
     <PageBody>
-      <PageHeader title="Setup guide" description="Everything to set up, connect and get approved, with what is already done ticked off." />
+      <PageHeader title={t('setup.title')} description={t('setup.description')} />
       <StoreGuide data={data} reload={reload} />
     </PageBody>
   )

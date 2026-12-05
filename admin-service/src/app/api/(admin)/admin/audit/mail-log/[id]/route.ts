@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 
@@ -16,6 +17,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
      FROM email_logs WHERE id = $1`,
     [id]
   )
-  if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!row) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
   return NextResponse.json({ row })
 }

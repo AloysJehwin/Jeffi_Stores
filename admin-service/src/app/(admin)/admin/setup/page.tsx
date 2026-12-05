@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { hasScope } from '@/lib/auth/scopes'
 import { ErrorState, PageBody } from '@/components/admin/kit'
 import { getSetupGuide } from '@/lib/setup-guide/status'
@@ -23,9 +24,10 @@ export default async function SetupGuidePage() {
     )
   } catch (e) {
     console.error('[setup-guide] page failed', e)
+    const t = await getTranslations('admin.core')
     return (
       <PageBody>
-        <ErrorState title="Could not load the setup guide" body="Try again in a moment." />
+        <ErrorState title={t('setup.loadFailed')} body={t('setup.loadFailedHint')} />
       </PageBody>
     )
   }

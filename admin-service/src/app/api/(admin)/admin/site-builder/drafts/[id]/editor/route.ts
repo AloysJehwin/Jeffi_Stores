@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { emptyDoc, normalizeDoc, pageRefKey, parsePageRefKey, surfaceAllows, type PageDoc } from '@jeffi/site-blocks'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { upgradeCodeSections } from '@/lib/site/code/compile'
@@ -16,11 +17,20 @@ const canon = (d: PageDoc) => JSON.stringify({ order: d.order, blocks: d.blocks 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminScope(request, 'settings:read')
   if (admin instanceof NextResponse) return admin
-  if (!(await siteEditorEnabled())) return NextResponse.json({ error: 'The visual editor is not switched on for this store' }, { status: 404 })
+  if (!(await siteEditorEnabled())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.editorOff') }, { status: 404 })
+  }
   const draft = await getSiteDraft((await params).id)
-  if (!draft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!draft) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+  }
   const ref = parsePageRefKey(request.nextUrl.searchParams.get('key') ?? '')
-  if (!ref || ref.surface !== 'web') return NextResponse.json({ error: 'Open a desktop web page' }, { status: 400 })
+  if (!ref || ref.surface !== 'web') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.openDesktopPage') }, { status: 400 })
+  }
   const own = (k: string) => draft.docs.pages?.[k]
   const doc = normalizeDoc(own(pageRefKey(ref)) ?? (await getPublishedPage(ref))?.doc ?? emptyDoc())
   const phoneRef = { ...ref, surface: 'web_mobile' as const }

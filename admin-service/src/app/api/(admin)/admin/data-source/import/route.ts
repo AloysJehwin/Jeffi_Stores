@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -28,13 +29,17 @@ export async function POST(request: NextRequest) {
   // Refuse an oversize body before reading it (multipart overhead allowed).
   const declared = Number(request.headers.get('content-length'))
   if (declared > IMPORT_MAX_BYTES + 64 * 1024) {
-    return NextResponse.json({ error: 'File is larger than 15 MB. Split it into smaller files.' }, { status: 413 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.fileTooLarge') }, { status: 413 })
   }
 
   const tenantId = await resolveImportTenantId()
 
   const file = formFile(await readForm(request, 'admin/data-source/import'), 'file', 'admin/data-source/import')
-  if (!file) return NextResponse.json({ error: 'No file received. Choose a .xlsx or .csv file.' }, { status: 400 })
+  if (!file) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.noFileReceived') }, { status: 400 })
+  }
 
   const buf = Buffer.from(await file.arrayBuffer())
   const bad = checkImportFile(file.name || '', buf)
@@ -65,10 +70,12 @@ export async function POST(request: NextRequest) {
     })
   } catch (e: unknown) {
     if (e instanceof ImportBusyError) {
-      return NextResponse.json({ error: 'Another upload is being queued. Try again in a moment.' }, { status: 409 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.dataSource.uploadBusy') }, { status: 409 })
     }
     console.error('[data-source/import] staging failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not store the file for import. Try again.' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.storeFileFailed') }, { status: 502 })
   }
 
   if (result.duplicate) {

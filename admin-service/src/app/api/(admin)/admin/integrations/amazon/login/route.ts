@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
 import { oauthRedirectUri, tenantAdminBase } from '@/lib/integrations/oauth'
 import { appForSource } from '@/lib/integrations/own-apps'
@@ -17,12 +18,14 @@ function sendTo(url: string): NextResponse {
   return res
 }
 
-const startAgain = () =>
-  new NextResponse(
-    '<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Connect Amazon</title></head>' +
-      '<body><p>This Amazon sign-in has expired. Open your store admin and press Connect Amazon again.</p></body></html>',
+const startAgain = async () => {
+  const t = await getTranslations('admin.core')
+  return new NextResponse(
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t('api.integrations.amazonLogin.title')}</title></head>` +
+      `<body><p>${t('api.integrations.amazonLogin.expired')}</p></body></html>`,
     { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }
   )
+}
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams

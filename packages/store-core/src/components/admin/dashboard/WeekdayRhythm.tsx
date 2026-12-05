@@ -1,6 +1,7 @@
 'use client'
 
-import { acc, dec1, usePrefersReducedMotion, useMounted, WEEKDAYS, WEEKDAYS_LONG } from './viz'
+import { useLocale, useTranslations } from 'next-intl'
+import { acc, dec1, usePrefersReducedMotion, useMounted, weekdayName } from './viz'
 
 export interface WeekdayRhythmProps {
   /** 0 = Mon … 6 = Sun. */
@@ -12,7 +13,11 @@ export interface WeekdayRhythmProps {
 }
 
 /** Average shipped per weekday, value above each bar, peak day in accent. */
-export function WeekdayRhythm({ weekday, unit = 'shipped', emptyText = 'No shipments yet.', className = '' }: WeekdayRhythmProps) {
+export function WeekdayRhythm({ weekday, unit: unitProp, emptyText: emptyProp, className = '' }: WeekdayRhythmProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const unit = unitProp ?? t('dashboard.rhythm.unit')
+  const emptyText = emptyProp ?? t('dashboard.rhythm.empty')
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
   const byDay = Array.from({ length: 7 }, (_, d) => weekday.find(w => w.day === d)?.avg ?? 0)
@@ -24,7 +29,7 @@ export function WeekdayRhythm({ weekday, unit = 'shipped', emptyText = 'No shipm
     <div className={className}>
       <div className="flex h-24 items-end gap-1.5">
         {byDay.map((v, d) => (
-          <div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1" role="img" aria-label={`${WEEKDAYS_LONG[d]}: ${dec1(v)} ${unit} per day on average`}>
+          <div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1" role="img" aria-label={t('dashboard.rhythm.bar', { day: weekdayName(d, locale, 'long'), value: dec1(v), unit })}>
             <span className="text-[10px] tabular-nums text-foreground-secondary">{dec1(v)}</span>
             <div
               data-bar={d === peak ? 'peak' : 'day'}
@@ -40,14 +45,14 @@ export function WeekdayRhythm({ weekday, unit = 'shipped', emptyText = 'No shipm
         ))}
       </div>
       <div className="mt-1 flex gap-1.5 text-center text-[10px] text-foreground-muted">
-        {WEEKDAYS.map(d => (
+        {byDay.map((_, d) => (
           <span key={d} className="flex-1">
-            {d.slice(0, 1)}
+            {weekdayName(d, locale, 'narrow')}
           </span>
         ))}
       </div>
       <p className="mt-2 text-[11px] text-foreground-muted">
-        {WEEKDAYS[peak]} peak · weekends {dec1(weekend)}
+        {t('dashboard.rhythm.summary', { day: weekdayName(peak, locale), value: dec1(weekend) })}
       </p>
     </div>
   )

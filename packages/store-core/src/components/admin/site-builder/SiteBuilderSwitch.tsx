@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Blocks, Radio } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -13,6 +14,7 @@ import { api } from '@/components/admin/kit/core'
  * changing what customers see.
  */
 export default function SiteBuilderSwitch({ target, live, setup = false }: { target: 'site' | 'homepage'; live: boolean; setup?: boolean }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('settings:write')
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
@@ -23,19 +25,19 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
     setBusy(true)
     const { ok, data } = await api<{ imported?: number; error?: string }>('/api/admin/site-builder', { method: 'POST', json: body })
     setBusy(false)
-    if (!ok) return showToast(data.error || 'Could not switch', 'error')
+    if (!ok) return showToast(data.error || t('siteBuilder.switch.failed'), 'error')
     showToast(done, 'success')
     router.refresh()
   }
 
   async function makeLive() {
-    const name = target === 'site' ? 'Site builder' : 'Block builder'
+    const site = target === 'site'
     const ok = await showConfirm({
-      title: `Make ${name.toLowerCase()} live?`,
-      message: `Customers see the pages from the ${name.toLowerCase()} from now on. The other builder keeps its work, and you can switch back any time.`,
-      confirmText: 'Make live',
+      title: site ? t('siteBuilder.switch.site.title') : t('siteBuilder.switch.homepage.title'),
+      message: site ? t('siteBuilder.switch.site.message') : t('siteBuilder.switch.homepage.message'),
+      confirmText: t('siteBuilder.switch.makeLive'),
     })
-    if (ok) await send({ enabled: target === 'site' }, `${name} is live`)
+    if (ok) await send({ enabled: site }, site ? t('siteBuilder.switch.site.done') : t('siteBuilder.switch.homepage.done'))
   }
 
   if (setup) {
@@ -46,16 +48,14 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
             <Blocks className="w-5 h-5" />
           </span>
           <div className="space-y-1">
-            <p className="text-base font-semibold text-foreground">Build your site from blocks</p>
+            <p className="text-base font-semibold text-foreground">{t('siteBuilder.switch.setupTitle')}</p>
             <p className="text-sm text-foreground-muted">
-              Lay out every page for desktop, phone browsers and the app separately, edit blocks in a live preview, start from
-              templates, set your own colours and fonts, and let AI build or correct pages. Setting it up copies your current
-              homepage layouts in; customers keep seeing the Block builder until you make Site builder live.
+              {t('siteBuilder.switch.setupBody')}
             </p>
           </div>
         </div>
-        <button type="button" disabled={busy} onClick={() => send({ setup: true }, 'Site Builder is ready to edit')} className="inline-flex items-center gap-1.5 px-4 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
-          {busy ? 'Setting up…' : 'Set up Site Builder'}
+        <button type="button" disabled={busy} onClick={() => send({ setup: true }, t('siteBuilder.switch.setupReady'))} className="inline-flex items-center gap-1.5 px-4 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+          {busy ? t('siteBuilder.switch.settingUp') : t('siteBuilder.switch.setup')}
         </button>
       </div>
     )
@@ -64,7 +64,7 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
   if (live) return null
   return (
     <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
-      <Radio className="w-4 h-4" /> Make {target === 'site' ? 'site builder' : 'block builder'} live
+      <Radio className="w-4 h-4" /> {target === 'site' ? t('siteBuilder.switch.site.button') : t('siteBuilder.switch.homepage.button')}
     </button>
   )
 }

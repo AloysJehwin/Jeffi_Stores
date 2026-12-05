@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryMany } from '@/lib/shared/db'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
@@ -11,13 +12,17 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
 
     const body = await request.json()
     const { scopeKey, scopeLabel, pagePath } = body
 
     if (!scopeKey || !pagePath) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.accessRequest.missingFields') }, { status: 400 })
     }
 
     const superAdmins = await queryMany<{ email: string; first_name: string | null }>(
@@ -71,6 +76,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

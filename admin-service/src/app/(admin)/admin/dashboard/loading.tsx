@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading, LoadingSection, LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { DashCard } from '@/components/admin/dashboard/DashCard'
 
-const KPIS = ['Orders', 'Avg order value', 'Customers', 'Conversion']
+const KPIS = ['orders', 'aov', 'customers', 'conversion']
 
 const donut = (
   <div className="flex items-center gap-4">
@@ -24,8 +25,10 @@ function Group({ title, hint }: { title: string; hint: string }) {
 }
 
 export default function Loading() {
+  const t = useTranslations('admin.core')
+  // i18n-keys: admin.core.dashboard.kpi.*
   return (
-    <PageLoading title="Store analytics" description="Revenue, orders and fulfilment · last 30 days" actions={1}>
+    <PageLoading title={t('dashboard.title')} description={t('dashboard.subtitle', { range: t('dashboard.rangeNames.month').toLowerCase() })} actions={1}>
       <div className="space-y-6">
         <div className="rounded-xl border border-border-default bg-surface-elevated p-2">
           <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-8">
@@ -39,9 +42,9 @@ export default function Loading() {
         </div>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {KPIS.map(label => (
-              <DashCard key={label}>
-                <p className="text-xs font-medium text-foreground-muted">{label}</p>
+            {KPIS.map(id => (
+              <DashCard key={id}>
+                <p className="text-xs font-medium text-foreground-muted">{t(`dashboard.kpi.${id}`)}</p>
                 <Sk className="mt-1 h-8 w-24" />
                 <Sk className="mt-1 h-4 w-28 max-w-full" />
               </DashCard>
@@ -54,50 +57,50 @@ export default function Loading() {
           </div>
         </div>
         <section className="space-y-3">
-          <h2 className={heading}>Revenue</h2>
+          <h2 className={heading}>{t('dashboard.revenue.title')}</h2>
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-            <DashCard className="xl:col-span-2" title="Revenue">
+            <DashCard className="xl:col-span-2" title={t('dashboard.revenue.title')}>
               <Sk className="h-56 w-full rounded-lg" />
             </DashCard>
-            <DashCard title="Order flow" hint="placed to delivered">
+            <DashCard title={t('dashboard.flow.title')} hint={t('dashboard.flow.hint')}>
               <Sk className="h-56 w-full rounded-lg" />
             </DashCard>
           </div>
         </section>
         <section className="space-y-3">
-          <h2 className={heading}>Fulfilment</h2>
+          <h2 className={heading}>{t('dashboard.fulfilment.title')}</h2>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <DashCard title="Orders this week" hint="placed per day">
+            <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
               <Sk className="h-44 w-full rounded-lg" />
             </DashCard>
-            <DashCard title="Orders shipped" hint="last 26 weeks">
+            <DashCard title={t('dashboard.fulfilment.shipped')} hint={t('dashboard.fulfilment.shippedHint')}>
               <Sk className="h-44 w-full rounded-lg" />
             </DashCard>
-            <DashCard title="Fulfilment health">
+            <DashCard title={t('dashboard.fulfilment.health')}>
               <LoadingLines lines={5} />
             </DashCard>
           </div>
         </section>
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-          <DashCard className="xl:col-span-2" title="Order funnel">
+          <DashCard className="xl:col-span-2" title={t('dashboard.funnel')}>
             <Sk className="h-10 w-full rounded-lg" />
           </DashCard>
-          <DashCard title="Payment split">{donut}</DashCard>
+          <DashCard title={t('dashboard.payment.title')}>{donut}</DashCard>
         </div>
-        <Group title="Fulfilment & service" hint="how fast and how cleanly orders move" />
+        <Group title={t('dashboard.groups.service.title')} hint={t('dashboard.groups.service.hint')} />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <LoadingSection title="Fulfilment Speed" lines={5} />
-          <LoadingSection title="Order Quality" lines={5} />
-          <LoadingSection title="Service & Reviews" lines={5} />
+          <LoadingSection title={t('dashboard.ops.speed')} lines={5} />
+          <LoadingSection title={t('dashboard.ops.quality')} lines={5} />
+          <LoadingSection title={t('dashboard.ops.service')} lines={5} />
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          <DashCard title="Top categories">
+          <DashCard title={t('dashboard.top.categories')}>
             <LoadingLines lines={5} />
           </DashCard>
-          <DashCard title="Top brands">
+          <DashCard title={t('dashboard.top.brands')}>
             <LoadingLines lines={5} />
           </DashCard>
-          <DashCard title="Buyer mix">{donut}</DashCard>
+          <DashCard title={t('dashboard.buyerMix.title')}>{donut}</DashCard>
         </div>
       </div>
     </PageLoading>

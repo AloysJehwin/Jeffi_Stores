@@ -1,12 +1,14 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { Block, PageRef } from '@jeffi/site-blocks'
 import SectionConfigFields from '@/components/admin/homepage/SectionConfigFields'
 import { DateTimeField, INPUT_CLASS, LABEL_CLASS, type SectionOptions } from '@/components/admin/homepage/editors/fields'
 import type { HomepageAudience, HomepagePage, HomepageSection, HomepageSurface } from '@/lib/catalog/homepage-sections'
-import { isSectionBlock, siteRegistry } from '@/lib/site/blocks'
+import { isSectionBlock } from '@/lib/site/blocks'
 import BlockFields from './BlockFields'
+import { blockText } from './BlockList'
 import CodeSectionPanel from './CodeSectionPanel'
 import ComposedEditor from './ComposedEditor'
 
@@ -72,25 +74,26 @@ export default function BlockInspector({
   /** What the owner pointed at in the preview (code sections pass it to the AI). */
   pointed?: string | null
 }) {
-  const def = siteRegistry.get(block.type)
+  const t = useTranslations('admin.core')
+  const description = blockText(t, block.type, 'description')
   const section = blockAsSection(block, pageRef)
   const patch = (p: SectionPatch) => onChange(applySectionPatch(block, p))
 
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm font-semibold text-foreground">{def?.label ?? block.type}</p>
-        {def?.description && <p className="text-xs text-foreground-muted mt-0.5">{def.description}</p>}
+        <p className="text-sm font-semibold text-foreground">{blockText(t, block.type, 'name')}</p>
+        {description && <p className="text-xs text-foreground-muted mt-0.5">{description}</p>}
       </div>
 
       <div className="rounded-lg border border-border-default p-3 space-y-3">
         <label className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-foreground">Shown on this layout</span>
+          <span className="text-foreground">{t('siteBuilder.inspector.shownHere')}</span>
           <input type="checkbox" checked={section.is_active} disabled={!canWrite} onChange={e => patch({ is_active: e.target.checked })} />
         </label>
         <div className="grid grid-cols-1 gap-2">
-          <DateTimeField label="Show from" value={section.starts_at} disabled={!canWrite} placeholder="Right away" onCommit={v => patch({ starts_at: v })} />
-          <DateTimeField label="Until" value={section.ends_at} disabled={!canWrite} placeholder="No end" onCommit={v => patch({ ends_at: v })} />
+          <DateTimeField label={t('siteBuilder.inspector.showFrom')} value={section.starts_at} disabled={!canWrite} placeholder={t('siteBuilder.inspector.rightAway')} onCommit={v => patch({ starts_at: v })} />
+          <DateTimeField label={t('siteBuilder.inspector.until')} value={section.ends_at} disabled={!canWrite} placeholder={t('siteBuilder.inspector.noEnd')} onCommit={v => patch({ ends_at: v })} />
         </div>
       </div>
 
@@ -118,18 +121,29 @@ export default function BlockInspector({
 }
 
 type Slide = Record<string, unknown> & { id: string }
-const SLIDE_FIELDS: { key: string; label: string; placeholder?: string }[] = [
-  { key: 'title', label: 'Title' },
-  { key: 'subtitle', label: 'Subtitle' },
-  { key: 'badge_text', label: 'Badge' },
-  { key: 'image_url', label: 'Image URL (desktop)', placeholder: 'https://' },
-  { key: 'image_url_mobile', label: 'Image URL (phones)', placeholder: 'Optional' },
-  { key: 'cta_label', label: 'Button label' },
-  { key: 'cta_url', label: 'Button link', placeholder: '/products' },
+const SLIDE_FIELDS: { key: string; placeholder?: string }[] = [
+  { key: 'title' },
+  { key: 'subtitle' },
+  { key: 'badge_text' },
+  { key: 'image_url', placeholder: 'https://' },
+  { key: 'image_url_mobile' },
+  { key: 'cta_label' },
+  { key: 'cta_url', placeholder: '/products' },
 ]
 
 /** The hero's slides on this layout: edit, reorder, add and remove. */
 function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite: boolean; onChange: (b: Block) => void }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const labels: Record<string, string> = {
+    title: t('siteBuilder.slides.title'),
+    subtitle: t('siteBuilder.slides.subtitle'),
+    badge_text: t('siteBuilder.slides.badge'),
+    image_url: t('siteBuilder.slides.imageDesktop'),
+    image_url_mobile: t('siteBuilder.slides.imagePhone'),
+    cta_label: t('siteBuilder.fieldLabels.buttonLabel'),
+    cta_url: t('siteBuilder.fieldLabels.buttonLink'),
+  }
   const slides = (Array.isArray((block.props as Props).slides) ? (block.props as Props).slides : []) as Slide[]
   const set = (next: Slide[]) => onChange({ ...block, props: { ...block.props, slides: next } })
   const move = (i: number, d: number) => {
@@ -140,21 +154,21 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
   }
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground">Slides on this layout</p>
+      <p className="text-xs font-medium text-foreground">{t('siteBuilder.slides.heading')}</p>
       {slides.map((s, i) => (
         <details key={s.id} className="rounded-lg border border-border-default">
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm">
-            <span className="min-w-0 flex-1 truncate" title={String(s.title || `Slide ${i + 1}`)}>{String(s.title || `Slide ${i + 1}`)}</span>
-            {s.is_active === false && <span className="text-[10px] uppercase text-foreground-muted">Hidden</span>}
+            <span className="min-w-0 flex-1 truncate" title={String(s.title || t('siteBuilder.slides.numbered', { number: i + 1 }))}>{String(s.title || t('siteBuilder.slides.numbered', { number: i + 1 }))}</span>
+            {s.is_active === false && <span className="text-[10px] uppercase text-foreground-muted">{t('siteBuilder.row.hidden')}</span>}
           </summary>
           <div className="px-3 pb-3 space-y-2">
             {SLIDE_FIELDS.map(f => (
               <label key={f.key} className="block">
-                <span className={LABEL_CLASS}>{f.label}</span>
+                <span className={LABEL_CLASS}>{labels[f.key]}</span>
                 <input
                   className={INPUT_CLASS}
                   disabled={!canWrite}
-                  placeholder={f.placeholder}
+                  placeholder={f.key === 'image_url_mobile' ? t('siteBuilder.slides.optional') : f.placeholder}
                   value={String(s[f.key] ?? '')}
                   onChange={e => set(slides.map(x => (x.id === s.id ? { ...x, [f.key]: e.target.value || null } : x)))}
                 />
@@ -162,18 +176,18 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
             ))}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" disabled={!canWrite} checked={s.is_active !== false} onChange={e => set(slides.map(x => (x.id === s.id ? { ...x, is_active: e.target.checked } : x)))} />
-              Shown
+              {t('siteBuilder.slides.shown')}
             </label>
             {canWrite && (
               <div className="flex gap-1">
-                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
+                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('siteBuilder.row.moveUp')}>
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === slides.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
+                <button type="button" className="p-1.5 rounded border border-border-default disabled:opacity-40" disabled={i === slides.length - 1} onClick={() => move(i, 1)} aria-label={t('siteBuilder.row.moveDown')}>
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
                 <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs text-red-600" onClick={() => set(slides.filter(x => x.id !== s.id))}>
-                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                  <Trash2 className="w-3.5 h-3.5" /> {tc('actions.remove')}
                 </button>
               </div>
             )}
@@ -186,7 +200,7 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
           className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-600"
           onClick={() => set([...slides, { id: crypto.randomUUID(), title: 'New slide', is_active: true, filter_in_stock: false, filter_on_sale: false }])}
         >
-          <Plus className="w-3.5 h-3.5" /> Add slide
+          <Plus className="w-3.5 h-3.5" /> {t('siteBuilder.slides.add')}
         </button>
       )}
     </div>

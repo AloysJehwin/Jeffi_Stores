@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -12,56 +13,48 @@ import { SOCIAL_LABEL, type SocialProvider } from '@/lib/auth/social/types'
 import type { SignInMethodAdminView } from '@/lib/auth/social/config'
 
 type Field = 'clientId' | 'clientSecret' | 'teamId' | 'keyId' | 'privateKey'
+type FieldLabel = Field | 'appId' | 'appSecret' | 'servicesId'
 
+// Blurb and steps: admin.core.siteControls.signIn.providers.<provider>; field labels: signIn.fields.<label>.
 interface ProviderCopy {
-  blurb: string
   consoleUrl: string
   consoleLabel: string
-  steps: string
-  fields: Array<{ key: Field; label: string; placeholder?: string; secret?: boolean; multiline?: boolean }>
+  fields: Array<{ key: Field; label: FieldLabel; placeholder?: string; secret?: boolean; multiline?: boolean }>
 }
 
 const COPY: Record<SocialProvider, ProviderCopy> = {
   google: {
-    blurb: 'On by default. Add your own Google client so the consent screen shows your store name and logo.',
     consoleUrl: 'https://console.cloud.google.com/apis/credentials',
     consoleLabel: 'Google Cloud Console',
-    steps: 'Create an OAuth client ID of type Web application, set your name and logo on the consent screen, and add the redirect URIs below.',
     fields: [
-      { key: 'clientId', label: 'Client ID', placeholder: '1234567890-abc.apps.googleusercontent.com' },
-      { key: 'clientSecret', label: 'Client secret', secret: true },
+      { key: 'clientId', label: 'clientId', placeholder: '1234567890-abc.apps.googleusercontent.com' },
+      { key: 'clientSecret', label: 'clientSecret', secret: true },
     ],
   },
   facebook: {
-    blurb: 'Let customers sign in with their Facebook account through your own Meta app.',
     consoleUrl: 'https://developers.facebook.com/apps',
     consoleLabel: 'Meta for Developers',
-    steps: 'Create an app, add the Facebook Login product, and paste the redirect URIs below under Valid OAuth Redirect URIs. Switch the app to Live.',
     fields: [
-      { key: 'clientId', label: 'App ID', placeholder: '1234567890123456' },
-      { key: 'clientSecret', label: 'App secret', secret: true },
+      { key: 'clientId', label: 'appId', placeholder: '1234567890123456' },
+      { key: 'clientSecret', label: 'appSecret', secret: true },
     ],
   },
   apple: {
-    blurb: 'Sign in with Apple, through your own Apple Developer account.',
     consoleUrl: 'https://developer.apple.com/account/resources/identifiers/list/serviceId',
     consoleLabel: 'Apple Developer',
-    steps: 'Create a Services ID with Sign in with Apple, add your domains and the return URLs below, then create a Sign in with Apple key and download its .p8 file.',
     fields: [
-      { key: 'clientId', label: 'Services ID', placeholder: 'com.yourstore.signin' },
-      { key: 'teamId', label: 'Team ID', placeholder: 'ABCDE12345' },
-      { key: 'keyId', label: 'Key ID', placeholder: 'ABCDE12345' },
-      { key: 'privateKey', label: 'Private key (.p8)', secret: true, multiline: true, placeholder: '-----BEGIN PRIVATE KEY-----' },
+      { key: 'clientId', label: 'servicesId', placeholder: 'com.yourstore.signin' },
+      { key: 'teamId', label: 'teamId', placeholder: 'ABCDE12345' },
+      { key: 'keyId', label: 'keyId', placeholder: 'ABCDE12345' },
+      { key: 'privateKey', label: 'privateKey', secret: true, multiline: true, placeholder: '-----BEGIN PRIVATE KEY-----' },
     ],
   },
   github: {
-    blurb: 'Let customers sign in with their GitHub account through your own OAuth app.',
     consoleUrl: 'https://github.com/settings/developers',
     consoleLabel: 'GitHub Developer settings',
-    steps: 'Register an OAuth app with the callback URL below. An OAuth app takes one callback URL; to cover more than one host, register a GitHub App instead (it accepts several) and give it read access to email addresses.',
     fields: [
-      { key: 'clientId', label: 'Client ID' },
-      { key: 'clientSecret', label: 'Client secret', secret: true },
+      { key: 'clientId', label: 'clientId' },
+      { key: 'clientSecret', label: 'clientSecret', secret: true },
     ],
   },
 }
@@ -80,6 +73,8 @@ function ProviderCard({
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [m, setM] = useState(initial)
   const [values, setValues] = useState<Record<Field, string>>({ ...EMPTY, clientId: initial.clientId, teamId: initial.teamId, keyId: initial.keyId })
   const [busy, setBusy] = useState(false)
@@ -97,8 +92,8 @@ function ProviderCard({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(data?.error || 'Failed to save')
-        showToast(data?.error || 'Failed to save', 'error')
+        setError(data?.error || t('siteControls.toast.saveFailed'))
+        showToast(data?.error || t('siteControls.toast.saveFailed'), 'error')
         return null
       }
       const next = data.method as SignInMethodAdminView
@@ -111,30 +106,30 @@ function ProviderCard({
   }
 
   async function toggle(enabled: boolean) {
-    if (await call('PUT', { enabled })) showToast(enabled ? `${SOCIAL_LABEL[p]} sign-in is on` : `${SOCIAL_LABEL[p]} sign-in is off`, 'success')
+    if (await call('PUT', { enabled })) showToast(enabled ? t('siteControls.signIn.on', { provider: SOCIAL_LABEL[p] }) : t('siteControls.signIn.off', { provider: SOCIAL_LABEL[p] }), 'success')
   }
 
   async function save() {
     const body: Record<string, string> = {}
     for (const f of copy.fields) body[f.key] = values[f.key].trim()
-    if (await call('PUT', body)) showToast('Saved', 'success')
+    if (await call('PUT', body)) showToast(tc('status.saved'), 'success')
   }
 
   async function remove() {
-    if (!(await confirm({ title: `Remove ${SOCIAL_LABEL[p]} keys?`, message: `Your saved ${SOCIAL_LABEL[p]} sign-in keys are deleted.`, confirmLabel: 'Remove', variant: 'danger' }))) return
-    if (await call('DELETE')) showToast('Removed', 'success')
+    if (!(await confirm({ title: t('siteControls.signIn.removeTitle', { provider: SOCIAL_LABEL[p] }), message: t('siteControls.signIn.removeMessage', { provider: SOCIAL_LABEL[p] }), confirmLabel: tc('actions.remove'), variant: 'danger' }))) return
+    if (await call('DELETE')) showToast(t('siteControls.signIn.removed'), 'success')
   }
 
   const canToggle = canWrite && !busy && (p === 'google' || m.configured)
   const status =
     !m.enabled ? (
-      <Badge tone="muted">Off</Badge>
+      <Badge tone="muted">{t('siteControls.signIn.badgeOff')}</Badge>
     ) : m.configured ? (
-      <Badge tone="green">On, your app</Badge>
+      <Badge tone="green">{t('siteControls.signIn.badgeOwn')}</Badge>
     ) : p === 'google' ? (
-      <Badge tone="blue">On, platform app</Badge>
+      <Badge tone="blue">{t('siteControls.signIn.badgePlatform')}</Badge>
     ) : (
-      <Badge tone="muted">Not set up</Badge>
+      <Badge tone="muted">{t('siteControls.signIn.badgeNone')}</Badge>
     )
 
   return (
@@ -149,7 +144,8 @@ function ProviderCard({
               <h2 className="text-sm font-semibold text-foreground">{SOCIAL_LABEL[p]}</h2>
               {status}
             </div>
-            <p className="text-xs text-foreground-muted mt-1">{copy.blurb}</p>
+            {/* i18n-keys: admin.core.siteControls.signIn.providers.* */}
+            <p className="text-xs text-foreground-muted mt-1">{t(`siteControls.signIn.providers.${p}.blurb`)}</p>
           </div>
         </div>
         <Toggle checked={m.enabled} onChange={toggle} disabled={!canToggle} />
@@ -160,14 +156,15 @@ function ProviderCard({
           const stored = f.secret && m.configured
           const placeholder = stored
             ? f.key === 'privateKey'
-              ? 'Stored. Paste a new key to replace it.'
-              : `Stored, ends in ${m.secretLast4}. Type a new one to replace it.`
+              ? t('siteControls.signIn.storedKey')
+              : t('siteControls.signIn.storedSecret', { last4: m.secretLast4 })
             : f.placeholder
           const id = `signin-${p}-${f.key}`
           return (
             <div key={f.key} className={f.multiline ? 'lg:col-span-2' : ''}>
               <label htmlFor={id} className="block text-sm font-medium text-foreground mb-1">
-                {f.label}
+                {/* i18n-keys: admin.core.siteControls.signIn.fields.* */}
+                {t(`siteControls.signIn.fields.${f.label}`)}
               </label>
               {f.multiline ? (
                 <textarea
@@ -200,18 +197,18 @@ function ProviderCard({
       </div>
 
       <div>
-        <p className="text-sm font-medium text-foreground mb-1">{redirectUris.length > 1 ? 'Redirect URIs' : 'Redirect URI'}</p>
+        <p className="text-sm font-medium text-foreground mb-1">{redirectUris.length > 1 ? t('siteControls.signIn.redirectUris') : t('siteControls.signIn.redirectUri')}</p>
         <ul className="space-y-1.5">
           {redirectUris.map(r => (
             <li key={r.uri} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2">
               <span title={r.label} className="shrink-0 text-xs text-foreground-muted w-28 max-sm:w-20 truncate">{r.label}</span>
               <code title={r.uri} className="min-w-0 flex-1 truncate text-xs text-foreground">{r.uri}</code>
-              <CopyValue value={r.uri} label="Copy redirect URI" />
+              <CopyValue value={r.uri} label={t('siteControls.signIn.copyUri')} />
             </li>
           ))}
         </ul>
         <p className="mt-2 text-xs text-foreground-muted">
-          {copy.steps}{' '}
+          {t(`siteControls.signIn.providers.${p}.steps`)}{' '}
           <a href={copy.consoleUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-600 dark:text-accent-400 hover:underline">
             {copy.consoleLabel}
             <ExternalLink className="w-3 h-3" />
@@ -224,11 +221,11 @@ function ProviderCard({
       {canWrite && (
         <div className="flex items-center gap-2">
           <button type="button" onClick={save} disabled={busy} className={btnPrimary}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t('siteControls.signIn.saving') : tc('actions.save')}
           </button>
           {m.configured && (
             <button type="button" onClick={remove} disabled={busy} className={btnGhost}>
-              Remove app
+              {t('siteControls.signIn.removeApp')}
             </button>
           )}
         </div>
@@ -244,12 +241,11 @@ export default function SignInMethodsCard({
   methods: SignInMethodAdminView[]
   redirectUris: Record<SocialProvider, Array<{ label: string; uri: string }>>
 }) {
+  const t = useTranslations('admin.core')
   return (
     <>
       <p className="text-sm text-foreground-secondary">
-        How customers sign in to your storefront and business portal. With your own app for a provider, its consent
-        screen carries your store name and logo. Email and mobile codes always stay available. Admin sign-in is not
-        affected.
+        {t('siteControls.signIn.intro')}
       </p>
       {methods.map(m => (
         <ProviderCard key={m.provider} initial={m} redirectUris={redirectUris[m.provider] ?? []} />

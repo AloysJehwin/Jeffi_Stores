@@ -2,6 +2,7 @@
 
 import { useState, ReactNode, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -74,6 +75,8 @@ export function TextControl({
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -84,7 +87,7 @@ export function TextControl({
     const ok = await patchSetting(settingKey, value)
     setSaving(false)
     setDirty(false)
-    showToast(ok ? 'Saved' : 'Failed to save', ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
     if (ok && refreshOnSave) router.refresh()
   }
 
@@ -128,6 +131,8 @@ export function TextAreaControl({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -137,7 +142,7 @@ export function TextAreaControl({
     const ok = await patchSetting(settingKey, next)
     setSaving(false)
     setDirty(false)
-    showToast(ok ? 'Saved' : 'Failed to save', ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
   }
 
   async function save() {
@@ -210,6 +215,8 @@ export function NumberControl({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   // Held as a string so the field can be genuinely empty while typing. Coercing to a number
   // here would re-render a 0 the moment the last digit is deleted, making it unclearable.
   const [value, setValue] = useState<string>(String(initial))
@@ -240,7 +247,7 @@ export function NumberControl({
     } else {
       setValue(saved)
     }
-    showToast(ok ? 'Saved' : 'Failed to save', ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
   }
 
   return (
@@ -296,6 +303,8 @@ export function ToggleControl({
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [checked, setChecked] = useState(initial)
   const [saving, setSaving] = useState(false)
 
@@ -307,9 +316,9 @@ export function ToggleControl({
     setSaving(false)
     if (!ok) {
       setChecked(!next)
-      showToast('Failed to save', 'error')
+      showToast(t('siteControls.toast.saveFailed'), 'error')
     } else {
-      showToast('Saved', 'success')
+      showToast(tc('status.saved'), 'success')
       if (refreshOnSave) router.refresh()
     }
   }
@@ -348,6 +357,8 @@ export function SelectControl({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
 
@@ -359,9 +370,9 @@ export function SelectControl({
     setSaving(false)
     if (!ok) {
       setValue(prev)
-      showToast('Failed to save', 'error')
+      showToast(t('siteControls.toast.saveFailed'), 'error')
     } else {
-      showToast('Saved', 'success')
+      showToast(tc('status.saved'), 'success')
     }
   }
 
@@ -445,6 +456,8 @@ export function KeyboardShortcutControl({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [isMac, setIsMac] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -472,14 +485,14 @@ export function KeyboardShortcutControl({
     const stored = mod === 'f' ? k : `${mod}+${k}`
     const conflict = findShortcutConflict(stored, settingKey)
     if (conflict) {
-      showToast(`${comboLabel(stored, isMac)} is already assigned to another shortcut`, 'error')
+      showToast(t('siteControls.keys.taken', { combo: comboLabel(stored, isMac) }), 'error')
       return
     }
     registerShortcut(settingKey, stored)
     setSaving(true)
     const ok = await patchSetting(settingKey, stored)
     setSaving(false)
-    showToast(ok ? 'Saved' : 'Failed to save', ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
   }
 
   function handleModifierChange(mod: string) {
@@ -487,7 +500,7 @@ export function KeyboardShortcutControl({
       const fkey = /^f([1-9]|1[0-2])$/.test(key) ? key : 'f1'
       const conflict = findShortcutConflict(fkey, settingKey)
       if (conflict) {
-        showToast(`${fkey.toUpperCase()} is already assigned to another shortcut`, 'error')
+        showToast(t('siteControls.keys.taken', { combo: fkey.toUpperCase() }), 'error')
         return
       }
       setModifier(mod)
@@ -501,7 +514,7 @@ export function KeyboardShortcutControl({
       const stored = `${mod}+${key}`
       const conflict = findShortcutConflict(stored, settingKey)
       if (conflict) {
-        showToast(`${comboLabel(stored, isMac)} is already assigned to another shortcut`, 'error')
+        showToast(t('siteControls.keys.taken', { combo: comboLabel(stored, isMac) }), 'error')
         return
       }
       setModifier(mod)
@@ -511,16 +524,13 @@ export function KeyboardShortcutControl({
 
   function applyKey(k: string, mod: string) {
     if (mod !== 'mod+shift' && RESERVED_MOD_KEYS.has(k)) {
-      showToast(
-        `${isMac ? '⌘' : 'Ctrl'}+${k.toUpperCase()} is reserved by the browser — use a Shift combo or another key`,
-        'error'
-      )
+      showToast(t('siteControls.keys.reserved', { combo: `${isMac ? '⌘' : 'Ctrl'}+${k.toUpperCase()}` }), 'error')
       return
     }
     const stored = mod === 'f' ? k : `${mod}+${k}`
     const conflict = findShortcutConflict(stored, settingKey)
     if (conflict) {
-      showToast(`${comboLabel(stored, isMac)} is already assigned to another shortcut`, 'error')
+      showToast(t('siteControls.keys.taken', { combo: comboLabel(stored, isMac) }), 'error')
       return
     }
     setKey(k)
@@ -546,9 +556,9 @@ export function KeyboardShortcutControl({
         : `${modName}+${key.toUpperCase()}`
 
   const modifierOptions = [
-    { value: 'mod', label: `${modName} + key` },
-    { value: 'mod+shift', label: `${modName} + Shift + key` },
-    { value: 'f', label: 'F-key only' },
+    { value: 'mod', label: t('siteControls.keys.modKey', { mod: modName }) },
+    { value: 'mod+shift', label: t('siteControls.keys.modShiftKey', { mod: modName }) },
+    { value: 'f', label: t('siteControls.keys.fOnly') },
   ]
 
   const fkeyOptions = Array.from({ length: 12 }, (_, i) => ({
@@ -579,7 +589,7 @@ export function KeyboardShortcutControl({
             onChange={k => {
               const conflict = findShortcutConflict(k, settingKey)
               if (conflict) {
-                showToast(`${k.toUpperCase()} is already assigned to another shortcut`, 'error')
+                showToast(t('siteControls.keys.taken', { combo: k.toUpperCase() }), 'error')
                 return
               }
               setKey(k)
@@ -595,8 +605,8 @@ export function KeyboardShortcutControl({
             disabled={saving || !canWrite}
             readOnly
             onKeyDown={handleKeyDown}
-            placeholder="key"
-            title="Click and press any letter or number"
+            placeholder={t('siteControls.keys.placeholder')}
+            title={t('siteControls.keys.record')}
             className="w-full text-center px-2 h-control-sm text-sm font-mono border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 disabled:opacity-60 cursor-pointer caret-transparent"
           />
         )}

@@ -2,6 +2,7 @@
 
 import { AlertCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Single draft/edit-session banner. Renders exactly one row at a time; the three states are
 // mutually exclusive. Amber tone, rounded-xl, matches card edges. See docs/plans/ADMIN_LAYOUT_STANDARD.md.
@@ -15,13 +16,6 @@ export interface DraftNoticeCopy {
   discard: string
 }
 
-const DEFAULT_COPY: DraftNoticeCopy = {
-  draft: 'Editing a draft. The live record is unchanged until you publish.',
-  draftWithLocal: 'A newer local autosave exists for this draft.',
-  restore: 'Restore',
-  discard: 'Discard',
-}
-
 export interface DraftNoticeProps {
   state: DraftNoticeState
   onDiscard?: () => void
@@ -30,8 +24,9 @@ export interface DraftNoticeProps {
 }
 
 export function DraftNotice({ state, onDiscard, onRestore, copy }: DraftNoticeProps) {
+  const t = useTranslations('admin.kit')
   if (state === 'live') return null
-  const c = { ...DEFAULT_COPY, ...copy }
+  const c: DraftNoticeCopy = { draft: t('drafts.editing'), draftWithLocal: t('drafts.localNewer'), restore: t('drafts.restore'), discard: t('drafts.discard'), ...copy }
   const msg = state === 'draft-with-local' ? c.draftWithLocal : c.draft
   const showRestore = state === 'draft-with-local' && !!onRestore
   const showDiscard = !!onDiscard

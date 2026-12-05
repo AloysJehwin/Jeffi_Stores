@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { HardDrive, Loader2, Play } from 'lucide-react'
 import { Dialog, InfiniteFooter, fetchJson, fieldInputCls, tabCls, useActionToast, useInfiniteList, type InfiniteList } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -85,6 +86,8 @@ export default function GalleryPicker({
   initialTab = 'images',
   videosOnly = false,
 }: Props) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const onlyVideos = videosOnly && !!onPickVideo
   const [tab, setTab] = useState<'images' | 'videos'>(onlyVideos ? 'videos' : onPickVideo ? initialTab : 'images')
   const [categories, setCategories] = useState<Category[]>([])
@@ -149,17 +152,17 @@ export default function GalleryPicker({
   async function fromDrive() {
     const wantVideo = showVideos
     const picks = await drive.pick({
-      title: wantVideo ? 'Choose a video from Drive' : 'Choose from Drive',
+      title: wantVideo ? t('gallery.driveVideoTitle') : t('gallery.driveTitle'),
       kinds: wantVideo ? ['video'] : ['image'],
       multiple: !wantVideo && mode === 'multi',
       max: maxSelect ?? 10,
-      confirmLabel: 'Use',
+      confirmLabel: t('gallery.use'),
     })
     if (!picks?.length) return
     const ok = await confirm({
-      title: 'Make public?',
-      message: `${picks.length === 1 ? 'A copy of this file goes' : `Copies of these ${picks.length} files go`} into the public gallery so the store can show ${picks.length === 1 ? 'it' : 'them'}. Anyone with the link can see the copy; the Drive original stays private.`,
-      confirmLabel: 'Add to gallery',
+      title: t('gallery.makePublic'),
+      message: t('gallery.publishMessage', { count: picks.length }),
+      confirmLabel: t('gallery.addToGallery'),
     })
     if (!ok) return
     setPublishing(true)
@@ -208,12 +211,12 @@ export default function GalleryPicker({
       onClose={onClose}
       zIndex="z-[300]"
       size="xl"
-      title={onlyVideos ? 'Choose a video' : 'Choose from Gallery'}
+      title={onlyVideos ? t('gallery.chooseVideo') : t('gallery.chooseFromGallery')}
       footer={
         mode === 'multi' && !showVideos ? (
           <>
             <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -221,7 +224,7 @@ export default function GalleryPicker({
               disabled={selected.length === 0}
               className="control-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold"
             >
-              {selected.length > 0 ? `Add ${selected.length} Image${selected.length > 1 ? 's' : ''}` : 'Add Images'}
+              {selected.length > 0 ? t('gallery.addCount', { count: selected.length }) : t('gallery.addImages')}
             </button>
           </>
         ) : undefined
@@ -230,9 +233,9 @@ export default function GalleryPicker({
       <div className="-m-5">
         {onPickVideo && !onlyVideos && (
           <div role="tablist" className="flex gap-0.5 px-5 border-b border-border-default">
-            {(['images', 'videos'] as const).map(t => (
-              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={tabCls(tab === t)}>
-                {t === 'images' ? 'Images' : 'Videos'}
+            {(['images', 'videos'] as const).map(kind => (
+              <button key={kind} type="button" role="tab" aria-selected={tab === kind} onClick={() => setTab(kind)} className={tabCls(tab === kind)}>
+                {kind === 'images' ? t('gallery.images') : t('gallery.videos')}
               </button>
             ))}
           </div>
@@ -240,7 +243,7 @@ export default function GalleryPicker({
         <div className="px-5 py-3 border-b border-border-default flex gap-2 items-center">
           <input
             type="text"
-            placeholder="Search by name…"
+            placeholder={t('gallery.searchByName')}
             value={search}
             onChange={e => onSearch(e.target.value)}
             className={`flex-1 min-w-0 ${PANEL_INPUT}`}
@@ -253,16 +256,16 @@ export default function GalleryPicker({
               className="control-md inline-flex shrink-0 items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
             >
               {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <HardDrive className="h-4 w-4" />}
-              <span className="hidden sm:inline">From Drive</span>
+              <span className="hidden sm:inline">{t('gallery.fromDrive')}</span>
             </button>
           )}
           <div className={`w-36 sm:w-48 shrink-0 ${showVideos ? 'hidden' : ''}`}>
             <AdminSelect
               value={category}
               onChange={onCategory}
-              placeholder="All categories"
+              placeholder={t('gallery.allCategories')}
               options={[
-                { value: '', label: 'All categories' },
+                { value: '', label: t('gallery.allCategories') },
                 ...categories.map(c => ({ value: c.id, label: c.name })),
               ]}
             />
@@ -280,7 +283,7 @@ export default function GalleryPicker({
             )}
             {!loading && images.length === 0 && (
               <p className="text-center text-foreground-secondary py-16">
-                {search || category ? 'No images match your filters.' : 'No images in gallery yet.'}
+                {search || category ? t('gallery.noImageMatches') : t('gallery.noImages')}
               </p>
             )}
             {!loading && images.length > 0 && (
@@ -317,7 +320,7 @@ export default function GalleryPicker({
                 })}
               </div>
             )}
-            {!loading && <InfiniteFooter shown={images.length} control={list} noun="images" />}
+            {!loading && <InfiniteFooter shown={images.length} control={list} noun={t('gallery.imagesNoun')} />}
           </div>
         )}
       </div>
@@ -328,6 +331,7 @@ export default function GalleryPicker({
 
 function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>; search: string; onPick: (v: GalleryVideo) => void }) {
   const videos = list.rows
+  const t = useTranslations('admin.kit')
   return (
     <div className="p-4 pr-3">
       {list.loading && (
@@ -336,7 +340,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
         </div>
       )}
       {!list.loading && videos.length === 0 && (
-        <p className="text-center text-foreground-secondary py-16">{search ? 'No videos match your search.' : 'No videos in gallery yet.'}</p>
+        <p className="text-center text-foreground-secondary py-16">{search ? t('gallery.noVideoMatches') : t('gallery.noVideos')}</p>
       )}
       {!list.loading && videos.length > 0 && (
         <div className="grid grid-cols-4 gap-3 w-full">
@@ -349,7 +353,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
             >
               <div className="relative aspect-square bg-black">
                 {v.thumbnail_url ? (
-                  <ImgWithSkeleton src={v.thumbnail_url} alt={v.label || 'Video'} blurhash={v.blurhash} className="w-full h-full object-cover" />
+                  <ImgWithSkeleton src={v.thumbnail_url} alt={v.label || t('gallery.video')} blurhash={v.blurhash} className="w-full h-full object-cover" />
                 ) : (
                   <video src={v.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
                 )}
@@ -365,14 +369,14 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
                 )}
               </div>
               <div className="px-1.5 py-1 bg-surface-secondary">
-                <p className="text-xs text-foreground-secondary truncate" title={v.label || undefined}>{v.label || (v.source === 'ai' ? 'AI video' : 'Video')}</p>
+                <p className="text-xs text-foreground-secondary truncate" title={v.label || undefined}>{v.label || (v.source === 'ai' ? t('gallery.aiVideo') : t('gallery.video'))}</p>
                 {v.aspect && <p className="text-xs text-foreground-muted truncate">{v.aspect}</p>}
               </div>
             </button>
           ))}
         </div>
       )}
-      {!list.loading && <InfiniteFooter shown={videos.length} control={list} noun="videos" />}
+      {!list.loading && <InfiniteFooter shown={videos.length} control={list} noun={t('gallery.videosNoun')} />}
     </div>
   )
 }
