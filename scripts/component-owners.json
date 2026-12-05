@@ -1765,7 +1765,7 @@
   "packages/store-core/src/lib/shared/ops-email-attachments.ts": ["admin"],
   "packages/store-core/src/lib/shared/ops-email-config.ts": ["controller","admin"],
   "packages/store-core/src/lib/shared/ops-email.ts": ["admin"],
-  "packages/store-core/src/lib/shared/otel.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/shared/otel.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/shared/paths.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/pg-pool.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/shared/portal-root.ts": ["controller","storefront","admin","business","showcase"],

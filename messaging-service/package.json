@@ -29,6 +29,7 @@
     "@jeffi/push": "*",
     "@jeffi/resilience": "*",
     "@jeffi/service-auth": "*",
+    "@jeffi/telemetry": "*",
     "@jeffi/tenancy": "*",
     "@jeffi/wallet": "*",
     "fastify": "^5.12.8",
