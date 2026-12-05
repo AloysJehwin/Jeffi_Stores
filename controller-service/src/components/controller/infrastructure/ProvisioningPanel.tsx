@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ChevronRight, CircleStop, ListChecks, RotateCcw } from 'lucide-react'
 import Select from '@/components/ui/Select'
 import { ActionButton } from '@/components/admin/kit/actions'
@@ -17,38 +19,44 @@ import { ago } from './format'
 
 type Filter = 'active' | 'failed' | 'all'
 
-export function jobBadge(j: QueueJob): { label: string; tone: Tone } {
-  if (j.status === 'failed') return j.stopped ? { label: 'Cancelled', tone: 'muted' } : j.rolledBack ? { label: 'Rolled back', tone: 'red' } : { label: 'Failed', tone: 'red' }
-  if (j.stuck) return { label: 'Stuck', tone: 'amber' }
-  return j.status === 'running' ? { label: 'Running', tone: 'blue' } : { label: 'Pending', tone: 'muted' }
+// i18n-keys: controller.console.infrastructure.badge.*
+export function jobBadge(j: QueueJob): { key: string; label: string; tone: Tone } {
+  if (j.status === 'failed')
+    return j.stopped ? { key: 'cancelled', label: 'Cancelled', tone: 'muted' } : j.rolledBack ? { key: 'rolledBack', label: 'Rolled back', tone: 'red' } : { key: 'failed', label: 'Failed', tone: 'red' }
+  if (j.stuck) return { key: 'stuck', label: 'Stuck', tone: 'amber' }
+  return j.status === 'running' ? { key: 'running', label: 'Running', tone: 'blue' } : { key: 'pending', label: 'Pending', tone: 'muted' }
 }
 
-async function post(url: string, body: unknown): Promise<{ ok: boolean; data: any }> {
+async function post(url: string, body: unknown, offline: string): Promise<{ ok: boolean; data: any }> {
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     return { ok: res.ok, data: await res.json().catch(() => ({})) }
   } catch {
-    return { ok: false, data: { error: 'Network error' } }
+    return { ok: false, data: { error: offline } }
   }
 }
 
 function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggle: () => void }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const fmt = createFormatters(useLocale())
   const router = useRouter()
   const toast = useActionToast()
   const [from, setFrom] = useState(job.step)
   const [running, setRunning] = useState({ retry: false, cancel: false })
   const badge = jobBadge(job)
+  const nextTry = job.nextAttemptAt && job.status !== 'failed' ? fmt.date(job.nextAttemptAt, { hour: 'numeric', minute: 'numeric', second: 'numeric' }) : ''
 
   const retry = async (fromStep?: string) => {
-    const r = await post(`/api/admin/ecom/infrastructure/jobs/${job.id}/retry`, fromStep && fromStep !== job.step ? { fromStep } : {})
-    if (r.ok) toast.success(`Retrying ${job.slug} from ${r.data.resumedFrom ?? job.step}`)
-    else toast.error(r.data.error || 'Retry failed')
+    const r = await post(`/api/admin/ecom/infrastructure/jobs/${job.id}/retry`, fromStep && fromStep !== job.step ? { fromStep } : {}, t('infrastructure.jobs.networkError'))
+    if (r.ok) toast.success(t('infrastructure.jobs.retrying', { slug: job.slug, step: String(r.data.resumedFrom ?? job.step) }))
+    else toast.error(r.data.error || t('infrastructure.jobs.retryFailed'))
     router.refresh()
   }
   const cancel = async () => {
-    const r = await post(`/api/admin/ecom/infrastructure/jobs/${job.id}/cancel`, {})
-    if (r.ok) toast.success(`Cancelled the build for ${job.slug}`)
-    else toast.error(r.data.error || 'Cancel failed')
+    const r = await post(`/api/admin/ecom/infrastructure/jobs/${job.id}/cancel`, {}, t('infrastructure.jobs.networkError'))
+    if (r.ok) toast.success(t('infrastructure.jobs.cancelled', { slug: job.slug }))
+    else toast.error(r.data.error || t('infrastructure.jobs.cancelFailed'))
     router.refresh()
   }
   const run = async (which: 'retry' | 'cancel', fn: () => Promise<void>) => {
@@ -63,7 +71,7 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
   return (
     <li className="min-w-0">
       <div className="flex flex-wrap items-start gap-3 px-4 py-3">
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the steps of ${job.slug}`} className="mt-0.5 rounded p-0.5 text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-label={t(open ? 'infrastructure.jobs.hideSteps' : 'infrastructure.jobs.showSteps', { slug: job.slug })} className="mt-0.5 rounded p-0.5 text-foreground-muted hover:bg-surface-secondary">
           <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
         <div className="min-w-0 flex-1">
@@ -71,19 +79,22 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
             <Link href={`/tenants/${job.tenantId}?tab=provisioning`} className="font-medium text-foreground hover:text-accent-600">
               {job.name}
             </Link>
-            <span className={badgeCls(badge.tone)}>{badge.label}</span>
+            <span className={badgeCls(badge.tone)}>{t(`infrastructure.badge.${badge.key}`)}</span>
             <span className="text-xs text-foreground-muted">
               {job.slug}
               {job.plan ? ` · ${job.plan}` : ''}
             </span>
           </div>
           <p className="mt-0.5 text-sm text-foreground-secondary">
-            {job.status === 'failed' ? 'Stopped at' : 'At'} <span className="font-medium text-foreground">{job.stepLabel}</span>
-            <span className="text-foreground-muted">
-              {' '}
-              · attempt {job.attempts} · step started {ago(job.stepStartedAt)} · updated {ago(job.updatedAt)}
-              {job.nextAttemptAt && job.status !== 'failed' ? ` · next try ${new Date(job.nextAttemptAt).toLocaleTimeString('en-IN')}` : ''}
-            </span>
+            {t.rich(job.status === 'failed' ? 'infrastructure.jobs.stoppedAt' : nextTry ? 'infrastructure.jobs.atNextTry' : 'infrastructure.jobs.at', {
+              step: job.stepLabel,
+              b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+              muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+              attempts: job.attempts,
+              started: ago(t, job.stepStartedAt),
+              updated: ago(t, job.updatedAt),
+              time: nextTry,
+            })}
           </p>
           {job.lastError && <p className="mt-1 line-clamp-2 break-words text-xs text-red-600 dark:text-red-400" title={job.lastError}>{job.lastError}</p>}
         </div>
@@ -92,26 +103,26 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
           actions={[
             {
               key: 'retry',
-              label: 'Retry',
+              label: t('infrastructure.jobs.retry'),
               icon: RotateCcw,
               hidden: !job.canRetry,
               busy: running.retry,
               onSelect: () => run('retry', () => retry()),
-              confirm: { title: `Retry ${job.slug}?`, message: `The job goes back in the queue at "${job.stepLabel}" and keeps everything it already built.`, confirmLabel: 'Retry' },
+              confirm: { title: t('infrastructure.jobs.retryTitle', { slug: job.slug }), message: t('infrastructure.jobs.retryMessage', { step: job.stepLabel }), confirmLabel: t('infrastructure.jobs.retry') },
             },
             {
               key: 'cancel',
-              label: 'Cancel',
+              label: tc('actions.cancel'),
               icon: CircleStop,
               danger: true,
               hidden: !job.canCancel,
               busy: running.cancel,
               onSelect: () => run('cancel', cancel),
               confirm: {
-                title: `Cancel the build for ${job.slug}?`,
-                message: `It stops at "${job.stepLabel}" (a step in flight gets up to a minute to finish). A cancelled build can't be resumed: deprovision the store from its page or let its owner set it up again. Nothing it built is removed.`,
-                confirmLabel: 'Cancel build',
-                cancelLabel: 'Keep it',
+                title: t('infrastructure.jobs.cancelTitle', { slug: job.slug }),
+                message: t('infrastructure.jobs.cancelMessage', { step: job.stepLabel }),
+                confirmLabel: t('infrastructure.jobs.cancelBuild'),
+                cancelLabel: t('infrastructure.jobs.keepIt'),
                 variant: 'danger',
               },
             },
@@ -123,16 +134,16 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
           {job.canRetry && job.retrySteps.length > 1 && (
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-0 text-xs text-foreground-muted">
-                <span className="mb-1 block">Retry from an earlier step</span>
+                <span className="mb-1 block">{t('infrastructure.jobs.retryEarlier')}</span>
                 <Select size="sm" className="w-64 max-w-full" value={from} onChange={setFrom} options={job.retrySteps.map(s => ({ value: s.id, label: s.label }))} />
               </label>
               <ActionButton
                 action={{
-                  label: 'Retry from here',
+                  label: t('infrastructure.jobs.retryFromHere'),
                   icon: RotateCcw,
                   disabled: from === job.step,
                   onClick: () => retry(from),
-                  confirm: { title: `Retry ${job.slug} from an earlier step?`, message: `Every step from "${job.retrySteps.find(s => s.id === from)?.label ?? from}" runs again. Steps that already built something skip what exists.`, confirmLabel: 'Retry' },
+                  confirm: { title: t('infrastructure.jobs.retryEarlierTitle', { slug: job.slug }), message: t('infrastructure.jobs.retryEarlierMessage', { step: job.retrySteps.find(s => s.id === from)?.label ?? from }), confirmLabel: t('infrastructure.jobs.retry') },
                 }}
               />
             </div>
@@ -146,6 +157,7 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
 
 /** Pending, running and failed builds (each store's latest), with their step timelines and the operator actions. */
 export default function ProvisioningPanel({ jobs }: { jobs: QueueJob[] }) {
+  const t = useTranslations('controller.console')
   const counts = useMemo(() => ({ active: jobs.filter(j => j.status !== 'failed').length, failed: jobs.filter(j => j.status === 'failed').length }), [jobs])
   const [filter, setFilter] = useState<Filter>(counts.active || !counts.failed ? 'active' : 'failed')
   const [open, setOpen] = useState<string | null>(null)
@@ -155,22 +167,22 @@ export default function ProvisioningPanel({ jobs }: { jobs: QueueJob[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl<Filter>
-          ariaLabel="Jobs to show"
+          ariaLabel={t('infrastructure.jobs.filterLabel')}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'active', label: `In progress (${counts.active})` },
-            { value: 'failed', label: `Failed (${counts.failed})` },
-            { value: 'all', label: `All (${jobs.length})` },
+            { value: 'active', label: t('infrastructure.jobs.inProgress', { count: counts.active }) },
+            { value: 'failed', label: t('infrastructure.jobs.failedCount', { count: counts.failed }) },
+            { value: 'all', label: t('infrastructure.jobs.allCount', { count: jobs.length }) },
           ]}
         />
-        <p className="text-xs text-foreground-muted">Each store’s latest build. Retry and Cancel ask for your passkey or authenticator code.</p>
+        <p className="text-xs text-foreground-muted">{t('infrastructure.jobs.latestNote')}</p>
       </div>
       {shown.length === 0 ? (
         <EmptyState
           icon={<ListChecks className="h-5 w-5" />}
-          title={filter === 'failed' ? 'No failed builds' : filter === 'active' ? 'Nothing is being built' : 'No builds in the queue'}
-          body="A build appears here while a store is being provisioned, and stays if it fails."
+          title={filter === 'failed' ? t('infrastructure.jobs.noFailed') : filter === 'active' ? t('infrastructure.jobs.nothingBuilding') : t('infrastructure.jobs.noBuilds')}
+          body={t('infrastructure.jobs.emptyBody')}
         />
       ) : (
         <ul className="divide-y divide-border-default overflow-hidden rounded-xl border border-border-default bg-surface-elevated">

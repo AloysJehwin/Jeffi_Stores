@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { RefreshCw } from 'lucide-react'
 import { ActionButton, StatusBadge } from '@/components/admin/kit'
 import type { PipelineView as PipelineData } from '@controller/lib/provisioning/pipeline-view'
@@ -9,7 +11,7 @@ import { PipelineLoading } from './PipelineLoading'
 import { PipelineSummary } from './PipelineSummary'
 import { ResourcesPanel } from './ResourcesPanel'
 import { StepRow } from './StepRow'
-import { PIPELINE_STATUS, STEP_ICON, fmtDuration } from './status'
+import { STEP_ICON, fmtDuration, pipelineName, pipelineStatusIn } from './status'
 
 interface Job {
   id: string
@@ -37,6 +39,10 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
   const [live, setLive] = useState(true)
   const [selected, setSelected] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
+  // This component's own errors are kept in English and translated when shown.
+  const errText = err === 'Failed to load' ? t('pipeline.failedToLoad') : err === 'Network error' ? t('pipeline.networkError') : err
 
   const load = useCallback(async () => {
     try {
@@ -79,18 +85,18 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-5 min-w-0">
       <div className="flex flex-wrap items-center gap-3">
-        <ActionButton action={{ label: 'Refresh', icon: RefreshCw, onClick: load }} />
+        <ActionButton action={{ label: t('pipeline.refresh'), icon: RefreshCw, onClick: load }} />
         <label className="flex items-center gap-2 text-sm text-foreground-muted select-none cursor-pointer">
           <input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} className="rounded" />
-          Live
+          {t('pipeline.live')}
           {live && <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
         </label>
-        {job && <span className="ml-auto text-xs text-foreground-muted">Updated {new Date(job.updated_at).toLocaleTimeString('en-IN')}</span>}
+        {job && <span className="ml-auto text-xs text-foreground-muted">{t('pipeline.updated', { time: f.date(job.updated_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}</span>}
       </div>
 
       {err && (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">
-          <p className="text-sm text-red-700 dark:text-red-400">{err}</p>
+          <p className="text-sm text-red-700 dark:text-red-400">{errText}</p>
         </div>
       )}
 
@@ -99,7 +105,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
       {!job && !err && data && (
         <div className="rounded-xl border border-border-default p-4 sm:p-6 bg-surface-elevated">
           <p className="text-sm text-foreground-muted">
-            No provisioning job for this tenant yet. One is created when the owner pays and provisioning is triggered.
+            {t('pipeline.noJob')}
           </p>
         </div>
       )}
@@ -115,7 +121,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
           </div>
 
           <div className="hidden lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-5 items-start">
-            <nav aria-label="Pipeline jobs" className="admin-sticky-pane rounded-xl border border-border-default bg-surface-elevated p-2 space-y-0.5">
+            <nav aria-label={t('pipeline.jobsNav')} className="admin-sticky-pane rounded-xl border border-border-default bg-surface-elevated p-2 space-y-0.5">
               {pipeline.jobs.map(j => {
                 const { icon: Icon, cls } = STEP_ICON[j.status]
                 const on = j.id === shown?.id
@@ -128,7 +134,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
                     className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
-                    <span className="min-w-0 flex-1 truncate" title={j.label}>{j.label}</span>
+                    <span className="min-w-0 flex-1 truncate" title={pipelineName(t, j.label)}>{pipelineName(t, j.label)}</span>
                     {j.durationMs != null && <span className="shrink-0 text-[11px] tabular-nums text-foreground-muted">{fmtDuration(j.durationMs)}</span>}
                   </button>
                 )
@@ -137,8 +143,8 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
             {shown && (
               <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden">
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-default">
-                  <h2 className="min-w-0 flex-1 truncate font-semibold text-foreground text-sm" title={shown.label}>{shown.label}</h2>
-                  <StatusBadge status={shown.status} map={PIPELINE_STATUS} />
+                  <h2 className="min-w-0 flex-1 truncate font-semibold text-foreground text-sm" title={pipelineName(t, shown.label)}>{pipelineName(t, shown.label)}</h2>
+                  <StatusBadge status={shown.status} map={pipelineStatusIn(t)} />
                 </div>
                 <ol className="space-y-0.5 p-3">
                   {shown.steps.map((s, i) => (
@@ -152,8 +158,10 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
           <ResourcesPanel res={job.created_resources ?? {}} tenant={tenant} />
 
           <p className="text-[11px] text-foreground-muted break-all">
-            Job {job.id} · created {new Date(job.created_at).toLocaleString('en-IN')}
-            {pipeline.v === 1 && ' · started before per-store pipelines'}
+            {t(pipeline.v === 1 ? 'pipeline.jobLineLegacy' : 'pipeline.jobLine', {
+              id: job.id,
+              created: f.date(job.created_at, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }),
+            })}
           </p>
         </>
       )}

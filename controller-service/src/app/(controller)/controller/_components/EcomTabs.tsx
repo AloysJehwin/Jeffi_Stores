@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { TabLinks } from '@/components/admin/channels/ui'
 
 type SP = { [k: string]: string | string[] | undefined }
@@ -25,7 +26,8 @@ export default function EcomTabs({
   /** Tabs after the list that open their own pages (Billing → Profitability). */
   extra?: { id: string; label: string; href: string }[]
 }) {
-  const tabs = [{ id: 'overview', label: 'Overview', href: base }, { id: 'list', label: listLabel, href: `${base}?tab=list` }, ...extra]
+  const t = useTranslations('controller.console')
+  const tabs = [{ id: 'overview', label: t('overview.tab'), href: base }, { id: 'list', label: listLabel, href: `${base}?tab=list` }, ...extra]
   return (
     <TabLinks tabs={tabs} value={active} actions={actions} />
   )

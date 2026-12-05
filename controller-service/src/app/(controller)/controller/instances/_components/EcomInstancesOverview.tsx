@@ -1,19 +1,24 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { AttentionList } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Kpi, KpiGrid, Section, Table, Badge, count, pct, type Col } from '@/components/admin/channels/ui'
 import { RankedBars } from '@/components/admin/dashboard/Charts'
 import type { EcomInstancesOverview as Data } from '@controller/lib/overviews/ecom-instances'
 import { ECOM_INSTANCES_INSIGHTS } from '../../_components/ecom-insights'
 import { OverviewShell, Grid2, bytes, label, useEcomOverview } from '../../_components/overview-shell'
 import { InstancesOverviewLoading } from '../../_components/skeletons'
+import { attentionItems, whenIn } from '../../_components/console-text'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 
 type Job = Data['open_jobs'][number]
-const JOB_COLS: Col<Job>[] = [
+// i18n-keys: controller.console.instances.jobStatus.*
+const jobCols = (t: Translate, f: Formatters): Col<Job>[] => [
   {
     key: 'name',
-    label: 'Store',
+    label: t('instances.columns.store'),
     render: r => (
       <Link
         href={`/tenants/${r.id}?tab=provisioning`}
@@ -23,39 +28,39 @@ const JOB_COLS: Col<Job>[] = [
       </Link>
     ),
   },
-  { key: 'step', label: 'Step', render: r => label(r.step) },
+  { key: 'step', label: t('instances.columns.step'), render: r => label(r.step) },
   {
     key: 'status',
-    label: 'Job',
-    render: r => <Badge tone={r.status === 'failed' ? 'red' : 'amber'}>{r.status}</Badge>,
+    label: t('instances.columns.job'),
+    render: r => <Badge tone={r.status === 'failed' ? 'red' : 'amber'}>{t.has(`instances.jobStatus.${r.status}`) ? t(`instances.jobStatus.${r.status}`) : r.status}</Badge>,
   },
-  { key: 'attempts', label: 'Attempts', num: true, render: r => count(r.attempts) },
+  { key: 'attempts', label: t('instances.columns.attempts'), num: true, render: r => count(r.attempts) },
   {
     key: 'error',
-    label: 'Last error',
+    label: t('instances.columns.lastError'),
     render: r => <span className="text-xs text-foreground-muted line-clamp-2" title={r.last_error || undefined}>{r.last_error || '-'}</span>,
   },
-  { key: 'updated', label: 'Updated', render: r => when(r.updated_at), sort: r => r.updated_at },
+  { key: 'updated', label: t('instances.columns.updated'), render: r => whenIn(f, r.updated_at), sort: r => r.updated_at },
 ]
 
 type Use = Data['storage']['top'][number]
-const STORAGE_COLS: Col<Use>[] = [
+const storageCols = (t: Translate): Col<Use>[] => [
   {
     key: 'name',
-    label: 'Store',
+    label: t('instances.columns.store'),
     render: r => (
       <Link href={`/instances/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
         {r.name}
       </Link>
     ),
   },
-  { key: 'plan', label: 'Plan', render: r => <span className="capitalize">{r.plan || '-'}</span> },
-  { key: 'files', label: 'Files', num: true, render: r => count(r.files) },
-  { key: 'used', label: 'Used', num: true, render: r => bytes(r.used_bytes), sort: r => r.used_bytes },
-  { key: 'quota', label: 'Quota', num: true, render: r => bytes(r.quota_bytes) },
+  { key: 'plan', label: t('instances.columns.plan'), render: r => <span className="capitalize">{r.plan || '-'}</span> },
+  { key: 'files', label: t('instances.columns.files'), num: true, render: r => count(r.files) },
+  { key: 'used', label: t('instances.columns.used'), num: true, render: r => bytes(r.used_bytes), sort: r => r.used_bytes },
+  { key: 'quota', label: t('instances.columns.quota'), num: true, render: r => bytes(r.quota_bytes) },
   {
     key: 'share',
-    label: 'Used %',
+    label: t('instances.columns.usedPercent'),
     num: true,
     render: r => <Badge tone={(r.share ?? 0) >= 0.8 ? 'red' : 'muted'}>{pct(r.share)}</Badge>,
     sort: r => r.share ?? 0,
@@ -63,6 +68,8 @@ const STORAGE_COLS: Col<Use>[] = [
 ]
 
 export default function EcomInstancesOverview() {
+  const t = useTranslations('controller.console')
+  const fmt = createFormatters(useLocale())
   const o = useEcomOverview<Data>('/api/admin/ecom/instances/overview')
   return (
     <OverviewShell {...o} skeleton={<InstancesOverviewLoading />} insights={ECOM_INSTANCES_INSIGHTS}>
@@ -70,82 +77,82 @@ export default function EcomInstancesOverview() {
         <>
           <KpiGrid>
             <Kpi
-              label="Provisioned"
+              label={t('instances.kpi.provisioned')}
               value={`${count(d.snapshot.provisioned)} / ${count(d.snapshot.stores)}`}
-              sub="stores with their own database"
+              sub={t('instances.sub.ownDatabase')}
               highlight
             />
-            <Kpi label="Running" value={count(d.snapshot.running)} sub={`${count(d.snapshot.stopped)} stopped`} />
+            <Kpi label={t('instances.kpi.running')} value={count(d.snapshot.running)} sub={t('instances.sub.stopped', { count: count(d.snapshot.stopped) })} />
             <Kpi
-              label="Pooled / dedicated"
+              label={t('instances.kpi.pooledDedicated')}
               value={`${count(d.snapshot.pooled)} / ${count(d.snapshot.dedicated)}`}
-              sub="compute"
+              sub={t('instances.sub.compute')}
             />
             <Kpi
-              label="Provisioning runs"
+              label={t('instances.kpi.provisioningRuns')}
               value={count(d.current.started)}
               delta={d.deltas.started}
-              sub={`${count(d.current.done)} done`}
+              sub={t('instances.sub.done', { count: count(d.current.done) })}
             />
             <Kpi
-              label="Failed runs"
+              label={t('instances.kpi.failedRuns')}
               value={count(d.current.failed)}
               delta={d.deltas.failed}
               invert
-              sub={d.current.success_rate == null ? undefined : `${pct(d.current.success_rate)} success`}
+              sub={d.current.success_rate == null ? undefined : t('instances.sub.success', { rate: pct(d.current.success_rate) })}
             />
             <Kpi
-              label="Time to provision"
-              value={d.current.avg_minutes == null ? '-' : `${d.current.avg_minutes.toFixed(1)} min`}
+              label={t('instances.kpi.timeToProvision')}
+              value={d.current.avg_minutes == null ? '-' : t('instances.minutes', { n: d.current.avg_minutes.toFixed(1) })}
               delta={d.deltas.avg_minutes}
               invert
             />
             <Kpi
-              label="Open jobs"
+              label={t('instances.kpi.openJobs')}
               value={count(d.snapshot.open_jobs)}
-              sub={`${count(d.snapshot.stuck_jobs)} stuck over 30 min`}
+              sub={t('instances.sub.stuck', { count: count(d.snapshot.stuck_jobs) })}
             />
             <Kpi
-              label="Release drift"
+              label={t('instances.kpi.releaseDrift')}
               value={count(d.releases.behind)}
-              sub={d.releases.head ? `behind ${d.releases.head.slice(0, 7)}` : 'no releases recorded'}
+              sub={d.releases.head ? t('instances.sub.behind', { sha: d.releases.head.slice(0, 7) }) : t('instances.sub.noReleases')}
             />
             <Kpi
-              label="Release failures"
+              label={t('instances.kpi.releaseFailures')}
               value={count(d.current.migration_failures)}
               invert
-              sub={`${count(d.releases.runs)} runs in period`}
+              sub={t('instances.sub.runs', { count: count(d.releases.runs) })}
             />
             <Kpi
-              label="Storage used"
+              label={t('instances.kpi.storageUsed')}
               value={bytes(d.storage.used_bytes)}
-              sub={`${pct(d.storage.share)} of ${bytes(d.storage.quota_bytes)}`}
+              sub={t('instances.sub.ofQuota', { share: pct(d.storage.share), quota: bytes(d.storage.quota_bytes) })}
             />
-            <Kpi label="Near quota" value={count(d.storage.near_quota)} sub="at 80% or more" />
-            <Kpi label="Live without DB" value={count(d.snapshot.live_without_db)} sub="active, no RDS endpoint" />
+            <Kpi label={t('instances.kpi.nearQuota')} value={count(d.storage.near_quota)} sub={t('instances.sub.nearQuota')} />
+            <Kpi label={t('instances.kpi.liveWithoutDb')} value={count(d.snapshot.live_without_db)} sub={t('instances.sub.noRds')} />
           </KpiGrid>
 
-          <AttentionList items={d.attention} />
+          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
-          <Section title="Unfinished provisioning jobs">
-            <Table rows={d.open_jobs} cols={JOB_COLS} rowKey={r => r.id} empty="Every provisioning job has finished" />
+          <Section title={t('instances.unfinishedJobs')}>
+            <Table rows={d.open_jobs} cols={jobCols(t, fmt)} rowKey={r => r.id} empty={t('instances.allJobsDone')} />
           </Section>
 
           <Grid2>
-            <Section title="Failing steps this period">
+            <Section title={t('instances.failingSteps')}>
               <RankedBars
                 items={d.step_errors.map(s => ({ name: label(s.step), value: s.errors }))}
-                unit="errors"
+                unit={t('instances.errorsUnit')}
                 barClass="bg-red-500"
               />
             </Section>
-            <Section title="Stores by region">
-              <RankedBars items={d.regions.map(r => ({ name: r.region, value: r.stores }))} unit="stores" />
+            <Section title={t('instances.byRegion')}>
+              <RankedBars items={d.regions.map(r => ({ name: r.region === 'none' ? t('instances.noRegion') : r.region, value: r.stores }))} unit={t('instances.storesUnit')} />
             </Section>
           </Grid2>
 
-          <Section title="Storage against plan quota">
-            <Table rows={d.storage.top} cols={STORAGE_COLS} rowKey={r => r.id} empty="No vault storage used yet" />
+          <Section title={t('instances.storageVsQuota')}>
+            <Table rows={d.storage.top} cols={storageCols(t)} rowKey={r => r.id} empty={t('instances.noStorage')} />
           </Section>
         </>
       )}

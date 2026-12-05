@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { notFound, redirect } from 'next/navigation'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
@@ -10,9 +11,10 @@ export default async function DomainsPage() {
   const h = await headers()
   if (h.get('x-tenant-id')) notFound()
   await controllerPageArea('pricing')
+  const t = await getTranslations('controller.console')
   return (
     <PageBody>
-      <PageHeader title="Domains" description="Domains stores bought through the platform: status, expiry and renewal, what AWS charges against what the store paid, and the margin." />
+      <PageHeader title={t('nav.domains')} description={t('domains.description')} />
       <DomainsClient />
     </PageBody>
   )

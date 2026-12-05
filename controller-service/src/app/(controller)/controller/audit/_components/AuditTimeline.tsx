@@ -1,6 +1,8 @@
 'use client'
 
 import { Fragment, useCallback, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { ChevronRight } from 'lucide-react'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { InfiniteFooter, useServerPages } from '@/components/admin/kit/infinite'
@@ -8,6 +10,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { EmptyState } from '@/components/admin/kit/states'
 import { humanize } from '@/components/admin/kit/status'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { PLATFORM_AUDIT_ACTOR_KINDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES, type PlatformAuditActorKind } from '@/lib/filters/fields/platform-audit'
 import type { AuditDetail, AuditDiff, AuditRow } from '@controller/lib/audit/queries'
 import { loadAuditEvent, loadAuditPage } from '../actions'
@@ -26,6 +29,16 @@ const ACTION_LABELS: Record<string, string> = {
 
 export const actionLabel = (a: string) => ACTION_LABELS[a] ?? humanize(a)
 
+const ACTION_KEY: Record<string, string> = { step_ok: 'stepOk', step_error: 'stepError', step_warning: 'stepWarning', step_skipped: 'stepSkipped', login: 'login', logout: 'logout' }
+const KIND_KEY: Record<PlatformAuditActorKind, string> = { controller: 'controller', store_admin: 'storeAdmin', owner: 'owner', system: 'system' }
+
+// i18n-keys: controller.console.audit.actions.*
+// i18n-keys: controller.console.audit.actorKinds.*
+// i18n-keys: controller.console.audit.sources.*
+const actionText = (t: Translate, a: string) => (ACTION_KEY[a] ? t(`audit.actions.${ACTION_KEY[a]}`) : actionLabel(a))
+const kindText = (t: Translate, kind: PlatformAuditActorKind) => (KIND_KEY[kind] ? t(`audit.actorKinds.${KIND_KEY[kind]}`) : kind)
+const sourceText = (t: Translate, source: keyof typeof PLATFORM_AUDIT_SOURCES) => (t.has(`audit.sources.${source}`) ? t(`audit.sources.${source}`) : (PLATFORM_AUDIT_SOURCES[source] ?? source))
+
 export function actionTone(a: string): Tone {
   if (/delete|reject|error|revoke|remove|lock$/.test(a)) return 'red'
   if (/warning|permission|export|import|takeover|request_access/.test(a)) return 'amber'
@@ -34,17 +47,19 @@ export function actionTone(a: string): Tone {
   return 'muted'
 }
 
-const IST_TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false })
-const IST_DAY = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
-const IST_FULL = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })
+// IST, via createFormatters.
+const IST_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
+const IST_DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+const IST_FULL: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium' }
 
 const KIND_TONE: Record<PlatformAuditActorKind, Tone> = { controller: 'blue', store_admin: 'muted', owner: 'green', system: 'muted' }
 
 export function ActorKind({ kind }: { kind: PlatformAuditActorKind }) {
-  return <span className={badgeCls(KIND_TONE[kind] ?? 'muted')}>{PLATFORM_AUDIT_ACTOR_KINDS[kind] ?? kind}</span>
+  const t = useTranslations('controller.console')
+  return <span className={badgeCls(KIND_TONE[kind] ?? 'muted')}>{kindText(t, kind)}</span>
 }
 
-const storeLabel = (r: Pick<AuditRow, 'tenant'>) => (r.tenant === 'platform' ? 'Platform' : r.tenant)
+const storeLabel = (t: Translate, r: Pick<AuditRow, 'tenant'>) => (r.tenant === 'platform' ? t('audit.platform') : r.tenant)
 
 /** A diff or metadata value as text: labels first, objects as JSON. */
 export function showValue(v: unknown, label?: string): string {
@@ -68,6 +83,8 @@ export interface AuditTimelineProps {
 }
 
 export default function AuditTimeline({ rows: first, total, capped, pageSize, query, windowDays }: AuditTimelineProps) {
+  const t = useTranslations('controller.console')
+  const fmt = createFormatters(useLocale())
   const loadPage = useCallback((p: number) => loadAuditPage(query, p), [query])
   const { rows, shown, control } = useServerPages({ rows: first, page: 1, total, rowKey: r => r.id, loadPage, pageSize, pageHref: () => '' })
   useExportRows(PLATFORM_AUDIT_KEY, rows.map(r => r.id))
@@ -80,9 +97,9 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
       const data = await loadAuditEvent(id)
       setDetails(d => ({ ...d, [id]: { status: 'ready', data } }))
     } catch (e) {
-      setDetails(d => ({ ...d, [id]: { status: 'error', error: e instanceof Error && e.message ? e.message : 'Could not load this event' } }))
+      setDetails(d => ({ ...d, [id]: { status: 'error', error: e instanceof Error && e.message ? e.message : t('audit.loadError') } }))
     }
-  }, [])
+  }, [t])
 
   const toggle = (id: string) => {
     const opening = !open.has(id)
@@ -96,10 +113,10 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
   }
 
   const count = capped ? `${total.toLocaleString('en-IN')}+` : total.toLocaleString('en-IN')
+  const b = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
   const note = (
     <p className="text-xs text-foreground-muted">
-      <span className="font-medium text-foreground">{count}</span> {total === 1 ? 'event' : 'events'}
-      {windowDays ? ` in the last ${windowDays} days. Pick dates to look further back.` : '.'}
+      {windowDays ? t.rich('audit.noteDays', { b, count, total, days: windowDays }) : t.rich('audit.note', { b, count, total })}
     </p>
   )
 
@@ -107,7 +124,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
     return (
       <div className="space-y-2">
         {note}
-        <EmptyState title="No events" body={windowDays ? `Nothing matched in the last ${windowDays} days. Widen the dates or clear filters.` : 'Nothing matched these filters.'} />
+        <EmptyState title={t('audit.noEvents')} body={windowDays ? t('audit.emptyDays', { days: windowDays }) : t('audit.emptyFiltered')} />
       </div>
     )
 
@@ -120,15 +137,15 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
             <thead>
               <tr className="border-b border-border-default bg-surface-secondary/50 text-left text-xs text-foreground-muted">
                 <th className="w-8 px-2 py-2.5">
-                  <span className="sr-only">Expand</span>
+                  <span className="sr-only">{t('audit.expand')}</span>
                 </th>
-                <th className="px-3 py-2.5 font-medium">When</th>
-                <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Source</th>
-                <th className="px-3 py-2.5 font-medium">Actor</th>
-                <th className="px-3 py-2.5 font-medium">Action</th>
-                <th className="px-3 py-2.5 font-medium">Summary</th>
-                <th className="hidden px-3 py-2.5 font-medium md:table-cell">Store</th>
-                <th className="hidden px-3 py-2.5 font-medium xl:table-cell">IP</th>
+                <th className="px-3 py-2.5 font-medium">{t('audit.columns.when')}</th>
+                <th className="hidden px-3 py-2.5 font-medium lg:table-cell">{t('audit.columns.source')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('audit.columns.actor')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('audit.columns.action')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('audit.columns.summary')}</th>
+                <th className="hidden px-3 py-2.5 font-medium md:table-cell">{t('audit.columns.store')}</th>
+                <th className="hidden px-3 py-2.5 font-medium xl:table-cell">{t('audit.columns.ip')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -144,7 +161,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                           type="button"
                           aria-expanded={isOpen}
                           aria-controls={`audit-${r.id}`}
-                          aria-label={isOpen ? 'Hide details' : 'Show details'}
+                          aria-label={isOpen ? t('audit.hideDetails') : t('audit.showDetails')}
                           onClick={e => {
                             e.stopPropagation()
                             toggle(r.id)
@@ -154,11 +171,11 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                           <ChevronRight className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90 text-accent-600' : ''}`} />
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 tabular-nums" title={IST_FULL.format(at)}>
-                        <div className="text-foreground">{IST_TIME.format(at)}</div>
-                        <div className="text-xs text-foreground-muted">{IST_DAY.format(at)}</div>
+                      <td className="whitespace-nowrap px-3 py-2.5 tabular-nums" title={fmt.date(at, IST_FULL)}>
+                        <div className="text-foreground">{fmt.date(at, IST_TIME)}</div>
+                        <div className="text-xs text-foreground-muted">{fmt.date(at, IST_DAY)}</div>
                       </td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-foreground-secondary lg:table-cell">{PLATFORM_AUDIT_SOURCES[r.source] ?? r.source}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-foreground-secondary lg:table-cell">{sourceText(t, r.source)}</td>
                       <td className="max-w-[16rem] px-3 py-2.5">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className="truncate text-foreground" title={r.actor}>{r.actor}</span>
@@ -167,7 +184,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                         {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted" title={r.actor_email}>{r.actor_email}</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
-                        <span className={badgeCls(actionTone(r.action))}>{actionLabel(r.action)}</span>
+                        <span className={badgeCls(actionTone(r.action))}>{actionText(t, r.action)}</span>
                       </td>
                       <td className="min-w-[16rem] px-3 py-2.5">
                         <div className="text-foreground">{r.summary}</div>
@@ -176,18 +193,18 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                             {humanize(r.entity_type)}
                             {r.entity_id ? <span className="font-mono" title={r.entity_id}> · {r.entity_id.length > 40 ? `${r.entity_id.slice(0, 40)}…` : r.entity_id}</span> : null}
                           </span>
-                          {nFields > 0 && <span className={badgeCls('muted')}>{nFields === 1 ? '1 field' : `${nFields} fields`}</span>}
+                          {nFields > 0 && <span className={badgeCls('muted')}>{t('audit.fields', { count: nFields })}</span>}
                         </div>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 md:table-cell" title={r.tenant_name ?? undefined}>
-                        <span className="text-foreground-secondary">{storeLabel(r)}</span>
+                        <span className="text-foreground-secondary">{storeLabel(t, r)}</span>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground-muted xl:table-cell">{r.ip_masked ?? '—'}</td>
                     </tr>
                     {isOpen && (
                       <tr id={`audit-${r.id}`} className="bg-surface-secondary">
                         <td colSpan={8} className="px-4 py-4 sm:px-6">
-                          <EventDetail row={r} detail={details[r.id] ?? { status: 'loading' }} onRetry={() => fetchDetail(r.id)} />
+                          <EventDetail row={r} detail={details[r.id] ?? { status: 'loading' }} fmt={fmt} onRetry={() => fetchDetail(r.id)} />
                         </td>
                       </tr>
                     )}
@@ -198,7 +215,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
           </table>
         </div>
       </div>
-      <InfiniteFooter shown={shown} control={control} noun="events" />
+      <InfiniteFooter shown={shown} control={control} noun={t('audit.footerNoun')} />
     </div>
   )
 }
@@ -213,14 +230,15 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function DiffTable({ diff }: { diff: AuditDiff }) {
+  const t = useTranslations('controller.console')
   return (
     <div className="overflow-x-auto rounded-lg border border-border-default">
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-surface-secondary/50 text-left text-foreground-muted">
-            <th className="px-3 py-2 font-medium">Field</th>
-            <th className="px-3 py-2 font-medium">From</th>
-            <th className="px-3 py-2 font-medium">To</th>
+            <th className="px-3 py-2 font-medium">{t('audit.diff.field')}</th>
+            <th className="px-3 py-2 font-medium">{t('audit.diff.from')}</th>
+            <th className="px-3 py-2 font-medium">{t('audit.diff.to')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border-default">
@@ -237,7 +255,8 @@ function DiffTable({ diff }: { diff: AuditDiff }) {
   )
 }
 
-function EventDetail({ row, detail, onRetry }: { row: AuditRow; detail: Detail; onRetry: () => void }) {
+function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Detail; fmt: Formatters; onRetry: () => void }) {
+  const t = useTranslations('controller.console')
   if (detail.status === 'loading')
     return (
       <div className="space-y-2" aria-busy="true">
@@ -251,21 +270,21 @@ function EventDetail({ row, detail, onRetry }: { row: AuditRow; detail: Detail; 
       <div role="alert" className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400">
         <span>{detail.error}</span>
         <button type="button" onClick={onRetry} className="control-xs border border-red-500/40 hover:bg-red-500/10">
-          Retry
+          {t('audit.retry')}
         </button>
       </div>
     )
   const data = detail.data
-  if (!data) return <p className="text-sm text-foreground-muted">This event is no longer available.</p>
+  if (!data) return <p className="text-sm text-foreground-muted">{t('audit.unavailable')}</p>
   const meta = data.metadata ? Object.entries(data.metadata) : []
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Changes</h3>
-        {data.diff ? <DiffTable diff={data.diff} /> : <p className="text-sm text-foreground-muted">No field changes recorded.</p>}
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('audit.changes')}</h3>
+        {data.diff ? <DiffTable diff={data.diff} /> : <p className="text-sm text-foreground-muted">{t('audit.noChanges')}</p>}
         {meta.length > 0 && (
           <>
-            <h3 className="pt-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Metadata</h3>
+            <h3 className="pt-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('audit.metadata')}</h3>
             <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">
               {meta.map(([k, v]) => (
                 <Fact key={k} label={humanize(k)}>
@@ -277,23 +296,23 @@ function EventDetail({ row, detail, onRetry }: { row: AuditRow; detail: Detail; 
         )}
       </section>
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Event</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('audit.event')}</h3>
         <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">
-          <Fact label="When">{IST_FULL.format(new Date(row.at))} IST</Fact>
-          <Fact label="Source">{PLATFORM_AUDIT_SOURCES[row.source] ?? row.source}</Fact>
-          <Fact label="Actor">
-            {row.actor_email && row.actor_email !== row.actor ? `${row.actor} (${row.actor_email})` : row.actor} · {PLATFORM_AUDIT_ACTOR_KINDS[row.actor_kind] ?? row.actor_kind}
+          <Fact label={t('audit.facts.when')}>{t('audit.atIst', { time: fmt.date(row.at, IST_FULL) })}</Fact>
+          <Fact label={t('audit.facts.source')}>{sourceText(t, row.source)}</Fact>
+          <Fact label={t('audit.facts.actor')}>
+            {row.actor_email && row.actor_email !== row.actor ? `${row.actor} (${row.actor_email})` : row.actor} · {kindText(t, row.actor_kind)}
           </Fact>
-          <Fact label="Record">
+          <Fact label={t('audit.facts.record')}>
             {humanize(row.entity_type)}
             {row.entity_id ? <span className="font-mono"> · {row.entity_id}</span> : null}
           </Fact>
-          <Fact label="Store">{row.tenant_name ? `${row.tenant_name} (${storeLabel(row)})` : storeLabel(row)}</Fact>
-          <Fact label="IP address">
+          <Fact label={t('audit.facts.store')}>{row.tenant_name ? `${row.tenant_name} (${storeLabel(t, row)})` : storeLabel(t, row)}</Fact>
+          <Fact label={t('audit.facts.ip')}>
             <span className="font-mono">{data.ip ?? '—'}</span>
           </Fact>
-          {data.user_agent && <Fact label="User agent">{data.user_agent}</Fact>}
-          <Fact label="Event ID">
+          {data.user_agent && <Fact label={t('audit.facts.userAgent')}>{data.user_agent}</Fact>}
+          <Fact label={t('audit.facts.eventId')}>
             <span className="font-mono">{row.id}</span>
           </Fact>
         </dl>

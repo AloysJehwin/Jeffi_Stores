@@ -1,10 +1,11 @@
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, EcomStatCard, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
-import { FLEET_UNKNOWN, inr } from '@controller/components/admin/ecom/cells'
+import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomInstancesTable } from '../_components/EcomTables'
 import EcomInstancesOverview from './_components/EcomInstancesOverview'
@@ -16,14 +17,15 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[])[0
 
 export default async function EcomInstancesPage({ searchParams }: { searchParams: Promise<SP> }) {
   await controllerPageArea('infrastructure')
+  const t = await getTranslations('controller.console')
 
   const sp = await searchParams
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
       <div className="p-4 sm:p-6 space-y-5">
-        <PageHeader title="Instances" description="What each store runs and what it costs" />
-        <EcomTabs base="/instances" active="overview" listLabel="All instances" />
+        <PageHeader title={t('nav.instances')} description={t('instances.description')} />
+        <EcomTabs base="/instances" active="overview" listLabel={t('instances.listLabel')} />
         <Suspense>
           <EcomInstancesOverview />
         </Suspense>
@@ -36,28 +38,28 @@ export default async function EcomInstancesPage({ searchParams }: { searchParams
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <PageHeader title="Instances" description="What each store runs and what it costs" />
-      <EcomTabs base="/instances" active="list" listLabel="All instances" />
+      <PageHeader title={t('nav.instances')} description={t('instances.description')} />
+      <EcomTabs base="/instances" active="list" listLabel={t('instances.listLabel')} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
-          label="Servers running"
+          label={t('instances.serversRunning')}
           value={String(totals.serversRunning ?? '—')}
-          note={fleet ? 'Dedicated EC2 servers of the stores listed' : FLEET_UNKNOWN}
+          note={fleet ? t('instances.dedicatedNote') : t('overview.fleetUnknown')}
           tiles={[
-            { value: pods, label: 'Pods ready' },
-            { value: inr(totals.awsMonth), label: 'AWS cost/mo' },
-            { value: inr(totals.marginMonth), label: 'Margin/mo' },
-            { value: totals.total, label: 'Stores' },
+            { value: pods, label: t('instances.tiles.podsReady') },
+            { value: inr(totals.awsMonth), label: t('instances.tiles.awsCost') },
+            { value: inr(totals.marginMonth), label: t('instances.tiles.margin') },
+            { value: totals.total, label: t('instances.tiles.stores') },
           ]}
         />
         <EcomStatCard
-          title="Shared pool"
-          note={pool ? undefined : FLEET_UNKNOWN}
+          title={t('instances.sharedPool')}
+          note={pool ? undefined : t('overview.fleetUnknown')}
           rows={[
-            { label: 'Pool nodes ready', value: pool ? `${pool.readyNodes}/${pool.nodes}` : '—' },
-            { label: 'Stores on the pool', value: pool ? `${pool.stores} of ${pool.capacity}` : '—', tone: pool && pool.stores >= pool.capacity ? 'text-amber-600 dark:text-amber-400' : undefined },
-            { label: 'Core + pool servers', value: pool ? pool.servers.length : '—' },
+            { label: t('instances.poolNodesReady'), value: pool ? `${pool.readyNodes}/${pool.nodes}` : '—' },
+            { label: t('instances.storesOnPool'), value: pool ? t('instances.ofCapacity', { stores: pool.stores, capacity: pool.capacity }) : '—', tone: pool && pool.stores >= pool.capacity ? 'text-amber-600 dark:text-amber-400' : undefined },
+            { label: t('instances.corePoolServers'), value: pool ? pool.servers.length : '—' },
           ]}
         />
       </div>

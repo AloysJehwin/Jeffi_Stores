@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowLeftRight } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import SettingRow from './SettingRow'
@@ -9,6 +10,7 @@ import SettingRow from './SettingRow'
 export default function DeliveryModeToggle({ tenantId, initial, hasOwnCreds }: { tenantId: string; initial: boolean; hasOwnCreds: boolean }) {
   const router = useRouter()
   const toast = useActionToast()
+  const t = useTranslations('controller.console')
   const [ownDelhivery, setOwnDelhivery] = useState(initial)
 
   // Turning ON needs a connected token; the API refuses it too (409).
@@ -22,25 +24,25 @@ export default function DeliveryModeToggle({ tenantId, initial, hasOwnCreds }: {
       body: JSON.stringify({ own_delhivery: next }),
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (!res?.ok) return toast.error(data?.error || 'Failed to update delivery mode')
+    if (!res?.ok) return toast.error(data?.error || t('tenantDetail.deliveryMode.failed'))
     setOwnDelhivery(next)
-    toast.success(next ? 'Shipping on their own Delhivery' : 'Shipping on the platform account')
+    toast.success(next ? t('tenantDetail.deliveryMode.ownToast') : t('tenantDetail.deliveryMode.platformToast'))
     router.refresh()
   }
 
   return (
     <SettingRow
-      title="Delivery account"
-      value={ownDelhivery ? 'Own Delhivery (billed directly)' : 'Platform (wallet debit)'}
-      hint={canEnable ? undefined : 'Connect a Delhivery token first.'}
+      title={t('tenantDetail.deliveryMode.title')}
+      value={ownDelhivery ? t('tenantDetail.deliveryMode.own') : t('tenantDetail.deliveryMode.platform')}
+      hint={canEnable ? undefined : t('tenantDetail.deliveryMode.connectFirst')}
     >
       <ActionButton
         action={{
-          label: ownDelhivery ? 'Switch to platform' : 'Switch to own Delhivery',
+          label: ownDelhivery ? t('tenantDetail.deliveryMode.switchPlatform') : t('tenantDetail.deliveryMode.switchOwn'),
           icon: ArrowLeftRight,
           onClick: toggle,
           disabled: !canEnable,
-          confirm: { title: 'Change delivery account?', message: ownDelhivery ? 'New shipments will go on the platform Delhivery account and be charged to the store’s wallet.' : 'New shipments will go on the store’s own Delhivery account and be billed to them directly.' },
+          confirm: { title: t('tenantDetail.deliveryMode.confirmTitle'), message: ownDelhivery ? t('tenantDetail.deliveryMode.confirmPlatform') : t('tenantDetail.deliveryMode.confirmOwn') },
         }}
       />
     </SettingRow>

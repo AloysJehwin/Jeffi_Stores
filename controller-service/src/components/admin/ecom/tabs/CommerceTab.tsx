@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import type { TenantDetail, BankAccount, TenantBilling } from '@/lib/tenant-registry'
 import { Field, FieldGrid, Mono, Section, StatusPill } from '../EcomUI'
 import { inr } from '../cells'
@@ -36,45 +37,46 @@ export default function CommerceTab({
   txPage: TablePage
   ledgerPage: TablePage
 }) {
+  const tr = useTranslations('controller.console')
   const totals = billing?.totals
   const prepaidGross = (totals?.gross ?? 0) - (totals?.codGross ?? 0)
 
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
-      <Section title="Money">
+      <Section title={tr('tenantTabs.commerce.money')}>
         {!billing || billing.transactionCount === 0 ? (
-          <p className="text-sm text-foreground-muted">No transactions recorded for this store yet, so there is nothing to settle.</p>
+          <p className="text-sm text-foreground-muted">{tr('tenantTabs.commerce.noTransactions')}</p>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-            <Stat label="GMV" value={inr(totals!.gross, 2)} />
-            <Stat label="Your commission" value={inr(totals!.commission, 2)} />
-            <Stat label="Gateway fees" value={inr(totals!.fees, 2)} />
-            <Stat label="Store share" value={inr(totals!.tenantShare, 2)} />
-            <Stat label="Settlement balance" value={inr(billing.balance, 2)} tone={billing.balance >= 0 ? 'good' : 'bad'} />
-            <Stat label="Transactions" value={billing.transactionCount.toLocaleString('en-IN')} />
-            <Stat label="Prepaid" value={inr(prepaidGross, 2)} />
-            <Stat label="COD" value={inr(totals!.codGross, 2)} />
+            <Stat label={tr('tenantTabs.commerce.gmv')} value={inr(totals!.gross, 2)} />
+            <Stat label={tr('tenantTabs.commerce.commission')} value={inr(totals!.commission, 2)} />
+            <Stat label={tr('tenantTabs.commerce.gatewayFees')} value={inr(totals!.fees, 2)} />
+            <Stat label={tr('tenantTabs.commerce.storeShare')} value={inr(totals!.tenantShare, 2)} />
+            <Stat label={tr('tenantTabs.commerce.settlementBalance')} value={inr(billing.balance, 2)} tone={billing.balance >= 0 ? 'good' : 'bad'} />
+            <Stat label={tr('tenantTabs.commerce.transactions')} value={billing.transactionCount.toLocaleString('en-IN')} />
+            <Stat label={tr('tenantTabs.commerce.prepaid')} value={inr(prepaidGross, 2)} />
+            <Stat label={tr('tenantTabs.commerce.cod')} value={inr(totals!.codGross, 2)} />
           </div>
         )}
       </Section>
 
-      <Section title="Payout account">
+      <Section title={tr('tenantTabs.commerce.payoutAccount')}>
         {!bank ? (
-          <p className="text-sm text-foreground-muted">No payout account on file. Settlements cannot be released to this store.</p>
+          <p className="text-sm text-foreground-muted">{tr('tenantTabs.commerce.noPayoutAccount')}</p>
         ) : (
           <FieldGrid>
-            <Field label="Status" value={<StatusPill status={bank.verification_status} />} />
-            <Field label="Holder" value={bank.verified_name || bank.holder_name} />
-            <Field label="Account" value={<Mono>{maskAccount(bank.account_number)}</Mono>} />
+            <Field label={tr('tenantTabs.commerce.status')} value={<StatusPill status={bank.verification_status} />} />
+            <Field label={tr('tenantTabs.commerce.holder')} value={bank.verified_name || bank.holder_name} />
+            <Field label={tr('tenantTabs.commerce.account')} value={<Mono>{maskAccount(bank.account_number)}</Mono>} />
             <Field label="IFSC" value={<Mono>{bank.ifsc || '—'}</Mono>} />
             {bank.upi_id && <Field wide label="UPI" value={<Mono>{bank.upi_id}</Mono>} />}
             {bank.verified_name && bank.holder_name && bank.verified_name !== bank.holder_name && (
               <Field
                 wide
-                label="Name mismatch"
+                label={tr('tenantTabs.commerce.nameMismatch')}
                 value={
                   <span className="text-amber-600 dark:text-amber-400 text-xs">
-                    entered “{bank.holder_name}”, bank returned “{bank.verified_name}”
+                    {tr('tenantTabs.commerce.mismatch', { entered: bank.holder_name, verified: bank.verified_name })}
                   </span>
                 }
               />
@@ -85,10 +87,10 @@ export default function CommerceTab({
 
       {billing && (
         <>
-          <Section title="Transactions">
+          <Section title={tr('tenantTabs.commerce.transactions')}>
             <TransactionsTable rows={billing.transactions} total={billing.transactionCount} paging={txPage} />
           </Section>
-          <Section title="Settlement ledger">
+          <Section title={tr('tenantTabs.commerce.settlementLedger')}>
             <LedgerTable rows={billing.ledger} total={billing.ledgerCount} balance={billing.balance} paging={ledgerPage} />
           </Section>
         </>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Play, Power, PowerOff, RotateCcw, Server, Square } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import DeprovisionDialog from './DeprovisionDialog'
@@ -32,6 +33,7 @@ export default function TenantActions({
   /** Why the lifecycle actions are disabled (Jeffi Stores: deployed by the release pipeline). */
   locked?: string
 }) {
+  const t = useTranslations('controller.console')
   const router = useRouter()
   const toast = useActionToast()
   const [deprovisionOpen, setDeprovisionOpen] = useState(false)
@@ -43,9 +45,9 @@ export default function TenantActions({
       body: body ? JSON.stringify(body) : undefined,
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (!res) return toast.error('Network error')
-    if (!res.ok) return toast.error(data?.error || 'Failed')
-    toast.success('Done')
+    if (!res) return toast.error(t('tenantDetail.actions.networkError'))
+    if (!res.ok) return toast.error(data?.error || t('tenantDetail.actions.failed'))
+    toast.success(t('tenantDetail.actions.done'))
     router.refresh()
   }
 
@@ -59,39 +61,40 @@ export default function TenantActions({
   // A live, half-built or rolled-back store can be torn down; a build still going is stopped first.
   const canDeprovision = status === 'active' || status === 'provisioning' || status === 'suspended'
   const base = `/api/admin/ecom/customers/${tenantId}`
+  const progress = jobStep ? t('tenantDetail.actions.provisioningStep', { step: jobStep }) : t('tenantDetail.actions.provisioning')
 
   return (
     <>
       {inFlight && (
         <span className="inline-flex max-w-full items-center gap-2 px-3 h-control whitespace-nowrap rounded-lg border border-border-default text-sm text-foreground-secondary min-w-0">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-amber-500 animate-pulse" />
-          <span className="truncate" title={`Provisioning${jobStep ? `: ${jobStep}` : ''}`}>Provisioning{jobStep ? `: ${jobStep}` : ''}</span>
+          <span className="truncate" title={progress}>{progress}</span>
         </span>
       )}
 
       {canResume && (
-        <ActionButton variant="primary" action={{ label: `Retry from ${jobStep ?? 'last step'}`, icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
+        <ActionButton variant="primary" action={{ label: jobStep != null ? t('tenantDetail.actions.retryFrom', { step: jobStep }) : t('tenantDetail.actions.retryFromLast'), icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
       )}
 
       {(status === 'provisioning' || (status === 'suspended' && rolledBack)) && !inFlight && (
-        <ActionButton variant="primary" action={{ label: failed ? 'Start fresh provision' : 'Provision infrastructure', icon: Play, onClick: call(`${base}/provision`), disabled: !!locked }} />
+        <ActionButton variant="primary" action={{ label: failed ? t('tenantDetail.actions.startFresh') : t('tenantDetail.actions.provision'), icon: Play, onClick: call(`${base}/provision`), disabled: !!locked }} />
       )}
 
       {isTest && status === 'active' && (
         <ActionButton
           action={{
-            label: stopped ? 'Enable instance' : 'Disable instance',
+            label: stopped ? t('tenantDetail.actions.enableInstance') : t('tenantDetail.actions.disableInstance'),
             icon: stopped ? Power : PowerOff,
             onClick: call(`${base}/disable-instance`, { action: stopped ? 'enable' : 'disable' }),
             disabled: !!locked,
-            confirm: stopped ? undefined : 'Stop the test tenant’s RDS instance to save cost? AWS restarts it after 7 days.',
+            confirm: stopped ? undefined : t('tenantDetail.actions.disableConfirm'),
           }}
         />
       )}
 
       {canDeprovision && (
         <>
-          <ActionButton action={{ label: inFlight ? 'Stop & deprovision' : 'Deprovision', icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true), disabled: !!locked }} />
+          <ActionButton action={{ label: inFlight ? t('tenantDetail.actions.stopAndDeprovision') : t('tenantDetail.actions.deprovision'), icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true), disabled: !!locked }} />
           <DeprovisionDialog
             open={deprovisionOpen}
             slug={slug}
@@ -108,7 +111,7 @@ export default function TenantActions({
 
       {locked && <span className="w-full text-xs text-foreground-muted">{locked}</span>}
 
-      {isTest && stopped && <span className="w-full text-xs text-amber-600 dark:text-amber-400">Instance stopped: DB powered down (auto-restarts after 7 days)</span>}
+      {isTest && stopped && <span className="w-full text-xs text-amber-600 dark:text-amber-400">{t('tenantDetail.actions.instanceStopped')}</span>}
     </>
   )
 }

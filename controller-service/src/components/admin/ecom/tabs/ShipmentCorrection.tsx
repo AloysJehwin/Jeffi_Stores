@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Sheet, useActionToast } from '@/components/admin/kit'
 import type { ShipmentRow } from '@controller/lib/orders/tenant-shipments-shared'
 
@@ -13,6 +14,7 @@ export default function ShipmentCorrection({ tenantId, shipment, onClose }: { te
 }
 
 function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onClose: () => void }) {
+  const t = useTranslations('controller.console')
   const router = useRouter()
   const toast = useActionToast()
   const [amount, setAmount] = useState(s.delhivery_billed_amount != null ? String(Number(s.delhivery_billed_amount)) : '')
@@ -24,8 +26,8 @@ function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onCl
   async function submit(e?: React.FormEvent) {
     e?.preventDefault()
     const value = Number(amount)
-    if (amount.trim() === '' || !(value >= 0)) return setErr('Enter a valid amount')
-    if (!note.trim()) return setErr('A proof note is required')
+    if (amount.trim() === '' || !(value >= 0)) return setErr(t('tenantTabs.shipments.invalidAmount'))
+    if (!note.trim()) return setErr(t('tenantTabs.shipments.noteRequired'))
     setBusy(true)
     setErr(null)
     const res = await fetch(`/api/admin/ecom/${tenantId}/shipments/${s.id}/correct`, {
@@ -35,8 +37,8 @@ function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onCl
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
     setBusy(false)
-    if (!res?.ok) return setErr(data?.error || 'Correction failed')
-    toast.success(billed ? 'Charge corrected' : 'Charge set')
+    if (!res?.ok) return setErr(data?.error || t('tenantTabs.shipments.correctionFailed'))
+    toast.success(billed ? t('tenantTabs.shipments.chargeCorrected') : t('tenantTabs.shipments.chargeSet'))
     onClose()
     router.refresh()
   }
@@ -45,32 +47,30 @@ function Form({ tenantId, s, onClose }: { tenantId: string; s: ShipmentRow; onCl
     <Sheet
       open
       onClose={onClose}
-      title={billed ? 'Correct charge' : 'Set charge'}
-      description={`Order ${s.order_number || '—'} · AWB ${s.awb_number || '—'}`}
+      title={billed ? t('tenantTabs.shipments.correctTitle') : t('tenantTabs.shipments.setTitle')}
+      description={t('tenantTabs.shipments.description', { order: s.order_number || '—', awb: s.awb_number || '—' })}
       footer={
         <>
           <button type="button" onClick={onClose} disabled={busy} className="control-md text-foreground-secondary hover:text-foreground">
-            Cancel
+            {t('tenantTabs.shared.cancel')}
           </button>
           <button type="submit" form={`ship-${s.id}`} disabled={busy} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50">
-            {busy ? 'Saving…' : 'Apply'}
+            {busy ? t('tenantTabs.shipments.saving') : t('tenantTabs.shipments.apply')}
           </button>
         </>
       }
     >
       <form id={`ship-${s.id}`} onSubmit={submit} className="space-y-3">
         <p className="text-xs text-foreground-muted">
-          {billed
-            ? 'Delhivery re-priced this shipment after weight capture. The wallet is netted to the new figure.'
-            : 'The wallet holds an estimate; this settles it to what Delhivery billed.'}
+          {billed ? t('tenantTabs.shipments.correctNote') : t('tenantTabs.shipments.setNote')}
         </p>
         <label className="block space-y-1">
-          <span className="text-xs text-foreground-muted">Actual billed (₹)</span>
+          <span className="text-xs text-foreground-muted">{t('tenantTabs.shipments.actualBilled')}</span>
           <input className={field} inputMode="decimal" autoFocus value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs text-foreground-muted">Proof / reference</span>
-          <input className={field} placeholder="Invoice number, ticket or note" value={note} onChange={e => setNote(e.target.value)} />
+          <span className="text-xs text-foreground-muted">{t('tenantTabs.shipments.proof')}</span>
+          <input className={field} placeholder={t('tenantTabs.shipments.proofPlaceholder')} value={note} onChange={e => setNote(e.target.value)} />
         </label>
         {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
       </form>

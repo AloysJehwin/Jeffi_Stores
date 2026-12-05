@@ -1,13 +1,16 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import DatePicker from '@/components/ui/DatePicker'
 import { PERIOD_PRESETS, matchPreset, parsePeriod, presetRange, type Period } from '@/lib/overview/period'
+import { presetLabel } from '../../_components/console-text'
 
 // The trail's date range (?from&to): the kit's period presets and date pickers. No dates = the last 7 days.
 
 export default function AuditPeriod() {
+  const t = useTranslations('controller.console')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -22,15 +25,15 @@ export default function AuditPeriod() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SegmentedControl
-        ariaLabel="Period presets"
-        options={PERIOD_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+        ariaLabel={t('audit.period.presets')}
+        options={PERIOD_PRESETS.map(p => ({ value: p.id, label: presetLabel(t, p.id) }))}
         value={matchPreset(value)}
         onChange={id => set(presetRange(id))}
       />
       <div className="flex items-center gap-1 text-xs">
-        <DatePicker aria-label="From" value={value.from} max={value.to} onChange={v => v && set({ from: v, to: value.to })} />
-        <span className="text-foreground-muted">to</span>
-        <DatePicker aria-label="To" value={value.to} min={value.from} onChange={v => v && set({ from: value.from, to: v })} />
+        <DatePicker aria-label={t('audit.period.from')} value={value.from} max={value.to} onChange={v => v && set({ from: v, to: value.to })} />
+        <span className="text-foreground-muted">{t('audit.period.rangeTo')}</span>
+        <DatePicker aria-label={t('audit.period.to')} value={value.to} min={value.from} onChange={v => v && set({ from: value.from, to: v })} />
       </div>
     </div>
   )

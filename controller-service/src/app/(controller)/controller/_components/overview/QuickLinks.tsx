@@ -1,21 +1,25 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Activity, BadgeCheck, CreditCard, LifeBuoy, Store, Tags, type LucideIcon } from 'lucide-react'
 
-export const QUICK_LINKS: { label: string; href: string; Icon: LucideIcon; primary?: boolean }[] = [
-  { label: 'Stores', href: '/tenants?tab=list', Icon: Store, primary: true },
-  { label: 'Approvals', href: '/approvals', Icon: BadgeCheck },
-  { label: 'Billing', href: '/billing', Icon: CreditCard },
-  { label: 'Pricing', href: '/pricing', Icon: Tags },
-  { label: 'Support', href: '/support', Icon: LifeBuoy },
-  { label: 'Store status', href: '/store-status', Icon: Activity },
+/** `nav` is the page's name under controller.console.nav. */
+export const QUICK_LINKS: { label: string; nav: string; href: string; Icon: LucideIcon; primary?: boolean }[] = [
+  { label: 'Stores', nav: 'tenants', href: '/tenants?tab=list', Icon: Store, primary: true },
+  { label: 'Approvals', nav: 'approvals', href: '/approvals', Icon: BadgeCheck },
+  { label: 'Billing', nav: 'billing', href: '/billing', Icon: CreditCard },
+  { label: 'Pricing', nav: 'pricing', href: '/pricing', Icon: Tags },
+  { label: 'Support', nav: 'support', href: '/support', Icon: LifeBuoy },
+  { label: 'Store status', nav: 'storeStatus', href: '/store-status', Icon: Activity },
 ]
 
 /** The admin dashboard's quick-action bar, pointed at the controller's main pages. */
 export function QuickLinks() {
+  const t = useTranslations('controller.console')
   return (
-    <nav aria-label="Quick links" className="rounded-xl border border-border-default bg-surface-elevated p-2">
+    <nav aria-label={t('overview.quickLinks')} className="rounded-xl border border-border-default bg-surface-elevated p-2">
       <ul className="grid grid-cols-3 gap-1 sm:grid-cols-6">
-        {QUICK_LINKS.map(({ label, href, Icon, primary }) => (
+        {/* i18n-keys: controller.console.nav.* */}
+        {QUICK_LINKS.map(({ nav, href, Icon, primary }) => (
           <li key={href}>
             <Link
               href={href}
@@ -26,7 +30,7 @@ export function QuickLinks() {
               >
                 <Icon className="h-5 w-5" />
               </span>
-              <span className="text-center leading-tight">{label}</span>
+              <span className="text-center leading-tight">{t(`nav.${nav}`)}</span>
             </Link>
           </li>
         ))}
