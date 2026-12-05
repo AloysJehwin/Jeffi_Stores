@@ -836,5 +836,31 @@
       "scrollLeft": "{label}ను ఎడమకు స్క్రోల్ చేయండి",
       "scrollRight": "{label}ను కుడికి స్క్రోల్ చేయండి"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "మీరు ఖచ్చితంగా అనుకుంటున్నారా?",
+      "ok": "సరే"
+    },
+    "infinite": {
+      "retry": "మళ్లీ ప్రయత్నించండి",
+      "loadingMore": "మరిన్ని లోడ్ అవుతున్నాయి...",
+      "loadMore": "మరిన్ని లోడ్ చేయండి",
+      "rows": "వరుసలు",
+      "showing": "<n>{shown}</n> {noun} చూపుతున్నాం",
+      "showingOf": "<n>{total}</n> {noun} లో <n>{shown}</n> చూపుతున్నాం",
+      "failed": "లోడ్ చేయలేకపోయాం"
+    },
+    "nav": {
+      "unread": "{count} చదవనివి",
+      "notInPlan": "{label} (మీ ప్లాన్‌లో లేదు)"
+    },
+    "select": {
+      "placeholder": "ఎంచుకోండి..."
+    },
+    "states": {
+      "loading": "లోడ్ అవుతోంది",
+      "loadingNamed": "{title} లోడ్ అవుతోంది"
+    }
   }
 }

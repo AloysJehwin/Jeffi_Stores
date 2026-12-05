@@ -836,5 +836,31 @@
       "scrollLeft": "Scroll {label} left",
       "scrollRight": "Scroll {label} right"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "Are you sure?",
+      "ok": "OK"
+    },
+    "infinite": {
+      "retry": "Retry",
+      "loadingMore": "Loading more...",
+      "loadMore": "Load more",
+      "rows": "rows",
+      "showing": "Showing <n>{shown}</n> {noun}",
+      "showingOf": "Showing <n>{shown}</n> of <n>{total}</n> {noun}",
+      "failed": "Failed to load"
+    },
+    "nav": {
+      "unread": "{count} unread",
+      "notInPlan": "{label} (not in your plan)"
+    },
+    "select": {
+      "placeholder": "Select..."
+    },
+    "states": {
+      "loading": "Loading",
+      "loadingNamed": "Loading {title}"
+    }
   }
 }

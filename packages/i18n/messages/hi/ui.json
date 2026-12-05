@@ -836,5 +836,31 @@
       "scrollLeft": "{label} को बाईं ओर स्क्रॉल करें",
       "scrollRight": "{label} को दाईं ओर स्क्रॉल करें"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "क्या आप पक्का ऐसा करना चाहते हैं?",
+      "ok": "ठीक है"
+    },
+    "infinite": {
+      "retry": "फिर कोशिश करें",
+      "loadingMore": "और लोड हो रहा है...",
+      "loadMore": "और लोड करें",
+      "rows": "पंक्तियाँ",
+      "showing": "दिख रहे {noun}: <n>{shown}</n>",
+      "showingOf": "दिख रहे {noun}: <n>{total}</n> में से <n>{shown}</n>",
+      "failed": "लोड नहीं हो सका"
+    },
+    "nav": {
+      "unread": "{count} बिना पढ़े",
+      "notInPlan": "{label} (आपके प्लान में नहीं)"
+    },
+    "select": {
+      "placeholder": "चुनें..."
+    },
+    "states": {
+      "loading": "लोड हो रहा है",
+      "loadingNamed": "{title} लोड हो रहा है"
+    }
   }
 }

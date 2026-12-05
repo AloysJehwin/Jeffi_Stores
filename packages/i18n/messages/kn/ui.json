@@ -836,5 +836,31 @@
       "scrollLeft": "{label} ಅನ್ನು ಎಡಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ",
       "scrollRight": "{label} ಅನ್ನು ಬಲಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "ನಿಮಗೆ ಖಚಿತವೇ?",
+      "ok": "ಸರಿ"
+    },
+    "infinite": {
+      "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+      "loadingMore": "ಇನ್ನಷ್ಟು ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+      "loadMore": "ಇನ್ನಷ್ಟು ಲೋಡ್ ಮಾಡಿ",
+      "rows": "ಸಾಲುಗಳು",
+      "showing": "<n>{shown}</n> {noun} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+      "showingOf": "<n>{total}</n> ರಲ್ಲಿ <n>{shown}</n> {noun} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+      "failed": "ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ"
+    },
+    "nav": {
+      "unread": "{count} ಓದದವು",
+      "notInPlan": "{label} (ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇಲ್ಲ)"
+    },
+    "select": {
+      "placeholder": "ಆಯ್ಕೆಮಾಡಿ..."
+    },
+    "states": {
+      "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+      "loadingNamed": "{title} ಲೋಡ್ ಆಗುತ್ತಿದೆ"
+    }
   }
 }

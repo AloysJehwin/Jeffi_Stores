@@ -836,5 +836,31 @@
       "scrollLeft": "{label} பகுதியை இடப்புறம் உருட்டு",
       "scrollRight": "{label} பகுதியை வலப்புறம் உருட்டு"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "உறுதியாக இருக்கிறீர்களா?",
+      "ok": "சரி"
+    },
+    "infinite": {
+      "retry": "மீண்டும் முயற்சி",
+      "loadingMore": "மேலும் ஏற்றப்படுகிறது...",
+      "loadMore": "மேலும் ஏற்று",
+      "rows": "வரிசைகள்",
+      "showing": "<n>{shown}</n> {noun} காட்டப்படுகின்றன",
+      "showingOf": "<n>{total}</n>-இல் <n>{shown}</n> {noun} காட்டப்படுகின்றன",
+      "failed": "ஏற்ற முடியவில்லை"
+    },
+    "nav": {
+      "unread": "{count} படிக்காதவை",
+      "notInPlan": "{label} (உங்கள் பிளானில் இல்லை)"
+    },
+    "select": {
+      "placeholder": "தேர்ந்தெடுக்கவும்..."
+    },
+    "states": {
+      "loading": "ஏற்றப்படுகிறது",
+      "loadingNamed": "{title} ஏற்றப்படுகிறது"
+    }
   }
 }

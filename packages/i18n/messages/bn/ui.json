@@ -836,5 +836,31 @@
       "scrollLeft": "{label} বাঁদিকে স্ক্রল করুন",
       "scrollRight": "{label} ডানদিকে স্ক্রল করুন"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "আপনি কি নিশ্চিত?",
+      "ok": "ঠিক আছে"
+    },
+    "infinite": {
+      "retry": "আবার চেষ্টা করুন",
+      "loadingMore": "আরও লোড হচ্ছে...",
+      "loadMore": "আরও লোড করুন",
+      "rows": "সারি",
+      "showing": "<n>{shown}</n>টি {noun} দেখানো হচ্ছে",
+      "showingOf": "<n>{total}</n>টির মধ্যে <n>{shown}</n>টি {noun} দেখানো হচ্ছে",
+      "failed": "লোড করা যায়নি"
+    },
+    "nav": {
+      "unread": "{count}টি না পড়া",
+      "notInPlan": "{label} (আপনার প্ল্যানে নেই)"
+    },
+    "select": {
+      "placeholder": "বাছুন..."
+    },
+    "states": {
+      "loading": "লোড হচ্ছে",
+      "loadingNamed": "{title} লোড হচ্ছে"
+    }
   }
 }

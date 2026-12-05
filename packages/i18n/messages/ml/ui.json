@@ -836,5 +836,31 @@
       "scrollLeft": "{label} ഇടത്തേക്ക് സ്ക്രോൾ ചെയ്യുക",
       "scrollRight": "{label} വലത്തേക്ക് സ്ക്രോൾ ചെയ്യുക"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "ഉറപ്പാണോ?",
+      "ok": "ശരി"
+    },
+    "infinite": {
+      "retry": "വീണ്ടും ശ്രമിക്കുക",
+      "loadingMore": "കൂടുതൽ ലോഡ് ചെയ്യുന്നു...",
+      "loadMore": "കൂടുതൽ ലോഡ് ചെയ്യുക",
+      "rows": "വരികൾ",
+      "showing": "<n>{shown}</n> {noun} കാണിക്കുന്നു",
+      "showingOf": "<n>{total}</n>-ൽ <n>{shown}</n> {noun} കാണിക്കുന്നു",
+      "failed": "ലോഡ് ചെയ്യാനായില്ല"
+    },
+    "nav": {
+      "unread": "{count} വായിക്കാത്തവ",
+      "notInPlan": "{label} (നിങ്ങളുടെ പ്ലാനിൽ ഇല്ല)"
+    },
+    "select": {
+      "placeholder": "തിരഞ്ഞെടുക്കുക..."
+    },
+    "states": {
+      "loading": "ലോഡ് ചെയ്യുന്നു",
+      "loadingNamed": "{title} ലോഡ് ചെയ്യുന്നു"
+    }
   }
 }

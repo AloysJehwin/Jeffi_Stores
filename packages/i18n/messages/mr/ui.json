@@ -836,5 +836,31 @@
       "scrollLeft": "{label} डावीकडे स्क्रोल करा",
       "scrollRight": "{label} उजवीकडे स्क्रोल करा"
     }
+  },
+  "sharedKit": {
+    "dialog": {
+      "areYouSure": "तुम्हाला खात्री आहे का?",
+      "ok": "ठीक आहे"
+    },
+    "infinite": {
+      "retry": "पुन्हा प्रयत्न करा",
+      "loadingMore": "आणखी लोड होत आहे...",
+      "loadMore": "आणखी लोड करा",
+      "rows": "ओळी",
+      "showing": "<n>{shown}</n> {noun} दाखवत आहे",
+      "showingOf": "<n>{total}</n> पैकी <n>{shown}</n> {noun} दाखवत आहे",
+      "failed": "लोड करता आले नाही"
+    },
+    "nav": {
+      "unread": "{count} न वाचलेले",
+      "notInPlan": "{label} (तुमच्या प्लॅनमध्ये नाही)"
+    },
+    "select": {
+      "placeholder": "निवडा..."
+    },
+    "states": {
+      "loading": "लोड होत आहे",
+      "loadingNamed": "{title} लोड होत आहे"
+    }
   }
 }
