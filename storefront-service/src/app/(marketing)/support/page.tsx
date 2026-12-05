@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import SupportChat from '@/components/visitor/SupportChat'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { cookies } from 'next/headers'
@@ -8,10 +10,10 @@ import type { Metadata } from 'next'
 import QRCode from 'qrcode'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const storeIdentity = await getStoreIdentity()
+  const [storeIdentity, t] = await Promise.all([getStoreIdentity(), getTranslations('marketing.support')])
   return {
-    title: `Support | ${storeIdentity.name}`,
-    description: 'Get help with your orders, payments, and more.',
+    title: t('metaTitle', { store: storeIdentity.name }),
+    description: t('metaDescription'),
   }
 }
 
@@ -48,11 +50,12 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
 
 /** The contact details, quick links, policies and support chat; `bare` (an AI design writes the heading) without it. */
 async function SupportBody({ bare = false }: { bare?: boolean }) {
-  const [storeIdentity, content, address, user] = await Promise.all([
+  const [storeIdentity, content, address, user, t] = await Promise.all([
     getStoreIdentity(),
     getStorefrontContent(),
     storeAddressLine(),
     getAuthUser(),
+    getTranslations('marketing.support'),
   ])
   const hours = parseHours(content.businessHours || '')
   const waQr = storeIdentity.whatsapp
@@ -65,9 +68,9 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
         {/* Header */}
         {!bare && (
         <div className="mb-6 md:mb-8">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Help &amp; Support</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">How can we help?</h1>
-          <p className="text-foreground-secondary mt-1.5 text-sm">Chat with our support bot or reach us directly.</p>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('eyebrow')}</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-1.5 text-sm">{t('subtitle')}</p>
         </div>
         )}
 
@@ -75,11 +78,11 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
           {/* Contact */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
-            <h2 className="font-bold text-foreground text-sm">Contact Us</h2>
+            <h2 className="font-bold text-foreground text-sm">{t('contactUs')}</h2>
 
             {storeIdentity.phone && (
               <div>
-                <p className="text-xs text-foreground-muted mb-1">Phone</p>
+                <p className="text-xs text-foreground-muted mb-1">{t('phone')}</p>
                 <a
                   href={`tel:${storeIdentity.phone}`}
                   className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
@@ -98,19 +101,19 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   rel="noopener noreferrer"
                   className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
                 >
-                  Chat on WhatsApp · +{storeIdentity.whatsapp}
+                  {t('whatsappChat', { number: storeIdentity.whatsapp })}
                 </a>
                 {waQr && (
                   // Scan from a desktop to open the chat on the phone.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={waQr} alt="QR code to chat on WhatsApp" width={96} height={96} className="hidden sm:block mt-2 rounded-md border border-border-default bg-white p-1" />
+                  <img src={waQr} alt={t('whatsappQr')} width={96} height={96} className="hidden sm:block mt-2 rounded-md border border-border-default bg-white p-1" />
                 )}
               </div>
             )}
 
             {storeIdentity.email && (
               <div>
-                <p className="text-xs text-foreground-muted mb-1">Email</p>
+                <p className="text-xs text-foreground-muted mb-1">{t('email')}</p>
                 <a
                   href={`mailto:${storeIdentity.email}`}
                   className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors break-all"
@@ -122,14 +125,14 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
 
             {address && (
               <div>
-                <p className="text-xs text-foreground-muted mb-1">Address</p>
+                <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
                 <p className="text-sm font-medium text-foreground leading-snug whitespace-pre-line">{address}</p>
               </div>
             )}
 
             {hours.length > 0 && (
               <div className="pt-1 border-t border-border-default">
-                <p className="text-xs text-foreground-muted mb-1.5">Business Hours</p>
+                <p className="text-xs text-foreground-muted mb-1.5">{t('hours')}</p>
                 <div className="space-y-1">
                   {hours.map((h, i) => (
                     <div key={i} className="flex justify-between gap-3 text-xs">
@@ -150,22 +153,23 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
 
           {/* Quick Links */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h2 className="font-bold text-foreground text-sm mb-3">Quick Links</h2>
+            <h2 className="font-bold text-foreground text-sm mb-3">{t('quickLinks')}</h2>
             <div className="divide-y divide-border-default">
+              {/* i18n-keys: marketing.support.links.* */}
               {[
-                { label: 'My Orders', href: '/orders' },
-                { label: 'My Account', href: '/account' },
-                { label: 'Wishlist', href: '/wishlist' },
-                { label: 'Browse Products', href: '/products' },
-                { label: 'All Categories', href: '/categories' },
-                { label: 'About Us', href: '/about' },
+                { key: 'orders', href: '/orders' },
+                { key: 'account', href: '/account' },
+                { key: 'wishlist', href: '/wishlist' },
+                { key: 'products', href: '/products' },
+                { key: 'categories', href: '/categories' },
+                { key: 'about', href: '/about' },
               ].map(link => (
-                <a
+                <Link
                   key={link.href}
                   href={link.href}
                   className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
-                  {link.label}
+                  {t(`links.${link.key}`)}
                   <svg
                     className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
                     fill="none"
@@ -174,31 +178,32 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
 
           {/* Legal */}
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h2 className="font-bold text-foreground text-sm mb-3">Legal &amp; Policies</h2>
+            <h2 className="font-bold text-foreground text-sm mb-3">{t('legalTitle')}</h2>
             <div className="divide-y divide-border-default">
+              {/* i18n-keys: marketing.support.policies.* */}
               {[
-                { label: 'Privacy Policy', href: '/legal/privacy-policy' },
-                { label: 'Terms & Conditions', href: '/legal/terms-and-conditions' },
-                { label: 'Return & Refund Policy', href: '/legal/return-refund-policy' },
-                { label: 'Shipping Policy', href: '/legal/shipping-policy' },
-                { label: 'Cancellation Policy', href: '/legal/cancellation-policy' },
-                { label: 'Warranty Policy', href: '/legal/warranty-policy' },
-                { label: 'FAQ', href: '/legal/faq' },
-                { label: 'Grievance Redressal', href: '/legal/grievance-redressal' },
+                { key: 'privacy', href: '/legal/privacy-policy' },
+                { key: 'terms', href: '/legal/terms-and-conditions' },
+                { key: 'returns', href: '/legal/return-refund-policy' },
+                { key: 'shipping', href: '/legal/shipping-policy' },
+                { key: 'cancellation', href: '/legal/cancellation-policy' },
+                { key: 'warranty', href: '/legal/warranty-policy' },
+                { key: 'faq', href: '/legal/faq' },
+                { key: 'grievance', href: '/legal/grievance-redressal' },
               ].map(link => (
-                <a
+                <Link
                   key={link.href}
                   href={link.href}
                   className="flex items-center justify-between py-2 text-sm text-foreground-secondary hover:text-accent-500 transition-colors group"
                 >
-                  {link.label}
+                  {t(`policies.${link.key}`)}
                   <svg
                     className="w-3.5 h-3.5 text-foreground-muted group-hover:text-accent-500 transition-colors shrink-0"
                     fill="none"
@@ -207,7 +212,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
-                </a>
+                </Link>
               ))}
             </div>
           </div>
@@ -215,8 +220,8 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
 
         {/* Chat — below info strip */}
         <div className="mb-2">
-          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">Support Chat</p>
-          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">Chat with us</h2>
+          <p className="text-accent-500 text-xs font-bold uppercase tracking-widest mb-1">{t('chatEyebrow')}</p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-foreground mb-4">{t('chatTitle')}</h2>
         </div>
         {user ? (
           <div
@@ -237,16 +242,16 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                 />
               </svg>
             </div>
-            <h2 className="text-lg font-bold text-foreground mb-2">Sign in to use Support Chat</h2>
+            <h2 className="text-lg font-bold text-foreground mb-2">{t('signInTitle')}</h2>
             <p className="text-foreground-secondary text-sm mb-6 max-w-sm mx-auto">
-              Log in to chat with our support bot and get help with your orders and account.
+              {t('signInBody')}
             </p>
-            <a
+            <Link
               href="/login"
               className="inline-block bg-primary-500 hover:bg-primary-600 text-white px-8 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
-              Sign In
-            </a>
+              {t('signIn')}
+            </Link>
           </div>
         )}
       </div>

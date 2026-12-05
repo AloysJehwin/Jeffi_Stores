@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { getStorePolicyBySlug, getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // One policy; see the legal index page for the Site Builder wrapping.
 export default async function PolicyPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; layout?: string }> }) {
   const { slug } = await params
-  const [policy, { slug: storeSlug }] = await Promise.all([getStorePolicyBySlug(slug), getStoreLegalContext()])
+  const [policy, { slug: storeSlug }, t] = await Promise.all([getStorePolicyBySlug(slug), getStoreLegalContext(), getTranslations('marketing.legal')])
   if (!policy) notFound()
 
   const main = (
@@ -34,7 +35,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            Legal &amp; Policies
+            {t('back')}
           </Link>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div className="min-w-0 flex-1">
@@ -42,7 +43,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
                 {policy.title}
               </h1>
               <p className="text-foreground-secondary text-sm">{policy.description}</p>
-              <p className="text-foreground-muted text-xs mt-1">Last updated: {policy.lastUpdated}</p>
+              <p className="text-foreground-muted text-xs mt-1">{t('lastUpdated', { date: policy.lastUpdated })}</p>
             </div>
             <a
               href={`/api/legal/${policy.slug}/pdf`}
@@ -56,7 +57,7 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
                   d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
                 />
               </svg>
-              Download PDF
+              {t('downloadPdf')}
             </a>
           </div>
         </div>
@@ -92,12 +93,12 @@ export default async function PolicyPage({ params, searchParams }: { params: Pro
           {policy.slug === 'account-deletion' && <AccountDeletionPanel />}
 
           <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
-            <p className="text-xs text-foreground-muted mb-3">Have questions about our policies?</p>
+            <p className="text-xs text-foreground-muted mb-3">{t('questions')}</p>
             <Link
               href="/support"
               className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
-              Contact Support
+              {t('contactSupport')}
             </Link>
           </div>
         </div>

@@ -1,1 +1,124 @@
-{}
+{
+  "dataDeletion": {
+    "metaTitle": "Data deletion status",
+    "title": "Facebook data deletion",
+    "loading": "Loading",
+    "received": "We received your request through Facebook on {date} IST.",
+    "deleted": "It is complete: the {count, plural, one {connection} other {{count} connections}} and access tokens we held for your Facebook account were deleted.",
+    "nothing": "It is complete: we held no connections or access tokens for your Facebook account.",
+    "code": "Confirmation code: {code}",
+    "invalid": "This confirmation code is not valid. Use the link Facebook gave you after you asked for your data to be deleted."
+  },
+  "returns": {
+    "title": "How to start a return",
+    "steps": {
+      "open": "Open the order in My Orders",
+      "choose": "Choose the items to return or replace, and tell us why",
+      "follow": "Follow the request on the order page"
+    },
+    "goToOrders": "Go to my orders",
+    "lastUpdated": "Last updated: {date}",
+    "downloadPdf": "Download PDF"
+  },
+  "about": {
+    "title": "About {store}",
+    "subtitle": "Your trusted partner for quality products and services",
+    "whoWeAre": "Who We Are",
+    "intro": "{store} is your trusted partner, offering a wide selection of quality products. We guarantee high availability of quality components for all your needs.",
+    "experience": "With years of experience, we've built a reputation for reliability, quality, and exceptional customer service. Our mission is to keep your operations running smoothly with the right tools and products.",
+    "availability": "We ensure high availability of quality products and components. Count on us for reliable products and expert service to keep your operations seamless!",
+    "whyUs": "Why Choose Us",
+    "quality": {
+      "title": "Quality Products",
+      "body": "We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more."
+    },
+    "support": {
+      "title": "24/7 Support",
+      "body": "Get round-the-clock assistance with our 24/7 support--always here when you need us!"
+    },
+    "range": {
+      "title": "Wide Range",
+      "body": "From bolts and nuts to power tools and belts, we have everything you need in one place."
+    },
+    "team": {
+      "title": "Expert Team",
+      "body": "Our knowledgeable staff is ready to help you find exactly what you need."
+    },
+    "offer": "What We Offer",
+    "categoryCount": "{count, plural, one {{count} Categories} other {{count} Categories}}",
+    "offerNote": "Premium products from the brands you trust",
+    "viewCategories": "View All Categories",
+    "ctaTitle": "Ready to Get Started?",
+    "ctaBody": "Contact us today for all your product and service needs.",
+    "contact": "Contact Us",
+    "browse": "Browse Products"
+  },
+  "support": {
+    "metaTitle": "Support | {store}",
+    "metaDescription": "Get help with your orders, payments, and more.",
+    "eyebrow": "Help & Support",
+    "title": "How can we help?",
+    "subtitle": "Chat with our support bot or reach us directly.",
+    "contactUs": "Contact Us",
+    "phone": "Phone",
+    "whatsappChat": "Chat on WhatsApp · +{number}",
+    "whatsappQr": "QR code to chat on WhatsApp",
+    "email": "Email",
+    "address": "Address",
+    "hours": "Business Hours",
+    "quickLinks": "Quick Links",
+    "links": {
+      "orders": "My Orders",
+      "account": "My Account",
+      "wishlist": "Wishlist",
+      "products": "Browse Products",
+      "categories": "All Categories",
+      "about": "About Us"
+    },
+    "legalTitle": "Legal & Policies",
+    "policies": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions",
+      "returns": "Return & Refund Policy",
+      "shipping": "Shipping Policy",
+      "cancellation": "Cancellation Policy",
+      "warranty": "Warranty Policy",
+      "faq": "FAQ",
+      "grievance": "Grievance Redressal"
+    },
+    "chatEyebrow": "Support Chat",
+    "chatTitle": "Chat with us",
+    "signInTitle": "Sign in to use Support Chat",
+    "signInBody": "Log in to chat with our support bot and get help with your orders and account.",
+    "signIn": "Sign In"
+  },
+  "legal": {
+    "metaTitle": "Legal & Policies | {store}",
+    "metaDescription": "Privacy policy, terms & conditions, shipping, returns, and other legal documents for {store}.",
+    "indexTitle": "Policies & Legal",
+    "indexIntro": "Everything you need to know about how we operate, your rights, and our commitments to you.",
+    "updated": "Updated {date}",
+    "updatedLabel": "Updated",
+    "lastUpdated": "Last updated: {date}",
+    "lastUpdatedLabel": "Last updated:",
+    "downloadPdf": "Download PDF",
+    "downloadNamed": "Download {title} as PDF",
+    "cantFind": "Can't find what you're looking for? Our support team can help.",
+    "contactSupport": "Contact Support",
+    "back": "Legal & Policies",
+    "questions": "Have questions about our policies?",
+    "loadingList": "Loading policies",
+    "loadingOne": "Loading policy",
+    "subscriptions": {
+      "title": "Subscriptions & auto-debit",
+      "renew": "Subscriptions renew automatically each cycle through a Razorpay payment mandate (UPI Autopay, card or e-mandate) until you cancel, up to {amount} per cycle.",
+      "cancel": "Pause, resume or cancel any time from My subscriptions. Cancellation takes effect at the end of the current cycle; you are not charged again.",
+      "digital": "A charged cycle of a digital subscription is non-refundable once access is granted.",
+      "physical": "Each delivered cycle of a physical subscription follows the Return & Refund Policy.",
+      "mandate": "The mandate shows the payment collector's name: \"Jeffi\" where the store collects through the Jeffi Commerce platform, otherwise the store's own name.",
+      "fullTerms": "Full terms:",
+      "terms": "Terms & Conditions",
+      "returns": "Return & Refund Policy"
+    }
+  }
+}
