@@ -3722,5 +3722,194 @@
       "bid": "बोली",
       "preview": "प्रीव्यू"
     }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook और Instagram विज्ञापन: खर्च, खरीदारी, आपके ऑर्डर से असली ROAS, और Conversions API",
+      "loadFailed": "लोड नहीं हो सका",
+      "failedToLoad": "लोड नहीं हो सका",
+      "sentPurchases": "{count} खरीदारी Meta को भेजी गईं।",
+      "synced": "Meta से पिछले 30 दिन सिंक हो गए।",
+      "problems": "समस्याओं के साथ पूरा हुआ: {problems}",
+      "newAd": "नया विज्ञापन",
+      "syncNow": "अभी सिंक करें",
+      "sendPurchases": "खरीदारी अभी Meta को भेजें",
+      "adCreated": "विज्ञापन बन गया (रुका हुआ)। तैयार होने पर विज्ञापन टैब से चालू करें।"
+    },
+    "tabs": {
+      "overview": "सारांश",
+      "campaigns": "कैंपेन",
+      "adsets": "ऐड सेट",
+      "ads": "विज्ञापन",
+      "breakdowns": "ऑडियंस और प्लेसमेंट",
+      "capi": "Conversions API",
+      "brands": "कैटलॉग ब्रांड",
+      "alerts": "अलर्ट",
+      "changes": "बदलाव का इतिहास",
+      "runs": "जॉब रन"
+    },
+    "alertParams": {
+      "minRoas": "न्यूनतम ROAS",
+      "minSpend": "न्यूनतम खर्च",
+      "days": "दिन"
+    },
+    "errors": {
+      "notConfigured": "Facebook साइन-इन सेट अप नहीं है। गियर में अपना Meta ऐप जोड़ें, या सपोर्ट से संपर्क करें।",
+      "badState": "साइन-इन लिंक की समय-सीमा खत्म हो गई। फिर से कोशिश करें।",
+      "invalidAppId": "प्लेटफ़ॉर्म का Meta ऐप सही ढंग से सेट अप नहीं है, इसलिए Facebook उसे अस्वीकार करता है। गियर में अपना Meta ऐप जोड़ें, या सपोर्ट से संपर्क करें।",
+      "failed": "{name} कनेक्ट नहीं हो सका।",
+      "failedReason": "{name} कनेक्ट नहीं हो सका। {reason}",
+      "failedDetail": "{name} कनेक्ट नहीं हो सका: {error}"
+    },
+    "connect": {
+      "signedIn": "Facebook से साइन इन हो गया। गियर (ऊपर दाईं ओर) में विज्ञापन खाता चुनें।",
+      "gearTitle": "Meta Ads कनेक्शन",
+      "systemToken": "सिस्टम यूज़र टोकन",
+      "viaSignIn": "Facebook साइन-इन",
+      "signInValidUntil": "साइन-इन {date} तक मान्य",
+      "connectFailed": "कनेक्ट नहीं हो सका",
+      "disconnected": "Meta Ads डिस्कनेक्ट हो गया। सिंक किया डेटा रखा गया है।",
+      "systemTokenByHand": "सिस्टम यूज़र टोकन, हाथ से दर्ज",
+      "validUntil": "{date} तक मान्य",
+      "pixel": "पिक्सेल {pixel}",
+      "pixelNotSet": "पिक्सेल सेट नहीं",
+      "disconnect": "डिस्कनेक्ट करें",
+      "chooseAccount": "इस स्टोर के लिए विज्ञापन खाता चुनें:",
+      "noAccounts": "इस Facebook यूज़र के पास कोई विज्ञापन खाता नहीं है।",
+      "connected": "Meta Ads कनेक्ट हो गया। पिछले 30 दिन लाने के लिए अभी सिंक करें का उपयोग करें।",
+      "startOver": "फिर से शुरू करें",
+      "signInDifferent": "किसी दूसरे Facebook यूज़र से साइन इन करें",
+      "withFacebook": "Facebook से कनेक्ट करें",
+      "notSetUp": "इस प्लेटफ़ॉर्म पर साइन-इन सेट अप नहीं है। अपना Meta ऐप (नीचे) इस रीडायरेक्ट URI के साथ इस्तेमाल करें: <code>{uri}</code>। सिस्टम यूज़र टोकन इसके बिना भी काम करता है।",
+      "tokenLabel": "या सिस्टम यूज़र एक्सेस टोकन (Business Settings, कभी खत्म नहीं होता)",
+      "accountId": "विज्ञापन खाता id",
+      "connect": "कनेक्ट करें",
+      "readOnly": "Meta Ads अभी कनेक्ट नहीं है। Meta Ads लिखने की अनुमति वाला एडमिन इसे कनेक्ट कर सकता है।"
+    },
+    "cols": {
+      "spend": "खर्च",
+      "purchases": "खरीदारी",
+      "value": "मूल्य",
+      "roas": "ROAS",
+      "costPerPurchase": "लागत / खरीदारी",
+      "linkClicks": "लिंक क्लिक",
+      "ctr": "CTR",
+      "name": "नाम",
+      "status": "स्थिति",
+      "dailyBudget": "दैनिक बजट",
+      "brand": "ब्रांड",
+      "products": "उत्पाद",
+      "set": "सेट",
+      "when": "कब",
+      "order": "ऑर्डर",
+      "matchedOn": "किससे मिलान"
+    },
+    "overview": {
+      "purchasesMeta": "खरीदारी (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "असली ROAS",
+      "reach": "पहुँच",
+      "byDay": "दिन के हिसाब से",
+      "purchaseValue": "खरीदारी मूल्य",
+      "trueRoasSub": "{orders} ऑर्डर, Meta से आपके स्टोर में {revenue}",
+      "impressionsSub": "{impressions} इंप्रेशन",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "दिन के हिसाब से Meta खर्च और खरीदारी मूल्य",
+      "noData": "अभी कोई डेटा नहीं। अभी सिंक करें (ऊपर दाईं ओर)।",
+      "trueRoasNote": "असली ROAS आपके वे ऑर्डर गिनता है जो Meta से आए (Meta क्लिक id या facebook/instagram UTM source), इसलिए यह Meta के एट्रिब्यूशन पर निर्भर नहीं है।"
+    },
+    "list": {
+      "empty": "अभी कुछ सिंक नहीं हुआ।"
+    },
+    "actions": {
+      "pause": "रोकें",
+      "activate": "चालू करें",
+      "changeImage": "तस्वीर बदलें"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (पिछले 30 दिन)",
+      "ageGender": "उम्र और लिंग",
+      "placement": "प्लेसमेंट",
+      "region": "क्षेत्र",
+      "empty": "अभी कोई डेटा नहीं।"
+    },
+    "brands": {
+      "title": "ब्रांड अप्रूवल"
+    },
+    "runs": {
+      "sync": "खाता सिंक",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "भेजे गए, 30 दिन",
+      "failed": "विफल",
+      "notSent": "नहीं भेजे गए",
+      "notSentSub": "खरीदार ने विज्ञापन कुकी मना की, या मिलान के लिए कुछ नहीं",
+      "withContact": "ईमेल या फ़ोन के साथ",
+      "betterMatching": "Meta में बेहतर मिलान",
+      "withClickId": "Meta क्लिक id के साथ",
+      "lastSent": "आखिरी बार भेजा",
+      "setup": "सेटअप",
+      "setupNote": "हर भुगतान वाला ऑर्डर (कैश ऑन डिलीवरी डिलीवर होने पर) 15 मिनट के भीतर Meta को Purchase के रूप में भेजा जाता है, ऑर्डर id को इवेंट id के रूप में। ईमेल और फ़ोन हैश करके तभी भेजे जाते हैं जब खरीदार ने विज्ञापन कुकी स्वीकार की हो।",
+      "pixelId": "पिक्सेल (डेटासेट) id",
+      "tokenSet": "Conversions API टोकन (सेट है; वही रखने के लिए खाली छोड़ें)",
+      "tokenOptional": "Conversions API टोकन (वैकल्पिक)",
+      "saved": "सेव हो गया।",
+      "saveFailed": "सेव नहीं हो सका",
+      "pixelValue": "पिक्सेल: {pixel}",
+      "notSet": "सेट नहीं",
+      "recent": "हाल के इवेंट",
+      "empty": "अभी कुछ नहीं भेजा गया।",
+      "status": {
+        "sent": "भेजा गया",
+        "failed": "विफल",
+        "skipped": "छोड़ा गया"
+      }
+    },
+    "budget": {
+      "change": "दैनिक बजट बदलें",
+      "new": "नया दैनिक बजट",
+      "preview": "प्रीव्यू"
+    },
+    "dialog": {
+      "mayBeCutOff": "(अधिकतम {max}; कट सकता है)",
+      "searchPlaceholder": "कैटलॉग में नाम या SKU से खोजें",
+      "product": "उत्पाद",
+      "productPhotos": "उत्पाद की तस्वीरें",
+      "upload": "अपलोड करें",
+      "gallery": "गैलरी",
+      "chosenImage": "चुनी हुई तस्वीर",
+      "loadAdSetsFailed": "ऐड सेट लोड नहीं हो सके",
+      "connectPage": "पहले Social में एक Facebook Page कनेक्ट करें; Meta विज्ञापन किसी Page से चलते हैं।",
+      "runsFrom": "{page} Page से चलता है। विज्ञापन रुका हुआ बनता है।",
+      "runsFromInstagram": "{page} Page और उसके Instagram खाते से चलता है। विज्ञापन रुका हुआ बनता है।",
+      "adSet": "ऐड सेट",
+      "noAdSets": "अभी कोई ऐड सेट सिंक नहीं हुआ",
+      "chooseAdSet": "ऐड सेट चुनें",
+      "productFills": "उत्पाद (लिंक, हेडलाइन और टेक्स्ट भरता है)",
+      "adName": "विज्ञापन का नाम",
+      "linkWithUtm": "लिंक (UTM टैग जोड़े जाते हैं)",
+      "link": "लिंक",
+      "primaryText": "मुख्य टेक्स्ट",
+      "headline": "हेडलाइन",
+      "descriptionOptional": "विवरण (वैकल्पिक)",
+      "description": "विवरण",
+      "button": "बटन",
+      "imageHint": "तस्वीर (वर्गाकार 1:1 या लैंडस्केप 1.91:1)",
+      "createAd": "विज्ञापन बनाएँ",
+      "changeImageTitle": "\"{name}\" की तस्वीर बदलें",
+      "changeImageNote": "टेक्स्ट, लिंक और बटन वैसे ही रहते हैं; Meta विज्ञापन की फिर समीक्षा करता है।",
+      "productPhotosOptional": "उत्पाद की तस्वीरें (वैकल्पिक)"
+    },
+    "cta": {
+      "shopNow": "अभी खरीदें",
+      "learnMore": "और जानें",
+      "buyNow": "अभी खरीदें",
+      "orderNow": "अभी ऑर्डर करें",
+      "getOffer": "ऑफ़र पाएँ",
+      "signUp": "साइन अप करें",
+      "subscribe": "सब्सक्राइब करें",
+      "contactUs": "हमसे संपर्क करें"
+    }
   }
 }

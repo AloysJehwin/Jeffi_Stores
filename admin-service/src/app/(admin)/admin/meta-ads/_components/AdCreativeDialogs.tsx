@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload } from 'lucide-react'
 import Select from '@/components/ui/Select'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
@@ -19,6 +20,7 @@ import { CTA_LABELS, CTA_TYPES, TEXT_LIMITS, type CtaType } from '@/lib/meta-ads
 export const ADS_ENDPOINT = '/api/admin/meta-ads/console/ads'
 const WRITE = 'meta_ads_campaigns'
 const AI_SIZES = [AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.landscape]
+const ctaKey = (c: string) => `metaAds.cta.${c.toLowerCase().replace(/_./g, m => m[1].toUpperCase())}`
 
 interface Product {
   id: string
@@ -40,10 +42,11 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
 function Counter({ n, max, recommended }: { n: number; max: number; recommended?: number }) {
   const over = n > max
   const long = !over && recommended != null && n > recommended
+  const t = useTranslations('admin.marketing')
   return (
     <span className={`text-[11px] ${over ? 'text-red-600' : long ? 'text-amber-600' : 'text-foreground-muted'}`}>
       {n}/{recommended ?? max}
-      {long ? ` (max ${max}; may be cut off)` : ''}
+      {long ? ` ${t('metaAds.dialog.mayBeCutOff', { max })}` : ''}
     </span>
   )
 }
@@ -64,15 +67,16 @@ function Field({ label, counter, children, group }: { label: string; counter?: R
 function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<Product[]>([])
+  const t = useTranslations('admin.marketing')
   useEffect(() => {
-    const t = q.trim()
-    if (t.length < 2) {
+    const term = q.trim()
+    if (term.length < 2) {
       setRows([])
       return
     }
     let live = true
     const timer = setTimeout(() => {
-      api<{ products: Product[] }>(`/api/admin/meta-ads/console/products?q=${encodeURIComponent(t)}`).then(r => {
+      api<{ products: Product[] }>(`/api/admin/meta-ads/console/products?q=${encodeURIComponent(term)}`).then(r => {
         if (live && r.ok) setRows(r.data.products ?? [])
       })
     }, 250)
@@ -83,7 +87,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   }, [q])
   return (
     <div className="relative">
-      <input className={inputCls} placeholder="Search the catalogue by name or SKU" aria-label="Product" value={q} onChange={e => setQ(e.target.value)} />
+      <input className={inputCls} placeholder={t('metaAds.dialog.searchPlaceholder')} aria-label={t('metaAds.dialog.product')} value={q} onChange={e => setQ(e.target.value)} />
       {rows.length > 0 && (
         <ul className="absolute z-10 mt-1 w-full rounded-lg border border-border-default bg-surface-elevated shadow-lg max-h-60 overflow-auto">
           {rows.map(p => (
@@ -115,6 +119,7 @@ function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; va
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(false)
   const toast = useActionToast()
+  const t = useTranslations('admin.marketing')
   const reference = photos.includes(value) ? value : photos[0]
   async function upload(f: File | undefined) {
     if (!f) return
@@ -131,7 +136,7 @@ function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; va
   return (
     <div className="space-y-2">
       {photos.length > 0 && (
-        <div className="flex gap-2 flex-wrap" role="group" aria-label="Product photos">
+        <div className="flex gap-2 flex-wrap" role="group" aria-label={t('metaAds.dialog.productPhotos')}>
           {photos.map(u => (
             <button
               key={u}
@@ -149,10 +154,10 @@ function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; va
       <div className="flex items-center gap-2 flex-wrap">
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.target.files?.[0])} />
         <button type="button" className={btnGhost} disabled={busy} onClick={() => file.current?.click()}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Upload
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {t('metaAds.dialog.upload')}
         </button>
         <button type="button" className={btnGhost} disabled={busy} onClick={() => setPicker(true)}>
-          <Images className="w-4 h-4" /> Gallery
+          <Images className="w-4 h-4" /> {t('metaAds.dialog.gallery')}
         </button>
         <AiMediaButton
           feature="meta_ads_image"
@@ -163,7 +168,7 @@ function ImageChoice({ photos, value, onChange, prompt }: { photos: string[]; va
           onPick={img => onChange(img.url)}
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {value && !photos.includes(value) && <img src={value} alt="Chosen image" className="w-16 h-16 rounded object-cover border border-border-default" />}
+        {value && !photos.includes(value) && <img src={value} alt={t('metaAds.dialog.chosenImage')} className="w-16 h-16 rounded object-cover border border-border-default" />}
       </div>
       {picker && (
         <GalleryPicker
@@ -188,6 +193,10 @@ export interface AdSet {
 
 export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const canWrite = useCanWrite(WRITE)
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  // i18n-keys: admin.marketing.metaAds.cta.*
+  const ctaLabel = (c: CtaType) => (t.has(ctaKey(c)) ? t(ctaKey(c)) : CTA_LABELS[c])
   const [setup, setSetup] = useState<{ adsets: AdSet[]; page: { id: string; name: string | null; instagram: boolean } | null } | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [product, setProduct] = useState<Product | null>(null)
@@ -197,11 +206,11 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
 
   useEffect(() => {
     api(ADS_ENDPOINT).then(r => {
-      if (!r.ok) return setLoadErr(r.data.error || 'Could not load ad sets')
+      if (!r.ok) return setLoadErr(r.data.error || t('metaAds.dialog.loadAdSetsFailed'))
       setSetup(r.data)
       if (r.data.adsets?.[0]) setF(s => ({ ...s, adsetId: s.adsetId || r.data.adsets[0].id }))
     })
-  }, [])
+  }, [t])
 
   function pickProduct(p: Product) {
     setProduct(p)
@@ -227,7 +236,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
         writeScope="meta_ads_campaigns:write"
         endpoint={ADS_ENDPOINT}
         payload={payload}
-        applyLabel="Create ad"
+        applyLabel={t('metaAds.dialog.createAd')}
         onClose={() => setPayload(null)}
         onDone={() => {
           onDone()
@@ -238,15 +247,15 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
 
   return (
     <Shell
-      title="New ad"
+      title={t('metaAds.page.newAd')}
       onClose={onClose}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={!ready} onClick={() => setPayload({ action: 'create', ...f, status: 'PAUSED' })}>
-            Preview
+            {t('metaAds.budget.preview')}
           </button>
         </>
       }
@@ -254,36 +263,38 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
       {loadErr && <p className="text-sm text-red-500">{loadErr}</p>}
       {setup && !setup.page && (
         <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">
-          Connect a Facebook Page under Social first; Meta ads run from a Page.
+          {t('metaAds.dialog.connectPage')}
         </p>
       )}
       {setup?.page && (
         <p className="text-xs text-foreground-muted">
-          Runs from the Page {setup.page.name ?? setup.page.id}
-          {setup.page.instagram ? ' and its Instagram account' : ''}. The ad is created paused.
+          {setup.page.instagram
+            ? t('metaAds.dialog.runsFromInstagram', { page: setup.page.name ?? setup.page.id })
+            : t('metaAds.dialog.runsFrom', { page: setup.page.name ?? setup.page.id })}
         </p>
       )}
-      <Field group label="Ad set">
+      <Field group label={t('metaAds.dialog.adSet')}>
         <Select
           className="w-full"
-          aria-label="Ad set"
+          aria-label={t('metaAds.dialog.adSet')}
           value={f.adsetId}
           onChange={v => set('adsetId', v)}
-          placeholder={setup && !setup.adsets.length ? 'No ad sets synced yet' : 'Choose an ad set'}
+          placeholder={setup && !setup.adsets.length ? t('metaAds.dialog.noAdSets') : t('metaAds.dialog.chooseAdSet')}
           options={(setup?.adsets ?? []).map(s => ({ value: s.id, label: `${s.name}${s.campaign ? ` (${s.campaign})` : ''}`, hint: s.status }))}
         />
       </Field>
-      <Field group label="Product (fills the link, headline and text)">
+      <Field group label={t('metaAds.dialog.productFills')}>
         <ProductSearch onPick={pickProduct} />
         {product && <span className="text-xs text-foreground">{product.name}</span>}
       </Field>
-      <Field label="Ad name">
-        <input className={inputCls} aria-label="Ad name" value={f.name} maxLength={200} onChange={e => set('name', e.target.value)} />
+      <Field label={t('metaAds.dialog.adName')}>
+        <input className={inputCls} aria-label={t('metaAds.dialog.adName')} value={f.name} maxLength={200} onChange={e => set('name', e.target.value)} />
       </Field>
-      <Field label="Link (UTM tags are added)">
-        <input className={inputCls} aria-label="Link" value={f.link} onChange={e => set('link', e.target.value.trim())} placeholder="https://..." />
+      <Field label={t('metaAds.dialog.linkWithUtm')}>
+        {/* i18n-ignore */}
+        <input className={inputCls} aria-label={t('metaAds.dialog.link')} value={f.link} onChange={e => set('link', e.target.value.trim())} placeholder="https://..." />
       </Field>
-      <Field label="Primary text" counter={<Counter n={f.message.length} max={TEXT_LIMITS.message.max} recommended={TEXT_LIMITS.message.recommended} />}>
+      <Field label={t('metaAds.dialog.primaryText')} counter={<Counter n={f.message.length} max={TEXT_LIMITS.message.max} recommended={TEXT_LIMITS.message.recommended} />}>
         <AIEnrichButton
           fieldLabel="Facebook ad primary text"
           value={f.message}
@@ -295,11 +306,11 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
           broadcast
           context={`${adContext} Primary text of a Facebook/Instagram ad; keep the hook within the first ${TEXT_LIMITS.message.recommended} characters.`}
         >
-          <textarea className={`${inputCls} pr-8`} aria-label="Primary text" rows={3} maxLength={TEXT_LIMITS.message.max} value={f.message} onChange={e => set('message', e.target.value)} />
+          <textarea className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.primaryText')} rows={3} maxLength={TEXT_LIMITS.message.max} value={f.message} onChange={e => set('message', e.target.value)} />
         </AIEnrichButton>
       </Field>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Field label="Headline" counter={<Counter n={f.headline.length} max={TEXT_LIMITS.headline} />}>
+        <Field label={t('metaAds.dialog.headline')} counter={<Counter n={f.headline.length} max={TEXT_LIMITS.headline} />}>
           <AIEnrichButton
             fieldLabel="Facebook ad headline"
             value={f.headline}
@@ -310,10 +321,10 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             broadcast
             context={`${adContext} Headline under the ad image.`}
           >
-            <input className={`${inputCls} pr-8`} aria-label="Headline" maxLength={TEXT_LIMITS.headline} value={f.headline} onChange={e => set('headline', e.target.value)} />
+            <input className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.headline')} maxLength={TEXT_LIMITS.headline} value={f.headline} onChange={e => set('headline', e.target.value)} />
           </AIEnrichButton>
         </Field>
-        <Field label="Description (optional)" counter={<Counter n={f.description.length} max={TEXT_LIMITS.description} />}>
+        <Field label={t('metaAds.dialog.descriptionOptional')} counter={<Counter n={f.description.length} max={TEXT_LIMITS.description} />}>
           <AIEnrichButton
             fieldLabel="Facebook ad link description"
             value={f.description}
@@ -324,15 +335,15 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             broadcast
             context={`${adContext} Short line under the headline.`}
           >
-            <input className={`${inputCls} pr-8`} aria-label="Description" maxLength={TEXT_LIMITS.description} value={f.description} onChange={e => set('description', e.target.value)} />
+            <input className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.description')} maxLength={TEXT_LIMITS.description} value={f.description} onChange={e => set('description', e.target.value)} />
           </AIEnrichButton>
         </Field>
       </div>
-      <Field group label="Button">
-        <Select<CtaType> className="w-full" aria-label="Button" value={f.cta} onChange={v => set('cta', v)} options={CTA_TYPES.map(c => ({ value: c, label: CTA_LABELS[c] }))} />
+      <Field group label={t('metaAds.dialog.button')}>
+        <Select<CtaType> className="w-full" aria-label={t('metaAds.dialog.button')} value={f.cta} onChange={v => set('cta', v)} options={CTA_TYPES.map(c => ({ value: c, label: ctaLabel(c) }))} />
       </Field>
       <div className="space-y-1">
-        <p className="text-xs text-foreground-muted">Image (square 1:1 or landscape 1.91:1)</p>
+        <p className="text-xs text-foreground-muted">{t('metaAds.dialog.imageHint')}</p>
         <ImageChoice photos={product?.images ?? []} value={f.imageUrl} onChange={u => set('imageUrl', u)} prompt={product ? `${product.name}, lifestyle product photo for a Facebook ad` : ''} />
       </div>
     </Shell>
@@ -341,6 +352,8 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
 
 export function ChangeImageDialog({ ad, onClose, onDone }: { ad: { id: string; name: string; thumbnail: string | null }; onClose: () => void; onDone: () => void }) {
   const canWrite = useCanWrite(WRITE)
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const [product, setProduct] = useState<Product | null>(null)
   const [imageUrl, setImageUrl] = useState('')
   const [payload, setPayload] = useState<Record<string, unknown> | null>(null)
@@ -350,7 +363,7 @@ export function ChangeImageDialog({ ad, onClose, onDone }: { ad: { id: string; n
         writeScope="meta_ads_campaigns:write"
         endpoint={ADS_ENDPOINT}
         payload={payload}
-        applyLabel="Change image"
+        applyLabel={t('metaAds.actions.changeImage')}
         onClose={() => setPayload(null)}
         onDone={() => {
           onDone()
@@ -360,21 +373,21 @@ export function ChangeImageDialog({ ad, onClose, onDone }: { ad: { id: string; n
     )
   return (
     <Shell
-      title={`Change the image of "${ad.name}"`}
+      title={t('metaAds.dialog.changeImageTitle', { name: ad.name })}
       onClose={onClose}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={!canWrite || !imageUrl} onClick={() => setPayload({ action: 'image', adId: ad.id, imageUrl })}>
-            Preview
+            {t('metaAds.budget.preview')}
           </button>
         </>
       }
     >
-      <p className="text-xs text-foreground-muted">The text, link and button stay as they are; Meta reviews the ad again.</p>
-      <Field group label="Product photos (optional)">
+      <p className="text-xs text-foreground-muted">{t('metaAds.dialog.changeImageNote')}</p>
+      <Field group label={t('metaAds.dialog.productPhotosOptional')}>
         <ProductSearch onPick={setProduct} />
       </Field>
       <ImageChoice photos={product?.images ?? []} value={imageUrl} onChange={setImageUrl} prompt={product ? `${product.name}, lifestyle product photo for a Facebook ad` : ad.name} />

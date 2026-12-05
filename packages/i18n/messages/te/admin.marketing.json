@@ -3722,5 +3722,194 @@
       "bid": "బిడ్",
       "preview": "ప్రివ్యూ"
     }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook, Instagram యాడ్స్: ఖర్చు, కొనుగోళ్లు, మీ ఆర్డర్ల నుండి నిజమైన ROAS, Conversions API",
+      "loadFailed": "లోడ్ చేయలేకపోయాం",
+      "failedToLoad": "లోడ్ విఫలమైంది",
+      "sentPurchases": "{count} కొనుగోళ్లు Meta‌కు పంపబడ్డాయి.",
+      "synced": "Meta నుండి గత 30 రోజులు సింక్ అయ్యాయి.",
+      "problems": "సమస్యలతో ముగిసింది: {problems}",
+      "newAd": "కొత్త యాడ్",
+      "syncNow": "ఇప్పుడు సింక్ చేయండి",
+      "sendPurchases": "కొనుగోళ్లను ఇప్పుడే Meta‌కు పంపండి",
+      "adCreated": "యాడ్ సృష్టించబడింది (పాజ్‌లో). సిద్ధమైనప్పుడు యాడ్స్ ట్యాబ్ నుండి యాక్టివేట్ చేయండి."
+    },
+    "tabs": {
+      "overview": "అవలోకనం",
+      "campaigns": "క్యాంపెయిన్‌లు",
+      "adsets": "యాడ్ సెట్‌లు",
+      "ads": "యాడ్స్",
+      "breakdowns": "ప్రేక్షకులు & ప్లేస్‌మెంట్",
+      "capi": "Conversions API",
+      "brands": "కేటలాగ్ బ్రాండ్‌లు",
+      "alerts": "అలర్ట్‌లు",
+      "changes": "మార్పుల చరిత్ర",
+      "runs": "జాబ్ రన్‌లు"
+    },
+    "alertParams": {
+      "minRoas": "కనీస ROAS",
+      "minSpend": "కనీస ఖర్చు",
+      "days": "రోజులు"
+    },
+    "errors": {
+      "notConfigured": "Facebook సైన్-ఇన్ సెటప్ కాలేదు. గేర్‌లో మీ సొంత Meta యాప్ జోడించండి, లేదా సపోర్ట్‌ను సంప్రదించండి.",
+      "badState": "సైన్-ఇన్ లింక్ గడువు ముగిసింది. మళ్లీ ప్రయత్నించండి.",
+      "invalidAppId": "ప్లాట్‌ఫామ్ Meta యాప్ సరిగ్గా సెటప్ కాలేదు, అందుకే Facebook దాన్ని తిరస్కరిస్తోంది. గేర్‌లో మీ సొంత Meta యాప్ జోడించండి, లేదా సపోర్ట్‌ను సంప్రదించండి.",
+      "failed": "{name} కనెక్ట్ చేయలేకపోయాం.",
+      "failedReason": "{name} కనెక్ట్ చేయలేకపోయాం. {reason}",
+      "failedDetail": "{name} కనెక్ట్ చేయలేకపోయాం: {error}"
+    },
+    "connect": {
+      "signedIn": "Facebook తో సైన్ ఇన్ అయ్యారు. గేర్‌లో (పైన కుడివైపు) యాడ్ ఖాతా ఎంచుకోండి.",
+      "gearTitle": "Meta Ads కనెక్షన్",
+      "systemToken": "సిస్టమ్ యూజర్ టోకెన్",
+      "viaSignIn": "Facebook సైన్-ఇన్",
+      "signInValidUntil": "సైన్-ఇన్ {date} వరకు చెల్లుతుంది",
+      "connectFailed": "కనెక్ట్ చేయలేకపోయాం",
+      "disconnected": "Meta Ads డిస్‌కనెక్ట్ అయింది. సింక్ చేసిన డేటా అలాగే ఉంటుంది.",
+      "systemTokenByHand": "సిస్టమ్ యూజర్ టోకెన్, చేతితో నమోదు",
+      "validUntil": "{date} వరకు చెల్లుతుంది",
+      "pixel": "పిక్సెల్ {pixel}",
+      "pixelNotSet": "పిక్సెల్ సెట్ చేయలేదు",
+      "disconnect": "డిస్‌కనెక్ట్",
+      "chooseAccount": "ఈ స్టోర్ కోసం యాడ్ ఖాతా ఎంచుకోండి:",
+      "noAccounts": "ఈ Facebook యూజర్‌కు యాడ్ ఖాతాలు లేవు.",
+      "connected": "Meta Ads కనెక్ట్ అయింది. గత 30 రోజులు తీసుకురావడానికి ఇప్పుడు సింక్ చేయండి వాడండి.",
+      "startOver": "మళ్లీ మొదలుపెట్టండి",
+      "signInDifferent": "వేరే Facebook యూజర్‌తో సైన్ ఇన్ చేయండి",
+      "withFacebook": "Facebook తో కనెక్ట్ చేయండి",
+      "notSetUp": "ఈ ప్లాట్‌ఫామ్‌లో సైన్-ఇన్ సెటప్ కాలేదు. మీ సొంత Meta యాప్‌ను (కింద) రీడైరెక్ట్ URI <code>{uri}</code> తో వాడండి. సిస్టమ్ యూజర్ టోకెన్ అది లేకుండానే పనిచేస్తుంది.",
+      "tokenLabel": "లేదా సిస్టమ్ యూజర్ యాక్సెస్ టోకెన్ (Business Settings, గడువు ఉండదు)",
+      "accountId": "యాడ్ ఖాతా id",
+      "connect": "కనెక్ట్ చేయండి",
+      "readOnly": "Meta Ads ఇంకా కనెక్ట్ కాలేదు. Meta Ads రైట్ యాక్సెస్ ఉన్న అడ్మిన్ కనెక్ట్ చేయగలరు."
+    },
+    "cols": {
+      "spend": "ఖర్చు",
+      "purchases": "కొనుగోళ్లు",
+      "value": "విలువ",
+      "roas": "ROAS",
+      "costPerPurchase": "ఖర్చు / కొనుగోలు",
+      "linkClicks": "లింక్ క్లిక్‌లు",
+      "ctr": "CTR",
+      "name": "పేరు",
+      "status": "స్థితి",
+      "dailyBudget": "రోజువారీ బడ్జెట్",
+      "brand": "బ్రాండ్",
+      "products": "ఉత్పత్తులు",
+      "set": "సెట్",
+      "when": "ఎప్పుడు",
+      "order": "ఆర్డర్",
+      "matchedOn": "దేని ఆధారంగా సరిపోలింది"
+    },
+    "overview": {
+      "purchasesMeta": "కొనుగోళ్లు (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "నిజమైన ROAS",
+      "reach": "రీచ్",
+      "byDay": "రోజువారీగా",
+      "purchaseValue": "కొనుగోలు విలువ",
+      "trueRoasSub": "{orders} ఆర్డర్లు, Meta నుండి మీ స్టోర్‌లో {revenue}",
+      "impressionsSub": "{impressions} ఇంప్రెషన్‌లు",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "రోజువారీ Meta ఖర్చు, కొనుగోలు విలువ",
+      "noData": "ఇంకా డేటా లేదు. ఇప్పుడు సింక్ చేయండి (పైన కుడివైపు).",
+      "trueRoasNote": "నిజమైన ROAS, Meta నుండి వచ్చిన మీ సొంత ఆర్డర్లను (Meta క్లిక్ id లేదా facebook/instagram UTM source) లెక్కిస్తుంది, కాబట్టి ఇది Meta అట్రిబ్యూషన్‌పై ఆధారపడదు."
+    },
+    "list": {
+      "empty": "ఇంకా ఏదీ సింక్ కాలేదు."
+    },
+    "actions": {
+      "pause": "పాజ్ చేయండి",
+      "activate": "యాక్టివేట్ చేయండి",
+      "changeImage": "చిత్రం మార్చండి"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (గత 30 రోజులు)",
+      "ageGender": "వయస్సు, లింగం",
+      "placement": "ప్లేస్‌మెంట్",
+      "region": "ప్రాంతం",
+      "empty": "ఇంకా డేటా లేదు."
+    },
+    "brands": {
+      "title": "బ్రాండ్ ఆమోదాలు"
+    },
+    "runs": {
+      "sync": "ఖాతా సింక్",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "పంపినవి, 30 రోజులు",
+      "failed": "విఫలం",
+      "notSent": "పంపనివి",
+      "notSentSub": "కొనుగోలుదారు యాడ్ కుకీలు నిరాకరించారు, లేదా సరిపోల్చడానికి ఏమీ లేదు",
+      "withContact": "ఇమెయిల్ లేదా ఫోన్‌తో",
+      "betterMatching": "Meta లో మెరుగైన మ్యాచింగ్",
+      "withClickId": "Meta క్లిక్ id తో",
+      "lastSent": "చివరిగా పంపినది",
+      "setup": "సెటప్",
+      "setupNote": "చెల్లించిన ప్రతి ఆర్డర్ (క్యాష్ ఆన్ డెలివరీ అయితే డెలివరీ అయ్యాక) 15 నిమిషాల్లో Meta‌కు Purchase‌గా, ఆర్డర్ id ను ఈవెంట్ id గా పంపబడుతుంది. ఇమెయిల్, ఫోన్ హ్యాష్ చేయబడతాయి, కొనుగోలుదారు యాడ్ కుకీలు అంగీకరించినప్పుడు మాత్రమే పంపబడతాయి.",
+      "pixelId": "పిక్సెల్ (dataset) id",
+      "tokenSet": "Conversions API టోకెన్ (సెట్ చేసింది; అలాగే ఉంచడానికి ఖాళీగా వదలండి)",
+      "tokenOptional": "Conversions API టోకెన్ (ఐచ్ఛికం)",
+      "saved": "సేవ్ అయింది.",
+      "saveFailed": "సేవ్ చేయలేకపోయాం",
+      "pixelValue": "పిక్సెల్: {pixel}",
+      "notSet": "సెట్ చేయలేదు",
+      "recent": "ఇటీవలి ఈవెంట్‌లు",
+      "empty": "ఇంకా ఏదీ పంపలేదు.",
+      "status": {
+        "sent": "పంపబడింది",
+        "failed": "విఫలం",
+        "skipped": "దాటవేయబడింది"
+      }
+    },
+    "budget": {
+      "change": "రోజువారీ బడ్జెట్ మార్చండి",
+      "new": "కొత్త రోజువారీ బడ్జెట్",
+      "preview": "ప్రివ్యూ"
+    },
+    "dialog": {
+      "mayBeCutOff": "(గరిష్ఠం {max}; కత్తిరించబడవచ్చు)",
+      "searchPlaceholder": "కేటలాగ్‌లో పేరు లేదా SKU తో వెతకండి",
+      "product": "ఉత్పత్తి",
+      "productPhotos": "ఉత్పత్తి ఫోటోలు",
+      "upload": "అప్‌లోడ్",
+      "gallery": "గ్యాలరీ",
+      "chosenImage": "ఎంచుకున్న చిత్రం",
+      "loadAdSetsFailed": "యాడ్ సెట్‌లను లోడ్ చేయలేకపోయాం",
+      "connectPage": "ముందుగా Social లో ఒక Facebook Page కనెక్ట్ చేయండి; Meta యాడ్స్ ఒక Page నుండి నడుస్తాయి.",
+      "runsFrom": "{page} Page నుండి నడుస్తుంది. యాడ్ పాజ్‌లో సృష్టించబడుతుంది.",
+      "runsFromInstagram": "{page} Page, దాని Instagram ఖాతా నుండి నడుస్తుంది. యాడ్ పాజ్‌లో సృష్టించబడుతుంది.",
+      "adSet": "యాడ్ సెట్",
+      "noAdSets": "ఇంకా యాడ్ సెట్‌లు సింక్ కాలేదు",
+      "chooseAdSet": "యాడ్ సెట్ ఎంచుకోండి",
+      "productFills": "ఉత్పత్తి (లింక్, హెడ్‌లైన్, టెక్స్ట్ నింపుతుంది)",
+      "adName": "యాడ్ పేరు",
+      "linkWithUtm": "లింక్ (UTM ట్యాగ్‌లు చేర్చబడతాయి)",
+      "link": "లింక్",
+      "primaryText": "ప్రధాన టెక్స్ట్",
+      "headline": "హెడ్‌లైన్",
+      "descriptionOptional": "వివరణ (ఐచ్ఛికం)",
+      "description": "వివరణ",
+      "button": "బటన్",
+      "imageHint": "చిత్రం (చతురస్రం 1:1 లేదా ల్యాండ్‌స్కేప్ 1.91:1)",
+      "createAd": "యాడ్ సృష్టించండి",
+      "changeImageTitle": "\"{name}\" చిత్రాన్ని మార్చండి",
+      "changeImageNote": "టెక్స్ట్, లింక్, బటన్ అలాగే ఉంటాయి; Meta యాడ్‌ను మళ్లీ సమీక్షిస్తుంది.",
+      "productPhotosOptional": "ఉత్పత్తి ఫోటోలు (ఐచ్ఛికం)"
+    },
+    "cta": {
+      "shopNow": "ఇప్పుడే షాపింగ్ చేయండి",
+      "learnMore": "మరింత తెలుసుకోండి",
+      "buyNow": "ఇప్పుడే కొనండి",
+      "orderNow": "ఇప్పుడే ఆర్డర్ చేయండి",
+      "getOffer": "ఆఫర్ పొందండి",
+      "signUp": "సైన్ అప్ చేయండి",
+      "subscribe": "సబ్‌స్క్రైబ్ చేయండి",
+      "contactUs": "మమ్మల్ని సంప్రదించండి"
+    }
   }
 }

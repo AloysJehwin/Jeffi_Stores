@@ -3722,5 +3722,194 @@
       "bid": "ಬಿಡ್",
       "preview": "ಮುನ್ನೋಟ"
     }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook ಮತ್ತು Instagram ಜಾಹೀರಾತುಗಳು: ವೆಚ್ಚ, ಖರೀದಿಗಳು, ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳಿಂದ ನಿಜವಾದ ROAS, ಮತ್ತು Conversions API",
+      "loadFailed": "ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
+      "failedToLoad": "ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ",
+      "sentPurchases": "{count} ಖರೀದಿಗಳನ್ನು Meta ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.",
+      "synced": "Meta ನಿಂದ ಕಳೆದ 30 ದಿನಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ.",
+      "problems": "ಸಮಸ್ಯೆಗಳೊಂದಿಗೆ ಮುಗಿದಿದೆ: {problems}",
+      "newAd": "ಹೊಸ ಜಾಹೀರಾತು",
+      "syncNow": "ಈಗ ಸಿಂಕ್ ಮಾಡಿ",
+      "sendPurchases": "ಖರೀದಿಗಳನ್ನು ಈಗಲೇ Meta ಗೆ ಕಳುಹಿಸಿ",
+      "adCreated": "ಜಾಹೀರಾತು ರಚಿಸಲಾಗಿದೆ (ವಿರಾಮದಲ್ಲಿದೆ). ಸಿದ್ಧವಾದಾಗ ಜಾಹೀರಾತುಗಳ ಟ್ಯಾಬ್‌ನಿಂದ ಸಕ್ರಿಯಗೊಳಿಸಿ."
+    },
+    "tabs": {
+      "overview": "ಅವಲೋಕನ",
+      "campaigns": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+      "adsets": "ಆ್ಯಡ್ ಸೆಟ್‌ಗಳು",
+      "ads": "ಜಾಹೀರಾತುಗಳು",
+      "breakdowns": "ಪ್ರೇಕ್ಷಕರು & ಪ್ಲೇಸ್‌ಮೆಂಟ್",
+      "capi": "Conversions API",
+      "brands": "ಕ್ಯಾಟಲಾಗ್ ಬ್ರ್ಯಾಂಡ್‌ಗಳು",
+      "alerts": "ಅಲರ್ಟ್‌ಗಳು",
+      "changes": "ಬದಲಾವಣೆ ಇತಿಹಾಸ",
+      "runs": "ಜಾಬ್ ರನ್‌ಗಳು"
+    },
+    "alertParams": {
+      "minRoas": "ಕನಿಷ್ಠ ROAS",
+      "minSpend": "ಕನಿಷ್ಠ ವೆಚ್ಚ",
+      "days": "ದಿನಗಳು"
+    },
+    "errors": {
+      "notConfigured": "Facebook ಸೈನ್-ಇನ್ ಸೆಟಪ್ ಆಗಿಲ್ಲ. ಗೇರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಸ್ವಂತ Meta ಆ್ಯಪ್ ಸೇರಿಸಿ, ಅಥವಾ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.",
+      "badState": "ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+      "invalidAppId": "ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನ Meta ಆ್ಯಪ್ ಸರಿಯಾಗಿ ಸೆಟಪ್ ಆಗಿಲ್ಲ, ಆದ್ದರಿಂದ Facebook ಅದನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ. ಗೇರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಸ್ವಂತ Meta ಆ್ಯಪ್ ಸೇರಿಸಿ, ಅಥವಾ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.",
+      "failed": "{name} ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ.",
+      "failedReason": "{name} ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ. {reason}",
+      "failedDetail": "{name} ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ: {error}"
+    },
+    "connect": {
+      "signedIn": "Facebook ನೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಆಗಿದೆ. ಗೇರ್‌ನಲ್ಲಿ (ಮೇಲೆ ಬಲಭಾಗದಲ್ಲಿ) ಜಾಹೀರಾತು ಖಾತೆ ಆಯ್ಕೆಮಾಡಿ.",
+      "gearTitle": "Meta Ads ಸಂಪರ್ಕ",
+      "systemToken": "ಸಿಸ್ಟಮ್ ಯೂಸರ್ ಟೋಕನ್",
+      "viaSignIn": "Facebook ಸೈನ್-ಇನ್",
+      "signInValidUntil": "ಸೈನ್-ಇನ್ {date} ವರೆಗೆ ಮಾನ್ಯ",
+      "connectFailed": "ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ",
+      "disconnected": "Meta Ads ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ. ಸಿಂಕ್ ಮಾಡಿದ ಡೇಟಾ ಉಳಿಯುತ್ತದೆ.",
+      "systemTokenByHand": "ಸಿಸ್ಟಮ್ ಯೂಸರ್ ಟೋಕನ್, ಕೈಯಾರೆ ನಮೂದಿಸಲಾಗಿದೆ",
+      "validUntil": "{date} ವರೆಗೆ ಮಾನ್ಯ",
+      "pixel": "ಪಿಕ್ಸೆಲ್ {pixel}",
+      "pixelNotSet": "ಪಿಕ್ಸೆಲ್ ಹೊಂದಿಸಿಲ್ಲ",
+      "disconnect": "ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಿ",
+      "chooseAccount": "ಈ ಅಂಗಡಿಗೆ ಜಾಹೀರಾತು ಖಾತೆ ಆಯ್ಕೆಮಾಡಿ:",
+      "noAccounts": "ಈ Facebook ಬಳಕೆದಾರರಿಗೆ ಜಾಹೀರಾತು ಖಾತೆಗಳಿಲ್ಲ.",
+      "connected": "Meta Ads ಸಂಪರ್ಕಗೊಂಡಿದೆ. ಕಳೆದ 30 ದಿನಗಳನ್ನು ತರಲು ಈಗ ಸಿಂಕ್ ಮಾಡಿ ಬಳಸಿ.",
+      "startOver": "ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ",
+      "signInDifferent": "ಬೇರೆ Facebook ಬಳಕೆದಾರರಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+      "withFacebook": "Facebook ನೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ",
+      "notSetUp": "ಈ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಲ್ಲಿ ಸೈನ್-ಇನ್ ಸೆಟಪ್ ಆಗಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ Meta ಆ್ಯಪ್ (ಕೆಳಗೆ) ಅನ್ನು ರೀಡೈರೆಕ್ಟ್ URI <code>{uri}</code> ನೊಂದಿಗೆ ಬಳಸಿ. ಸಿಸ್ಟಮ್ ಯೂಸರ್ ಟೋಕನ್ ಅದು ಇಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+      "tokenLabel": "ಅಥವಾ ಸಿಸ್ಟಮ್ ಯೂಸರ್ ಆಕ್ಸೆಸ್ ಟೋಕನ್ (Business Settings, ಅವಧಿ ಮುಗಿಯುವುದಿಲ್ಲ)",
+      "accountId": "ಜಾಹೀರಾತು ಖಾತೆ id",
+      "connect": "ಸಂಪರ್ಕಿಸಿ",
+      "readOnly": "Meta Ads ಇನ್ನೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ. Meta Ads ರೈಟ್ ಪ್ರವೇಶ ಇರುವ ಅಡ್ಮಿನ್ ಸಂಪರ್ಕಿಸಬಹುದು."
+    },
+    "cols": {
+      "spend": "ವೆಚ್ಚ",
+      "purchases": "ಖರೀದಿಗಳು",
+      "value": "ಮೌಲ್ಯ",
+      "roas": "ROAS",
+      "costPerPurchase": "ವೆಚ್ಚ / ಖರೀದಿ",
+      "linkClicks": "ಲಿಂಕ್ ಕ್ಲಿಕ್‌ಗಳು",
+      "ctr": "CTR",
+      "name": "ಹೆಸರು",
+      "status": "ಸ್ಥಿತಿ",
+      "dailyBudget": "ದೈನಂದಿನ ಬಜೆಟ್",
+      "brand": "ಬ್ರ್ಯಾಂಡ್",
+      "products": "ಉತ್ಪನ್ನಗಳು",
+      "set": "ಹೊಂದಿಸಿದ್ದು",
+      "when": "ಯಾವಾಗ",
+      "order": "ಆರ್ಡರ್",
+      "matchedOn": "ಯಾವುದರಿಂದ ಹೊಂದಾಣಿಕೆ"
+    },
+    "overview": {
+      "purchasesMeta": "ಖರೀದಿಗಳು (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "ನಿಜವಾದ ROAS",
+      "reach": "ತಲುಪಿದವರು",
+      "byDay": "ದಿನವಾರು",
+      "purchaseValue": "ಖರೀದಿ ಮೌಲ್ಯ",
+      "trueRoasSub": "{orders} ಆರ್ಡರ್‌ಗಳು, Meta ನಿಂದ ನಿಮ್ಮ ಅಂಗಡಿಗೆ {revenue}",
+      "impressionsSub": "{impressions} ಇಂಪ್ರೆಶನ್‌ಗಳು",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "ದಿನವಾರು Meta ವೆಚ್ಚ ಮತ್ತು ಖರೀದಿ ಮೌಲ್ಯ",
+      "noData": "ಇನ್ನೂ ಡೇಟಾ ಇಲ್ಲ. ಈಗ ಸಿಂಕ್ ಮಾಡಿ (ಮೇಲೆ ಬಲಭಾಗದಲ್ಲಿ).",
+      "trueRoasNote": "ನಿಜವಾದ ROAS, Meta ನಿಂದ ಬಂದ ನಿಮ್ಮ ಸ್ವಂತ ಆರ್ಡರ್‌ಗಳನ್ನು (Meta ಕ್ಲಿಕ್ id ಅಥವಾ facebook/instagram UTM source) ಎಣಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದು Meta ಅಟ್ರಿಬ್ಯೂಷನ್ ಅನ್ನು ಅವಲಂಬಿಸಿಲ್ಲ."
+    },
+    "list": {
+      "empty": "ಇನ್ನೂ ಏನೂ ಸಿಂಕ್ ಆಗಿಲ್ಲ."
+    },
+    "actions": {
+      "pause": "ವಿರಾಮಗೊಳಿಸಿ",
+      "activate": "ಸಕ್ರಿಯಗೊಳಿಸಿ",
+      "changeImage": "ಚಿತ್ರ ಬದಲಾಯಿಸಿ"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (ಕಳೆದ 30 ದಿನಗಳು)",
+      "ageGender": "ವಯಸ್ಸು ಮತ್ತು ಲಿಂಗ",
+      "placement": "ಪ್ಲೇಸ್‌ಮೆಂಟ್",
+      "region": "ಪ್ರದೇಶ",
+      "empty": "ಇನ್ನೂ ಡೇಟಾ ಇಲ್ಲ."
+    },
+    "brands": {
+      "title": "ಬ್ರ್ಯಾಂಡ್ ಅನುಮೋದನೆಗಳು"
+    },
+    "runs": {
+      "sync": "ಖಾತೆ ಸಿಂಕ್",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "ಕಳುಹಿಸಿದವು, 30 ದಿನ",
+      "failed": "ವಿಫಲ",
+      "notSent": "ಕಳುಹಿಸದವು",
+      "notSentSub": "ಖರೀದಿದಾರರು ಜಾಹೀರಾತು ಕುಕೀಗಳನ್ನು ನಿರಾಕರಿಸಿದ್ದಾರೆ, ಅಥವಾ ಹೊಂದಿಸಲು ಏನೂ ಇಲ್ಲ",
+      "withContact": "ಇಮೇಲ್ ಅಥವಾ ಫೋನ್ ಸಹಿತ",
+      "betterMatching": "Meta ನಲ್ಲಿ ಉತ್ತಮ ಹೊಂದಾಣಿಕೆ",
+      "withClickId": "Meta ಕ್ಲಿಕ್ id ಸಹಿತ",
+      "lastSent": "ಕೊನೆಯದಾಗಿ ಕಳುಹಿಸಿದ್ದು",
+      "setup": "ಸೆಟಪ್",
+      "setupNote": "ಪಾವತಿಯಾದ ಪ್ರತಿ ಆರ್ಡರ್ (ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ ಆದರೆ ಡೆಲಿವರಿ ಆದ ಮೇಲೆ) 15 ನಿಮಿಷಗಳೊಳಗೆ Meta ಗೆ Purchase ಆಗಿ, ಆರ್ಡರ್ id ಅನ್ನು ಈವೆಂಟ್ id ಆಗಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಇಮೇಲ್ ಮತ್ತು ಫೋನ್ ಹ್ಯಾಶ್ ಆಗುತ್ತವೆ ಮತ್ತು ಖರೀದಿದಾರರು ಜಾಹೀರಾತು ಕುಕೀಗಳನ್ನು ಒಪ್ಪಿದ್ದರೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.",
+      "pixelId": "ಪಿಕ್ಸೆಲ್ (dataset) id",
+      "tokenSet": "Conversions API ಟೋಕನ್ (ಹೊಂದಿಸಲಾಗಿದೆ; ಉಳಿಸಲು ಖಾಲಿ ಬಿಡಿ)",
+      "tokenOptional": "Conversions API ಟೋಕನ್ (ಐಚ್ಛಿಕ)",
+      "saved": "ಉಳಿಸಲಾಗಿದೆ.",
+      "saveFailed": "ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
+      "pixelValue": "ಪಿಕ್ಸೆಲ್: {pixel}",
+      "notSet": "ಹೊಂದಿಸಿಲ್ಲ",
+      "recent": "ಇತ್ತೀಚಿನ ಈವೆಂಟ್‌ಗಳು",
+      "empty": "ಇನ್ನೂ ಏನೂ ಕಳುಹಿಸಿಲ್ಲ.",
+      "status": {
+        "sent": "ಕಳುಹಿಸಲಾಗಿದೆ",
+        "failed": "ವಿಫಲ",
+        "skipped": "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ"
+      }
+    },
+    "budget": {
+      "change": "ದೈನಂದಿನ ಬಜೆಟ್ ಬದಲಾಯಿಸಿ",
+      "new": "ಹೊಸ ದೈನಂದಿನ ಬಜೆಟ್",
+      "preview": "ಮುನ್ನೋಟ"
+    },
+    "dialog": {
+      "mayBeCutOff": "(ಗರಿಷ್ಠ {max}; ಕತ್ತರಿಸಲ್ಪಡಬಹುದು)",
+      "searchPlaceholder": "ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಹೆಸರು ಅಥವಾ SKU ಮೂಲಕ ಹುಡುಕಿ",
+      "product": "ಉತ್ಪನ್ನ",
+      "productPhotos": "ಉತ್ಪನ್ನ ಫೋಟೋಗಳು",
+      "upload": "ಅಪ್‌ಲೋಡ್",
+      "gallery": "ಗ್ಯಾಲರಿ",
+      "chosenImage": "ಆಯ್ಕೆ ಮಾಡಿದ ಚಿತ್ರ",
+      "loadAdSetsFailed": "ಆ್ಯಡ್ ಸೆಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ",
+      "connectPage": "ಮೊದಲು Social ನಲ್ಲಿ Facebook Page ಸಂಪರ್ಕಿಸಿ; Meta ಜಾಹೀರಾತುಗಳು Page ನಿಂದ ನಡೆಯುತ್ತವೆ.",
+      "runsFrom": "{page} Page ನಿಂದ ನಡೆಯುತ್ತದೆ. ಜಾಹೀರಾತು ವಿರಾಮದಲ್ಲಿ ರಚನೆಯಾಗುತ್ತದೆ.",
+      "runsFromInstagram": "{page} Page ಮತ್ತು ಅದರ Instagram ಖಾತೆಯಿಂದ ನಡೆಯುತ್ತದೆ. ಜಾಹೀರಾತು ವಿರಾಮದಲ್ಲಿ ರಚನೆಯಾಗುತ್ತದೆ.",
+      "adSet": "ಆ್ಯಡ್ ಸೆಟ್",
+      "noAdSets": "ಇನ್ನೂ ಯಾವುದೇ ಆ್ಯಡ್ ಸೆಟ್ ಸಿಂಕ್ ಆಗಿಲ್ಲ",
+      "chooseAdSet": "ಆ್ಯಡ್ ಸೆಟ್ ಆಯ್ಕೆಮಾಡಿ",
+      "productFills": "ಉತ್ಪನ್ನ (ಲಿಂಕ್, ಶೀರ್ಷಿಕೆ ಮತ್ತು ಪಠ್ಯವನ್ನು ತುಂಬುತ್ತದೆ)",
+      "adName": "ಜಾಹೀರಾತಿನ ಹೆಸರು",
+      "linkWithUtm": "ಲಿಂಕ್ (UTM ಟ್ಯಾಗ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗುತ್ತದೆ)",
+      "link": "ಲಿಂಕ್",
+      "primaryText": "ಮುಖ್ಯ ಪಠ್ಯ",
+      "headline": "ಶೀರ್ಷಿಕೆ",
+      "descriptionOptional": "ವಿವರಣೆ (ಐಚ್ಛಿಕ)",
+      "description": "ವಿವರಣೆ",
+      "button": "ಬಟನ್",
+      "imageHint": "ಚಿತ್ರ (ಚೌಕ 1:1 ಅಥವಾ ಅಡ್ಡ 1.91:1)",
+      "createAd": "ಜಾಹೀರಾತು ರಚಿಸಿ",
+      "changeImageTitle": "\"{name}\" ನ ಚಿತ್ರ ಬದಲಾಯಿಸಿ",
+      "changeImageNote": "ಪಠ್ಯ, ಲಿಂಕ್ ಮತ್ತು ಬಟನ್ ಹಾಗೆಯೇ ಇರುತ್ತವೆ; Meta ಜಾಹೀರಾತನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+      "productPhotosOptional": "ಉತ್ಪನ್ನ ಫೋಟೋಗಳು (ಐಚ್ಛಿಕ)"
+    },
+    "cta": {
+      "shopNow": "ಈಗಲೇ ಖರೀದಿಸಿ",
+      "learnMore": "ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ",
+      "buyNow": "ಈಗ ಕೊಳ್ಳಿ",
+      "orderNow": "ಈಗಲೇ ಆರ್ಡರ್ ಮಾಡಿ",
+      "getOffer": "ಆಫರ್ ಪಡೆಯಿರಿ",
+      "signUp": "ಸೈನ್ ಅಪ್ ಮಾಡಿ",
+      "subscribe": "ಚಂದಾದಾರರಾಗಿ",
+      "contactUs": "ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ"
+    }
   }
 }

@@ -3722,5 +3722,194 @@
       "bid": "bid",
       "preview": "Preview"
     }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook and Instagram ads: spend, purchases, true ROAS from your orders, and the Conversions API",
+      "loadFailed": "Could not load",
+      "failedToLoad": "Failed to load",
+      "sentPurchases": "Sent {count} purchases to Meta.",
+      "synced": "Synced the last 30 days from Meta.",
+      "problems": "Finished with problems: {problems}",
+      "newAd": "New ad",
+      "syncNow": "Sync now",
+      "sendPurchases": "Send purchases to Meta now",
+      "adCreated": "Ad created (paused). Activate it from the Ads tab when ready."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "campaigns": "Campaigns",
+      "adsets": "Ad sets",
+      "ads": "Ads",
+      "breakdowns": "Audience & placement",
+      "capi": "Conversions API",
+      "brands": "Catalogue brands",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "alertParams": {
+      "minRoas": "min ROAS",
+      "minSpend": "minimum spend",
+      "days": "days"
+    },
+    "errors": {
+      "notConfigured": "Facebook sign-in is not set up. Add your own Meta app in the gear, or contact support.",
+      "badState": "The sign-in link expired. Try again.",
+      "invalidAppId": "The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app in the gear, or contact support.",
+      "failed": "Could not connect {name}.",
+      "failedReason": "Could not connect {name}. {reason}",
+      "failedDetail": "Could not connect {name}: {error}"
+    },
+    "connect": {
+      "signedIn": "Signed in with Facebook. Choose the ad account in the gear (top right).",
+      "gearTitle": "Meta Ads connection",
+      "systemToken": "system user token",
+      "viaSignIn": "Facebook sign-in",
+      "signInValidUntil": "sign-in valid until {date}",
+      "connectFailed": "Could not connect",
+      "disconnected": "Meta Ads disconnected. Synced data is kept.",
+      "systemTokenByHand": "System user token, entered by hand",
+      "validUntil": "valid until {date}",
+      "pixel": "pixel {pixel}",
+      "pixelNotSet": "pixel not set",
+      "disconnect": "Disconnect",
+      "chooseAccount": "Choose the ad account for this store:",
+      "noAccounts": "This Facebook user has no ad accounts.",
+      "connected": "Meta Ads connected. Use Sync now to pull the last 30 days.",
+      "startOver": "Start over",
+      "signInDifferent": "Sign in with a different Facebook user",
+      "withFacebook": "Connect with Facebook",
+      "notSetUp": "Sign-in is not set up on this platform. Use your own Meta app (below), with redirect URI <code>{uri}</code>. A system user token works without it.",
+      "tokenLabel": "Or a system user access token (Business Settings, does not expire)",
+      "accountId": "Ad account id",
+      "connect": "Connect",
+      "readOnly": "Meta Ads is not connected yet. An admin with Meta Ads write access can connect it."
+    },
+    "cols": {
+      "spend": "Spend",
+      "purchases": "Purchases",
+      "value": "Value",
+      "roas": "ROAS",
+      "costPerPurchase": "Cost / purchase",
+      "linkClicks": "Link clicks",
+      "ctr": "CTR",
+      "name": "Name",
+      "status": "Status",
+      "dailyBudget": "Daily budget",
+      "brand": "Brand",
+      "products": "Products",
+      "set": "Set",
+      "when": "When",
+      "order": "Order",
+      "matchedOn": "Matched on"
+    },
+    "overview": {
+      "purchasesMeta": "Purchases (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "True ROAS",
+      "reach": "Reach",
+      "byDay": "By day",
+      "purchaseValue": "Purchase value",
+      "trueRoasSub": "{orders} orders, {revenue} in your store from Meta",
+      "impressionsSub": "{impressions} impressions",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "Meta spend and purchase value by day",
+      "noData": "No data yet. Sync now (top right).",
+      "trueRoasNote": "True ROAS counts your own orders that came from Meta (a Meta click id or a facebook/instagram UTM source), so it does not depend on Meta's attribution."
+    },
+    "list": {
+      "empty": "Nothing synced yet."
+    },
+    "actions": {
+      "pause": "Pause",
+      "activate": "Activate",
+      "changeImage": "Change image"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (last 30 days)",
+      "ageGender": "Age and gender",
+      "placement": "Placement",
+      "region": "Region",
+      "empty": "No data yet."
+    },
+    "brands": {
+      "title": "Brand approvals"
+    },
+    "runs": {
+      "sync": "Account sync",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "Sent, 30 days",
+      "failed": "Failed",
+      "notSent": "Not sent",
+      "notSentSub": "buyer refused ad cookies, or nothing to match on",
+      "withContact": "With email or phone",
+      "betterMatching": "better matching in Meta",
+      "withClickId": "With a Meta click id",
+      "lastSent": "Last sent",
+      "setup": "Setup",
+      "setupNote": "Each paid order (cash on delivery once delivered) is sent to Meta as a Purchase within 15 minutes, with the order id as the event id. Email and phone are hashed and only sent when the buyer accepted advertising cookies.",
+      "pixelId": "Pixel (dataset) id",
+      "tokenSet": "Conversions API token (set; leave blank to keep)",
+      "tokenOptional": "Conversions API token (optional)",
+      "saved": "Saved.",
+      "saveFailed": "Could not save",
+      "pixelValue": "Pixel: {pixel}",
+      "notSet": "not set",
+      "recent": "Recent events",
+      "empty": "Nothing sent yet.",
+      "status": {
+        "sent": "sent",
+        "failed": "failed",
+        "skipped": "skipped"
+      }
+    },
+    "budget": {
+      "change": "Change daily budget",
+      "new": "New daily budget",
+      "preview": "Preview"
+    },
+    "dialog": {
+      "mayBeCutOff": "(max {max}; may be cut off)",
+      "searchPlaceholder": "Search the catalogue by name or SKU",
+      "product": "Product",
+      "productPhotos": "Product photos",
+      "upload": "Upload",
+      "gallery": "Gallery",
+      "chosenImage": "Chosen image",
+      "loadAdSetsFailed": "Could not load ad sets",
+      "connectPage": "Connect a Facebook Page under Social first; Meta ads run from a Page.",
+      "runsFrom": "Runs from the Page {page}. The ad is created paused.",
+      "runsFromInstagram": "Runs from the Page {page} and its Instagram account. The ad is created paused.",
+      "adSet": "Ad set",
+      "noAdSets": "No ad sets synced yet",
+      "chooseAdSet": "Choose an ad set",
+      "productFills": "Product (fills the link, headline and text)",
+      "adName": "Ad name",
+      "linkWithUtm": "Link (UTM tags are added)",
+      "link": "Link",
+      "primaryText": "Primary text",
+      "headline": "Headline",
+      "descriptionOptional": "Description (optional)",
+      "description": "Description",
+      "button": "Button",
+      "imageHint": "Image (square 1:1 or landscape 1.91:1)",
+      "createAd": "Create ad",
+      "changeImageTitle": "Change the image of \"{name}\"",
+      "changeImageNote": "The text, link and button stay as they are; Meta reviews the ad again.",
+      "productPhotosOptional": "Product photos (optional)"
+    },
+    "cta": {
+      "shopNow": "Shop now",
+      "learnMore": "Learn more",
+      "buyNow": "Buy now",
+      "orderNow": "Order now",
+      "getOffer": "Get offer",
+      "signUp": "Sign up",
+      "subscribe": "Subscribe",
+      "contactUs": "Contact us"
+    }
   }
 }

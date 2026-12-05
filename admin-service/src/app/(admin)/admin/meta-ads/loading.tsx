@@ -1,9 +1,12 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import { MetaAdsBodyLoading } from './_components/skeletons'
 
 export default function Loading() {
+  const t = useTranslations('admin.marketing')
   return (
-    <PageLoading title="Meta Ads" description="Facebook and Instagram ads: spend, purchases, true ROAS from your orders, and the Conversions API" actions={1}>
+    // i18n-ignore
+    <PageLoading title="Meta Ads" description={t('metaAds.page.description')} actions={1}>
       <MetaAdsBodyLoading />
     </PageLoading>
   )
