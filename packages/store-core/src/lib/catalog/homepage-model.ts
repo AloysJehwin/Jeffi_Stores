@@ -354,15 +354,15 @@ export async function loadSectionData(
   const extrasPromise = loadSectionExtras(sections, gstEnabled)
   const [mainCategories, heroSlides, offers, categoryShowcase, topBrands, dealOfTheDay, freeShippingThreshold] =
     await Promise.all([
-      needs.mainCategories ? cachedStoreRead('home:categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
+      needs.mainCategories ? cachedStoreRead('home.categories', {}, SHELL, getMainCategories) : Promise.resolve([]),
       needs.heroSlides ? getHeroSlides(surface, audience, draft?.heroSlides) : Promise.resolve([]),
       needs.offerSlider
         ? pickedOfferIds.length > 0
           ? listOffersByIds(pickedOfferIds)
           : listActiveOffers()
         : Promise.resolve([]),
-      needs.categoryShowcase ? cachedStoreRead('home:showcase', {}, SHELL, getCategoryShowcase) : Promise.resolve([]),
-      needs.topBrands ? cachedStoreRead('home:brands', {}, SHELL, getTopBrands) : Promise.resolve([]),
+      needs.categoryShowcase ? cachedStoreRead('home.showcase', {}, SHELL, getCategoryShowcase) : Promise.resolve([]),
+      needs.topBrands ? cachedStoreRead('home.brands', {}, SHELL, getTopBrands) : Promise.resolve([]),
       needs.dealOfTheDay ? getDealOfTheDay(gstEnabled) : Promise.resolve([]),
       needs.freeShippingThreshold ? getFreeShippingThreshold() : Promise.resolve(0),
     ])

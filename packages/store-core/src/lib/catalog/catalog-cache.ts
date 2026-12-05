@@ -60,7 +60,7 @@ export async function cachedListingPage<T extends { products: any[] }>(
   const key = cacheActive() ? cacheableListingParams(searchParams) : null
   if (!key) return load()
   const gst = await gstEnabled()
-  const page = await cachedStoreRead('listing:products', { ...key, gst }, ROWS, () => load(gst))
+  const page = await cachedStoreRead('listing.products', { ...key, gst }, ROWS, () => load(gst))
   return { ...page, products: await withListingStock(page.products) }
 }
 
@@ -73,7 +73,7 @@ export async function cachedFacets<T extends { brands: unknown[]; priceMax: numb
   const key = cacheActive() ? facetKeyParams(searchParams) : null
   if (!key) return load()
   const keep = (f: T) => f.brands.length > 0 || f.priceMax > 0
-  const facets = await cachedStoreRead('listing:facets', key, { ...SHELL, keep }, load)
+  const facets = await cachedStoreRead('listing.facets', key, { ...SHELL, keep }, load)
   return { ...facets, inStockCount: await liveInStockCount(conditions, params) }
 }
 
@@ -85,7 +85,7 @@ export async function cachedProductPage<T extends Record<string, any> | null>(
 ): Promise<T> {
   if (!cacheActive() || slug.length > 255) return load()
   const gst = await gstEnabled()
-  const product = await cachedStoreRead('product:page', { slug, gst }, PRODUCT, () => load(gst))
+  const product = await cachedStoreRead('product.page', { slug, gst }, PRODUCT, () => load(gst))
   return (product ? await withProductStock(product) : product) as T
 }
 
@@ -95,5 +95,5 @@ export async function cachedProductRow<T extends Record<string, any>>(
   load: () => Promise<T[]>
 ): Promise<T[]> {
   if (!cacheActive() || args.source === 'best_sellers') return load()
-  return withCardStock(await cachedStoreRead('home:row', args, HOME_ROW, load))
+  return withCardStock(await cachedStoreRead('home.row', args, HOME_ROW, load))
 }

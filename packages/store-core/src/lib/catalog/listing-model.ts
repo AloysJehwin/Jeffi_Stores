@@ -233,11 +233,11 @@ export async function buildListingModel(
 ): Promise<ListingModel> {
   const { products, total, page, totalPages, gstEnabled } = await loadProducts(resolvedSearchParams)
   const [categories, brands] = await Promise.all([
-    cachedStoreRead('listing:categories', {}, SHELL, getCategories),
-    cachedStoreRead('listing:brands', {}, SHELL, getBrands),
+    cachedStoreRead('listing.categories', {}, SHELL, getCategories),
+    cachedStoreRead('listing.brands', {}, SHELL, getBrands),
   ])
   const categoryBanners = withBanners
-    ? await cachedStoreRead('listing:banners', { gstEnabled }, SHELL, () => getCategoryBanners(gstEnabled))
+    ? await cachedStoreRead('listing.banners', { gstEnabled }, SHELL, () => getCategoryBanners(gstEnabled))
     : []
 
   // Facets are computed against the category+brand+search base only (not the
@@ -282,7 +282,7 @@ export async function buildListingModel(
 
   // Offers shown between the products come from the admin's listing sections (Settings → Homepage).
   const [liveOffers, activeOffer] = await Promise.all([
-    cachedStoreRead('listing:offers', {}, OFFERS, listFilterOffers),
+    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers),
     resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)) : Promise.resolve(null),
   ])
   // A selected offer that has ended or emptied stays listed so the shopper can see and clear it.
