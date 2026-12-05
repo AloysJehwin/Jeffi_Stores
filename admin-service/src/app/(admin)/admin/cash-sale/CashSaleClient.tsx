@@ -5,6 +5,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { round2 } from '@/lib/catalog/gst'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -31,14 +33,6 @@ import CashSaleMobileList from './_components/CashSaleMobileList'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
-
-const SORT_COLS: SortCol[] = [
-  { key: 'invoice_number', label: 'Receipt No' },
-  { key: 'invoice_date', label: 'Date', type: 'date' },
-  { key: 'customer_name', label: 'Customer' },
-  { key: 'total_amount', label: 'Amount', type: 'number' },
-  { key: 'payment_status', label: 'Payment' },
-]
 
 interface CashSale {
   id: string
@@ -71,12 +65,6 @@ interface Receipt {
 
 export type View = 'list' | 'new' | 'receipt'
 
-const PAYMENT_MODES = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'upi', label: 'UPI' },
-  { value: 'upi_qr', label: 'UPI (QR Scan)' },
-]
-
 // Cash-sale payment_status values; full kit badge classes so callers add nothing.
 const CASH_PAYMENT_STATUS: StatusMap = {
   paid: { label: 'Paid', tone: 'green' },
@@ -92,12 +80,7 @@ const inputCls =
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
 
 function fmt(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function fmtDate(s: string) {
-  if (!s) return ''
-  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function calcTotals(items: LineItem[]) {
@@ -121,6 +104,26 @@ function calcTotals(items: LineItem[]) {
 
 // onViewChange lets the tabs wrapper drop the page title and tabs while a sale / receipt is open.
 export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: View) => void } = {}) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const fmtDate = (s: string) => (s ? f.date(s) : '')
+  const sortCols: SortCol[] = [
+    { key: 'invoice_number', label: t('cashSale.columns.receiptNo') },
+    { key: 'invoice_date', label: t('cashSale.columns.date'), type: 'date' },
+    { key: 'customer_name', label: t('cashSale.columns.customer') },
+    { key: 'total_amount', label: t('cashSale.columns.amount'), type: 'number' },
+    { key: 'payment_status', label: t('cashSale.columns.payment') },
+  ]
+  const paymentModes = [
+    { value: 'cash', label: t('cashSale.modes.cash') },
+    { value: 'upi', label: 'UPI' },
+    { value: 'upi_qr', label: t('cashSale.modes.upiQr') },
+  ]
+  // i18n-keys: admin.commerce.cashSale.paymentStatus.*
+  const statusWord = (s: string) => (CASH_PAYMENT_STATUS[s] ? t(`cashSale.paymentStatus.${s}`) : s)
+  const modeWord = (m: string) =>
+    m === 'cash' ? t('cashSale.receiptModes.cash') : m === 'upi' ? t('cashSale.receiptModes.upi') : m === 'upi_qr' ? t('cashSale.receiptModes.upiQr') : m.replace(/_/g, ' ')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -214,7 +217,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         signal,
         body: JSON.stringify(body),
       })
-      await assertDraftResponse(res, 'Could not save the held bill')
+      await assertDraftResponse(res, t('cashSale.errors.saveHeld'))
     },
     enabled: () => !!heldIdRef.current && !completingRef.current && !lock.readOnly,
     onLocked: (_err, unsaved) => lock.markLocked(unsaved),
@@ -247,7 +250,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       const j = await res.json().catch(() => ({}))
       if (cancelled) return
       if (!res.ok || !j.draft) {
-        showToast(j.error || 'Could not open the held bill', 'error')
+        showToast(j.error || t('cashSale.errors.openHeld'), 'error')
         router.replace(ap('/admin/cash-sale?tab=drafts'))
         return
       }
@@ -302,8 +305,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   async function holdBill() {
     const body = billBody()
-    if (!body.items.length) return setFormError('Add an item before holding the bill')
-    const issue = validateDraftLines(items)
+    if (!body.items.length) return setFormError(t('cashSale.errors.emptyHold'))
+    const issue = validateDraftLines(items, t)
     if (issue) return setFormError(issue)
     setHolding(true)
     try {
@@ -318,13 +321,13 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           body: JSON.stringify(body),
         })
         const j = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(j.error || 'Could not hold the bill')
+        if (!res.ok) throw new Error(j.error || t('cashSale.errors.hold'))
       }
-      showToast('Bill held — resume it from Held bills', 'success')
+      showToast(t('cashSale.toast.held'), 'success')
       leaveEditor('drafts')
       if (park) await parkBill(id!)
     } catch (err: any) {
-      setFormError(err.message || 'Could not hold the bill')
+      setFormError(err.message || t('cashSale.errors.hold'))
     } finally {
       setHolding(false)
     }
@@ -334,10 +337,10 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
     const id = heldIdRef.current
     if (!id) return
     const ok = await confirm({
-      title: 'Discard held bill',
-      message: 'Discard this held bill? Its items are not sold and nothing changes in stock.',
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep',
+      title: t('cashSale.discard.title'),
+      message: t('cashSale.discard.message'),
+      confirmLabel: t('cashSale.discard.confirm'),
+      cancelLabel: t('cashSale.discard.keep'),
       variant: 'danger',
     })
     if (!ok) return
@@ -346,9 +349,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
     const j = await res.json().catch(() => ({}))
     if (!res.ok) {
       completingRef.current = false
-      return setFormError(j.error || 'Could not discard the bill')
+      return setFormError(j.error || t('cashSale.discard.failed'))
     }
-    showToast('Held bill discarded', 'success')
+    showToast(t('cashSale.discard.done'), 'success')
     leaveEditor('drafts')
   }
 
@@ -415,10 +418,10 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   async function cancelSale(id: string) {
     const ok = await confirm({
-      title: 'Cancel Sale',
-      message: 'Cancel this cash sale? Stock will be restocked. This action cannot be undone.',
-      confirmLabel: 'Cancel Sale',
-      cancelLabel: 'Keep',
+      title: t('cashSale.cancel.title'),
+      message: t('cashSale.cancel.message'),
+      confirmLabel: t('cashSale.cancel.confirm'),
+      cancelLabel: t('cashSale.discard.keep'),
       variant: 'danger',
     })
     if (!ok) return
@@ -432,13 +435,13 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to cancel', 'error')
+        showToast(data.error || t('cashSale.cancel.failed'), 'error')
         return
       }
-      showToast('Cash sale cancelled and stock restored', 'success')
+      showToast(t('cashSale.cancel.done'), 'success')
       fetchSales()
     } catch {
-      showToast('Failed to cancel sale', 'error')
+      showToast(t('cashSale.cancel.failedSale'), 'error')
     } finally {
       setCancellingId(null)
     }
@@ -540,7 +543,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (items.some(it => !it.product_name.trim() || !it.unit_price)) {
-      setFormError('All items need a name and price')
+      setFormError(t('cashSale.errors.nameAndPrice'))
       return
     }
     // Serialized lines need assignments. The exact count is base/qty_step, which
@@ -549,7 +552,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       it => it.product_id && it.serialized && serialAssignments.filter(sa => sa.order_item_id === it.id).length === 0
     )
     if (missingSerial) {
-      setFormError(`Serial numbers required for "${productLabel(missingSerial)}" — click the stock badge to assign`)
+      setFormError(t('cashSale.errors.serialRequired', { name: productLabel(missingSerial) }))
       return
     }
     // Validate perishable items have batch assignments
@@ -557,7 +560,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       it => it.product_id && it.perishable && !it.serialized && !batchAssignments[it.id]?.length
     )
     if (missingBatch) {
-      setFormError(`Batch assignment required for "${productLabel(missingBatch)}" — click the stock badge to assign`)
+      setFormError(t('cashSale.errors.batchRequired', { name: productLabel(missingBatch) }))
       return
     }
     const overstock = items.find(
@@ -565,7 +568,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
     )
     if (overstock) {
       setFormError(
-        `Insufficient stock for "${overstock.product_name}" — available: ${overstock.inventory_quantity}, required: ${overstock.quantity}`
+        t('cashSale.errors.insufficientStock', { name: overstock.product_name, available: String(overstock.inventory_quantity), required: String(overstock.quantity) })
       )
       return
     }
@@ -613,7 +616,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       if (!res.ok) {
         completingRef.current = false
         if (res.status === 423) lock.markLocked()
-        setFormError(data.error || 'Failed to create cash sale')
+        setFormError(data.error || t('cashSale.errors.create'))
         return
       }
       const { subtotal, tax } = calcTotals(items)
@@ -628,7 +631,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         tax,
         total: subtotal,
       })
-      showToast(data.invoiceNumber ? `Receipt ${data.invoiceNumber} created` : 'Cash sale recorded', 'success')
+      showToast(data.invoiceNumber ? t('cashSale.toast.receiptCreated', { number: String(data.invoiceNumber) }) : t('cashSale.toast.recorded'), 'success')
       resetForm()
       if (draftId) {
         setHeldId(null)
@@ -639,7 +642,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       fetchSales()
     } catch (err: any) {
       completingRef.current = false
-      setFormError(err.message || 'Failed')
+      setFormError(err.message || tc('status.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -648,7 +651,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   function qrDone(r: QrResult) {
     setQrIntent(null)
     completingRef.current = true
-    showToast('Cash sale recorded', 'success')
+    showToast(t('cashSale.toast.recorded'), 'success')
     resetForm()
     if (heldIdRef.current) {
       setHeldId(null)
@@ -672,8 +675,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               setReceipt(null)
               setView('list')
             }}
-            aria-label="Back to sales list"
-            title="Back to sales list"
+            aria-label={t('cashSale.editor.backToList')}
+            title={t('cashSale.editor.backToList')}
             className="p-2 text-foreground-secondary hover:text-foreground transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -681,8 +684,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </svg>
           </button>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Receipt</h1>
-            <p className="text-xs text-foreground-secondary mt-0.5">Cash sale completed</p>
+            <h1 className="text-xl font-bold text-foreground">{t('cashSale.receipt.title')}</h1>
+            <p className="text-xs text-foreground-secondary mt-0.5">{t('cashSale.receipt.completed')}</p>
           </div>
         </div>
 
@@ -690,18 +693,18 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           <div className="lg:col-span-2 bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-border-default flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-foreground-muted uppercase tracking-wide">Receipt No</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.receiptNo')}</p>
                 <p className="text-xl font-bold text-foreground font-mono mt-0.5 [overflow-wrap:anywhere]">
-                  {receipt.invoiceNumber || 'Pending'}
+                  {receipt.invoiceNumber || tc('status.pending')}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-foreground-muted uppercase tracking-wide">Customer</p>
-                <p className="text-sm font-semibold text-foreground mt-0.5">Walk-in Customer</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.customer')}</p>
+                <p className="text-sm font-semibold text-foreground mt-0.5">{t('cashSale.walkInCustomer')}</p>
                 <div className="flex gap-1.5 justify-end mt-1.5">
-                  <Badge tone="green">Paid</Badge>
+                  <Badge tone="green">{t('cashSale.receipt.paid')}</Badge>
                   <span className={`${badgeCls('muted')} capitalize`}>
-                    {receipt.paymentMode.replace(/_/g, ' ')}
+                    {modeWord(receipt.paymentMode)}
                   </span>
                 </div>
               </div>
@@ -711,10 +714,10 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">Item</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Qty</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Rate</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Amount</th>
+                    <th className="px-5 py-2.5 text-left font-medium">{t('cashSale.detail.item')}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.detail.qty')}</th>
+                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.receipt.rate')}</th>
+                    <th className="px-5 py-2.5 text-right font-medium">{t('cashSale.columns.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -742,25 +745,26 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
             {receipt.notes && (
               <div className="px-5 py-3 border-t border-border-default">
-                <p className="text-xs text-foreground-muted break-words">Notes: {receipt.notes}</p>
+                <p className="text-xs text-foreground-muted break-words">{t('cashSale.receipt.notes', { notes: receipt.notes })}</p>
               </div>
             )}
           </div>
 
           <div className="space-y-4">
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-3">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Summary</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('cashSale.receipt.summary')}</h3>
               <div className="space-y-2 text-sm tabular-nums">
                 <div className="flex justify-between text-foreground-secondary">
-                  <span>Subtotal (incl. tax)</span>
+                  <span>{t('cashSale.receipt.subtotalInclTax')}</span>
                   <span>₹{fmt(receipt.subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-foreground-secondary">
+                  {/* i18n-ignore */}
                   <span>GST (18%)</span>
                   <span>₹{fmt(receipt.tax)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-foreground text-base border-t border-border-default pt-2 mt-2">
-                  <span>Total</span>
+                  <span>{t('cashSale.fields.total')}</span>
                   <span>₹{fmt(receipt.total)}</span>
                 </div>
               </div>
@@ -775,7 +779,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
                 >
                   <FileText className="h-4 w-4" />
-                  Print / Download Receipt
+                  {t('cashSale.receipt.print')}
                 </a>
               )}
               <button
@@ -785,7 +789,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 }}
                 className="hidden min-h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600 md:inline-flex"
               >
-                New Sale
+                {t('cashSale.receipt.newSale')}
               </button>
               <button
                 onClick={() => {
@@ -794,7 +798,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 }}
                 className="min-h-10 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary"
               >
-                View All Sales
+                {t('cashSale.receipt.viewAll')}
               </button>
             </div>
           </div>
@@ -876,8 +880,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         <div className="flex items-center gap-3">
           <button
             onClick={backFromEditor}
-            aria-label={heldId ? 'Back to held bills' : 'Back to sales list'}
-            title={heldId ? 'Back to held bills' : 'Back to sales list'}
+            aria-label={heldId ? t('cashSale.editor.backToHeld') : t('cashSale.editor.backToList')}
+            title={heldId ? t('cashSale.editor.backToHeld') : t('cashSale.editor.backToList')}
             className="p-2 text-foreground-secondary hover:text-foreground transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -885,8 +889,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </svg>
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold text-foreground">{heldId ? `Held bill${billLabel.trim() ? ` · ${billLabel.trim()}` : ''}` : 'New Cash Sale'}</h1>
-            <p className="text-foreground-secondary text-xs mt-0.5">Walk-in sale — no customer details required</p>
+            <h1 className="text-xl font-bold text-foreground">{!heldId ? t('cashSale.newCashSale') : billLabel.trim() ? t('cashSale.editor.heldNamed', { name: billLabel.trim() }) : t('cashSale.held.fallbackName')}</h1>
+            <p className="text-foreground-secondary text-xs mt-0.5">{t('cashSale.editor.walkInNote')}</p>
           </div>
           {heldId && <AutosaveStatusPill status={autosave.status} />}
         </div>
@@ -912,7 +916,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                     if (!si) return null
                     const needed = si.required_serials ?? si.required_qty
                     const have = serialAssignments.filter(sa => sa.order_item_id === item.id).length
-                    return { label: `Serials — ${have} of ${needed} selected`, complete: have === needed }
+                    return { label: t('cashSale.editor.serialsSelected', { have, needed }), complete: have === needed }
                   }}
                   renderLineAssignment={item => {
                     const si = inlineSerialItems[item.id]
@@ -942,9 +946,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               </div>
 
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground">Payment Mode</h2>
+                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground">{t('cashSale.editor.paymentMode')}</h2>
                 <div className="flex flex-wrap gap-2">
-                  {PAYMENT_MODES.map(m => (
+                  {paymentModes.map(m => (
                     <label
                       key={m.value}
                       className={`flex min-h-10 flex-1 min-w-[7rem] cursor-pointer items-center gap-2 rounded-lg border px-4 transition-colors ${
@@ -966,38 +970,38 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               </div>
 
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-                <label className={labelCls}>Notes (optional)</label>
+                <label className={labelCls}>{t('cashSale.editor.notesOptional')}</label>
                 <textarea
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   rows={3}
                   className={inputCls + ' resize-none'}
-                  placeholder="Any remarks for this sale..."
+                  placeholder={t('cashSale.editor.notesPlaceholder')}
                 />
               </div>
             </div>
 
             <div className="space-y-4">
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 sticky top-4 admin-sticky-pane">
-                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-foreground">Order Summary</h3>
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-foreground">{t('cashSale.editor.orderSummary')}</h3>
                 <div className="space-y-2 text-sm mb-4 tabular-nums">
                   <div className="flex justify-between text-foreground-secondary">
-                    <span>Items ({items.filter(it => it.product_name).length})</span>
+                    <span>{t('cashSale.editor.itemsCount', { count: items.filter(it => it.product_name).length })}</span>
                     <span>₹{fmt(liveSubtotal)}</span>
                   </div>
                   <div className="flex justify-between text-foreground-secondary">
-                    <span>GST (est.)</span>
+                    <span>{t('cashSale.editor.gstEstimate')}</span>
                     <span>₹{fmt(liveTax)}</span>
                   </div>
                   <div className="flex justify-between font-bold text-foreground text-lg border-t border-border-default pt-3 mt-2">
-                    <span>Total</span>
+                    <span>{t('cashSale.fields.total')}</span>
                     <span>₹{fmt(liveSubtotal)}</span>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-border-default">
                   <div className="flex items-center gap-2 mb-3">
                     <div className="w-2 h-2 rounded-full bg-green-500" />
-                    <span className="text-xs text-foreground-muted">Walk-in Customer</span>
+                    <span className="text-xs text-foreground-muted">{t('cashSale.walkInCustomer')}</span>
                   </div>
                   {canWrite && (
                     <>
@@ -1005,8 +1009,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         value={billLabel}
                         onChange={e => setBillLabel(e.target.value)}
                         maxLength={80}
-                        aria-label="Bill name"
-                        placeholder="Name this bill (optional)"
+                        aria-label={t('cashSale.editor.billName')}
+                        placeholder={t('cashSale.editor.billNamePlaceholder')}
                         className={inputCls + ' mb-3'}
                       />
                       <button
@@ -1014,16 +1018,16 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         disabled={submitting || holding}
                         className="w-full rounded-xl bg-accent-500 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
                       >
-                        {submitting ? 'Processing…' : paymentMode === 'upi_qr' ? 'Show payment QR' : 'Complete Sale'}
+                        {submitting ? t('cashSale.editor.processing') : paymentMode === 'upi_qr' ? t('cashSale.editor.showQr') : t('cashSale.editor.completeSale')}
                       </button>
                       <button
                         type="button"
                         onClick={holdBill}
                         disabled={submitting || holding}
-                        title="Park this bill without an invoice number or a stock change"
+                        title={t('cashSale.editor.holdHint')}
                         className="mt-2 w-full rounded-xl border border-border-default py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary disabled:opacity-50"
                       >
-                        {holding ? 'Holding…' : 'Hold Bill'}
+                        {holding ? t('cashSale.editor.holding') : t('cashSale.editor.holdBill')}
                       </button>
                       {heldId && (
                         <button
@@ -1032,7 +1036,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           disabled={submitting || holding}
                           className="mt-2 w-full py-1.5 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                         >
-                          Discard bill
+                          {t('cashSale.editor.discardBill')}
                         </button>
                       )}
                     </>
@@ -1057,7 +1061,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               setView('new')
             }}
             icon={<Plus className="w-4 h-4" />}
-            label="New Cash Sale"
+            label={t('cashSale.newCashSale')}
           />
         </TabActionsPortal>
       )}
@@ -1067,26 +1071,26 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         fields={CASH_SALE_FIELDS}
         aliases={CASH_SALE_ALIASES}
         search={CASH_SALE_SEARCH}
-        noun="Cash sales"
+        noun={t('cashSale.list.noun')}
         tab="list"
         exportable
       />
 
       <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
         {loading ? (
-          <LoadingTable bare columns={[...SORT_COLS.map(c => c.label), 'Actions']} />
+          <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
         ) : sales.length === 0 ? (
-          <EmptyState bare title={filters ? 'No cash sales match these filters.' : 'No cash sales found.'} />
+          <EmptyState bare title={filters ? t('cashSale.list.noMatch') : t('cashSale.list.empty')} />
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50">
-                    {SORT_COLS.map(c => (
+                    {sortCols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className={`px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.key === 'customer_name' ? 'hidden xl:table-cell' : ''}`} />
                     ))}
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">Actions</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1121,19 +1125,19 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                               {sale.invoice_number || sale.order_number}
                             </p>
                             <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                              <span className="text-foreground-muted">Customer</span>
-                              <span className="text-foreground font-medium">Walk-in Customer</span>
-                              <span className="text-foreground-muted">Date</span>
+                              <span className="text-foreground-muted">{t('cashSale.columns.customer')}</span>
+                              <span className="text-foreground font-medium">{t('cashSale.walkInCustomer')}</span>
+                              <span className="text-foreground-muted">{t('cashSale.columns.date')}</span>
                               <span className="text-foreground">{fmtDate(sale.invoice_date)}</span>
-                              <span className="text-foreground-muted">Total</span>
+                              <span className="text-foreground-muted">{t('cashSale.fields.total')}</span>
                               <span className="text-foreground font-semibold">
                                 ₹{fmt(parseFloat(sale.total_amount))}
                               </span>
-                              <span className="text-foreground-muted">Payment</span>
+                              <span className="text-foreground-muted">{t('cashSale.columns.payment')}</span>
                               <span
                                 className={`font-medium ${sale.payment_status === 'paid' ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}
                               >
-                                {sale.payment_status}
+                                {statusWord(sale.payment_status)}
                               </span>
                             </div>
                           </div>
@@ -1143,28 +1147,21 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-sm">
                         {fmtDate(sale.invoice_date)}
                       </td>
-                      <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">Walk-in Customer</td>
+                      <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">{t('cashSale.walkInCustomer')}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
                           ₹
-                          {parseFloat(sale.total_amount).toLocaleString('en-IN', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          {fmt(parseFloat(sale.total_amount))}
                         </div>
                         {parseFloat(sale.taxable_amount) > 0 && (
                           <div className="text-xs text-foreground-muted mt-0.5">
-                            Taxable ₹
-                            {parseFloat(sale.taxable_amount).toLocaleString('en-IN', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
+                            {t('cashSale.list.taxableAmount', { amount: `₹${fmt(parseFloat(sale.taxable_amount))}` })}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={payCls(sale.payment_status)}>{sale.payment_status}</span>
-                        {sale.status === 'cancelled' && <span className={`ml-1 ${badgeCls('red')}`}>Cancelled</span>}
+                        <span className={payCls(sale.payment_status)}>{statusWord(sale.payment_status)}</span>
+                        {sale.status === 'cancelled' && <span className={`ml-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
                       </td>
                       <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                         <RowActions
@@ -1173,20 +1170,20 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                             {
                               key: 'receipt',
                               kind: 'download',
-                              label: 'Download Receipt PDF',
+                              label: t('cashSale.list.downloadPdf'),
                               href: `/api/admin/cash-sale/${sale.id}/receipt`,
                               target: '_blank',
                             },
                             {
                               key: 'view',
                               kind: 'view',
-                              label: 'View Detail',
+                              label: t('cashSale.list.viewDetail'),
                               href: ap(`/admin/cash-sale/${sale.id}/view`),
                             },
                             {
                               key: 'cancel',
                               kind: 'revoke',
-                              label: 'Cancel Sale',
+                              label: t('cashSale.cancel.confirm'),
                               variant: 'danger',
                               danger: false,
                               hidden: sale.status === 'cancelled' || !canWrite,
@@ -1204,7 +1201,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </div>
 
             <div className="md:hidden p-3 space-y-3">
-              <MobileSort cols={SORT_COLS} />
+              <MobileSort cols={sortCols} />
               <CashSaleMobileList
                 sales={sortedSales}
                 canWrite={canWrite}
@@ -1217,7 +1214,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         )}
       </div>
 
-      <InfiniteFooter shown={sales.length} control={list} noun="sales" />
+      <InfiniteFooter shown={sales.length} control={list} noun={t('cashSale.list.footerNoun')} />
 
       {selectedSale && (
         <SaleDetailModal
@@ -1242,6 +1239,9 @@ function SaleDetailModal({
   onClose: () => void
   onCancelled: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -1249,10 +1249,10 @@ function SaleDetailModal({
 
   async function handleCancel() {
     const ok = await confirm({
-      title: 'Cancel Sale',
-      message: 'Cancel this cash sale? Stock will be restocked. This action cannot be undone.',
-      confirmLabel: 'Cancel Sale',
-      cancelLabel: 'Keep',
+      title: t('cashSale.cancel.title'),
+      message: t('cashSale.cancel.message'),
+      confirmLabel: t('cashSale.cancel.confirm'),
+      cancelLabel: t('cashSale.discard.keep'),
       variant: 'danger',
     })
     if (!ok) return
@@ -1266,20 +1266,22 @@ function SaleDetailModal({
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Failed to cancel', 'error')
+        showToast(data.error || t('cashSale.cancel.failed'), 'error')
         return
       }
-      showToast('Cash sale cancelled and stock restored', 'success')
+      showToast(t('cashSale.cancel.done'), 'success')
       onCancelled()
     } catch {
-      showToast('Failed to cancel sale', 'error')
+      showToast(t('cashSale.cancel.failedSale'), 'error')
     } finally {
       setCancelling(false)
     }
   }
 
   const isCancelled = sale.status === 'cancelled'
-  const inr2 = (v: string) => parseFloat(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // i18n-keys: admin.commerce.cashSale.paymentStatus.*
+  const modalStatus = CASH_PAYMENT_STATUS[sale.payment_status] ? t(`cashSale.paymentStatus.${sale.payment_status}`) : sale.payment_status
+  const inr2 = (v: string) => fmt(parseFloat(v))
   const linkCls = 'control-md border border-border-default text-foreground hover:bg-surface-secondary'
   return (
     <Dialog
@@ -1288,16 +1290,16 @@ function SaleDetailModal({
       size="lg"
       zIndex="z-[300]"
       title={<span className="font-mono">{sale.invoice_number || sale.order_number}</span>}
-      description={new Date(sale.invoice_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+      description={f.date(sale.invoice_date, { day: 'numeric', month: 'short', year: 'numeric' })}
       footer={
         <>
           <a href={`/api/admin/cash-sale/${sale.id}/receipt`} target="_blank" rel="noopener noreferrer" className={linkCls}>
             <FileText className="h-4 w-4" />
-            Receipt PDF
+            {t('cashSale.modal.receiptPdf')}
           </a>
           <a href={ap(`/admin/orders/${sale.id}/view`)} className={linkCls}>
             <ExternalLink className="h-4 w-4" />
-            View Order
+            {t('cashSale.modal.viewOrder')}
           </a>
           {!isCancelled && canWrite && (
             <button
@@ -1307,7 +1309,7 @@ function SaleDetailModal({
               className="control-md mr-auto border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400 sm:order-first"
             >
               <X className="h-4 w-4" />
-              {cancelling ? 'Cancelling…' : 'Cancel Sale'}
+              {cancelling ? t('cashSale.cancel.cancelling') : t('cashSale.cancel.confirm')}
             </button>
           )}
         </>
@@ -1315,22 +1317,22 @@ function SaleDetailModal({
     >
       <div className="space-y-5">
         <div className="flex flex-wrap gap-2">
-          <span className={payCls(sale.payment_status)}>{sale.payment_status}</span>
-          <Badge>Cash Sale</Badge>
-          {sale.status === 'cancelled' && <Badge tone="red">Cancelled</Badge>}
+          <span className={payCls(sale.payment_status)}>{modalStatus}</span>
+          <Badge>{t('cashSale.badge')}</Badge>
+          {sale.status === 'cancelled' && <Badge tone="red">{tc('status.cancelled')}</Badge>}
         </div>
         <Fields>
-          <Field label="Customer" value="Walk-in Customer" />
-          <Field label="Order" value={sale.order_number} mono />
+          <Field label={t('cashSale.columns.customer')} value={t('cashSale.walkInCustomer')} />
+          <Field label={t('cashSale.fields.order')} value={sale.order_number} mono />
         </Fields>
         <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 tabular-nums sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-          <Field label="Taxable" value={`₹${inr2(sale.taxable_amount)}`} />
+          <Field label={t('cashSale.detail.taxable')} value={`₹${inr2(sale.taxable_amount)}`} />
           {parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`₹${inr2(sale.cgst_amount)} + ₹${inr2(sale.sgst_amount)}`} />}
-          <Field label="Total" value={<span className="font-bold">₹{inr2(sale.total_amount)}</span>} />
+          <Field label={t('cashSale.fields.total')} value={<span className="font-bold">₹{inr2(sale.total_amount)}</span>} />
         </div>
         {sale.notes && (
           <Fields cols={1}>
-            <Field label="Notes" value={sale.notes} />
+            <Field label={t('cashSale.fields.notes')} value={sale.notes} />
           </Fields>
         )}
       </div>

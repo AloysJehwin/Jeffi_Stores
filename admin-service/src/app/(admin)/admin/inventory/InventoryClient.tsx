@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -12,7 +14,6 @@ import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-s
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
-import { formatDate } from '@/lib/shared/format'
 import CopySku from '@/components/ui/CopySku'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Tabs } from '@/components/admin/kit/core'
@@ -28,7 +29,7 @@ import {
   VALUATION_FIELDS,
 } from '@/lib/filters/fields/inventory'
 import InventoryOverviewTab from './_components/InventoryOverviewTab'
-import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, formatINR, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
+import { STOCK_PAGE_SIZE, VALUATION_PAGE_SIZE, SummaryCard, TYPE_BADGE } from '@/components/admin/purchasing/shared'
 import { useExportRows } from '@/components/admin/export/export-rows'
 
 type StockTransaction = {
@@ -60,33 +61,48 @@ type StockTransaction = {
 
 type StockView = 'ledger' | 'valuation'
 
-const LEDGER_SORT_COLS: SortCol[] = [
-  { key: 'date', label: 'Date', type: 'date' },
-  { key: 'product', label: 'Product' },
-  { key: 'type', label: 'Type' },
-  { key: 'change', label: 'Change', type: 'number' },
-  { key: 'balance', label: 'Balance', type: 'number' },
-  { key: 'reference', label: 'Reference' },
-  { key: 'batch', label: 'Batch' },
-]
-
 const SORT_TH = 'px-4 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider'
 
-const VAL_SORT_COLS: SortCol[] = [
-  { key: 'product', label: 'Product' },
-  { key: 'variant', label: 'Variant' },
-  { key: 'sku', label: 'SKU' },
-  { key: 'stock', label: 'Stock', type: 'number' },
-  { key: 'unit', label: 'Unit' },
-  { key: 'price', label: 'Price ex‑GST', type: 'number' },
-  { key: 'gst', label: 'GST', type: 'number' },
-  { key: 'value', label: 'Value ex‑GST', type: 'number' },
-  { key: 'value_incl', label: 'Value incl. GST', type: 'number' },
-]
 // Valuation is ten columns wide: tighter header padding; labels may wrap so the money columns stay narrow.
 const VAL_TH = '!whitespace-normal px-3 py-2.5 text-xs font-medium text-foreground-muted uppercase tracking-wider'
 
 function StockTab({ view }: { view: StockView }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const formatINR = (n: number) => f.money(n, { fractionDigits: 0 })
+  const formatDate = (s: string) => f.date(s) || '—'
+  // DB values: translate the known ones, show others as stored.
+  const typeWord = (v: string) =>
+    v === 'purchase'
+      ? t('inventory.rawType.purchase')
+      : v === 'sale'
+        ? t('inventory.rawType.sale')
+        : v === 'return'
+          ? t('inventory.rawType.return')
+          : v === 'adjustment'
+            ? t('inventory.rawType.adjustment')
+            : v
+  const LEDGER_SORT_COLS: SortCol[] = [
+    { key: 'date', label: t('inventory.columns.date'), type: 'date' },
+    { key: 'product', label: t('inventory.columns.product') },
+    { key: 'type', label: t('inventory.columns.type') },
+    { key: 'change', label: t('inventory.columns.change'), type: 'number' },
+    { key: 'balance', label: t('inventory.columns.balance'), type: 'number' },
+    { key: 'reference', label: t('inventory.columns.reference') },
+    { key: 'batch', label: t('inventory.columns.batch') },
+  ]
+  const VAL_SORT_COLS: SortCol[] = [
+    { key: 'product', label: t('inventory.columns.product') },
+    { key: 'variant', label: t('inventory.columns.variant') },
+    { key: 'sku', label: 'SKU' },
+    { key: 'stock', label: t('inventory.columns.stock'), type: 'number' },
+    { key: 'unit', label: t('inventory.columns.unit') },
+    { key: 'price', label: t('inventory.columns.priceExGst'), type: 'number' },
+    { key: 'gst', label: 'GST', type: 'number' },
+    { key: 'value', label: t('inventory.columns.valueExGst'), type: 'number' },
+    { key: 'value_incl', label: t('inventory.columns.valueInclGst'), type: 'number' },
+  ]
   const canFinancial = useHasScope('financial:read')
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -193,7 +209,7 @@ function StockTab({ view }: { view: StockView }) {
   const txList = useInfiniteList<StockTransaction>({
     key: view === 'ledger' ? `${ledgerFilters}|${sort}|${dir}` : null,
     pageSize: STOCK_PAGE_SIZE,
-    getKey: t => t.id,
+    getKey: row => row.id,
     fetchPage: async (pg, signal) => {
       const params = new URLSearchParams(ledgerFilters)
       params.set('view', 'ledger')
@@ -206,7 +222,7 @@ function StockTab({ view }: { view: StockView }) {
     },
   })
   const transactions = txList.rows
-  useExportRows(view === 'ledger' ? 'inventory.ledger' : undefined, transactions.map(t => String(t.id)))
+  useExportRows(view === 'ledger' ? 'inventory.ledger' : undefined, transactions.map(row => String(row.id)))
 
   // Totals and filter options come with page 1; later pages only add rows.
   const valList = useInfiniteList<any>({
@@ -534,7 +550,9 @@ function StockTab({ view }: { view: StockView }) {
                   const base = Math.round(parseFloat(editQty || '0') * u.factor * 1000) / 1000
                   return (
                     <span className="text-xs text-foreground-muted">
-                      = {base} {u.dimension === 'count' ? 'pcs' : 'base units'}
+                      {u.dimension === 'count'
+                        ? t('inventory.valuation.equalsPcs', { base })
+                        : t('inventory.valuation.equalsBaseUnits', { base })}
                     </span>
                   )
                 })()}
@@ -556,13 +574,13 @@ function StockTab({ view }: { view: StockView }) {
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-secondary text-foreground-secondary font-medium whitespace-nowrap">
               {p.sell_unit_dimension === 'count' ? (
                 <>
-                  Pc
+                  {t('inventory.valuation.pc')}
                   {(p.sell_unit_label || p.sell_unit) && (p.sell_unit_label || p.sell_unit) !== 'pc' ? (
                     <span className="text-foreground-muted font-normal">/ {p.sell_unit_label || p.sell_unit}</span>
                   ) : null}
                 </>
               ) : (
-                p.sell_unit_label || p.sell_unit || 'Pc'
+                p.sell_unit_label || p.sell_unit || t('inventory.valuation.pc')
               )}
               {parseFloat(p.sell_unit_factor || '1') > 1 && p.base_unit_label && (
                 <span className="text-foreground-muted font-normal">
@@ -588,16 +606,16 @@ function StockTab({ view }: { view: StockView }) {
                   <button
                     onClick={() => saveEdit(p)}
                     disabled={editSaving || editQty === ''}
-                    title="Save"
-                    aria-label="Save stock adjustment"
+                    title={tc('actions.save')}
+                    aria-label={t('inventory.valuation.saveAdjust')}
                     className="control-xs font-medium bg-secondary-500 hover:bg-secondary-600 text-white disabled:opacity-50 transition-colors"
                   >
-                    {editSaving ? '…' : 'Save'}
+                    {editSaving ? '…' : tc('actions.save')}
                   </button>
                   <button
                     onClick={cancelEdit}
-                    title="Cancel"
-                    aria-label="Cancel stock adjustment"
+                    title={tc('actions.cancel')}
+                    aria-label={t('inventory.valuation.cancelAdjust')}
                     className="control-xs control-icon rounded-lg hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -609,8 +627,8 @@ function StockTab({ view }: { view: StockView }) {
                 <>
                   <ProductLink
                     productId={p.id}
-                    ariaLabel="View product"
-                    title="View Product"
+                    ariaLabel={t('inventory.valuation.viewProductAria')}
+                    title={t('inventory.valuation.viewProduct')}
                     className="p-1.5 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -625,10 +643,10 @@ function StockTab({ view }: { view: StockView }) {
                     onClick={() => !(p.perishable || p.serialized) && startEdit(p)}
                     title={
                       p.perishable || p.serialized
-                        ? 'Stock managed via batches or serials — use GRN to receive or Remove to deduct'
-                        : 'Adjust stock'
+                        ? t('inventory.valuation.managedByBatches')
+                        : t('inventory.valuation.adjust')
                     }
-                    aria-label="Adjust stock"
+                    aria-label={t('inventory.valuation.adjust')}
                     disabled={!!(p.perishable || p.serialized)}
                     className={`p-1.5 rounded-lg transition-colors ${p.perishable || p.serialized ? 'opacity-30 cursor-not-allowed text-foreground-muted' : 'hover:bg-surface-secondary text-foreground-secondary hover:text-accent-500'}`}
                     hidden={!canWrite}
@@ -643,8 +661,8 @@ function StockTab({ view }: { view: StockView }) {
                   </button>
                   <button
                     onClick={() => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)}
-                    title="Batch details"
-                    aria-label={expandedValRows[rowId] !== undefined ? 'Collapse batch details' : 'Expand batch details'}
+                    title={t('inventory.valuation.batchDetails')}
+                    aria-label={expandedValRows[rowId] !== undefined ? t('inventory.valuation.collapseBatch') : t('inventory.valuation.expandBatch')}
                     className={`p-1.5 rounded-lg hover:bg-surface-secondary transition-colors ${expandedValRows[rowId] !== undefined ? 'text-secondary-500' : 'text-foreground-secondary hover:text-secondary-500'}`}
                   >
                     {loadingBatchRow === rowId ? (
@@ -675,7 +693,7 @@ function StockTab({ view }: { view: StockView }) {
               <div className="flex items-center justify-start gap-2 flex-wrap md:justify-end">
                 <input
                   type="text"
-                  placeholder="Note (optional)"
+                  placeholder={t('inventory.valuation.note')}
                   value={editNotes}
                   onChange={e => setEditNotes(e.target.value)}
                   onKeyDown={e => {
@@ -691,7 +709,7 @@ function StockTab({ view }: { view: StockView }) {
                     xs
                     className="w-40"
                     options={[
-                      { value: '', label: '— warehouse —' },
+                      { value: '', label: t('inventory.valuation.warehouseOption') },
                       ...editWarehouses.map(w => ({ value: w.id, label: w.name })),
                     ]}
                   />
@@ -703,7 +721,7 @@ function StockTab({ view }: { view: StockView }) {
                     xs
                     className="w-44"
                     options={[
-                      { value: '', label: '— open shelf —' },
+                      { value: '', label: t('inventory.valuation.openShelf') },
                       ...editLocations.filter(l => !l.is_open_shelf).map(l => ({ value: l.id, label: l.display_code })),
                     ]}
                   />
@@ -717,18 +735,18 @@ function StockTab({ view }: { view: StockView }) {
             <td colSpan={10} className="px-4 py-3">
               {expandedValRows[rowId]!.length === 0 ? (
                 <p className="text-xs text-foreground-muted italic">
-                  No batches with remaining stock for this product.
+                  {t('inventory.valuation.noBatches')}
                 </p>
               ) : (
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-foreground-secondary">
-                      <th className="pb-1.5 text-left font-medium pr-4">Lot / Batch</th>
-                      <th className="pb-1.5 text-left font-medium pr-4">Expiry</th>
-                      <th className="pb-1.5 text-left font-medium pr-4 hidden sm:table-cell">Mfg Date</th>
-                      <th className="pb-1.5 text-left font-medium pr-4 hidden md:table-cell">Location</th>
-                      <th className="pb-1.5 text-right font-medium pr-4">Qty Remaining</th>
-                      <th className="pb-1.5 text-right font-medium pr-4">Batch Value</th>
+                      <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.lotBatch')}</th>
+                      <th className="pb-1.5 text-left font-medium pr-4">{t('inventory.valuation.expiry')}</th>
+                      <th className="pb-1.5 text-left font-medium pr-4 hidden sm:table-cell">{t('inventory.valuation.mfgDate')}</th>
+                      <th className="pb-1.5 text-left font-medium pr-4 hidden md:table-cell">{t('inventory.valuation.location')}</th>
+                      <th className="pb-1.5 text-right font-medium pr-4">{t('inventory.valuation.qtyRemaining')}</th>
+                      <th className="pb-1.5 text-right font-medium pr-4">{t('inventory.valuation.batchValue')}</th>
                       <th className="pb-1.5 w-8"></th>
                     </tr>
                   </thead>
@@ -773,17 +791,17 @@ function StockTab({ view }: { view: StockView }) {
                             {canWrite && (
                               <IconButton
                                 icon={ACTION_ICONS.delete.icon}
-                                label="Remove"
+                                label={tc('actions.remove')}
                                 variant="danger"
                                 size="sm"
                                 onClick={async () => {
                                   const ok = await confirm({
-                                    title: 'Remove Batch',
+                                    title: t('inventory.valuation.removeBatchTitle'),
                                     message:
                                       qty > 0
-                                        ? `This batch still has ${qty} units remaining. Are you sure you want to remove it?`
-                                        : 'Remove this batch?',
-                                    confirmLabel: 'Remove',
+                                        ? t('inventory.valuation.removeWithStock', { qty })
+                                        : t('inventory.valuation.removeEmpty'),
+                                    confirmLabel: tc('actions.remove'),
                                     variant: 'danger',
                                   })
                                   if (!ok) return
@@ -792,10 +810,10 @@ function StockTab({ view }: { view: StockView }) {
                                   })
                                   const json = await res.json()
                                   if (!res.ok) {
-                                    showToast(json.error || 'Failed to remove batch', 'error')
+                                    showToast(json.error || t('inventory.valuation.removeFailed'), 'error')
                                     return
                                   }
-                                  showToast('Batch removed', 'success')
+                                  showToast(t('inventory.valuation.removed'), 'success')
                                   toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null)
                                   setTimeout(
                                     () => toggleValBatch(rowId, p.id, p.variant_id || null, p.sub_variant_id || null),
@@ -810,7 +828,7 @@ function StockTab({ view }: { view: StockView }) {
                     })}
                     {!p.perishable && parseFloat(p.inventory_quantity || '0') > 0 && (
                       <tr key="default-stock" className="border-t border-border-default/50">
-                        <td className="py-1.5 pr-4 text-foreground-muted italic">Default stock</td>
+                        <td className="py-1.5 pr-4 text-foreground-muted italic">{t('inventory.valuation.defaultStock')}</td>
                         <td className="py-1.5 pr-4 text-foreground-muted">—</td>
                         <td className="py-1.5 pr-4 text-foreground-muted hidden sm:table-cell">—</td>
                         <td className="py-1.5 pr-4 text-foreground-muted hidden md:table-cell">—</td>
@@ -841,16 +859,16 @@ function StockTab({ view }: { view: StockView }) {
             fields={LEDGER_FIELDS}
             aliases={LEDGER_ALIASES}
             search={PRODUCT_SEARCH}
-            noun="Movements"
+            noun={t('inventory.ledger.noun')}
             tab="ledger"
             exportable
           />
           {(ledgerMeta?.window || ledgerMeta?.capped) && (
             <p className="text-xs text-foreground-muted">
               {ledgerMeta.window
-                ? `Showing the last ${ledgerMeta.window.days} days. Pick dates to see older movements.`
+                ? t('inventory.ledger.window', { days: ledgerMeta.window.days })
                 : ''}
-              {ledgerMeta.capped ? ` Over ${LEDGER_COUNT_CAP.toLocaleString('en-IN')} movements match; narrow the filters to count them all.` : ''}
+              {ledgerMeta.capped ? ` ${t('inventory.ledger.capped', { cap: f.number(LEDGER_COUNT_CAP) })}` : ''}
             </p>
           )}
 
@@ -875,7 +893,7 @@ function StockTab({ view }: { view: StockView }) {
                     {transactions.length === 0 && (
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-foreground-secondary text-sm">
-                          {ledgerFilters ? 'No transactions match your filters' : ledgerMeta?.window ? `No stock movements in the last ${ledgerMeta.window.days} days` : 'No stock transactions yet'}
+                          {ledgerFilters ? t('inventory.ledger.noMatch') : ledgerMeta?.window ? t('inventory.ledger.noneInWindow', { days: ledgerMeta.window.days }) : t('inventory.ledger.none')}
                         </td>
                       </tr>
                     )}
@@ -883,7 +901,7 @@ function StockTab({ view }: { view: StockView }) {
                       const multi = group.txs.length > 1
                       const expanded = expandedGroups.has(group.refId)
                       const totalChange =
-                        Math.round(group.txs.reduce((s, t) => s + Number(t.quantity_change), 0) * 1000) / 1000
+                        Math.round(group.txs.reduce((s, row) => s + Number(row.quantity_change), 0) * 1000) / 1000
                       const txType = group.txs[0].transaction_type
 
                       // Build per-product sub-groups within this reference group
@@ -1003,11 +1021,7 @@ function StockTab({ view }: { view: StockView }) {
                         return (
                           <tr key={tx.id} className="hover:bg-surface-secondary/50 transition-colors">
                             <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-xs">
-                              {new Date(tx.created_at).toLocaleDateString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
+                              {f.date(tx.created_at)}
                             </td>
                             <td className="px-4 py-3 text-foreground">
                               <HoverCard
@@ -1048,15 +1062,15 @@ function StockTab({ view }: { view: StockView }) {
                                   )}
                                   <div className="border-t border-border-default pt-2 space-y-1.5 text-xs">
                                     <div className="flex justify-between">
-                                      <span className="text-foreground-secondary">Type</span>
+                                      <span className="text-foreground-secondary">{t('inventory.columns.type')}</span>
                                       <span
                                         className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${TYPE_BADGE[tx.transaction_type] || ''}`}
                                       >
-                                        {tx.transaction_type}
+                                        {typeWord(tx.transaction_type)}
                                       </span>
                                     </div>
                                     <div className="flex justify-between">
-                                      <span className="text-foreground-secondary">Change</span>
+                                      <span className="text-foreground-secondary">{t('inventory.columns.change')}</span>
                                       <span
                                         className={`font-mono font-semibold ${chg > 0 ? 'text-green-600 dark:text-green-400' : chg < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                                       >
@@ -1064,7 +1078,7 @@ function StockTab({ view }: { view: StockView }) {
                                       </span>
                                     </div>
                                     <div className="flex justify-between">
-                                      <span className="text-foreground-secondary">Balance after</span>
+                                      <span className="text-foreground-secondary">{t('inventory.ledger.balanceAfter')}</span>
                                       <span className="font-mono font-medium text-foreground">
                                         {Number(tx.quantity_after)}
                                       </span>
@@ -1088,7 +1102,7 @@ function StockTab({ view }: { view: StockView }) {
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[tx.transaction_type] || ''}`}
                               >
-                                {tx.transaction_type}
+                                {typeWord(tx.transaction_type)}
                               </span>
                             </td>
                             <td
@@ -1121,11 +1135,7 @@ function StockTab({ view }: { view: StockView }) {
                             onClick={() => toggleGroup(group.refId)}
                           >
                             <td className="px-4 py-2.5 text-foreground-secondary whitespace-nowrap text-xs">
-                              {new Date(group.date).toLocaleDateString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
+                              {f.date(group.date)}
                             </td>
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2">
@@ -1149,10 +1159,10 @@ function StockTab({ view }: { view: StockView }) {
                                       )}
                                     </>
                                   ) : (
-                                    `${productCount} products`
+                                    t('inventory.ledger.productCount', { count: productCount })
                                   )}
                                   <span className="ml-2 text-xs text-foreground-muted font-normal">
-                                    {group.txs.length} entries
+                                    {t('inventory.ledger.entries', { count: group.txs.length })}
                                   </span>
                                 </span>
                               </div>
@@ -1161,14 +1171,14 @@ function StockTab({ view }: { view: StockView }) {
                               <span
                                 className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${TYPE_BADGE[txType] || ''}`}
                               >
-                                {txType}
+                                {typeWord(txType)}
                               </span>
                             </td>
                             <td
                               className={`px-4 py-2.5 text-right font-mono font-semibold ${totalChange > 0 ? 'text-green-600 dark:text-green-400' : totalChange < 0 ? 'text-red-500' : 'text-foreground-secondary'}`}
                             >
                               {fmtChange(totalChange)}
-                              <span className="block text-xs font-normal text-foreground-muted">net total</span>
+                              <span className="block text-xs font-normal text-foreground-muted">{t('inventory.ledger.netTotal')}</span>
                             </td>
                             <td className="px-4 py-2.5 text-right text-foreground-muted text-xs font-mono">—</td>
                             <td className="px-4 py-2.5 text-xs hidden md:table-cell">{refLink}</td>
@@ -1179,10 +1189,10 @@ function StockTab({ view }: { view: StockView }) {
                           {expanded &&
                             productSubGroups.map(pg => {
                               const pgTotalChange =
-                                Math.round(pg.txs.reduce((s, t) => s + Number(t.quantity_change), 0) * 1000) / 1000
-                              const isSerialPg = pg.txs.length > 1 && pg.txs.every(t => t.serial_number)
+                                Math.round(pg.txs.reduce((s, row) => s + Number(row.quantity_change), 0) * 1000) / 1000
+                              const isSerialPg = pg.txs.length > 1 && pg.txs.every(row => row.serial_number)
                               const isBatchPg =
-                                !isSerialPg && pg.txs.length > 1 && pg.txs.some(t => t.lot_number || t.batch_id)
+                                !isSerialPg && pg.txs.length > 1 && pg.txs.some(row => row.lot_number || row.batch_id)
                               const isExpandable = isSerialPg || isBatchPg
                               const serialKey = `${group.refId}::${pg.key}`
                               const serialExpanded = expandedSerialProducts.has(serialKey)
@@ -1235,12 +1245,16 @@ function StockTab({ view }: { view: StockView }) {
                                           )}
                                           {isSerialPg && (
                                             <p className="text-xs text-foreground-muted mt-0.5">
-                                              {pg.txs.length} serials · {serialExpanded ? 'collapse' : 'expand'}
+                                              {serialExpanded
+                                                ? t('inventory.ledger.serialsCollapse', { count: pg.txs.length })
+                                                : t('inventory.ledger.serialsExpand', { count: pg.txs.length })}
                                             </p>
                                           )}
                                           {isBatchPg && (
                                             <p className="text-xs text-foreground-muted mt-0.5">
-                                              {pg.txs.length} batches · {serialExpanded ? 'collapse' : 'expand'}
+                                              {serialExpanded
+                                                ? t('inventory.ledger.batchesCollapse', { count: pg.txs.length })
+                                                : t('inventory.ledger.batchesExpand', { count: pg.txs.length })}
                                             </p>
                                           )}
                                         </div>
@@ -1253,7 +1267,7 @@ function StockTab({ view }: { view: StockView }) {
                                       {fmtChange(pgTotalChange)}
                                       {isExpandable && (
                                         <span className="block text-xs font-normal text-foreground-muted">
-                                          net total
+                                          {t('inventory.ledger.netTotal')}
                                         </span>
                                       )}
                                     </td>
@@ -1266,18 +1280,18 @@ function StockTab({ view }: { view: StockView }) {
                                         <span className="font-mono text-xs text-foreground-secondary">
                                           {pg.txs
                                             .slice(0, 2)
-                                            .map(t => t.serial_number)
+                                            .map(row => row.serial_number)
                                             .join(', ')}
-                                          {pg.txs.length > 2 ? ` (+${pg.txs.length - 2} more)` : ''}
+                                          {pg.txs.length > 2 ? ` ${t('inventory.ledger.more', { count: pg.txs.length - 2 })}` : ''}
                                         </span>
                                       ) : isBatchPg ? (
                                         <span className="font-mono text-xs text-foreground-secondary">
                                           {pg.txs
                                             .slice(0, 2)
-                                            .map(t => t.lot_number)
+                                            .map(row => row.lot_number)
                                             .filter(Boolean)
                                             .join(', ')}
-                                          {pg.txs.length > 2 ? ` (+${pg.txs.length - 2} more)` : ''}
+                                          {pg.txs.length > 2 ? ` ${t('inventory.ledger.more', { count: pg.txs.length - 2 })}` : ''}
                                         </span>
                                       ) : (
                                         <BatchCell tx={repTx} />
@@ -1401,7 +1415,7 @@ function StockTab({ view }: { view: StockView }) {
                 </table>
               </div>
               <div className="px-4 pb-4">
-                <InfiniteFooter shown={transactions.length} control={txList} noun="transactions" />
+                <InfiniteFooter shown={transactions.length} control={txList} noun={t('inventory.ledger.footerNoun')} />
               </div>
             </div>
           )}
@@ -1413,38 +1427,38 @@ function StockTab({ view }: { view: StockView }) {
             fields={VALUATION_FIELDS}
             aliases={VALUATION_ALIASES}
             search={PRODUCT_SEARCH}
-            noun="Products"
+            noun={t('inventory.valuation.noun')}
             tab="valuation"
             exportable
           />
 
           {loading ? (
             <>
-              <LoadingKpis labels={['Stock Value (ex-GST)', 'Stock Value (incl. GST)', 'Total SKUs', 'In Stock']} />
+              <LoadingKpis labels={[t('inventory.valuation.stockValueEx'), t('inventory.valuation.stockValueIncl'), t('inventory.valuation.totalSkus'), t('inventory.valuation.inStock')]} />
               <LoadingTable columns={VAL_SORT_COLS.map(c => c.label)} numeric={VAL_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
             </>
           ) : valuation ? (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <SummaryCard
-                  label="Stock Value (ex-GST)"
+                  label={t('inventory.valuation.stockValueEx')}
                   value={formatINR(valuation.totalValue || 0)}
                   accent
-                  sub={`${valTotal} SKUs`}
+                  sub={t('inventory.valuation.nSkus', { count: valTotal })}
                 />
                 <SummaryCard
-                  label="Stock Value (incl. GST)"
+                  label={t('inventory.valuation.stockValueIncl')}
                   value={formatINR(valuation.totalValueInclGst || 0)}
                   accent
-                  sub={valFilters ? 'matching the filters' : 'all products'}
+                  sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.allProducts')}
                 />
-                <SummaryCard label="Total SKUs" value={String(valTotal)} sub={valFilters ? 'matching the filters' : 'across all products'} />
+                <SummaryCard label={t('inventory.valuation.totalSkus')} value={String(valTotal)} sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')} />
                 <SummaryCard
-                  label="In Stock"
+                  label={t('inventory.valuation.inStock')}
                   value={String(
                     valuation.inStockCount ?? allValRows.filter(p => parseFloat(p.inventory_quantity || '0') > 0).length
                   )}
-                  sub={valFilters ? 'matching the filters' : 'across all products'}
+                  sub={valFilters ? t('inventory.valuation.matching') : t('inventory.valuation.acrossAll')}
                 />
               </div>
               <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
@@ -1463,7 +1477,7 @@ function StockTab({ view }: { view: StockView }) {
                         <SortTh col={VAL_SORT_COLS[7]} align="right" className={VAL_TH} />
                         <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />
                         <th className="px-3 py-2.5 text-right whitespace-nowrap text-xs font-medium text-foreground-muted uppercase tracking-wider md:w-[130px]">
-                          Actions
+                          {t('inventory.valuation.actions')}
                         </th>
                       </tr>
                     </thead>
@@ -1471,7 +1485,7 @@ function StockTab({ view }: { view: StockView }) {
                       {valTree.length === 0 && (
                         <tr>
                           <td colSpan={10} className="py-12 text-center text-foreground-secondary text-sm">
-                            {valFilters ? 'No products match these filters' : 'No products in stock'}
+                            {valFilters ? t('inventory.valuation.noMatch') : t('inventory.valuation.noneInStock')}
                           </td>
                         </tr>
                       )}
@@ -1512,19 +1526,19 @@ function StockTab({ view }: { view: StockView }) {
                                 )}
                                 <div className="border-t border-border-default pt-2 space-y-1.5 text-xs">
                                   <div className="flex justify-between">
-                                    <span className="text-foreground-secondary">Stock</span>
+                                    <span className="text-foreground-secondary">{t('inventory.columns.stock')}</span>
                                     <span className="font-semibold text-foreground">
                                       {parseFloat(p.inventory_quantity || '0')}
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span className="text-foreground-secondary">Price ex-GST</span>
+                                    <span className="text-foreground-secondary">{t('inventory.valuation.priceExGst')}</span>
                                     <span className="font-medium text-foreground">
                                       {formatINR(parseFloat(p.cost_price || '0'))}
                                     </span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span className="text-foreground-secondary">Stock Value</span>
+                                    <span className="text-foreground-secondary">{t('inventory.valuation.stockValue')}</span>
                                     <span className="font-semibold text-foreground">
                                       {formatINR(
                                         parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0')
@@ -1571,11 +1585,11 @@ function StockTab({ view }: { view: StockView }) {
                                       )}
                                       <div className="border-t border-border-default pt-2 space-y-1.5 text-xs">
                                         <div className="flex justify-between">
-                                          <span className="text-foreground-secondary">Stock</span>
+                                          <span className="text-foreground-secondary">{t('inventory.columns.stock')}</span>
                                           <span className="font-semibold text-foreground">{prod.stock}</span>
                                         </div>
                                         <div className="flex justify-between">
-                                          <span className="text-foreground-secondary">Stock Value</span>
+                                          <span className="text-foreground-secondary">{t('inventory.valuation.stockValue')}</span>
                                           <span className="font-semibold text-foreground">
                                             {formatINR(prod.valueEx)}
                                           </span>
@@ -1687,7 +1701,7 @@ function StockTab({ view }: { view: StockView }) {
                   </table>
                 </div>
                 <div className="px-4 pb-4">
-                  <InfiniteFooter shown={valTree.length} control={valList} noun="products" />
+                  <InfiniteFooter shown={valTree.length} control={valList} noun={t('inventory.valuation.footerNoun')} />
                 </div>
               </div>
             </>
@@ -1700,22 +1714,24 @@ function StockTab({ view }: { view: StockView }) {
 
 type Tab = 'overview' | StockView
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'ledger', label: 'Stock ledger' },
-  { id: 'valuation', label: 'Valuation' },
-]
+const TAB_IDS: Tab[] = ['overview', 'ledger', 'valuation']
 
 // Old links without a tab land on the list their filters belong to.
 function initialTab(sp: URLSearchParams): Tab {
-  const t = sp.get('tab')
-  if (TABS.some(x => x.id === t)) return t as Tab
+  const param = sp.get('tab')
+  if (TAB_IDS.includes(param as Tab)) return param as Tab
   if (['ledger_search', 'ledger_from', 'ledger_to'].some(k => sp.get(k))) return 'ledger'
   if (['val_search', 'val_category', 'val_brand', 'val_stock'].some(k => sp.get(k))) return 'valuation'
   return 'overview'
 }
 
 export default function InventoryClient() {
+  const t = useTranslations('admin.commerce')
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'overview', label: t('inventory.tabs.overview') },
+    { id: 'ledger', label: t('inventory.tabs.ledger') },
+    { id: 'valuation', label: t('inventory.tabs.valuation') },
+  ]
   const searchParams = useSearchParams()
   const router = useRouter()
   const [tab, setTab] = useState<Tab>(() => initialTab(new URLSearchParams(searchParams.toString())))
@@ -1731,7 +1747,7 @@ export default function InventoryClient() {
 
   return (
     <div className="space-y-5">
-      <Tabs tabs={TABS} value={tab} onChange={handleTabChange} />
+      <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
       <div>
         {tab === 'overview' && <InventoryOverviewTab />}
         {tab !== 'overview' && <StockTab key={tab} view={tab} />}

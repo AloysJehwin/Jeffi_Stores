@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
@@ -14,16 +15,17 @@ import HeldBills from './_components/HeldBills'
 // The POS opens on the sale screen; Overview is the second tab.
 
 export default function CashSaleTabs() {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
-  const t = sp.get('tab')
-  const tab: OverviewTab = t === 'overview' || t === 'drafts' ? t : 'list'
+  const param = sp.get('tab')
+  const tab: OverviewTab = param === 'overview' || param === 'drafts' ? param : 'list'
   const [view, setView] = useState<View>('list')
   const editing = tab === 'list' && view !== 'list'
 
-  const go = (t: OverviewTab) => {
+  const go = (next: OverviewTab) => {
     const p = new URLSearchParams(sp.toString())
-    p.set('tab', t)
+    p.set('tab', next)
     router.replace(ap(`/admin/cash-sale?${p}`), { scroll: false })
   }
 
@@ -32,12 +34,12 @@ export default function CashSaleTabs() {
       <div className="space-y-5">
         {!editing && (
           <>
-            <PageHeader title="Cash Sales" description="Walk-in sales — no customer details" />
+            <PageHeader title={t('cashSale.title')} description={t('cashSale.description')} />
             <Tabs
               tabs={[
-                { id: 'list', label: 'New sale' },
-                { id: 'drafts', label: <DraftsTabLabel type="cash_sale" label="Held bills" /> },
-                { id: 'overview', label: 'Overview' },
+                { id: 'list', label: t('cashSale.tabs.newSale') },
+                { id: 'drafts', label: <DraftsTabLabel type="cash_sale" label={t('cashSale.tabs.held')} /> },
+                { id: 'overview', label: t('cashSale.tabs.overview') },
               ]}
               value={tab}
               onChange={go}

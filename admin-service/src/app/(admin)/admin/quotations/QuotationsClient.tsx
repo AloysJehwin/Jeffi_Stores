@@ -350,7 +350,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     try {
       const res = await fetch(`/api/admin/quotations/${id}`)
       const data = await res.json()
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.loadFailed')))
+      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.loadFailed'), t))
       const q: Quotation = data.quotation
       setEditId(id)
       setQuoteNumber(q.quote_number)
@@ -509,7 +509,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, t('quotations.toast.conversionFailed')), 'error')
+        showToast(apiErrorMessage(res, data, t('quotations.toast.conversionFailed'), t), 'error')
         return
       }
       setConvertedOrderId(data.orderId)
@@ -587,10 +587,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     // Finalising needs complete lines; a draft keeps half-filled ones (custom items included).
     const lineError =
       newStatus === 'final'
-        ? validateLineItems(items)
+        ? validateLineItems(items, t)
         : !editId && !cName.trim()
           ? t('quotations.validation.nameForDraft')
-          : validateDraftLines(items)
+          : validateDraftLines(items, t)
     if (lineError) {
       if (newStatus) {
         setSaveError(lineError)
@@ -677,7 +677,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         setAutoSaveStatus('idle')
         return
       }
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.saveFailed')))
+      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.saveFailed'), t))
       if (!editId) {
         setEditId(data.quotation.id)
         loadedFromUrl.current = data.quotation.id

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -69,6 +71,9 @@ export function initSelections(item: BatchPickerItem): ItemSelections {
 }
 
 export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const [selections, setSelections] = useState<Record<string, ItemSelections>>(() => {
     const init: Record<string, ItemSelections> = {}
     for (const item of items) {
@@ -119,11 +124,11 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
   // Select (add-only) a specific batch on a specific item from a scan.
   function selectBatchOn(item: BatchPickerItem, batch: BatchOption) {
     if (selections[item.order_item_id]?.[batch.id]) {
-      setScanMsg({ text: `Batch ${batch.lot_number || batch.id.slice(0, 6)} already selected`, kind: 'info' })
+      setScanMsg({ text: t('batchPicker.alreadySelected', { lot: batch.lot_number || batch.id.slice(0, 6) }), kind: 'info' })
       return
     }
     toggleBatch(item.order_item_id, batch.id, batch.quantity_remaining, item.required_qty)
-    setScanMsg({ text: `✓ ${productLabel(item)} — lot ${batch.lot_number || batch.id.slice(0, 6)}`, kind: 'ok' })
+    setScanMsg({ text: t('batchPicker.selected', { product: productLabel(item), lot: batch.lot_number || batch.id.slice(0, 6) }), kind: 'ok' })
   }
 
   // Scan-to-select, dynamic by product tracking type:
@@ -164,14 +169,14 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
     } catch {
       /* ignore lookup failure */
     }
-    const message = `No matching batch for "${c}"`
+    const message = t('batchPicker.noMatch', { code: c })
     setScanMsg({ text: message, kind: 'err' })
     return message
   }
 
   async function addFromCamera(code: string) {
     // A product QR names no batch.
-    if (parseLabelUrl(code.trim())) return 'That is the product code. Scan the lot or serial barcode.'
+    if (parseLabelUrl(code.trim())) return t('batchPicker.productCode')
     return handleBatchScan(code)
   }
 
@@ -181,8 +186,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
 
   useEffect(() => {
     if (!scanMsg) return
-    const t = setTimeout(() => setScanMsg(null), 2200)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setScanMsg(null), 2200)
+    return () => clearTimeout(timer)
   }, [scanMsg])
 
   function handleConfirm() {
@@ -207,10 +212,9 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
       <div className="bg-surface-elevated rounded-xl shadow-xl border border-border-default w-full max-w-4xl max-h-[90vh] flex flex-col">
         <div className="px-4 sm:px-6 py-4 border-b border-border-default flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-foreground">Assign Batches</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('batchPicker.title')}</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
-              Select batches per item — quantities auto-filled (FIFO). Scan a lot label or a unit&apos;s serial to
-              select.
+              {t('batchPicker.intro')}
             </p>
           </div>
           <div className={`flex items-center gap-3 ${scanMsg ? 'min-w-0' : 'shrink-0'}`}>
@@ -232,8 +236,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                 onClick={() => setScanEnabled(v => !v)}
                 title={
                   scanEnabled
-                    ? 'Scanner mode on — scan a lot label or a unit serial'
-                    : 'Click to select manually, or turn on scanner mode'
+                    ? t('batchPicker.scannerOnTitle')
+                    : t('batchPicker.scannerOffTitle')
                 }
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
                   scanEnabled
@@ -249,7 +253,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                     d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
                   />
                 </svg>
-                {scanEnabled ? 'Scan: on' : 'Scan: off'}
+                {scanEnabled ? t('batchPicker.scanOn') : t('batchPicker.scanOff')}
               </button>
             )}
             <button
@@ -269,21 +273,23 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
               className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
-              Scan with camera
+              {t('batchPicker.scanWithCamera')}
             </button>
           )}
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">No batches available for:</p>
+              <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">{t('batchPicker.noBatchesFor')}</p>
               <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
                 {itemsWithNoBatches.map(i => (
                   <li key={i.order_item_id}>
-                    {i.product_name}
-                    {i.variant_name ? ` / ${i.variant_name}` : ''} — requires {i.required_qty} units
+                    {t('batchPicker.requires', {
+                      name: `${i.product_name}${i.variant_name ? ` / ${i.variant_name}` : ''}`,
+                      qty: i.required_qty,
+                    })}
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-red-500 mt-2">Receive stock via GRN before processing this order.</p>
+              <p className="text-xs text-red-500 mt-2">{t('batchPicker.receiveFirst')}</p>
             </div>
           )}
 
@@ -299,7 +305,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                       {item.product_name}
                       {item.variant_name ? ` / ${item.variant_name}` : ''}
                     </p>
-                    <p className="text-xs text-foreground-muted">Required: {item.required_qty} units</p>
+                    <p className="text-xs text-foreground-muted">{t('batchPicker.required', { qty: item.required_qty })}</p>
                   </div>
                   <div
                     className={`shrink-0 whitespace-nowrap tabular-nums text-sm font-semibold px-2 py-0.5 rounded ${
@@ -318,11 +324,11 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                     <thead className="bg-surface border-b border-border-default">
                       <tr>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Lot</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Expiry</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium">Available</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Take</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Location</th>
+                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.lot')}</th>
+                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.expiry')}</th>
+                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium">{t('batchPicker.available')}</th>
+                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.take')}</th>
+                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.location')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-default">
@@ -357,11 +363,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                             </td>
                             <td className={`px-3 py-2.5 text-xs ${expiryColor(batch.expiry_date)}`}>
                               {batch.expiry_date ? (
-                                new Date(batch.expiry_date).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })
+                                f.date(batch.expiry_date, { day: 'numeric', month: 'short', year: 'numeric' })
                               ) : (
                                 <span className="text-foreground-muted">—</span>
                               )}
@@ -369,7 +371,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                             <td className="px-3 py-2.5 text-right text-xs text-foreground tabular-nums">
                               {batch.quantity_remaining}
                               {batch.quantity_remaining < item.required_qty && (
-                                <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
+                                <span className="ml-1 text-orange-500 text-[10px]">{t('batchPicker.low')}</span>
                               )}
                             </td>
                             <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
@@ -422,8 +424,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                 </div>
                 {isOver && (
                   <p className="text-xs text-orange-600 mt-1">
-                    ⚠ Allocated {allocated} exceeds required {item.required_qty} — reduce qty in one of the selected
-                    batches.
+                    {t('batchPicker.over', { allocated, required: item.required_qty })}
                   </p>
                 )}
               </div>
@@ -436,18 +437,18 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
             onClick={onCancel}
             className="px-4 h-control whitespace-nowrap text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button
             onClick={handleConfirm}
             disabled={!canConfirm}
             className="px-4 h-control whitespace-nowrap text-sm font-medium bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
           >
-            Confirm Batch Assignment
+            {t('batchPicker.confirm')}
           </button>
         </div>
       </div>
-      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title="Scan a lot or serial" />
+      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title={t('batchPicker.cameraTitle')} />
     </div>
   )
 }

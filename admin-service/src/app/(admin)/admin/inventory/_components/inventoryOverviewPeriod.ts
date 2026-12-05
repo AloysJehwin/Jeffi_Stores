@@ -1,4 +1,5 @@
 // Period presets for the inventory overview. All dates are IST calendar days (YYYY-MM-DD).
+import { createFormatters } from '@jeffi/i18n'
 
 export type PresetId = '7d' | '30d' | 'this_month' | 'last_month' | '90d' | 'fy'
 export interface Range {
@@ -67,13 +68,8 @@ export function rangeFromParams(from: string | null, to: string | null, today: s
   return presetRange(DEFAULT_PRESET, today)
 }
 
-export function formatRange(r: Range): string {
-  const f = (d: string) =>
-    new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
+export function formatRange(r: Range, locale = 'en'): string {
+  const fmt = createFormatters(locale)
+  const f = (d: string) => fmt.date(`${d}T00:00:00Z`, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   return r.from === r.to ? f(r.from) : `${f(r.from)} - ${f(r.to)}`
 }

@@ -411,7 +411,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, t('invoices.toast.publishFailed')), 'error')
+        showToast(apiErrorMessage(res, data, t('invoices.toast.publishFailed'), t), 'error')
         return
       }
       showToast(t('invoices.toast.publishedAs', { number: data.invoiceNumber || '' }), 'success')
@@ -439,7 +439,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed')), 'error')
+        showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed'), t), 'error')
         return
       }
       showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
@@ -706,7 +706,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
   function draftCheck(): string | null {
     if (!customerName.trim()) return t('invoices.validation.customerName')
-    return validateDraftLines(items)
+    return validateDraftLines(items, t)
   }
 
   function goToDrafts() {
@@ -734,7 +734,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, t('invoices.toast.saveDraftFailed'))
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveDraftFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
@@ -763,7 +763,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       return false
     }
     if (!res.ok) {
-      const msg = apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.saveDraftFailed'))
+      const msg = apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.saveDraftFailed'), t)
       setFormError(msg)
       showToast(msg, 'error')
       return false
@@ -796,7 +796,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   // Amendment drafts are published onto the original invoice
   async function handlePublishAmendmentEdit() {
     if (!editId) return
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -813,7 +813,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, t('invoices.toast.publishFailed'))
+        const msg = apiErrorMessage(res, data, t('invoices.toast.publishFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
@@ -849,7 +849,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         return
       }
       setAutoSaveStatus(res.ok ? 'saved' : 'error')
-      if (!res.ok) setFormError(apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.autosaveFailed')))
+      if (!res.ok) setFormError(apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.autosaveFailed'), t))
       setTimeout(() => setAutoSaveStatus('idle'), 2000)
     } catch {
       setAutoSaveStatus('error')
@@ -877,7 +877,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -916,7 +916,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'))
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
@@ -973,7 +973,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -1004,7 +1004,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'))
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (res.status === 423) lock.markLocked()
@@ -1136,7 +1136,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -1167,7 +1167,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const saveData = await saveRes.json().catch(() => ({}))
       if (!saveRes.ok) {
-        const msg = apiErrorMessage(saveRes, saveData, t('invoices.toast.saveFailed'))
+        const msg = apiErrorMessage(saveRes, saveData, t('invoices.toast.saveFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (saveRes.status === 423) lock.markLocked()
@@ -1222,7 +1222,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const finalData = await finalRes.json().catch(() => ({}))
       if (!finalRes.ok) {
-        const msg = apiErrorMessage(finalRes, finalData, t('invoices.toast.finalizeFailed'))
+        const msg = apiErrorMessage(finalRes, finalData, t('invoices.toast.finalizeFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (finalRes.status === 423) lock.markLocked()
