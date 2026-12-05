@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCompare } from '@/contexts/CompareContext'
 
 const PHONE_QUERY = '(max-width: 1023px)'
@@ -20,6 +21,7 @@ export default function MobileCheckoutBar({
   watchId: string
   children: ReactNode
 }) {
+  const t = useTranslations('checkout')
   const [phone, setPhone] = useState(false)
   // null until the observer reports, so a short page never flashes the bar over its own summary.
   const [summaryInView, setSummaryInView] = useState<boolean | null>(null)
@@ -56,7 +58,7 @@ export default function MobileCheckoutBar({
   return (
     <div
       role="region"
-      aria-label="Order total"
+      aria-label={t('bar.orderTotal')}
       data-bottom-bar="checkout"
       className={`fixed inset-x-0 ${position} z-30 bg-surface-elevated border-t border-border-default shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none`}
     >

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
@@ -6,6 +7,7 @@ import { resolveBuyNowItem, loadActiveCart, cartSubtotal } from '@/lib/orders/or
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { round2 } from '@/lib/catalog/gst'
+import { shopperMessage } from '@storefront/lib/shopper-messages'
 
 interface ProductDisplay {
   name: string
@@ -29,18 +31,19 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+  const t = await getTranslations('checkout')
   const intent = await verifyIntent(token)
-  if (!intent) return NextResponse.json({ error: 'Invalid or expired intent' }, { status: 400 })
+  if (!intent) return NextResponse.json({ error: t('errors.checkout.invalidIntent') }, { status: 400 })
   const { gstEnabled } = await getFeatureFlags()
 
   if (intent.mode === 'cart') {
     const auth = await authenticateAnyUser(req)
-    if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
     if (intent.userId !== auth.userId) {
-      return NextResponse.json({ error: 'Intent does not belong to this user' }, { status: 403 })
+      return NextResponse.json({ error: t('errors.checkout.intentNotYours') }, { status: 403 })
     }
     const cart = await loadActiveCart(auth.userId)
-    if (cart.length === 0) return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+    if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     return NextResponse.json({
       mode: 'cart',
       itemCount: cart.length,
@@ -59,7 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     buyUnit: intent.buyUnit,
     gstEnabled,
   })
-  if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: 400 })
+  if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
 
   const display = await queryOne<ProductDisplay>(
     `SELECT

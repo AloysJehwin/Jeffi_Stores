@@ -1,6 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
+import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAuth } from '@/contexts/AuthContext'
 import { cartCouponHref } from '@/components/visitor/coupons/terms'
 
@@ -14,6 +18,10 @@ interface Coupon {
 }
 
 export default function ReviewCouponPopup() {
+  const t = useTranslations('checkout')
+  const locale = useLocale()
+  const localize = useLocalizedHref()
+  const { couponOff } = useCouponTerms()
   const { user } = useAuth()
   const [coupon, setCoupon] = useState<Coupon | null>(null)
   const [visible, setVisible] = useState(false)
@@ -35,8 +43,12 @@ export default function ReviewCouponPopup() {
 
   if (!visible || !coupon) return null
 
-  const discountText =
-    coupon.discount_type === 'percentage' ? `${coupon.discount_value}% off` : `₹${coupon.discount_value} off`
+  const discountText = couponOff({
+    discountType: coupon.discount_type === 'percentage' ? 'percentage' : 'fixed',
+    value: Number(coupon.discount_value),
+    minPurchase: 0,
+    maxDiscount: null,
+  })
 
   const dismiss = () => {
     sessionStorage.setItem('rfcoupon_dismissed', '1')
@@ -46,33 +58,30 @@ export default function ReviewCouponPopup() {
   return (
     <div className="fixed bottom-4 right-4 z-50 w-72 bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
       <div className="bg-secondary-800 px-4 py-2.5 flex items-center justify-between">
-        <span className="text-white text-xs font-semibold">You earned a reward!</span>
-        <button onClick={dismiss} aria-label="Dismiss" className="text-white/60 hover:text-white text-lg leading-none">
+        <span className="text-white text-xs font-semibold">{t('reviewCoupon.title')}</span>
+        <button onClick={dismiss} aria-label={t('reviewCoupon.dismiss')} className="text-white/60 hover:text-white text-lg leading-none">
           ×
         </button>
       </div>
       <div className="p-4 space-y-3">
         <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-3 text-white text-center space-y-0.5">
-          <p className="text-xs font-medium opacity-90">{discountText} on your next order</p>
+          <p className="text-xs font-medium opacity-90">{t('reviewCoupon.onNextOrder', { discount: discountText })}</p>
           <p className="text-xl font-black tracking-widest break-all">{coupon.code}</p>
           {coupon.description && <p className="text-xs opacity-80">{coupon.description}</p>}
           {coupon.valid_until && (
             <p className="text-xs opacity-70">
-              Valid until{' '}
-              {new Date(coupon.valid_until).toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
+              {t('reviewCoupon.validUntil', {
+                date: formatDate(coupon.valid_until, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
               })}
             </p>
           )}
         </div>
         <a
-          href={cartCouponHref(coupon.code)}
+          href={localize(cartCouponHref(coupon.code))}
           className="block w-full py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl text-sm font-bold text-center transition-colors"
           onClick={dismiss}
         >
-          Apply in cart →
+          {t('reviewCoupon.applyInCart')}
         </a>
       </div>
     </div>

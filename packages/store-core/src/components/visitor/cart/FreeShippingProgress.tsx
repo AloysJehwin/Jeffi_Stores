@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { inr } from './inr'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 
 interface FreeDeliveryRule {
   freeThreshold: number
@@ -9,6 +10,7 @@ interface FreeDeliveryRule {
 }
 
 export default function FreeShippingProgress({ subtotal }: { subtotal: number }) {
+  const t = useTranslations('checkout')
   const [rule, setRule] = useState<FreeDeliveryRule | null>(null)
 
   useEffect(() => {
@@ -34,16 +36,17 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
     <div className="mb-4 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
       <p className="text-sm text-foreground" aria-live="polite">
         {unlocked ? (
-          <span className="font-semibold text-green-700 dark:text-green-400">You have unlocked free delivery</span>
+          <span className="font-semibold text-green-700 dark:text-green-400">{t('freeShipping.unlocked')}</span>
         ) : (
-          <>
-            Add <span className="font-semibold">{inr(remaining)}</span> more to get free delivery
-          </>
+          t.rich('freeShipping.remaining', {
+            b: chunks => <span className="font-semibold">{chunks}</span>,
+            amount: formatMoney(remaining),
+          })
         )}
       </p>
       <div
         role="progressbar"
-        aria-label="Progress towards free delivery"
+        aria-label={t('freeShipping.progressLabel')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(percent)}
@@ -55,7 +58,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
         />
       </div>
       <p className="mt-1.5 text-xs text-foreground-muted">
-        Free delivery on orders of {inr(rule.freeThreshold)} or more, for parcels under {rule.weightLimitKg} kg.
+        {t('freeShipping.rule', { amount: formatMoney(rule.freeThreshold), weight: String(rule.weightLimitKg) })}
       </p>
     </div>
   )

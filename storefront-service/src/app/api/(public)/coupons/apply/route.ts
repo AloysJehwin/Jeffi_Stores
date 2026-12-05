@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
+import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -11,10 +13,11 @@ const ApplyCouponSchema = z.union([
 ])
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('checkout')
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
     }
 
     const body = await request.json()
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
     )
 
     if (!coupon) {
-      return NextResponse.json({ error: 'Invalid coupon code' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.coupon.invalid') }, { status: 404 })
     }
 
     const eligibleCount = await queryOne<{ cnt: string }>(
@@ -56,28 +59,28 @@ export async function POST(request: NextRequest) {
         authUser.userId,
       ])
       if (!isEligible) {
-        return NextResponse.json({ error: 'This coupon is not valid for your account' }, { status: 400 })
+        return NextResponse.json({ error: t('errors.coupon.notForAccount') }, { status: 400 })
       }
     }
 
     if (coupon.generated_for_user_id && coupon.generated_for_user_id !== authUser.userId) {
-      return NextResponse.json({ error: 'This coupon is not valid for your account' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.coupon.notForAccount') }, { status: 400 })
     }
 
     if (!coupon.is_active) {
-      return NextResponse.json({ error: 'This coupon is no longer active' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.coupon.inactive') }, { status: 400 })
     }
 
     const now = new Date()
     if (coupon.valid_from && new Date(coupon.valid_from) > now) {
-      return NextResponse.json({ error: 'This coupon is not valid yet' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.coupon.notYet') }, { status: 400 })
     }
     if (coupon.valid_until && new Date(coupon.valid_until) < now) {
-      return NextResponse.json({ error: 'This coupon has expired' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.coupon.expired') }, { status: 400 })
     }
 
     if (coupon.usage_limit !== null && coupon.times_used >= coupon.usage_limit) {
-      return NextResponse.json({ error: 'This coupon has reached its usage limit' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.coupon.usageLimit') }, { status: 400 })
     }
 
     if (coupon.usage_limit_per_user !== null) {
@@ -86,22 +89,16 @@ export async function POST(request: NextRequest) {
         [coupon.id, authUser.userId]
       )
       if (userUsage && parseInt(userUsage.cnt) >= coupon.usage_limit_per_user) {
-        return NextResponse.json(
-          { error: 'You have already used this coupon the maximum number of times' },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: t('errors.coupon.userLimit') }, { status: 400 })
       }
     }
 
     const orderSubtotal = typeof subtotal === 'number' ? subtotal : 0
 
     if (coupon.min_purchase_amount !== null && orderSubtotal < coupon.min_purchase_amount) {
-      return NextResponse.json(
-        {
-          error: `Minimum purchase of ₹${Number(coupon.min_purchase_amount).toLocaleString('en-IN')} required for this coupon`,
-        },
-        { status: 400 }
-      )
+      const min = Number(coupon.min_purchase_amount)
+      const amount = formatMoney(min, { fractionDigits: Number.isInteger(min) ? 0 : 2 })
+      return NextResponse.json({ error: t('errors.coupon.minPurchase', { amount }) }, { status: 400 })
     }
 
     let discountAmount = 0
@@ -127,6 +124,6 @@ export async function POST(request: NextRequest) {
       maxDiscountAmount: coupon.max_discount_amount ? Number(coupon.max_discount_amount) : null,
     })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }
