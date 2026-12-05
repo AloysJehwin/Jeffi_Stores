@@ -51,11 +51,11 @@ export function visibleFields(node: WorkflowNode, fields: readonly FieldSpec[]):
 type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
 
 /** An event's name with its "Store: " or "Platform: " mark; null for a value that is no event. */
-function eventName(value: string, words: NodeText, tw: Tw): string | null {
+function eventName(type: string, value: string, words: NodeText, tw: Tw): string | null {
   const store = STORE_TRIGGER_EVENTS.find(e => e.value === value)
   const found = store ?? OWNER_TRIGGER_EVENTS.find(e => e.value === value)
   if (!found) return null
-  const event = words.optionLabel('trigger.event', { key: 'event' }, found)
+  const event = words.optionLabel(type, { key: 'event' }, found)
   return store ? tw('inspector.storeEvent', { event }) : tw('inspector.platformEvent', { event })
 }
 
@@ -67,7 +67,7 @@ function localField(node: WorkflowNode, f: FieldSpec, words: NodeText, tw: Tw): 
   const help = event?.days && tw.has(daysKey) ? tw(daysKey, { days: event.days }) : words.fieldHelp(node.type, f)
   const options = f.options?.map(o => ({
     ...o,
-    label: (isEventTrigger(node.type) && f.key === 'event' && eventName(o.value, words, tw)) || words.optionLabel(node.type, f, o),
+    label: (isEventTrigger(node.type) && f.key === 'event' && eventName(node.type, o.value, words, tw)) || words.optionLabel(node.type, f, o),
   }))
   return { ...f, label: words.fieldLabel(node.type, f), ...(help ? { help } : {}), ...(options ? { options } : {}) }
 }

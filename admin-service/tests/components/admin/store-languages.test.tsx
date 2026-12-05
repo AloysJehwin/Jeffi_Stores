@@ -23,7 +23,7 @@ describe('store languages', () => {
     expect(box('Hindi').checked).toBe(false)
     expect(box('English').checked).toBe(true)
     expect(box('English').disabled).toBe(true)
-    expect(screen.getByText(/need approved templates/)).toBeInTheDocument()
+    expect(screen.getByText(/need approved templates/)).toBeTruthy()
   })
 
   it('saves the chosen languages', async () => {
@@ -35,7 +35,7 @@ describe('store languages', () => {
     fireEvent.click(box('Hindi'))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ defaultLocale: 'en', enabled: ['en', 'hi'] }))
-    expect(await screen.findByText('Languages saved')).toBeInTheDocument()
+    expect(await screen.findByText('Languages saved')).toBeTruthy()
   })
 
   it('says when saving fails', async () => {
@@ -46,12 +46,12 @@ describe('store languages', () => {
       </ToastProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Could not save the languages')).toBeInTheDocument()
+    expect(await screen.findByText('Could not save the languages')).toBeTruthy()
   })
 
   it('offers no save without permission', () => {
     render(<StoreLanguagesClient defaultLocale="en" enabled={['en']} canWrite={false} />)
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-    expect(screen.getByText(/needs permission to edit settings/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    expect(screen.getByText(/needs permission to edit settings/)).toBeTruthy()
   })
 })
