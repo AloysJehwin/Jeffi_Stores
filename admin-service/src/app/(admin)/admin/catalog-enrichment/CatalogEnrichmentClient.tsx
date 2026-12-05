@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, Fragment } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 import { CheckCircle, XCircle, Loader2, Sparkles, Play, ChevronDown, ChevronUp } from 'lucide-react'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -44,8 +46,6 @@ interface Item {
   error: string | null
 }
 
-const COLUMNS = ['Product', 'AI Description', 'Use Cases', 'Status', 'Proposed', 'Actions']
-
 const STATUS_BADGE: Record<string, string> = {
   proposed: badgeCls('amber'),
   approved: badgeCls('green'),
@@ -71,6 +71,9 @@ function TagList({ tags, max = 4, className = '' }: { tags: string[] | null; max
 
 export default function CatalogEnrichmentPage() {
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
+  const format = createFormatters(useLocale())
+  const columns = [t('enrichment.columns.product'), t('enrichment.columns.aiDescription'), t('enrichment.columns.useCases'), t('enrichment.columns.status'), t('enrichment.columns.proposed'), t('enrichment.columns.actions')]
   const listTab = useListTab()
   const tab = useSearchParams().get('tab') === 'entities' ? 'entities' : listTab
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -132,10 +135,10 @@ export default function CatalogEnrichmentPage() {
     try {
       const res = await fetch('/api/admin/catalog-enrichment/run-all', { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Run failed')
-      showToast(data.message || `Queued ${data.queued} products`, 'success')
+      if (!res.ok) throw new Error(data.error || t('enrichment.toasts.runFailed'))
+      showToast(data.message || t('enrichment.toasts.queued', { count: String(data.queued) }), 'success')
     } catch (err: any) {
-      showToast(err?.message || 'Run failed', 'error')
+      showToast(err?.message || t('enrichment.toasts.runFailed'), 'error')
     } finally {
       setRunningAll(false)
     }
@@ -149,9 +152,9 @@ export default function CatalogEnrichmentPage() {
         credentials: 'include',
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Action failed')
+      if (!res.ok) throw new Error(data.error || t('enrichment.toasts.actionFailed'))
       showToast(
-        decision === 'approve' ? (data.reEmbedded ? 'Approved + re-embedded' : 'Approved') : 'Rejected',
+        decision === 'approve' ? (data.reEmbedded ? t('enrichment.toasts.approvedEmbedded') : t('enrichment.toasts.approved')) : t('enrichment.toasts.rejected'),
         'success'
       )
       applyDecision([id], decision)
@@ -161,7 +164,7 @@ export default function CatalogEnrichmentPage() {
         return n
       })
     } catch (err: any) {
-      showToast(err?.message || 'Action failed', 'error')
+      showToast(err?.message || t('enrichment.toasts.actionFailed'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -178,12 +181,12 @@ export default function CatalogEnrichmentPage() {
         body: JSON.stringify({ ids: [...selected], action }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Bulk action failed')
-      showToast(`${action === 'approve' ? 'Approved' : 'Rejected'} ${data.processed} items`, 'success')
+      if (!res.ok) throw new Error(data.error || t('enrichment.toasts.bulkFailed'))
+      showToast(action === 'approve' ? t('enrichment.toasts.approvedItems', { count: data.processed }) : t('enrichment.toasts.rejectedItems', { count: data.processed }), 'success')
       applyDecision([...selected], action)
       setSelected(new Set())
     } catch (err: any) {
-      showToast(err?.message || 'Bulk action failed', 'error')
+      showToast(err?.message || t('enrichment.toasts.bulkFailed'), 'error')
     } finally {
       setBulkBusy(false)
     }
@@ -196,17 +199,17 @@ export default function CatalogEnrichmentPage() {
     <PageBody>
       <PageHeader
         media={<Sparkles className="w-5 h-5 text-accent-500" />}
-        title="Catalog Enrichment"
-        description="AI-generated product intelligence for admin review"
+        title={t('enrichment.title')}
+        description={t('enrichment.description')}
       />
 
       <TabLinks
         base="/admin/catalog-enrichment"
         active={tab}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'list', label: 'Suggestions' },
-          { id: 'entities', label: 'Brands & categories' },
+          { id: 'overview', label: t('enrichment.tabs.overview') },
+          { id: 'list', label: t('enrichment.tabs.suggestions') },
+          { id: 'entities', label: t('enrichment.tabs.entities') },
         ]}
         actions={
           tab === 'list' && (
@@ -216,7 +219,7 @@ export default function CatalogEnrichmentPage() {
                   <button
                     onClick={() => bulkAction('approve')}
                     disabled={bulkBusy}
-                    aria-label={`Approve ${selected.size}`}
+                    aria-label={t('enrichment.actions.approveCount', { count: selected.size })}
                     className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
                   >
                     {bulkBusy ? (
@@ -224,16 +227,16 @@ export default function CatalogEnrichmentPage() {
                     ) : (
                       <CheckCircle className="w-3.5 h-3.5" />
                     )}
-                    <span className="hidden sm:inline">Approve {selected.size}</span>
+                    <span className="hidden sm:inline">{t('enrichment.actions.approveCount', { count: selected.size })}</span>
                   </button>
                   <button
                     onClick={() => bulkAction('reject')}
                     disabled={bulkBusy}
-                    aria-label={`Reject ${selected.size}`}
+                    aria-label={t('enrichment.actions.rejectCount', { count: selected.size })}
                     className="control-md bg-surface-elevated hover:bg-surface-secondary text-foreground border border-border-default font-semibold disabled:opacity-50"
                   >
                     <XCircle className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Reject {selected.size}</span>
+                    <span className="hidden sm:inline">{t('enrichment.actions.rejectCount', { count: selected.size })}</span>
                   </button>
                   <div className="w-px h-5 bg-border-default" />
                 </RequireWrite>
@@ -242,11 +245,11 @@ export default function CatalogEnrichmentPage() {
                 <button
                   onClick={runAll}
                   disabled={runningAll}
-                  aria-label="Run All"
+                  aria-label={t('enrichment.actions.runAll')}
                   className="control-md bg-surface-elevated hover:bg-surface-secondary text-foreground border border-border-default font-semibold disabled:opacity-50"
                 >
                   {runningAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-                  <span className="hidden sm:inline">Run All</span>
+                  <span className="hidden sm:inline">{t('enrichment.actions.runAll')}</span>
                 </button>
               </RequireWrite>
             </>
@@ -267,22 +270,23 @@ export default function CatalogEnrichmentPage() {
               value={statusFilter}
               onChange={v => setStatusFilter(v as typeof statusFilter)}
               options={[
-                { value: 'proposed', label: 'Proposed' },
-                { value: 'approved', label: 'Approved' },
-                { value: 'rejected', label: 'Rejected' },
-                { value: 'all', label: 'All' },
+                { value: 'proposed', label: t('enrichment.status.proposed') },
+                { value: 'approved', label: t('enrichment.status.approved') },
+                { value: 'rejected', label: t('enrichment.status.rejected') },
+                { value: 'all', label: t('enrichment.status.all') },
               ]}
             />
           </div>
           {loading && (
-            <LoadingTable columns={statusFilter === 'proposed' ? ['', ...COLUMNS] : COLUMNS} />
+            <LoadingTable columns={statusFilter === 'proposed' ? ['', ...columns] : columns} />
           )}
 
           {!loading && items.length === 0 && list.error && (
-            <ErrorState body={list.error} actionNode={<button type="button" onClick={list.retry} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">Retry</button>} />
+            <ErrorState body={list.error} actionNode={<button type="button" onClick={list.retry} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">{t('enrichment.actions.retry')}</button>} />
           )}
           {!loading && items.length === 0 && !list.error && (
-            <EmptyState title={`Nothing in the ${statusFilter} queue.`} body={<>Click <strong>Run All</strong> to enrich products.</>} />
+            // i18n-keys: admin.commerce.enrichment.empty.*
+            <EmptyState title={t(`enrichment.empty.${statusFilter}`)} body={<>{t.rich('enrichment.emptyBody', { b: chunks => <strong>{chunks}</strong> })}</>} />
           )}
 
           {!loading && items.length > 0 && (
@@ -297,29 +301,29 @@ export default function CatalogEnrichmentPage() {
                             type="checkbox"
                             checked={allProposedSelected}
                             onChange={toggleAll}
-                            aria-label="Select all loaded rows"
-                            title="Select all loaded rows"
+                            aria-label={t('enrichment.list.selectAll')}
+                            title={t('enrichment.list.selectAll')}
                             className="rounded border-border-default accent-accent-500"
                           />
                         </th>
                       )}
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
-                        Product
+                        {t('enrichment.columns.product')}
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden md:table-cell">
-                        AI Description
+                        {t('enrichment.columns.aiDescription')}
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden lg:table-cell">
-                        Use Cases
+                        {t('enrichment.columns.useCases')}
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden sm:table-cell">
-                        Status
+                        {t('enrichment.columns.status')}
                       </th>
                       <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden sm:table-cell">
-                        Proposed
+                        {t('enrichment.columns.proposed')}
                       </th>
                       <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
-                        Actions
+                        {t('enrichment.columns.actions')}
                       </th>
                     </tr>
                   </thead>
@@ -365,18 +369,18 @@ export default function CatalogEnrichmentPage() {
                             <span
                               className={STATUS_BADGE[item.status] || badgeCls('muted')}
                             >
-                              {item.status}
+                              {item.status === 'proposed' ? t('enrichment.badge.proposed') : item.status === 'approved' ? t('enrichment.badge.approved') : item.status === 'rejected' ? t('enrichment.badge.rejected') : item.status}
                             </span>
                           </td>
                           <td className="px-4 py-3 hidden sm:table-cell text-xs text-foreground-muted whitespace-nowrap">
-                            {new Date(item.proposed_at).toLocaleDateString()}
+                            {format.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <IconButton
                                 size="sm"
                                 icon={expanded.has(item.id) ? ChevronUp : ChevronDown}
-                                label="Expand"
+                                label={t('enrichment.actions.expand')}
                                 onClick={() => toggleExpand(item.id)}
                               />
                               {item.status === 'proposed' && (
@@ -385,7 +389,7 @@ export default function CatalogEnrichmentPage() {
                                     size="sm"
                                     variant="accent"
                                     icon={CheckCircle}
-                                    label="Approve"
+                                    label={t('enrichment.actions.approve')}
                                     busy={busyId === item.id}
                                     onClick={() => decide(item.id, 'approve')}
                                   />
@@ -393,7 +397,7 @@ export default function CatalogEnrichmentPage() {
                                     size="sm"
                                     variant="danger"
                                     icon={XCircle}
-                                    label="Reject"
+                                    label={t('enrichment.actions.reject')}
                                     disabled={busyId === item.id}
                                     onClick={() => decide(item.id, 'reject')}
                                   />
@@ -409,21 +413,21 @@ export default function CatalogEnrichmentPage() {
                                 {item.source_desc && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Original Description
+                                      {t('enrichment.detail.originalDescription')}
                                     </p>
                                     <p className="text-xs text-foreground-muted">{item.source_desc}</p>
                                   </div>
                                 )}
                                 <div>
                                   <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                    AI Description
+                                    {t('enrichment.columns.aiDescription')}
                                   </p>
                                   <p className="text-xs text-foreground">{item.ai_description}</p>
                                 </div>
                                 {item.ai_application && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Application
+                                      {t('enrichment.fields.application')}
                                     </p>
                                     <p className="text-xs text-foreground">{item.ai_application}</p>
                                   </div>
@@ -431,21 +435,21 @@ export default function CatalogEnrichmentPage() {
                                 {item.ai_who_uses_it && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Who Uses It
+                                      {t('enrichment.detail.whoUsesIt')}
                                     </p>
                                     <p className="text-xs text-foreground">{item.ai_who_uses_it}</p>
                                   </div>
                                 )}
                                 <div>
                                   <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                    Use Cases ({item.ai_use_cases.length})
+                                    {t('enrichment.detail.useCases', { count: item.ai_use_cases.length })}
                                   </p>
                                   <TagList tags={item.ai_use_cases} max={20} />
                                 </div>
                                 {item.ai_keywords && item.ai_keywords.length > 0 && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Keywords ({item.ai_keywords.length})
+                                      {t('enrichment.detail.keywords', { count: item.ai_keywords.length })}
                                     </p>
                                     <TagList tags={item.ai_keywords} max={20} />
                                   </div>
@@ -453,7 +457,7 @@ export default function CatalogEnrichmentPage() {
                                 {item.ai_features && item.ai_features.length > 0 && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Features ({item.ai_features.length})
+                                      {t('enrichment.detail.features', { count: item.ai_features.length })}
                                     </p>
                                     <TagList tags={item.ai_features} max={20} />
                                   </div>
@@ -461,7 +465,7 @@ export default function CatalogEnrichmentPage() {
                                 {item.ai_search_tags && item.ai_search_tags.length > 0 && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                      Search Tags ({item.ai_search_tags.length})
+                                      {t('enrichment.detail.searchTags', { count: item.ai_search_tags.length })}
                                     </p>
                                     <TagList tags={item.ai_search_tags} max={20} />
                                   </div>
@@ -470,7 +474,7 @@ export default function CatalogEnrichmentPage() {
                                 {item.error && (
                                   <div>
                                     <p className="text-[11px] font-semibold text-red-600 uppercase tracking-wide mb-1">
-                                      Embed Error
+                                      {t('enrichment.detail.embedError')}
                                     </p>
                                     <p className="text-xs text-red-600 dark:text-red-400">{item.error}</p>
                                   </div>
@@ -484,7 +488,7 @@ export default function CatalogEnrichmentPage() {
                   </tbody>
                 </table>
               </div>
-              <InfiniteFooter className="px-4 pb-3" shown={items.length} control={list} noun={selected.size > 0 ? `items · ${selected.size} selected` : 'items'} />
+              <InfiniteFooter className="px-4 pb-3" shown={items.length} control={list} noun={selected.size > 0 ? t('enrichment.list.nounSelected', { count: selected.size }) : t('enrichment.list.noun')} />
             </div>
           )}
         </>

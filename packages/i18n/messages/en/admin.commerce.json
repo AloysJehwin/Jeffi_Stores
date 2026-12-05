@@ -1023,5 +1023,576 @@
         "orders": "{count, plural, one {{count} orders} other {{count} orders}}"
       }
     }
+  },
+  "categories": {
+    "title": "Categories",
+    "description": "Manage product categories and subcategories",
+    "addNew": "Add New Category",
+    "add": {
+      "description": "Create a new product category"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "drafts": "Drafts"
+    },
+    "stats": {
+      "total": "Total categories",
+      "main": "Main categories"
+    },
+    "labels": {
+      "category": "Category",
+      "slug": "Slug",
+      "order": "Order",
+      "status": "Status",
+      "actions": "Actions",
+      "subcategories": "Subcategories",
+      "products": "Products",
+      "description": "Description",
+      "displayOrder": "Display Order",
+      "parent": "Parent",
+      "skuPrefix": "SKU prefix",
+      "returnPolicy": "Return policy",
+      "replacementPolicy": "Replacement policy"
+    },
+    "drafts": {
+      "ready": "Ready to publish ({count})",
+      "notPublished": "Not yet published to the live list",
+      "new": "new",
+      "newSubtitle": "New category — not yet published",
+      "draftBy": "Draft by {author}",
+      "publishConfirm": "Publish \"{name}\" to the live category list?",
+      "discardConfirm": "Delete the draft category \"{name}\"? This cannot be undone.",
+      "entity": "category"
+    },
+    "view": {
+      "viewOnStore": "View on Store",
+      "viewCategory": "View Category",
+      "created": "Created",
+      "details": "Category details",
+      "displayOrder": "Display order",
+      "draftCount": "{count, plural, one {{count} drafts} other {{count} drafts}}",
+      "editMyDraft": "Edit my draft",
+      "googleCategory": "Google Category",
+      "icon": "Icon",
+      "main": "Main",
+      "name": "Name",
+      "noProducts": "No products assigned to this category.",
+      "overridden": "Overridden",
+      "policySource": "Policy Source",
+      "price": "Price",
+      "product": "Product",
+      "productCount": "{count, plural, one {{count} product} other {{count} products}}",
+      "showing": "Showing 20 of {total}",
+      "skuPrefix": "SKU Prefix",
+      "subcategory": "Subcategory",
+      "topLevel": "- (top level)",
+      "totalProducts": "Total products"
+    },
+    "edit": {
+      "draftOnly": "Changes are saved to the draft only",
+      "updateInfo": "Update category information",
+      "editCategory": "Edit Category",
+      "editDraft": "Edit Draft",
+      "editDraftNamed": "Edit Draft · {title}",
+      "editDraftCategory": "Edit Draft Category",
+      "newDraft": "New draft",
+      "draftPending": "Draft pending"
+    },
+    "policy": {
+      "heading": "Return & Replacement Policy",
+      "returns": "Returns",
+      "replacement": "Replacement",
+      "nDays": "{days} days",
+      "notAllowed": "Not allowed",
+      "allowed": "Allowed",
+      "inheritedFromName": "Inherited from {name}",
+      "inheritedFromParent": "Inherited from parent",
+      "returnsShort": "Returns {days}d",
+      "noReturns": "No returns",
+      "replacementShort": "Replacement {days}d",
+      "noReplacement": "No replacement",
+      "override": "Override",
+      "reset": "Reset to inherited",
+      "days": "days",
+      "saving": "Saving…",
+      "save": "Save Policy",
+      "saved": "Policy saved",
+      "saveFailed": "Save failed"
+    },
+    "row": {
+      "drag": "Drag to reorder",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "no": "No",
+      "daysShort": "{days}d",
+      "viewOnStore": "View on store",
+      "policy": "Policy",
+      "deleteCategory": "Delete Category",
+      "deleteConfirm": "Delete \"{name}\"? This action cannot be undone."
+    },
+    "toasts": {
+      "deleteFailed": "Failed to delete category. Please try again.",
+      "deleted": "\"{name}\" deleted successfully.",
+      "orderSaved": "Order saved",
+      "orderFailed": "Failed to save order",
+      "clearFilters": "Clear the filters to reorder categories",
+      "statusFailed": "Failed to update status"
+    },
+    "list": {
+      "savingOrder": "Saving order…",
+      "noSubcategories": "No subcategories found.",
+      "noCategories": "No categories found.",
+      "noun": "categories"
+    },
+    "mobile": {
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete category",
+      "open": "Open {name}",
+      "expand": "Expand subcategories",
+      "collapse": "Collapse subcategories",
+      "order": "Order: {order}"
+    },
+    "overview": {
+      "activeGroups": "Active categories",
+      "activeProducts": "Active products",
+      "stockValue": "Stock value",
+      "sales": "Sales",
+      "empty": "Empty",
+      "unused": "Unused",
+      "topBySales": "Top categories by sales",
+      "stock": "Stock",
+      "vsPrev": "vs prev",
+      "margin": "Margin",
+      "noData": "No sales or stock yet",
+      "inParent": "in {name}",
+      "inTotal": "{count} in total",
+      "unassigned": "{count} with no category",
+      "atCost": "at cost",
+      "noProducts": "no products",
+      "noSale": "no sale in 90 days"
+    }
+  },
+  "brands": {
+    "title": "Brands",
+    "labels": {
+      "brand": "Brand",
+      "slug": "Slug",
+      "website": "Website",
+      "status": "Status",
+      "description": "Description",
+      "visit": "Visit"
+    },
+    "overview": {
+      "activeGroups": "Active brands",
+      "topBySales": "Top brands by sales",
+      "unassigned": "{count} with no brand"
+    },
+    "description": "Manage product brands",
+    "addNew": "Add New Brand",
+    "add": {
+      "description": "Create a new product brand"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "drafts": "Drafts"
+    },
+    "stats": {
+      "total": "Total brands"
+    },
+    "drafts": {
+      "ready": "Ready to publish ({count})",
+      "notPublished": "Not yet published to the live list",
+      "newSubtitle": "New brand — not yet published",
+      "draftBy": "Draft by {author}",
+      "publishConfirm": "Publish \"{name}\" to the live brand list?",
+      "discardConfirm": "Delete the draft brand \"{name}\"? This cannot be undone.",
+      "entity": "brand"
+    },
+    "table": {
+      "deactivate": "Click to deactivate",
+      "activate": "Click to activate",
+      "emptyTitle": "No brands found.",
+      "emptyBody": "Add your first brand to get started."
+    },
+    "actions": {
+      "edit": "Edit Brand",
+      "delete": "Delete Brand",
+      "deleteConfirm": "Delete \"{name}\"? This action cannot be undone."
+    },
+    "dialog": {
+      "view": "View Brand"
+    },
+    "mobile": {
+      "view": "View brand",
+      "delete": "Delete brand"
+    },
+    "toasts": {
+      "statusFailed": "Failed to update status",
+      "activated": "{name} activated",
+      "deactivated": "{name} deactivated",
+      "deleteFailed": "Failed to delete brand",
+      "deleteFailedRetry": "Failed to delete brand.",
+      "deleted": "\"{name}\" deleted successfully."
+    },
+    "edit": {
+      "editDraftBrand": "Edit Draft Brand",
+      "updateInfo": "Update brand information",
+      "draft": "Draft"
+    },
+    "view": {
+      "details": "Brand details",
+      "noProducts": "No products assigned to this brand.",
+      "logo": "Logo",
+      "logoSet": "Set"
+    }
+  },
+  "categoryForm": {
+    "actions": {
+      "saveDraft": "Save as Draft",
+      "saving": "Saving…",
+      "publishing": "Publishing…",
+      "updatePublish": "Update & Publish",
+      "update": "Update Category",
+      "create": "Create Category"
+    },
+    "sections": {
+      "category": {
+        "title": "Category",
+        "description": "Name, icon, parent, ordering and description."
+      },
+      "returns": {
+        "title": "Return & Replacement Policy",
+        "description": "Category policy is the default. Brand policy can override per product."
+      },
+      "banner": {
+        "title": "Banner & reminders",
+        "description": "Banner on the category page, and when to remind customers to reorder."
+      },
+      "faqs": {
+        "title": "FAQs",
+        "description": "Shown on the category page and in its FAQPage schema. Saved on their own, not with the draft."
+      }
+    },
+    "fields": {
+      "name": "Category Name *",
+      "icon": "Category Icon",
+      "image": "Category image",
+      "parent": "Parent Category",
+      "displayOrder": "Display Order *",
+      "skuPrefix": "SKU Prefix",
+      "googleCategory": "Google Product Category",
+      "description": "Description",
+      "returnDays": "Return window (days)",
+      "replacementDays": "Replacement window (days)",
+      "bannerDesktop": "Banner (desktop)",
+      "bannerMobile": "Banner (mobile)",
+      "reorderDays": "Reorder reminder (days)",
+      "returnsAllowed": "Returns Allowed",
+      "replacementAllowed": "Replacement Allowed"
+    },
+    "errors": {
+      "saveFailed": "Failed to save category. Please try again."
+    },
+    "placeholders": {
+      "name": "Enter category name",
+      "imageUrl": "https://… or upload",
+      "noParent": "None (Main Category)",
+      "skuPrefix": "e.g. BOLT, NUT, WSH",
+      "description": "Enter category description",
+      "sameAsParent": "Same as parent",
+      "noReminder": "No reminder"
+    },
+    "icon": {
+      "generating": "Generating…",
+      "generate": "Generate with AI",
+      "browse": "Browse",
+      "search": "Search icons…",
+      "noMatch": "No icons match"
+    },
+    "hints": {
+      "image": "Shown on category cards. Leave empty to use the category's top product photo.",
+      "parent": "Leave empty to create a main category. Any category can be the parent, at any depth.",
+      "displayOrder": "Lower numbers appear first",
+      "skuPrefix": "Used for auto-generating product SKUs (e.g. BOLT-001). If empty, first 3 letters of name are used.",
+      "googleCategory": "Used by Merchant Center. Left blank, it is matched automatically from the name when you save. <a>Google Product Taxonomy</a>",
+      "bannerDesktop": "Wide image across the top of the category page.",
+      "bannerMobile": "Leave empty to use the desktop banner on phones.",
+      "reorderSubcategory": "Days after delivery to remind a customer to buy again. Leave empty to use the parent’s value.",
+      "reorderMain": "Days after delivery to remind a customer to buy again. Leave empty to send none."
+    },
+    "policy": {
+      "inheritedFromParentCategory": "Inherited from parent category",
+      "override": "Override for this subcategory",
+      "reset": "Reset to inherited (use parent policy)"
+    },
+    "profile": {
+      "display": {
+        "title": "Display",
+        "description": "Menu label, tagline, where the category appears and how its listing opens."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "Category page title, description, buying guide and product title template."
+      },
+      "tax": {
+        "title": "Tax",
+        "description": "HSN, GST and unit defaults new products start with; invoices fall back to them."
+      },
+      "fulfilment": {
+        "title": "Fulfilment",
+        "description": "Handling, shipping and COD defaults for new products."
+      }
+    },
+    "faq": {
+      "loadFailed": "Could not load FAQs",
+      "saveFailed": "Could not save FAQs",
+      "saved": "FAQs saved",
+      "loading": "Loading FAQs…",
+      "empty": "No FAQs. Shown on the category page under the products.",
+      "question": "Question",
+      "answer": "Answer",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "show": "Show on the category page",
+      "add": "Add question",
+      "saving": "Saving…",
+      "save": "Save FAQs"
+    }
+  },
+  "brandForm": {
+    "actions": {
+      "saveDraft": "Save as Draft",
+      "saving": "Saving…",
+      "publishing": "Publishing…",
+      "updatePublish": "Update & Publish",
+      "savePublish": "Save & Publish",
+      "update": "Update Brand",
+      "create": "Create Brand"
+    },
+    "sections": {
+      "brand": {
+        "title": "Brand",
+        "description": "Name, slug, website, logo and description."
+      },
+      "returns": {
+        "title": "Return & Replacement Policy",
+        "description": "Brand policy takes priority over category policy on the product page."
+      },
+      "profile": {
+        "title": "Profile",
+        "description": "Company, story, type and where the brand appears."
+      },
+      "media": {
+        "title": "Media",
+        "description": "Extra logos, banners and the accent colour."
+      },
+      "origin": {
+        "title": "Origin & legal",
+        "description": "Country of origin and the maker, importer and packer products inherit."
+      },
+      "warranty": {
+        "title": "Warranty & service",
+        "description": "Warranty, support contacts, lead time and return note."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "Brand page title, description and copy."
+      }
+    },
+    "fields": {
+      "name": "Brand Name",
+      "slug": "Slug",
+      "website": "Website",
+      "logo": "Logo",
+      "description": "Description",
+      "returnDays": "Return window (days)",
+      "replacementDays": "Replacement window (days)",
+      "returnsAllowed": "Returns Allowed",
+      "replacementAllowed": "Replacement Allowed"
+    },
+    "errors": {
+      "saveFailed": "Failed to save brand. Please try again."
+    },
+    "placeholders": {
+      "name": "e.g. Stanley, DeWalt",
+      "slug": "e.g. stanley, dewalt",
+      "logo": "https://example.com/logo.png or upload",
+      "description": "Enter brand description"
+    },
+    "hints": {
+      "slug": "URL-friendly identifier. Auto-filled from name."
+    },
+    "status": {
+      "draftPending": "Draft pending"
+    }
+  },
+  "enrichment": {
+    "title": "Catalog Enrichment",
+    "description": "AI-generated product intelligence for admin review",
+    "loading": "Loading Catalog Enrichment",
+    "tabs": {
+      "overview": "Overview",
+      "suggestions": "Suggestions",
+      "entities": "Brands & categories"
+    },
+    "columns": {
+      "product": "Product",
+      "aiDescription": "AI Description",
+      "useCases": "Use Cases",
+      "status": "Status",
+      "proposed": "Proposed",
+      "actions": "Actions"
+    },
+    "status": {
+      "proposed": "Proposed",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "all": "All",
+      "failed": "Failed"
+    },
+    "badge": {
+      "proposed": "proposed",
+      "approved": "approved",
+      "rejected": "rejected"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveCount": "Approve {count}",
+      "rejectCount": "Reject {count}",
+      "runAll": "Run All",
+      "retry": "Retry",
+      "expand": "Expand"
+    },
+    "toasts": {
+      "runFailed": "Run failed",
+      "queued": "Queued {count} products",
+      "actionFailed": "Action failed",
+      "approvedEmbedded": "Approved + re-embedded",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "bulkFailed": "Bulk action failed",
+      "approvedItems": "Approved {count} items",
+      "rejectedItems": "Rejected {count} items",
+      "loadFailed": "Could not load proposals",
+      "failed": "Failed",
+      "savedFields": "Saved {fields} field(s) on {name}",
+      "savedFieldsFaqs": "Saved {fields} field(s) and {faqs} FAQs on {name}",
+      "rejectedFor": "Rejected suggestions for {name}"
+    },
+    "empty": {
+      "proposed": "Nothing in the proposed queue.",
+      "approved": "Nothing in the approved queue.",
+      "rejected": "Nothing in the rejected queue.",
+      "all": "Nothing in the all queue."
+    },
+    "emptyBody": "Click <b>Run All</b> to enrich products.",
+    "list": {
+      "noun": "items",
+      "nounSelected": "items · {count} selected",
+      "selectAll": "Select all loaded rows"
+    },
+    "detail": {
+      "originalDescription": "Original Description",
+      "whoUsesIt": "Who Uses It",
+      "useCases": "Use Cases ({count})",
+      "keywords": "Keywords ({count})",
+      "features": "Features ({count})",
+      "searchTags": "Search Tags ({count})",
+      "embedError": "Embed Error"
+    },
+    "fields": {
+      "description": "Description",
+      "useCases": "Use cases",
+      "keywords": "Keywords",
+      "whoUsesIt": "Who uses it",
+      "application": "Application",
+      "productType": "Product type",
+      "features": "Features",
+      "searchTags": "Search tags"
+    },
+    "overview": {
+      "productsEnriched": "Products enriched",
+      "suggestions": "{count} suggestions",
+      "pendingApproval": "Pending approval",
+      "stale": "{count} over 7 days",
+      "approvalRate": "Approval rate",
+      "decided": "{approved} approved, {rejected} rejected",
+      "failed": "Failed",
+      "coverage": "Catalogue coverage",
+      "coverageOf": "{enriched} of {active} active",
+      "fieldsFilled": "Fields filled",
+      "tokens": "{count} tokens this period",
+      "aiFields": "AI fields on active products"
+    },
+    "entity": {
+      "all": "Brands and categories",
+      "brands": "Brands",
+      "categories": "Categories",
+      "toReview": "To review",
+      "enrichBrands": "Enrich brands",
+      "enrichCategories": "Enrich categories",
+      "nothingToReview": "Nothing to review",
+      "noProposals": "No proposals",
+      "emptyBody": "Run enrichment to have AI suggest taglines, stories, SEO copy, HSN and other empty fields.",
+      "brandBadge": "brand",
+      "categoryBadge": "category",
+      "saveSelected": "Save selected",
+      "checkThis": "check this",
+      "why": "Why: {source}",
+      "now": "Now: {value} (kept; only empty fields are filled)",
+      "faqs": "FAQs ({count}), added when you save"
+    }
+  },
+  "misassigned": {
+    "title": "{count, plural, one {{count} product assigned to a main category} other {{count} products assigned to a main category}}",
+    "hint": "Products should be assigned to subcategories, not main categories. Reassign each product below.",
+    "dismiss": "Dismiss",
+    "selectSubcategory": "Select subcategory…",
+    "moving": "Moving…",
+    "move": "Move",
+    "error": "Error"
+  },
+  "brochure": {
+    "generate": "Generate Brochure",
+    "intro": {
+      "categories": "Pick categories / sub-categories, refine the products, then download the catalogue PDF",
+      "brands": "Pick brands, refine the products, then download the catalogue PDF"
+    },
+    "categories": "Categories",
+    "brands": "Brands",
+    "all": "All",
+    "none": "None",
+    "loading": "Loading…",
+    "noCategories": "No categories",
+    "noBrands": "No brands",
+    "products": "Products",
+    "selectCategory": "Select a category to list its products",
+    "selectBrand": "Select a brand to list its products",
+    "loadingProducts": "Loading products…",
+    "noProducts": "No products found",
+    "preview": "Preview",
+    "pages": "{count, plural, one {{count} page} other {{count} pages}}",
+    "nothingSelected": "Nothing selected yet",
+    "titleLabel": "Brochure title (optional)",
+    "titlePlaceholder": "e.g. Summer Fastener Catalogue",
+    "promoLabel": "Cover promo line (optional)",
+    "promoPlaceholder": "e.g. Monsoon Sale — up to 20% off fasteners",
+    "prices": "Prices",
+    "show": "Show",
+    "hide": "Hide",
+    "selected": "{count, plural, one {{count} product selected} other {{count} products selected}}",
+    "selectOne": "Select at least one product",
+    "generating": "Generating…",
+    "download": "Download PDF",
+    "errors": {
+      "categories": "Could not load categories",
+      "brands": "Could not load brands",
+      "products": "Could not load products",
+      "generate": "Failed to generate brochure",
+      "download": "Download failed"
+    },
+    "qrTitle": "QR → product page"
   }
 }

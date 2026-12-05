@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
@@ -73,13 +75,16 @@ export default async function BrandViewPageDetail({
   const myDraft = drafts.find(d => d.authorId === me)
   const totalProducts = parseInt(counts?.total || '0', 10)
   const activeProducts = parseInt(counts?.active || '0', 10)
-  const created = new Date(brand.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
+  const created = f.date(new Date(brand.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap(backUrl, host), label: 'Brands' }}
+          back={{ href: ap(backUrl, host), label: t('brands.title') }}
           media={
             brand.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -90,17 +95,17 @@ export default async function BrandViewPageDetail({
           status={
             <>
               <StatusBadge status={String(brand.is_active)} map={ACTIVE_STATUS} />
-              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? 'Draft pending' : `${drafts.length} drafts`}</Badge>}
+              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? t('categories.edit.draftPending') : t('categories.view.draftCount', { count: drafts.length })}</Badge>}
             </>
           }
           subtitle={brand.description || undefined}
-          identifiers={[{ label: 'Created', value: created }]}
+          identifiers={[{ label: t('categories.view.created'), value: created }]}
           actions={
             <RequireWrite scope="brands">
             <form action={startBrandDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {myDraft ? 'Edit my draft' : 'Edit'}
+                {myDraft ? t('categories.view.editMyDraft') : tc('actions.edit')}
               </button>
             </form>
             </RequireWrite>
@@ -109,24 +114,24 @@ export default async function BrandViewPageDetail({
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="brands">
-          <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun="brand" />
+          <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun={t('brands.drafts.entity')} />
         </RequireWrite>
       )}
       kpis={
         <KpiGrid>
-          <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />
-          <Kpi label="Active products" value={activeProducts.toLocaleString('en-IN')} />
-          <Kpi label="Created" value={created} />
+          <Kpi label={t('categories.view.totalProducts')} value={f.number(totalProducts)} />
+          <Kpi label={t('categories.overview.activeProducts')} value={f.number(activeProducts)} />
+          <Kpi label={t('categories.view.created')} value={created} />
         </KpiGrid>
       }
       main={
         <Card
-          title="Products"
-          hint={totalProducts > 20 ? `Showing 20 of ${totalProducts}` : `${totalProducts} product${totalProducts !== 1 ? 's' : ''}`}
+          title={t('categories.labels.products')}
+          hint={totalProducts > 20 ? t('categories.view.showing', { total: totalProducts }) : t('categories.view.productCount', { count: totalProducts })}
           flush
         >
           {products.length === 0 ? (
-            <EmptyState bare title="No products assigned to this brand." />
+            <EmptyState bare title={t('brands.view.noProducts')} />
           ) : (
             <>
               <ul className="md:hidden divide-y divide-border-default/60 border-y border-border-default">
@@ -142,7 +147,7 @@ export default async function BrandViewPageDetail({
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <span className="font-semibold tabular-nums text-foreground text-sm">₹{Number(p.base_price).toLocaleString('en-IN')}</span>
+                      <span className="font-semibold tabular-nums text-foreground text-sm">₹{f.number(Number(p.base_price))}</span>
                       <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                     </div>
                   </li>
@@ -152,10 +157,11 @@ export default async function BrandViewPageDetail({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className="px-5 py-2.5 text-left font-medium">Product</th>
+                      <th className="px-5 py-2.5 text-left font-medium">{t('categories.view.product')}</th>
+                      {/* i18n-ignore */}
                       <th className="px-3 py-2.5 text-left font-medium">SKU</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Price</th>
-                      <th className="px-5 py-2.5 text-left font-medium">Status</th>
+                      <th className="px-3 py-2.5 text-right font-medium">{t('categories.view.price')}</th>
+                      <th className="px-5 py-2.5 text-left font-medium">{t('brands.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -172,7 +178,7 @@ export default async function BrandViewPageDetail({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{Number(p.base_price).toLocaleString('en-IN')}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
                         <td className="px-5 py-2.5">
                           <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                         </td>
@@ -187,11 +193,11 @@ export default async function BrandViewPageDetail({
       }
       aside={
         <>
-        <Card title="Brand details">
+        <Card title={t('brands.view.details')}>
           <Fields cols={1}>
-            <Field label="Slug" value={brand.slug} mono copy={brand.slug} />
+            <Field label={t('brands.labels.slug')} value={brand.slug} mono copy={brand.slug} />
             <Field
-              label="Website"
+              label={t('brands.labels.website')}
               value={
                 brand.website ? (
                   <a href={brand.website} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline break-all">
@@ -200,9 +206,9 @@ export default async function BrandViewPageDetail({
                 ) : null
               }
             />
-            <Field label="Logo" value={brand.logo_url ? 'Set' : null} />
-            <Field label="Returns" value={brand.return_allowed ? `${brand.return_window_days} days` : 'Not allowed'} />
-            <Field label="Replacement" value={brand.replacement_allowed ? `${brand.replacement_window_days} days` : 'Not allowed'} />
+            <Field label={t('brands.view.logo')} value={brand.logo_url ? t('brands.view.logoSet') : null} />
+            <Field label={t('categories.policy.returns')} value={brand.return_allowed ? t('categories.policy.nDays', { days: brand.return_window_days }) : t('categories.policy.notAllowed')} />
+            <Field label={t('categories.policy.replacement')} value={brand.replacement_allowed ? t('categories.policy.nDays', { days: brand.replacement_window_days }) : t('categories.policy.notAllowed')} />
           </Fields>
         </Card>
         <ChangeLog kind="brand" id={id} variant="compact" />

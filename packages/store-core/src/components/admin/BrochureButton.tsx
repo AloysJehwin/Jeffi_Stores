@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { FileText } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import BrochureModal from './BrochureModal'
 
@@ -11,10 +12,11 @@ import BrochureModal from './BrochureModal'
  * page) or brands (brand page).
  */
 export default function BrochureButton({ mode }: { mode: 'category' | 'brand' }) {
+  const t = useTranslations('admin.commerce')
   const [open, setOpen] = useState(false)
   return (
     <>
-      <IconButton icon={FileText} label="Generate Brochure" onClick={() => setOpen(true)} />
+      <IconButton icon={FileText} label={t('brochure.generate')} onClick={() => setOpen(true)} />
       <BrochureModal open={open} mode={mode} onClose={() => setOpen(false)} />
     </>
   )

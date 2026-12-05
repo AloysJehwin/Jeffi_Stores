@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
 import { delta } from '@/lib/overview/period'
@@ -46,8 +47,12 @@ interface GroupOverviewData {
 
 /** Overview tab for the categories and brands pages. */
 export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
+  const t = useTranslations('admin.commerce')
   const base = dim === 'category' ? '/admin/categories' : '/admin/brands'
-  const plural = dim === 'category' ? 'Categories' : 'Brands'
+  const plural = dim === 'category' ? t('categories.title') : t('brands.title')
+  const column = dim === 'category' ? t('categories.labels.category') : t('brands.labels.brand')
+  const activeLabel = dim === 'category' ? t('categories.overview.activeGroups') : t('brands.overview.activeGroups')
+  const topTitle = dim === 'category' ? t('categories.overview.topBySales') : t('brands.overview.topBySales')
   const list = LISTS[dim]
   // KPIs and tables follow the list's filters; the PeriodBar owns from / to.
   const query = useFilterQuery(list.fields, { aliases: list.aliases, omit: ['from', 'to'] })
@@ -57,11 +62,11 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
       query={query}
       skeleton={
         <LoadingOverviewBody
-          kpis={[`Active ${plural.toLowerCase()}`, 'Active products', 'Stock value', 'Sales', 'Empty', 'Unused']}
+          kpis={[activeLabel, t('categories.overview.activeProducts'), t('categories.overview.stockValue'), t('categories.overview.sales'), t('categories.overview.empty'), t('categories.overview.unused')]}
           panel={
             <LoadingTableCard
-              title={`Top ${plural.toLowerCase()} by sales`}
-              columns={[dim === 'category' ? 'Category' : 'Brand', 'Products', 'Stock', 'Sales', 'vs prev', 'Margin']}
+              title={topTitle}
+              columns={[column, t('categories.labels.products'), t('categories.overview.stock'), t('categories.overview.sales'), t('categories.overview.vsPrev'), t('categories.overview.margin')]}
             />
           }
         />
@@ -80,56 +85,56 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
       kpis={d => (
         <>
           <Kpi
-            label={`Active ${plural.toLowerCase()}`}
+            label={activeLabel}
             value={count(d.totals.active)}
-            sub={`${count(d.totals.groups)} in total`}
+            sub={t('categories.overview.inTotal', { count: count(d.totals.groups) })}
           />
           <Kpi
-            label="Active products"
+            label={t('categories.overview.activeProducts')}
             value={count(d.totals.products)}
-            sub={d.totals.unassigned ? `${count(d.totals.unassigned)} with no ${dim}` : undefined}
+            sub={d.totals.unassigned ? (dim === 'category' ? t('categories.overview.unassigned', { count: count(d.totals.unassigned) }) : t('brands.overview.unassigned', { count: count(d.totals.unassigned) })) : undefined}
           />
-          <Kpi label="Stock value" value={money(d.totals.stockValue)} sub="at cost" />
+          <Kpi label={t('categories.overview.stockValue')} value={money(d.totals.stockValue)} sub={t('categories.overview.atCost')} />
           <Kpi
-            label="Sales"
+            label={t('categories.overview.sales')}
             value={money(d.totals.sales)}
             delta={delta(d.totals.sales, d.totals.prevSales)}
             highlight
           />
-          <Kpi label="Empty" value={count(d.totals.empty)} sub="no products" />
-          <Kpi label="Unused" value={count(d.totals.unused)} sub="no sale in 90 days" />
+          <Kpi label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
+          <Kpi label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
         </>
       )}
       extra={d => (
-        <Section title={`Top ${plural.toLowerCase()} by sales`}>
+        <Section title={topTitle}>
           <Table
             rows={d.top}
             rowKey={r => r.id}
-            empty="No sales or stock yet"
+            empty={t('categories.overview.noData')}
             cols={[
               {
                 key: 'name',
                 wrap: true,
-                label: dim === 'category' ? 'Category' : 'Brand',
+                label: column,
                 render: r => (
                   <Link href={ap(`${base}/${r.id}/view`)} className="text-foreground hover:text-accent-500">
                     {r.name}
-                    {r.parentName && <span className="text-foreground-muted text-xs"> in {r.parentName}</span>}
+                    {r.parentName && <span className="text-foreground-muted text-xs"> {t('categories.overview.inParent', { name: r.parentName })}</span>}
                   </Link>
                 ),
               },
               {
                 key: 'products',
-                label: 'Products',
+                label: t('categories.labels.products'),
                 num: true,
                 hideUnder: 'md',
                 render: r => count(r.activeProducts),
                 sort: r => r.activeProducts,
               },
-              { key: 'stock', label: 'Stock', num: true, hideUnder: 'sm', render: r => money(r.stockValue), sort: r => r.stockValue },
-              { key: 'sales', label: 'Sales', num: true, render: r => money(r.sales), sort: r => r.sales },
-              { key: 'chg', label: 'vs prev', num: true, hideUnder: 'sm', render: r => pct(delta(r.sales, r.prevSales), 0) },
-              { key: 'margin', label: 'Margin', num: true, hideUnder: 'sm', render: r => pct(r.margin, 0) },
+              { key: 'stock', label: t('categories.overview.stock'), num: true, hideUnder: 'sm', render: r => money(r.stockValue), sort: r => r.stockValue },
+              { key: 'sales', label: t('categories.overview.sales'), num: true, render: r => money(r.sales), sort: r => r.sales },
+              { key: 'chg', label: t('categories.overview.vsPrev'), num: true, hideUnder: 'sm', render: r => pct(delta(r.sales, r.prevSales), 0) },
+              { key: 'margin', label: t('categories.overview.margin'), num: true, hideUnder: 'sm', render: r => pct(r.margin, 0) },
             ]}
           />
         </Section>

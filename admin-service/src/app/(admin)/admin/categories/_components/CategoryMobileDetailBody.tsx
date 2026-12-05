@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { badgeCls } from '@/components/admin/kit'
 interface DetailCategory {
   slug: string
@@ -28,34 +29,36 @@ function Row({ label, value }: { label: string; value: string | null }) {
   )
 }
 
-function policyText(allowed: boolean | null | undefined, days: number | null | undefined) {
+function policyText(t: ReturnType<typeof useTranslations>, allowed: boolean | null | undefined, days: number | null | undefined) {
   if (allowed == null) return null
-  if (!allowed) return 'Not allowed'
-  return days != null ? `${days} days` : 'Allowed'
+  if (!allowed) return t('categories.policy.notAllowed')
+  return days != null ? t('categories.policy.nDays', { days }) : t('categories.policy.allowed')
 }
 
 export default function CategoryMobileDetailBody({ category, parentName, subCount, productCount }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   return (
     <div className="px-5 py-4">
       <div className="mb-3">
         <span
           className={`${badgeCls(category.is_active ? 'green' : 'muted')}`}
         >
-          {category.is_active ? 'Active' : 'Inactive'}
+          {category.is_active ? tc('status.active') : tc('status.inactive')}
         </span>
       </div>
-      <Row label="Slug" value={category.slug} />
-      <Row label="Parent" value={parentName || null} />
-      <Row label="Order" value={String(category.display_order)} />
-      <Row label="SKU prefix" value={category.sku_prefix || null} />
-      {subCount != null && <Row label="Subcategories" value={String(subCount)} />}
-      {productCount != null && <Row label="Products" value={String(productCount)} />}
-      <Row label="Return policy" value={policyText(category.return_allowed, category.return_window_days)} />
+      <Row label={t('categories.labels.slug')} value={category.slug} />
+      <Row label={t('categories.labels.parent')} value={parentName || null} />
+      <Row label={t('categories.labels.order')} value={String(category.display_order)} />
+      <Row label={t('categories.labels.skuPrefix')} value={category.sku_prefix || null} />
+      {subCount != null && <Row label={t('categories.labels.subcategories')} value={String(subCount)} />}
+      {productCount != null && <Row label={t('categories.labels.products')} value={String(productCount)} />}
+      <Row label={t('categories.labels.returnPolicy')} value={policyText(t, category.return_allowed, category.return_window_days)} />
       <Row
-        label="Replacement policy"
-        value={policyText(category.replacement_allowed, category.replacement_window_days)}
+        label={t('categories.labels.replacementPolicy')}
+        value={policyText(t, category.replacement_allowed, category.replacement_window_days)}
       />
-      <Row label="Description" value={category.description} />
+      <Row label={t('categories.labels.description')} value={category.description} />
     </div>
   )
 }

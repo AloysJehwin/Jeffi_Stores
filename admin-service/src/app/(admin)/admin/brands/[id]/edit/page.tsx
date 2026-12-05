@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne } from '@/lib/shared/db'
@@ -60,16 +61,17 @@ export default async function EditBrandPage({
 
   const initialLock = await initialDraftLock('brand', lockId)
   const editHref = `/admin/brands/${id}/edit?draft=${lockId}`
+  const t = await getTranslations('admin.commerce')
 
   return (
     <MobileEditBlock>
       <FormPage
         header={
           <PageHeader
-            back={{ href: ap(backUrl, host), label: 'Brands' }}
-            title={isCreateDraft ? 'Edit Draft Brand' : isDraft ? (draftRow!.title ? `Edit Draft · ${draftRow!.title}` : 'Edit Draft') : 'Edit Brand'}
-            description={isDraft || isCreateDraft ? 'Changes are saved to the draft only' : 'Update brand information'}
-            badges={(isDraft || isCreateDraft) && <Badge tone="amber">Draft</Badge>}
+            back={{ href: ap(backUrl, host), label: t('brands.title') }}
+            title={isCreateDraft ? t('brands.edit.editDraftBrand') : isDraft ? (draftRow!.title ? t('categories.edit.editDraftNamed', { title: String(draftRow!.title) }) : t('categories.edit.editDraft')) : t('brands.actions.edit')}
+            description={isDraft || isCreateDraft ? t('categories.edit.draftOnly') : t('brands.edit.updateInfo')}
+            badges={(isDraft || isCreateDraft) && <Badge tone="amber">{t('brands.edit.draft')}</Badge>}
           />
         }
       >
@@ -80,7 +82,7 @@ export default async function EditBrandPage({
             closeHref={ap(editHref, host)}
           />
         )}
-        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun="brand" />}
+        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('brands.drafts.entity')} />}
         <BrandForm
           initialLock={initialLock}
           lockId={lockId}

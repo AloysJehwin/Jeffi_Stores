@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import AdminSelect from './AdminSelect'
 import * as Icons from 'lucide-react'
@@ -218,12 +219,13 @@ const NAME_MAP: Record<string, string> = {
   components: 'Boxes',
 }
 
-const CATEGORY_SECTIONS: Array<{ title: string; description: string }> = [
-  { title: 'Display', description: 'Menu label, tagline, where the category appears and how its listing opens.' },
-  { title: 'SEO', description: 'Category page title, description, buying guide and product title template.' },
-  { title: 'Tax', description: 'HSN, GST and unit defaults new products start with; invoices fall back to them.' },
-  { title: 'Fulfilment', description: 'Handling, shipping and COD defaults for new products.' },
-]
+// `id` is the section name in the field specs; `key` picks the displayed words.
+const CATEGORY_SECTIONS = [
+  { id: 'Display', key: 'display' },
+  { id: 'SEO', key: 'seo' },
+  { id: 'Tax', key: 'tax' },
+  { id: 'Fulfilment', key: 'fulfilment' },
+] as const
 
 /** Every category as an indented tree (depth-first), leaving out `excludeId` and everything under it. */
 function parentOptions(categories: Category[], excludeId?: string | null): Array<{ value: string; label: string }> {
@@ -275,6 +277,8 @@ export default function CategoryForm({
   initialLock,
   lockId,
 }: CategoryFormProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const isSubcat = !!category?.parent_category_id
   const isCurrentlyInherited = isSubcat && category?.return_allowed == null
 
@@ -344,7 +348,7 @@ export default function CategoryForm({
       await action(formData)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
-      toast.error('Failed to save category. Please try again.')
+      toast.error(t('categoryForm.errors.saveFailed'))
       setIsSubmitting(false)
     }
   }
@@ -368,11 +372,11 @@ export default function CategoryForm({
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="categories:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
-        <FormSection title="Category" description="Name, icon, parent, ordering and description.">
+        <FormSection title={t('categoryForm.sections.category.title')} description={t('categoryForm.sections.category.description')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Category Name *
+                {t('categoryForm.fields.name')}
               </label>
               <input
                 ref={nameRef}
@@ -383,12 +387,12 @@ export default function CategoryForm({
                 value={categoryName}
                 onChange={e => setCategoryName(e.target.value)}
                 className={`${fieldInputCls}`}
-                placeholder="Enter category name"
+                placeholder={t('categoryForm.placeholders.name')}
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Category Icon</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('categoryForm.fields.icon')}</label>
 
               <input type="hidden" name="icon_name" value={selectedIcon} />
 
@@ -409,12 +413,12 @@ export default function CategoryForm({
                         {generating ? (
                           <>
                             <Icons.Loader2 className="w-3 h-3 animate-spin" />
-                            Generating…
+                            {t('categoryForm.icon.generating')}
                           </>
                         ) : (
                           <>
                             <Icons.Sparkles className="w-3 h-3" />
-                            Generate with AI
+                            {t('categoryForm.icon.generate')}
                           </>
                         )}
                       </button>
@@ -425,7 +429,7 @@ export default function CategoryForm({
                       className="control-sm border border-border-secondary text-foreground-secondary hover:bg-surface-secondary font-medium"
                     >
                       <Icons.Grid2x2 className="w-3 h-3" />
-                      {showPicker ? 'Close' : 'Browse'}
+                      {showPicker ? tc('actions.close') : t('categoryForm.icon.browse')}
                     </button>
                   </div>
                 </div>
@@ -435,7 +439,7 @@ export default function CategoryForm({
                 <div className="mt-3 border border-border-secondary rounded-lg bg-surface p-3">
                   <input
                     type="text"
-                    placeholder="Search icons…"
+                    placeholder={t('categoryForm.icon.search')}
                     value={iconSearch}
                     onChange={e => setIconSearch(e.target.value)}
                     className={`${fieldInputCls} mb-3`}
@@ -461,7 +465,7 @@ export default function CategoryForm({
                       </button>
                     ))}
                     {filteredIcons.length === 0 && (
-                      <p className="col-span-12 text-xs text-foreground-muted text-center py-4">No icons match</p>
+                      <p className="col-span-12 text-xs text-foreground-muted text-center py-4">{t('categoryForm.icon.noMatch')}</p>
                     )}
                   </div>
                 </div>
@@ -469,13 +473,13 @@ export default function CategoryForm({
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Category image</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('categoryForm.fields.image')}</label>
               <ImageUrlInput
                 name="image_url"
                 value={imageUrl}
                 onChange={setImageUrl}
                 className={fieldInputCls}
-                placeholder="https://… or upload"
+                placeholder={t('categoryForm.placeholders.imageUrl')}
                 ai={{
                   feature: 'category_image',
                   size: ['square', 'portrait', 'landscape'],
@@ -486,27 +490,27 @@ export default function CategoryForm({
                 }}
               />
               <p className="text-xs text-foreground-muted mt-1">
-                Shown on category cards. Leave empty to use the category&apos;s top product photo.
+                {t('categoryForm.hints.image')}
               </p>
             </div>
 
             <div>
               <label htmlFor="parent_id" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Parent Category
+                {t('categoryForm.fields.parent')}
               </label>
               <AdminSelect
                 id="parent_id"
                 name="parent_id"
                 defaultValue={category?.parent_category_id || ''}
-                hint="Leave empty to create a main category. Any category can be the parent, at any depth."
-                placeholder="None (Main Category)"
-                options={[{ value: '', label: 'None (Main Category)' }, ...parentChoices]}
+                hint={t('categoryForm.hints.parent')}
+                placeholder={t('categoryForm.placeholders.noParent')}
+                options={[{ value: '', label: t('categoryForm.placeholders.noParent') }, ...parentChoices]}
               />
             </div>
 
             <div>
               <label htmlFor="display_order" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Display Order *
+                {t('categoryForm.fields.displayOrder')}
               </label>
               <input
                 type="number"
@@ -518,12 +522,12 @@ export default function CategoryForm({
                 className={`${fieldInputCls}`}
                 placeholder="0"
               />
-              <p className="text-xs text-foreground-muted mt-1">Lower numbers appear first</p>
+              <p className="text-xs text-foreground-muted mt-1">{t('categoryForm.hints.displayOrder')}</p>
             </div>
 
             <div>
               <label htmlFor="sku_prefix" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                SKU Prefix
+                {t('categoryForm.fields.skuPrefix')}
               </label>
               <input
                 type="text"
@@ -532,10 +536,10 @@ export default function CategoryForm({
                 maxLength={10}
                 defaultValue={category?.sku_prefix || ''}
                 className={`${fieldInputCls} uppercase`}
-                placeholder="e.g. BOLT, NUT, WSH"
+                placeholder={t('categoryForm.placeholders.skuPrefix')}
               />
               <p className="text-xs text-foreground-muted mt-1">
-                Used for auto-generating product SKUs (e.g. BOLT-001). If empty, first 3 letters of name are used.
+                {t('categoryForm.hints.skuPrefix')}
               </p>
             </div>
 
@@ -544,7 +548,7 @@ export default function CategoryForm({
                 htmlFor="google_product_category"
                 className="mb-1.5 block text-xs font-medium text-foreground-secondary"
               >
-                Google Product Category
+                {t('categoryForm.fields.googleCategory')}
               </label>
               <GoogleTaxonomyPicker
                 name="google_product_category"
@@ -553,21 +557,24 @@ export default function CategoryForm({
                 description={description}
               />
               <p className="text-xs text-foreground-muted mt-1">
-                Used by Merchant Center. Left blank, it is matched automatically from the name when you save.{' '}
-                <a
-                  href="https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent-500 underline"
-                >
-                  Google Product Taxonomy
-                </a>
+                {t.rich('categoryForm.hints.googleCategory', {
+                  a: chunks => (
+                    <a
+                      href="https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-500 underline"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
               </p>
             </div>
 
             <div className="md:col-span-2">
               <label htmlFor="description" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Description
+                {t('categoryForm.fields.description')}
               </label>
               <AIEnrichButton
                 fieldLabel="Description"
@@ -584,7 +591,7 @@ export default function CategoryForm({
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className={`${fieldInputCls} py-2 pr-8`}
-                  placeholder="Enter category description"
+                  placeholder={t('categoryForm.placeholders.description')}
                 />
               </AIEnrichButton>
             </div>
@@ -592,39 +599,39 @@ export default function CategoryForm({
             <div className="md:col-span-2">
               <div className="flex items-center">
                 <input type="hidden" name="is_active" value={isActive ? 'true' : ''} />
-                <Toggle id="is_active" checked={isActive} onChange={setIsActive} label="Active" />
+                <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={tc('status.active')} />
               </div>
             </div>
           </div>
         </FormSection>
 
-        <FormSection title="Banner & reminders" description="Banner on the category page, and when to remind customers to reorder.">
+        <FormSection title={t('categoryForm.sections.banner.title')} description={t('categoryForm.sections.banner.description')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Banner (desktop)</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('categoryForm.fields.bannerDesktop')}</label>
               <ImageUrlInput
                 name="hero_image_desktop"
                 value={heroDesktop}
                 onChange={setHeroDesktop}
                 className={fieldInputCls}
-                placeholder="https://… or upload"
+                placeholder={t('categoryForm.placeholders.imageUrl')}
               />
-              <p className="text-xs text-foreground-muted mt-1">Wide image across the top of the category page.</p>
+              <p className="text-xs text-foreground-muted mt-1">{t('categoryForm.hints.bannerDesktop')}</p>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Banner (mobile)</label>
+              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('categoryForm.fields.bannerMobile')}</label>
               <ImageUrlInput
                 name="hero_image_mobile"
                 value={heroMobile}
                 onChange={setHeroMobile}
                 className={fieldInputCls}
-                placeholder="https://… or upload"
+                placeholder={t('categoryForm.placeholders.imageUrl')}
               />
-              <p className="text-xs text-foreground-muted mt-1">Leave empty to use the desktop banner on phones.</p>
+              <p className="text-xs text-foreground-muted mt-1">{t('categoryForm.hints.bannerMobile')}</p>
             </div>
             <div>
               <label htmlFor="reorder_interval_days" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                Reorder reminder (days)
+                {t('categoryForm.fields.reorderDays')}
               </label>
               <input
                 type="number"
@@ -634,16 +641,16 @@ export default function CategoryForm({
                 max="365"
                 defaultValue={category?.reorder_interval_days ?? ''}
                 className={fieldInputCls}
-                placeholder={isSubcat ? 'Same as parent' : 'No reminder'}
+                placeholder={isSubcat ? t('categoryForm.placeholders.sameAsParent') : t('categoryForm.placeholders.noReminder')}
               />
               <p className="text-xs text-foreground-muted mt-1">
-                Days after delivery to remind a customer to buy again. Leave empty to {isSubcat ? 'use the parent’s value' : 'send none'}.
+                {isSubcat ? t('categoryForm.hints.reorderSubcategory') : t('categoryForm.hints.reorderMain')}
               </p>
             </div>
           </div>
         </FormSection>
 
-        <FormSection title="Return & Replacement Policy" description="Category policy is the default. Brand policy can override per product.">
+        <FormSection title={t('categoryForm.sections.returns.title')} description={t('categoryForm.sections.returns.description')}>
 
           <input type="hidden" name="policy_override" value={overriding ? 'true' : 'false'} />
 
@@ -658,20 +665,24 @@ export default function CategoryForm({
                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                Inherited from {parentCat?.name ?? 'parent category'}
+                {parentCat?.name != null
+                  ? t('categories.policy.inheritedFromName', { name: parentCat.name })
+                  : t('categoryForm.policy.inheritedFromParentCategory')}
                 {' — '}
-                {(parentCat?.return_allowed ?? true) ? `Returns ${parentCat?.return_window_days ?? 7}d` : 'No returns'}
+                {(parentCat?.return_allowed ?? true)
+                  ? t('categories.policy.returnsShort', { days: parentCat?.return_window_days ?? 7 })
+                  : t('categories.policy.noReturns')}
                 {' · '}
                 {(parentCat?.replacement_allowed ?? true)
-                  ? `Replacement ${parentCat?.replacement_window_days ?? 7}d`
-                  : 'No replacement'}
+                  ? t('categories.policy.replacementShort', { days: parentCat?.replacement_window_days ?? 7 })
+                  : t('categories.policy.noReplacement')}
               </span>
               <button
                 type="button"
                 onClick={() => setOverriding(true)}
                 className="text-sm text-accent-500 hover:text-accent-600 font-medium underline underline-offset-2"
               >
-                Override for this subcategory
+                {t('categoryForm.policy.override')}
               </button>
             </div>
           ) : (
@@ -682,7 +693,7 @@ export default function CategoryForm({
                   onClick={() => setOverriding(false)}
                   className="text-xs text-foreground-muted hover:text-foreground underline underline-offset-2 mb-4 block"
                 >
-                  Reset to inherited (use parent policy)
+                  {t('categoryForm.policy.reset')}
                 </button>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -693,7 +704,7 @@ export default function CategoryForm({
                       id="return_allowed"
                       checked={returnAllowed}
                       onChange={setReturnAllowed}
-                      label="Returns Allowed"
+                      label={t('categoryForm.fields.returnsAllowed')}
                     />
                   </div>
                   {returnAllowed && (
@@ -702,7 +713,7 @@ export default function CategoryForm({
                         htmlFor="return_window_days"
                         className="mb-1.5 block text-xs font-medium text-foreground-secondary"
                       >
-                        Return window (days)
+                        {t('categoryForm.fields.returnDays')}
                       </label>
                       <input
                         type="number"
@@ -724,7 +735,7 @@ export default function CategoryForm({
                       id="replacement_allowed"
                       checked={replacementAllowed}
                       onChange={setReplacementAllowed}
-                      label="Replacement Allowed"
+                      label={t('categoryForm.fields.replacementAllowed')}
                     />
                   </div>
                   {replacementAllowed && (
@@ -733,7 +744,7 @@ export default function CategoryForm({
                         htmlFor="replacement_window_days"
                         className="mb-1.5 block text-xs font-medium text-foreground-secondary"
                       >
-                        Replacement window (days)
+                        {t('categoryForm.fields.replacementDays')}
                       </label>
                       <input
                         type="number"
@@ -754,13 +765,14 @@ export default function CategoryForm({
         </FormSection>
 
         {CATEGORY_SECTIONS.map(s => (
-          <FormSection key={s.title} title={s.title} description={s.description} collapsible>
-            <EntityProfileFields specs={CATEGORY_PROFILE_FIELDS} section={s.title} values={category} />
+          // i18n-keys: admin.commerce.categoryForm.profile.*
+          <FormSection key={s.id} title={t(`categoryForm.profile.${s.key}.title`)} description={t(`categoryForm.profile.${s.key}.description`)} collapsible>
+            <EntityProfileFields specs={CATEGORY_PROFILE_FIELDS} section={s.id} values={category} />
           </FormSection>
         ))}
 
         {category?.id && (
-          <FormSection title="FAQs" description="Shown on the category page and in its FAQPage schema. Saved on their own, not with the draft." collapsible>
+          <FormSection title={t('categoryForm.sections.faqs.title')} description={t('categoryForm.sections.faqs.description')} collapsible>
             <CategoryFaqEditor categoryId={category.id} disabled={lock.readOnly} />
           </FormSection>
         )}
@@ -777,16 +789,16 @@ export default function CategoryForm({
         {isDraft ? (
           <RequireWrite scope="categories:write">
             <FormButton variant="secondary" name="intent" value="draft" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : 'Save as Draft'}
+              {isSubmitting ? t('categoryForm.actions.saving') : t('categoryForm.actions.saveDraft')}
             </FormButton>
             <FormButton name="intent" value="publish" disabled={isSubmitting}>
-              {isSubmitting ? 'Publishing…' : 'Update & Publish'}
+              {isSubmitting ? t('categoryForm.actions.publishing') : t('categoryForm.actions.updatePublish')}
             </FormButton>
           </RequireWrite>
         ) : (
           <RequireWrite scope="categories:write">
             <FormButton disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : submitLabel || (category ? 'Update Category' : 'Create Category')}
+              {isSubmitting ? t('categoryForm.actions.saving') : submitLabel || (category ? t('categoryForm.actions.update') : t('categoryForm.actions.create'))}
             </FormButton>
           </RequireWrite>
         )}

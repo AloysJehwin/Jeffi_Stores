@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import { ap } from '@/lib/shared/admin-path'
 import Toggle from '@/components/ui/Toggle'
@@ -14,12 +15,13 @@ import { Badge, DraftLockBanner, FormField, FormFooter, FormGrid, FormSection, L
 import { useDraftLock } from '@/hooks/useDraftLock'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
 
-const BRAND_SECTION_HELP: Record<(typeof BRAND_SECTIONS)[number], string> = {
-  Profile: 'Company, story, type and where the brand appears.',
-  Media: 'Extra logos, banners and the accent colour.',
-  'Origin & legal': 'Country of origin and the maker, importer and packer products inherit.',
-  'Warranty & service': 'Warranty, support contacts, lead time and return note.',
-  SEO: 'Brand page title, description and copy.',
+// Catalog key for each spec section's title and help line.
+const BRAND_SECTION_KEYS: Record<(typeof BRAND_SECTIONS)[number], string> = {
+  Profile: 'profile',
+  Media: 'media',
+  'Origin & legal': 'origin',
+  'Warranty & service': 'warranty',
+  SEO: 'seo',
 }
 
 interface BrandFormProps {
@@ -48,6 +50,8 @@ export default function BrandForm({
   initialLock,
   lockId,
 }: BrandFormProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [logoUrl, setLogoUrl] = useState(brand?.logo_url || '')
   const [brandName, setBrandName] = useState<string>(brand?.name || '')
@@ -96,7 +100,7 @@ export default function BrandForm({
       await action(formData)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
-      toast.error('Failed to save brand. Please try again.')
+      toast.error(t('brandForm.errors.saveFailed'))
       setIsSubmitting(false)
     }
   }
@@ -113,7 +117,7 @@ export default function BrandForm({
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="brands:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
-        <FormSection title="Brand" description="Name, slug, website, logo and description.">
+        <FormSection title={t('brandForm.sections.brand.title')} description={t('brandForm.sections.brand.description')}>
           <AIFillForm
             fields={[
               { name: 'name', label: 'Brand Name', type: 'text' },
@@ -131,7 +135,7 @@ export default function BrandForm({
             context="Product brand carried by this store"
           />
           <FormGrid>
-            <FormField label="Brand Name" htmlFor="name" required>
+            <FormField label={t('brandForm.fields.name')} htmlFor="name" required>
               <TextInput
                 id="name"
                 name="name"
@@ -144,25 +148,26 @@ export default function BrandForm({
                     slugInput.value = generateSlug(e.target.value)
                   }
                 }}
-                placeholder="e.g. Stanley, DeWalt"
+                placeholder={t('brandForm.placeholders.name')}
               />
             </FormField>
 
-            <FormField label="Slug" htmlFor="slug" required hint="URL-friendly identifier. Auto-filled from name.">
-              <TextInput id="slug" name="slug" required defaultValue={brand?.slug} placeholder="e.g. stanley, dewalt" />
+            <FormField label={t('brandForm.fields.slug')} htmlFor="slug" required hint={t('brandForm.hints.slug')}>
+              <TextInput id="slug" name="slug" required defaultValue={brand?.slug} placeholder={t('brandForm.placeholders.slug')} />
             </FormField>
 
-            <FormField label="Website" htmlFor="website">
+            <FormField label={t('brandForm.fields.website')} htmlFor="website">
+              {/* i18n-ignore */}
               <TextInput type="url" id="website" name="website" defaultValue={brand?.website || ''} placeholder="https://example.com" />
             </FormField>
 
-            <FormField label="Logo">
+            <FormField label={t('brandForm.fields.logo')}>
               <ImageUrlInput
                 name="logo_url"
                 value={logoUrl}
                 onChange={setLogoUrl}
                 className={fieldInputCls}
-                placeholder="https://example.com/logo.png or upload"
+                placeholder={t('brandForm.placeholders.logo')}
                 ai={{
                   feature: 'brand_image',
                   size: ['square', 'landscape'],
@@ -174,7 +179,7 @@ export default function BrandForm({
               />
             </FormField>
 
-            <FormField label="Description" htmlFor="description" span={2}>
+            <FormField label={t('brandForm.fields.description')} htmlFor="description" span={2}>
               <AIEnrichButton
                 fieldLabel="Description"
                 value={description}
@@ -190,28 +195,28 @@ export default function BrandForm({
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className="pr-8"
-                  placeholder="Enter brand description"
+                  placeholder={t('brandForm.placeholders.description')}
                 />
               </AIEnrichButton>
             </FormField>
 
             <div className="md:col-span-2 flex items-center">
               <input type="hidden" name="is_active" value={isActive ? 'true' : ''} />
-              <Toggle id="is_active" checked={isActive} onChange={setIsActive} label="Active" />
+              <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={tc('status.active')} />
             </div>
           </FormGrid>
         </FormSection>
 
         {hasReturns && (
-          <FormSection title="Return & Replacement Policy" description="Brand policy takes priority over category policy on the product page.">
+          <FormSection title={t('brandForm.sections.returns.title')} description={t('brandForm.sections.returns.description')}>
             <FormGrid>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   <input type="hidden" name="return_allowed" value={returnAllowed ? 'true' : 'false'} />
-                  <Toggle id="return_allowed" checked={returnAllowed} onChange={setReturnAllowed} label="Returns Allowed" />
+                  <Toggle id="return_allowed" checked={returnAllowed} onChange={setReturnAllowed} label={t('brandForm.fields.returnsAllowed')} />
                 </div>
                 {returnAllowed && (
-                  <FormField label="Return window (days)" htmlFor="return_window_days">
+                  <FormField label={t('brandForm.fields.returnDays')} htmlFor="return_window_days">
                     <NumberInput
                       id="return_window_days"
                       name="return_window_days"
@@ -226,10 +231,10 @@ export default function BrandForm({
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   <input type="hidden" name="replacement_allowed" value={replacementAllowed ? 'true' : 'false'} />
-                  <Toggle id="replacement_allowed" checked={replacementAllowed} onChange={setReplacementAllowed} label="Replacement Allowed" />
+                  <Toggle id="replacement_allowed" checked={replacementAllowed} onChange={setReplacementAllowed} label={t('brandForm.fields.replacementAllowed')} />
                 </div>
                 {replacementAllowed && (
-                  <FormField label="Replacement window (days)" htmlFor="replacement_window_days">
+                  <FormField label={t('brandForm.fields.replacementDays')} htmlFor="replacement_window_days">
                     <NumberInput
                       id="replacement_window_days"
                       name="replacement_window_days"
@@ -246,7 +251,8 @@ export default function BrandForm({
         )}
 
         {BRAND_SECTIONS.map(section => (
-          <FormSection key={section} title={section} description={BRAND_SECTION_HELP[section]} collapsible>
+          // i18n-keys: admin.commerce.brandForm.sections.*
+          <FormSection key={section} title={t(`brandForm.sections.${BRAND_SECTION_KEYS[section]}.title`)} description={t(`brandForm.sections.${BRAND_SECTION_KEYS[section]}.description`)} collapsible>
             <EntityProfileFields specs={BRAND_PROFILE_FIELDS} section={section} values={brand} />
           </FormSection>
         ))}
@@ -256,7 +262,7 @@ export default function BrandForm({
       <FormFooter
         sticky
         lock={lock}
-        draftBadge={isDraft ? <Badge tone="amber">Draft pending</Badge> : undefined}
+        draftBadge={isDraft ? <Badge tone="amber">{t('brandForm.status.draftPending')}</Badge> : undefined}
         discard={
           isDraft && discardAction
             ? () => {
@@ -286,7 +292,7 @@ export default function BrandForm({
               disabled={isSubmitting}
               className="control-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? 'Saving…' : 'Save as Draft'}
+              {isSubmitting ? t('brandForm.actions.saving') : t('brandForm.actions.saveDraft')}
             </button>
             <button
               type="submit"
@@ -295,7 +301,7 @@ export default function BrandForm({
               disabled={isSubmitting}
               className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? 'Publishing…' : brand ? 'Update & Publish' : 'Save & Publish'}
+              {isSubmitting ? t('brandForm.actions.publishing') : brand ? t('brandForm.actions.updatePublish') : t('brandForm.actions.savePublish')}
             </button>
           </div>
         ) : (
@@ -304,7 +310,7 @@ export default function BrandForm({
             disabled={isSubmitting}
             className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSubmitting ? 'Saving...' : submitLabel || (brand ? 'Update Brand' : 'Create Brand')}
+            {isSubmitting ? tc('status.saving') : submitLabel || (brand ? t('brandForm.actions.update') : t('brandForm.actions.create'))}
           </button>
         )}
       </FormFooter>

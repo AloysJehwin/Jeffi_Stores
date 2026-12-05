@@ -1023,5 +1023,576 @@
         "orders": "{count, plural, one {{count} ऑर्डर} other {{count} ऑर्डर}}"
       }
     }
+  },
+  "categories": {
+    "title": "श्रेणी",
+    "description": "उत्पादन श्रेणी आणि उपश्रेणी व्यवस्थापित करा",
+    "addNew": "नवीन श्रेणी जोडा",
+    "add": {
+      "description": "नवीन उत्पादन श्रेणी तयार करा"
+    },
+    "tabs": {
+      "overview": "आढावा",
+      "drafts": "ड्राफ्ट"
+    },
+    "stats": {
+      "total": "एकूण श्रेणी",
+      "main": "मुख्य श्रेणी"
+    },
+    "labels": {
+      "category": "श्रेणी",
+      "slug": "स्लग",
+      "order": "क्रम",
+      "status": "स्थिती",
+      "actions": "कृती",
+      "subcategories": "उपश्रेणी",
+      "products": "उत्पादने",
+      "description": "वर्णन",
+      "displayOrder": "दाखवण्याचा क्रम",
+      "parent": "मूळ श्रेणी",
+      "skuPrefix": "SKU प्रीफिक्स",
+      "returnPolicy": "रिटर्न धोरण",
+      "replacementPolicy": "रिप्लेसमेंट धोरण"
+    },
+    "drafts": {
+      "ready": "प्रकाशित करण्यासाठी तयार ({count})",
+      "notPublished": "लाइव्ह यादीत अजून प्रकाशित नाही",
+      "new": "नवीन",
+      "newSubtitle": "नवीन श्रेणी — अजून प्रकाशित नाही",
+      "draftBy": "मसुदा: {author}",
+      "publishConfirm": "\"{name}\" लाइव्ह श्रेणी यादीत प्रकाशित करायचे?",
+      "discardConfirm": "\"{name}\" ही मसुदा श्रेणी हटवायची? हे परत आणता येणार नाही.",
+      "entity": "श्रेणी"
+    },
+    "view": {
+      "viewOnStore": "स्टोअरवर पहा",
+      "viewCategory": "श्रेणी पहा",
+      "created": "तयार केले",
+      "details": "श्रेणी तपशील",
+      "displayOrder": "दाखवण्याचा क्रम",
+      "draftCount": "{count, plural, one {{count} मसुदा} other {{count} मसुदे}}",
+      "editMyDraft": "माझा मसुदा संपादित करा",
+      "googleCategory": "Google श्रेणी",
+      "icon": "आयकॉन",
+      "main": "मुख्य",
+      "name": "नाव",
+      "noProducts": "या श्रेणीत कोणतीही उत्पादने नाहीत.",
+      "overridden": "बदललेले",
+      "policySource": "धोरणाचा स्रोत",
+      "price": "किंमत",
+      "product": "उत्पादन",
+      "productCount": "{count, plural, one {{count} उत्पादन} other {{count} उत्पादने}}",
+      "showing": "{total} पैकी 20 दाखवत आहे",
+      "skuPrefix": "SKU प्रीफिक्स",
+      "subcategory": "उपश्रेणी",
+      "topLevel": "- (सर्वोच्च स्तर)",
+      "totalProducts": "एकूण उत्पादने"
+    },
+    "edit": {
+      "draftOnly": "बदल फक्त मसुद्यात सेव्ह होतात",
+      "updateInfo": "श्रेणीची माहिती अपडेट करा",
+      "editCategory": "श्रेणी संपादित करा",
+      "editDraft": "मसुदा संपादित करा",
+      "editDraftNamed": "मसुदा संपादित करा · {title}",
+      "editDraftCategory": "मसुदा श्रेणी संपादित करा",
+      "newDraft": "नवीन मसुदा",
+      "draftPending": "मसुदा बाकी"
+    },
+    "policy": {
+      "heading": "रिटर्न आणि रिप्लेसमेंट धोरण",
+      "returns": "रिटर्न",
+      "replacement": "रिप्लेसमेंट",
+      "nDays": "{days} दिवस",
+      "notAllowed": "परवानगी नाही",
+      "allowed": "परवानगी आहे",
+      "inheritedFromName": "{name} कडून घेतलेले",
+      "inheritedFromParent": "मूळ श्रेणीकडून घेतलेले",
+      "returnsShort": "रिटर्न {days} दिवस",
+      "noReturns": "रिटर्न नाही",
+      "replacementShort": "रिप्लेसमेंट {days} दिवस",
+      "noReplacement": "रिप्लेसमेंट नाही",
+      "override": "बदला",
+      "reset": "मूळ धोरणावर रीसेट करा",
+      "days": "दिवस",
+      "saving": "सेव्ह होत आहे…",
+      "save": "धोरण सेव्ह करा",
+      "saved": "धोरण सेव्ह झाले",
+      "saveFailed": "सेव्ह करता आले नाही"
+    },
+    "row": {
+      "drag": "क्रम बदलण्यासाठी ओढा",
+      "expand": "विस्तारा",
+      "collapse": "संकुचित करा",
+      "no": "नाही",
+      "daysShort": "{days} दि.",
+      "viewOnStore": "स्टोअरवर पहा",
+      "policy": "धोरण",
+      "deleteCategory": "श्रेणी हटवा",
+      "deleteConfirm": "\"{name}\" हटवायचे? ही कृती परत घेता येणार नाही."
+    },
+    "toasts": {
+      "deleteFailed": "श्रेणी हटवता आली नाही. पुन्हा प्रयत्न करा.",
+      "deleted": "\"{name}\" यशस्वीरित्या हटवले.",
+      "orderSaved": "क्रम सेव्ह झाला",
+      "orderFailed": "क्रम सेव्ह करता आला नाही",
+      "clearFilters": "श्रेणींचा क्रम बदलण्यासाठी फिल्टर काढा",
+      "statusFailed": "स्थिती अपडेट करता आली नाही"
+    },
+    "list": {
+      "savingOrder": "क्रम सेव्ह होत आहे…",
+      "noSubcategories": "कोणतीही उपश्रेणी सापडली नाही.",
+      "noCategories": "कोणतीही श्रेणी सापडली नाही.",
+      "noun": "श्रेणी"
+    },
+    "mobile": {
+      "activate": "सक्रिय करा",
+      "deactivate": "निष्क्रिय करा",
+      "delete": "श्रेणी हटवा",
+      "open": "{name} उघडा",
+      "expand": "उपश्रेणी विस्तारा",
+      "collapse": "उपश्रेणी संकुचित करा",
+      "order": "क्रम: {order}"
+    },
+    "overview": {
+      "activeGroups": "सक्रिय श्रेणी",
+      "activeProducts": "सक्रिय उत्पादने",
+      "stockValue": "स्टॉक मूल्य",
+      "sales": "विक्री",
+      "empty": "रिकामी",
+      "unused": "न वापरलेल्या",
+      "topBySales": "विक्रीनुसार आघाडीच्या श्रेणी",
+      "stock": "स्टॉक",
+      "vsPrev": "मागीलशी",
+      "margin": "मार्जिन",
+      "noData": "अजून विक्री किंवा स्टॉक नाही",
+      "inParent": "{name} मध्ये",
+      "inTotal": "एकूण {count}",
+      "unassigned": "{count} श्रेणीशिवाय",
+      "atCost": "खरेदी किमतीवर",
+      "noProducts": "उत्पादने नाहीत",
+      "noSale": "90 दिवसांत विक्री नाही"
+    }
+  },
+  "brands": {
+    "title": "ब्रँड",
+    "labels": {
+      "brand": "ब्रँड",
+      "slug": "स्लग",
+      "website": "वेबसाइट",
+      "status": "स्थिती",
+      "description": "वर्णन",
+      "visit": "भेट द्या"
+    },
+    "overview": {
+      "activeGroups": "सक्रिय ब्रँड",
+      "topBySales": "विक्रीनुसार आघाडीचे ब्रँड",
+      "unassigned": "{count} ब्रँडशिवाय"
+    },
+    "description": "उत्पादन ब्रँड व्यवस्थापित करा",
+    "addNew": "नवीन ब्रँड जोडा",
+    "add": {
+      "description": "नवीन उत्पादन ब्रँड तयार करा"
+    },
+    "tabs": {
+      "overview": "आढावा",
+      "drafts": "ड्राफ्ट"
+    },
+    "stats": {
+      "total": "एकूण ब्रँड"
+    },
+    "drafts": {
+      "ready": "प्रकाशित करण्यासाठी तयार ({count})",
+      "notPublished": "लाइव्ह यादीत अजून प्रकाशित नाही",
+      "newSubtitle": "नवीन ब्रँड — अजून प्रकाशित नाही",
+      "draftBy": "मसुदा: {author}",
+      "publishConfirm": "\"{name}\" लाइव्ह ब्रँड यादीत प्रकाशित करायचे?",
+      "discardConfirm": "\"{name}\" हा मसुदा ब्रँड हटवायचा? हे परत आणता येणार नाही.",
+      "entity": "ब्रँड"
+    },
+    "table": {
+      "deactivate": "निष्क्रिय करण्यासाठी क्लिक करा",
+      "activate": "सक्रिय करण्यासाठी क्लिक करा",
+      "emptyTitle": "कोणताही ब्रँड सापडला नाही.",
+      "emptyBody": "सुरुवात करण्यासाठी तुमचा पहिला ब्रँड जोडा."
+    },
+    "actions": {
+      "edit": "ब्रँड संपादित करा",
+      "delete": "ब्रँड हटवा",
+      "deleteConfirm": "\"{name}\" हटवायचे? ही कृती परत घेता येणार नाही."
+    },
+    "dialog": {
+      "view": "ब्रँड पहा"
+    },
+    "mobile": {
+      "view": "ब्रँड पहा",
+      "delete": "ब्रँड हटवा"
+    },
+    "toasts": {
+      "statusFailed": "स्थिती अपडेट करता आली नाही",
+      "activated": "{name} सक्रिय केले",
+      "deactivated": "{name} निष्क्रिय केले",
+      "deleteFailed": "ब्रँड हटवता आला नाही",
+      "deleteFailedRetry": "ब्रँड हटवता आला नाही.",
+      "deleted": "\"{name}\" यशस्वीरित्या हटवले."
+    },
+    "edit": {
+      "editDraftBrand": "मसुदा ब्रँड संपादित करा",
+      "updateInfo": "ब्रँडची माहिती अपडेट करा",
+      "draft": "मसुदा"
+    },
+    "view": {
+      "details": "ब्रँड तपशील",
+      "noProducts": "या ब्रँडमध्ये कोणतीही उत्पादने नाहीत.",
+      "logo": "लोगो",
+      "logoSet": "सेट आहे"
+    }
+  },
+  "categoryForm": {
+    "actions": {
+      "saveDraft": "मसुदा म्हणून सेव्ह करा",
+      "saving": "सेव्ह होत आहे…",
+      "publishing": "प्रकाशित होत आहे…",
+      "updatePublish": "अपडेट करून प्रकाशित करा",
+      "update": "श्रेणी अपडेट करा",
+      "create": "श्रेणी तयार करा"
+    },
+    "sections": {
+      "category": {
+        "title": "श्रेणी",
+        "description": "नाव, आयकॉन, मूळ श्रेणी, क्रम आणि वर्णन."
+      },
+      "returns": {
+        "title": "रिटर्न आणि रिप्लेसमेंट धोरण",
+        "description": "श्रेणीचे धोरण डीफॉल्ट आहे. ब्रँड धोरण प्रत्येक उत्पादनासाठी ते बदलू शकते."
+      },
+      "banner": {
+        "title": "बॅनर आणि स्मरणपत्रे",
+        "description": "श्रेणी पानावरील बॅनर, आणि ग्राहकांना पुन्हा ऑर्डरची आठवण कधी करून द्यायची."
+      },
+      "faqs": {
+        "title": "नेहमीचे प्रश्न",
+        "description": "श्रेणी पानावर आणि त्याच्या FAQPage स्कीमामध्ये दिसतात. मसुद्यासोबत नव्हे, स्वतंत्रपणे सेव्ह होतात."
+      }
+    },
+    "fields": {
+      "name": "श्रेणीचे नाव *",
+      "icon": "श्रेणी आयकॉन",
+      "image": "श्रेणीची प्रतिमा",
+      "parent": "मूळ श्रेणी",
+      "displayOrder": "दाखवण्याचा क्रम *",
+      "skuPrefix": "SKU प्रीफिक्स",
+      "googleCategory": "Google उत्पादन श्रेणी",
+      "description": "वर्णन",
+      "returnDays": "रिटर्न कालावधी (दिवस)",
+      "replacementDays": "रिप्लेसमेंट कालावधी (दिवस)",
+      "bannerDesktop": "बॅनर (डेस्कटॉप)",
+      "bannerMobile": "बॅनर (मोबाइल)",
+      "reorderDays": "पुन्हा ऑर्डर स्मरणपत्र (दिवस)",
+      "returnsAllowed": "रिटर्नला परवानगी",
+      "replacementAllowed": "रिप्लेसमेंटला परवानगी"
+    },
+    "errors": {
+      "saveFailed": "श्रेणी सेव्ह करता आली नाही. कृपया पुन्हा प्रयत्न करा."
+    },
+    "placeholders": {
+      "name": "श्रेणीचे नाव लिहा",
+      "imageUrl": "https://… किंवा अपलोड करा",
+      "noParent": "कोणतीही नाही (मुख्य श्रेणी)",
+      "skuPrefix": "उदा. BOLT, NUT, WSH",
+      "description": "श्रेणीचे वर्णन लिहा",
+      "sameAsParent": "मूळ श्रेणीप्रमाणे",
+      "noReminder": "स्मरणपत्र नाही"
+    },
+    "icon": {
+      "generating": "तयार होत आहे…",
+      "generate": "AI ने तयार करा",
+      "browse": "ब्राउझ करा",
+      "search": "आयकॉन शोधा…",
+      "noMatch": "जुळणारा आयकॉन नाही"
+    },
+    "hints": {
+      "image": "श्रेणी कार्डवर दिसते. रिकामे ठेवल्यास श्रेणीतील टॉप उत्पादनाचा फोटो वापरला जाईल.",
+      "parent": "मुख्य श्रेणी तयार करण्यासाठी रिकामे ठेवा. कोणत्याही स्तरावरील कोणतीही श्रेणी मूळ श्रेणी असू शकते.",
+      "displayOrder": "लहान संख्या आधी दिसतात",
+      "skuPrefix": "उत्पादन SKU आपोआप तयार करण्यासाठी (उदा. BOLT-001). रिकामे असल्यास नावातील पहिली 3 अक्षरे वापरली जातात.",
+      "googleCategory": "Merchant Center हे वापरते. रिकामे ठेवल्यास सेव्ह करताना नावावरून आपोआप जुळवले जाते. <a>Google Product Taxonomy</a>",
+      "bannerDesktop": "श्रेणी पानाच्या वर रुंद प्रतिमा.",
+      "bannerMobile": "फोनवर डेस्कटॉप बॅनर वापरण्यासाठी रिकामे ठेवा.",
+      "reorderSubcategory": "डिलिव्हरीनंतर किती दिवसांनी ग्राहकाला पुन्हा खरेदीची आठवण करून द्यायची. मूळ श्रेणीचे मूल्य वापरण्यासाठी रिकामे ठेवा.",
+      "reorderMain": "डिलिव्हरीनंतर किती दिवसांनी ग्राहकाला पुन्हा खरेदीची आठवण करून द्यायची. काहीही न पाठवण्यासाठी रिकामे ठेवा."
+    },
+    "policy": {
+      "inheritedFromParentCategory": "मूळ श्रेणीकडून घेतलेले",
+      "override": "या उप-श्रेणीसाठी बदला",
+      "reset": "मूळ धोरणावर रीसेट करा (मूळ श्रेणीचे धोरण वापरा)"
+    },
+    "profile": {
+      "display": {
+        "title": "प्रदर्शन",
+        "description": "मेनू लेबल, टॅगलाइन, श्रेणी कुठे दिसते आणि तिची यादी कशी उघडते."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "श्रेणी पानाचे शीर्षक, वर्णन, खरेदी मार्गदर्शक आणि उत्पादन शीर्षक टेम्पलेट."
+      },
+      "tax": {
+        "title": "कर",
+        "description": "नवीन उत्पादनांसाठी डीफॉल्ट HSN, GST आणि युनिट; इनव्हॉइसमध्येही गरज पडल्यास हेच वापरले जाते."
+      },
+      "fulfilment": {
+        "title": "पूर्तता",
+        "description": "नवीन उत्पादनांसाठी हाताळणी, शिपिंग आणि COD डीफॉल्ट."
+      }
+    },
+    "faq": {
+      "loadFailed": "प्रश्न लोड करता आले नाहीत",
+      "saveFailed": "प्रश्न सेव्ह करता आले नाहीत",
+      "saved": "प्रश्न सेव्ह झाले",
+      "loading": "प्रश्न लोड होत आहेत…",
+      "empty": "प्रश्न नाहीत. हे श्रेणी पानावर उत्पादनांखाली दिसतात.",
+      "question": "प्रश्न",
+      "answer": "उत्तर",
+      "moveUp": "वर हलवा",
+      "moveDown": "खाली हलवा",
+      "show": "श्रेणी पानावर दाखवा",
+      "add": "प्रश्न जोडा",
+      "saving": "सेव्ह होत आहे…",
+      "save": "प्रश्न सेव्ह करा"
+    }
+  },
+  "brandForm": {
+    "actions": {
+      "saveDraft": "मसुदा म्हणून सेव्ह करा",
+      "saving": "सेव्ह होत आहे…",
+      "publishing": "प्रकाशित होत आहे…",
+      "updatePublish": "अपडेट करून प्रकाशित करा",
+      "savePublish": "सेव्ह करून प्रकाशित करा",
+      "update": "ब्रँड अपडेट करा",
+      "create": "ब्रँड तयार करा"
+    },
+    "sections": {
+      "brand": {
+        "title": "ब्रँड",
+        "description": "नाव, स्लग, वेबसाइट, लोगो आणि वर्णन."
+      },
+      "returns": {
+        "title": "रिटर्न आणि रिप्लेसमेंट धोरण",
+        "description": "उत्पादन पृष्ठावर श्रेणी धोरणापेक्षा ब्रँड धोरणाला प्राधान्य असते."
+      },
+      "profile": {
+        "title": "प्रोफाइल",
+        "description": "कंपनी, कहाणी, प्रकार आणि ब्रँड कुठे दिसतो."
+      },
+      "media": {
+        "title": "मीडिया",
+        "description": "अतिरिक्त लोगो, बॅनर आणि अ‍ॅक्सेंट रंग."
+      },
+      "origin": {
+        "title": "मूळ देश आणि कायदेशीर",
+        "description": "मूळ देश आणि उत्पादनांना लागू होणारे उत्पादक, आयातदार व पॅकर."
+      },
+      "warranty": {
+        "title": "वॉरंटी आणि सेवा",
+        "description": "वॉरंटी, सपोर्ट संपर्क, लीड टाइम आणि रिटर्न टीप."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "ब्रँड पानाचे शीर्षक, वर्णन आणि मजकूर."
+      }
+    },
+    "fields": {
+      "name": "ब्रँडचे नाव",
+      "slug": "स्लग",
+      "website": "वेबसाइट",
+      "logo": "लोगो",
+      "description": "वर्णन",
+      "returnDays": "रिटर्न कालावधी (दिवस)",
+      "replacementDays": "रिप्लेसमेंट कालावधी (दिवस)",
+      "returnsAllowed": "रिटर्नला परवानगी",
+      "replacementAllowed": "रिप्लेसमेंटला परवानगी"
+    },
+    "errors": {
+      "saveFailed": "ब्रँड सेव्ह करता आला नाही. कृपया पुन्हा प्रयत्न करा."
+    },
+    "placeholders": {
+      "name": "उदा. Stanley, DeWalt",
+      "slug": "उदा. stanley, dewalt",
+      "logo": "https://example.com/logo.png किंवा अपलोड करा",
+      "description": "ब्रँडचे वर्णन लिहा"
+    },
+    "hints": {
+      "slug": "URL साठी सोयीचा ओळखकर्ता. नावावरून आपोआप भरला जातो."
+    },
+    "status": {
+      "draftPending": "मसुदा प्रलंबित"
+    }
+  },
+  "enrichment": {
+    "title": "कॅटलॉग समृद्धीकरण",
+    "description": "प्रशासकाच्या तपासणीसाठी AI ने तयार केलेली उत्पादन माहिती",
+    "loading": "कॅटलॉग समृद्धीकरण लोड होत आहे",
+    "tabs": {
+      "overview": "आढावा",
+      "suggestions": "सूचना",
+      "entities": "ब्रँड आणि श्रेणी"
+    },
+    "columns": {
+      "product": "उत्पादन",
+      "aiDescription": "AI वर्णन",
+      "useCases": "वापराची उदाहरणे",
+      "status": "स्थिती",
+      "proposed": "प्रस्तावित",
+      "actions": "कृती"
+    },
+    "status": {
+      "proposed": "प्रस्तावित",
+      "approved": "मंजूर",
+      "rejected": "नाकारलेले",
+      "all": "सर्व",
+      "failed": "अयशस्वी"
+    },
+    "badge": {
+      "proposed": "प्रस्तावित",
+      "approved": "मंजूर",
+      "rejected": "नाकारले"
+    },
+    "actions": {
+      "approve": "मंजूर करा",
+      "reject": "नाकारा",
+      "approveCount": "{count} मंजूर करा",
+      "rejectCount": "{count} नाकारा",
+      "runAll": "सर्व चालवा",
+      "retry": "पुन्हा प्रयत्न करा",
+      "expand": "विस्तारा"
+    },
+    "toasts": {
+      "runFailed": "चालवता आले नाही",
+      "queued": "{count} उत्पादने रांगेत लावली",
+      "actionFailed": "कृती अयशस्वी",
+      "approvedEmbedded": "मंजूर + पुन्हा एम्बेड केले",
+      "approved": "मंजूर केले",
+      "rejected": "नाकारले",
+      "bulkFailed": "एकत्रित कृती अयशस्वी",
+      "approvedItems": "{count} आयटम मंजूर केले",
+      "rejectedItems": "{count} आयटम नाकारले",
+      "loadFailed": "प्रस्ताव लोड करता आले नाहीत",
+      "failed": "अयशस्वी",
+      "savedFields": "{name} वर {fields} फील्ड सेव्ह केली",
+      "savedFieldsFaqs": "{name} वर {fields} फील्ड आणि {faqs} FAQ सेव्ह केले",
+      "rejectedFor": "{name} च्या सूचना नाकारल्या"
+    },
+    "empty": {
+      "proposed": "प्रस्तावित रांगेत काहीही नाही.",
+      "approved": "मंजूर रांगेत काहीही नाही.",
+      "rejected": "नाकारलेल्या रांगेत काहीही नाही.",
+      "all": "रांगेत काहीही नाही."
+    },
+    "emptyBody": "उत्पादने समृद्ध करण्यासाठी <b>सर्व चालवा</b> वर क्लिक करा.",
+    "list": {
+      "noun": "आयटम",
+      "nounSelected": "आयटम · {count} निवडले",
+      "selectAll": "लोड झालेल्या सर्व ओळी निवडा"
+    },
+    "detail": {
+      "originalDescription": "मूळ वर्णन",
+      "whoUsesIt": "हे कोण वापरते",
+      "useCases": "वापराची उदाहरणे ({count})",
+      "keywords": "कीवर्ड ({count})",
+      "features": "वैशिष्ट्ये ({count})",
+      "searchTags": "शोध टॅग ({count})",
+      "embedError": "एम्बेड त्रुटी"
+    },
+    "fields": {
+      "description": "वर्णन",
+      "useCases": "वापराची उदाहरणे",
+      "keywords": "कीवर्ड",
+      "whoUsesIt": "कोण वापरते",
+      "application": "वापर",
+      "productType": "उत्पादनाचा प्रकार",
+      "features": "वैशिष्ट्ये",
+      "searchTags": "शोध टॅग"
+    },
+    "overview": {
+      "productsEnriched": "समृद्ध केलेली उत्पादने",
+      "suggestions": "{count} सूचना",
+      "pendingApproval": "मंजुरी बाकी",
+      "stale": "{count} ला 7 दिवसांपेक्षा जास्त",
+      "approvalRate": "मंजुरी दर",
+      "decided": "{approved} मंजूर, {rejected} नाकारले",
+      "failed": "अयशस्वी",
+      "coverage": "कॅटलॉग व्याप्ती",
+      "coverageOf": "{active} सक्रिय पैकी {enriched}",
+      "fieldsFilled": "भरलेली फील्ड",
+      "tokens": "या कालावधीत {count} टोकन",
+      "aiFields": "सक्रिय उत्पादनांवरील AI फील्ड"
+    },
+    "entity": {
+      "all": "ब्रँड आणि श्रेणी",
+      "brands": "ब्रँड",
+      "categories": "श्रेणी",
+      "toReview": "तपासायचे",
+      "enrichBrands": "ब्रँड समृद्ध करा",
+      "enrichCategories": "श्रेणी समृद्ध करा",
+      "nothingToReview": "तपासण्यासारखे काही नाही",
+      "noProposals": "कोणतेही प्रस्ताव नाहीत",
+      "emptyBody": "टॅगलाइन, कथा, SEO मजकूर, HSN आणि इतर रिकाम्या फील्डसाठी AI सूचना मिळवण्यासाठी समृद्धीकरण चालवा.",
+      "brandBadge": "ब्रँड",
+      "categoryBadge": "श्रेणी",
+      "saveSelected": "निवडलेले सेव्ह करा",
+      "checkThis": "हे तपासा",
+      "why": "कारण: {source}",
+      "now": "सध्या: {value} (तसेच राहील; फक्त रिकामी फील्ड भरली जातात)",
+      "faqs": "FAQ ({count}), सेव्ह करताना जोडले जातील"
+    }
+  },
+  "misassigned": {
+    "title": "{count, plural, one {{count} उत्पादन मुख्य श्रेणीत ठेवले आहे} other {{count} उत्पादने मुख्य श्रेणीत ठेवली आहेत}}",
+    "hint": "उत्पादने मुख्य श्रेणीत नव्हे, उप-श्रेणीत असावीत. खाली प्रत्येक उत्पादन पुन्हा नेमून द्या.",
+    "dismiss": "बाजूला करा",
+    "selectSubcategory": "उप-श्रेणी निवडा…",
+    "moving": "हलवत आहे…",
+    "move": "हलवा",
+    "error": "त्रुटी"
+  },
+  "brochure": {
+    "generate": "ब्रोशर तयार करा",
+    "intro": {
+      "categories": "श्रेणी / उप-श्रेणी निवडा, उत्पादने निवडक करा, नंतर कॅटलॉग PDF डाउनलोड करा",
+      "brands": "ब्रँड निवडा, उत्पादने निवडक करा, नंतर कॅटलॉग PDF डाउनलोड करा"
+    },
+    "categories": "श्रेणी",
+    "brands": "ब्रँड",
+    "all": "सर्व",
+    "none": "काहीही नाही",
+    "loading": "लोड होत आहे…",
+    "noCategories": "कोणतीही श्रेणी नाही",
+    "noBrands": "कोणताही ब्रँड नाही",
+    "products": "उत्पादने",
+    "selectCategory": "उत्पादने पाहण्यासाठी श्रेणी निवडा",
+    "selectBrand": "उत्पादने पाहण्यासाठी ब्रँड निवडा",
+    "loadingProducts": "उत्पादने लोड होत आहेत…",
+    "noProducts": "उत्पादने सापडली नाहीत",
+    "preview": "पूर्वावलोकन",
+    "pages": "{count, plural, one {{count} पान} other {{count} पाने}}",
+    "nothingSelected": "अजून काहीही निवडलेले नाही",
+    "titleLabel": "ब्रोशरचे शीर्षक (ऐच्छिक)",
+    "titlePlaceholder": "उदा. समर फास्टनर कॅटलॉग",
+    "promoLabel": "कव्हरवरील प्रोमो ओळ (ऐच्छिक)",
+    "promoPlaceholder": "उदा. मान्सून सेल — फास्टनरवर 20% पर्यंत सूट",
+    "prices": "किंमती",
+    "show": "दाखवा",
+    "hide": "लपवा",
+    "selected": "{count, plural, one {{count} उत्पादन निवडले} other {{count} उत्पादने निवडली}}",
+    "selectOne": "किमान एक उत्पादन निवडा",
+    "generating": "तयार होत आहे…",
+    "download": "PDF डाउनलोड करा",
+    "errors": {
+      "categories": "श्रेणी लोड करता आल्या नाहीत",
+      "brands": "ब्रँड लोड करता आले नाहीत",
+      "products": "उत्पादने लोड करता आली नाहीत",
+      "generate": "ब्रोशर तयार करता आले नाही",
+      "download": "डाउनलोड अयशस्वी"
+    },
+    "qrTitle": "QR → उत्पादन पान"
   }
 }

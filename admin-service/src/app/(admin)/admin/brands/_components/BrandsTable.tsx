@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import HoverCard from '@/components/ui/HoverCard'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -29,6 +30,8 @@ const site = (url: string) => url.replace(/^https?:\/\//, '')
 function StatusCell({ brand }: { brand: Brand }) {
   const [isActive, setIsActive] = useState(brand.is_active)
   const [toggling, setToggling] = useState(false)
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
 
   async function toggleStatus(e: React.MouseEvent) {
     e.stopPropagation()
@@ -67,10 +70,10 @@ function StatusCell({ brand }: { brand: Brand }) {
         type="button"
         onClick={toggleStatus}
         disabled={toggling}
-        title={isActive ? 'Click to deactivate' : 'Click to activate'}
+        title={isActive ? t('brands.table.deactivate') : t('brands.table.activate')}
         className={`${badgeCls(isActive ? 'green' : 'muted')} transition-opacity ${toggling ? 'opacity-50' : 'hover:opacity-75'}`}
       >
-        {isActive ? 'Active' : 'Inactive'}
+        {isActive ? tc('status.active') : tc('status.inactive')}
       </button>
     </RequireWrite>
   )
@@ -98,6 +101,8 @@ export default function BrandsTable({
   const router = useRouter()
   const { showToast } = useToast()
   const [open, setOpen] = useState<Brand | null>(null)
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const viewHref = (b: Brand) => ap(`/admin/brands/${b.id}?back=${encodeURIComponent(backUrl)}`)
 
   // Preserve every query param (tab, filters, search) and only change ?page, so advancing a page
@@ -116,10 +121,10 @@ export default function BrandsTable({
   async function deleteBrand(brand: Brand) {
     const res = await fetch(`/api/brands/${brand.id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json().catch(() => ({})))?.error || 'Failed to delete brand', 'error')
+      showToast((await res.json().catch(() => ({})))?.error || t('brands.toasts.deleteFailed'), 'error')
       return
     }
-    showToast(`"${brand.name}" deleted successfully.`, 'success')
+    showToast(t('brands.toasts.deleted', { name: brand.name }), 'success')
     setGone(g => new Set(g).add(String(brand.id)))
     router.refresh()
   }
@@ -127,7 +132,7 @@ export default function BrandsTable({
   const cols: DataCol<Brand>[] = [
     {
       key: 'name',
-      label: 'Brand',
+      label: t('brands.labels.brand'),
       sortParam: 'name',
       render: b => (
         <div className="min-w-0">
@@ -145,19 +150,19 @@ export default function BrandsTable({
               <p className="font-semibold text-foreground text-sm">{b.name}</p>
               <div className="text-xs text-foreground-secondary space-y-1">
                 <div className="flex justify-between gap-4">
-                  <span>Slug</span>
+                  <span>{t('brands.labels.slug')}</span>
                   <span className="font-mono text-foreground">{b.slug}</span>
                 </div>
                 {b.website && (
                   <div className="flex justify-between gap-4">
-                    <span>Website</span>
+                    <span>{t('brands.labels.website')}</span>
                     <a href={b.website} target="_blank" rel="noopener noreferrer" title={b.website} className="text-accent-500 hover:underline truncate max-w-[140px]">
                       {site(b.website)}
                     </a>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
-                  <span>Status</span>
+                  <span>{t('brands.labels.status')}</span>
                   <StatusBadge status={String(b.is_active)} map={ACTIVE_STATUS} />
                 </div>
               </div>
@@ -168,10 +173,10 @@ export default function BrandsTable({
         </div>
       ),
     },
-    { key: 'slug', label: 'Slug', sortParam: 'slug', render: b => <span className="font-mono text-xs text-foreground-secondary">{b.slug}</span> },
+    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="font-mono text-xs text-foreground-secondary">{b.slug}</span> },
     {
       key: 'website',
-      label: 'Website',
+      label: t('brands.labels.website'),
       sortParam: 'website',
       hideBelow: 'md',
       render: b =>
@@ -183,7 +188,7 @@ export default function BrandsTable({
           <span className="text-foreground-muted">-</span>
         ),
     },
-    { key: 'status', label: 'Status', sortParam: 'status', render: b => <StatusCell brand={b} /> },
+    { key: 'status', label: t('brands.labels.status'), sortParam: 'status', render: b => <StatusCell brand={b} /> },
   ]
 
   return (
@@ -202,25 +207,25 @@ export default function BrandsTable({
         pageHref={pageHref}
         onRowClick={setOpen}
         mobile={rows => <BrandsMobileList brands={rows} backUrl={backUrl} />}
-        empty={{ title: 'No brands found.', body: 'Add your first brand to get started.' }}
+        empty={{ title: t('brands.table.emptyTitle'), body: t('brands.table.emptyBody') }}
         rowActions={b => [
           {
             key: 'edit',
             kind: 'edit',
-            label: 'Edit Brand',
+            label: t('brands.actions.edit'),
             href: ap(`/admin/brands/${b.id}/edit?back=${encodeURIComponent(backUrl)}`),
             scope: 'brands:write',
           },
           {
             key: 'delete',
             kind: 'delete',
-            label: 'Delete Brand',
+            label: t('brands.actions.delete'),
             scope: 'brands:write',
             onSelect: () => deleteBrand(b),
             confirm: {
-              title: 'Delete Brand',
-              message: `Delete "${b.name}"? This action cannot be undone.`,
-              confirmLabel: 'Delete',
+              title: t('brands.actions.delete'),
+              message: t('brands.actions.deleteConfirm', { name: b.name }),
+              confirmLabel: tc('actions.delete'),
               variant: 'danger',
             },
           },
@@ -236,7 +241,7 @@ export default function BrandsTable({
         footer={
           open && (
             <Link href={viewHref(open)} onClick={() => setOpen(null)} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
-              View Brand
+              {t('brands.dialog.view')}
             </Link>
           )
         }
@@ -244,10 +249,10 @@ export default function BrandsTable({
         {open && (
           <div className="space-y-5">
             <Fields>
-              <Field label="Status" value={<StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />} />
+              <Field label={t('brands.labels.status')} value={<StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />} />
               {open.website && (
                 <Field
-                  label="Website"
+                  label={t('brands.labels.website')}
                   value={
                     <a href={open.website} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline">
                       {site(open.website)}
@@ -255,13 +260,13 @@ export default function BrandsTable({
                   }
                 />
               )}
-              {open.description && <Field span={2} label="Description" value={open.description} />}
+              {open.description && <Field span={2} label={t('brands.labels.description')} value={open.description} />}
             </Fields>
             <div>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Return &amp; Replacement Policy</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('categories.policy.heading')}</h3>
               <Fields>
-                <Field label="Returns" value={<span className={badgeCls(open.return_allowed ? 'green' : 'red')}>{open.return_allowed ? `${open.return_window_days} days` : 'Not allowed'}</span>} />
-                <Field label="Replacement" value={<span className={badgeCls(open.replacement_allowed ? 'green' : 'red')}>{open.replacement_allowed ? `${open.replacement_window_days} days` : 'Not allowed'}</span>} />
+                <Field label={t('categories.policy.returns')} value={<span className={badgeCls(open.return_allowed ? 'green' : 'red')}>{open.return_allowed ? t('categories.policy.nDays', { days: open.return_window_days }) : t('categories.policy.notAllowed')}</span>} />
+                <Field label={t('categories.policy.replacement')} value={<span className={badgeCls(open.replacement_allowed ? 'green' : 'red')}>{open.replacement_allowed ? t('categories.policy.nDays', { days: open.replacement_window_days }) : t('categories.policy.notAllowed')}</span>} />
               </Fields>
             </div>
           </div>

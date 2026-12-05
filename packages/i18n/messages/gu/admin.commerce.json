@@ -1023,5 +1023,576 @@
         "orders": "{count, plural, one {{count} ઑર્ડર} other {{count} ઑર્ડર}}"
       }
     }
+  },
+  "categories": {
+    "title": "શ્રેણીઓ",
+    "description": "પ્રોડક્ટ શ્રેણીઓ અને પેટા શ્રેણીઓ મેનેજ કરો",
+    "addNew": "નવી શ્રેણી ઉમેરો",
+    "add": {
+      "description": "નવી પ્રોડક્ટ શ્રેણી બનાવો"
+    },
+    "tabs": {
+      "overview": "ઝાંખી",
+      "drafts": "ડ્રાફ્ટ"
+    },
+    "stats": {
+      "total": "કુલ શ્રેણીઓ",
+      "main": "મુખ્ય શ્રેણીઓ"
+    },
+    "labels": {
+      "category": "શ્રેણી",
+      "slug": "સ્લગ",
+      "order": "ક્રમ",
+      "status": "સ્થિતિ",
+      "actions": "ક્રિયાઓ",
+      "subcategories": "પેટા શ્રેણીઓ",
+      "products": "પ્રોડક્ટ",
+      "description": "વર્ણન",
+      "displayOrder": "દર્શાવવાનો ક્રમ",
+      "parent": "પેરન્ટ",
+      "skuPrefix": "SKU પ્રીફિક્સ",
+      "returnPolicy": "રિટર્ન પોલિસી",
+      "replacementPolicy": "રિપ્લેસમેન્ટ પોલિસી"
+    },
+    "drafts": {
+      "ready": "પ્રકાશિત કરવા તૈયાર ({count})",
+      "notPublished": "લાઇવ યાદીમાં હજી પ્રકાશિત નથી",
+      "new": "નવું",
+      "newSubtitle": "નવી શ્રેણી — હજી પ્રકાશિત નથી",
+      "draftBy": "ડ્રાફ્ટ: {author}",
+      "publishConfirm": "\"{name}\" ને લાઇવ શ્રેણી યાદીમાં પ્રકાશિત કરવું છે?",
+      "discardConfirm": "ડ્રાફ્ટ શ્રેણી \"{name}\" કાઢી નાખવી છે? આ પાછું લઈ શકાશે નહીં.",
+      "entity": "શ્રેણી"
+    },
+    "view": {
+      "viewOnStore": "સ્ટોર પર જુઓ",
+      "viewCategory": "શ્રેણી જુઓ",
+      "created": "બનાવ્યું",
+      "details": "શ્રેણીની વિગતો",
+      "displayOrder": "દર્શાવવાનો ક્રમ",
+      "draftCount": "{count, plural, one {{count} ડ્રાફ્ટ} other {{count} ડ્રાફ્ટ}}",
+      "editMyDraft": "મારો ડ્રાફ્ટ સંપાદિત કરો",
+      "googleCategory": "Google શ્રેણી",
+      "icon": "આઇકન",
+      "main": "મુખ્ય",
+      "name": "નામ",
+      "noProducts": "આ શ્રેણીમાં કોઈ પ્રોડક્ટ નથી.",
+      "overridden": "બદલેલું",
+      "policySource": "પોલિસીનો સ્રોત",
+      "price": "કિંમત",
+      "product": "પ્રોડક્ટ",
+      "productCount": "{count, plural, one {{count} પ્રોડક્ટ} other {{count} પ્રોડક્ટ}}",
+      "showing": "{total} માંથી 20 બતાવે છે",
+      "skuPrefix": "SKU પ્રીફિક્સ",
+      "subcategory": "પેટા શ્રેણી",
+      "topLevel": "- (ટોચનું સ્તર)",
+      "totalProducts": "કુલ પ્રોડક્ટ"
+    },
+    "edit": {
+      "draftOnly": "ફેરફારો ફક્ત ડ્રાફ્ટમાં સચવાય છે",
+      "updateInfo": "શ્રેણીની માહિતી અપડેટ કરો",
+      "editCategory": "શ્રેણી સંપાદિત કરો",
+      "editDraft": "ડ્રાફ્ટ સંપાદિત કરો",
+      "editDraftNamed": "ડ્રાફ્ટ સંપાદિત કરો · {title}",
+      "editDraftCategory": "ડ્રાફ્ટ શ્રેણી સંપાદિત કરો",
+      "newDraft": "નવો ડ્રાફ્ટ",
+      "draftPending": "ડ્રાફ્ટ બાકી"
+    },
+    "policy": {
+      "heading": "રિટર્ન અને રિપ્લેસમેન્ટ પોલિસી",
+      "returns": "રિટર્ન",
+      "replacement": "રિપ્લેસમેન્ટ",
+      "nDays": "{days} દિવસ",
+      "notAllowed": "મંજૂરી નથી",
+      "allowed": "મંજૂરી છે",
+      "inheritedFromName": "{name} માંથી લેવાયેલ",
+      "inheritedFromParent": "પેરન્ટમાંથી લેવાયેલ",
+      "returnsShort": "રિટર્ન {days} દિવસ",
+      "noReturns": "રિટર્ન નથી",
+      "replacementShort": "રિપ્લેસમેન્ટ {days} દિવસ",
+      "noReplacement": "રિપ્લેસમેન્ટ નથી",
+      "override": "બદલો",
+      "reset": "મૂળ પર રીસેટ કરો",
+      "days": "દિવસ",
+      "saving": "સાચવી રહ્યાં છીએ…",
+      "save": "પોલિસી સાચવો",
+      "saved": "પોલિસી સચવાઈ",
+      "saveFailed": "સાચવી શકાયું નહીં"
+    },
+    "row": {
+      "drag": "ક્રમ બદલવા ખેંચો",
+      "expand": "વિસ્તારો",
+      "collapse": "સંકેલો",
+      "no": "ના",
+      "daysShort": "{days} દિ.",
+      "viewOnStore": "સ્ટોર પર જુઓ",
+      "policy": "પોલિસી",
+      "deleteCategory": "શ્રેણી કાઢી નાખો",
+      "deleteConfirm": "\"{name}\" કાઢી નાખવું છે? આ ક્રિયા પાછી લઈ શકાશે નહીં."
+    },
+    "toasts": {
+      "deleteFailed": "શ્રેણી કાઢી શકાઈ નહીં. ફરી પ્રયાસ કરો.",
+      "deleted": "\"{name}\" સફળતાપૂર્વક કાઢી નાખ્યું.",
+      "orderSaved": "ક્રમ સચવાયો",
+      "orderFailed": "ક્રમ સાચવી શકાયો નહીં",
+      "clearFilters": "શ્રેણીઓનો ક્રમ બદલવા ફિલ્ટર સાફ કરો",
+      "statusFailed": "સ્થિતિ અપડેટ કરી શકાઈ નહીં"
+    },
+    "list": {
+      "savingOrder": "ક્રમ સાચવી રહ્યાં છીએ…",
+      "noSubcategories": "કોઈ પેટા શ્રેણી મળી નથી.",
+      "noCategories": "કોઈ શ્રેણી મળી નથી.",
+      "noun": "શ્રેણીઓ"
+    },
+    "mobile": {
+      "activate": "સક્રિય કરો",
+      "deactivate": "નિષ્ક્રિય કરો",
+      "delete": "શ્રેણી કાઢી નાખો",
+      "open": "{name} ખોલો",
+      "expand": "પેટા શ્રેણીઓ વિસ્તારો",
+      "collapse": "પેટા શ્રેણીઓ સંકેલો",
+      "order": "ક્રમ: {order}"
+    },
+    "overview": {
+      "activeGroups": "સક્રિય શ્રેણીઓ",
+      "activeProducts": "સક્રિય પ્રોડક્ટ",
+      "stockValue": "સ્ટોક મૂલ્ય",
+      "sales": "વેચાણ",
+      "empty": "ખાલી",
+      "unused": "વપરાયા વગરની",
+      "topBySales": "વેચાણ પ્રમાણે ટોચની શ્રેણીઓ",
+      "stock": "સ્ટોક",
+      "vsPrev": "અગાઉની સામે",
+      "margin": "માર્જિન",
+      "noData": "હજી કોઈ વેચાણ કે સ્ટોક નથી",
+      "inParent": "{name} માં",
+      "inTotal": "કુલ {count}",
+      "unassigned": "શ્રેણી વગરના {count}",
+      "atCost": "ખરીદ કિંમતે",
+      "noProducts": "કોઈ પ્રોડક્ટ નથી",
+      "noSale": "90 દિવસમાં વેચાણ નથી"
+    }
+  },
+  "brands": {
+    "title": "બ્રાન્ડ",
+    "labels": {
+      "brand": "બ્રાન્ડ",
+      "slug": "સ્લગ",
+      "website": "વેબસાઇટ",
+      "status": "સ્થિતિ",
+      "description": "વર્ણન",
+      "visit": "મુલાકાત લો"
+    },
+    "overview": {
+      "activeGroups": "સક્રિય બ્રાન્ડ",
+      "topBySales": "વેચાણ પ્રમાણે ટોચના બ્રાન્ડ",
+      "unassigned": "બ્રાન્ડ વગરના {count}"
+    },
+    "description": "પ્રોડક્ટ બ્રાન્ડ મેનેજ કરો",
+    "addNew": "નવો બ્રાન્ડ ઉમેરો",
+    "add": {
+      "description": "નવો પ્રોડક્ટ બ્રાન્ડ બનાવો"
+    },
+    "tabs": {
+      "overview": "ઝાંખી",
+      "drafts": "ડ્રાફ્ટ"
+    },
+    "stats": {
+      "total": "કુલ બ્રાન્ડ"
+    },
+    "drafts": {
+      "ready": "પ્રકાશિત કરવા તૈયાર ({count})",
+      "notPublished": "લાઇવ યાદીમાં હજી પ્રકાશિત નથી",
+      "newSubtitle": "નવો બ્રાન્ડ — હજી પ્રકાશિત નથી",
+      "draftBy": "ડ્રાફ્ટ: {author}",
+      "publishConfirm": "\"{name}\" ને લાઇવ બ્રાન્ડ યાદીમાં પ્રકાશિત કરવું છે?",
+      "discardConfirm": "ડ્રાફ્ટ બ્રાન્ડ \"{name}\" કાઢી નાખવો છે? આ પાછું લઈ શકાશે નહીં.",
+      "entity": "બ્રાન્ડ"
+    },
+    "table": {
+      "deactivate": "નિષ્ક્રિય કરવા ક્લિક કરો",
+      "activate": "સક્રિય કરવા ક્લિક કરો",
+      "emptyTitle": "કોઈ બ્રાન્ડ મળ્યો નથી.",
+      "emptyBody": "શરૂ કરવા તમારો પહેલો બ્રાન્ડ ઉમેરો."
+    },
+    "actions": {
+      "edit": "બ્રાન્ડ સંપાદિત કરો",
+      "delete": "બ્રાન્ડ કાઢી નાખો",
+      "deleteConfirm": "\"{name}\" કાઢી નાખવું છે? આ ક્રિયા પાછી લઈ શકાશે નહીં."
+    },
+    "dialog": {
+      "view": "બ્રાન્ડ જુઓ"
+    },
+    "mobile": {
+      "view": "બ્રાન્ડ જુઓ",
+      "delete": "બ્રાન્ડ કાઢી નાખો"
+    },
+    "toasts": {
+      "statusFailed": "સ્થિતિ અપડેટ કરી શકાઈ નહીં",
+      "activated": "{name} સક્રિય થયું",
+      "deactivated": "{name} નિષ્ક્રિય થયું",
+      "deleteFailed": "બ્રાન્ડ કાઢી શકાયો નહીં",
+      "deleteFailedRetry": "બ્રાન્ડ કાઢી શકાયો નહીં.",
+      "deleted": "\"{name}\" સફળતાપૂર્વક કાઢી નાખ્યું."
+    },
+    "edit": {
+      "editDraftBrand": "ડ્રાફ્ટ બ્રાન્ડ સંપાદિત કરો",
+      "updateInfo": "બ્રાન્ડની માહિતી અપડેટ કરો",
+      "draft": "ડ્રાફ્ટ"
+    },
+    "view": {
+      "details": "બ્રાન્ડની વિગતો",
+      "noProducts": "આ બ્રાન્ડમાં કોઈ પ્રોડક્ટ નથી.",
+      "logo": "લોગો",
+      "logoSet": "સેટ છે"
+    }
+  },
+  "categoryForm": {
+    "actions": {
+      "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો",
+      "saving": "સાચવી રહ્યાં છીએ…",
+      "publishing": "પ્રકાશિત થઈ રહ્યું છે…",
+      "updatePublish": "અપડેટ કરી પ્રકાશિત કરો",
+      "update": "શ્રેણી અપડેટ કરો",
+      "create": "શ્રેણી બનાવો"
+    },
+    "sections": {
+      "category": {
+        "title": "શ્રેણી",
+        "description": "નામ, આઇકન, પેરન્ટ, ક્રમ અને વર્ણન."
+      },
+      "returns": {
+        "title": "રિટર્ન અને રિપ્લેસમેન્ટ પોલિસી",
+        "description": "શ્રેણી પોલિસી ડિફોલ્ટ છે. બ્રાન્ડ પોલિસી દરેક પ્રોડક્ટ માટે તેને બદલી શકે છે."
+      },
+      "banner": {
+        "title": "બેનર અને રિમાઇન્ડર",
+        "description": "શ્રેણી પેજનું બેનર, અને ગ્રાહકોને ફરી ઓર્ડરની યાદ ક્યારે અપાવવી."
+      },
+      "faqs": {
+        "title": "વારંવાર પૂછાતા પ્રશ્નો",
+        "description": "શ્રેણી પેજ અને તેના FAQPage સ્કીમામાં દેખાય છે. ડ્રાફ્ટ સાથે નહીં, અલગથી સચવાય છે."
+      }
+    },
+    "fields": {
+      "name": "શ્રેણીનું નામ *",
+      "icon": "શ્રેણી આઇકન",
+      "image": "શ્રેણીની છબી",
+      "parent": "પેરન્ટ શ્રેણી",
+      "displayOrder": "દર્શાવવાનો ક્રમ *",
+      "skuPrefix": "SKU પ્રીફિક્સ",
+      "googleCategory": "Google પ્રોડક્ટ શ્રેણી",
+      "description": "વર્ણન",
+      "returnDays": "રિટર્ન સમયગાળો (દિવસ)",
+      "replacementDays": "રિપ્લેસમેન્ટ સમયગાળો (દિવસ)",
+      "bannerDesktop": "બેનર (ડેસ્કટોપ)",
+      "bannerMobile": "બેનર (મોબાઇલ)",
+      "reorderDays": "રિઓર્ડર રિમાઇન્ડર (દિવસ)",
+      "returnsAllowed": "રિટર્નની મંજૂરી",
+      "replacementAllowed": "રિપ્લેસમેન્ટની મંજૂરી"
+    },
+    "errors": {
+      "saveFailed": "શ્રેણી સાચવી શકાઈ નહીં. ફરી પ્રયાસ કરો."
+    },
+    "placeholders": {
+      "name": "શ્રેણીનું નામ લખો",
+      "imageUrl": "https://… અથવા અપલોડ કરો",
+      "noParent": "કોઈ નહીં (મુખ્ય શ્રેણી)",
+      "skuPrefix": "દા.ત. BOLT, NUT, WSH",
+      "description": "શ્રેણીનું વર્ણન લખો",
+      "sameAsParent": "પેરન્ટ જેવું જ",
+      "noReminder": "કોઈ રિમાઇન્ડર નહીં"
+    },
+    "icon": {
+      "generating": "બની રહ્યું છે…",
+      "generate": "AI થી બનાવો",
+      "browse": "બ્રાઉઝ કરો",
+      "search": "આઇકન શોધો…",
+      "noMatch": "કોઈ મેળ ખાતું આઇકન નથી"
+    },
+    "hints": {
+      "image": "શ્રેણી કાર્ડ પર દેખાય છે. ખાલી રાખશો તો શ્રેણીના ટોચના પ્રોડક્ટનો ફોટો વપરાશે.",
+      "parent": "મુખ્ય શ્રેણી બનાવવા ખાલી રાખો. કોઈ પણ સ્તરની કોઈ પણ શ્રેણી પેરન્ટ હોઈ શકે.",
+      "displayOrder": "નાની સંખ્યા પહેલાં દેખાય છે",
+      "skuPrefix": "પ્રોડક્ટ SKU આપમેળે બનાવવા માટે (દા.ત. BOLT-001). ખાલી હોય તો નામના પહેલા 3 અક્ષર વપરાય છે.",
+      "googleCategory": "Merchant Center તેનો ઉપયોગ કરે છે. ખાલી રાખશો તો સાચવતી વખતે નામ પરથી આપમેળે મેળવાય છે. <a>Google Product Taxonomy</a>",
+      "bannerDesktop": "શ્રેણી પેજની ઉપર પહોળી છબી.",
+      "bannerMobile": "ફોન પર ડેસ્કટોપ બેનર વાપરવા ખાલી રાખો.",
+      "reorderSubcategory": "ડિલિવરી પછી કેટલા દિવસે ગ્રાહકને ફરી ખરીદવાની યાદ અપાવવી. પેરન્ટનું મૂલ્ય વાપરવા ખાલી રાખો.",
+      "reorderMain": "ડિલિવરી પછી કેટલા દિવસે ગ્રાહકને ફરી ખરીદવાની યાદ અપાવવી. કંઈ ન મોકલવા ખાલી રાખો."
+    },
+    "policy": {
+      "inheritedFromParentCategory": "પેરન્ટ શ્રેણીમાંથી લેવાયેલ",
+      "override": "આ પેટા-શ્રેણી માટે બદલો",
+      "reset": "મૂળ પર રીસેટ કરો (પેરન્ટ પોલિસી વાપરો)"
+    },
+    "profile": {
+      "display": {
+        "title": "ડિસ્પ્લે",
+        "description": "મેનુ લેબલ, ટેગલાઇન, શ્રેણી ક્યાં દેખાય અને તેની યાદી કેવી રીતે ખૂલે."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "શ્રેણી પેજનું શીર્ષક, વર્ણન, ખરીદી ગાઇડ અને પ્રોડક્ટ શીર્ષક ટેમ્પલેટ."
+      },
+      "tax": {
+        "title": "ટેક્સ",
+        "description": "નવા પ્રોડક્ટ માટે ડિફોલ્ટ HSN, GST અને યુનિટ; ઇન્વૉઇસમાં પણ જરૂર પડ્યે આ જ વપરાય છે."
+      },
+      "fulfilment": {
+        "title": "ફુલફિલમેન્ટ",
+        "description": "નવા પ્રોડક્ટ માટે હેન્ડલિંગ, શિપિંગ અને COD ડિફોલ્ટ."
+      }
+    },
+    "faq": {
+      "loadFailed": "પ્રશ્નો લોડ કરી શકાયા નહીં",
+      "saveFailed": "પ્રશ્નો સાચવી શકાયા નહીં",
+      "saved": "પ્રશ્નો સચવાયા",
+      "loading": "પ્રશ્નો લોડ થઈ રહ્યા છે…",
+      "empty": "કોઈ પ્રશ્નો નથી. તે શ્રેણી પેજ પર પ્રોડક્ટ નીચે દેખાય છે.",
+      "question": "પ્રશ્ન",
+      "answer": "જવાબ",
+      "moveUp": "ઉપર ખસેડો",
+      "moveDown": "નીચે ખસેડો",
+      "show": "શ્રેણી પેજ પર બતાવો",
+      "add": "પ્રશ્ન ઉમેરો",
+      "saving": "સાચવી રહ્યાં છીએ…",
+      "save": "પ્રશ્નો સાચવો"
+    }
+  },
+  "brandForm": {
+    "actions": {
+      "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો",
+      "saving": "સાચવી રહ્યાં છીએ…",
+      "publishing": "પ્રકાશિત થઈ રહ્યું છે…",
+      "updatePublish": "અપડેટ કરી પ્રકાશિત કરો",
+      "savePublish": "સાચવી પ્રકાશિત કરો",
+      "update": "બ્રાન્ડ અપડેટ કરો",
+      "create": "બ્રાન્ડ બનાવો"
+    },
+    "sections": {
+      "brand": {
+        "title": "બ્રાન્ડ",
+        "description": "નામ, સ્લગ, વેબસાઇટ, લોગો અને વર્ણન."
+      },
+      "returns": {
+        "title": "રિટર્ન અને રિપ્લેસમેન્ટ પોલિસી",
+        "description": "પ્રોડક્ટ પેજ પર શ્રેણી પોલિસી કરતાં બ્રાન્ડ પોલિસીને પ્રાથમિકતા મળે છે."
+      },
+      "profile": {
+        "title": "પ્રોફાઇલ",
+        "description": "કંપની, વાર્તા, પ્રકાર અને બ્રાન્ડ ક્યાં દેખાય."
+      },
+      "media": {
+        "title": "મીડિયા",
+        "description": "વધારાના લોગો, બેનર અને એક્સેન્ટ રંગ."
+      },
+      "origin": {
+        "title": "મૂળ અને કાનૂની",
+        "description": "મૂળ દેશ તથા પ્રોડક્ટને લાગુ પડતા ઉત્પાદક, આયાતકાર અને પેકર."
+      },
+      "warranty": {
+        "title": "વોરંટી અને સર્વિસ",
+        "description": "વોરંટી, સપોર્ટ સંપર્ક, લીડ ટાઇમ અને રિટર્ન નોંધ."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "બ્રાન્ડ પેજનું શીર્ષક, વર્ણન અને લખાણ."
+      }
+    },
+    "fields": {
+      "name": "બ્રાન્ડનું નામ",
+      "slug": "સ્લગ",
+      "website": "વેબસાઇટ",
+      "logo": "લોગો",
+      "description": "વર્ણન",
+      "returnDays": "રિટર્ન સમયગાળો (દિવસ)",
+      "replacementDays": "રિપ્લેસમેન્ટ સમયગાળો (દિવસ)",
+      "returnsAllowed": "રિટર્નની મંજૂરી",
+      "replacementAllowed": "રિપ્લેસમેન્ટની મંજૂરી"
+    },
+    "errors": {
+      "saveFailed": "બ્રાન્ડ સાચવી શકાઈ નહીં. ફરી પ્રયાસ કરો."
+    },
+    "placeholders": {
+      "name": "દા.ત. Stanley, DeWalt",
+      "slug": "દા.ત. stanley, dewalt",
+      "logo": "https://example.com/logo.png અથવા અપલોડ કરો",
+      "description": "બ્રાન્ડનું વર્ણન લખો"
+    },
+    "hints": {
+      "slug": "URL માટે અનુકૂળ ઓળખ. નામ પરથી આપમેળે ભરાય છે."
+    },
+    "status": {
+      "draftPending": "ડ્રાફ્ટ બાકી"
+    }
+  },
+  "enrichment": {
+    "title": "કેટલોગ એનરિચમેન્ટ",
+    "description": "એડમિનની સમીક્ષા માટે AI દ્વારા બનાવેલી પ્રોડક્ટ માહિતી",
+    "loading": "કેટલોગ એનરિચમેન્ટ લોડ થાય છે",
+    "tabs": {
+      "overview": "ઝાંખી",
+      "suggestions": "સૂચનો",
+      "entities": "બ્રાન્ડ અને શ્રેણીઓ"
+    },
+    "columns": {
+      "product": "પ્રોડક્ટ",
+      "aiDescription": "AI વર્ણન",
+      "useCases": "ઉપયોગો",
+      "status": "સ્થિતિ",
+      "proposed": "પ્રસ્તાવિત",
+      "actions": "ક્રિયાઓ"
+    },
+    "status": {
+      "proposed": "પ્રસ્તાવિત",
+      "approved": "મંજૂર",
+      "rejected": "નામંજૂર",
+      "all": "બધા",
+      "failed": "નિષ્ફળ"
+    },
+    "badge": {
+      "proposed": "પ્રસ્તાવિત",
+      "approved": "મંજૂર",
+      "rejected": "નામંજૂર"
+    },
+    "actions": {
+      "approve": "મંજૂર કરો",
+      "reject": "નામંજૂર કરો",
+      "approveCount": "{count} મંજૂર કરો",
+      "rejectCount": "{count} નામંજૂર કરો",
+      "runAll": "બધું ચલાવો",
+      "retry": "ફરી પ્રયાસ",
+      "expand": "વિસ્તારો"
+    },
+    "toasts": {
+      "runFailed": "ચલાવી શકાયું નહીં",
+      "queued": "{count} પ્રોડક્ટ કતારમાં મૂક્યા",
+      "actionFailed": "ક્રિયા નિષ્ફળ ગઈ",
+      "approvedEmbedded": "મંજૂર + ફરી એમ્બેડ કર્યું",
+      "approved": "મંજૂર કર્યું",
+      "rejected": "નામંજૂર કર્યું",
+      "bulkFailed": "એકસાથે ક્રિયા નિષ્ફળ ગઈ",
+      "approvedItems": "{count} આઇટમ મંજૂર કરી",
+      "rejectedItems": "{count} આઇટમ નામંજૂર કરી",
+      "loadFailed": "પ્રસ્તાવો લોડ કરી શકાયા નહીં",
+      "failed": "નિષ્ફળ",
+      "savedFields": "{name} પર {fields} ફીલ્ડ સાચવ્યાં",
+      "savedFieldsFaqs": "{name} પર {fields} ફીલ્ડ અને {faqs} FAQ સાચવ્યાં",
+      "rejectedFor": "{name} માટેના સૂચનો નામંજૂર કર્યા"
+    },
+    "empty": {
+      "proposed": "પ્રસ્તાવિત કતારમાં કંઈ નથી.",
+      "approved": "મંજૂર કતારમાં કંઈ નથી.",
+      "rejected": "નામંજૂર કતારમાં કંઈ નથી.",
+      "all": "કતારમાં કંઈ નથી."
+    },
+    "emptyBody": "પ્રોડક્ટ સમૃદ્ધ કરવા <b>બધું ચલાવો</b> પર ક્લિક કરો.",
+    "list": {
+      "noun": "આઇટમ",
+      "nounSelected": "આઇટમ · {count} પસંદ કરી",
+      "selectAll": "લોડ થયેલી બધી પંક્તિઓ પસંદ કરો"
+    },
+    "detail": {
+      "originalDescription": "મૂળ વર્ણન",
+      "whoUsesIt": "કોણ વાપરે છે",
+      "useCases": "ઉપયોગો ({count})",
+      "keywords": "કીવર્ડ ({count})",
+      "features": "વિશેષતાઓ ({count})",
+      "searchTags": "સર્ચ ટૅગ ({count})",
+      "embedError": "એમ્બેડ ભૂલ"
+    },
+    "fields": {
+      "description": "વર્ણન",
+      "useCases": "ઉપયોગો",
+      "keywords": "કીવર્ડ",
+      "whoUsesIt": "કોણ વાપરે છે",
+      "application": "ઉપયોગ ક્ષેત્ર",
+      "productType": "પ્રોડક્ટનો પ્રકાર",
+      "features": "વિશેષતાઓ",
+      "searchTags": "સર્ચ ટૅગ"
+    },
+    "overview": {
+      "productsEnriched": "સમૃદ્ધ કરેલા પ્રોડક્ટ",
+      "suggestions": "{count} સૂચનો",
+      "pendingApproval": "મંજૂરી બાકી",
+      "stale": "{count} ને 7 દિવસથી વધુ",
+      "approvalRate": "મંજૂરી દર",
+      "decided": "{approved} મંજૂર, {rejected} નામંજૂર",
+      "failed": "નિષ્ફળ",
+      "coverage": "કેટલોગ કવરેજ",
+      "coverageOf": "{active} સક્રિયમાંથી {enriched}",
+      "fieldsFilled": "ભરાયેલાં ફીલ્ડ",
+      "tokens": "આ સમયગાળામાં {count} ટોકન",
+      "aiFields": "સક્રિય પ્રોડક્ટ પરનાં AI ફીલ્ડ"
+    },
+    "entity": {
+      "all": "બ્રાન્ડ અને શ્રેણીઓ",
+      "brands": "બ્રાન્ડ",
+      "categories": "શ્રેણીઓ",
+      "toReview": "સમીક્ષા માટે",
+      "enrichBrands": "બ્રાન્ડ સમૃદ્ધ કરો",
+      "enrichCategories": "શ્રેણીઓ સમૃદ્ધ કરો",
+      "nothingToReview": "સમીક્ષા કરવા કંઈ નથી",
+      "noProposals": "કોઈ પ્રસ્તાવ નથી",
+      "emptyBody": "ટેગલાઇન, વાર્તા, SEO લખાણ, HSN અને અન્ય ખાલી ફીલ્ડ માટે AI સૂચનો મેળવવા એનરિચમેન્ટ ચલાવો.",
+      "brandBadge": "બ્રાન્ડ",
+      "categoryBadge": "શ્રેણી",
+      "saveSelected": "પસંદ કરેલું સાચવો",
+      "checkThis": "આ તપાસો",
+      "why": "કારણ: {source}",
+      "now": "હાલ: {value} (એ જ રહેશે; ફક્ત ખાલી ફીલ્ડ ભરાય છે)",
+      "faqs": "FAQ ({count}), સાચવતી વખતે ઉમેરાશે"
+    }
+  },
+  "misassigned": {
+    "title": "{count, plural, one {{count} પ્રોડક્ટ મુખ્ય શ્રેણીમાં મૂકાયું છે} other {{count} પ્રોડક્ટ મુખ્ય શ્રેણીમાં મૂકાયા છે}}",
+    "hint": "પ્રોડક્ટ મુખ્ય શ્રેણીમાં નહીં, પેટા-શ્રેણીમાં હોવા જોઈએ. નીચે દરેક પ્રોડક્ટ ફરી ફાળવો.",
+    "dismiss": "દૂર કરો",
+    "selectSubcategory": "પેટા-શ્રેણી પસંદ કરો…",
+    "moving": "ખસેડી રહ્યાં છીએ…",
+    "move": "ખસેડો",
+    "error": "ભૂલ"
+  },
+  "brochure": {
+    "generate": "બ્રોશર બનાવો",
+    "intro": {
+      "categories": "શ્રેણીઓ / પેટા-શ્રેણીઓ પસંદ કરો, પ્રોડક્ટ ગોઠવો, પછી કેટલોગ PDF ડાઉનલોડ કરો",
+      "brands": "બ્રાન્ડ પસંદ કરો, પ્રોડક્ટ ગોઠવો, પછી કેટલોગ PDF ડાઉનલોડ કરો"
+    },
+    "categories": "શ્રેણીઓ",
+    "brands": "બ્રાન્ડ",
+    "all": "બધા",
+    "none": "કોઈ નહીં",
+    "loading": "લોડ થઈ રહ્યું છે…",
+    "noCategories": "કોઈ શ્રેણી નથી",
+    "noBrands": "કોઈ બ્રાન્ડ નથી",
+    "products": "પ્રોડક્ટ",
+    "selectCategory": "પ્રોડક્ટ જોવા માટે શ્રેણી પસંદ કરો",
+    "selectBrand": "પ્રોડક્ટ જોવા માટે બ્રાન્ડ પસંદ કરો",
+    "loadingProducts": "પ્રોડક્ટ લોડ થઈ રહ્યા છે…",
+    "noProducts": "કોઈ પ્રોડક્ટ મળ્યા નહીં",
+    "preview": "પ્રિવ્યૂ",
+    "pages": "{count, plural, one {{count} પેજ} other {{count} પેજ}}",
+    "nothingSelected": "હજી કંઈ પસંદ કર્યું નથી",
+    "titleLabel": "બ્રોશર શીર્ષક (વૈકલ્પિક)",
+    "titlePlaceholder": "દા.ત. સમર ફાસ્ટનર કેટલોગ",
+    "promoLabel": "કવર પ્રોમો લાઇન (વૈકલ્પિક)",
+    "promoPlaceholder": "દા.ત. મોન્સૂન સેલ — ફાસ્ટનર પર 20% સુધી છૂટ",
+    "prices": "કિંમતો",
+    "show": "બતાવો",
+    "hide": "છુપાવો",
+    "selected": "{count, plural, one {{count} પ્રોડક્ટ પસંદ કર્યું} other {{count} પ્રોડક્ટ પસંદ કર્યા}}",
+    "selectOne": "ઓછામાં ઓછું એક પ્રોડક્ટ પસંદ કરો",
+    "generating": "બની રહ્યું છે…",
+    "download": "PDF ડાઉનલોડ કરો",
+    "errors": {
+      "categories": "શ્રેણીઓ લોડ કરી શકાઈ નહીં",
+      "brands": "બ્રાન્ડ લોડ કરી શકાઈ નહીં",
+      "products": "પ્રોડક્ટ લોડ કરી શકાયા નહીં",
+      "generate": "બ્રોશર બનાવી શકાયું નહીં",
+      "download": "ડાઉનલોડ નિષ્ફળ"
+    },
+    "qrTitle": "QR → પ્રોડક્ટ પેજ"
   }
 }

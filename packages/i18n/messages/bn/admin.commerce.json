@@ -1023,5 +1023,576 @@
         "orders": "{count, plural, one {{count}টি অর্ডার} other {{count}টি অর্ডার}}"
       }
     }
+  },
+  "categories": {
+    "title": "বিভাগ",
+    "description": "পণ্যের বিভাগ ও উপ-বিভাগ পরিচালনা করুন",
+    "addNew": "নতুন বিভাগ যোগ করুন",
+    "add": {
+      "description": "নতুন পণ্যের বিভাগ তৈরি করুন"
+    },
+    "tabs": {
+      "overview": "সারসংক্ষেপ",
+      "drafts": "ড্রাফট"
+    },
+    "stats": {
+      "total": "মোট বিভাগ",
+      "main": "প্রধান বিভাগ"
+    },
+    "labels": {
+      "category": "বিভাগ",
+      "slug": "স্লাগ",
+      "order": "ক্রম",
+      "status": "স্ট্যাটাস",
+      "actions": "অ্যাকশন",
+      "subcategories": "উপ-বিভাগ",
+      "products": "পণ্য",
+      "description": "বিবরণ",
+      "displayOrder": "দেখানোর ক্রম",
+      "parent": "প্যারেন্ট",
+      "skuPrefix": "SKU প্রিফিক্স",
+      "returnPolicy": "রিটার্ন পলিসি",
+      "replacementPolicy": "রিপ্লেসমেন্ট পলিসি"
+    },
+    "drafts": {
+      "ready": "প্রকাশের জন্য প্রস্তুত ({count})",
+      "notPublished": "লাইভ তালিকায় এখনও প্রকাশ করা হয়নি",
+      "new": "নতুন",
+      "newSubtitle": "নতুন বিভাগ — এখনও প্রকাশ হয়নি",
+      "draftBy": "ড্রাফট: {author}",
+      "publishConfirm": "\"{name}\" লাইভ বিভাগ তালিকায় প্রকাশ করবেন?",
+      "discardConfirm": "\"{name}\" ড্রাফট বিভাগটি মুছবেন? এটি ফেরানো যাবে না।",
+      "entity": "বিভাগ"
+    },
+    "view": {
+      "viewOnStore": "স্টোরে দেখুন",
+      "viewCategory": "বিভাগ দেখুন",
+      "created": "তৈরি",
+      "details": "বিভাগের বিবরণ",
+      "displayOrder": "দেখানোর ক্রম",
+      "draftCount": "{count, plural, one {{count}টি ড্রাফট} other {{count}টি ড্রাফট}}",
+      "editMyDraft": "আমার ড্রাফট এডিট করুন",
+      "googleCategory": "Google বিভাগ",
+      "icon": "আইকন",
+      "main": "প্রধান",
+      "name": "নাম",
+      "noProducts": "এই বিভাগে কোনো পণ্য নেই।",
+      "overridden": "ওভাররাইড করা",
+      "policySource": "পলিসির উৎস",
+      "price": "দাম",
+      "product": "পণ্য",
+      "productCount": "{count, plural, one {{count}টি পণ্য} other {{count}টি পণ্য}}",
+      "showing": "{total}টির মধ্যে 20টি দেখানো হচ্ছে",
+      "skuPrefix": "SKU প্রিফিক্স",
+      "subcategory": "উপ-বিভাগ",
+      "topLevel": "- (শীর্ষ স্তর)",
+      "totalProducts": "মোট পণ্য"
+    },
+    "edit": {
+      "draftOnly": "পরিবর্তনগুলো শুধু ড্রাফটে সেভ হয়",
+      "updateInfo": "বিভাগের তথ্য আপডেট করুন",
+      "editCategory": "বিভাগ এডিট করুন",
+      "editDraft": "ড্রাফট এডিট করুন",
+      "editDraftNamed": "ড্রাফট এডিট করুন · {title}",
+      "editDraftCategory": "ড্রাফট বিভাগ এডিট করুন",
+      "newDraft": "নতুন ড্রাফট",
+      "draftPending": "ড্রাফট বাকি"
+    },
+    "policy": {
+      "heading": "রিটার্ন ও রিপ্লেসমেন্ট পলিসি",
+      "returns": "রিটার্ন",
+      "replacement": "রিপ্লেসমেন্ট",
+      "nDays": "{days} দিন",
+      "notAllowed": "অনুমোদিত নয়",
+      "allowed": "অনুমোদিত",
+      "inheritedFromName": "{name} থেকে নেওয়া",
+      "inheritedFromParent": "প্যারেন্ট থেকে নেওয়া",
+      "returnsShort": "রিটার্ন {days} দিন",
+      "noReturns": "রিটার্ন নেই",
+      "replacementShort": "রিপ্লেসমেন্ট {days} দিন",
+      "noReplacement": "রিপ্লেসমেন্ট নেই",
+      "override": "ওভাররাইড",
+      "reset": "মূল পলিসিতে ফিরুন",
+      "days": "দিন",
+      "saving": "সেভ হচ্ছে…",
+      "save": "পলিসি সেভ করুন",
+      "saved": "পলিসি সেভ হয়েছে",
+      "saveFailed": "সেভ করা যায়নি"
+    },
+    "row": {
+      "drag": "ক্রম বদলাতে টানুন",
+      "expand": "প্রসারিত করুন",
+      "collapse": "গুটিয়ে নিন",
+      "no": "না",
+      "daysShort": "{days} দিন",
+      "viewOnStore": "স্টোরে দেখুন",
+      "policy": "পলিসি",
+      "deleteCategory": "বিভাগ মুছুন",
+      "deleteConfirm": "\"{name}\" মুছবেন? এই কাজটি ফেরানো যাবে না।"
+    },
+    "toasts": {
+      "deleteFailed": "বিভাগ মোছা যায়নি। আবার চেষ্টা করুন।",
+      "deleted": "\"{name}\" সফলভাবে মুছে ফেলা হয়েছে।",
+      "orderSaved": "ক্রম সেভ হয়েছে",
+      "orderFailed": "ক্রম সেভ করা যায়নি",
+      "clearFilters": "বিভাগের ক্রম বদলাতে ফিল্টার মুছুন",
+      "statusFailed": "স্ট্যাটাস আপডেট করা যায়নি"
+    },
+    "list": {
+      "savingOrder": "ক্রম সেভ হচ্ছে…",
+      "noSubcategories": "কোনো উপ-বিভাগ পাওয়া যায়নি।",
+      "noCategories": "কোনো বিভাগ পাওয়া যায়নি।",
+      "noun": "বিভাগ"
+    },
+    "mobile": {
+      "activate": "সক্রিয় করুন",
+      "deactivate": "নিষ্ক্রিয় করুন",
+      "delete": "বিভাগ মুছুন",
+      "open": "{name} খুলুন",
+      "expand": "উপ-বিভাগ দেখান",
+      "collapse": "উপ-বিভাগ লুকান",
+      "order": "ক্রম: {order}"
+    },
+    "overview": {
+      "activeGroups": "সক্রিয় বিভাগ",
+      "activeProducts": "সক্রিয় পণ্য",
+      "stockValue": "স্টকের মূল্য",
+      "sales": "বিক্রি",
+      "empty": "খালি",
+      "unused": "অব্যবহৃত",
+      "topBySales": "বিক্রির দিক থেকে শীর্ষ বিভাগ",
+      "stock": "স্টক",
+      "vsPrev": "আগের তুলনায়",
+      "margin": "মার্জিন",
+      "noData": "এখনও কোনো বিক্রি বা স্টক নেই",
+      "inParent": "{name} এর মধ্যে",
+      "inTotal": "মোট {count}",
+      "unassigned": "বিভাগ ছাড়া {count}",
+      "atCost": "কেনা দামে",
+      "noProducts": "কোনো পণ্য নেই",
+      "noSale": "90 দিনে বিক্রি নেই"
+    }
+  },
+  "brands": {
+    "title": "ব্র্যান্ড",
+    "labels": {
+      "brand": "ব্র্যান্ড",
+      "slug": "স্লাগ",
+      "website": "ওয়েবসাইট",
+      "status": "স্ট্যাটাস",
+      "description": "বিবরণ",
+      "visit": "ভিজিট করুন"
+    },
+    "overview": {
+      "activeGroups": "সক্রিয় ব্র্যান্ড",
+      "topBySales": "বিক্রির দিক থেকে শীর্ষ ব্র্যান্ড",
+      "unassigned": "ব্র্যান্ড ছাড়া {count}"
+    },
+    "description": "পণ্যের ব্র্যান্ড পরিচালনা করুন",
+    "addNew": "নতুন ব্র্যান্ড যোগ করুন",
+    "add": {
+      "description": "নতুন পণ্যের ব্র্যান্ড তৈরি করুন"
+    },
+    "tabs": {
+      "overview": "সারসংক্ষেপ",
+      "drafts": "ড্রাফট"
+    },
+    "stats": {
+      "total": "মোট ব্র্যান্ড"
+    },
+    "drafts": {
+      "ready": "প্রকাশের জন্য প্রস্তুত ({count})",
+      "notPublished": "লাইভ তালিকায় এখনও প্রকাশ করা হয়নি",
+      "newSubtitle": "নতুন ব্র্যান্ড — এখনও প্রকাশ হয়নি",
+      "draftBy": "ড্রাফট: {author}",
+      "publishConfirm": "\"{name}\" লাইভ ব্র্যান্ড তালিকায় প্রকাশ করবেন?",
+      "discardConfirm": "\"{name}\" ড্রাফট ব্র্যান্ডটি মুছবেন? এটি ফেরানো যাবে না।",
+      "entity": "ব্র্যান্ড"
+    },
+    "table": {
+      "deactivate": "নিষ্ক্রিয় করতে ক্লিক করুন",
+      "activate": "সক্রিয় করতে ক্লিক করুন",
+      "emptyTitle": "কোনো ব্র্যান্ড পাওয়া যায়নি।",
+      "emptyBody": "শুরু করতে আপনার প্রথম ব্র্যান্ড যোগ করুন।"
+    },
+    "actions": {
+      "edit": "ব্র্যান্ড এডিট করুন",
+      "delete": "ব্র্যান্ড মুছুন",
+      "deleteConfirm": "\"{name}\" মুছবেন? এই কাজটি ফেরানো যাবে না।"
+    },
+    "dialog": {
+      "view": "ব্র্যান্ড দেখুন"
+    },
+    "mobile": {
+      "view": "ব্র্যান্ড দেখুন",
+      "delete": "ব্র্যান্ড মুছুন"
+    },
+    "toasts": {
+      "statusFailed": "স্ট্যাটাস আপডেট করা যায়নি",
+      "activated": "{name} সক্রিয় হয়েছে",
+      "deactivated": "{name} নিষ্ক্রিয় হয়েছে",
+      "deleteFailed": "ব্র্যান্ড মোছা যায়নি",
+      "deleteFailedRetry": "ব্র্যান্ড মোছা যায়নি।",
+      "deleted": "\"{name}\" সফলভাবে মুছে ফেলা হয়েছে।"
+    },
+    "edit": {
+      "editDraftBrand": "ড্রাফট ব্র্যান্ড এডিট করুন",
+      "updateInfo": "ব্র্যান্ডের তথ্য আপডেট করুন",
+      "draft": "ড্রাফট"
+    },
+    "view": {
+      "details": "ব্র্যান্ডের বিবরণ",
+      "noProducts": "এই ব্র্যান্ডে কোনো পণ্য নেই।",
+      "logo": "লোগো",
+      "logoSet": "সেট করা"
+    }
+  },
+  "categoryForm": {
+    "actions": {
+      "saveDraft": "ড্রাফট হিসেবে সেভ করুন",
+      "saving": "সেভ হচ্ছে…",
+      "publishing": "প্রকাশ হচ্ছে…",
+      "updatePublish": "আপডেট করে প্রকাশ করুন",
+      "update": "বিভাগ আপডেট করুন",
+      "create": "বিভাগ তৈরি করুন"
+    },
+    "sections": {
+      "category": {
+        "title": "বিভাগ",
+        "description": "নাম, আইকন, প্যারেন্ট, ক্রম ও বিবরণ।"
+      },
+      "returns": {
+        "title": "রিটার্ন ও রিপ্লেসমেন্ট পলিসি",
+        "description": "বিভাগের পলিসিই ডিফল্ট। ব্র্যান্ড পলিসি প্রতি পণ্যে তা বদলাতে পারে।"
+      },
+      "banner": {
+        "title": "ব্যানার ও রিমাইন্ডার",
+        "description": "বিভাগ পাতার ব্যানার, এবং গ্রাহকদের কখন আবার অর্ডারের কথা মনে করাতে হবে।"
+      },
+      "faqs": {
+        "title": "সচরাচর জিজ্ঞাসা",
+        "description": "বিভাগ পাতায় ও তার FAQPage স্কিমায় দেখানো হয়। ড্রাফটের সঙ্গে নয়, আলাদাভাবে সেভ হয়।"
+      }
+    },
+    "fields": {
+      "name": "বিভাগের নাম *",
+      "icon": "বিভাগের আইকন",
+      "image": "বিভাগের ছবি",
+      "parent": "প্যারেন্ট বিভাগ",
+      "displayOrder": "দেখানোর ক্রম *",
+      "skuPrefix": "SKU প্রিফিক্স",
+      "googleCategory": "Google পণ্য বিভাগ",
+      "description": "বিবরণ",
+      "returnDays": "রিটার্নের সময়সীমা (দিন)",
+      "replacementDays": "রিপ্লেসমেন্টের সময়সীমা (দিন)",
+      "bannerDesktop": "ব্যানার (ডেস্কটপ)",
+      "bannerMobile": "ব্যানার (মোবাইল)",
+      "reorderDays": "পুনরায় অর্ডার রিমাইন্ডার (দিন)",
+      "returnsAllowed": "রিটার্ন অনুমোদিত",
+      "replacementAllowed": "রিপ্লেসমেন্ট অনুমোদিত"
+    },
+    "errors": {
+      "saveFailed": "বিভাগ সেভ করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "placeholders": {
+      "name": "বিভাগের নাম লিখুন",
+      "imageUrl": "https://… বা আপলোড করুন",
+      "noParent": "কোনোটি নয় (প্রধান বিভাগ)",
+      "skuPrefix": "যেমন BOLT, NUT, WSH",
+      "description": "বিভাগের বিবরণ লিখুন",
+      "sameAsParent": "প্যারেন্টের মতোই",
+      "noReminder": "কোনো রিমাইন্ডার নেই"
+    },
+    "icon": {
+      "generating": "তৈরি হচ্ছে…",
+      "generate": "AI দিয়ে তৈরি করুন",
+      "browse": "ব্রাউজ করুন",
+      "search": "আইকন খুঁজুন…",
+      "noMatch": "কোনো আইকন মেলেনি"
+    },
+    "hints": {
+      "image": "বিভাগ কার্ডে দেখানো হয়। ফাঁকা রাখলে বিভাগের সেরা পণ্যের ছবি ব্যবহার হবে।",
+      "parent": "প্রধান বিভাগ তৈরি করতে ফাঁকা রাখুন। যেকোনো স্তরের যেকোনো বিভাগ প্যারেন্ট হতে পারে।",
+      "displayOrder": "ছোট সংখ্যা আগে দেখায়",
+      "skuPrefix": "পণ্যের SKU স্বয়ংক্রিয়ভাবে তৈরিতে ব্যবহৃত (যেমন BOLT-001)। ফাঁকা থাকলে নামের প্রথম 3 অক্ষর নেওয়া হয়।",
+      "googleCategory": "Merchant Center এটি ব্যবহার করে। ফাঁকা রাখলে সেভ করার সময় নাম থেকে স্বয়ংক্রিয়ভাবে মেলানো হয়। <a>Google Product Taxonomy</a>",
+      "bannerDesktop": "বিভাগ পাতার উপরে চওড়া ছবি।",
+      "bannerMobile": "ফোনে ডেস্কটপ ব্যানার দেখাতে ফাঁকা রাখুন।",
+      "reorderSubcategory": "ডেলিভারির কত দিন পরে গ্রাহককে আবার কেনার কথা মনে করানো হবে। প্যারেন্টের মান ব্যবহার করতে ফাঁকা রাখুন।",
+      "reorderMain": "ডেলিভারির কত দিন পরে গ্রাহককে আবার কেনার কথা মনে করানো হবে। কিছু না পাঠাতে ফাঁকা রাখুন।"
+    },
+    "policy": {
+      "inheritedFromParentCategory": "প্যারেন্ট বিভাগ থেকে নেওয়া",
+      "override": "এই উপবিভাগের জন্য বদলান",
+      "reset": "মূল পলিসিতে ফিরুন (প্যারেন্টের পলিসি ব্যবহার করুন)"
+    },
+    "profile": {
+      "display": {
+        "title": "ডিসপ্লে",
+        "description": "মেনু লেবেল, ট্যাগলাইন, বিভাগটি কোথায় দেখাবে ও তার তালিকা কীভাবে খুলবে।"
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "বিভাগ পাতার শিরোনাম, বিবরণ, কেনার গাইড ও পণ্যের শিরোনাম টেমপ্লেট।"
+      },
+      "tax": {
+        "title": "ট্যাক্স",
+        "description": "নতুন পণ্যের ডিফল্ট HSN, GST ও ইউনিট; ইনভয়েসেও দরকারে এগুলোই নেওয়া হয়।"
+      },
+      "fulfilment": {
+        "title": "ফুলফিলমেন্ট",
+        "description": "নতুন পণ্যের হ্যান্ডলিং, শিপিং ও COD ডিফল্ট।"
+      }
+    },
+    "faq": {
+      "loadFailed": "প্রশ্নগুলো লোড করা যায়নি",
+      "saveFailed": "প্রশ্নগুলো সেভ করা যায়নি",
+      "saved": "প্রশ্নগুলো সেভ হয়েছে",
+      "loading": "প্রশ্ন লোড হচ্ছে…",
+      "empty": "কোনো প্রশ্ন নেই। এগুলো বিভাগ পাতায় পণ্যের নিচে দেখানো হয়।",
+      "question": "প্রশ্ন",
+      "answer": "উত্তর",
+      "moveUp": "উপরে সরান",
+      "moveDown": "নিচে সরান",
+      "show": "বিভাগ পাতায় দেখান",
+      "add": "প্রশ্ন যোগ করুন",
+      "saving": "সেভ হচ্ছে…",
+      "save": "প্রশ্ন সেভ করুন"
+    }
+  },
+  "brandForm": {
+    "actions": {
+      "saveDraft": "ড্রাফট হিসেবে সেভ করুন",
+      "saving": "সেভ হচ্ছে…",
+      "publishing": "প্রকাশ হচ্ছে…",
+      "updatePublish": "আপডেট করে প্রকাশ করুন",
+      "savePublish": "সেভ করে প্রকাশ করুন",
+      "update": "ব্র্যান্ড আপডেট করুন",
+      "create": "ব্র্যান্ড তৈরি করুন"
+    },
+    "sections": {
+      "brand": {
+        "title": "ব্র্যান্ড",
+        "description": "নাম, স্লাগ, ওয়েবসাইট, লোগো ও বিবরণ।"
+      },
+      "returns": {
+        "title": "রিটার্ন ও রিপ্লেসমেন্ট পলিসি",
+        "description": "পণ্যের পেজে বিভাগের পলিসির চেয়ে ব্র্যান্ড পলিসি অগ্রাধিকার পায়।"
+      },
+      "profile": {
+        "title": "প্রোফাইল",
+        "description": "কোম্পানি, গল্প, ধরন ও ব্র্যান্ড কোথায় দেখাবে।"
+      },
+      "media": {
+        "title": "মিডিয়া",
+        "description": "অতিরিক্ত লোগো, ব্যানার ও অ্যাকসেন্ট রং।"
+      },
+      "origin": {
+        "title": "উৎস ও আইনি",
+        "description": "উৎস দেশ এবং পণ্যে প্রযোজ্য প্রস্তুতকারক, আমদানিকারক ও প্যাকার।"
+      },
+      "warranty": {
+        "title": "ওয়ারেন্টি ও সার্ভিস",
+        "description": "ওয়ারেন্টি, সাপোর্ট যোগাযোগ, লিড টাইম ও রিটার্ন নোট।"
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "ব্র্যান্ড পাতার শিরোনাম, বিবরণ ও লেখা।"
+      }
+    },
+    "fields": {
+      "name": "ব্র্যান্ডের নাম",
+      "slug": "স্লাগ",
+      "website": "ওয়েবসাইট",
+      "logo": "লোগো",
+      "description": "বিবরণ",
+      "returnDays": "রিটার্নের সময়সীমা (দিন)",
+      "replacementDays": "রিপ্লেসমেন্টের সময়সীমা (দিন)",
+      "returnsAllowed": "রিটার্ন অনুমোদিত",
+      "replacementAllowed": "রিপ্লেসমেন্ট অনুমোদিত"
+    },
+    "errors": {
+      "saveFailed": "ব্র্যান্ড সেভ করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "placeholders": {
+      "name": "যেমন Stanley, DeWalt",
+      "slug": "যেমন stanley, dewalt",
+      "logo": "https://example.com/logo.png বা আপলোড করুন",
+      "description": "ব্র্যান্ডের বিবরণ লিখুন"
+    },
+    "hints": {
+      "slug": "URL-উপযোগী শনাক্তকারী। নাম থেকে স্বয়ংক্রিয়ভাবে পূরণ হয়।"
+    },
+    "status": {
+      "draftPending": "ড্রাফট বাকি"
+    }
+  },
+  "enrichment": {
+    "title": "ক্যাটালগ সমৃদ্ধকরণ",
+    "description": "অ্যাডমিনের পর্যালোচনার জন্য AI তৈরি পণ্যের তথ্য",
+    "loading": "ক্যাটালগ সমৃদ্ধকরণ লোড হচ্ছে",
+    "tabs": {
+      "overview": "সারসংক্ষেপ",
+      "suggestions": "পরামর্শ",
+      "entities": "ব্র্যান্ড ও বিভাগ"
+    },
+    "columns": {
+      "product": "পণ্য",
+      "aiDescription": "AI বিবরণ",
+      "useCases": "ব্যবহারের ক্ষেত্র",
+      "status": "স্ট্যাটাস",
+      "proposed": "প্রস্তাবিত",
+      "actions": "অ্যাকশন"
+    },
+    "status": {
+      "proposed": "প্রস্তাবিত",
+      "approved": "অনুমোদিত",
+      "rejected": "প্রত্যাখ্যাত",
+      "all": "সব",
+      "failed": "ব্যর্থ"
+    },
+    "badge": {
+      "proposed": "প্রস্তাবিত",
+      "approved": "অনুমোদিত",
+      "rejected": "প্রত্যাখ্যাত"
+    },
+    "actions": {
+      "approve": "অনুমোদন করুন",
+      "reject": "প্রত্যাখ্যান করুন",
+      "approveCount": "{count}টি অনুমোদন",
+      "rejectCount": "{count}টি বাতিল",
+      "runAll": "সব চালান",
+      "retry": "আবার চেষ্টা",
+      "expand": "প্রসারিত করুন"
+    },
+    "toasts": {
+      "runFailed": "চালানো যায়নি",
+      "queued": "{count}টি পণ্য সারিতে রাখা হয়েছে",
+      "actionFailed": "কাজটি ব্যর্থ হয়েছে",
+      "approvedEmbedded": "অনুমোদিত + আবার এমবেড করা হয়েছে",
+      "approved": "অনুমোদন করা হয়েছে",
+      "rejected": "প্রত্যাখ্যান করা হয়েছে",
+      "bulkFailed": "একসঙ্গে করা কাজটি ব্যর্থ হয়েছে",
+      "approvedItems": "{count}টি আইটেম অনুমোদন করা হয়েছে",
+      "rejectedItems": "{count}টি আইটেম প্রত্যাখ্যান করা হয়েছে",
+      "loadFailed": "প্রস্তাবগুলো লোড করা যায়নি",
+      "failed": "ব্যর্থ",
+      "savedFields": "{name}-এ {fields}টি ফিল্ড সেভ হয়েছে",
+      "savedFieldsFaqs": "{name}-এ {fields}টি ফিল্ড ও {faqs}টি FAQ সেভ হয়েছে",
+      "rejectedFor": "{name}-এর পরামর্শ প্রত্যাখ্যান করা হয়েছে"
+    },
+    "empty": {
+      "proposed": "প্রস্তাবিত সারিতে কিছু নেই।",
+      "approved": "অনুমোদিত সারিতে কিছু নেই।",
+      "rejected": "প্রত্যাখ্যাত সারিতে কিছু নেই।",
+      "all": "সারিতে কিছু নেই।"
+    },
+    "emptyBody": "পণ্য সমৃদ্ধ করতে <b>সব চালান</b>-এ ক্লিক করুন।",
+    "list": {
+      "noun": "আইটেম",
+      "nounSelected": "আইটেম · {count}টি নির্বাচিত",
+      "selectAll": "লোড হওয়া সব সারি নির্বাচন করুন"
+    },
+    "detail": {
+      "originalDescription": "আসল বিবরণ",
+      "whoUsesIt": "কারা ব্যবহার করেন",
+      "useCases": "ব্যবহারের ক্ষেত্র ({count})",
+      "keywords": "কীওয়ার্ড ({count})",
+      "features": "বৈশিষ্ট্য ({count})",
+      "searchTags": "সার্চ ট্যাগ ({count})",
+      "embedError": "এমবেড ত্রুটি"
+    },
+    "fields": {
+      "description": "বিবরণ",
+      "useCases": "ব্যবহারের ক্ষেত্র",
+      "keywords": "কীওয়ার্ড",
+      "whoUsesIt": "কারা ব্যবহার করেন",
+      "application": "প্রয়োগ",
+      "productType": "পণ্যের ধরন",
+      "features": "বৈশিষ্ট্য",
+      "searchTags": "সার্চ ট্যাগ"
+    },
+    "overview": {
+      "productsEnriched": "সমৃদ্ধ করা পণ্য",
+      "suggestions": "{count}টি পরামর্শ",
+      "pendingApproval": "অনুমোদন বাকি",
+      "stale": "{count}টি 7 দিনের বেশি",
+      "approvalRate": "অনুমোদনের হার",
+      "decided": "{approved}টি অনুমোদিত, {rejected}টি প্রত্যাখ্যাত",
+      "failed": "ব্যর্থ",
+      "coverage": "ক্যাটালগ কভারেজ",
+      "coverageOf": "{active}টি সক্রিয়ের মধ্যে {enriched}টি",
+      "fieldsFilled": "পূরণ হওয়া ফিল্ড",
+      "tokens": "এই সময়ে {count} টোকেন",
+      "aiFields": "সক্রিয় পণ্যের AI ফিল্ড"
+    },
+    "entity": {
+      "all": "ব্র্যান্ড ও বিভাগ",
+      "brands": "ব্র্যান্ড",
+      "categories": "বিভাগ",
+      "toReview": "পর্যালোচনার জন্য",
+      "enrichBrands": "ব্র্যান্ড সমৃদ্ধ করুন",
+      "enrichCategories": "বিভাগ সমৃদ্ধ করুন",
+      "nothingToReview": "পর্যালোচনার কিছু নেই",
+      "noProposals": "কোনো প্রস্তাব নেই",
+      "emptyBody": "ট্যাগলাইন, গল্প, SEO লেখা, HSN ও অন্য খালি ফিল্ডের জন্য AI পরামর্শ পেতে সমৃদ্ধকরণ চালান।",
+      "brandBadge": "ব্র্যান্ড",
+      "categoryBadge": "বিভাগ",
+      "saveSelected": "নির্বাচিতগুলো সেভ করুন",
+      "checkThis": "যাচাই করুন",
+      "why": "কেন: {source}",
+      "now": "এখন: {value} (এটিই থাকবে; শুধু খালি ফিল্ড পূরণ হয়)",
+      "faqs": "FAQ ({count}), সেভ করলে যোগ হবে"
+    }
+  },
+  "misassigned": {
+    "title": "{count, plural, one {{count}টি পণ্য প্রধান বিভাগে রাখা আছে} other {{count}টি পণ্য প্রধান বিভাগে রাখা আছে}}",
+    "hint": "পণ্য প্রধান বিভাগে নয়, উপবিভাগে থাকা উচিত। নিচে প্রতিটি পণ্য আবার নির্ধারণ করুন।",
+    "dismiss": "সরিয়ে দিন",
+    "selectSubcategory": "উপবিভাগ বেছে নিন…",
+    "moving": "সরানো হচ্ছে…",
+    "move": "সরান",
+    "error": "ত্রুটি"
+  },
+  "brochure": {
+    "generate": "ব্রোশিওর তৈরি করুন",
+    "intro": {
+      "categories": "বিভাগ / উপবিভাগ বাছুন, পণ্য ঠিক করুন, তারপর ক্যাটালগ PDF ডাউনলোড করুন",
+      "brands": "ব্র্যান্ড বাছুন, পণ্য ঠিক করুন, তারপর ক্যাটালগ PDF ডাউনলোড করুন"
+    },
+    "categories": "বিভাগ",
+    "brands": "ব্র্যান্ড",
+    "all": "সব",
+    "none": "কোনোটি নয়",
+    "loading": "লোড হচ্ছে…",
+    "noCategories": "কোনো বিভাগ নেই",
+    "noBrands": "কোনো ব্র্যান্ড নেই",
+    "products": "পণ্য",
+    "selectCategory": "পণ্য দেখতে একটি বিভাগ বেছে নিন",
+    "selectBrand": "পণ্য দেখতে একটি ব্র্যান্ড বেছে নিন",
+    "loadingProducts": "পণ্য লোড হচ্ছে…",
+    "noProducts": "কোনো পণ্য পাওয়া যায়নি",
+    "preview": "প্রিভিউ",
+    "pages": "{count, plural, one {{count}টি পাতা} other {{count}টি পাতা}}",
+    "nothingSelected": "এখনো কিছু বাছা হয়নি",
+    "titleLabel": "ব্রোশিওরের শিরোনাম (ঐচ্ছিক)",
+    "titlePlaceholder": "যেমন সামার ফাস্টেনার ক্যাটালগ",
+    "promoLabel": "কভারের প্রোমো লাইন (ঐচ্ছিক)",
+    "promoPlaceholder": "যেমন মনসুন সেল — ফাস্টেনারে 20% পর্যন্ত ছাড়",
+    "prices": "দাম",
+    "show": "দেখান",
+    "hide": "লুকান",
+    "selected": "{count, plural, one {{count}টি পণ্য বাছা হয়েছে} other {{count}টি পণ্য বাছা হয়েছে}}",
+    "selectOne": "অন্তত একটি পণ্য বাছুন",
+    "generating": "তৈরি হচ্ছে…",
+    "download": "PDF ডাউনলোড করুন",
+    "errors": {
+      "categories": "বিভাগ লোড করা যায়নি",
+      "brands": "ব্র্যান্ড লোড করা যায়নি",
+      "products": "পণ্য লোড করা যায়নি",
+      "generate": "ব্রোশিওর তৈরি করা যায়নি",
+      "download": "ডাউনলোড ব্যর্থ হয়েছে"
+    },
+    "qrTitle": "QR → পণ্যের পাতা"
   }
 }

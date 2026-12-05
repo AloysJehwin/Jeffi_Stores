@@ -1,4 +1,7 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -52,7 +55,8 @@ async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: 
 
 async function AddBrandButton() {
   const host = await getHost()
-  return <TabAction href={ap('/admin/brands/add', host)} icon={<Plus className="w-4 h-4" />} label="Add New Brand" />
+  const t = await getTranslations('admin.commerce')
+  return <TabAction href={ap('/admin/brands/add', host)} icon={<Plus className="w-4 h-4" />} label={t('brands.addNew')} />
 }
 
 /** KPIs over every brand the filters match. */
@@ -66,13 +70,16 @@ async function BrandsStats({ q }: { q: FilterQuery }) {
   const totalBrands = stats?.total ?? 0
   const activeBrands = stats?.active ?? 0
   const inactiveBrands = totalBrands - activeBrands
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
 
   return (
     <div className="animate-fade-in space-y-4">
       <KpiGrid>
-        <Kpi label="Total brands" value={totalBrands.toLocaleString('en-IN')} highlight />
-        <Kpi label="Active" value={activeBrands.toLocaleString('en-IN')} />
-        <Kpi label="Inactive" value={inactiveBrands.toLocaleString('en-IN')} />
+        <Kpi label={t('brands.stats.total')} value={f.number(totalBrands)} highlight />
+        <Kpi label={tc('status.active')} value={f.number(activeBrands)} />
+        <Kpi label={tc('status.inactive')} value={f.number(inactiveBrands)} />
       </KpiGrid>
     </div>
   )
@@ -103,6 +110,7 @@ async function BrandPendingDrafts() {
   const pendingDraftsCount = pendingDrafts.length + createDrafts.length
   if (!pendingDraftsCount) return null
   const locks = await draftLockChips('brand', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
+  const t = await getTranslations('admin.commerce')
 
   return (
         <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
@@ -116,9 +124,9 @@ async function BrandPendingDrafts() {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
-              Ready to publish ({pendingDraftsCount})
+              {t('brands.drafts.ready', { count: pendingDraftsCount })}
             </span>
-            <span className="text-xs text-foreground-muted">Not yet published to the live list</span>
+            <span className="text-xs text-foreground-muted">{t('brands.drafts.notPublished')}</span>
           </summary>
           <div className="border-t border-amber-500/30 overflow-hidden">
             <div className="divide-y divide-amber-500/20">
@@ -128,17 +136,17 @@ async function BrandPendingDrafts() {
                   key={`new-${d.id}`}
                   entityId={d.id}
                   name={d.name}
-                  subtitle="New brand — not yet published"
+                  subtitle={t('brands.drafts.newSubtitle')}
                   updatedAt={d.created_at}
                   editHref={ap(`/admin/brands/${d.id}/edit`, host)}
                   publishPath={`/api/admin/brands/${d.id}`}
                   publishMethod="PATCH"
                   publishBody={{ is_draft: false, is_active: true }}
-                  publishConfirm={`Publish "${d.name}" to the live brand list?`}
+                  publishConfirm={t('brands.drafts.publishConfirm', { name: d.name })}
                   discardPath={`/api/brands/${d.id}`}
-                  discardConfirm={`Delete the draft brand "${d.name}"? This cannot be undone.`}
+                  discardConfirm={t('brands.drafts.discardConfirm', { name: d.name })}
                   writeScope="brands:write"
-                  entityLabel="brand"
+                  entityLabel={t('brands.drafts.entity')}
                   lock={locks[d.id]}
                 />
               ))}
@@ -147,14 +155,14 @@ async function BrandPendingDrafts() {
                   key={d.id}
                   entityId={d.brand_id}
                   name={d.title ? `${d.name} · ${d.title}` : d.name}
-                  subtitle={[d.is_new ? 'New brand — not yet published' : null, d.author ? `Draft by ${d.author}` : null].filter(Boolean).join(' · ') || null}
+                  subtitle={[d.is_new ? t('brands.drafts.newSubtitle') : null, d.author ? t('brands.drafts.draftBy', { author: d.author }) : null].filter(Boolean).join(' · ') || null}
                   updatedAt={d.updated_at}
                   editHref={ap(`/admin/brands/${d.brand_id}/edit?draft=${d.id}`, host)}
                   publishPath={`/api/admin/brands/${d.brand_id}/publish?draft=${d.id}`}
-                  publishConfirm={d.is_new ? `Publish "${d.name}" to the live brand list?` : undefined}
+                  publishConfirm={d.is_new ? t('brands.drafts.publishConfirm', { name: d.name }) : undefined}
                   discardPath={`/api/admin/brands/${d.brand_id}/draft?draft=${d.id}`}
                   writeScope="brands:write"
-                  entityLabel="brand"
+                  entityLabel={t('brands.drafts.entity')}
                   lock={locks[d.id]}
                 />
               ))}
@@ -195,16 +203,18 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const host = await getHost()
   const tab = sp.tab === 'drafts' ? 'drafts' : isListUrl(sp, BRAND_FIELDS, { aliases: BRAND_ALIASES }) ? 'list' : 'overview'
-  const href = (t: string) => ap(tabHref('/admin/brands', t, sp, BRAND_FIELDS, { aliases: BRAND_ALIASES }), host)
+  const href = (id: string) => ap(tabHref('/admin/brands', id, sp, BRAND_FIELDS, { aliases: BRAND_ALIASES }), host)
   const q = normalizeQuery(BRANDS_ENTITY, sp)
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
   return (
     <PageBody>
-      <PageHeader title="Brands" description="Manage product brands" />
+      <PageHeader title={t('brands.title')} description={t('brands.description')} />
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'Brands', href: href('list') },
+          { id: 'overview', label: t('brands.tabs.overview'), href: href('overview') },
+          { id: 'list', label: t('brands.title'), href: href('list') },
           { id: 'drafts', label: <DraftsTabLabel type="brand" />, href: href('drafts') },
         ]}
         value={tab}
@@ -238,7 +248,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
         </PageDrafts>
       ) : (
         <>
-          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={['Total brands', 'Active', 'Inactive']} />}>
+          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('brands.stats.total'), tc('status.active'), tc('status.inactive')]} />}>
             <BrandsStats q={q} />
           </Suspense>
 
@@ -247,7 +257,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
             fields={BRAND_FIELDS}
             aliases={BRAND_ALIASES}
             search={BRAND_SEARCH}
-            noun="Brands"
+            noun={t('brands.title')}
             tab="list"
             exportable
           />
@@ -264,8 +274,9 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
 // while the stats + filters above stay mounted.
 function BrandsListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
+  const t = useTranslations('admin.commerce')
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Brand', 'Slug', 'Website', 'Status', '']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={[t('brands.labels.brand'), t('brands.labels.slug'), t('brands.labels.website'), t('brands.labels.status'), '']} />}>
       <BrandsListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )
