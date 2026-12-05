@@ -140,7 +140,7 @@ beforeEach(() => {
   h.query.mockImplementation(async (sql: string, p: unknown[] = []) => {
     if (sql.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: contacts[p[0] as string] ? [contacts[p[0] as string]] : [] }
     if (sql.includes('FROM outreach_messages')) return { rows: [...messages].reverse() }
-    if (sql.startsWith('SELECT id, contact_id, answered_at FROM outreach_calls') || sql.startsWith('SELECT id, status, outcome, summary FROM outreach_calls')) return { rows: callRow ? [callRow] : [] }
+    if (sql.startsWith('SELECT id, contact_id, answered_at FROM outreach_calls') || sql.startsWith('SELECT id, status, outcome, summary')) return { rows: callRow ? [callRow] : [] }
     if (sql.includes("kind = 'agent_call'")) return { rows: agentCallEvent ? [{}] : [] }
     if (sql.startsWith('SELECT 1 FROM outreach_calls WHERE contact_id')) return { rows: liveCall ? [{}] : [] }
     return { rows: [], rowCount: 1 }

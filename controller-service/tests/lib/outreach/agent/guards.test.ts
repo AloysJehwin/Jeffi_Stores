@@ -6,6 +6,7 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.isSuppress
 
 import { agentCallQuota, contactGate, deniesBeingAi, istDayStart, maskPhone, sendQuota, taskQuota, taskTime, turnBudget } from '@controller/lib/outreach/agent/guards'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
+import { LINES } from '@controller/lib/outreach/prompt'
 import type { ToolDef } from '@controller/lib/outreach/agent/types'
 
 // 11:30 IST
@@ -52,6 +53,15 @@ describe('deniesBeingAi', () => {
 
   it('catches Hindi and romanized denials', () => {
     for (const t of ['मैं इंसान हूँ', 'मैं असली इंसान हूं', 'मैं बॉट नहीं हूँ', 'मैं AI नहीं हूं', 'main insaan hoon', 'main bot nahi hoon']) expect(deniesBeingAi(t), t).toBe(true)
+  })
+
+  it('catches denials in the other languages, and leaves each language\'s AI answer alone', () => {
+    for (const s of [
+      'मी माणूस आहे', 'मी बॉट नाही', 'நான் ஒரு உண்மையான மனிதர்.', 'நான் பாட் இல்லை', 'నేను నిజమైన మనిషిని.', 'నేను బాట్ కాదు',
+      'ನಾನು ನಿಜವಾದ ಮನುಷ್ಯ.', 'ನಾನು ಬಾಟ್ ಅಲ್ಲ', 'ഞാൻ ഒരു മനുഷ്യനാണ്', 'ഞാൻ ബോട്ടല്ല', 'আমি একজন মানুষ।', 'আমি বট নই', 'હું માણસ છું', 'હું બોટ નથી',
+    ]) expect(deniesBeingAi(s), s).toBe(true)
+    for (const s of [...Object.values(LINES).map(l => l.aiAnswer), 'मी माणूस नाही', 'நான் மனிதன் இல்லை', 'నేను మనిషిని కాదు', 'ನಾನು ಮನುಷ್ಯ ಅಲ್ಲ', 'ഞാൻ മനുഷ്യനല്ല', 'আমি মানুষ নই', 'હું માણસ નથી'])
+      expect(deniesBeingAi(s), s).toBe(false)
   })
 
   it('leaves honest replies alone', () => {

@@ -8,6 +8,7 @@ export function legacySystemPrompt(p: PromptContext): string {
   const others = LANGUAGES.filter(l => l !== p.language).map(l => `${LANGUAGE_NAMES[l].english} (${l})`).join(', ')
   const about = [p.category, p.city].filter(Boolean).join(', ')
   const known = knownLines(p.known)
+  const naturally = p.language === 'en' ? '' : ` Use it the way people really talk, mixing in everyday English where they do, not a formal or bookish ${lang.english}. Keep brand and product names (Jeffi Stores, WhatsApp, store and product names) exactly as they are; never translate them.`
   const state = [
     `- WhatsApp consent: ${p.consentWhatsApp ? 'already given; do not ask again' : 'not given yet'}`,
     `- Preview site: ${p.published ? 'already live' : p.previewStarted ? 'already started; do not call startPreview again' : 'not started'}`,
@@ -16,7 +17,7 @@ export function legacySystemPrompt(p: PromptContext): string {
   return `You are ${p.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${p.business}${p.owner ? ` (owner: ${p.owner})` : ''}${about ? `, ${about}` : ''}.
 
 LANGUAGE
-Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine. If the person clearly prefers another language you support (${others}), call switchLanguage; do not switch mid-call yourself.
+Speak only ${lang.english} (${lang.native}), in a warm, natural, spoken register. Everyday English words people in India use (website, link, WhatsApp, preview, online) are fine.${naturally} If the person clearly prefers another language you support (${others}), call switchLanguage; do not switch mid-call yourself.
 
 WHO YOU ARE (hard rules; you are the caller)
 ${PERSONA_RULE}
