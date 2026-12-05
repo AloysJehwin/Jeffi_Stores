@@ -1,4 +1,6 @@
 import { fmtQty } from './number-display'
+import { docText, documentLocale, type LocaleFields } from './doc-text'
+import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 
 export interface POItem {
@@ -29,12 +31,21 @@ export async function generatePurchaseOrderPDF(
     supplier_address?: string | null
     supplier_gstin?: string | null
     supplier_email?: string | null
-  },
+  } & LocaleFields,
   items: POItem[],
   business: POBusinessSettings
 ): Promise<Buffer> {
+  const text = await docText(documentLocale(po))
+  const { t, local } = text
+  const fonts = await scriptFonts(scriptsIn(text.locale, [po, items, business]))
+  const date = (value: string) =>
+    text.date(value, () => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
+  // Stacked lines sit a little further apart for the taller Indian scripts.
+  const step = local ? 14 : 12
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 50, size: 'A4' })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -53,38 +64,26 @@ export async function generatePurchaseOrderPDF(
       .fontSize(9)
       .font('Helvetica')
       .text(business.address, 50, 46)
-      .text(`GSTIN: ${business.gstin}  |  Phone: ${business.phone}`, 50, 58)
+      .text(`GSTIN: ${business.gstin}  |  ${t('po.phone')}: ${business.phone}`, 50, 58)
 
-    doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text('PURCHASE ORDER', 50, 100)
+    doc.fillColor(blue).fontSize(22).font('Helvetica-Bold').text(t('po.title'), 50, 100)
 
     doc.rect(50, 130, 240, 80).fill(light).stroke(light)
-    doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text('PO Number', 60, 138)
-    doc.font('Helvetica').text(po.po_number, 60, 150)
-    doc.font('Helvetica-Bold').text('Order Date', 60, 166)
-    doc
-      .font('Helvetica')
-      .text(
-        new Date(po.order_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-        60,
-        178
-      )
+    doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.number'), 60, 138)
+    doc.font('Helvetica').text(po.po_number, 60, 138 + step)
+    doc.font('Helvetica-Bold').text(t('po.orderDate'), 60, 166)
+    doc.font('Helvetica').text(date(po.order_date), 60, 166 + step)
     if (po.expected_date) {
-      doc.font('Helvetica-Bold').text('Expected By', 160, 166)
-      doc
-        .font('Helvetica')
-        .text(
-          new Date(po.expected_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-          160,
-          178
-        )
+      doc.font('Helvetica-Bold').text(t('po.expectedBy'), 160, 166)
+      doc.font('Helvetica').text(date(po.expected_date), 160, 166 + step)
     }
 
     doc.rect(305, 130, 240, 80).fill(light).stroke(light)
-    doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text('Supplier', 315, 138)
-    doc.font('Helvetica').text(po.supplier_name, 315, 150)
-    if (po.contact_name) doc.text(`Attn: ${po.contact_name}`, 315, 162)
-    if (po.supplier_address) doc.text(po.supplier_address, 315, 174, { width: 220, ellipsis: true })
-    if (po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 186)
+    doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.supplier'), 315, 138)
+    doc.font('Helvetica').text(po.supplier_name, 315, 138 + step)
+    if (po.contact_name) doc.text(t('po.attention', { name: po.contact_name }), 315, 138 + step * 2)
+    if (po.supplier_address) doc.text(po.supplier_address, 315, 138 + step * 3, { width: 220, ellipsis: true })
+    if (po.supplier_gstin) doc.text(`GSTIN: ${po.supplier_gstin}`, 315, 138 + step * 4)
 
     const tableTop = 230
     doc.rect(50, tableTop, 495, 20).fill(blue)
@@ -92,10 +91,10 @@ export async function generatePurchaseOrderPDF(
       .fillColor('white')
       .fontSize(9)
       .font('Helvetica-Bold')
-      .text('Product / Description', 60, tableTop + 6)
-      .text('Qty', 360, tableTop + 6, { width: 50, align: 'right' })
-      .text('Unit Cost', 420, tableTop + 6, { width: 70, align: 'right' })
-      .text('Amount', 500, tableTop + 6, { width: 40, align: 'right' })
+      .text(t('po.product'), 60, tableTop + (local ? 4 : 6))
+      .text(t('po.qty'), 360, tableTop + (local ? 4 : 6), { width: 50, align: 'right' })
+      .text(t('po.unitCost'), 420, tableTop + (local ? 4 : 6), { width: 70, align: 'right' })
+      .text(t('po.amount'), 500, tableTop + (local ? 4 : 6), { width: 40, align: 'right' })
 
     let y = tableTop + 22
     let totalAmount = 0
@@ -149,7 +148,7 @@ export async function generatePurchaseOrderPDF(
       .fillColor('white')
       .fontSize(10)
       .font('Helvetica-Bold')
-      .text('Total', 410, y + 7)
+      .text(t('po.total'), 410, y + 7)
       .text(
         `₹${Number(po.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         430,
@@ -162,15 +161,15 @@ export async function generatePurchaseOrderPDF(
 
     if (po.notes) {
       y += 40
-      doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text('Notes:', 50, y)
-      doc.font('Helvetica').text(po.notes, 50, y + 12, { width: 495 })
+      doc.fillColor('#374151').fontSize(9).font('Helvetica-Bold').text(t('po.notes'), 50, y)
+      doc.font('Helvetica').text(po.notes, 50, y + step, { width: 495 })
     }
 
     doc
       .fillColor('#9ca3af')
       .fontSize(8)
       .font('Helvetica')
-      .text('This is a computer-generated purchase order.', 50, 780, { align: 'center', width: 495 })
+      .text(t('po.computerGenerated'), 50, local ? 775 : 780, { align: 'center', width: 495 })
 
     doc.end()
   })

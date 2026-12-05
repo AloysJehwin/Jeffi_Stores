@@ -14,6 +14,7 @@ import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { getFinancialYear } from '../../lib/gst'
 import { generateOrderInvoice } from '../../lib/invoice'
 import { ajioInvoiceSql } from '../../lib/marketplace-guard'
+import { localeColumns } from '../../lib/doc-text'
 
 const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
@@ -42,7 +43,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         COALESCE((o.shipping_address_snapshot->>'city'), a.city) AS city,
         COALESCE((o.shipping_address_snapshot->>'state'), a.state) AS state,
         COALESCE((o.shipping_address_snapshot->>'postal_code'), a.postal_code) AS postal_code,
-        COALESCE((o.shipping_address_snapshot->>'phone'), a.phone) AS address_phone
+        COALESCE((o.shipping_address_snapshot->>'phone'), a.phone) AS address_phone,
+        ${localeColumns('users.id = o.user_id')}
        FROM orders o
        LEFT JOIN addresses a ON o.shipping_address_id = a.id
        WHERE o.id = $1`,
@@ -124,6 +126,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       shipped_at: order.shipped_at || '',
       shipping_method: order.shipping_method || '',
       destination: [order.city, order.state].filter(Boolean).join(', '),
+      recipient_locale: order.recipient_locale,
+      store_locale: order.store_locale,
     }
 
     const invoiceItems: InvoiceOrderItem[] = (orderItems || []).map((item: any) => ({
@@ -212,6 +216,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         igst_amount: parseFloat(order.igst_amount || '0'),
         is_igst: order.is_igst || false,
         total_amount: parseFloat(order.total_amount),
+        recipient_locale: order.recipient_locale,
+        store_locale: order.store_locale,
       }
 
       const receiptItems: ReceiptItem[] = (orderItems || []).map((item: any) => ({

@@ -1,21 +1,28 @@
 import { fmtQty } from '../../lib/number-display'
+import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 
 interface Props {
   order: any
   items: any[]
   settings: Record<string, string>
   token: string
+  text?: DocText
 }
+
+const PAYMENT_STATUSES = ['paid', 'pending', 'failed', 'refunded']
 
 function fmt(n: any, decimals = 2) {
   return Number(n).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 
-function fmtDate(d: any) {
+function englishDate(d: any) {
   return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-export default function InvoiceView({ order, items, settings, token }: Props) {
+// i18n-keys: documents.page.paymentStatus.*
+export default function InvoiceView({ order, items, settings, token, text = ENGLISH_TEXT }: Props) {
+  const fmtDate = (d: any) => text.date(d, () => englishDate(d))
+  const paymentStatus = (v: string) => (PAYMENT_STATUSES.includes(v) ? text.t(`page.paymentStatus.${v}`) : v)
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
@@ -42,18 +49,18 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
         {/* Header */}
         <div className="bg-[#1a3a4a] text-white px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{isCashSale ? 'CASH SALE RECEIPT' : 'TAX INVOICE'}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{isCashSale ? text.t('page.cashReceiptTitle') : text.both('page.taxInvoiceTitle')}</h1>
             <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{order.invoice_number}</p>
             <div className="text-sm mt-1 space-y-0.5">
               {!isCashSale && order.order_number && (
-                <div className="text-gray-400 text-xs">Order #{order.order_number}</div>
+                <div className="text-gray-400 text-xs">{text.t('page.orderNumber', { number: order.order_number })}</div>
               )}
               <div className="text-gray-300">
-                Date: <span className="text-white font-medium">{fmtDate(order.invoice_date || order.created_at)}</span>
+                {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(order.invoice_date || order.created_at)}</span>
               </div>
               {isCancelled && (
                 <span className="inline-block mt-1 px-2 py-0.5 bg-red-500/30 text-red-300 text-xs font-semibold rounded uppercase">
-                  {order.status === 'returned' ? 'Returned' : 'Cancelled'}
+                  {order.status === 'returned' ? text.t('page.returned') : text.t('page.cancelled')}
                 </span>
               )}
             </div>
@@ -61,7 +68,7 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
           {/* Download PDF button */}
           <a
             href={pdfHref}
-            title="Download PDF"
+            title={text.t('page.download')}
             className="shrink-0 self-start inline-flex items-center gap-2 px-4 py-2 rounded border border-white/30 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 disabled:opacity-60 transition-colors"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,7 +79,7 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
               </svg>
-            Download PDF
+            {text.t('page.download')}
           </a>
         </div>
 
@@ -81,21 +88,21 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* From (seller) */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">From</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.from')}</p>
               <p className="font-semibold text-gray-800">{tradeName}</p>
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
               {settings.business_address && <p className="text-gray-500 mt-0.5">{settings.business_address}</p>}
               {settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
-              {settings.business_phone && <p className="text-gray-500 mt-0.5">Ph: {settings.business_phone}</p>}
+              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
 
             {/* Bill To (customer) */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-                {isCashSale ? 'Customer' : 'Bill To'}
+                {isCashSale ? text.t('page.customer') : text.t('page.billTo')}
               </p>
               <p className="font-semibold text-gray-800">{order.full_name || order.customer_name || '—'}</p>
               {order.address_line1 && <p className="text-gray-500 mt-0.5">{order.address_line1}</p>}
@@ -106,32 +113,32 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
                   {order.postal_code ? ` - ${order.postal_code}` : ''}
                 </p>
               )}
-              {order.address_phone && <p className="text-gray-500 mt-0.5">Ph: {order.address_phone}</p>}
+              {order.address_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: order.address_phone })}</p>}
               {order.buyer_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {order.buyer_gstin}</p>}
             </div>
           </div>
 
           {/* Payment info row */}
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Payment Details</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.paymentDetails')}</p>
             <div className="flex flex-wrap gap-x-8 gap-y-1 text-gray-600">
               <span>
-                Mode:{' '}
+                {text.t('page.mode')}{' '}
                 <span className="font-medium">
-                  {order.payment_mode || (order.payment_status === 'paid' ? 'Online' : 'Pending')}
+                  {order.payment_mode || (order.payment_status === 'paid' ? text.t('page.online') : text.t('page.pending'))}
                 </span>
               </span>
               <span>
-                Status:{' '}
+                {text.t('page.status')}{' '}
                 <span
                   className={`font-medium ${order.payment_status === 'paid' ? 'text-green-600' : 'text-orange-500'}`}
                 >
-                  {order.payment_status || 'Pending'}
+                  {order.payment_status ? paymentStatus(order.payment_status) : text.t('page.pending')}
                 </span>
               </span>
               {order.tracking_number && (
                 <span>
-                  Tracking: <span className="font-medium font-mono">{order.tracking_number}</span>
+                  {text.t('page.tracking')} <span className="font-medium font-mono">{order.tracking_number}</span>
                 </span>
               )}
             </div>
@@ -143,12 +150,12 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
               <thead>
                 <tr className="bg-[#1a3a4a] text-white">
                   <th className="text-left px-4 py-3 font-medium w-8">#</th>
-                  <th className="text-left px-4 py-3 font-medium">Item</th>
+                  <th className="text-left px-4 py-3 font-medium">{text.t('page.item')}</th>
                   <th className="text-right px-4 py-3 font-medium">HSN</th>
-                  <th className="text-right px-4 py-3 font-medium">Qty</th>
-                  <th className="text-right px-4 py-3 font-medium">Rate</th>
-                  <th className="text-right px-4 py-3 font-medium">Disc.%</th>
-                  <th className="text-right px-4 py-3 font-medium">Amount</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.qty')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.rate')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.discPctDot')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -202,19 +209,19 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
             <div className="w-64 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               {discount > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                  <span className="text-gray-500">Coupon Discount</span>
+                  <span className="text-gray-500">{text.t('page.couponDiscount')}</span>
                   <span className="text-green-600 font-medium">-₹{fmt(discount)}</span>
                 </div>
               )}
               {bizDiscount > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                  <span className="text-gray-500">Business Discount</span>
+                  <span className="text-gray-500">{text.t('page.businessDiscount')}</span>
                   <span className="text-green-600 font-medium">-₹{fmt(bizDiscount)}</span>
                 </div>
               )}
               {taxable > 0 && (
                 <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                  <span className="text-gray-500">Taxable Amount</span>
+                  <span className="text-gray-500">{text.t('page.taxableAmount')}</span>
                   <span className="text-gray-700 font-medium">₹{fmt(taxable)}</span>
                 </div>
               )}
@@ -238,12 +245,12 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
               )}
               {shipping > 0 && (
                 <div className="flex justify-between px-4 py-2 text-gray-500">
-                  <span>Shipping</span>
+                  <span>{text.t('page.shipping')}</span>
                   <span>₹{fmt(shipping)}</span>
                 </div>
               )}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
-                <span>Total</span>
+                <span>{text.t('page.total')}</span>
                 <span>₹{fmt(total)}</span>
               </div>
             </div>
@@ -252,23 +259,23 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
           {/* Bank details (non-cash) */}
           {(settings.bank_account || settings.bank_name) && !isCashSale && (
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
-              <p className="font-semibold text-gray-600 mb-2">Bank Details</p>
+              <p className="font-semibold text-gray-600 mb-2">{text.t('page.bankDetails')}</p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
                 {(settings.bank_holder_name || settings.business_legal_name) && (
                   <>
-                    <span className="text-gray-400">A/c Holder</span>
+                    <span className="text-gray-400">{text.t('page.accountHolder')}</span>
                     <span>{settings.bank_holder_name || settings.business_legal_name}</span>
                   </>
                 )}
                 {settings.bank_name && (
                   <>
-                    <span className="text-gray-400">Bank</span>
+                    <span className="text-gray-400">{text.t('page.bank')}</span>
                     <span>{settings.bank_name}</span>
                   </>
                 )}
                 {settings.bank_account && (
                   <>
-                    <span className="text-gray-400">Account No.</span>
+                    <span className="text-gray-400">{text.t('page.accountNo')}</span>
                     <span className="font-mono">{settings.bank_account}</span>
                   </>
                 )}
@@ -280,7 +287,7 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
                 )}
                 {settings.bank_branch && (
                   <>
-                    <span className="text-gray-400">Branch</span>
+                    <span className="text-gray-400">{text.t('page.branch')}</span>
                     <span>{settings.bank_branch}</span>
                   </>
                 )}
@@ -290,8 +297,7 @@ export default function InvoiceView({ order, items, settings, token }: Props) {
 
           {/* Footer */}
           <div className="text-center text-xs text-gray-400 pt-2 border-t border-gray-100">
-            This is a computer-generated {isCashSale ? 'receipt' : 'invoice'}. For queries contact{' '}
-            {settings.business_email || tradeName}.
+            {text.t(isCashSale ? 'page.footerReceipt' : 'page.footerInvoice', { contact: settings.business_email || tradeName })}
           </div>
         </div>
       </div>

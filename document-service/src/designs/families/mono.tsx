@@ -18,10 +18,10 @@ export const mono: Design = {
           </View>
           {dash}
           <Text style={{ fontFamily: t.mono, fontWeight: 700, fontSize: 18 }}>
-            <Text style={{ color: t.accent }}>{m.title.toUpperCase().replace(/ /g, '_')}</Text>{` // ${m.number}`}
+            <Text style={{ color: t.accent }}>{t.local ? m.title : m.title.toUpperCase().replace(/ /g, '_')}</Text>{` // ${m.number}`}
           </Text>
           <Text style={{ fontFamily: t.mono, fontSize: 8, color: t.muted, marginTop: 4 }}>
-            {[m.due && `${m.due.label.toLowerCase()}=${m.due.date}`, m.reference && `ref=${m.reference}`].filter(Boolean).join('  ')}
+            {[m.due && `${m.due.label.toLowerCase()}=${m.due.date}`, m.reference && `${m.text.t('design.refKey')}=${m.reference}`].filter(Boolean).join('  ')}
           </Text>
           {dash}
           <Body m={m} t={t} table="lined" totals="lined" />

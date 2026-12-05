@@ -8,7 +8,9 @@ import type { Design } from '../types.js'
 // Space-efficient A5; `thermal` (legacy thermal-80mm) gives an 80 mm roll receipt.
 function Thermal({ m, t }: { m: DocModel; t: Theme }) {
   const W = 226.77
-  const h = 300 + m.lines.length * 26 + (m.notes ? 40 : 0) + (m.totals.charges.length + 4) * 12
+  // Indian scripts stand taller than the Latin the estimate was made for.
+  const h = (300 + m.lines.length * 26 + (m.notes ? 40 : 0) + (m.totals.charges.length + 4) * 12) * (m.text.local ? 1.25 : 1)
+  const tr = m.text.t
   const row = (a: string, b: string, bold = false) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
       <Text style={{ fontSize: bold ? 9 : 7.5, fontWeight: bold ? 700 : 400 }}>{a}</Text>
@@ -33,18 +35,18 @@ function Thermal({ m, t }: { m: DocModel; t: Theme }) {
         </View>
       ))}
       {m.showPrices && <>
-        {dash}{row('Subtotal', money(m.totals.subtotal))}
-        {m.totals.discount > 0 && row('Discount', `-${money(m.totals.discount)}`)}
+        {dash}{row(tr('design.subtotal'), money(m.totals.subtotal))}
+        {m.totals.discount > 0 && row(tr('design.discount'), `-${money(m.totals.discount)}`)}
         {m.totals.charges.map(ch => <View key={ch.label}>{row(ch.label, money(ch.amount))}</View>)}
         {m.totals.is_igst ? row('IGST', money(m.totals.igst)) : <>{row('CGST', money(m.totals.cgst))}{row('SGST', money(m.totals.sgst))}</>}
-        {m.totals.round_off !== 0 && row('Round off', money(m.totals.round_off))}
-        {row(m.type === 'receipt' ? 'PAID' : 'TOTAL', money(m.totals.total), true)}
-        {m.type !== 'receipt' && m.totals.amount_paid > 0 && <>{row('Paid', `-${money(m.totals.amount_paid)}`)}{row('BALANCE DUE', money(m.totals.balance_due), true)}</>}
+        {m.totals.round_off !== 0 && row(tr('design.roundOff'), money(m.totals.round_off))}
+        {row(m.type === 'receipt' ? tr('design.paidStamp') : tr('design.totalCaps'), money(m.totals.total), true)}
+        {m.type !== 'receipt' && m.totals.amount_paid > 0 && <>{row(tr('design.paid'), `-${money(m.totals.amount_paid)}`)}{row(tr('design.balanceDueCaps'), money(m.totals.balance_due), true)}</>}
       </>}
       {dash}
       <View style={{ alignItems: 'center' }}>
         <Image src={m.qr} style={{ width: 56, height: 56 }} />
-        <Text style={{ fontSize: 6.5, marginTop: 3 }}>{m.notes ?? 'Thank you!'}</Text>
+        <Text style={{ fontSize: 6.5, marginTop: 3 }}>{m.notes ?? tr('design.thankYou')}</Text>
       </View>
     </Page>
   )

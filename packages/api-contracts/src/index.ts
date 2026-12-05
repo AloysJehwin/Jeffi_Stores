@@ -268,6 +268,7 @@ export const RenderDocumentRequest = z.object({
   currency: z.literal('INR').default('INR'),
   reference: z.string().max(120).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  locale: z.string().max(10).optional().describe('Language of the recipient (en, hi, ta, te, kn, ml, mr, bn, gu); omitted = English'),
 })
 export type RenderDocumentRequest = z.infer<typeof RenderDocumentRequest>
 export const Document = z.object({
@@ -293,9 +294,10 @@ export const BulkDocumentsRequest = z.object({
   template: Slug.optional(),
   branding: DocumentBranding.optional(),
   seller: Party.optional(),
+  locale: z.string().max(10).optional(),
   reference: z.string().max(120).optional(),
   items: z.array(z.record(z.string(), z.unknown())).min(1).max(1000)
-    .describe('Each item: the POST /v1/documents/{type} body, plus optional `type`. Missing type/template/branding/seller come from the job.'),
+    .describe('Each item: the POST /v1/documents/{type} body, plus optional `type`. Missing type/template/branding/seller/locale come from the job.'),
 })
 export type BulkDocumentsRequest = z.infer<typeof BulkDocumentsRequest>
 export const BulkJob = z.object({

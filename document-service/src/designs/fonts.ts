@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Font } from '@react-pdf/renderer'
+import type { ScriptFont } from '../lib/doc-fonts.js'
 import type { FontKey } from './model.js'
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../fonts')
@@ -19,6 +20,18 @@ export function registerFonts() {
   Font.register({ family: 'NotoSans', fonts: [{ src: f('NotoSans-Regular.ttf') }, { src: f('NotoSans-Italic.ttf'), fontStyle: 'italic' }, { src: f('NotoSans-Bold.ttf'), fontWeight: 700 }, { src: f('NotoSans-Bold.ttf'), fontWeight: 600 }] })
   // Words are never hyphenated mid-word in documents.
   Font.registerHyphenationCallback(word => [word])
+}
+
+const scripts = new Set<string>()
+/** Registers the Noto family of each Indian script a document holds; the faces fall back to them per character. */
+export function registerScriptFonts(fonts: ScriptFont[]): string[] {
+  return fonts.map(font => {
+    if (!scripts.has(font.family)) {
+      scripts.add(font.family)
+      Font.register({ family: font.family, fonts: [{ src: font.regular }, { src: font.bold, fontWeight: 700 }, { src: font.bold, fontWeight: 600 }] })
+    }
+    return font.family
+  })
 }
 
 // Body fonts all carry ₹ (Lora doesn't, so it is only ever a heading face).

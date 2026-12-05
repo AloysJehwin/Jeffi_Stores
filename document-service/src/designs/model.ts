@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import type { RenderDocumentRequest, DocumentType } from '@jeffi/api-contracts'
 import type { Totals } from '../totals.js'
+import { ENGLISH_TEXT, type DocText } from '../lib/doc-text.js'
 
 // One normalised view of a document; every design renders from this, so per-type rules live here once.
 
@@ -32,6 +33,7 @@ export interface LineView {
 }
 
 export interface DocModel {
+  text: DocText
   type: DocumentType
   title: string
   number: string
@@ -55,14 +57,9 @@ export interface DocModel {
   logo?: Buffer | null
 }
 
-const TITLE: Record<DocumentType, string> = {
-  invoice: 'Tax Invoice',
-  quotation: 'Quotation',
-  receipt: 'Receipt',
-  packing_slip: 'Packing Slip',
-  label: 'Shipping Label',
-  purchase_order: 'Purchase Order',
-}
+// 'Tax Invoice' is wording the law names, so it stays beside the translation.
+// i18n-keys: documents.type.*
+const title = (type: DocumentType, text: DocText) => (type === 'invoice' ? text.both('type.invoice') : text.t(`type.${type}`))
 
 export const fmtDate = (s?: string) =>
   (s ? new Date(s) : new Date()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -101,19 +98,27 @@ function party(p?: RenderDocumentRequest['seller']): PartyView | undefined {
 }
 
 export async function buildModel(
-  type: DocumentType, req: RenderDocumentRequest, totals: Totals, number: string, viewUrl: string, branding: Branding = {}
+  type: DocumentType, req: RenderDocumentRequest, totals: Totals, number: string, viewUrl: string, branding: Branding = {},
+  text: DocText = ENGLISH_TEXT,
 ): Promise<DocModel> {
   const po = type === 'purchase_order'
+  const { t } = text
+  const day = (s?: string) => text.date(s || new Date(), () => fmtDate(s))
   return {
+    text,
     type,
-    title: TITLE[type],
+    title: title(type, text),
     number,
-    date: fmtDate(req.date),
-    due: req.due_date ? { label: type === 'quotation' ? 'Valid until' : type === 'purchase_order' ? 'Deliver by' : 'Due', date: fmtDate(req.due_date) } : undefined,
+    date: day(req.date),
+    due: req.due_date ? { label: type === 'quotation' ? t('design.validUntil') : po ? t('design.deliverBy') : t('design.due'), date: day(req.due_date) } : undefined,
     seller: party(req.seller)!,
     buyer: party(req.buyer)!,
     shipTo: party(req.ship_to),
-    labels: { from: po ? 'Buyer' : 'From', to: po ? 'Supplier' : type === 'label' ? 'Deliver to' : 'Bill to', ship: 'Ship to' },
+    labels: {
+      from: po ? t('design.buyer') : t('design.from'),
+      to: po ? t('design.supplier') : type === 'label' ? t('design.deliverTo') : t('design.billTo'),
+      ship: t('design.shipTo'),
+    },
     lines: totals.lines.map(l => ({
       description: l.description, hsn: l.hsn, quantity: l.quantity, unit: l.unit,
       rate: l.unit_price, gstRate: l.gst_rate, discount: l.discount, discountPct: l.discount_pct, taxable: l.taxable, total: l.total,
@@ -125,7 +130,7 @@ export async function buildModel(
     notes: req.notes,
     terms: req.terms,
     reference: req.reference,
-    stamp: type === 'receipt' ? 'PAID' : undefined,
+    stamp: type === 'receipt' ? t('design.paidStamp') : undefined,
     viewUrl,
     qr: await QRCode.toDataURL(viewUrl, { margin: 0, width: 240 }),
     logo: branding.logo ?? null,
