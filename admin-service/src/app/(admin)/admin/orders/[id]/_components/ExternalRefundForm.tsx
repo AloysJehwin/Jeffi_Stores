@@ -2,20 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { FormButton, FormField, MoneyInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { EXTERNAL_REFUND_METHODS, RAZORPAY_ONLY_METHODS, type ExternalRefundMethod } from '@/lib/payments/external-refund'
-
-const REFERENCE_HINT: Partial<Record<ExternalRefundMethod, string>> = {
-  razorpay_dispute: 'Dispute ID (disp_…)',
-  razorpay_dashboard: 'Refund ID (rfnd_…)',
-  bank_transfer: 'UTR / transaction reference',
-  upi: 'UPI transaction ID',
-  cheque: 'Cheque number',
-}
 
 interface ExternalRefundFormProps {
   endpoint: string
@@ -31,6 +24,15 @@ interface ExternalRefundFormProps {
 
 /** Records a refund that reached the customer without the in-app Razorpay call. */
 export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amountEditable, notifyOption, submitLabel, onCancel }: ExternalRefundFormProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const referenceHints: Partial<Record<ExternalRefundMethod, string>> = {
+    razorpay_dispute: t('orders.externalRefund.hintDispute'),
+    razorpay_dashboard: t('orders.externalRefund.hintDashboard'),
+    bank_transfer: t('orders.externalRefund.hintBank'),
+    upi: t('orders.externalRefund.hintUpi'),
+    cheque: t('orders.externalRefund.hintCheque'),
+  }
   const methods = (Object.keys(EXTERNAL_REFUND_METHODS) as ExternalRefundMethod[]).filter(m => razorpayPaid || !RAZORPAY_ONLY_METHODS.includes(m))
   const [method, setMethod] = useState<ExternalRefundMethod>(methods[0])
   const [reference, setReference] = useState('')
@@ -44,9 +46,9 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
 
   async function submit() {
     setError(null)
-    if (method === 'other' && !note.trim()) return setError('Add a note saying how the refund was made.')
+    if (method === 'other' && !note.trim()) return setError(t('orders.externalRefund.noteRequired'))
     const n = Number(value)
-    if (amountEditable && !(n > 0)) return setError('Enter the amount that was refunded.')
+    if (amountEditable && !(n > 0)) return setError(t('orders.externalRefund.amountRequired'))
     setPending(true)
     try {
       const res = await fetch(endpoint, {
@@ -59,8 +61,8 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not record the refund')
-      showToast(`Refund of ₹${(amountEditable ? n : amount).toLocaleString('en-IN')} recorded.`, 'success')
+      if (!res.ok) throw new Error(data.error || t('orders.externalRefund.failed'))
+      showToast(t('orders.externalRefund.recorded', { amount: `₹${(amountEditable ? n : amount).toLocaleString('en-IN')}` }), 'success')
       router.refresh()
       onCancel()
     } catch (e: any) {
@@ -73,7 +75,7 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
   return (
     <div className="space-y-3 rounded-lg border border-border-default p-3">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <FormField label="Refunded via" required>
+        <FormField label={t('orders.externalRefund.via')} required>
           <AdminSelect
             value={method}
             options={methods.map(m => ({ value: m, label: EXTERNAL_REFUND_METHODS[m] }))}
@@ -84,25 +86,25 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
           />
         </FormField>
         {amountEditable ? (
-          <FormField label="Amount refunded" required>
+          <FormField label={t('orders.externalRefund.amount')} required>
             <MoneyInput value={value} min={0} onChange={e => setValue(e.target.value)} />
           </FormField>
         ) : null}
-        <FormField label="Reference" span={amountEditable ? 2 : 1}>
-          <TextInput value={reference} maxLength={120} placeholder={REFERENCE_HINT[method] ?? 'Optional'} onChange={e => setReference(e.target.value)} />
+        <FormField label={t('orders.externalRefund.reference')} span={amountEditable ? 2 : 1}>
+          <TextInput value={reference} maxLength={120} placeholder={referenceHints[method] ?? t('orders.externalRefund.optional')} onChange={e => setReference(e.target.value)} />
         </FormField>
       </div>
-      <FormField label="Note" required={method === 'other'}>
-        <TextArea rows={2} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder="Optional" />
+      <FormField label={t('orders.externalRefund.note')} required={method === 'other'}>
+        <TextArea rows={2} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('orders.externalRefund.optional')} />
       </FormField>
-      {notifyOption ? <Toggle size="sm" checked={notify} onChange={setNotify} label="Email the customer that the refund was made" /> : null}
+      {notifyOption ? <Toggle size="sm" checked={notify} onChange={setNotify} label={t('orders.externalRefund.notify')} /> : null}
       {error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <FormButton type="button" onClick={submit} pending={pending} pendingLabel="Saving...">
-          {submitLabel ?? 'Mark as refunded'}
+        <FormButton type="button" onClick={submit} pending={pending} pendingLabel={tc('status.saving')}>
+          {submitLabel ?? t('orders.externalRefund.submit')}
         </FormButton>
         <FormButton type="button" variant="secondary" onClick={onCancel} disabled={pending}>
-          Cancel
+          {tc('actions.cancel')}
         </FormButton>
       </div>
     </div>
@@ -111,19 +113,18 @@ export default function ExternalRefundForm({ endpoint, amount, razorpayPaid, amo
 
 /** Payment card link: a refund made outside the app on an order that isn't cancelled or returned (e.g. a lost dispute). */
 export function RecordRefundLink({ orderId, amount, razorpayPaid }: { orderId: string; amount: number; razorpayPaid: boolean }) {
+  const t = useTranslations('admin.commerce')
   const [open, setOpen] = useState(false)
   return (
     <RequireWrite scope="orders:write">
       {open ? (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-foreground-muted">
-            For a Razorpay dispute or chargeback, a refund from the Razorpay dashboard, or money returned by bank transfer or cash. The order is marked refunded.
-          </p>
+          <p className="text-xs text-foreground-muted">{t('orders.externalRefund.linkNote')}</p>
           <ExternalRefundForm endpoint={`/api/orders/${orderId}/refund`} amount={amount} razorpayPaid={razorpayPaid} amountEditable notifyOption onCancel={() => setOpen(false)} />
         </div>
       ) : (
         <button type="button" onClick={() => setOpen(true)} className="mt-3 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400">
-          Record a refund made outside the app
+          {t('orders.externalRefund.linkButton')}
         </button>
       )}
     </RequireWrite>

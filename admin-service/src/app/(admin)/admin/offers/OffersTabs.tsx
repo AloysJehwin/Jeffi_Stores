@@ -1,6 +1,7 @@
 'use client'
 
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import OffersClient from './OffersClient'
@@ -9,14 +10,14 @@ import OffersOverview from './OffersOverview'
 
 type Tab = 'overview' | 'bank' | 'offers' | 'drafts'
 
-const TABS: { id: Tab; label: React.ReactNode }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'bank', label: 'Bank Offers' },
-  { id: 'offers', label: 'Offers' },
-  { id: 'drafts', label: <DraftsTabLabel type="offer" /> },
-]
-
 export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
+  const t = useTranslations('admin.commerce')
+  const tabs: { id: Tab; label: React.ReactNode }[] = [
+    { id: 'overview', label: t('offers.tabs.overview') },
+    { id: 'bank', label: t('offers.tabs.bank') },
+    { id: 'offers', label: t('offers.tabs.offers') },
+    { id: 'drafts', label: <DraftsTabLabel type="offer" /> },
+  ]
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -38,7 +39,7 @@ export default function OffersTabs({ canWrite }: { canWrite: boolean }) {
 
   return (
     <div className="space-y-5">
-      <Tabs tabs={TABS} value={tab} onChange={selectTab} />
+      <Tabs tabs={tabs} value={tab} onChange={selectTab} />
 
       {tab === 'overview' ? (
         <OffersOverview />

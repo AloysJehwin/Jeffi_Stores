@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { SlidersHorizontal } from 'lucide-react'
 import { activeCount, paramNamesOf } from '@jeffi/list-filters/client'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
@@ -23,16 +24,18 @@ export default function ProductsAdvancedFilters({
 }) {
   const [open, setOpen] = useState(false)
   const sp = useSearchParams()
+  // The controls page renders this without admin.commerce, hence the t.has fallbacks.
+  const t = useTranslations('admin.commerce')
   const toggle = (
     <button
       type="button"
       onClick={() => setOpen(o => !o)}
       aria-expanded={open}
-      aria-label="Toggle attribute filters"
+      aria-label={t.has('shared.advancedFilters.toggle') ? t('shared.advancedFilters.toggle') : 'Toggle attribute filters'}
       className={`control-md border ${open ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
     >
       <SlidersHorizontal className="h-4 w-4" />
-      <span className="hidden sm:inline">Attributes</span>
+      <span className="hidden sm:inline">{t.has('shared.advancedFilters.attributes') ? t('shared.advancedFilters.attributes') : 'Attributes'}</span>
     </button>
   )
   if (toolbar) {

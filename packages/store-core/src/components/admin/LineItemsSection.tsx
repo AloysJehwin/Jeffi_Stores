@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -76,43 +78,55 @@ export function newCustomLineItem(): LineItem {
   return { ...newLineItem(), is_custom: true, gst_rate: '18', unit: 'PCS' }
 }
 
-/** Problems with one line, in admin wording. Empty array ⇒ valid. A draft may lack a name or rate. */
-export function lineItemIssues(it: LineItem, opts: { draft?: boolean } = {}): string[] {
+type Translator = ReturnType<typeof useTranslations>
+
+/** Problems with one line, in admin wording. Empty array ⇒ valid. A draft may lack a name or rate.
+ *  The helpers below take the 'admin.commerce' translator; without it they answer in English. */
+export function lineItemIssues(it: LineItem, opts: { draft?: boolean } = {}, t?: Translator): string[] {
   const issues: string[] = []
   const custom = isCustomLine(it)
-  if (!opts.draft && !it.product_name.trim()) issues.push(custom ? 'Enter an item name' : 'Pick a product or add a custom item')
+  if (!opts.draft && !it.product_name.trim())
+    issues.push(
+      custom
+        ? (t ? t('lineItems.issues.itemName') : 'Enter an item name')
+        : (t ? t('lineItems.issues.pickProduct') : 'Pick a product or add a custom item')
+    )
   const qty = Number(it.quantity)
-  if (!(qty > 0)) issues.push('Quantity must be greater than 0')
+  if (!(qty > 0)) issues.push(t ? t('lineItems.issues.quantity') : 'Quantity must be greater than 0')
   const price = Number(it.unit_price)
-  if (!Number.isFinite(price) || price < 0) issues.push('Rate cannot be negative')
-  else if (!opts.draft && !(price > 0)) issues.push('Enter a rate greater than 0')
+  if (!Number.isFinite(price) || price < 0) issues.push(t ? t('lineItems.issues.rateNegative') : 'Rate cannot be negative')
+  else if (!opts.draft && !(price > 0)) issues.push(t ? t('lineItems.issues.rateZero') : 'Enter a rate greater than 0')
   const gst = Number(it.gst_rate)
-  if (!Number.isFinite(gst) || gst < 0 || gst > 40) issues.push('GST % must be between 0 and 40')
+  if (!Number.isFinite(gst) || gst < 0 || gst > 40) issues.push(t ? t('lineItems.issues.gstRange') : 'GST % must be between 0 and 40')
   const disc = Number(it.discount_pct) || 0
-  if (disc < 0 || disc > 100) issues.push('Discount must be between 0 and 100%')
+  if (disc < 0 || disc > 100) issues.push(t ? t('lineItems.issues.discountRange') : 'Discount must be between 0 and 100%')
   if (custom && (it.unit || '').trim().length > CUSTOM_UNIT_MAX)
-    issues.push(`Unit must be at most ${CUSTOM_UNIT_MAX} characters`)
+    issues.push(t ? t('lineItems.issues.unitTooLong', { max: CUSTOM_UNIT_MAX }) : `Unit must be at most ${CUSTOM_UNIT_MAX} characters`)
   return issues
 }
 
+function itemProblem(index: number, issue: string, t?: Translator): string {
+  return t ? t('lineItems.issues.itemProblem', { number: index + 1, issue }) : `Item ${index + 1}: ${issue}`
+}
+
 /** First problem across non-blank lines as "Item N: …", or null when all valid. */
-export function validateLineItems(items: LineItem[]): string | null {
+export function validateLineItems(items: LineItem[], t?: Translator): string | null {
   const live = items.filter(it => !isBlankLine(it))
-  if (live.length === 0) return 'Add at least one line item'
+  if (live.length === 0) return t ? t('lineItems.issues.addOne') : 'Add at least one line item'
   for (let i = 0; i < items.length; i++) {
     if (isBlankLine(items[i])) continue
-    const issues = lineItemIssues(items[i])
-    if (issues.length) return `Item ${i + 1}: ${issues[0]}`
+    const issues = lineItemIssues(items[i], {}, t)
+    if (issues.length) return itemProblem(i, issues[0], t)
   }
   return null
 }
 
 /** Draft check: keeps half-filled lines (custom ones included); only impossible values block it. */
-export function validateDraftLines(items: LineItem[]): string | null {
+export function validateDraftLines(items: LineItem[], t?: Translator): string | null {
   for (let i = 0; i < items.length; i++) {
     if (isBlankLine(items[i])) continue
-    const issues = lineItemIssues(items[i], { draft: true })
-    if (issues.length) return `Item ${i + 1}: ${issues[0]}`
+    const issues = lineItemIssues(items[i], { draft: true }, t)
+    if (issues.length) return itemProblem(i, issues[0], t)
   }
   return null
 }
@@ -131,24 +145,38 @@ const FIELD_LABELS: Record<string, string> = {
   product_id: 'product',
 }
 
+// GST % and HSN stay as written in every language.
+const WORD_FIELDS = new Set(['name', 'rate', 'quantity', 'unit', 'discount', 'product'])
+
+function fieldLabel(field: string, t?: Translator): string {
+  const label = FIELD_LABELS[field] ?? field
+  // i18n-keys: admin.commerce.lineItems.fields.*
+  return t && WORD_FIELDS.has(label) ? t(`lineItems.fields.${label}`) : label
+}
+
 /**
  * Human message for a failed API call: zod field errors as "Item 2 rate: …",
  * and the x-trace-id as "ref …" on 5xx so support can find the server log.
  */
-export function apiErrorMessage(res: Response, data: any, fallback: string): string {
+export function apiErrorMessage(res: Response, data: any, fallback: string, t?: Translator): string {
   let msg: string = data?.error || fallback
   const fields = data?.fields as Record<string, string> | undefined
   if (fields && Object.keys(fields).length) {
     msg = Object.entries(fields)
       .map(([k, v]) => {
         const m = /^items\.(\d+)\.(\w+)$/.exec(k)
-        if (m) return `Item ${Number(m[1]) + 1} ${FIELD_LABELS[m[2]] ?? m[2]}: ${v}`
+        if (m) {
+          const number = Number(m[1]) + 1
+          const field = fieldLabel(m[2], t)
+          return t ? t('lineItems.issues.fieldError', { number, field, error: String(v) }) : `Item ${number} ${field}: ${v}`
+        }
         return `${k}: ${v}`
       })
       .join('; ')
   }
   const ref = res.status >= 500 ? res.headers.get('x-trace-id') : null
-  return ref ? `${msg} (ref ${ref})` : msg
+  if (!ref) return msg
+  return t ? t('lineItems.issues.withRef', { message: msg, ref }) : `${msg} (ref ${ref})`
 }
 
 /** Shortfall lines returned by the invoice APIs when stock is short. */
@@ -344,7 +372,7 @@ function calcLine(it: LineItem, gstEnabled: boolean = true) {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function decodeLineItemId(encoded: string) {
@@ -429,6 +457,8 @@ export default function LineItemsSection({
   lineAssignmentSummary,
   writeScope = 'quick_scan:write',
 }: LineItemsSectionProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const [scanEnabled, setScanEnabled] = useState(true)
   const isMobile = useIsMobile()
@@ -663,11 +693,11 @@ export default function LineItemsSection({
     })
     const data = await res.json().catch(() => ({}))
     if (res.status === 403) {
-      fail('You do not have permission to scan here. Ask an admin to grant it.')
+      fail(t('lineItems.toast.noPermission'))
       return null
     }
     if (!res.ok || data.kind === 'not_found' || (!data.item && !data.serial)) {
-      fail(`No product found for "${code}"`)
+      fail(t('lineItems.toast.noProduct', { code }))
       return null
     }
     // Reset the captured serial each resolve; set only on a serial match below.
@@ -682,8 +712,14 @@ export default function LineItemsSection({
       // for another order) is not available — reject before it reaches a line.
       const status = String(data.serial.status || '')
       if (status && status !== 'in_stock') {
-        const label = status === 'sold' ? 'already sold' : status === 'reserved' ? 'reserved' : status
-        fail(`Serial ${data.serial.serial_number || code} is ${label}`)
+        const serial = String(data.serial.serial_number || code)
+        fail(
+          status === 'sold'
+            ? t('lineItems.toast.serialSold', { serial })
+            : status === 'reserved'
+              ? t('lineItems.toast.serialReserved', { serial })
+              : t('lineItems.toast.serialStatus', { serial, status })
+        )
         return null
       }
       // Serial units are UNIQUE — a given serial may be added only once. A repeat
@@ -691,7 +727,7 @@ export default function LineItemsSection({
       // a DIFFERENT serial of the same product still increments that product's line.
       const sn = String(data.serial.serial_number || code)
       if (scannedSerialsRef.current.has(sn)) {
-        fail(`Serial ${sn} already scanned`)
+        fail(t('lineItems.toast.serialScanned', { serial: sn }))
         return null
       }
       // NOTE: recorded into scannedSerialsRef by the scan sink (handleScan /
@@ -748,7 +784,8 @@ export default function LineItemsSection({
         discount_pct: it.discount_pct ?? null,
         serialized: it.serialized ?? null,
       }
-      if (data.kind === 'batch') showToast(`Lot ${data.item.lot_number || code} → ${it.name}`, 'info')
+      if (data.kind === 'batch')
+        showToast(t('lineItems.toast.lotAdded', { lot: String(data.item.lot_number || code), name: String(it.name) }), 'info')
     }
 
     return {
@@ -803,10 +840,10 @@ export default function LineItemsSection({
         scannedSerialsRef.current.set(scanned.serial_number, survivingLineId)
         if (onSerialScanned) onSerialScanned(survivingLineId, scanned)
       }
-      showToast(`Added ${withUnits.product_name}`, 'success')
+      showToast(t('lineItems.toast.added', { name: withUnits.product_name }), 'success')
       return true
     } catch {
-      fail('Scan lookup failed')
+      fail(t('lineItems.toast.lookupFailed'))
       return false
     }
   }
@@ -875,10 +912,10 @@ export default function LineItemsSection({
         scannedSerialsRef.current.set(scanned.serial_number, survivingLineId)
         if (onSerialScanned) onSerialScanned(survivingLineId, scanned)
       }
-      showToast(`Added ${withUnits.product_name}`, 'success')
+      showToast(t('lineItems.toast.added', { name: withUnits.product_name }), 'success')
       return true
     } catch {
-      fail('Scan lookup failed')
+      fail(t('lineItems.toast.lookupFailed'))
       return false
     }
   }
@@ -889,7 +926,7 @@ export default function LineItemsSection({
 
   // A camera read: errors stay inside the scanner so the operator can aim again.
   async function addFromCamera(code: string): Promise<string | null> {
-    let message = 'No product found for that code'
+    let message: string = t('lineItems.toast.noProductThatCode')
     const fail: ScanFail = m => {
       message = m
     }
@@ -904,8 +941,8 @@ export default function LineItemsSection({
       <button
         type="button"
         onClick={() => setCamera({ itemId })}
-        aria-label="Scan barcode with camera"
-        title="Scan barcode with camera"
+        aria-label={t('lineItems.scanCamera')}
+        title={t('lineItems.scanCamera')}
         className="hit-44 relative inline-flex h-control-sm w-11 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
       >
         <ScanBarcode className="h-5 w-5" aria-hidden />
@@ -1050,24 +1087,24 @@ export default function LineItemsSection({
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Line Items</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('lineItems.title')}</h2>
         <div className="flex flex-wrap items-center gap-4 md:gap-3">
           {canScan && (
             <button
               type="button"
               onClick={() => setCamera({ itemId: null })}
-              aria-label="Scan to add an item"
-              title="Scan to add an item"
+              aria-label={t('lineItems.scanAdd')}
+              title={t('lineItems.scanAdd')}
               className="hit-44 relative flex items-center gap-1.5 text-xs font-semibold px-2 h-control-sm rounded-lg border border-accent-500 text-accent-500 md:hidden"
             >
               <ScanBarcode className="h-4 w-4" aria-hidden />
-              Scan
+              {t('lineItems.scan')}
             </button>
           )}
           <button
             type="button"
             onClick={() => setScanEnabled(v => !v)}
-            title={scanEnabled ? 'Barcode scanning on — scan a product to add it' : 'Barcode scanning off'}
+            title={scanEnabled ? t('lineItems.scanningOnTitle') : t('lineItems.scanningOffTitle')}
             className={`hidden md:flex items-center gap-1.5 text-xs font-semibold px-2 h-control-sm rounded-lg border transition-colors ${scanEnabled ? 'border-accent-500 bg-accent-500/10 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -1077,15 +1114,15 @@ export default function LineItemsSection({
                 d="M4 6h1m3 0h1m3 0v12M4 18h1m11-12h1M8 18h1m7-12v12m3-12h1v12h-1"
               />
             </svg>
-            {scanEnabled ? 'Scan: on' : 'Scan: off'}
+            {scanEnabled ? t('lineItems.scanOn') : t('lineItems.scanOff')}
           </button>
           <button
             type="button"
             onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
-            title="Add an item that is not in the store — it is billed but never touches inventory"
+            title={t('lineItems.customTitle')}
             className="hit-44 relative text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
           >
-            + Custom item
+            {t('lineItems.customItem')}
           </button>
           <button
             type="button"
@@ -1095,7 +1132,7 @@ export default function LineItemsSection({
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Add Item
+            {t('lineItems.addItem')}
           </button>
         </div>
       </div>
@@ -1106,13 +1143,13 @@ export default function LineItemsSection({
           const mode = searchModes[item.id] ?? (isMobile ? 'name' : 'scanner')
           const custom = isCustomLine(item)
           const hasProduct = !!item.product_id
-          const issues = custom && (item.product_name || Number(item.unit_price)) ? lineItemIssues(item) : []
+          const issues = custom && (item.product_name || Number(item.unit_price)) ? lineItemIssues(item, {}, t) : []
 
           return (
             <div key={item.id} className="border border-border-default rounded-lg p-3 space-y-3 bg-surface-elevated">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                  Item {idx + 1}
+                  {t('lineItems.itemN', { number: idx + 1 })}
                 </span>
                 {items.length > 1 && (
                   <button
@@ -1123,7 +1160,7 @@ export default function LineItemsSection({
                     }}
                     className="hit-44 relative text-xs text-red-500 hover:text-red-600 font-medium"
                   >
-                    Remove
+                    {tc('actions.remove')}
                   </button>
                 )}
               </div>
@@ -1133,7 +1170,7 @@ export default function LineItemsSection({
                   <div className="px-3 py-2 bg-surface-secondary rounded-lg border border-dashed border-amber-500/60 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className={badgeCls('amber')}>
-                        Custom – not in inventory
+                        {t('lineItems.customBadge')}
                       </span>
                       <span className="flex items-center gap-3 shrink-0">
                         <button
@@ -1141,20 +1178,20 @@ export default function LineItemsSection({
                           onClick={() => clearCustom(item.id)}
                           className="text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
                         >
-                          Clear
+                          {tc('actions.clear')}
                         </button>
                         <button
                           type="button"
                           onClick={() => customToSearch(item.id)}
                           className="text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
                         >
-                          Search store instead
+                          {t('lineItems.searchStore')}
                         </button>
                       </span>
                     </div>
                     <div>
                       <label className={labelCls}>
-                        Item name / description <span className="text-red-500">*</span>
+                        {t('lineItems.itemNameLabel')} <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -1162,7 +1199,7 @@ export default function LineItemsSection({
                         onChange={e => updateItem(item.id, 'product_name', e.target.value)}
                         maxLength={255}
                         className={inputCls}
-                        placeholder="e.g. Installation charges"
+                        placeholder={t('lineItems.itemNamePlaceholder')}
                         autoFocus={!item.product_name}
                       />
                     </div>
@@ -1191,7 +1228,7 @@ export default function LineItemsSection({
                             onClick={() => onStockBadgeClick?.(item)}
                             className={`${badgeCls('blue')} !whitespace-normal text-left cursor-pointer hover:opacity-80 transition-opacity`}
                           >
-                            Batch: {assignedBatchLabels[item.id]}
+                            {t('lineItems.batch', { label: assignedBatchLabels[item.id] })}
                           </button>
                         ) : (
                           item.inventory_quantity !== null &&
@@ -1200,7 +1237,7 @@ export default function LineItemsSection({
                             const factor = su && su.dimension === 'count' && su.factor > 1 ? su.factor : 1
                             const stockInUnits =
                               factor > 1 ? Math.floor(item.inventory_quantity / factor) : item.inventory_quantity
-                            const unitLabel = factor > 1 ? (su?.display_label ?? item.buy_unit ?? 'units') : 'pcs'
+                            const unitLabel = factor > 1 ? (su?.display_label ?? item.buy_unit ?? t('lineItems.units')) : t('lineItems.pcs')
                             const isOut = stockInUnits === 0
                             const isLow = !isOut && stockInUnits <= 5
                             return onStockBadgeClick && !isOut ? (
@@ -1209,11 +1246,11 @@ export default function LineItemsSection({
                                 onClick={() => onStockBadgeClick(item)}
                                 className={`${badgeCls(isLow ? 'amber' : 'green')} cursor-pointer hover:opacity-80 transition-opacity`}
                               >
-                                {`Stock: ${stockInUnits} ${unitLabel}`}
+                                {t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
                               </button>
                             ) : (
                               <span className={badgeCls(isOut ? 'red' : isLow ? 'amber' : 'green')}>
-                                {isOut ? 'Out of stock' : `Stock: ${stockInUnits} ${unitLabel}`}
+                                {isOut ? t('lineItems.outOfStock') : t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
                               </span>
                             )
                           })()
@@ -1225,7 +1262,7 @@ export default function LineItemsSection({
                       onClick={() => clearProduct(item.id)}
                       className="hit-44 relative shrink-0 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
                     >
-                      Change
+                      {t('lineItems.change')}
                     </button>
                   </div>
                 ) : (
@@ -1255,16 +1292,16 @@ export default function LineItemsSection({
                           }}
                           className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                         >
-                          {m === 'name' ? 'Name' : m === 'sku' ? 'SKU' : m === 'category' ? 'Category' : 'Scanner'}
+                          {m === 'name' ? t('lineItems.mode.name') : m === 'sku' ? 'SKU' : m === 'category' ? t('lineItems.mode.category') : t('lineItems.mode.scanner')}
                         </button>
                       ))}
                       <button
                         type="button"
                         onClick={() => makeCustom(item.id)}
-                        title="Not in the store? Bill it as a custom item (no inventory)"
+                        title={t('lineItems.notInStoreTitle')}
                         className="px-3 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
                       >
-                        + Custom item
+                        {t('lineItems.customItem')}
                       </button>
                     </div>
 
@@ -1302,7 +1339,7 @@ export default function LineItemsSection({
                               onChange(mergeOrReplaceItem(item.id, withUnits))
                             }}
                             inputClassName={inputCls}
-                            placeholder="Search by product name..."
+                            placeholder={t('lineItems.namePlaceholder')}
                           />
                         </div>
                         {cameraButton(item.id)}
@@ -1344,7 +1381,7 @@ export default function LineItemsSection({
                               onChange(mergeOrReplaceItem(item.id, withUnits))
                             }}
                             inputClassName={inputCls + ' font-mono'}
-                            placeholder="e.g. JFS-1234"
+                            placeholder={t('lineItems.skuPlaceholder')}
                           />
                         </div>
                         {cameraButton(item.id)}
@@ -1357,7 +1394,7 @@ export default function LineItemsSection({
                           <AdminSelect
                             value={categoryIds[item.id] ?? ''}
                             onChange={v => setCategoryIds(p => ({ ...p, [item.id]: v }))}
-                            placeholder="— Select category —"
+                            placeholder={t('lineItems.categoryPlaceholder')}
                             options={categories.map(c => ({ value: c.id, label: c.name }))}
                           />
                         </div>
@@ -1367,7 +1404,7 @@ export default function LineItemsSection({
                           onClick={() => openPicker(item.id, categoryIds[item.id] ?? '')}
                           className="px-3 h-control-sm bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
                         >
-                          Select Product
+                          {t('lineItems.selectProduct')}
                         </button>
                       </div>
                     )}
@@ -1400,7 +1437,7 @@ export default function LineItemsSection({
                             }
                           }}
                           className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm text-foreground placeholder:text-foreground-muted"
-                          placeholder="Scan a SKU / lot / serial…"
+                          placeholder={t('lineItems.scanPlaceholder')}
                           autoComplete="off"
                           spellCheck={false}
                           autoFocus
@@ -1414,7 +1451,7 @@ export default function LineItemsSection({
 
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                 <div>
-                  <label className={labelCls}>HSN Code</label>
+                  <label className={labelCls}>{t('lineItems.hsnCode')}</label>
                   <input
                     type="text"
                     value={item.hsn_code}
@@ -1425,6 +1462,7 @@ export default function LineItemsSection({
                 </div>
                 {gstEnabled && (
                   <div>
+                    {/* i18n-ignore */}
                     <label className={labelCls}>GST %</label>
                     <AdminSelect
                       sm
@@ -1442,7 +1480,7 @@ export default function LineItemsSection({
                 )}
                 <div>
                   <label className={labelCls}>
-                    Quantity <span className="text-red-500">*</span>
+                    {t('lineItems.quantity')} <span className="text-red-500">*</span>
                   </label>
                   {(() => {
                     const su = getSelectedUnit(item)
@@ -1473,7 +1511,7 @@ export default function LineItemsSection({
                           <div className="field-sm w-full flex items-center gap-0.5 px-0.5 border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent">
                             <button
                               type="button"
-                              aria-label="Decrease quantity"
+                              aria-label={t('lineItems.decrease')}
                               onClick={() => updateItem(item.id, 'quantity', String(clamp(cur - qStep)))}
                               disabled={cur <= qMin}
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
@@ -1504,7 +1542,7 @@ export default function LineItemsSection({
                             />
                             <button
                               type="button"
-                              aria-label="Increase quantity"
+                              aria-label={t('lineItems.increase')}
                               onClick={() => updateItem(item.id, 'quantity', String(clamp(cur + qStep)))}
                               disabled={qMax != null && cur >= qMax}
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
@@ -1540,7 +1578,7 @@ export default function LineItemsSection({
                         )}
                         {su && su.factor > 1 && Number(item.quantity) > 0 && (
                           <p className="text-[10px] text-foreground-secondary mt-0.5">
-                            {Math.round(Number(item.quantity) * su.factor)} pcs total
+                            {t('lineItems.pcsTotal', { count: Math.round(Number(item.quantity) * su.factor) })}
                             {item.inventory_quantity != null && (
                               <span
                                 className={
@@ -1549,7 +1587,7 @@ export default function LineItemsSection({
                                     : ''
                                 }
                               >
-                                {' · '}stock: {item.inventory_quantity} pcs
+                                {' · '}{t('lineItems.stockPcs', { count: item.inventory_quantity })}
                               </span>
                             )}
                           </p>
@@ -1559,7 +1597,7 @@ export default function LineItemsSection({
                   })()}
                 </div>
                 <div>
-                  <label className={labelCls}>Unit</label>
+                  <label className={labelCls}>{t('lineItems.unit')}</label>
                   {custom ? (
                     <input
                       type="text"
@@ -1567,8 +1605,9 @@ export default function LineItemsSection({
                       onChange={e => updateItem(item.id, 'unit', e.target.value.toUpperCase())}
                       maxLength={CUSTOM_UNIT_MAX}
                       className={inputCls + ' uppercase'}
+                      // i18n-ignore: the stored unit code
                       placeholder="PCS"
-                      title={`Free-text unit, up to ${CUSTOM_UNIT_MAX} characters`}
+                      title={t('lineItems.freeUnitTitle', { max: CUSTOM_UNIT_MAX })}
                     />
                   ) : (
                     (() => {
@@ -1598,7 +1637,7 @@ export default function LineItemsSection({
                             }}
                             options={countUnits.map(u => ({
                               value: u.unit,
-                              label: u.display_label + (u.factor > 1 ? ` (${u.factor} pcs)` : ''),
+                              label: u.display_label + (u.factor > 1 ? ` ${t('lineItems.packSize', { count: u.factor })}` : ''),
                             }))}
                           />
                         )
@@ -1618,7 +1657,7 @@ export default function LineItemsSection({
                 </div>
                 <div>
                   <label className={labelCls}>
-                    {custom ? (gstEnabled ? 'Rate (incl. GST)' : 'Rate') : gstEnabled ? 'MRP (incl. GST)' : 'MRP'}{' '}
+                    {custom ? (gstEnabled ? t('lineItems.rateInclGst') : t('lineItems.rate')) : gstEnabled ? t('lineItems.mrpInclGst') : 'MRP'}{' '}
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1633,7 +1672,7 @@ export default function LineItemsSection({
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Discount %</label>
+                  <label className={labelCls}>{t('lineItems.discountPct')}</label>
                   <input
                     type="number"
                     min="0"
@@ -1664,14 +1703,14 @@ export default function LineItemsSection({
                       return (
                         <span>
                           MRP: <span className="line-through text-foreground-muted">₹{fmt(Number(item.unit_price))}</span>
-                          {pack ? '/pc' : ''}
-                          {' · '}Disc:{' '}
+                          {pack ? t('lineItems.perPiece') : ''}
+                          {' · '}{t('lineItems.disc')}{' '}
                           <span className="text-green-700 dark:text-green-400 font-medium">{item.discount_pct}%</span>
-                          {' · '}Net:{' '}
+                          {' · '}{t('lineItems.net')}{' '}
                           <span className="font-medium text-foreground">₹{fmt(perPiece)}</span>
                           {pack ? (
                             <>
-                              /pc{' · '}
+                              {t('lineItems.perPiece')}{' · '}
                               <span className="font-medium text-foreground">₹{fmt(calcLine({ ...item, quantity: 1 }, gstEnabled))}</span>/
                               {pack.display_label}
                             </>
@@ -1683,7 +1722,7 @@ export default function LineItemsSection({
                     <span />
                   )}
                   <span className="ml-auto">
-                    Line total:{' '}
+                    {t('lineItems.lineTotal')}{' '}
                     <span className="font-semibold text-foreground">₹{fmt(calcLine(item, gstEnabled))}</span>
                   </span>
                 </div>
@@ -1711,12 +1750,12 @@ export default function LineItemsSection({
                         className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left"
                       >
                         <span className="text-xs font-medium text-foreground-secondary">
-                          {summary?.label ?? 'Assign serials / batch'}
+                          {summary?.label ?? t('lineItems.assignDefault')}
                         </span>
                         <span className="flex items-center gap-2 shrink-0">
                           {summary && (
                             <span className={badgeCls(summary.complete ? 'green' : 'amber')}>
-                              {summary.complete ? 'Ready' : 'Needed'}
+                              {summary.complete ? t('lineItems.ready') : t('lineItems.needed')}
                             </span>
                           )}
                           <span className={`text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}>
@@ -1743,14 +1782,14 @@ export default function LineItemsSection({
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Add Item
+            {t('lineItems.addItem')}
           </button>
           {canScan && (
             <button
               type="button"
               onClick={() => setCamera({ itemId: null })}
-              aria-label="Scan to add another item"
-              title="Scan to add another item"
+              aria-label={t('lineItems.scanAnother')}
+              title={t('lineItems.scanAnother')}
               className="inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
@@ -1759,29 +1798,31 @@ export default function LineItemsSection({
         </div>
       )}
 
-      <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title="Scan a product" />
+      <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title={t('lineItems.cameraTitle')} />
 
       <div className="flex justify-end border-t border-border-default pt-3 mt-1">
         <div className="text-right space-y-1 min-w-[220px] tabular-nums">
           <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
-            <span>{gstEnabled ? 'Taxable Value' : 'Subtotal'}</span>
+            <span>{gstEnabled ? t('lineItems.taxableValue') : t('lineItems.subtotal')}</span>
             <span>₹{fmt(taxableValue)}</span>
           </div>
           {gstEnabled && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
+              {/* i18n-ignore */}
               <span>CGST</span>
               <span>₹{fmt(cgst)}</span>
             </div>
           )}
           {gstEnabled && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
+              {/* i18n-ignore */}
               <span>SGST</span>
               <span>₹{fmt(sgst)}</span>
             </div>
           )}
           {Math.abs(roundOff) >= 0.005 && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
-              <span>Round Off</span>
+              <span>{t('lineItems.roundOff')}</span>
               <span>
                 {roundOff >= 0 ? '+' : ''}₹{fmt(roundOff)}
               </span>
@@ -1789,7 +1830,7 @@ export default function LineItemsSection({
           )}
           <div className="flex justify-between gap-8 border-t border-border-default pt-1 mt-1">
             <span className="text-xs text-foreground-secondary font-medium">
-              {gstEnabled ? 'Total (incl. GST)' : 'Total'}
+              {gstEnabled ? t('lineItems.totalInclGst') : t('lineItems.total')}
             </span>
             <span className="text-xl font-bold text-foreground">₹{fmt(total)}</span>
           </div>
@@ -1803,15 +1844,15 @@ export default function LineItemsSection({
             <div className="bg-surface-elevated border border-border-default rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border-default shrink-0">
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground">Select Product</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{t('lineItems.selectProduct')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
-                    {categories.find(c => c.id === pickerCatId)?.name || 'All products'}
+                    {categories.find(c => c.id === pickerCatId)?.name || t('lineItems.allProducts')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPickerOpen(false)}
-                  aria-label="Close"
+                  aria-label={tc('actions.close')}
                   className="p-1.5 text-foreground-secondary hover:text-foreground transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1829,17 +1870,17 @@ export default function LineItemsSection({
                     loadPickerProducts(pickerCatId, e.target.value)
                   }}
                   className={inputCls}
-                  placeholder="Filter by name or SKU…"
+                  placeholder={t('lineItems.filterPlaceholder')}
                   autoFocus
                 />
               </div>
 
               <div className="overflow-y-auto flex-1">
                 {pickerLoading ? (
-                  <div className="p-8 text-center text-foreground-muted text-sm">Loading…</div>
+                  <div className="p-8 text-center text-foreground-muted text-sm">{t('lineItems.loading')}</div>
                 ) : pickerProducts.length === 0 ? (
                   <div className="p-8 text-center text-foreground-muted text-sm">
-                    No products found in this category.
+                    {t('lineItems.noProductsInCategory')}
                   </div>
                 ) : (
                   (() => {
@@ -1854,11 +1895,12 @@ export default function LineItemsSection({
                         <thead className="sticky top-0 bg-surface-secondary">
                           <tr>
                             <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">
-                              Product / Variant
+                              {t('lineItems.productVariant')}
                             </th>
+                            {/* i18n-ignore */}
                             <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">SKU</th>
                             <th className="px-4 py-2 text-right text-xs font-semibold text-foreground-secondary tabular-nums">
-                              Price
+                              {t('lineItems.price')}
                             </th>
                           </tr>
                         </thead>

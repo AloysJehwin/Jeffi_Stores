@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useMemo, Fragment } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import { Undo2 } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
@@ -58,6 +59,8 @@ function ViewModal({
   onClose: () => void
   backUrl?: string
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   return (
     <Dialog
       open
@@ -80,42 +83,42 @@ function ViewModal({
             rel="noreferrer"
             className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
-            View on Store
+            {t('categories.view.viewOnStore')}
           </a>
           <Link
             href={ap(`/admin/categories/${category.id}?back=${encodeURIComponent(backUrl)}`)}
             className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
             onClick={onClose}
           >
-            View Category
+            {t('categories.view.viewCategory')}
           </Link>
         </>
       }
     >
       <div className="space-y-5">
         <Fields>
-          <Field label="Status" value={<StatusBadge status={String(!!category.is_active)} map={ACTIVE_STATUS} />} />
-          <Field label="Display Order" value={String(category.display_order)} />
-          {subCount !== undefined && <Field label="Subcategories" value={String(subCount)} />}
-          {productCount !== undefined && <Field label="Products" value={String(productCount)} />}
-          {category.description && <Field span={2} label="Description" value={category.description} />}
+          <Field label={t('categories.labels.status')} value={<StatusBadge status={String(!!category.is_active)} map={ACTIVE_STATUS} />} />
+          <Field label={t('categories.labels.displayOrder')} value={String(category.display_order)} />
+          {subCount !== undefined && <Field label={t('categories.labels.subcategories')} value={String(subCount)} />}
+          {productCount !== undefined && <Field label={t('categories.labels.products')} value={String(productCount)} />}
+          {category.description && <Field span={2} label={t('categories.labels.description')} value={category.description} />}
         </Fields>
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Return &amp; Replacement Policy</h3>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('categories.policy.heading')}</h3>
           <Fields>
             <Field
-              label="Returns"
+              label={t('categories.policy.returns')}
               value={
                 <span className={badgeCls(category.return_allowed !== false ? 'green' : 'red')}>
-                  {category.return_allowed !== false ? `${category.return_window_days ?? 7} days` : 'Not allowed'}
+                  {category.return_allowed !== false ? t('categories.policy.nDays', { days: category.return_window_days ?? 7 }) : t('categories.policy.notAllowed')}
                 </span>
               }
             />
             <Field
-              label="Replacement"
+              label={t('categories.policy.replacement')}
               value={
                 <span className={badgeCls(category.replacement_allowed !== false ? 'green' : 'red')}>
-                  {category.replacement_allowed !== false ? `${category.replacement_window_days ?? 7} days` : 'Not allowed'}
+                  {category.replacement_allowed !== false ? t('categories.policy.nDays', { days: category.replacement_window_days ?? 7 }) : t('categories.policy.notAllowed')}
                 </span>
               }
             />
@@ -154,6 +157,8 @@ function PolicyExpandRow({
   const [replacementDays, setReplacementDays] = useState(effectiveReplaceDays ?? 7)
   const [saving, setSaving] = useState(false)
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
 
   async function handleSave() {
     setSaving(true)
@@ -177,13 +182,13 @@ function PolicyExpandRow({
       })
       if (!res.ok) {
         const d = await res.json()
-        throw new Error(d.error || 'Save failed')
+        throw new Error(d.error || t('categories.policy.saveFailed'))
       }
       const updated = await res.json()
-      showToast('Policy saved', 'success')
+      showToast(t('categories.policy.saved'), 'success')
       onSaved(updated)
     } catch (e: any) {
-      showToast(e.message || 'Save failed', 'error')
+      showToast(e.message || t('categories.policy.saveFailed'), 'error')
       setSaving(false)
     }
   }
@@ -193,7 +198,7 @@ function PolicyExpandRow({
       <td colSpan={colSpan} className="px-4 py-3">
         <div className="flex flex-wrap items-center gap-4">
           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-            Return &amp; Replacement Policy
+            {t('categories.policy.heading')}
           </p>
 
           {isSubcat && isInherited && !overriding ? (
@@ -207,17 +212,17 @@ function PolicyExpandRow({
                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                Inherited from {parentCategory?.name ?? 'parent'}
+                {parentCategory?.name != null ? t('categories.policy.inheritedFromName', { name: parentCategory.name }) : t('categories.policy.inheritedFromParent')}
                 {' — '}
-                {effectiveReturnAllowed ? `Returns ${effectiveReturnDays}d` : 'No returns'}
+                {effectiveReturnAllowed ? t('categories.policy.returnsShort', { days: effectiveReturnDays }) : t('categories.policy.noReturns')}
                 {' · '}
-                {effectiveReplaceAllowed ? `Replacement ${effectiveReplaceDays}d` : 'No replacement'}
+                {effectiveReplaceAllowed ? t('categories.policy.replacementShort', { days: effectiveReplaceDays }) : t('categories.policy.noReplacement')}
               </span>
               <button
                 onClick={() => setOverriding(true)}
                 className="text-xs text-accent-500 hover:text-accent-600 font-medium underline underline-offset-2"
               >
-                Override
+                {t('categories.policy.override')}
               </button>
             </div>
           ) : (
@@ -227,12 +232,12 @@ function PolicyExpandRow({
                   onClick={() => setOverriding(false)}
                   className="text-xs text-foreground-muted hover:text-foreground underline underline-offset-2"
                 >
-                  Reset to inherited
+                  {t('categories.policy.reset')}
                 </button>
               )}
 
               <div className="flex items-center gap-2">
-                <Toggle id={`ret_${category.id}`} checked={returnAllowed} onChange={setReturnAllowed} label="Returns" />
+                <Toggle id={`ret_${category.id}`} checked={returnAllowed} onChange={setReturnAllowed} label={t('categories.policy.returns')} />
                 {returnAllowed && (
                   <div className="flex items-center gap-1.5">
                     <input
@@ -243,7 +248,7 @@ function PolicyExpandRow({
                       onChange={e => setReturnDays(Math.max(1, parseInt(e.target.value) || 1))}
                       className="field-xs w-16 border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                     />
-                    <span className="text-xs text-foreground-muted">days</span>
+                    <span className="text-xs text-foreground-muted">{t('categories.policy.days')}</span>
                   </div>
                 )}
               </div>
@@ -253,7 +258,7 @@ function PolicyExpandRow({
                   id={`rpl_${category.id}`}
                   checked={replacementAllowed}
                   onChange={setReplacementAllowed}
-                  label="Replacement"
+                  label={t('categories.policy.replacement')}
                 />
                 {replacementAllowed && (
                   <div className="flex items-center gap-1.5">
@@ -265,7 +270,7 @@ function PolicyExpandRow({
                       onChange={e => setReplacementDays(Math.max(1, parseInt(e.target.value) || 1))}
                       className="field-xs w-16 border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                     />
-                    <span className="text-xs text-foreground-muted">days</span>
+                    <span className="text-xs text-foreground-muted">{t('categories.policy.days')}</span>
                   </div>
                 )}
               </div>
@@ -277,7 +282,7 @@ function PolicyExpandRow({
               onClick={onClose}
               className="control-sm border border-border-secondary text-foreground-secondary hover:bg-surface"
             >
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <RequireWrite scope="categories:write">
               <button
@@ -285,7 +290,7 @@ function PolicyExpandRow({
                 disabled={saving}
                 className="control-sm bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
               >
-                {saving ? 'Saving…' : 'Save Policy'}
+                {saving ? t('categories.policy.saving') : t('categories.policy.save')}
               </button>
             </RequireWrite>
           </div>
@@ -329,14 +334,16 @@ function SortableRow({
   const router = useRouter()
   const { showToast } = useToast()
   const [editOpen, setEditOpen] = useState(false)
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
 
   async function deleteCategory() {
     const res = await fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json().catch(() => ({})))?.error || 'Failed to delete category. Please try again.', 'error')
+      showToast((await res.json().catch(() => ({})))?.error || t('categories.toasts.deleteFailed'), 'error')
       return
     }
-    showToast(`"${category.name}" deleted successfully.`, 'success')
+    showToast(t('categories.toasts.deleted', { name: category.name }), 'success')
     onDeleted?.()
     router.refresh()
   }
@@ -362,7 +369,7 @@ function SortableRow({
               {...listeners}
               suppressHydrationWarning
               className="cursor-grab active:cursor-grabbing text-foreground-muted hover:text-foreground p-1 rounded touch-none"
-              title="Drag to reorder"
+              title={t('categories.row.drag')}
               onClick={e => e.stopPropagation()}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -377,7 +384,7 @@ function SortableRow({
                 onToggleCollapse?.()
               }}
               className="text-foreground-muted hover:text-foreground p-0.5 rounded transition-transform"
-              title={collapsed ? 'Expand' : 'Collapse'}
+              title={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
             >
               <svg
                 className={`w-4 h-4 transition-transform ${collapsed ? '' : 'rotate-90'}`}
@@ -435,39 +442,39 @@ function SortableRow({
                 <p className="text-xs text-foreground-secondary line-clamp-2" title={category.description}>{category.description}</p>
               )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                <span className="text-foreground-muted">Slug</span>
+                <span className="text-foreground-muted">{t('categories.labels.slug')}</span>
                 <span className="text-foreground font-mono break-all">{category.slug}</span>
-                <span className="text-foreground-muted">Status</span>
+                <span className="text-foreground-muted">{t('categories.labels.status')}</span>
                 <span className={category.is_active ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}>
-                  {category.is_active ? 'Active' : 'Inactive'}
+                  {category.is_active ? tc('status.active') : tc('status.inactive')}
                 </span>
-                <span className="text-foreground-muted">Order</span>
+                <span className="text-foreground-muted">{t('categories.labels.order')}</span>
                 <span className="text-foreground">{category.display_order}</span>
                 {!isSubcat && subCount !== undefined && (
                   <>
-                    <span className="text-foreground-muted">Subcategories</span>
+                    <span className="text-foreground-muted">{t('categories.labels.subcategories')}</span>
                     <span className="text-foreground">{subCount}</span>
                   </>
                 )}
                 {productCount !== undefined && (
                   <>
-                    <span className="text-foreground-muted">Products</span>
+                    <span className="text-foreground-muted">{t('categories.labels.products')}</span>
                     <span className="text-foreground">{productCount}</span>
                   </>
                 )}
-                <span className="text-foreground-muted">Returns</span>
+                <span className="text-foreground-muted">{t('categories.policy.returns')}</span>
                 <span
                   className={category.return_allowed !== false ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}
                 >
-                  {category.return_allowed !== false ? `${category.return_window_days ?? 7}d` : 'No'}
+                  {category.return_allowed !== false ? t('categories.row.daysShort', { days: category.return_window_days ?? 7 }) : t('categories.row.no')}
                 </span>
-                <span className="text-foreground-muted">Replacement</span>
+                <span className="text-foreground-muted">{t('categories.policy.replacement')}</span>
                 <span
                   className={
                     category.replacement_allowed !== false ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                   }
                 >
-                  {category.replacement_allowed !== false ? `${category.replacement_window_days ?? 7}d` : 'No'}
+                  {category.replacement_allowed !== false ? t('categories.row.daysShort', { days: category.replacement_window_days ?? 7 }) : t('categories.row.no')}
                 </span>
               </div>
               <a
@@ -477,7 +484,7 @@ function SortableRow({
                 className="flex items-center gap-1 text-xs text-accent-500 hover:text-accent-600 pt-1"
                 onClick={e => e.stopPropagation()}
               >
-                View on store
+                {t('categories.row.viewOnStore')}
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -505,7 +512,7 @@ function SortableRow({
             <span
               className={`${badgeCls(category.is_active ? 'green' : 'muted')}`}
             >
-              {category.is_active ? 'Active' : 'Inactive'}
+              {category.is_active ? tc('status.active') : tc('status.inactive')}
             </span>
           }
         >
@@ -516,7 +523,7 @@ function SortableRow({
             }}
             className={`${badgeCls(category.is_active ? 'green' : 'muted')} hover:opacity-75 transition-opacity`}
           >
-            {category.is_active ? 'Active' : 'Inactive'}
+            {category.is_active ? tc('status.active') : tc('status.inactive')}
           </button>
         </RequireWrite>
       </td>
@@ -529,26 +536,26 @@ function SortableRow({
               {
                 key: 'policy',
                 icon: Undo2,
-                label: 'Policy',
+                label: t('categories.row.policy'),
                 variant: policyOpen ? 'accent' : 'default',
                 onSelect: onTogglePolicy,
               },
               {
                 key: 'edit',
                 kind: 'edit',
-                label: 'Edit',
+                label: tc('actions.edit'),
                 onSelect: () => setEditOpen(true),
               },
               {
                 key: 'delete',
                 kind: 'delete',
-                label: 'Delete Category',
+                label: t('categories.row.deleteCategory'),
                 scope: 'categories:write',
                 onSelect: deleteCategory,
                 confirm: {
-                  title: 'Delete Category',
-                  message: `Delete "${category.name}"? This action cannot be undone.`,
-                  confirmLabel: 'Delete',
+                  title: t('categories.row.deleteCategory'),
+                  message: t('categories.row.deleteConfirm', { name: category.name }),
+                  confirmLabel: tc('actions.delete'),
                   variant: 'danger',
                 },
               },
@@ -597,6 +604,7 @@ export default function CategoriesClient({
   const router = useRouter()
   const searchParams = useSearchParams()
   const toast = useActionToast()
+  const t = useTranslations('admin.commerce')
 
   const search = searchParams.get('search') || ''
   const typeFilter = searchParams.get('level') || searchParams.get('type') || ''
@@ -678,8 +686,8 @@ export default function CategoriesClient({
       }),
     }).catch(() => null)
     setSaving(false)
-    if (res && res.ok) toast.success('Order saved')
-    else toast.error('Failed to save order')
+    if (res && res.ok) toast.success(t('categories.toasts.orderSaved'))
+    else toast.error(t('categories.toasts.orderFailed'))
     router.refresh()
   }
 
@@ -692,7 +700,7 @@ export default function CategoriesClient({
     setActiveId(null)
     if (!over || active.id === over.id) return
     if (filtered) {
-      toast.error('Clear the filters to reorder categories')
+      toast.error(t('categories.toasts.clearFilters'))
       return
     }
 
@@ -772,11 +780,11 @@ export default function CategoriesClient({
       })
       if (!res.ok) {
         setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
-        toast.error('Failed to update status')
+        toast.error(t('categories.toasts.statusFailed'))
       }
     } catch {
       setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
-      toast.error('Failed to update status')
+      toast.error(t('categories.toasts.statusFailed'))
     }
   }
 
@@ -790,7 +798,7 @@ export default function CategoriesClient({
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
           </svg>
-          Saving order…
+          {t('categories.list.savingOrder')}
         </div>
       )}
 
@@ -816,19 +824,19 @@ export default function CategoriesClient({
                 <thead className="border-b border-border-default bg-surface-secondary/50">
                   <tr>
                     <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
-                      Category
+                      {t('categories.labels.category')}
                     </th>
                     <th className="hidden lg:table-cell px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
-                      Slug
+                      {t('categories.labels.slug')}
                     </th>
                     <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
-                      Order
+                      {t('categories.labels.order')}
                     </th>
                     <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
-                      Status
+                      {t('categories.labels.status')}
                     </th>
                     <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
-                      Actions
+                      {t('categories.labels.actions')}
                     </th>
                   </tr>
                 </thead>
@@ -866,7 +874,7 @@ export default function CategoriesClient({
                     ) : (
                       <tr>
                         <td colSpan={5}>
-                          <EmptyState bare title="No subcategories found." />
+                          <EmptyState bare title={t('categories.list.noSubcategories')} />
                         </td>
                       </tr>
                     )
@@ -939,7 +947,7 @@ export default function CategoriesClient({
                   ) : (
                     <tr>
                       <td colSpan={5}>
-                        <EmptyState bare title="No categories found." />
+                        <EmptyState bare title={t('categories.list.noCategories')} />
                       </td>
                     </tr>
                   )}
@@ -961,7 +969,7 @@ export default function CategoriesClient({
 
       <div className="md:hidden">
         {(typeFilter === 'sub' ? pagedSubOnly.length === 0 : mainCategories.length === 0) ? (
-          <EmptyState title={typeFilter === 'sub' ? 'No subcategories found.' : 'No categories found.'} />
+          <EmptyState title={typeFilter === 'sub' ? t('categories.list.noSubcategories') : t('categories.list.noCategories')} />
         ) : (
           <CategoriesMobileList
             typeFilter={typeFilter}
@@ -980,7 +988,7 @@ export default function CategoriesClient({
         )}
       </div>
 
-      <InfiniteFooter shown={Math.min(shown, totalVisible)} control={moreControl} noun="categories" className="mt-4" />
+      <InfiniteFooter shown={Math.min(shown, totalVisible)} control={moreControl} noun={t('categories.list.noun')} className="mt-4" />
     </div>
   )
 }

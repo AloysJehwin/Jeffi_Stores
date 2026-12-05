@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { Check, Download, Eye, FileCheck, FilePen, Plus } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
@@ -44,12 +46,14 @@ import QuotationsMobileList from './_components/QuotationsMobileList'
 import { MobileSort } from '@/components/admin/kit/list-sort'
 import { round2 } from '@/lib/catalog/gst'
 
+// Sort column labels are catalog keys, translated at render.
+// i18n-keys: admin.commerce.quotations.cols.*
 const QUOTE_SORT_COLS: SortCol[] = [
-  { key: 'quote_number', label: 'Quote #' },
-  { key: 'quote_date', label: 'Date', type: 'date' },
-  { key: 'consignee_name', label: 'Consignee' },
-  { key: 'total_amount', label: 'Total', type: 'number' },
-  { key: 'status', label: 'Status' },
+  { key: 'quote_number', label: 'quoteNo' },
+  { key: 'quote_date', label: 'date', type: 'date' },
+  { key: 'consignee_name', label: 'consignee' },
+  { key: 'total_amount', label: 'total', type: 'number' },
+  { key: 'status', label: 'status' },
 ]
 
 export interface Quotation {
@@ -95,11 +99,13 @@ type View = 'list' | 'editor'
 export const STATUS_COLORS: Record<string, string> = Object.fromEntries(Object.entries(QUOTATION_STATUS).map(([k, v]) => [k, badgeCls(v.tone)]))
 
 function fmt2(n: number | string) {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatNumber(Number(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function fmtDate(d: string) {
+// DD-Mon-YYYY in English; other languages use their own month names.
+function fmtDate(d: string, locale: string) {
   if (!d) return ''
+  if (locale !== 'en') return createFormatters(locale).date(d)
   const dt = new Date(d)
   return `${String(dt.getDate()).padStart(2, '0')}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getMonth()]}-${dt.getFullYear()}`
 }
@@ -109,6 +115,19 @@ function todayISO() {
 }
 
 export default function QuotationsClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  // i18n-keys: admin.commerce.quotations.cols.*
+  const quoteCols = QUOTE_SORT_COLS.map(c => ({ ...c, label: t(`quotations.cols.${c.label}`) }))
+  // The convert dialog's payment choices (values go to the server).
+  const convertOptions = [
+    { value: 'cash', label: t('quotations.payment.cash'), desc: t('quotations.payment.cashDesc') },
+    { value: 'bank_transfer', label: t('quotations.payment.bank'), desc: t('quotations.payment.bankDesc') },
+    { value: 'credit', label: t('quotations.payment.credit'), desc: t('quotations.payment.creditDesc') },
+    { value: 'upi_qr', label: 'UPI QR', desc: t('quotations.payment.upiQrDesc') },
+  ]
   const { showToast } = useToast()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -331,7 +350,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     try {
       const res = await fetch(`/api/admin/quotations/${id}`)
       const data = await res.json()
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, 'Failed to load quotation'))
+      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.loadFailed'), t))
       const q: Quotation = data.quotation
       setEditId(id)
       setQuoteNumber(q.quote_number)
@@ -405,8 +424,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       setViewState('editor')
     } catch (e: any) {
       loadedFromUrl.current = null
-      setError(e?.message || 'Failed to load quotation')
-      showToast(e?.message || 'Failed to load quotation', 'error')
+      setError(e?.message || t('quotations.toast.loadFailed'))
+      showToast(e?.message || t('quotations.toast.loadFailed'), 'error')
       router.replace(ap('/admin/quotations?tab=drafts'), { scroll: false })
     } finally {
       setLoadingDraft(false)
@@ -490,7 +509,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, 'Conversion failed'), 'error')
+        showToast(apiErrorMessage(res, data, t('quotations.toast.conversionFailed'), t), 'error')
         return
       }
       setConvertedOrderId(data.orderId)
@@ -500,16 +519,16 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         setConvertSavedAsDraft(true)
         setConvertInsufficientItems(data.insufficientItems || [])
         showToast(
-          `Saved as draft invoice — not enough stock for ${(data.insufficientItems || []).length} item(s)`,
+          t('quotations.toast.savedDraftNoStock', { count: (data.insufficientItems || []).length, shown: (data.insufficientItems || []).length }),
           'error'
         )
       } else {
         setShowConvertModal(false)
-        showToast(`Invoice ${data.invoiceNumber} created`, 'success')
+        showToast(t('quotations.toast.invoiceCreated', { number: String(data.invoiceNumber) }), 'success')
         if (data.orderId) window.location.href = ap(`/admin/invoices/${data.orderId}/view`)
       }
     } catch (e: any) {
-      showToast(paymentMode === 'upi_qr' && e?.message ? e.message : 'Failed to convert quotation', 'error')
+      showToast(paymentMode === 'upi_qr' && e?.message ? e.message : t('quotations.toast.convertFailed'), 'error')
     } finally {
       setConvertingInvoice(false)
     }
@@ -518,7 +537,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   function qrDone(r: QrResult) {
     setQrIntent(null)
     loadList()
-    showToast('Invoice created', 'success')
+    showToast(t('quotations.toast.invoiceCreatedPlain'), 'success')
     const id = r.resultRef
     window.location.href = r.resultUrl || ap(id ? `/admin/invoices/${id}/view` : '/admin/invoices')
   }
@@ -535,32 +554,32 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     if (loadingDraft || (urlEditId && editId !== urlEditId)) return
     if (newStatus === 'final') {
       if (!cName.trim()) {
-        setSaveError('Consignee name is required')
+        setSaveError(t('quotations.validation.consigneeName'))
         return
       }
       if (!cAddr1.trim()) {
-        setSaveError('Consignee address line 1 is required')
+        setSaveError(t('quotations.validation.consigneeAddress'))
         return
       }
       if (!cCity.trim()) {
-        setSaveError('Consignee city is required')
+        setSaveError(t('quotations.validation.consigneeCity'))
         return
       }
       if (!cPhone.trim()) {
-        setSaveError('Consignee phone number is required')
+        setSaveError(t('quotations.validation.consigneePhone'))
         return
       }
       if (!buyerSame) {
         if (!bName.trim()) {
-          setSaveError('Buyer name is required')
+          setSaveError(t('quotations.validation.buyerName'))
           return
         }
         if (!bAddr1.trim()) {
-          setSaveError('Buyer address line 1 is required')
+          setSaveError(t('quotations.validation.buyerAddress'))
           return
         }
         if (!bCity.trim()) {
-          setSaveError('Buyer city is required')
+          setSaveError(t('quotations.validation.buyerCity'))
           return
         }
       }
@@ -568,16 +587,16 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     // Finalising needs complete lines; a draft keeps half-filled ones (custom items included).
     const lineError =
       newStatus === 'final'
-        ? validateLineItems(items)
+        ? validateLineItems(items, t)
         : !editId && !cName.trim()
-          ? 'Add a consignee name to save the draft'
-          : validateDraftLines(items)
+          ? t('quotations.validation.nameForDraft')
+          : validateDraftLines(items, t)
     if (lineError) {
       if (newStatus) {
         setSaveError(lineError)
         showToast(lineError, 'error')
       } else if (editId || items.some(i => !isBlankLine(i))) {
-        setSaveError(`Not saved yet — ${lineError}`)
+        setSaveError(t('quotations.toast.notSaved', { error: lineError }))
       }
       setAutoSaveStatus('idle')
       return
@@ -654,11 +673,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       const data = await res.json().catch(() => ({}))
       if (res.status === 423) {
         lock.markLocked(body)
-        if (newStatus) showToast(data.error || 'Someone else is editing this quotation', 'error')
+        if (newStatus) showToast(data.error || t('quotations.toast.locked'), 'error')
         setAutoSaveStatus('idle')
         return
       }
-      if (!res.ok) throw new Error(apiErrorMessage(res, data, 'Save failed'))
+      if (!res.ok) throw new Error(apiErrorMessage(res, data, t('quotations.toast.saveFailed'), t))
       if (!editId) {
         setEditId(data.quotation.id)
         loadedFromUrl.current = data.quotation.id
@@ -676,13 +695,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         setIsFinal(true)
         navigateView('list')
       } else if (newStatus === 'draft') {
-        showToast('Draft saved', 'success')
+        showToast(t('quotations.toast.draftSaved'), 'success')
         setViewState('list')
         router.replace(ap('/admin/quotations?tab=drafts'), { scroll: false })
       }
     } catch (e: any) {
-      setSaveError(e.message || 'Save failed')
-      if (newStatus) showToast(e.message || 'Save failed', 'error')
+      setSaveError(e.message || t('quotations.toast.saveFailed'))
+      if (newStatus) showToast(e.message || t('quotations.toast.saveFailed'), 'error')
       setAutoSaveStatus('idle')
     } finally {
       setSaving(false)
@@ -747,7 +766,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     setDownloading(true)
     try {
       const res = await fetch(`/api/admin/quotations/${editId}/pdf`)
-      if (!res.ok) throw new Error('PDF generation failed')
+      if (!res.ok) throw new Error(t('quotations.toast.pdfFailed'))
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -756,7 +775,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      setSaveError(e.message || 'Download failed')
+      setSaveError(e.message || t('quotations.toast.downloadFailed'))
     } finally {
       setDownloading(false)
     }
@@ -801,7 +820,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       list.setRows(prev => prev.filter(q => q.id !== id))
       draftList.setRows(prev => prev.filter(q => q.id !== id))
     } catch (e: any) {
-      setError(e.message || 'Delete failed')
+      setError(e.message || t('quotations.toast.deleteFailed'))
     }
   }
 
@@ -810,8 +829,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
     try {
       const res = await fetch(`/api/admin/quotations/${id}/resend-email`, { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to send email')
-      showToast('Quotation email sent', 'success')
+      if (!res.ok) throw new Error(data.error || t('quotations.toast.emailFailed'))
+      showToast(t('quotations.toast.emailSent'), 'success')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -897,7 +916,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       <div className="space-y-5">
         {canWrite && (
           <TabActionsPortal>
-            <TabAction onClick={newQuotation} icon={<Plus className="w-4 h-4" />} label="New Quotation" />
+            <TabAction onClick={newQuotation} icon={<Plus className="w-4 h-4" />} label={t('quotations.newQuotation')} />
           </TabActionsPortal>
         )}
 
@@ -907,19 +926,19 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             fields={QUOTATION_FIELDS}
             aliases={QUOTATION_ALIASES}
             search={QUOTATION_SEARCH}
-            noun="Quotations"
+            noun={t('quotations.noun')}
             tab="list"
             exportable
           />
         )}
 
         {loading ? (
-          <LoadingTable columns={[...QUOTE_SORT_COLS.map(c => c.label), '']} numeric={QUOTE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
+          <LoadingTable columns={[...quoteCols.map(c => c.label), '']} numeric={quoteCols.filter(c => c.type === 'number').map(c => c.label)} />
         ) : quotations.length === 0 ? (
           section === 'drafts' ? (
-            <EmptyState title="No draft quotations." />
+            <EmptyState title={t('quotations.list.noDrafts')} />
           ) : (
-            <EmptyState title="No quotations found." body="Create your first one." />
+            <EmptyState title={t('quotations.list.emptyTitle')} body={t('quotations.list.emptyBody')} />
           )
         ) : (
           <>
@@ -928,11 +947,11 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      {QUOTE_SORT_COLS.map(c => (
+                      {quoteCols.map(c => (
                         <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
                       ))}
                       <th className="px-3 py-2.5 text-right font-medium">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('quotations.cols.actions')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -953,28 +972,28 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             <div className="space-y-2 p-3">
                               <p className="font-mono text-sm font-semibold text-foreground">{q.quote_number}</p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 font-sans text-xs font-normal">
-                                <span className="text-foreground-muted">Customer</span>
+                                <span className="text-foreground-muted">{t('quotations.cols.customer')}</span>
                                 <span className="truncate font-medium text-foreground" title={q.consignee_name || undefined}>{q.consignee_name || '—'}</span>
                                 {q.consignee_phone && (
                                   <>
-                                    <span className="text-foreground-muted">Phone</span>
+                                    <span className="text-foreground-muted">{t('quotations.cols.phone')}</span>
                                     <span className="text-foreground">{q.consignee_phone}</span>
                                   </>
                                 )}
                                 {q.consignee_city && (
                                   <>
-                                    <span className="text-foreground-muted">City</span>
+                                    <span className="text-foreground-muted">{t('quotations.cols.city')}</span>
                                     <span className="text-foreground">
                                       {q.consignee_city}
                                       {q.consignee_state ? `, ${q.consignee_state}` : ''}
                                     </span>
                                   </>
                                 )}
-                                <span className="text-foreground-muted">Date</span>
-                                <span className="text-foreground">{fmtDate(q.quote_date)}</span>
-                                <span className="text-foreground-muted">Total</span>
+                                <span className="text-foreground-muted">{t('quotations.cols.date')}</span>
+                                <span className="text-foreground">{fmtDate(q.quote_date, locale)}</span>
+                                <span className="text-foreground-muted">{t('quotations.cols.total')}</span>
                                 <span className="font-semibold text-foreground">₹{fmt2(Number(q.total_amount))}</span>
-                                <span className="text-foreground-muted">Status</span>
+                                <span className="text-foreground-muted">{t('quotations.cols.status')}</span>
                                 <span>
                                   <StatusBadge status={q.status} map={QUOTATION_STATUS} />
                                 </span>
@@ -982,7 +1001,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             </div>
                           </HoverCard>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(q.quote_date, locale)}</td>
                         <td className="px-3 py-2.5 text-foreground">{q.consignee_name || '—'}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{fmt2(Number(q.total_amount))}</td>
                         <td className="px-3 py-2.5">
@@ -994,13 +1013,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             <RowActions
                               size="sm"
                               actions={[
-                                { key: 'edit', kind: 'edit', label: 'Edit', hidden: q.status !== 'draft' || q.from_rfq || !canWrite, onSelect: () => editQuotation(q.id) },
-                                { key: 'view', kind: 'open', label: 'View Detail', href: ap(`/admin/quotations/${q.id}/view`) },
-                                { key: 'download', kind: 'download', label: 'Download PDF', href: `/api/admin/quotations/${q.id}/pdf`, target: '_blank' },
+                                { key: 'edit', kind: 'edit', label: tc('actions.edit'), hidden: q.status !== 'draft' || q.from_rfq || !canWrite, onSelect: () => editQuotation(q.id) },
+                                { key: 'view', kind: 'open', label: t('quotations.list.viewDetail'), href: ap(`/admin/quotations/${q.id}/view`) },
+                                { key: 'download', kind: 'download', label: t('quotations.downloadPdf'), href: `/api/admin/quotations/${q.id}/pdf`, target: '_blank' },
                                 {
                                   key: 'email',
                                   kind: 'email',
-                                  label: `Send email to ${q.consignee_email}`,
+                                  label: t('quotations.list.sendEmailTo', { email: String(q.consignee_email) }),
                                   hidden: q.status !== 'final' || !q.consignee_email,
                                   busy: sendingEmailId === q.id,
                                   onSelect: () => sendQuoteEmail(q.id),
@@ -1008,13 +1027,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                               ]}
                             />
                             {q.status === 'final' && !q.converted_order_id && canWrite && (
-                              <button onClick={() => startConvert(q)} title="Convert to Invoice" className="control-sm whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
-                                → Invoice
+                              <button onClick={() => startConvert(q)} title={t('quotations.convert.title')} className="control-sm whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
+                                {t('quotations.list.toInvoice')}
                               </button>
                             )}
                             {q.status === 'final' && q.converted_order_id && (
                               <a href={ap(`/admin/invoices/${q.converted_order_id}/view`)} className={`${badgeCls('blue')} hover:opacity-80`}>
-                                Invoiced ↗
+                                {t('quotations.list.invoicedLink')}
                               </a>
                             )}
                             <RowActions
@@ -1023,10 +1042,10 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                 {
                                   key: 'delete',
                                   kind: 'delete',
-                                  label: 'Delete',
+                                  label: tc('actions.delete'),
                                   hidden: q.status !== 'draft' || !canWrite,
                                   onSelect: () => deleteQuote(q.id),
-                                  confirm: { title: 'Delete Quotation', message: 'Delete this draft quotation? This cannot be undone.', confirmLabel: 'Delete', variant: 'danger' },
+                                  confirm: { title: t('quotations.list.deleteTitle'), message: t('quotations.list.deleteMessage'), confirmLabel: tc('actions.delete'), variant: 'danger' },
                                 },
                               ]}
                             />
@@ -1039,12 +1058,12 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               </div>
             </div>
             <div className="md:hidden">
-              <MobileSort cols={QUOTE_SORT_COLS} className="mb-2" />
+              <MobileSort cols={quoteCols} className="mb-2" />
               <QuotationsMobileList quotations={sortedQuotations} canWrite={canWrite} sendingEmailId={sendingEmailId} onSendEmail={sendQuoteEmail} onDelete={deleteQuote} onConvert={startConvert} />
             </div>
           </>
         )}
-        {section === 'drafts' ? <Pager control={draftList.pager} noun="drafts" /> : <InfiniteFooter shown={quotations.length} control={list} noun="quotations" />}
+        {section === 'drafts' ? <Pager control={draftList.pager} noun={t('quotations.draftsNoun')} /> : <InfiniteFooter shown={quotations.length} control={list} noun={t('quotations.nounLower')} />}
         <QuotationDetailModal q={selectedQuote} onClose={() => setSelectedQuote(null)} />
         <QrPaymentDialog intent={qrIntent} onClose={() => setQrIntent(null)} onDone={qrDone} onNewQr={newQr} />
         <Dialog
@@ -1053,16 +1072,16 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           zIndex="z-[400]"
           size={convertStep === 'assign' ? 'xl' : 'md'}
           hideClose={convertSavedAsDraft}
-          title={convertSavedAsDraft ? 'Saved as Draft' : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? 'Assign Stock' : 'Convert to Invoice'}
+          title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
           description={
             !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
               <span className="flex flex-wrap items-center gap-3">
                 <span>
                   {convertBatchPickerItems && convertSerialPickerItems
-                    ? 'Assign batches and serial numbers'
+                    ? t('quotations.convert.assignBoth')
                     : convertBatchPickerItems
-                      ? 'Select batches — quantities auto-filled (FIFO)'
-                      : 'Select serial numbers per item'}
+                      ? t('quotations.convert.selectBatches')
+                      : t('quotations.convert.selectSerials')}
                 </span>
                 {convertSerialPickerItems && (
                         <button
@@ -1070,8 +1089,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                           onClick={() => setConvertScanEnabled(v => !v)}
                           title={
                             convertScanEnabled
-                              ? 'Scanner mode on — scan a serial to fill each field'
-                              : 'Click to select serials manually, or turn scanner mode on'
+                              ? t('quotations.convert.scanOnHint')
+                              : t('quotations.convert.scanOffHint')
                           }
                           className={`inline-flex items-center gap-1.5 text-xs font-semibold h-control-sm px-2.5 rounded-full border transition-colors ${
                             convertScanEnabled
@@ -1087,7 +1106,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                               d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
                             />
                           </svg>
-                          {convertScanEnabled ? 'Scan: on' : 'Scan: off'}
+                          {convertScanEnabled ? t('quotations.convert.scanOn') : t('quotations.convert.scanOff')}
                         </button>
                       )}
               </span>
@@ -1113,18 +1132,17 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   </svg>
                   <div>
                     <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">
-                      Some items are out of stock
+                      {t('quotations.convert.someOutOfStock')}
                     </p>
                     <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                      The invoice has been saved as a draft. It will be visible to the customer only after stock is
-                      updated and the invoice is finalised.
+                      {t('quotations.convert.savedNote')}
                     </p>
                   </div>
                 </div>
                 {convertInsufficientItems.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                      Items needing stock
+                      {t('quotations.convert.itemsNeedingStock')}
                     </p>
                     <ul className="space-y-1">
                       {convertInsufficientItems.map((name, i) => (
@@ -1137,8 +1155,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   </div>
                 )}
                 <p className="text-xs text-foreground-muted">
-                  Once stock is replenished, open the invoice and finalise it to make it visible and generate an
-                  invoice number.
+                  {t('quotations.convert.replenishNote')}
                 </p>
               </div>
               <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -1149,14 +1166,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   }}
                   className="px-4 h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface-secondary transition-colors"
                 >
-                  Close
+                  {tc('actions.close')}
                 </button>
                 {convertResultOrderId && (
                   <a
                     href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
                     className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                   >
-                    View Draft Invoice →
+                    {t('quotations.convert.viewDraftInvoice')}
                   </a>
                 )}
               </div>
@@ -1168,27 +1185,26 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   <>
                     {convertBatchPickerItems && convertSerialPickerItems && (
                       <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                        Batch Products
+                        {t('quotations.convert.batchProducts')}
                       </p>
                     )}
                     {convertBatchPickerItems.filter(i => !i.already_assigned && i.batches.length === 0).length >
                       0 && (
                       <div className="bg-red-500/5 border border-red-500/40 rounded-lg p-4">
                         <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">
-                          No batches available for:
+                          {t('quotations.convert.noBatches')}
                         </p>
                         <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
                           {convertBatchPickerItems
                             .filter(i => !i.already_assigned && i.batches.length === 0)
                             .map(i => (
                               <li key={i.order_item_id}>
-                                {i.product_name}
-                                {i.variant_name ? ` / ${i.variant_name}` : ''} — requires {i.required_qty} units
+                                {t('quotations.convert.requiresUnits', { name: `${i.product_name}${i.variant_name ? ` / ${i.variant_name}` : ''}`, count: Number(i.required_qty), shown: i.required_qty })}
                               </li>
                             ))}
                         </ul>
                         <p className="text-xs text-red-500 mt-2">
-                          Receive stock via GRN before processing this order.
+                          {t('quotations.convert.grnNote')}
                         </p>
                       </div>
                     )}
@@ -1228,7 +1244,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                   {item.product_name}
                                   {item.variant_name ? ` / ${item.variant_name}` : ''}
                                 </p>
-                                <p className="text-xs text-foreground-muted">Required: {item.required_qty} units</p>
+                                <p className="text-xs text-foreground-muted">{t('quotations.convert.required', { count: Number(item.required_qty), shown: item.required_qty })}</p>
                               </div>
                               <div
                                 className={`shrink-0 text-sm font-semibold px-2 py-0.5 rounded ${isOver ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' : isFull ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}
@@ -1242,19 +1258,19 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                   <tr>
                                     <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
                                     <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                      Lot
+                                      {t('quotations.convert.lot')}
                                     </th>
                                     <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                      Expiry
+                                      {t('quotations.convert.expiry')}
                                     </th>
                                     <th className="px-1.5 py-2 sm:px-3 text-right text-xs text-foreground-muted font-medium">
-                                      Available
+                                      {t('quotations.convert.available')}
                                     </th>
                                     <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                      Take
+                                      {t('quotations.convert.take')}
                                     </th>
                                     <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                      Location
+                                      {t('quotations.convert.location')}
                                     </th>
                                   </tr>
                                 </thead>
@@ -1280,13 +1296,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                           {idx === 0 && (
                                             <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
+                                              {/* i18n-ignore */}
                                               FIFO
                                             </span>
                                           )}
                                         </td>
                                         <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                           {batch.expiry_date ? (
-                                            new Date(batch.expiry_date).toLocaleDateString('en-IN', {
+                                            f.date(batch.expiry_date, {
                                               day: 'numeric',
                                               month: 'short',
                                               year: 'numeric',
@@ -1298,7 +1315,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                         <td className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
                                           {batch.quantity_remaining}
                                           {batch.quantity_remaining < item.required_qty && (
-                                            <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
+                                            <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                           )}
                                         </td>
                                         <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
@@ -1347,7 +1364,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             </div>
                             {isOver && (
                               <p className="text-xs text-orange-600 mt-1">
-                                ⚠ Allocated {allocated} exceeds required {item.required_qty}
+                                {t('quotations.convert.overAllocated', { allocated, required: item.required_qty })}
                               </p>
                             )}
                           </div>
@@ -1361,7 +1378,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                       {convertBatchPickerItems && (
                         <div className="border-t border-border-default pt-4">
                           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">
-                            Serialized Products
+                            {t('quotations.convert.serializedProducts')}
                           </p>
                         </div>
                       )}
@@ -1386,7 +1403,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   onClick={() => setConvertStep('payment')}
                   className="px-4 h-control text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
                 >
-                  ← Back
+                  {t('quotations.convert.back')}
                 </button>
                 <button
                   onClick={() => {
@@ -1439,7 +1456,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   }
                   className="px-4 h-control text-sm font-medium bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
                 >
-                  Confirm & Convert →
+                  {t('quotations.convert.confirmConvert')}
                 </button>
               </div>
             </>
@@ -1448,7 +1465,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <div className="space-y-5">
                 <div>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                    Payment Mode
+                    {t('quotations.convert.paymentMode')}
                   </p>
                   {convertHasStockIssue && (
                     <div className="mb-3 flex items-start gap-2 p-2.5 rounded-lg bg-orange-500/5 border border-orange-500/40">
@@ -1466,22 +1483,12 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                         />
                       </svg>
                       <p className="text-xs text-orange-700 dark:text-orange-400">
-                        Some items may have insufficient stock — cash and bank transfer options are hidden until
-                        stock is confirmed.
+                        {t('quotations.convert.insufficientNote')}
                       </p>
                     </div>
                   )}
                   <div className="space-y-2">
-                    {[
-                      { value: 'cash', label: 'Cash', desc: 'Paid immediately — marks order as paid' },
-                      {
-                        value: 'bank_transfer',
-                        label: 'Bank Transfer',
-                        desc: 'Paid via bank — marks order as paid',
-                      },
-                      { value: 'credit', label: 'Credit', desc: 'Deferred payment — order stays unpaid' },
-                      { value: 'upi_qr', label: 'UPI QR', desc: 'Generate a one-time Razorpay QR code' },
-                    ]
+                    {convertOptions
                       .filter(
                         opt => !convertHasStockIssue || (opt.value !== 'cash' && opt.value !== 'bank_transfer')
                       )
@@ -1508,7 +1515,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                    Delivery
+                    {t('quotations.convert.delivery')}
                   </p>
                   <label className="flex items-start gap-3 p-3 rounded-lg border border-border-default hover:bg-surface-secondary cursor-pointer transition-colors">
                     <input
@@ -1518,9 +1525,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                       className="mt-0.5 accent-accent-500"
                     />
                     <div>
-                      <p className="text-sm font-medium text-foreground">Enable delivery tracking</p>
+                      <p className="text-sm font-medium text-foreground">{t('quotations.convert.enableTracking')}</p>
                       <p className="text-xs text-foreground-secondary">
-                        A Delhivery shipment can be created from the order view once enabled
+                        {t('quotations.convert.delhiveryNote')}
                       </p>
                     </div>
                   </label>
@@ -1532,7 +1539,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   disabled={convertingInvoice}
                   className="px-4 h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface-secondary transition-colors"
                 >
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
                 <button
                   onClick={() =>
@@ -1542,7 +1549,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   disabled={convertingInvoice || !convertPendingQuoteId}
                   className="px-4 h-control text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 transition-colors"
                 >
-                  {convertingInvoice ? 'Converting…' : convertPaymentMode === 'upi_qr' ? 'Show payment QR' : 'Convert →'}
+                  {convertingInvoice ? t('quotations.convert.converting') : convertPaymentMode === 'upi_qr' ? t('quotations.convert.showQr') : t('quotations.convert.convertArrow')}
                 </button>
               </div>
             </>
@@ -1555,23 +1562,23 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
   if (loadingDraft)
     return (
       <div className="space-y-5">
-        <PageHeader back={{ href: ap('/admin/quotations'), label: 'Quotations' }} title="Quotation" />
+        <PageHeader back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }} title={t('quotations.single')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <LoadingForm footer={false} sections={[{ title: 'Quote Details', fields: ['Quote Number', 'Date', 'Notes (optional)'], cols: 1 }]} />
-          <LoadingForm footer={false} sections={[{ title: 'Consignee (Ship to)', fields: ['Name / Company', 'Address', 'Phone & Email', 'GSTIN'], cols: 1 }]} />
-          <LoadingForm footer={false} sections={[{ title: 'Buyer (Bill to)', fields: [], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('quotations.form.quoteDetails'), fields: [t('quotations.form.quoteNumber'), t('quotations.cols.date'), t('quotations.form.notesOptional')], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('quotations.form.consigneeTitle'), fields: [t('quotations.form.nameCompany'), t('quotations.form.address'), t('quotations.form.phoneEmail'), 'GSTIN'], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('quotations.form.buyerTitle'), fields: [], cols: 1 }]} />
         </div>
-        <LoadingForm sections={[{ title: 'Line Items', fields: ['Product', 'Quantity', 'Rate'], cols: 3 }]} />
+        <LoadingForm sections={[{ title: t('quotations.form.lineItems'), fields: [t('quotations.form.product'), t('quotations.form.quantity'), t('quotations.form.rate')], cols: 3 }]} />
       </div>
     )
 
   return (
     <div className="space-y-5">
       <PageHeader
-        back={{ href: ap('/admin/quotations'), label: 'Quotations' }}
-        title={editId ? quoteNumber : 'New Quotation'}
+        back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }}
+        title={editId ? quoteNumber : t('quotations.newQuotation')}
         badges={editId ? <StatusBadge status={isFinal ? 'final' : 'draft'} map={QUOTATION_STATUS} /> : undefined}
-        description={isFinal ? 'This quotation is finalised and cannot be edited' : editId ? 'Update and finalise the quotation' : 'Fill in details and add line items'}
+        description={isFinal ? t('quotations.form.finalisedDescription') : editId ? t('quotations.form.updateDescription') : t('quotations.form.newDescription')}
       />
       {editId && !isFinal && <DraftLockBanner lock={lock} scope="quotations:write" />}
 
@@ -1582,9 +1589,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {convertedOrderId ? (
-              <span>This quotation has been converted to an invoice.</span>
+              <span>{t('quotations.form.convertedBanner')}</span>
             ) : (
-              <span>This quotation has been finalised. Download the PDF or convert it to an invoice.</span>
+              <span>{t('quotations.form.finalisedBanner')}</span>
             )}
           </div>
           {!convertedOrderId && editId && (
@@ -1612,7 +1619,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               }}
               className="control-md shrink-0 whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
             >
-              {convertingInvoice ? 'Converting…' : '→ Convert to Invoice'}
+              {convertingInvoice ? t('quotations.convert.converting') : t('quotations.form.convertCta')}
             </button>
           )}
           {convertedOrderId && (
@@ -1620,7 +1627,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               href={ap(`/admin/invoices/${convertedOrderId}/view`)}
               className="control-md shrink-0 whitespace-nowrap border border-green-500/40 font-semibold text-green-700 hover:bg-green-500/10 dark:text-green-400"
             >
-              View Invoice →
+              {t('quotations.viewInvoiceArrow')}
             </a>
           )}
         </div>
@@ -1634,29 +1641,29 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
 
       <LockedFieldset readOnly={lock.readOnly} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Quote Details</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('quotations.form.quoteDetails')}</h2>
           <div className="space-y-3">
             <div>
-              <label className={labelCls}>Quote Number</label>
+              <label className={labelCls}>{t('quotations.form.quoteNumber')}</label>
               <input
-                value={quoteNumber || 'Auto-generated on save'}
+                value={quoteNumber || t('quotations.form.autoNumber')}
                 readOnly
                 className={inputCls + ' bg-surface text-foreground-secondary cursor-not-allowed'}
               />
             </div>
             <div>
-              <label className={labelCls}>Date</label>
+              <label className={labelCls}>{t('quotations.cols.date')}</label>
               <DatePicker value={quoteDate} onChange={setQuoteDate} disabled={isFinal} />
             </div>
             <div>
-              <label className={labelCls}>Notes (optional)</label>
+              <label className={labelCls}>{t('quotations.form.notesOptional')}</label>
               <textarea
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 rows={2}
                 disabled={isFinal}
                 className={inputCls + ' resize-none'}
-                placeholder="Any special terms or references..."
+                placeholder={t('quotations.form.notesPlaceholder')}
               />
               <GoogleDocsActions
                 key={editId ?? 'new'}
@@ -1672,14 +1679,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
 
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Consignee (Ship to)</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('quotations.form.consigneeTitle')}</h2>
           </div>
           <div className="relative mb-2">
             <input
               type="text"
               value={custSearch}
               onChange={e => searchCustomers(e.target.value)}
-              placeholder="Search existing customer…"
+              placeholder={t('quotations.form.searchCustomer')}
               disabled={isFinal}
               className={inputCls}
             />
@@ -1704,21 +1711,21 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <input
               value={cName}
               onChange={e => setCName(e.target.value)}
-              placeholder="Name / Company"
+              placeholder={t('quotations.form.nameCompany')}
               disabled={isFinal}
               className={inputCls}
             />
             <input
               value={cAddr1}
               onChange={e => setCAddr1(e.target.value)}
-              placeholder="Address line 1"
+              placeholder={t('quotations.form.addressLine1')}
               disabled={isFinal}
               className={inputCls}
             />
             <input
               value={cAddr2}
               onChange={e => setCAddr2(e.target.value)}
-              placeholder="Address line 2 (optional)"
+              placeholder={t('quotations.form.addressLine2')}
               disabled={isFinal}
               className={inputCls}
             />
@@ -1726,14 +1733,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <input
                 value={cCity}
                 onChange={e => setCCity(e.target.value)}
-                placeholder="City"
+                placeholder={t('quotations.cols.city')}
                 disabled={isFinal}
                 className={inputCls + ' min-w-0'}
               />
               <input
                 value={cState}
                 onChange={e => setCState(e.target.value)}
-                placeholder="State"
+                placeholder={t('quotations.form.state')}
                 disabled={isFinal}
                 className={inputCls + ' min-w-0'}
               />
@@ -1749,6 +1756,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   maxLength={10}
                   value={cPhone}
                   onChange={e => setCPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  // i18n-ignore
                   placeholder="XXXXXXXXXX"
                   disabled={isFinal}
                   className={inputCls + ' rounded-l-none min-w-0'}
@@ -1758,7 +1766,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 type="email"
                 value={cEmail}
                 onChange={e => setCEmail(e.target.value)}
-                placeholder="Email address"
+                placeholder={t('quotations.form.emailPlaceholder')}
                 disabled={isFinal}
                 className={inputCls + ' min-w-[11rem] flex-1'}
               />
@@ -1766,13 +1774,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <input
               value={cPincode}
               onChange={e => setCPincode(e.target.value)}
-              placeholder="Pincode"
+              placeholder={t('quotations.form.pincode')}
               disabled={isFinal}
               className={inputCls + ' font-mono'}
             />
             <input
               value={cGstin}
               onChange={e => setCGstin(e.target.value.toUpperCase())}
+              // i18n-ignore
               placeholder="00XXXXX0000X0Z0"
               disabled={isFinal}
               className={inputCls + ' font-mono'}
@@ -1782,17 +1791,17 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
 
         <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Buyer (Bill to)</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('quotations.form.buyerTitle')}</h2>
             <Toggle
               checked={buyerSame}
               onChange={setBuyerSame}
               disabled={isFinal}
-              label="Same as consignee"
+              label={t('quotations.form.sameAsConsignee')}
               size="sm"
             />
           </div>
           {buyerSame ? (
-            <p className="text-foreground-secondary text-xs py-4 text-center">Using same address as consignee</p>
+            <p className="text-foreground-secondary text-xs py-4 text-center">{t('quotations.form.usingSame')}</p>
           ) : (
             <div className="space-y-2">
               <div className="relative">
@@ -1800,7 +1809,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   type="text"
                   value={buyerSearch}
                   onChange={e => searchBuyers(e.target.value)}
-                  placeholder="Search existing customer…"
+                  placeholder={t('quotations.form.searchCustomer')}
                   disabled={isFinal}
                   className={inputCls}
                 />
@@ -1824,21 +1833,21 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <input
                 value={bName}
                 onChange={e => setBName(e.target.value)}
-                placeholder="Name / Company"
+                placeholder={t('quotations.form.nameCompany')}
                 disabled={isFinal}
                 className={inputCls}
               />
               <input
                 value={bAddr1}
                 onChange={e => setBAddr1(e.target.value)}
-                placeholder="Address line 1"
+                placeholder={t('quotations.form.addressLine1')}
                 disabled={isFinal}
                 className={inputCls}
               />
               <input
                 value={bAddr2}
                 onChange={e => setBAddr2(e.target.value)}
-                placeholder="Address line 2 (optional)"
+                placeholder={t('quotations.form.addressLine2')}
                 disabled={isFinal}
                 className={inputCls}
               />
@@ -1846,14 +1855,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 <input
                   value={bCity}
                   onChange={e => setBCity(e.target.value)}
-                  placeholder="City"
+                  placeholder={t('quotations.cols.city')}
                   disabled={isFinal}
                   className={inputCls + ' min-w-0'}
                 />
                 <input
                   value={bState}
                   onChange={e => setBState(e.target.value)}
-                  placeholder="State"
+                  placeholder={t('quotations.form.state')}
                   disabled={isFinal}
                   className={inputCls + ' min-w-0'}
                 />
@@ -1869,6 +1878,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                     maxLength={10}
                     value={bPhone}
                     onChange={e => setBPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    // i18n-ignore
                     placeholder="XXXXXXXXXX"
                     disabled={isFinal}
                     className={inputCls + ' rounded-l-none min-w-0'}
@@ -1878,7 +1888,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   type="email"
                   value={bEmail}
                   onChange={e => setBEmail(e.target.value)}
-                  placeholder="Email address"
+                  placeholder={t('quotations.form.emailPlaceholder')}
                   disabled={isFinal}
                   className={inputCls + ' min-w-[11rem] flex-1'}
                 />
@@ -1886,13 +1896,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               <input
                 value={bPincode}
                 onChange={e => setBPincode(e.target.value)}
-                placeholder="Pincode"
+                placeholder={t('quotations.form.pincode')}
                 disabled={isFinal}
                 className={inputCls + ' font-mono'}
               />
               <input
                 value={bGstin}
                 onChange={e => setBGstin(e.target.value.toUpperCase())}
+                // i18n-ignore
                 placeholder="00XXXXX0000X0Z0"
                 disabled={isFinal}
                 className={inputCls + ' font-mono'}
@@ -1909,29 +1920,29 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       <FormFooter
         lock={editId && !isFinal ? lock : null}
         onCancel={() => navigateView('list')}
-        cancelLabel="Back"
+        cancelLabel={tc('actions.back')}
         secondary={
           autoSaveStatus === 'pending' ? (
-            <span>Unsaved changes…</span>
+            <span>{t('quotations.form.unsaved')}</span>
           ) : autoSaveStatus === 'saving' ? (
-            <span className="animate-pulse">Saving…</span>
+            <span className="animate-pulse">{t('quotations.form.saving')}</span>
           ) : autoSaveStatus === 'saved' ? (
             <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400">
-              <Check className="h-3 w-3" /> Saved
+              <Check className="h-3 w-3" /> {tc('status.saved')}
             </span>
           ) : undefined
         }
       >
         <FormButton type="button" variant="secondary" icon={Download} onClick={downloadPDF} disabled={downloading || saving}>
-          {downloading ? 'Generating…' : 'Download PDF'}
+          {downloading ? t('quotations.form.generating') : t('quotations.downloadPdf')}
         </FormButton>
         {!isFinal && canWrite && (
           <>
             <FormButton type="button" variant="secondary" icon={FilePen} onClick={() => save('draft')} disabled={saving || lock.readOnly}>
-              {saving ? 'Saving…' : 'Save as Draft'}
+              {saving ? t('quotations.form.saving') : t('quotations.form.saveAsDraft')}
             </FormButton>
             <FormButton type="button" icon={FileCheck} onClick={() => save('final')} disabled={saving || lock.readOnly}>
-              {saving ? 'Saving…' : 'Save & Finalize'}
+              {saving ? t('quotations.form.saving') : t('quotations.form.saveFinalize')}
             </FormButton>
           </>
         )}
@@ -1944,16 +1955,16 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         zIndex="z-[400]"
         size={convertStep === 'assign' ? 'xl' : 'md'}
         hideClose={convertSavedAsDraft}
-        title={convertSavedAsDraft ? 'Saved as Draft' : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? 'Assign Stock' : 'Convert to Invoice'}
+        title={convertSavedAsDraft ? t('quotations.convert.savedTitle') : convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? t('quotations.convert.assignTitle') : t('quotations.convert.title')}
         description={
           !convertSavedAsDraft && convertStep === 'assign' && (convertBatchPickerItems || convertSerialPickerItems) ? (
             <span className="flex flex-wrap items-center gap-3">
               <span>
                 {convertBatchPickerItems && convertSerialPickerItems
-                  ? 'Assign batches and serial numbers'
+                  ? t('quotations.convert.assignBoth')
                   : convertBatchPickerItems
-                    ? 'Select batches — quantities auto-filled (FIFO)'
-                    : 'Select serial numbers per item'}
+                    ? t('quotations.convert.selectBatches')
+                    : t('quotations.convert.selectSerials')}
               </span>
               {convertSerialPickerItems && (
                       <button
@@ -1961,8 +1972,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                         onClick={() => setConvertScanEnabled(v => !v)}
                         title={
                           convertScanEnabled
-                            ? 'Scanner mode on — scan a serial to fill each field'
-                            : 'Click to select serials manually, or turn scanner mode on'
+                            ? t('quotations.convert.scanOnHint')
+                            : t('quotations.convert.scanOffHint')
                         }
                         className={`inline-flex items-center gap-1.5 text-xs font-semibold h-control-sm px-2.5 rounded-full border transition-colors ${
                           convertScanEnabled
@@ -1978,7 +1989,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
                           />
                         </svg>
-                        {convertScanEnabled ? 'Scan: on' : 'Scan: off'}
+                        {convertScanEnabled ? t('quotations.convert.scanOn') : t('quotations.convert.scanOff')}
                       </button>
                     )}
             </span>
@@ -2004,18 +2015,17 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </svg>
                 <div>
                   <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">
-                    Some items are out of stock
+                    {t('quotations.convert.someOutOfStock')}
                   </p>
                   <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                    The invoice has been saved as a draft. It will be visible to the customer only after stock is
-                    updated and the invoice is finalised.
+                    {t('quotations.convert.savedNote')}
                   </p>
                 </div>
               </div>
               {convertInsufficientItems.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                    Items needing stock
+                    {t('quotations.convert.itemsNeedingStock')}
                   </p>
                   <ul className="space-y-1">
                     {convertInsufficientItems.map((name, i) => (
@@ -2028,8 +2038,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                Once stock is replenished, open the invoice and finalise it to make it visible and generate an
-                invoice number.
+                {t('quotations.convert.replenishNote')}
               </p>
             </div>
             <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-border-default px-5 py-3">
@@ -2040,14 +2049,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 }}
                 className="px-4 h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface-secondary transition-colors"
               >
-                Close
+                {tc('actions.close')}
               </button>
               {convertResultOrderId && (
                 <a
                   href={ap(`/admin/invoices/${convertResultOrderId}/view`)}
                   className="inline-flex h-control items-center whitespace-nowrap px-4 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
                 >
-                  View Draft Invoice →
+                  {t('quotations.convert.viewDraftInvoice')}
                 </a>
               )}
             </div>
@@ -2059,27 +2068,26 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 <>
                   {convertBatchPickerItems && convertSerialPickerItems && (
                     <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                      Batch Products
+                      {t('quotations.convert.batchProducts')}
                     </p>
                   )}
                   {convertBatchPickerItems.filter(i => !i.already_assigned && i.batches.length === 0).length >
                     0 && (
                     <div className="bg-red-500/5 border border-red-500/40 rounded-lg p-4">
                       <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">
-                        No batches available for:
+                        {t('quotations.convert.noBatches')}
                       </p>
                       <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5">
                         {convertBatchPickerItems
                           .filter(i => !i.already_assigned && i.batches.length === 0)
                           .map(i => (
                             <li key={i.order_item_id}>
-                              {i.product_name}
-                              {i.variant_name ? ` / ${i.variant_name}` : ''} — requires {i.required_qty} units
+                              {t('quotations.convert.requiresUnits', { name: `${i.product_name}${i.variant_name ? ` / ${i.variant_name}` : ''}`, count: Number(i.required_qty), shown: i.required_qty })}
                             </li>
                           ))}
                       </ul>
                       <p className="text-xs text-red-500 mt-2">
-                        Receive stock via GRN before processing this order.
+                        {t('quotations.convert.grnNote')}
                       </p>
                     </div>
                   )}
@@ -2119,7 +2127,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                 {item.product_name}
                                 {item.variant_name ? ` / ${item.variant_name}` : ''}
                               </p>
-                              <p className="text-xs text-foreground-muted">Required: {item.required_qty} units</p>
+                              <p className="text-xs text-foreground-muted">{t('quotations.convert.required', { count: Number(item.required_qty), shown: item.required_qty })}</p>
                             </div>
                             <div
                               className={`shrink-0 text-sm font-semibold px-2 py-0.5 rounded ${isOver ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' : isFull ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}
@@ -2133,19 +2141,19 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                 <tr>
                                   <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
                                   <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                    Lot
+                                    {t('quotations.convert.lot')}
                                   </th>
                                   <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                    Expiry
+                                    {t('quotations.convert.expiry')}
                                   </th>
                                   <th className="px-1.5 py-2 sm:px-3 text-right text-xs text-foreground-muted font-medium">
-                                    Available
+                                    {t('quotations.convert.available')}
                                   </th>
                                   <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                    Take
+                                    {t('quotations.convert.take')}
                                   </th>
                                   <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
-                                    Location
+                                    {t('quotations.convert.location')}
                                   </th>
                                 </tr>
                               </thead>
@@ -2171,13 +2179,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                         {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                         {idx === 0 && (
                                           <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
+                                            {/* i18n-ignore */}
                                             FIFO
                                           </span>
                                         )}
                                       </td>
                                       <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                         {batch.expiry_date ? (
-                                          new Date(batch.expiry_date).toLocaleDateString('en-IN', {
+                                          f.date(batch.expiry_date, {
                                             day: 'numeric',
                                             month: 'short',
                                             year: 'numeric',
@@ -2189,7 +2198,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                       <td className="px-1.5 py-2.5 sm:px-3 text-right text-xs tabular-nums text-foreground">
                                         {batch.quantity_remaining}
                                         {batch.quantity_remaining < item.required_qty && (
-                                          <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
+                                          <span className="ml-1 text-orange-500 text-[10px]">{t('quotations.convert.low')}</span>
                                         )}
                                       </td>
                                       <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
@@ -2238,7 +2247,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                           </div>
                           {isOver && (
                             <p className="text-xs text-orange-600 mt-1">
-                              ⚠ Allocated {allocated} exceeds required {item.required_qty}
+                              {t('quotations.convert.overAllocated', { allocated, required: item.required_qty })}
                             </p>
                           )}
                         </div>
@@ -2251,7 +2260,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   {convertBatchPickerItems && (
                     <div className="border-t border-border-default pt-4">
                       <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">
-                        Serialized Products
+                        {t('quotations.convert.serializedProducts')}
                       </p>
                     </div>
                   )}
@@ -2274,7 +2283,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 onClick={() => setConvertStep('payment')}
                 className="px-4 h-control text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"
               >
-                ← Back
+                {t('quotations.convert.back')}
               </button>
               <button
                 onClick={() => {
@@ -2327,7 +2336,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 }
                 className="px-4 h-control text-sm font-medium bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
               >
-                Confirm & Convert →
+                {t('quotations.convert.confirmConvert')}
               </button>
             </div>
           </>
@@ -2336,7 +2345,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
             <div className="space-y-5">
               <div>
                 <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                  Payment Mode
+                  {t('quotations.convert.paymentMode')}
                 </p>
                 {convertHasStockIssue && (
                   <div className="mb-3 flex items-start gap-2 p-2.5 rounded-lg bg-orange-500/5 border border-orange-500/40">
@@ -2354,18 +2363,12 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                       />
                     </svg>
                     <p className="text-xs text-orange-700 dark:text-orange-400">
-                      Some items may have insufficient stock — cash and bank transfer options are hidden until stock
-                      is confirmed.
+                      {t('quotations.convert.insufficientNote')}
                     </p>
                   </div>
                 )}
                 <div className="space-y-2">
-                  {[
-                    { value: 'cash', label: 'Cash', desc: 'Paid immediately — marks order as paid' },
-                    { value: 'bank_transfer', label: 'Bank Transfer', desc: 'Paid via bank — marks order as paid' },
-                    { value: 'credit', label: 'Credit', desc: 'Deferred payment — order stays unpaid' },
-                    { value: 'upi_qr', label: 'UPI QR', desc: 'Generate a one-time Razorpay QR code' },
-                  ]
+                  {convertOptions
                     .filter(opt => !convertHasStockIssue || (opt.value !== 'cash' && opt.value !== 'bank_transfer'))
                     .map(opt => (
                       <label
@@ -2390,7 +2393,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               </div>
               <div>
                 <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-                  Delivery
+                  {t('quotations.convert.delivery')}
                 </p>
                 <label className="flex items-start gap-3 p-3 rounded-lg border border-border-default hover:bg-surface-secondary cursor-pointer transition-colors">
                   <input
@@ -2400,9 +2403,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                     className="mt-0.5 accent-accent-500"
                   />
                   <div>
-                    <p className="text-sm font-medium text-foreground">Enable delivery tracking</p>
+                    <p className="text-sm font-medium text-foreground">{t('quotations.convert.enableTracking')}</p>
                     <p className="text-xs text-foreground-secondary">
-                      A Delhivery shipment can be created from the order view once enabled
+                      {t('quotations.convert.delhiveryNote')}
                     </p>
                   </div>
                 </label>
@@ -2414,7 +2417,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 disabled={convertingInvoice}
                 className="px-4 h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface-secondary transition-colors"
               >
-                Cancel
+                {tc('actions.cancel')}
               </button>
               <button
                 onClick={() =>
@@ -2424,7 +2427,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 disabled={convertingInvoice || !convertPendingQuoteId}
                 className="px-4 h-control text-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 transition-colors"
               >
-                {convertingInvoice ? 'Converting…' : convertPaymentMode === 'upi_qr' ? 'Show payment QR' : 'Convert →'}
+                {convertingInvoice ? t('quotations.convert.converting') : convertPaymentMode === 'upi_qr' ? t('quotations.convert.showQr') : t('quotations.convert.convertArrow')}
               </button>
             </div>
           </>
@@ -2435,6 +2438,9 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
 }
 
 function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onClose: () => void }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
+  const f = createFormatters(locale)
   if (!maybe) return <Dialog open={false} onClose={onClose} title="" />
   const q = maybe
   return (
@@ -2447,11 +2453,11 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
         <>
           <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" className="control-md whitespace-nowrap border border-border-default font-medium text-foreground hover:bg-surface-secondary">
             <Download className="h-4 w-4" />
-            Download PDF
+            {t('quotations.downloadPdf')}
           </a>
           <a href={ap(`/admin/quotations/${q.id}/view`)} className="control-md whitespace-nowrap bg-accent-500 font-medium text-white hover:bg-accent-600">
             <Eye className="h-4 w-4" />
-            View Detail
+            {t('quotations.list.viewDetail')}
           </a>
         </>
       }
@@ -2462,7 +2468,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
       }
       description={
         <span className="inline-flex items-center gap-2">
-          {new Date(q.quote_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          {f.date(q.quote_date, { day: 'numeric', month: 'short', year: 'numeric' })}
           <StatusBadge status={q.status} map={QUOTATION_STATUS} />
         </span>
       }
@@ -2470,7 +2476,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Consignee</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.cols.consignee')}</p>
               <p className="text-sm font-semibold text-foreground">{q.consignee_name}</p>
               {q.consignee_phone && <p className="text-xs text-foreground-secondary mt-0.5">{q.consignee_phone}</p>}
               {q.consignee_email && <p className="text-xs text-foreground-secondary mt-0.5 break-words">{q.consignee_email}</p>}
@@ -2489,7 +2495,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
             </div>
             {!q.buyer_same && q.buyer_name && (
               <div>
-                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Buyer</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('quotations.form.buyer')}</p>
                 <p className="text-sm font-semibold text-foreground">{q.buyer_name}</p>
                 {[q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state].filter(Boolean).length > 0 && (
                   <p className="text-xs text-foreground-secondary mt-0.5">
@@ -2503,10 +2509,11 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-surface-secondary tabular-nums">
             <div>
-              <p className="text-xs text-foreground-muted">Subtotal</p>
+              <p className="text-xs text-foreground-muted">{t('quotations.subtotal')}</p>
               <p className="text-sm font-semibold text-foreground">₹{fmt2(Number(q.subtotal || 0))}</p>
             </div>
             <div>
+              {/* i18n-ignore */}
               <p className="text-xs text-foreground-muted">CGST + SGST</p>
               <p className="text-sm font-semibold text-foreground">
                 {Number(q.cgst_amount) > 0 || Number(q.sgst_amount) > 0
@@ -2515,19 +2522,19 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               </p>
             </div>
             <div className="col-span-2 sm:col-span-1">
-              <p className="text-xs text-foreground-muted">Total</p>
+              <p className="text-xs text-foreground-muted">{t('quotations.cols.total')}</p>
               <p className="text-sm font-bold text-foreground">₹{fmt2(Number(q.total_amount))}</p>
             </div>
           </div>
 
           {q.converted_order_id && (
             <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-blue-500/5 border border-blue-500/40">
-              <span className="text-xs font-medium text-blue-700 dark:text-blue-400">Converted to Invoice</span>
+              <span className="text-xs font-medium text-blue-700 dark:text-blue-400">{t('quotations.converted')}</span>
               <a
                 href={ap(`/admin/invoices/${q.converted_order_id}/view`)}
                 className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline"
               >
-                View Invoice →
+                {t('quotations.viewInvoiceArrow')}
               </a>
             </div>
           )}

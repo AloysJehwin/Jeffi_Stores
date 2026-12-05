@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { QUOTATIONS_INSIGHTS } from './quotations-insights'
+import { quotationsInsights } from './quotations-insights'
 import { useSearchParams } from 'next/navigation'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -15,16 +16,23 @@ import { ap } from '@/lib/shared/admin-path'
 import type { QuotationOverview } from '@/lib/overviews/quotations'
 import QuotationsOverviewSkeleton from './QuotationsOverviewSkeleton'
 
+// Series labels are catalog keys, translated at render.
+// i18n-keys: admin.commerce.quotations.overview.series.*
 const SERIES: SeriesDef[] = [
-  { key: 'sentValue', label: 'Quoted value', color: 'rgb(59 130 246)', kind: 'area', axis: 'money' },
-  { key: 'sent', label: 'Sent', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
-  { key: 'accepted', label: 'Accepted', color: 'rgb(16 185 129)', kind: 'line', axis: 'count' },
+  { key: 'sentValue', label: 'quotedValue', color: 'rgb(59 130 246)', kind: 'area', axis: 'money' },
+  { key: 'sent', label: 'sent', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
+  { key: 'accepted', label: 'accepted', color: 'rgb(16 185 129)', kind: 'line', axis: 'count' },
 ]
 
-const days = (v: number | null) =>
-  v == null ? '-' : v < 1 ? `${Math.max(1, Math.round(v * 24))}h` : `${v.toFixed(1)}d`
+const days = (v: number | null, t: ReturnType<typeof useTranslations>) =>
+  v == null
+    ? '-'
+    : v < 1
+      ? t('quotations.overview.hoursShort', { hours: String(Math.max(1, Math.round(v * 24))) })
+      : t('quotations.overview.daysShort', { days: v.toFixed(1) })
 
 export default function QuotationsOverview() {
+  const t = useTranslations('admin.commerce')
   const [period, setPeriod] = usePeriod()
   const sp = useSearchParams()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to (the quote date).
@@ -36,19 +44,19 @@ export default function QuotationsOverview() {
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={QUOTATIONS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={quotationsInsights(t)} />} />
       <ListFilters
         entity="quotations"
         fields={QUOTATION_FIELDS}
         aliases={QUOTATION_ALIASES}
         search={QUOTATION_SEARCH}
         period
-        noun="Quotations"
+        noun={t('quotations.noun')}
         tab="overview"
       />
       {clamped && (
         <p className="text-xs text-foreground-muted">
-          The overview covers at most {MAX_SPAN_DAYS} days: showing {period.from} to {period.to}.
+          {t('quotations.overview.clamped', { days: MAX_SPAN_DAYS, from: period.from, to: period.to })}
         </p>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
@@ -58,6 +66,9 @@ export default function QuotationsOverview() {
 }
 
 function Body({ d }: { d: QuotationOverview }) {
+  const t = useTranslations('admin.commerce')
+  // i18n-keys: admin.commerce.quotations.overview.series.*
+  const series = SERIES.map(s => ({ ...s, label: t(`quotations.overview.series.${s.label}`) }))
   const c = d.kpis.current
   const p = d.kpis.previous
   const w = d.won.current
@@ -66,112 +77,111 @@ function Body({ d }: { d: QuotationOverview }) {
     <>
       <KpiGrid>
         <Kpi
-          label="Sent"
+          label={t('quotations.overview.kpi.sent')}
           value={count(c.sent)}
           delta={delta(c.sent, p.sent)}
-          sub={`${count(c.created)} created, ${count(c.customers)} customers`}
+          sub={t('quotations.overview.sub.createdCustomers', { created: count(c.created), count: c.customers, shown: count(c.customers) })}
         />
-        <Kpi label="Quoted value" value={money(c.sentValue)} delta={delta(c.sentValue, p.sentValue)} highlight />
+        <Kpi label={t('quotations.overview.kpi.quotedValue')} value={money(c.sentValue)} delta={delta(c.sentValue, p.sentValue)} highlight />
         <Kpi
-          label="Accepted"
+          label={t('quotations.overview.kpi.accepted')}
           value={count(c.accepted)}
           delta={delta(c.accepted, p.accepted)}
-          sub={`${money(c.acceptedValue)} of those quotes`}
+          sub={t('quotations.overview.sub.ofThose', { amount: money(c.acceptedValue) })}
         />
         <Kpi
-          label="Conversion"
+          label={t('quotations.overview.kpi.conversion')}
           value={pct(c.conversion)}
           delta={delta(c.conversion, p.conversion)}
-          sub={`${pct(c.valueConversion)} by value`}
+          sub={t('quotations.overview.sub.byValue', { pct: pct(c.valueConversion) })}
         />
         <Kpi
-          label="Won in period"
+          label={t('quotations.overview.kpi.won')}
           value={money(w.value)}
           delta={delta(w.value, wp.value)}
-          sub={`${count(w.count)} invoices from quotes`}
+          sub={t('quotations.overview.sub.fromQuotes', { count: w.count, shown: count(w.count) })}
         />
         <Kpi
-          label="Time to accept"
-          value={days(w.avgDaysToAccept)}
+          label={t('quotations.overview.kpi.timeToAccept')}
+          value={days(w.avgDaysToAccept, t)}
           delta={delta(w.avgDaysToAccept, wp.avgDaysToAccept)}
           invert
-          sub="Quote created to invoice"
+          sub={t('quotations.overview.sub.createdToInvoice')}
         />
         <Kpi
-          label="Open pipeline"
+          label={t('quotations.overview.kpi.openPipeline')}
           value={money(d.pipeline.openValue)}
-          sub={`${count(d.pipeline.open)} quotes within ${d.validDays} days`}
+          sub={t('quotations.overview.sub.openWithin', { count: d.pipeline.open, shown: count(d.pipeline.open), days: d.validDays })}
         />
-        <Kpi label="Expiring this week" value={count(d.pipeline.expiring)} sub={money(d.pipeline.expiringValue)} />
-        <Kpi label="Average quote" value={money(c.avgQuote)} delta={delta(c.avgQuote, p.avgQuote)} />
+        <Kpi label={t('quotations.overview.kpi.expiringWeek')} value={count(d.pipeline.expiring)} sub={money(d.pipeline.expiringValue)} />
+        <Kpi label={t('quotations.overview.kpi.averageQuote')} value={money(c.avgQuote)} delta={delta(c.avgQuote, p.avgQuote)} />
         <Kpi
-          label="Lapsed"
+          label={t('quotations.overview.kpi.lapsed')}
           value={count(d.pipeline.lapsed)}
-          sub={`${money(d.pipeline.lapsedValue)} past ${d.validDays} days`}
+          sub={t('quotations.overview.sub.past', { amount: money(d.pipeline.lapsedValue), days: d.validDays })}
         />
       </KpiGrid>
       <p className="text-[11px] text-foreground-muted -mt-2">
-        Sent and conversion count finalized quotes dated in the period; accepted means converted to an invoice. Quotes
-        carry no validity date, so open means finalized and unconverted within {d.validDays} days of the quote date.
+        {t('quotations.overview.note', { days: d.validDays })}
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-        <Section title="Expiring soon">
+        <Section title={t('quotations.overview.expiringSoon')}>
           <Table
             rows={d.expiring}
             rowKey={r => r.id}
-            empty="No open quotations"
+            empty={t('quotations.overview.noOpen')}
             cols={[
               {
                 key: 'number',
-                label: 'Quote',
+                label: t('quotations.overview.cols.quote'),
                 render: r => (
                   <Link href={ap(r.href)} className="text-accent-500 hover:underline">
                     {r.number}
                   </Link>
                 ),
               },
-              { key: 'customer', label: 'Customer', render: r => r.customer },
+              { key: 'customer', label: t('quotations.cols.customer'), render: r => r.customer },
               {
                 key: 'left',
-                label: 'Left',
+                label: t('quotations.overview.cols.left'),
                 num: true,
-                render: r => <Badge tone={r.daysLeft <= 7 ? 'amber' : 'muted'}>{r.daysLeft}d</Badge>,
+                render: r => <Badge tone={r.daysLeft <= 7 ? 'amber' : 'muted'}>{t('quotations.overview.daysShort', { days: String(r.daysLeft) })}</Badge>,
               },
-              { key: 'amount', label: 'Value', num: true, render: r => money(r.amount) },
+              { key: 'amount', label: t('quotations.overview.cols.value'), num: true, render: r => money(r.amount) },
             ]}
           />
         </Section>
       </div>
 
-      <Section title="Quotes over time">
+      <Section title={t('quotations.overview.overTime')}>
         <TrendChart
           points={d.series}
           bucket={d.bucket}
-          series={SERIES}
-          ariaLabel="Quotations sent and accepted over time"
+          series={series}
+          ariaLabel={t('quotations.overview.chartAria')}
         />
       </Section>
 
-      <Section title="Top customers">
+      <Section title={t('quotations.overview.topCustomers')}>
         <Table
           rows={d.topCustomers}
           rowKey={r => r.name}
-          empty="No quotations sent in this period"
+          empty={t('quotations.overview.noneSent')}
           cols={[
-            { key: 'name', label: 'Customer', render: r => r.name },
-            { key: 'quotes', label: 'Quotes', num: true, sort: r => r.quotes, render: r => count(r.quotes) },
-            { key: 'quoted', label: 'Quoted', num: true, sort: r => r.quoted, render: r => money(r.quoted) },
-            { key: 'accepted', label: 'Accepted', num: true, sort: r => r.accepted, render: r => count(r.accepted) },
+            { key: 'name', label: t('quotations.cols.customer'), render: r => r.name },
+            { key: 'quotes', label: t('quotations.overview.cols.quotes'), num: true, sort: r => r.quotes, render: r => count(r.quotes) },
+            { key: 'quoted', label: t('quotations.overview.cols.quoted'), num: true, sort: r => r.quoted, render: r => money(r.quoted) },
+            { key: 'accepted', label: t('quotations.overview.kpi.accepted'), num: true, sort: r => r.accepted, render: r => count(r.accepted) },
             {
               key: 'value',
-              label: 'Accepted value',
+              label: t('quotations.overview.cols.acceptedValue'),
               num: true,
               sort: r => r.acceptedValue,
               render: r => money(r.acceptedValue),
             },
-            { key: 'rate', label: 'Conversion', num: true, render: r => pct(r.quotes ? r.accepted / r.quotes : null) },
+            { key: 'rate', label: t('quotations.overview.kpi.conversion'), num: true, render: r => pct(r.quotes ? r.accepted / r.quotes : null) },
           ]}
         />
       </Section>

@@ -1,11 +1,21 @@
 import { insightsLoader, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { seriesStats } from '../../_insights/stats'
 
-export const ORDERS_INSIGHTS: InsightsConfig = {
-  title: 'Orders placed',
-  copy: { subject: 'Orders placed', unit: 'orders', noun: 'orders placed', empty: 'No orders in this range.' },
+/** `t` is a translator scoped to admin.commerce. */
+export const ordersInsights = (t: (key: string) => string): InsightsConfig => ({
+  title: t('orders.insights.title'),
+  exportName: 'Orders placed',
+  copy: { subject: t('orders.insights.title'), unit: t('orders.insights.unit'), noun: t('orders.insights.noun'), empty: t('orders.insights.empty') },
   load: insightsLoader('/api/admin/orders/insights'),
-  filter: { label: 'Channel', options: [{ value: 'all', label: 'All channels' }, { value: 'online', label: 'Online store' }, { value: 'cod', label: 'Cash on delivery' }, { value: 'business', label: 'Business' }] },
+  filter: {
+    label: t('orders.insights.channel'),
+    options: [
+      { value: 'all', label: t('orders.insights.allChannels') },
+      { value: 'online', label: t('orders.insights.onlineStore') },
+      { value: 'cod', label: t('orders.insights.cod') },
+      { value: 'business', label: t('orders.insights.business') },
+    ],
+  },
   stats: seriesStats(),
-  sections: [weekdaySection(), weeklySection({ title: 'Orders · weekly' })],
-}
+  sections: [weekdaySection(), weeklySection({ title: t('orders.insights.weekly') })],
+})

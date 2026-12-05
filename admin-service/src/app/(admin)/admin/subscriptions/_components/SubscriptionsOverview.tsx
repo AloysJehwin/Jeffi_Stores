@@ -1,8 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { SUBSCRIPTIONS_INSIGHTS } from './subscriptions-insights'
+import { useSubscriptionsInsights } from './subscriptions-insights'
+import { intervalText } from '../_status'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { SUBSCRIPTION_FIELDS, SUBSCRIPTION_SEARCH } from '@/lib/filters/fields/subscriptions'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -13,13 +16,15 @@ import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
 import type { SubscriptionOverview } from '@/lib/overviews/subscriptions'
 
-const SERIES: SeriesDef[] = [
-  { key: 'billed', label: 'Billed', color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
-  { key: 'newSubs', label: 'New', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count' },
-  { key: 'cancelled', label: 'Cancelled', color: 'rgb(239 68 68)', kind: 'line', axis: 'count' },
+const seriesDefs = (t: (key: string) => string): SeriesDef[] => [
+  { key: 'billed', label: t('subscriptions.overview.billed'), color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
+  { key: 'newSubs', label: t('subscriptions.overview.new'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count' },
+  { key: 'cancelled', label: t('subscriptions.status.cancelled'), color: 'rgb(239 68 68)', kind: 'line', axis: 'count' },
 ]
 
 export default function SubscriptionsOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useSubscriptionsInsights()
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(SUBSCRIPTION_FIELDS, { omit: ['from', 'to'] })
@@ -29,13 +34,13 @@ export default function SubscriptionsOverview() {
 
   return (
     <div className="space-y-5">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={SUBSCRIPTIONS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="subscriptions"
         fields={SUBSCRIPTION_FIELDS}
         search={SUBSCRIPTION_SEARCH}
         period
-        noun="Subscriptions"
+        noun={t('subscriptions.title')}
         tab="overview"
       />
       {error && <p className="text-sm text-red-500">{error}</p>}
@@ -45,6 +50,8 @@ export default function SubscriptionsOverview() {
 }
 
 function Body({ d }: { d: SubscriptionOverview }) {
+  const t = useTranslations('admin.commerce')
+  const series = useMemo(() => seriesDefs(t), [t])
   const s = d.snapshot
   const c = d.kpis.current
   const p = d.kpis.previous
@@ -56,99 +63,100 @@ function Body({ d }: { d: SubscriptionOverview }) {
   return (
     <>
       <KpiGrid>
-        <Kpi label="Active" value={count(s.active)} sub={`${count(s.paused)} paused`} highlight />
+        <Kpi label={t('subscriptions.status.active')} value={count(s.active)} sub={t('subscriptions.overview.pausedSub', { count: s.paused, shown: count(s.paused) })} highlight />
         <Kpi label="MRR" value={money(s.mrr)} sub={`ARR ${money(s.arr)}`} />
-        <Kpi label="New" value={count(c.newSubs)} delta={delta(c.newSubs, p.newSubs)} sub={`+${money(c.newMrr)} MRR`} />
+        <Kpi label={t('subscriptions.overview.new')} value={count(c.newSubs)} delta={delta(c.newSubs, p.newSubs)} sub={`+${money(c.newMrr)} MRR`} />
         <Kpi
-          label="Cancelled"
+          label={t('subscriptions.status.cancelled')}
           value={count(c.cancelled)}
           delta={delta(c.cancelled, p.cancelled)}
           invert
           sub={`-${money(c.churnedMrr)} MRR`}
         />
         <Kpi
-          label="Churn"
+          label={t('subscriptions.overview.churn')}
           value={pct(c.churnRate)}
           delta={delta(c.churnRate, p.churnRate)}
           invert
-          sub={`of ${count(c.base)} at period start`}
+          sub={t('subscriptions.overview.churnBase', { count: count(c.base) })}
         />
-        <Kpi label="Net new" value={`${c.netNew > 0 ? '+' : ''}${count(c.netNew)}`} delta={delta(c.netNew, p.netNew)} />
+        <Kpi label={t('subscriptions.overview.netNew')} value={`${c.netNew > 0 ? '+' : ''}${count(c.netNew)}`} delta={delta(c.netNew, p.netNew)} />
         <Kpi
-          label="Billed"
+          label={t('subscriptions.overview.billed')}
           value={money(c.billed)}
           delta={delta(c.billed, p.billed)}
-          sub={`${count(c.charges)} charges, ${count(c.renewals)} renewals`}
+          sub={t('subscriptions.overview.chargesSub', { charges: c.charges, chargesShown: count(c.charges), renewals: c.renewals, renewalsShown: count(c.renewals) })}
         />
-        <Kpi label="Renewals due (7 days)" value={count(s.due)} sub={money(s.dueAmount)} />
+        <Kpi label={t('subscriptions.overview.renewalsDue')} value={count(s.due)} sub={money(s.dueAmount)} />
         <Kpi
-          label="Failed renewals"
+          label={t('subscriptions.overview.failedRenewals')}
           value={count(s.halted + s.retrying)}
-          sub={`${count(s.halted)} halted, ${count(s.retrying)} retrying`}
+          sub={t('subscriptions.overview.haltedSub', { halted: count(s.halted), retrying: count(s.retrying) })}
         />
-        <Kpi label="Ending at cycle end" value={count(s.ending)} />
+        <Kpi label={t('subscriptions.overview.ending')} value={count(s.ending)} />
       </KpiGrid>
-      <p className="text-[11px] text-foreground-muted -mt-2">
-        Active, MRR and failed renewals are as of now; MRR normalises weekly, quarterly and yearly plans to a month.
-        Churn is cancellations in the period over subscriptions live at its start.
-      </p>
+      <p className="text-[11px] text-foreground-muted -mt-2">{t('subscriptions.overview.note')}</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-        <Section title="Failed renewals">
+        <AttentionList
+          items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))}
+          title={t('subscriptions.overview.needsAttention')}
+          empty={t('subscriptions.overview.nothingNeedsAttention')}
+        />
+        <Section title={t('subscriptions.overview.failedRenewals')}>
           <Table
             rows={d.failing}
             rowKey={r => r.id}
-            empty="No failed renewals"
+            empty={t('subscriptions.overview.noFailedRenewals')}
             cols={[
-              { key: 'customer', label: 'Customer', render: subLink },
-              { key: 'product', label: 'Product', render: r => r.product },
+              { key: 'customer', label: t('subscriptions.cols.customer'), render: subLink },
+              { key: 'product', label: t('subscriptions.cols.product'), render: r => r.product },
               {
                 key: 'status',
-                label: 'Status',
+                label: t('subscriptions.cols.status'),
                 render: r => (
                   <Badge tone={r.status === 'halted' ? 'red' : 'amber'}>
-                    {r.status === 'halted' ? 'Halted' : 'Retrying'}
+                    {r.status === 'halted' ? t('subscriptions.overview.halted') : t('subscriptions.overview.retrying')}
                   </Badge>
                 ),
               },
-              { key: 'amount', label: 'Per cycle', num: true, render: r => money(r.amount, 2) },
+              { key: 'amount', label: t('subscriptions.cols.perCycle'), num: true, render: r => money(r.amount, 2) },
             ]}
           />
         </Section>
       </div>
 
-      <Section title="Subscriptions over time">
+      <Section title={t('subscriptions.overview.overTime')}>
         <TrendChart
           points={d.series}
           bucket={d.bucket}
-          series={SERIES}
-          ariaLabel="New and cancelled subscriptions and billing over time"
+          series={series}
+          ariaLabel={t('subscriptions.overview.chartAria')}
         />
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Section title="Renewals due in 7 days">
+        <Section title={t('subscriptions.overview.dueSoon')}>
           <Table
             rows={d.dueSoon}
             rowKey={r => r.id}
-            empty="No renewals due this week"
+            empty={t('subscriptions.overview.noneDue')}
             cols={[
-              { key: 'customer', label: 'Customer', render: subLink },
-              { key: 'due', label: 'Due', render: r => when(r.dueAt as string | null) },
-              { key: 'amount', label: 'Amount', num: true, render: r => money(r.amount, 2) },
+              { key: 'customer', label: t('subscriptions.cols.customer'), render: subLink },
+              { key: 'due', label: t('subscriptions.cols.due'), render: r => when(r.dueAt as string | null) },
+              { key: 'amount', label: t('subscriptions.cols.amount'), num: true, render: r => money(r.amount, 2) },
             ]}
           />
         </Section>
-        <Section title="MRR by product">
+        <Section title={t('subscriptions.overview.mrrByProduct')}>
           <RankedBars
             items={d.byProduct.map(r => ({ name: r.name, value: r.mrr, sub: `${money(r.mrr)} (${count(r.active)})` }))}
           />
         </Section>
-        <Section title="By plan">
+        <Section title={t('subscriptions.overview.byPlan')}>
           <RankedBars
             items={d.byInterval.map(r => ({
-              name: r.label,
+              name: r.interval ? intervalText(t, r.interval, r.label) : t('subscriptions.interval.other'),
               value: r.mrr,
               sub: `${money(r.mrr)} (${count(r.active)})`,
             }))}

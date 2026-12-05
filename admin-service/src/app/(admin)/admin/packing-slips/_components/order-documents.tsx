@@ -1,9 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 export type DocKey = 'invoice' | 'packing_slip' | 'label'
 export type LabelSize = '4x6' | 'a4'
+type Translator = ReturnType<typeof useTranslations>
+/** Order numbers left out, per document. */
+export type SkippedDocs = Partial<Record<DocKey, string[]>>
 export interface DocumentSet {
   docs: DocKey[]
   label: LabelSize
@@ -22,21 +26,15 @@ export interface DocOrder {
 /** Page order within an order's set. */
 export const DOC_ORDER: DocKey[] = ['invoice', 'packing_slip', 'label']
 
-export const DOC_META: Record<DocKey, { label: string; icon: string; unavailable: string }> = {
+export const DOC_META: Record<DocKey, { icon: string }> = {
   invoice: {
-    label: 'Invoice',
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    unavailable: 'Not invoiced yet',
   },
   packing_slip: {
-    label: 'Packing slip',
     icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
-    unavailable: 'Digital items only, nothing to pack',
   },
   label: {
-    label: 'Shipping label',
     icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
-    unavailable: 'No AWB yet',
   },
 }
 
@@ -49,8 +47,11 @@ export function docAvailable(order: DocOrder, doc: DocKey): boolean {
 }
 
 /** Why a document can't be downloaded. */
-export function docMissing(order: DocOrder, doc: DocKey): string {
-  return doc === 'invoice' && order.ajio_invoice ? `AJIO invoice ${order.invoice_number}` : DOC_META[doc].unavailable
+export function docMissing(order: DocOrder, doc: DocKey, t: Translator): string {
+  // i18n-keys: admin.commerce.packingSlips.unavailable.*
+  return doc === 'invoice' && order.ajio_invoice
+    ? t('packingSlips.ajioInvoice', { number: String(order.invoice_number) })
+    : t(`packingSlips.unavailable.${doc}`)
 }
 
 const STORAGE_KEY = 'admin.packingSlips.documentSet'
@@ -96,6 +97,7 @@ export function DocumentSetPicker({
   onChange: (next: DocumentSet) => void
   canOrders: boolean
 }) {
+  const t = useTranslations('admin.commerce')
   const choices = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
   const toggle = (doc: DocKey) => {
     const on = value.docs.includes(doc)
@@ -103,8 +105,8 @@ export function DocumentSetPicker({
     onChange({ ...value, docs: DOC_ORDER.filter(d => (d === doc ? !on : value.docs.includes(d))) })
   }
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Documents to download">
-      <span className="text-xs font-medium text-foreground-muted">Documents</span>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('packingSlips.picker.group')}>
+      <span className="text-xs font-medium text-foreground-muted">{t('packingSlips.documents')}</span>
       {choices.map(doc => {
         const on = value.docs.includes(doc)
         return (
@@ -113,7 +115,7 @@ export function DocumentSetPicker({
             type="button"
             aria-pressed={on}
             onClick={() => toggle(doc)}
-            title={on && value.docs.length === 1 ? 'Keep at least one document' : undefined}
+            title={on && value.docs.length === 1 ? t('packingSlips.picker.keepOne') : undefined}
             className={`inline-flex items-center gap-1.5 h-control-sm px-3 rounded-lg border text-sm font-medium transition-colors ${
               on
                 ? 'border-secondary-500 bg-secondary-500/10 text-foreground'
@@ -121,12 +123,13 @@ export function DocumentSetPicker({
             }`}
           >
             <Icon d={on ? 'M5 13l4 4L19 7' : DOC_META[doc].icon} className="w-3.5 h-3.5" />
-            {DOC_META[doc].label}
+            {/* i18n-keys: admin.commerce.packingSlips.docs.* */}
+            {t(`packingSlips.docs.${doc}`)}
           </button>
         )
       })}
       {value.docs.includes('label') && (
-        <div className="inline-flex h-control-sm rounded-lg border border-border-default p-0.5" role="radiogroup" aria-label="Label size">
+        <div className="inline-flex h-control-sm rounded-lg border border-border-default p-0.5" role="radiogroup" aria-label={t('packingSlips.picker.labelSize')}>
           {(['4x6', 'a4'] as const).map(size => (
             <button
               key={size}
@@ -134,7 +137,7 @@ export function DocumentSetPicker({
               role="radio"
               aria-checked={value.label === size}
               onClick={() => onChange({ ...value, label: size })}
-              title={size === '4x6' ? '4×6 in thermal label' : "Delhivery's A4 label"}
+              title={size === '4x6' ? t('packingSlips.picker.thermal') : t('packingSlips.picker.a4')}
               className={`px-2.5 rounded-md text-xs font-medium transition-colors ${
                 value.label === size ? 'bg-secondary-500 text-white' : 'text-foreground-muted hover:text-foreground'
               }`}
@@ -152,26 +155,20 @@ function filenameFrom(res: Response, fallback: string) {
   return /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || fallback
 }
 
-/** "no invoice for #1043, #1051 · …" from the X-Documents-Skipped header, or '' when nothing was left out. */
-function skippedText(res: Response): string {
-  let skipped: Partial<Record<DocKey, string[]>> = {}
+/** The X-Documents-Skipped header, or '' when nothing was left out. */
+function skippedDocs(res: Response): SkippedDocs | '' {
+  let skipped: SkippedDocs = {}
   try {
     skipped = JSON.parse(res.headers.get('x-documents-skipped') || '{}')
   } catch {}
-  return DOC_ORDER.filter(d => skipped[d]?.length)
-    .map(d => {
-      const nums = skipped[d]!
-      const shown = nums.slice(0, 3).map(n => `#${n}`).join(', ')
-      return `no ${DOC_META[d].label.toLowerCase()} for ${shown}${nums.length > 3 ? ` +${nums.length - 3} more` : ''}`
-    })
-    .join(' · ')
+  return DOC_ORDER.some(d => skipped[d]?.length) ? skipped : ''
 }
 
 /** Downloads the merged PDF. Returns what was left out ('' for nothing); throws the API's error. */
 export async function downloadDocuments(
   target: { orderId: string } | { orderIds: string[] },
   set: DocumentSet
-): Promise<string> {
+): Promise<SkippedDocs | string> {
   const res =
     'orderId' in target
       ? await fetch(`/api/admin/packing-slips/${target.orderId}/documents?docs=${set.docs.join(',')}&label=${set.label}`)
@@ -182,7 +179,7 @@ export async function downloadDocuments(
         })
   if (!res.ok) {
     const d = await res.json().catch(() => ({}))
-    throw new Error(d.error || 'Download failed')
+    throw new Error(d.error || '')
   }
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
@@ -192,5 +189,5 @@ export async function downloadDocuments(
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
-  return skippedText(res)
+  return skippedDocs(res)
 }

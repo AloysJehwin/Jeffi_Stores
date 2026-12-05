@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { formatINR as formatINRBase, formatDate as formatDateBase } from '@/lib/shared/format'
 import { Kpi, badgeCls, fieldInputCls, type StatusMap, type Tone } from '@/components/admin/kit'
 
@@ -22,11 +23,13 @@ export const labelCls = 'block text-xs font-medium text-foreground-secondary mb-
 export const btnPrimary = 'control-md bg-accent-500 text-white font-medium hover:bg-accent-600 transition-colors disabled:opacity-50'
 export const btnSecondary = 'control-md border border-border-default bg-surface-elevated text-foreground font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50'
 
-export const PAYMENT_METHOD_OPTIONS = [
-  { value: 'bank_transfer', label: 'Bank Transfer' },
+export type T = (key: string, values?: Record<string, string | number>) => string
+
+export const paymentMethodOptions = (t: T) => [
+  { value: 'bank_transfer', label: t('financial.payMethod.bankTransfer') },
   { value: 'upi', label: 'UPI' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'cheque', label: 'Cheque' },
+  { value: 'cash', label: t('financial.payMethod.cash') },
+  { value: 'cheque', label: t('financial.payMethod.cheque') },
 ]
 
 export const formatINR = (n: number) => formatINRBase(n, 0)
@@ -38,22 +41,28 @@ export function agingBadge(bucket: string) {
 }
 
 // Receivable/payable settlement statuses (paid | partial | unpaid).
-export const SETTLEMENT_STATUS: StatusMap = {
-  paid: { label: 'paid', tone: 'green' },
-  partial: { label: 'partial', tone: 'amber' },
-  unpaid: { label: 'unpaid', tone: 'red' },
-}
+export const settlementStatus = (t: T): StatusMap => ({
+  paid: { label: t('financial.settlement.paid'), tone: 'green' },
+  partial: { label: t('financial.settlement.partial'), tone: 'amber' },
+  unpaid: { label: t('financial.settlement.unpaid'), tone: 'red' },
+})
 
 export function StatusBadge({ status }: { status: string }) {
-  const hit = SETTLEMENT_STATUS[status]
+  const t = useTranslations('admin.commerce')
+  const hit = settlementStatus(t)[status]
   return <span className={badgeCls(hit?.tone ?? 'red')}>{hit?.label ?? status}</span>
 }
 
+const PAYOUT_STATUSES = ['queued', 'pending', 'processing', 'processed', 'rejected', 'cancelled', 'reversed', 'failed']
+
+// i18n-keys: admin.commerce.financial.payoutStatus.*
+export const payoutStatusLabel = (t: T, status: string) => (PAYOUT_STATUSES.includes(status) ? t(`financial.payoutStatus.${status}`) : status)
+
 // Status of a past RazorpayX payout (payouts are now recorded manually).
-export function payoutBadge(status?: string | null) {
+export function payoutBadge(t: T, status?: string | null) {
   if (!status) return <span className="text-xs text-foreground-muted">-</span>
   const tone = status === 'processed' ? 'green' : status === 'failed' || status === 'reversed' ? 'red' : 'amber'
-  return <span className={badgeCls(tone)}>{status}</span>
+  return <span className={badgeCls(tone)}>{payoutStatusLabel(t, status)}</span>
 }
 
 // COD remittance: cod_pending -> cod_collected -> paid (remitted).

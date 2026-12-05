@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useRouter } from 'next/navigation'
 import { Eye, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
@@ -31,12 +33,14 @@ interface Props {
   backUrl: string
 }
 
-function discountLabel(c: CouponRow) {
-  return c.discount_type === 'percentage' ? `${c.discount_value}% off` : `Rs. ${c.discount_value} off`
-}
-
 export default function CouponsMobileList({ coupons, backUrl }: Props) {
   const router = useRouter()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const discountLabel = (c: CouponRow) =>
+    c.discount_type === 'percentage' ? t('coupons.mobile.percentOff', { value: c.discount_value }) : t('coupons.mobile.rupeesOff', { value: c.discount_value })
+  const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useHasScope('coupons:write')
@@ -47,9 +51,9 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
 
   async function deleteCoupon(c: CouponRow) {
     const ok = await confirm({
-      title: 'Delete Coupon',
-      message: `Delete coupon "${c.code}"? This action cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('coupons.table.deleteTitle'),
+      message: t('coupons.table.deleteMessage', { code: c.code }),
+      confirmLabel: tc('actions.delete'),
       variant: 'danger',
     })
     if (!ok || busy) return
@@ -58,11 +62,11 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
       const res = await fetch(`/api/admin/coupons/${c.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to delete coupon', 'error')
+        showToast(data.error || t('coupons.table.deleteFailed'), 'error')
         return
       }
       setSelected(null)
-      showToast(`Coupon "${c.code}" deleted`, 'success')
+      showToast(t('coupons.mobile.deleted', { code: c.code }), 'success')
       router.refresh()
     } finally {
       setBusy(false)
@@ -73,7 +77,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: 'View coupon',
+        label: t('coupons.mobile.view'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/coupons/${c.id}?back=${encodeURIComponent(backUrl)}`)),
       },
@@ -81,7 +85,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
     if (canWrite) {
       actions.push({
         key: 'delete',
-        label: 'Delete coupon',
+        label: t('coupons.mobile.delete'),
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
         disabled: busy,
@@ -95,7 +99,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
     <div className="space-y-2">
       {coupons.map(c => (
         <div key={c.id}>
-          <MobileListCard ariaLabel={`Open ${c.code}`} onTap={() => setSelected(c)}>
+          <MobileListCard ariaLabel={t('coupons.mobile.open', { code: c.code })} onTap={() => setSelected(c)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="font-mono font-bold text-accent-500 truncate" title={c.code}>{c.code}</div>
@@ -108,7 +112,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
             {c.description && <p className="text-sm text-foreground-secondary mt-2 line-clamp-2" title={c.description}>{c.description}</p>}
             <div className="text-xs text-foreground-muted mt-1">
               {discountLabel(c)}
-              {c.valid_until && ` · Expires ${new Date(c.valid_until).toLocaleDateString('en-IN')}`}
+              {c.valid_until && ` · ${t('coupons.mobile.expiresOn', { date: shortDate(c.valid_until) })}`}
             </div>
           </MobileListCard>
         </div>
@@ -125,7 +129,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
             onClick={() => setActionsOpen(true)}
             className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600"
           >
-            Actions
+            {t('coupons.mobile.actions')}
           </button>
         }
       >
@@ -140,26 +144,26 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
             {selected.description && <p className="text-sm text-foreground">{selected.description}</p>}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
               <div>
-                <p className="text-xs text-foreground-muted">Discount</p>
+                <p className="text-xs text-foreground-muted">{t('coupons.columns.discount')}</p>
                 <p className="text-sm text-foreground font-medium">{discountLabel(selected)}</p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Min. purchase</p>
+                <p className="text-xs text-foreground-muted">{t('coupons.mobile.minPurchase')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.min_purchase_amount ? `Rs. ${selected.min_purchase_amount}` : '—'}
+                  {selected.min_purchase_amount ? t('coupons.mobile.rupees', { amount: selected.min_purchase_amount }) : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Usage</p>
+                <p className="text-xs text-foreground-muted">{t('coupons.columns.usage')}</p>
                 <p className="text-sm text-foreground font-medium">
                   {selected.times_used}
                   {selected.usage_limit ? ` / ${selected.usage_limit}` : ''}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Expires</p>
+                <p className="text-xs text-foreground-muted">{t('coupons.columns.expires')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.valid_until ? new Date(selected.valid_until).toLocaleDateString('en-IN') : 'No expiry'}
+                  {selected.valid_until ? shortDate(selected.valid_until) : t('coupons.mobile.noExpiry')}
                 </p>
               </div>
             </div>

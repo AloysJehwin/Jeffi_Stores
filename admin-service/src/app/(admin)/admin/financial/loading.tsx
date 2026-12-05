@@ -1,10 +1,15 @@
+import { useTranslations } from 'next-intl'
 import { LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 import { OverviewTabSkeleton } from './_components/FinanceSkeletons'
 
+const TABS = ['overview', 'receivables', 'payables', 'transactions', 'pl', 'cashflow', 'codRemittance', 'marketplaces', 'disputes', 'messaging', 'aiCosts']
+
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading title="Financial" description="Receivables, payables, P&L and cashflow">
-      <LoadingTabs tabs={['Overview', 'Receivables', 'Payables', 'Transactions', 'P&L', 'Cashflow', 'COD Remittance', 'Marketplaces', 'Disputes', 'Messaging', 'AI costs']} />
+    <PageLoading title={t('financial.title')} description={t('financial.description')}>
+      {/* i18n-keys: admin.commerce.financial.tabs.* */}
+      <LoadingTabs tabs={TABS.map(k => t(`financial.tabs.${k}`))} />
       <Sk className="h-control w-full max-w-2xl rounded-lg" />
       <OverviewTabSkeleton />
     </PageLoading>

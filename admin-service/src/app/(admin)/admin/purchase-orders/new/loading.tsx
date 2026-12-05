@@ -1,10 +1,27 @@
+import { useTranslations } from 'next-intl'
 import { LoadingForm, LoadingSection, PageLoading } from '@/components/admin/kit/skeleton'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading back="Purchase orders" title="New Purchase Order" description="Create a new PO for a supplier">
-      <LoadingForm sections={[{ title: 'Order Details', cols: 3, fields: ['Supplier', 'Order Date', 'Expected Date', 'Status', 'Notes'] }]} footer={false} />
-      <LoadingSection title="Line Items" lines={3} />
+    <PageLoading back={t('purchaseOrders.tabs.orders')} title={t('purchaseOrders.orderForm.title')} description={t('purchaseOrders.orderForm.description')}>
+      <LoadingForm
+        sections={[
+          {
+            title: t('purchaseOrders.orderForm.details'),
+            cols: 3,
+            fields: [
+              t('purchaseOrders.orderForm.supplier'),
+              t('purchaseOrders.orderForm.orderDate'),
+              t('purchaseOrders.orderForm.expectedDate'),
+              t('purchaseOrders.orderForm.status'),
+              t('purchaseOrders.orderForm.notes'),
+            ],
+          },
+        ]}
+        footer={false}
+      />
+      <LoadingSection title={t('purchaseOrders.orderForm.lineItems')} lines={3} />
     </PageLoading>
   )
 }

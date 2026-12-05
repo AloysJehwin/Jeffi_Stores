@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Star } from 'lucide-react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -18,13 +19,14 @@ export default function FeaturedToggleButton({ productId, isFeatured, featuredCo
   const [optimistic, setOptimistic] = useState(isFeatured)
   const router = useRouter()
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
 
   const toggle = async () => {
     if (loading) return
     const next = !optimistic
 
     if (next && featuredCount >= 6) {
-      showToast('Max 6 featured products. Unfeature one first.', 'warning')
+      showToast(t('products.featured.maxWarning'), 'warning')
       return
     }
 
@@ -40,7 +42,7 @@ export default function FeaturedToggleButton({ productId, isFeatured, featuredCo
     if (!res.ok) {
       const data = await res.json()
       setOptimistic(!next) // revert
-      showToast(data.error || 'Failed to update', 'error')
+      showToast(data.error || t('products.featured.updateFailed'), 'error')
     } else {
       router.refresh()
     }
@@ -54,12 +56,12 @@ export default function FeaturedToggleButton({ productId, isFeatured, featuredCo
           onClick={toggle}
           disabled={loading}
           title={
-            optimistic ? 'Remove from featured' : featuredCount >= 6 ? 'Max 6 featured reached' : 'Mark as featured'
+            optimistic ? t('products.featured.remove') : featuredCount >= 6 ? t('products.featured.maxReached') : t('products.featured.mark')
           }
           className={`${badgeCls(optimistic ? 'amber' : 'muted')} inline-flex items-center gap-1 transition-opacity hover:opacity-75 ${loading ? 'opacity-60 cursor-wait' : ''}`}
         >
           <Star className={`w-3 h-3 ${optimistic ? 'fill-current' : ''}`} />
-          <span>{optimistic ? 'Featured' : 'Feature'}</span>
+          <span>{optimistic ? t('products.stats.featured') : t('products.featured.feature')}</span>
         </button>
       </div>
     </RequireWrite>

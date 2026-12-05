@@ -1,4 +1,7 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { hasFilters, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -43,6 +46,8 @@ async function CategoriesStats({ q }: { q: FilterQuery }) {
     ),
   ])
 
+  const t = await getTranslations('admin.commerce')
+  const f = createFormatters(await getLocale())
   const allCategories = categories || []
   const mainCategoriesCount = summary.main
   const totalCategories = summary.total
@@ -51,9 +56,9 @@ async function CategoriesStats({ q }: { q: FilterQuery }) {
   return (
     <div className="animate-fade-in space-y-4">
       <KpiGrid>
-        <Kpi label="Total categories" value={totalCategories.toLocaleString('en-IN')} highlight />
-        <Kpi label="Main categories" value={mainCategoriesCount.toLocaleString('en-IN')} />
-        <Kpi label="Subcategories" value={subCategoriesCount.toLocaleString('en-IN')} />
+        <Kpi label={t('categories.stats.total')} value={f.number(totalCategories)} highlight />
+        <Kpi label={t('categories.stats.main')} value={f.number(mainCategoriesCount)} />
+        <Kpi label={t('categories.labels.subcategories')} value={f.number(subCategoriesCount)} />
       </KpiGrid>
 
 
@@ -88,6 +93,7 @@ async function CategoryPendingDrafts() {
   const pendingDraftsCount = pendingDrafts.length + createDrafts.length
   if (!pendingDraftsCount) return null
   const locks = await draftLockChips('category', [...createDrafts.map(d => d.id), ...pendingDrafts.map(d => d.id)])
+  const t = await getTranslations('admin.commerce')
 
   return (
         <details open className="group rounded-xl border border-amber-500/40 bg-amber-500/5">
@@ -101,9 +107,9 @@ async function CategoryPendingDrafts() {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
-              Ready to publish ({pendingDraftsCount})
+              {t('categories.drafts.ready', { count: pendingDraftsCount })}
             </span>
-            <span className="text-xs text-foreground-muted">Not yet published to the live list</span>
+            <span className="text-xs text-foreground-muted">{t('categories.drafts.notPublished')}</span>
           </summary>
           <div className="border-t border-amber-500/30 overflow-hidden">
             <div className="divide-y divide-amber-500/20">
@@ -114,23 +120,23 @@ async function CategoryPendingDrafts() {
                     key={`new-${d.id}`}
                     entityId={d.id}
                     name={d.name}
-                    subtitle="New category — not yet published"
+                    subtitle={t('categories.drafts.newSubtitle')}
                     updatedAt={d.created_at}
                     editHref={ap(`/admin/categories/${d.id}/edit`, host)}
                     publishPath={`/api/admin/categories/${d.id}`}
                     publishMethod="PATCH"
                     publishBody={{ is_draft: false, is_active: true }}
-                    publishConfirm={`Publish "${d.name}" to the live category list?`}
+                    publishConfirm={t('categories.drafts.publishConfirm', { name: d.name })}
                     discardPath={`/api/categories/${d.id}`}
-                    discardConfirm={`Delete the draft category "${d.name}"? This cannot be undone.`}
+                    discardConfirm={t('categories.drafts.discardConfirm', { name: d.name })}
                     writeScope="categories:write"
-                    entityLabel="category"
+                    entityLabel={t('categories.drafts.entity')}
                     lock={locks[d.id]}
                   />
                 ) : (
                   <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
                     <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
-                    <span className="text-xs text-foreground-muted">new</span>
+                    <span className="text-xs text-foreground-muted">{t('categories.drafts.new')}</span>
                     <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                   </div>
                 )
@@ -141,13 +147,13 @@ async function CategoryPendingDrafts() {
                     key={d.id}
                     entityId={d.category_id}
                     name={d.title ? `${d.name} · ${d.title}` : d.name}
-                    subtitle={d.author ? `Draft by ${d.author}` : null}
+                    subtitle={d.author ? t('categories.drafts.draftBy', { author: d.author }) : null}
                     updatedAt={d.updated_at}
                     editHref={ap(`/admin/categories/${d.category_id}/edit?draft=${d.id}`, host)}
                     publishPath={`/api/admin/categories/${d.category_id}/publish?draft=${d.id}`}
                     discardPath={`/api/admin/categories/${d.category_id}/draft?draft=${d.id}`}
                     writeScope="categories:write"
-                    entityLabel="category"
+                    entityLabel={t('categories.drafts.entity')}
                     lock={locks[d.id]}
                   />
                 ) : (
@@ -193,16 +199,17 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
   const sp = await searchParams
   const host = await getHost()
   const tab = sp.tab === 'drafts' ? 'drafts' : isListUrl(sp, CATEGORY_FIELDS, { aliases: CATEGORY_ALIASES }) ? 'list' : 'overview'
-  const href = (t: string) => ap(tabHref('/admin/categories', t, sp, CATEGORY_FIELDS, { aliases: CATEGORY_ALIASES }), host)
+  const href = (id: string) => ap(tabHref('/admin/categories', id, sp, CATEGORY_FIELDS, { aliases: CATEGORY_ALIASES }), host)
   const q = normalizeQuery(CATEGORIES_ENTITY, sp)
+  const t = await getTranslations('admin.commerce')
   return (
     <PageBody>
-      <PageHeader title="Categories" description="Manage product categories and subcategories" />
+      <PageHeader title={t('categories.title')} description={t('categories.description')} />
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'Categories', href: href('list') },
+          { id: 'overview', label: t('categories.tabs.overview'), href: href('overview') },
+          { id: 'list', label: t('categories.title'), href: href('list') },
           { id: 'drafts', label: <DraftsTabLabel type="category" />, href: href('drafts') },
         ]}
         value={tab}
@@ -234,7 +241,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         </PageDrafts>
       ) : (
         <>
-          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={['Total categories', 'Main categories', 'Subcategories']} />}>
+          <Suspense key={JSON.stringify(q)} fallback={<LoadingKpis labels={[t('categories.stats.total'), t('categories.stats.main'), t('categories.labels.subcategories')]} />}>
             <CategoriesStats q={q} />
           </Suspense>
 
@@ -243,7 +250,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             fields={CATEGORY_FIELDS}
             aliases={CATEGORY_ALIASES}
             search={CATEGORY_SEARCH}
-            noun="Categories"
+            noun={t('categories.title')}
             tab="list"
             exportable
           />
@@ -262,15 +269,18 @@ async function AddCategoryButton() {
   const role = h.get('x-user-role') || ''
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   if (!hasScope(role, scopes, 'categories:write')) return null
-  return <TabAction href={ap('/admin/categories/add', host)} icon={<Plus className="w-4 h-4" />} label="Add New Category" />
+  const t = await getTranslations('admin.commerce')
+  return <TabAction href={ap('/admin/categories/add', host)} icon={<Plus className="w-4 h-4" />} label={t('categories.addNew')} />
 }
 
 // Keys the table Suspense on the query string so filter changes re-trigger the shimmer while the
 // stats + filters above stay mounted.
 function CategoriesListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
+  const t = useTranslations('admin.commerce')
+  const order = t('categories.labels.order')
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Category', 'Slug', 'Order', 'Status', 'Actions']} numeric={['Order']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={[t('categories.labels.category'), t('categories.labels.slug'), order, t('categories.labels.status'), t('categories.labels.actions')]} numeric={[order]} />}>
       <CategoriesListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

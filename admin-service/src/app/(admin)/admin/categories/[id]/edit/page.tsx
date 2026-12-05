@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getAllCategories } from '@/lib/queries'
@@ -59,16 +60,17 @@ export default async function EditCategoryPage({
 
   const initialLock = await initialDraftLock('category', lockId)
   const editHref = `/admin/categories/${id}/edit?draft=${lockId}`
+  const t = await getTranslations('admin.commerce')
 
   return (
     <MobileEditBlock>
     <FormPage
       header={
         <PageHeader
-          back={{ href: ap(backUrl, host), label: 'Categories' }}
-          title={isCreateDraft ? 'Edit Draft Category' : isDraft ? (draftRow!.title ? `Edit Draft · ${draftRow!.title}` : 'Edit Draft') : 'Edit Category'}
-          description={isDraft || isCreateDraft ? 'Changes are saved to the draft only' : 'Update category information'}
-          badges={isDraft || isCreateDraft ? <Badge tone="amber">{isCreateDraft ? 'New draft' : 'Draft pending'}</Badge> : undefined}
+          back={{ href: ap(backUrl, host), label: t('categories.title') }}
+          title={isCreateDraft ? t('categories.edit.editDraftCategory') : isDraft ? (draftRow!.title ? t('categories.edit.editDraftNamed', { title: String(draftRow!.title) }) : t('categories.edit.editDraft')) : t('categories.edit.editCategory')}
+          description={isDraft || isCreateDraft ? t('categories.edit.draftOnly') : t('categories.edit.updateInfo')}
+          badges={isDraft || isCreateDraft ? <Badge tone="amber">{isCreateDraft ? t('categories.edit.newDraft') : t('categories.edit.draftPending')}</Badge> : undefined}
         />
       }
     >
@@ -79,7 +81,7 @@ export default async function EditCategoryPage({
           closeHref={ap(editHref, host)}
         />
       )}
-      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun="category" />}
+      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('categories.drafts.entity')} />}
       <CategoryForm
         initialLock={initialLock}
         lockId={lockId}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Copy, Link2, Loader2, Star, Trash2, Upload, Images as ImagesIcon, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import GalleryPicker, { type GalleryImage, type GalleryVideo } from '../GalleryPicker'
@@ -151,6 +152,8 @@ export default function MediaManager({
   /** Items per scope key, for the Variants tab summary. */
   onCountsChange?: (counts: Record<string, number>) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('products')
   const readOnly = readOnlyProp || !canWrite
   const [items, setItems] = useState<ProductMediaItem[]>(() => (initial.items || []).map(m => ({ ...m, metadata: m.metadata ?? {} })))
@@ -225,7 +228,7 @@ export default function MediaManager({
     try {
       await fn()
     } catch (e: any) {
-      setError(e?.message || 'Upload failed')
+      setError(e?.message || t('productMedia.uploadFailed'))
     } finally {
       setBusy(b => b - 1)
     }
@@ -235,7 +238,7 @@ export default function MediaManager({
   const postJson = async (body: unknown) => {
     const r = await fetch(api, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const j = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`)
+    if (!r.ok) throw new Error(j.error || t('productMedia.requestFailed', { status: r.status }))
     return j
   }
   const uploadImage = async (file: File) => {
@@ -243,31 +246,31 @@ export default function MediaManager({
     fd.append('file', file)
     const r = await fetch(api, { method: 'POST', credentials: 'include', body: fd })
     const j = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(j.error || `Upload failed (${r.status})`)
+    if (!r.ok) throw new Error(j.error || t('productMedia.uploadStatus', { status: r.status }))
     return j.item as Partial<ProductMediaItem>
   }
   const uploadDirect = async (file: File, kind: 'document' | 'audio' | 'model_3d') => {
     const mime = mimeOf(file)
     const p = await postJson({ action: 'presign', kind, mimeType: mime, size: file.size })
     const put = await fetch(p.uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: file })
-    if (!put.ok) throw new Error(`Upload to storage failed (${put.status})`)
+    if (!put.ok) throw new Error(t('productMedia.storageFailed', { status: put.status }))
     const c = await postJson({ action: 'confirm', key: p.key })
     return { url: c.url as string, s3_key: c.key as string, mime, size_bytes: file.size, file_name: file.name.slice(0, 255) }
   }
 
   async function uploadFile(file: File) {
     const kind = kindOfFile(file)
-    if (!kind) throw new Error(`${file.name}: unsupported file type`)
+    if (!kind) throw new Error(t('productMedia.unsupportedType', { name: file.name }))
     const mb = file.size / 1024 / 1024
     const cap = { image: limits.imageMb, video: limits.videoMb, document: limits.documentMb, audio: limits.audioMb, model_3d: limits.modelMb }[
       kind as 'image'
     ]
-    if (cap && mb > cap) throw new Error(`${file.name} is ${mb.toFixed(1)} MB; the limit is ${cap} MB`)
+    if (cap && mb > cap) throw new Error(t('productMedia.tooLarge', { name: file.name, size: mb.toFixed(1), limit: cap }))
     if (kind === 'image') return add({ kind, ...(await uploadImage(file)) })
     if (kind === 'video') {
       const meta = await readVideoFile(file)
       if (meta.durationSec && meta.durationSec > limits.videoSeconds)
-        throw new Error(`${file.name} runs ${Math.round(meta.durationSec)}s; the limit is ${limits.videoSeconds}s`)
+        throw new Error(t('productMedia.tooLong', { name: file.name, seconds: Math.round(meta.durationSec), limit: limits.videoSeconds }))
       const { video, poster } = await uploadGalleryVideo(file)
       return add({
         kind,
@@ -284,14 +287,14 @@ export default function MediaManager({
     }
     if (kind === 'audio') {
       const d = await mediaDuration(file)
-      if (d && d > limits.audioSeconds) throw new Error(`${file.name} runs ${Math.round(d)}s; the limit is ${limits.audioSeconds}s`)
+      if (d && d > limits.audioSeconds) throw new Error(t('productMedia.tooLong', { name: file.name, seconds: Math.round(d), limit: limits.audioSeconds }))
       return add({ kind, ...(await uploadDirect(file, 'audio')), duration_seconds: d ? Math.round(d * 100) / 100 : null })
     }
     if (kind === 'document') {
       const up = await uploadDirect(file, 'document')
       const thumb = await pdfThumbnail(file)
-      const t = thumb ? await galleryUpload(thumb, `${file.name.replace(/\.pdf$/i, '')}-page1.jpg`).catch(() => null) : null
-      return add({ kind, ...up, thumbnail_url: t?.url ?? null, caption: file.name.replace(/\.pdf$/i, '').slice(0, 500) })
+      const uploaded = thumb ? await galleryUpload(thumb, `${file.name.replace(/\.pdf$/i, '')}-page1.jpg`).catch(() => null) : null
+      return add({ kind, ...up, thumbnail_url: uploaded?.url ?? null, caption: file.name.replace(/\.pdf$/i, '').slice(0, 500) })
     }
     return add({ kind: 'model_3d', ...(await uploadDirect(file, 'model_3d')), metadata: { ar: true } })
   }
@@ -300,7 +303,7 @@ export default function MediaManager({
     if (!list?.length) return
     setError(null)
     const files = Array.from(list).slice(0, Math.max(0, room()))
-    if (files.length < list.length) setError(`This scope holds up to ${limits.maxPerScope} items.`)
+    if (files.length < list.length) setError(t('productMedia.scopeFull', { max: limits.maxPerScope }))
     void run(async () => {
       for (const f of files) await uploadFile(f).catch(e => setError(e.message))
     })
@@ -316,7 +319,7 @@ export default function MediaManager({
     void run(async () => {
       const frames: Partial<ProductMediaItem>[] = []
       for (const f of files) frames.push(await uploadImage(f))
-      if (frames.length < 2) throw new Error('A 360° view needs at least 2 frames')
+      if (frames.length < 2) throw new Error(t('productMedia.spinFrames'))
       add({
         kind: 'spin_360',
         url: frames[0].url!,
@@ -330,8 +333,8 @@ export default function MediaManager({
 
   function addUrl() {
     const v = parseExternalVideo(urlText)
-    if (!v) return setError('Paste a YouTube or Vimeo link')
-    if (room() < 1) return setError(`This scope holds up to ${limits.maxPerScope} items.`)
+    if (!v) return setError(t('productMedia.badVideoLink'))
+    if (room() < 1) return setError(t('productMedia.scopeFull', { max: limits.maxPerScope }))
     add({ kind: 'external_video', url: v.watchUrl, thumbnail_url: v.thumbnailUrl, metadata: { provider: v.provider, video_id: v.videoId } })
     setUrlText('')
     setUrlOpen(false)
@@ -371,9 +374,9 @@ export default function MediaManager({
   }
   const setPrimary = (id: string) =>
     commit(prev => {
-      const t = prev.find(m => m.id === id)
-      if (!t) return prev
-      const g = mediaGroup(t.kind)
+      const target = prev.find(m => m.id === id)
+      if (!target) return prev
+      const g = mediaGroup(target.kind)
       return prev.map(m =>
         scopeKey({ variantId: m.variant_id, subVariantId: m.sub_variant_id }) === key && mediaGroup(m.kind) === g
           ? { ...m, is_primary: m.id === id }
@@ -409,28 +412,28 @@ export default function MediaManager({
     const src = selected.size ? scoped.filter(m => selected.has(m.id)) : scoped
     commit(prev => {
       let next = [...prev]
-      for (const t of targets) {
-        const k = scopeKey(t)
+      for (const target of targets) {
+        const k = scopeKey(target)
         let n = next.filter(m => scopeKey({ variantId: m.variant_id, subVariantId: m.sub_variant_id }) === k).length
         for (const m of src) {
           if (n >= limits.maxPerScope) break
-          const b = blank(m.kind, t, productId)
+          const b = blank(m.kind, target, productId)
           next = [...next, { ...m, id: b.id, product_id: b.product_id, variant_id: b.variant_id, sub_variant_id: b.sub_variant_id, sort_order: n++, is_primary: false }]
         }
       }
       return next
     })
     // Copying into a scope means it should show its own media.
-    for (const t of targets) {
-      if (t.subVariantId) setOwnSub(o => ({ ...o, [t.subVariantId!]: true }))
-      else if (t.variantId) onVariantOwn(t.variantId, true)
+    for (const target of targets) {
+      if (target.subVariantId) setOwnSub(o => ({ ...o, [target.subVariantId!]: true }))
+      else if (target.variantId) onVariantOwn(target.variantId, true)
     }
     setCopyOpen(false)
     setSelected(new Set())
   }
 
   const open = items.find(m => m.id === openId) ?? null
-  const scopeLabel = sub ? `${variant?.name} / ${sub.name}` : variant && scope.variantId ? variant.name : 'Product'
+  const scopeLabel = sub ? `${variant?.name} / ${sub.name}` : variant && scope.variantId ? variant.name : t('productMedia.product')
   const groupsPresent = MEDIA_GROUPS.filter(g => scoped.some(m => mediaGroup(m.kind) === g))
 
   return (
@@ -438,8 +441,8 @@ export default function MediaManager({
       {touched && <input type="hidden" name="_media" value={JSON.stringify({ items, own_sub: ownSub } satisfies StagedMedia)} readOnly />}
 
       {/* Scope picker; desktop: stays in view while the media scrolls. */}
-      <nav aria-label="Media scope" className="admin-sticky-pane space-y-1 rounded-xl border border-border-default bg-surface p-2 text-sm" style={stickyAboveFooter}>
-        <ScopeButton label="Product" count={countFor('product')} active={key === 'product'} own onClick={() => onScope({})} />
+      <nav aria-label={t('productMedia.scopeNav')} className="admin-sticky-pane space-y-1 rounded-xl border border-border-default bg-surface p-2 text-sm" style={stickyAboveFooter}>
+        <ScopeButton label={t('productMedia.product')} count={countFor('product')} active={key === 'product'} own onClick={() => onScope({})} />
         {variants.map(v => (
           <div key={v.id}>
             <ScopeButton
@@ -462,7 +465,7 @@ export default function MediaManager({
             ))}
           </div>
         ))}
-        {variants.length === 0 && <p className="px-2 py-1 text-xs text-foreground-muted">Saved variants appear here.</p>}
+        {variants.length === 0 && <p className="px-2 py-1 text-xs text-foreground-muted">{t('productMedia.savedVariantsHint')}</p>}
       </nav>
 
       <div className="min-w-0 space-y-3">
@@ -470,14 +473,15 @@ export default function MediaManager({
           <div>
             <h3 className="text-sm font-semibold text-foreground">{scopeLabel}</h3>
             <p className="text-xs text-foreground-muted">
-              {scoped.length}/{limits.maxPerScope} items
-              {key !== 'product' && (scopeOwn ? ' · own media' : ' · inherits from ' + (sub ? 'its variant' : 'the product'))}
+              {t('productMedia.itemCount', { count: scoped.length, max: limits.maxPerScope })}
+              {key !== 'product' &&
+                ` · ${scopeOwn ? t('productMedia.ownMedia') : sub ? t('productMedia.inheritsFromVariant') : t('productMedia.inheritsFromProduct')}`}
             </p>
           </div>
           {key !== 'product' && (
             <label className="flex items-center gap-2 text-xs text-foreground-secondary">
               <input type="checkbox" checked={scopeOwn} disabled={readOnly} onChange={e => setOwn(e.target.checked)} />
-              Use own media
+              {t('productMedia.useOwnMedia')}
             </label>
           )}
         </div>
@@ -485,8 +489,13 @@ export default function MediaManager({
         {!scopeOwn ? (
           <div className="rounded-xl border border-dashed border-border-secondary p-4">
             <p className="mb-3 text-xs text-foreground-muted">
-              Shows {sub ? "its variant's" : "the product's"} media. Turn on “Use own media” to give it its own
-              {scoped.length > 0 ? ` (${scoped.length} saved item${scoped.length === 1 ? '' : 's'} come back)` : ''}.
+              {sub
+                ? scoped.length > 0
+                  ? t('productMedia.variantMediaSaved', { count: scoped.length })
+                  : t('productMedia.variantMedia')
+                : scoped.length > 0
+                  ? t('productMedia.productMediaSaved', { count: scoped.length })
+                  : t('productMedia.productMedia')}
             </p>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {inherited.map(m => (
@@ -494,7 +503,7 @@ export default function MediaManager({
                   <MediaThumb m={m} />
                 </div>
               ))}
-              {inherited.length === 0 && <p className="col-span-full text-xs text-foreground-muted">Nothing to inherit yet.</p>}
+              {inherited.length === 0 && <p className="col-span-full text-xs text-foreground-muted">{t('productMedia.nothingToInherit')}</p>}
             </div>
           </div>
         ) : (
@@ -523,16 +532,16 @@ export default function MediaManager({
                 }}
               />
               <button type="button" className={btn} disabled={readOnly || room() < 1} onClick={() => fileRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5" /> Upload
+                <Upload className="h-3.5 w-3.5" /> {t('productMedia.upload')}
               </button>
               <button type="button" className={btn} disabled={readOnly || room() < 1} onClick={() => setUrlOpen(o => !o)}>
-                <Link2 className="h-3.5 w-3.5" /> Video link
+                <Link2 className="h-3.5 w-3.5" /> {t('productMedia.videoLink')}
               </button>
               <button type="button" className={btn} disabled={readOnly || room() < 1} onClick={() => setGalleryOpen(true)}>
-                <ImagesIcon className="h-3.5 w-3.5" /> From gallery
+                <ImagesIcon className="h-3.5 w-3.5" /> {t('productMedia.fromGallery')}
               </button>
               <button type="button" className={btn} disabled={readOnly || room() < 1} onClick={() => spinRef.current?.click()}>
-                360° set
+                {t('productMedia.spinSet')}
               </button>
               {!readOnly && room() > 0 && (
                 <>
@@ -544,7 +553,7 @@ export default function MediaManager({
                     referenceImageUrl={primaryImageUrl}
                     usageRef={productId}
                     saveToGallery
-                    label="Generate with AI"
+                    label={t('productMedia.generateWithAi')}
                     triggerClassName={btn}
                     onPick={img => {
                       if (img.galleryId) addFromGallery([{ id: img.galleryId } as GalleryImage])
@@ -556,7 +565,7 @@ export default function MediaManager({
                     referenceImageUrl={primaryImageUrl}
                     defaultAspect="1:1"
                     usageRef={productId}
-                    label="AI video"
+                    label={t('productMedia.aiVideo')}
                     triggerClassName={btn}
                     onPick={v =>
                       add({
@@ -571,17 +580,22 @@ export default function MediaManager({
                 </>
               )}
               <button type="button" className={btn} disabled={readOnly || scoped.length === 0} onClick={() => setCopyOpen(true)}>
-                <Copy className="h-3.5 w-3.5" /> Copy {selected.size ? `${selected.size} selected` : 'all'} to…
+                <Copy className="h-3.5 w-3.5" /> {selected.size ? t('productMedia.copySelected', { count: selected.size }) : t('productMedia.copyAll')}
               </button>
               {busy > 0 && (
                 <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('productMedia.uploading')}
                 </span>
               )}
             </div>
             <p className="text-xs text-foreground-muted">
-              Images, MP4/WebM video (≤{limits.videoMb} MB, {limits.videoSeconds}s), PDF (≤{limits.documentMb} MB), MP3/M4A/OGG (≤
-              {limits.audioMb} MB), GLB 3D (≤{limits.modelMb} MB). Drag to reorder; the star marks the primary of each kind.
+              {t('productMedia.limits', {
+                videoMb: limits.videoMb,
+                videoSeconds: limits.videoSeconds,
+                documentMb: limits.documentMb,
+                audioMb: limits.audioMb,
+                modelMb: limits.modelMb,
+              })}
             </p>
             {urlOpen && (
               <div className="flex gap-2">
@@ -595,11 +609,11 @@ export default function MediaManager({
                       addUrl()
                     }
                   }}
-                  placeholder="https://www.youtube.com/watch?v=… or https://vimeo.com/…"
+                  placeholder={t('productMedia.urlPlaceholder')}
                   className={inputCls}
                 />
                 <button type="button" className={btn} onClick={addUrl}>
-                  Add
+                  {tc('actions.add')}
                 </button>
               </div>
             )}
@@ -618,7 +632,7 @@ export default function MediaManager({
                     onClick={() => setFilter(g)}
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${filter === g ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-surface-secondary/70'}`}
                   >
-                    {g === 'all' ? `All ${scoped.length}` : `${MEDIA_GROUP_LABEL[g]} ${scoped.filter(m => mediaGroup(m.kind) === g).length}`}
+                    {g === 'all' ? t('productMedia.allCount', { count: scoped.length }) : `${MEDIA_GROUP_LABEL[g]} ${scoped.filter(m => mediaGroup(m.kind) === g).length}`}
                   </button>
                 ))}
               </div>
@@ -650,7 +664,7 @@ export default function MediaManager({
                     </span>
                     <input
                       type="checkbox"
-                      aria-label="Select for copy"
+                      aria-label={t('productMedia.selectForCopy')}
                       checked={selected.has(m.id)}
                       onChange={e =>
                         setSelected(s => {
@@ -663,16 +677,16 @@ export default function MediaManager({
                       className="absolute right-1 top-1"
                     />
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <button type="button" title="Move earlier" disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
+                      <button type="button" title={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title="Primary" disabled={readOnly} onClick={() => setPrimary(m.id)}>
+                      <button type="button" title={t('productMedia.primary')} disabled={readOnly} onClick={() => setPrimary(m.id)}>
                         <Star className={`h-3.5 w-3.5 ${m.is_primary ? 'fill-yellow-400 text-yellow-400' : ''}`} />
                       </button>
-                      <button type="button" title="Remove" disabled={readOnly} onClick={() => remove(m.id)}>
+                      <button type="button" title={tc('actions.remove')} disabled={readOnly} onClick={() => remove(m.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title="Move later" disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
+                      <button type="button" title={t('productMedia.moveLater')} disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -682,7 +696,7 @@ export default function MediaManager({
               })}
               {visible.length === 0 && (
                 <div className="col-span-full rounded-xl border border-dashed border-border-secondary p-6 text-center text-xs text-foreground-muted">
-                  No media here yet.
+                  {t('productMedia.empty')}
                 </div>
               )}
             </div>
@@ -699,7 +713,7 @@ export default function MediaManager({
                   const mime = 'model/vnd.usdz+zip'
                   const p = await postJson({ action: 'presign', kind: 'model_3d', mimeType: mime, size: f.size })
                   const put = await fetch(p.uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: f })
-                  if (!put.ok) throw new Error(`Upload failed (${put.status})`)
+                  if (!put.ok) throw new Error(t('productMedia.uploadStatus', { status: put.status }))
                   return postJson({ action: 'confirm', key: p.key })
                 }}
               />
@@ -745,6 +759,7 @@ function ScopeButton({
   nested?: boolean
   onClick: () => void
 }) {
+  const t = useTranslations('admin.commerce')
   return (
     <button
       type="button"
@@ -753,7 +768,7 @@ function ScopeButton({
       className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ${nested ? 'pl-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
     >
       <span className="min-w-0 truncate" title={label}>{label}</span>
-      <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : 'inherits'}</span>
+      <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : t('productMedia.inherits')}</span>
     </button>
   )
 }
@@ -771,9 +786,11 @@ function CopyDialog({
   onClose: () => void
   onCopy: (t: MediaScope[]) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const all: { key: string; label: string; scope: MediaScope; nested?: boolean; parent?: string }[] = [
-    { key: 'product', label: 'Product', scope: {} },
+    { key: 'product', label: t('productMedia.product'), scope: {} },
     ...variants.flatMap(v => [
       { key: `variant:${v.id}`, label: v.name, scope: { variantId: v.id } },
       ...v.subs.map(s => ({ key: `sub:${s.id}`, label: s.name, scope: { variantId: v.id, subVariantId: s.id }, nested: true, parent: v.id })),
@@ -787,11 +804,11 @@ function CopyDialog({
       return n
     })
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Copy media">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('productMedia.copyMedia')}>
       <div className="w-full max-w-md max-md:max-h-full max-md:overflow-y-auto rounded-xl bg-surface-elevated p-4 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">Copy {count} item{count === 1 ? '' : 's'} to…</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="max-md:relative max-md:hit-44">
+          <h3 className="text-sm font-semibold text-foreground">{t('productMedia.copyItemsTo', { count })}</h3>
+          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="max-md:relative max-md:hit-44">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -805,7 +822,7 @@ function CopyDialog({
                 className="block text-xs text-accent-600 hover:underline"
                 onClick={() => setPicked(p => new Set([...p, ...subs]))}
               >
-                All sub-variants of {v.name}
+                {t('productMedia.allSubVariants', { name: v.name })}
               </button>
             ) : null
           })}
@@ -818,7 +835,7 @@ function CopyDialog({
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className={btn} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button
             type="button"
@@ -826,7 +843,7 @@ function CopyDialog({
             disabled={picked.size === 0}
             onClick={() => onCopy(all.filter(x => picked.has(x.key)).map(x => x.scope))}
           >
-            Copy
+            {t('productMedia.copy')}
           </button>
         </div>
       </div>
@@ -851,6 +868,7 @@ function ItemEditor({
   uploadImage: (f: File) => Promise<Partial<ProductMediaItem>>
   uploadUsdz: (f: File) => Promise<{ url: string; key: string }>
 }) {
+  const t = useTranslations('admin.commerce')
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const guard = async (fn: () => Promise<void>) => {
@@ -859,7 +877,7 @@ function ItemEditor({
     try {
       await fn()
     } catch (e: any) {
-      setErr(e?.message || 'Upload failed')
+      setErr(e?.message || t('productMedia.uploadFailed'))
     } finally {
       setBusy(false)
     }
@@ -872,7 +890,7 @@ function ItemEditor({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-foreground">{KIND_LABEL[m.kind]}</span>
-          <button type="button" onClick={onClose} aria-label="Close editor">
+          <button type="button" onClick={onClose} aria-label={t('productMedia.closeEditor')}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -881,10 +899,10 @@ function ItemEditor({
           {m.size_bytes ? ` · ${formatBytes(m.size_bytes)}` : ''}
           {m.width && m.height ? ` · ${m.width}×${m.height}` : ''}
           {m.duration_seconds ? ` · ${Math.round(Number(m.duration_seconds))}s` : ''}
-          {m.kind === 'spin_360' ? ` · ${(m.metadata?.frames ?? []).length} frames` : ''}
+          {m.kind === 'spin_360' ? ` · ${t('productMedia.frames', { count: (m.metadata?.frames ?? []).length })}` : ''}
         </p>
         <div>
-          <label className="mb-1 block text-xs font-medium text-foreground-secondary">Alt text</label>
+          <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('productMedia.altText')}</label>
           <AIEnrichButton
             fieldLabel={`Alt text for a product ${KIND_LABEL[m.kind].toLowerCase()}`}
             value={m.alt ?? ''}
@@ -901,13 +919,13 @@ function ItemEditor({
               value={m.alt ?? ''}
               onChange={e => onPatch({ alt: e.target.value || null })}
               className={`${inputCls} pr-8`}
-              placeholder="Describe it for screen readers"
+              placeholder={t('productMedia.altPlaceholder')}
             />
           </AIEnrichButton>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-            {m.kind === 'document' ? 'Title' : 'Caption'}
+            {m.kind === 'document' ? t('productMedia.title') : t('productMedia.caption')}
           </label>
           <input
             type="text"
@@ -916,29 +934,29 @@ function ItemEditor({
             value={m.caption ?? ''}
             onChange={e => onPatch({ caption: e.target.value || null })}
             className={inputCls}
-            placeholder={m.kind === 'document' ? 'e.g. Datasheet, User manual, BIS certificate' : ''}
+            placeholder={m.kind === 'document' ? t('productMedia.documentPlaceholder') : ''}
           />
         </div>
         {m.kind === 'document' && (
           <div>
-            <label className="mb-1 block text-xs font-medium text-foreground-secondary">Document type</label>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('productMedia.documentType')}</label>
             <AdminSelect
               disabled={readOnly}
               value={m.metadata?.doc_type ?? ''}
               onChange={v => onPatch({ metadata: { ...m.metadata, doc_type: v || undefined } })}
               options={[
-                { value: '', label: 'Other' },
-                { value: 'datasheet', label: 'Datasheet' },
-                { value: 'manual', label: 'Manual' },
-                { value: 'certificate', label: 'Certificate' },
-                { value: 'warranty', label: 'Warranty card' },
+                { value: '', label: t('productMedia.docTypes.other') },
+                { value: 'datasheet', label: t('productMedia.docTypes.datasheet') },
+                { value: 'manual', label: t('productMedia.docTypes.manual') },
+                { value: 'certificate', label: t('productMedia.docTypes.certificate') },
+                { value: 'warranty', label: t('productMedia.docTypes.warranty') },
               ]}
             />
           </div>
         )}
         {(m.kind === 'model_3d' || m.kind === 'video' || m.kind === 'audio') && (
           <label className={`${btn} mr-2`}>
-            {m.thumbnail_url ? 'Replace poster' : 'Add poster image'}
+            {m.thumbnail_url ? t('productMedia.replacePoster') : t('productMedia.addPoster')}
             <input
               type="file"
               hidden
@@ -955,7 +973,7 @@ function ItemEditor({
         {m.kind === 'model_3d' && (
           <>
             <label className={btn}>
-              {m.metadata?.usdz_url ? 'Replace USDZ (iOS AR)' : 'Add USDZ for iOS AR'}
+              {m.metadata?.usdz_url ? t('productMedia.replaceUsdz') : t('productMedia.addUsdz')}
               <input
                 type="file"
                 hidden
@@ -978,13 +996,13 @@ function ItemEditor({
                 checked={m.metadata?.ar !== false}
                 onChange={e => onPatch({ metadata: { ...m.metadata, ar: e.target.checked } })}
               />
-              Offer “View in your space” (AR)
+              {t('productMedia.offerAr')}
             </label>
           </>
         )}
         {busy && <Loader2 className="h-4 w-4 animate-spin text-foreground-muted" />}
         {err && <p className="text-xs text-red-500">{err}</p>}
-        {!UUID_RE.test(m.id) && <p className="text-xs text-red-500">This item has an invalid id and will not be saved.</p>}
+        {!UUID_RE.test(m.id) && <p className="text-xs text-red-500">{t('productMedia.invalidId')}</p>}
       </div>
     </div>
   )

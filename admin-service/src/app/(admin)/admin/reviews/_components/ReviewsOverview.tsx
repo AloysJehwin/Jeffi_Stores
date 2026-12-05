@@ -1,11 +1,12 @@
 'use client'
 
 import { PageInsights } from '@/components/admin/insights'
-import { REVIEWS_INSIGHTS } from './reviews-insights'
+import { useReviewsInsights } from './reviews-insights'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, Star } from 'lucide-react'
 import { Kpi, KpiGrid, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
 import { TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/dashboard/Charts'
@@ -102,13 +103,15 @@ const listHref = (filter: string, q?: string) =>
 // The overview follows the list's filters except its Pending / Approved switch (its KPIs split by it).
 const OVERVIEW_FIELDS = REVIEW_FIELDS.filter(f => f.key !== 'approval')
 
-const TREND_SERIES: SeriesDef[] = [
-  { key: 'reviews', label: 'Reviews', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count', on: true },
-  { key: 'negative', label: '1-2 star', color: 'rgb(239 68 68)', kind: 'line', axis: 'count', on: true },
+type Translate = ReturnType<typeof useTranslations>
+
+const trendSeries = (t: Translate): SeriesDef[] => [
+  { key: 'reviews', label: t('reviews.title'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'count', on: true },
+  { key: 'negative', label: t('reviews.overview.kpi.negative'), color: 'rgb(239 68 68)', kind: 'line', axis: 'count', on: true },
 ]
-const RATING_SERIES: SeriesDef[] = [
-  { key: 'avg', label: 'Average rating (running)', color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: true },
-  { key: 'daily', label: 'Daily average', color: 'rgb(59 130 246)', kind: 'line', axis: 'count', on: false },
+const ratingSeries = (t: Translate): SeriesDef[] => [
+  { key: 'avg', label: t('reviews.overview.series.running'), color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: true },
+  { key: 'daily', label: t('reviews.overview.series.daily'), color: 'rgb(59 130 246)', kind: 'line', axis: 'count', on: false },
 ]
 const BAR_TONE: Record<number, string> = {
   5: 'bg-green-500',
@@ -170,6 +173,7 @@ function ProductList({
 }
 
 function FunnelStep({ label, value, base, sub }: { label: string; value: number; base: number; sub?: string }) {
+  const t = useTranslations('admin.commerce')
   const share = ratio(value, base)
   return (
     <div className="flex-1 min-w-[8rem] rounded-lg border border-border-default bg-surface p-3">
@@ -178,7 +182,7 @@ function FunnelStep({ label, value, base, sub }: { label: string; value: number;
       <div className="mt-1.5 h-1.5 bg-surface-secondary rounded-full overflow-hidden">
         <div className="h-full bg-accent-500 rounded-full" style={{ width: `${Math.min(100, (share ?? 0) * 100)}%` }} />
       </div>
-      <p className="mt-1 text-[11px] text-foreground-muted">{sub ?? (base ? `${pct(share)} of asked` : '-')}</p>
+      <p className="mt-1 text-[11px] text-foreground-muted">{sub ?? (base ? t('reviews.overview.ofAsked', { share: pct(share) }) : '-')}</p>
     </div>
   )
 }
@@ -192,53 +196,63 @@ interface Attention {
   action: string
 }
 
-function buildAttention(d: ReviewsOverviewData): Attention[] {
+function buildAttention(d: ReviewsOverviewData, t: Translate): Attention[] {
   const items: Attention[] = []
   if (d.pending.count) {
     const age = ageDays(d.pending.oldest)
     items.push({
       key: 'pending',
       tone: age > 3 ? 'red' : 'amber',
-      title: `${count(d.pending.count)} review${d.pending.count === 1 ? '' : 's'} awaiting moderation`,
-      detail: `${d.pending.negative ? `${count(d.pending.negative)} of them 1-2 star. ` : ''}Oldest waiting ${age} day${age === 1 ? '' : 's'}.`,
+      title: t('reviews.overview.attention.pendingTitle', { count: d.pending.count, shown: count(d.pending.count) }),
+      detail: d.pending.negative
+        ? t('reviews.overview.attention.oldestNegative', { negative: count(d.pending.negative), count: age })
+        : t('reviews.overview.attention.oldest', { count: age }),
       href: listHref('pending'),
-      action: 'Moderate',
+      action: t('reviews.overview.attention.moderate'),
     })
   }
   for (const r of d.recentNegative) {
     items.push({
       key: `neg-${r.id}`,
       tone: 'red',
-      title: `${r.rating} star on ${r.productName ?? 'a product'}${r.customer ? ` from ${r.customer}` : ''}`,
+      title: r.productName != null
+        ? r.customer
+          ? t('reviews.overview.attention.negativeFrom', { rating: r.rating, product: r.productName, customer: r.customer })
+          : t('reviews.overview.attention.negative', { rating: r.rating, product: r.productName })
+        : r.customer
+          ? t('reviews.overview.attention.negativeUnknownFrom', { rating: r.rating, customer: r.customer })
+          : t('reviews.overview.attention.negativeUnknown', { rating: r.rating }),
       detail: `${r.title ? `${r.title}: ` : ''}${r.comment}`.slice(0, 160),
       href: listHref(r.isApproved ? 'approved' : 'pending', r.productName ?? undefined),
-      action: r.isApproved ? 'View' : 'Moderate',
+      action: r.isApproved ? t('reviews.overview.attention.view') : t('reviews.overview.attention.moderate'),
     })
   }
   for (const p of d.products.ratingDrops) {
     items.push({
       key: `drop-${p.id}`,
       tone: 'amber',
-      title: `${p.name} rating fell ${rating(p.beforeAvg)} to ${rating(p.afterAvg)}`,
-      detail: `${count(p.newReviews)} new review${p.newReviews === 1 ? '' : 's'} averaging ${rating(p.newAvg)} this period.`,
+      title: t('reviews.overview.attention.dropTitle', { name: p.name, before: rating(p.beforeAvg), after: rating(p.afterAvg) }),
+      detail: t('reviews.overview.attention.dropDetail', { count: p.newReviews, shown: count(p.newReviews), average: rating(p.newAvg) }),
       href: ap(`/admin/products/${p.id}`),
-      action: 'Open product',
+      action: t('reviews.overview.attention.openProduct'),
     })
   }
   for (const f of d.forms?.pendingByForm ?? []) {
     items.push({
       key: `form-${f.id}`,
       tone: 'blue',
-      title: `${count(f.pending)} Google review submission${f.pending === 1 ? '' : 's'} to verify`,
+      title: t('reviews.overview.attention.formTitle', { count: f.pending, shown: count(f.pending) }),
       detail: f.title,
       href: ap(`/admin/review-forms/${f.id}/submissions`),
-      action: 'Verify',
+      action: t('reviews.overview.attention.verify'),
     })
   }
   return items
 }
 
 export default function ReviewsOverview() {
+  const t = useTranslations('admin.commerce')
+  const insights = useReviewsInsights()
   const router = useRouter()
   const searchParams = useSearchParams()
   const period = useMemo(
@@ -269,33 +283,34 @@ export default function ReviewsOverview() {
     ).then(r => {
       if (!live) return
       if (r.ok) setData(r.data)
-      else setError(r.data.error || 'Could not load the overview')
+      else setError(r.data.error || t('reviews.overview.loadFailed'))
       setLoading(false)
     })
     return () => {
       live = false
     }
-  }, [period.from, period.to, filters])
+  }, [period.from, period.to, filters, t])
 
   const trendPoints = useMemo<ChartPoint[]>(
-    () => (data?.trend ?? []).map(t => ({ label: t.day, reviews: t.reviews, negative: t.negative })),
+    () => (data?.trend ?? []).map(row => ({ label: row.day, reviews: row.reviews, negative: row.negative })),
     [data]
   )
   const ratingPoints = useMemo<ChartPoint[]>(() => {
-    const t = data?.trend ?? []
-    const run = runningAverage(t)
-    return t.map((d, i) => ({ label: d.day, avg: run[i] ?? 0, daily: d.avgRating ?? 0 }))
+    const trend = data?.trend ?? []
+    const run = runningAverage(trend)
+    return trend.map((d, i) => ({ label: d.day, avg: run[i] ?? 0, daily: d.avgRating ?? 0 }))
   }, [data])
+  const series = useMemo(() => ({ trend: trendSeries(t), rating: ratingSeries(t) }), [t])
 
   const header = (
     <>
-      <PeriodBar value={period} onChange={setPeriod} actions={<PageInsights config={REVIEWS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="reviews"
         fields={OVERVIEW_FIELDS}
         aliases={REVIEW_ALIASES}
         search={REVIEW_SEARCH}
-        noun="Reviews"
+        noun={t('reviews.title')}
         tab="overview"
         period
       />
@@ -328,63 +343,68 @@ export default function ReviewsOverview() {
   const f = data.funnel.current
   const fp = data.funnel.previous
   const conv = ratio(f.reviewed, f.orders)
-  const attention = buildAttention(data)
+  const attention = buildAttention(data, t)
 
   return (
     <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         {header}
         <p className="text-xs text-foreground-muted">
-          vs {data.previous.from} to {data.previous.to}. Store rating {rating(data.allTime.avgRating)} from{' '}
-          {count(data.allTime.reviews)} published reviews.
+          {t('reviews.overview.compare', {
+            from: data.previous.from,
+            to: data.previous.to,
+            rating: rating(data.allTime.avgRating),
+            count: data.allTime.reviews,
+            shown: count(data.allTime.reviews),
+          })}
         </p>
       </div>
 
       <KpiGrid>
         <Kpi
-          label="New reviews"
+          label={t('reviews.overview.kpi.newReviews')}
           value={count(cur.reviews)}
           delta={change(cur.reviews, prev.reviews)}
-          sub={`${count(cur.verified)} verified purchases`}
+          sub={t('reviews.overview.verifiedCount', { count: cur.verified, shown: count(cur.verified) })}
         />
         <Kpi
-          label="Average rating"
+          label={t('reviews.overview.kpi.avgRating')}
           value={rating(cur.avgRating)}
           delta={ratingDelta(cur.avgRating, prev.avgRating)}
           highlight
         />
         <Kpi
-          label="4-5 star"
+          label={t('reviews.overview.kpi.positive')}
           value={pct(posShare)}
           delta={shareDelta(posShare, prevPos)}
-          sub={`${count(cur.positive)} reviews`}
+          sub={t('reviews.overview.reviewCount', { count: cur.positive, shown: count(cur.positive) })}
         />
         <Kpi
-          label="1-2 star"
+          label={t('reviews.overview.kpi.negative')}
           value={pct(negShare)}
           delta={shareDelta(negShare, prevNeg)}
           invert
-          sub={`${count(cur.negative)} reviews`}
+          sub={t('reviews.overview.reviewCount', { count: cur.negative, shown: count(cur.negative) })}
         />
         <Kpi
-          label="With photos"
+          label={t('reviews.overview.kpi.withPhotos')}
           value={count(cur.withPhotos)}
           delta={change(cur.withPhotos, prev.withPhotos)}
-          sub={`${pct(ratio(cur.withPhotos, cur.reviews))} of reviews`}
+          sub={t('reviews.overview.ofReviews', { share: pct(ratio(cur.withPhotos, cur.reviews)) })}
         />
         <Kpi
-          label="Pending moderation"
+          label={t('reviews.overview.kpi.pending')}
           value={count(data.pending.count)}
           sub={
             data.pending.count
-              ? `oldest ${ageDays(data.pending.oldest)}d, ${count(data.pending.negative)} are 1-2 star`
-              : 'All caught up'
+              ? t('reviews.overview.pendingSub', { days: ageDays(data.pending.oldest), negative: count(data.pending.negative) })
+              : t('reviews.overview.allCaughtUp')
           }
         />
       </KpiGrid>
 
       <Section
-        title="Needs attention"
+        title={t('reviews.overview.needsAttention')}
         action={attention.length ? <Badge tone="amber">{attention.length}</Badge> : undefined}
       >
         {attention.length ? (
@@ -408,49 +428,49 @@ export default function ReviewsOverview() {
             ))}
           </ul>
         ) : (
-          <Empty msg="Nothing needs attention in this period." />
+          <Empty msg={t('reviews.overview.nothingAttention')} />
         )}
         <p className="mt-3 text-[11px] text-foreground-muted">
-          Replies to reviews are not stored yet, so 1-2 star reviews are listed for follow-up with the customer.
+          {t('reviews.overview.repliesNote')}
         </p>
       </Section>
 
       <SplitRow
         scroll="narrow"
         wide={
-          <Section title="Reviews per day">
-            <TrendChart points={trendPoints} series={TREND_SERIES} height={220} ariaLabel="Reviews per day" />
+          <Section title={t('reviews.overview.perDay')}>
+            <TrendChart points={trendPoints} series={series.trend} height={220} ariaLabel={t('reviews.overview.perDay')} />
           </Section>
         }
         narrow={
-          <Section title="Rating distribution">
+          <Section title={t('reviews.overview.distribution')}>
             {cur.reviews ? (
               <Distribution rows={data.distribution} total={cur.reviews} />
             ) : (
-              <Empty msg="No reviews in this period." />
+              <Empty msg={t('reviews.overview.noReviews')} />
             )}
           </Section>
         }
       />
 
-      <Section title="Average rating trend">
+      <Section title={t('reviews.overview.ratingTrend')}>
         {cur.reviews ? (
           <TrendChart
             points={ratingPoints}
-            series={RATING_SERIES}
+            series={series.rating}
             height={180}
-            ariaLabel="Average rating over the period"
+            ariaLabel={t('reviews.overview.ratingTrendAria')}
           />
         ) : (
-          <Empty msg="No reviews in this period." />
+          <Empty msg={t('reviews.overview.noReviews')} />
         )}
       </Section>
 
       <Section
-        title="Review requests"
+        title={t('reviews.overview.requests')}
         action={
           <Link href={ap('/admin/campaigns')} className="text-xs text-accent-500 hover:underline">
-            Campaigns
+            {t('reviews.overview.campaigns')}
           </Link>
         }
       >
@@ -458,67 +478,66 @@ export default function ReviewsOverview() {
           <div className="space-y-3">
             <div className="flex flex-wrap gap-3">
               <FunnelStep
-                label="Orders asked"
+                label={t('reviews.overview.funnel.asked')}
                 value={f.orders}
                 base={f.orders}
-                sub={`${count(f.messages)} messages (${count(f.emails)} email)`}
+                sub={t('reviews.overview.funnel.messages', { count: f.messages, shown: count(f.messages), emails: count(f.emails) })}
               />
-              <FunnelStep label="Opened" value={f.opened} base={f.orders} />
-              <FunnelStep label="Clicked" value={f.clicked} base={f.orders} />
-              <FunnelStep label="Reviewed" value={f.reviewed} base={f.orders} />
+              <FunnelStep label={t('reviews.overview.funnel.opened')} value={f.opened} base={f.orders} />
+              <FunnelStep label={t('reviews.overview.funnel.clicked')} value={f.clicked} base={f.orders} />
+              <FunnelStep label={t('reviews.overview.funnel.reviewed')} value={f.reviewed} base={f.orders} />
             </div>
             <p className="text-xs text-foreground-muted">
-              Conversion {pct(conv)}
-              {fp.orders ? ` (previous ${pct(ratio(fp.reviewed, fp.orders))} of ${count(fp.orders)} orders)` : ''}.
-              Opens and clicks are tracked for email only.
+              {fp.orders
+                ? t('reviews.overview.conversionPrevious', { rate: pct(conv), previous: pct(ratio(fp.reviewed, fp.orders)), count: fp.orders, orders: count(fp.orders) })
+                : t('reviews.overview.conversion', { rate: pct(conv) })}
             </p>
           </div>
         ) : (
-          <Empty msg="No review requests were sent in this period. Check that the Review Request campaign is enabled." />
+          <Empty msg={t('reviews.overview.noRequests')} />
         )}
         {data.forms && (
           <div className="mt-4 pt-4 border-t border-border-default grid gap-3 grid-cols-1 sm:grid-cols-3">
             <Kpi
-              label="Google review submissions"
+              label={t('reviews.overview.submissions')}
               value={count(data.forms.current.submissions)}
               delta={change(data.forms.current.submissions, data.forms.previous.submissions)}
             />
             <Kpi
-              label="Review coupons issued"
+              label={t('reviews.overview.couponsIssued')}
               value={count(data.forms.current.coupons)}
               delta={change(data.forms.current.coupons, data.forms.previous.coupons)}
             />
-            <Kpi label="Waiting verification" value={count(data.forms.current.pending)} sub="submitted this period" />
+            <Kpi label={t('reviews.overview.waiting')} value={count(data.forms.current.pending)} sub={t('reviews.overview.submittedPeriod')} />
           </div>
         )}
       </Section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <Section title="Top rated products">
+        <Section title={t('reviews.overview.topRated')}>
           <ProductList
             rows={data.products.top}
-            empty={`No product has ${data.products.minReviews}+ reviews yet.`}
-            metric={r => `${rating(r.avgRating)} from ${count(r.reviews)}`}
+            empty={t('reviews.overview.noProductYet', { min: data.products.minReviews })}
+            metric={r => t('reviews.overview.ratingFrom', { rating: rating(r.avgRating), total: count(r.reviews) })}
           />
         </Section>
-        <Section title="Lowest rated products">
+        <Section title={t('reviews.overview.lowestRated')}>
           <ProductList
             rows={data.products.lowest}
-            empty={`No product has ${data.products.minReviews}+ reviews yet.`}
-            metric={r => `${rating(r.avgRating)} from ${count(r.reviews)}`}
+            empty={t('reviews.overview.noProductYet', { min: data.products.minReviews })}
+            metric={r => t('reviews.overview.ratingFrom', { rating: rating(r.avgRating), total: count(r.reviews) })}
           />
         </Section>
-        <Section title="Most new 1-2 star reviews">
+        <Section title={t('reviews.overview.mostNegative')}>
           <ProductList
             rows={data.products.mostNegative}
-            empty="No 1-2 star reviews in this period."
-            metric={r => `${count(r.negative ?? 0)} of ${count(r.reviews)} new`}
+            empty={t('reviews.overview.noNegative')}
+            metric={r => t('reviews.overview.negativeOfNew', { negative: count(r.negative ?? 0), total: count(r.reviews) })}
           />
         </Section>
       </div>
       <p className="text-[11px] text-foreground-muted">
-        Product ratings use every review up to {data.period.to} (published and pending), minimum{' '}
-        {data.products.minReviews} reviews.
+        {t('reviews.overview.footnote', { date: data.period.to, min: data.products.minReviews })}
       </p>
     </div>
   )

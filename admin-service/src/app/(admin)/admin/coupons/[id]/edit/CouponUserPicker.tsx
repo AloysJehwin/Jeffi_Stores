@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 
 interface UserResult {
@@ -16,23 +17,23 @@ interface Props {
 }
 
 const SEGMENTS = [
-  { key: 'vip', label: 'VIP', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-  { key: 'loyal', label: 'Loyal', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-400' },
-  { key: 'b2b', label: 'B2B', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' },
-  { key: 'repeat', label: 'Repeat', color: 'bg-green-500/10 text-green-700 dark:text-green-400' },
-  { key: 'new', label: 'New', color: 'bg-teal-500/10 text-teal-700 dark:text-teal-400' },
+  { key: 'vip', labelKey: 'vip', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+  { key: 'loyal', labelKey: 'loyal', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-400' },
+  { key: 'b2b', labelKey: 'b2b', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' },
+  { key: 'repeat', labelKey: 'repeat', color: 'bg-green-500/10 text-green-700 dark:text-green-400' },
+  { key: 'new', labelKey: 'new', color: 'bg-teal-500/10 text-teal-700 dark:text-teal-400' },
   {
     key: 'at_risk',
-    label: 'At Risk',
+    labelKey: 'atRisk',
     color: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
   },
-  { key: 'dormant', label: 'Dormant', color: 'bg-surface-secondary text-foreground' },
+  { key: 'dormant', labelKey: 'dormant', color: 'bg-surface-secondary text-foreground' },
   {
     key: 'one_time',
-    label: 'One-time',
+    labelKey: 'oneTime',
     color: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400',
   },
-  { key: 'lead', label: 'Lead', color: 'bg-pink-500/10 text-pink-700 dark:text-pink-400' },
+  { key: 'lead', labelKey: 'lead', color: 'bg-pink-500/10 text-pink-700 dark:text-pink-400' },
 ]
 
 const SCORE_BUCKETS = [
@@ -54,8 +55,11 @@ const SCORE_BUCKETS = [
 ]
 
 type PickerMode = 'search' | 'segment' | 'score'
+type BulkSource = { kind: 'all' } | { kind: 'segment'; segment: string } | { kind: 'score'; range: string }
 
 export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [pickerMode, setPickerMode] = useState<PickerMode>('search')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<UserResult[]>([])
@@ -97,23 +101,35 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
     }
   }
 
-  async function bulkFetch(params: string, label: string) {
+  function noneMessage(source: BulkSource) {
+    if (source.kind === 'segment') return t('coupons.userPicker.noneFromSegment', { segment: source.segment })
+    if (source.kind === 'score') return t('coupons.userPicker.noneFromScore', { range: source.range })
+    return t('coupons.userPicker.noneFromAll')
+  }
+
+  function addedMessage(source: BulkSource, count: number) {
+    if (source.kind === 'segment') return t('coupons.userPicker.addedFromSegment', { count, segment: source.segment })
+    if (source.kind === 'score') return t('coupons.userPicker.addedFromScore', { count, range: source.range })
+    return t('coupons.userPicker.addedFromAll', { count })
+  }
+
+  async function bulkFetch(params: string, source: BulkSource) {
     setBulkLoading(true)
     try {
       const res = await fetch(`/api/admin/coupons/user-pool?${params}`)
       const data = await res.json()
       if (!res.ok) {
-        showToast(`Error: ${data.error}`, 'error')
+        showToast(t('coupons.userPicker.error', { error: String(data.error) }), 'error')
         return
       }
       const users: UserResult[] = (data.users || []).filter((u: UserResult) => !existingIds.has(u.id))
       if (users.length === 0) {
-        showToast(`No new users to add from ${label}`, 'info')
+        showToast(noneMessage(source), 'info')
       } else {
         for (const u of users) {
           await onAdd(u)
         }
-        showToast(`Added ${users.length} user${users.length === 1 ? '' : 's'} from ${label}`, 'success')
+        showToast(addedMessage(source, users.length), 'success')
       }
     } finally {
       setBulkLoading(false)
@@ -132,21 +148,21 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
       {/* Mode tabs */}
       <div className="flex items-center gap-1.5 flex-wrap">
         <button type="button" className={tabClass('search')} onClick={() => setPickerMode('search')}>
-          Search
+          {tc('actions.search')}
         </button>
         <button type="button" className={tabClass('segment')} onClick={() => setPickerMode('segment')}>
-          By Segment
+          {t('coupons.userPicker.bySegment')}
         </button>
         <button type="button" className={tabClass('score')} onClick={() => setPickerMode('score')}>
-          By Score
+          {t('coupons.userPicker.byScore')}
         </button>
         <button
           type="button"
           disabled={bulkLoading}
-          onClick={() => bulkFetch('mode=all', 'all users')}
+          onClick={() => bulkFetch('mode=all', { kind: 'all' })}
           className="ml-auto px-3 h-control-sm text-xs font-medium bg-surface-secondary text-foreground-secondary hover:bg-border-default rounded-md transition-colors disabled:opacity-40"
         >
-          {bulkLoading ? 'Loading…' : 'All Users'}
+          {bulkLoading ? t('coupons.userPicker.loading') : t('coupons.userPicker.allUsers')}
         </button>
       </div>
 
@@ -158,7 +174,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
               type="text"
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search by name, email or phone…"
+              placeholder={t('coupons.userPicker.searchPlaceholder')}
               className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             {loading && (
@@ -193,7 +209,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
                           : 'bg-accent-500 hover:bg-accent-600 text-white'
                       }`}
                     >
-                      {adding === u.id ? '…' : already ? 'Added' : 'Add'}
+                      {adding === u.id ? '…' : already ? t('coupons.userPicker.added') : tc('actions.add')}
                     </button>
                   </div>
                 )
@@ -211,10 +227,12 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
               key={seg.key}
               type="button"
               disabled={bulkLoading}
-              onClick={() => bulkFetch(`mode=segment&segment=${seg.key}`, `${seg.label} segment`)}
+              // i18n-keys: admin.commerce.coupons.segments.*
+              onClick={() => bulkFetch(`mode=segment&segment=${seg.key}`, { kind: 'segment', segment: t(`coupons.segments.${seg.labelKey}`) })}
               className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${seg.color}`}
             >
-              {seg.label}
+              {/* i18n-keys: admin.commerce.coupons.segments.* */}
+              {t(`coupons.segments.${seg.labelKey}`)}
             </button>
           ))}
         </div>
@@ -223,14 +241,14 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
       {/* Score mode */}
       {pickerMode === 'score' && (
         <div className="space-y-1.5 pt-1">
-          <p className="text-xs text-foreground-muted">Select users by health score range:</p>
+          <p className="text-xs text-foreground-muted">{t('coupons.userPicker.scoreHint')}</p>
           <div className="flex flex-wrap gap-2">
             {SCORE_BUCKETS.map(b => (
               <button
                 key={b.label}
                 type="button"
                 disabled={bulkLoading}
-                onClick={() => bulkFetch(`mode=score&score_min=${b.min}&score_max=${b.max}`, `score ${b.label}`)}
+                onClick={() => bulkFetch(`mode=score&score_min=${b.min}&score_max=${b.max}`, { kind: 'score', range: b.label })}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${b.color}`}
               >
                 {b.label}

@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -44,6 +46,9 @@ interface Tier {
 }
 
 export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules, unitLabel, onChanged }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
@@ -58,11 +63,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
     const minQtyNum = parseFloat(minQty)
     const priceNum = parseFloat(price)
     if (!Number.isFinite(minQtyNum) || minQtyNum <= 0) {
-      showToast('Min qty must be > 0', 'error')
+      showToast(t('unitRules.minQtyPositive'), 'error')
       return
     }
     if (!Number.isFinite(priceNum) || priceNum < 0) {
-      showToast('Price must be >= 0', 'error')
+      showToast(t('unitRules.pricePositive'), 'error')
       return
     }
 
@@ -81,7 +86,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(data.error || 'Failed to add tier', 'error')
+        showToast(data.error || t('unitRules.addFailed'), 'error')
         return
       }
       setMinQty('')
@@ -103,7 +108,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(data.error || 'Failed to update', 'error')
+        showToast(data.error || t('unitRules.updateFailed'), 'error')
         return
       }
       await onChanged()
@@ -113,7 +118,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
   }
 
   async function deleteRule(rule: ProductUnitRule) {
-    const ok = await confirm({ message: 'Delete this pricing rule?', variant: 'danger', confirmLabel: 'Delete' })
+    const ok = await confirm({ message: t('unitRules.deleteConfirm'), variant: 'danger', confirmLabel: tc('actions.delete') })
     if (!ok) return
     setBusy(true)
     try {
@@ -123,7 +128,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(data.error || 'Failed to delete', 'error')
+        showToast(data.error || t('unitRules.deleteFailed'), 'error')
         return
       }
       await onChanged()
@@ -140,11 +145,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
         className="w-full flex items-center justify-between px-3 py-2 text-left"
       >
         <span className="text-[11px] font-bold uppercase tracking-wide text-foreground-secondary">
-          Tiered Pricing
+          {t('unitRules.title')}
           <span className="ml-2 text-[10px] font-normal normal-case text-foreground-muted">
             {tieredRules.length === 0
-              ? 'no tiers — flat price'
-              : `${tieredRules.length} tier${tieredRules.length === 1 ? '' : 's'}`}
+              ? t('unitRules.noTiers')
+              : t('unitRules.tierCount', { count: tieredRules.length })}
           </span>
         </span>
         <span className="text-foreground-muted text-xs">{open ? '▾' : '▸'}</span>
@@ -154,7 +159,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
         <div className="px-3 pb-3 space-y-2 border-t border-border-default pt-2">
           {tieredRules.length === 0 ? (
             <p className="text-[11px] text-foreground-muted italic">
-              No bulk discount tiers. Add one below to give a lower price at higher quantities.
+              {t('unitRules.emptyState')}
             </p>
           ) : (
             <div className="space-y-1">
@@ -174,12 +179,12 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                     </span>
                     <span className="min-w-0 flex-1 text-[11px] text-foreground">
                       {tiers.length === 0 ? (
-                        <span className="italic text-foreground-muted">empty config</span>
+                        <span className="italic text-foreground-muted">{t('unitRules.emptyConfig')}</span>
                       ) : (
-                        tiers.map((t, i) => (
+                        tiers.map((tier, i) => (
                           <span key={i} className="mr-2">
-                            ≥{t.min_qty} {unitLabel}: ₹
-                            {Number(t.price).toLocaleString('en-IN', {
+                            ≥{tier.min_qty} {unitLabel}: ₹
+                            {f.number(Number(tier.price), {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}
@@ -199,11 +204,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                               ? 'border-green-500/40 text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-900/20'
                               : 'border-border-secondary text-foreground-muted'
                           }`}
-                          title={rule.is_active ? 'Active — click to disable' : 'Inactive — click to enable'}
+                          title={rule.is_active ? t('unitRules.activeTitle') : t('unitRules.inactiveTitle')}
                         >
-                          {rule.is_active ? 'on' : 'off'}
+                          {rule.is_active ? t('unitRules.on') : t('unitRules.off')}
                         </button>
-                        <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" disabled={busy} onClick={() => deleteRule(rule)} />
+                        <IconButton icon={Trash2} label={tc('actions.delete')} variant="danger" size="sm" disabled={busy} onClick={() => deleteRule(rule)} />
                       </>
                     )}
                   </div>
@@ -216,7 +221,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
             <>
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end pt-1">
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Min qty</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('unitRules.minQty')}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -224,11 +229,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                     value={minQty}
                     onChange={e => setMinQty(e.target.value)}
                     className={inputCls}
-                    placeholder={`e.g. 10 ${unitLabel}`}
+                    placeholder={t('unitRules.minQtyPlaceholder', { unit: unitLabel })}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">Price (ex GST)</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('unitRules.priceExGst')}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -236,7 +241,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                     value={price}
                     onChange={e => setPrice(e.target.value)}
                     className={inputCls}
-                    placeholder={`per ${unitLabel}`}
+                    placeholder={t('unitRules.perUnit', { unit: unitLabel })}
                   />
                 </div>
                 <button
@@ -245,11 +250,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                   disabled={busy}
                   className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
                 >
-                  + Add Tier
+                  {t('unitRules.addTier')}
                 </button>
               </div>
               <p className="text-[10px] text-foreground-muted">
-                Price applies when ordered qty is ≥ min qty. Highest matching tier wins (lowest priority number first).
+                {t('unitRules.hint')}
               </p>
             </>
           )}

@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { revalidatePath } from 'next/cache'
@@ -54,7 +55,8 @@ export async function createCoupon(formData: FormData) {
     couponId = result.rows[0].id
   } catch (err) {
     if ((err as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw err
-    throw new Error('Failed to create coupon — code may already exist')
+    const t = await getTranslations('admin.commerce')
+    throw new Error(t('coupons.errors.createFailed'))
   }
 
   if (eligible_user_ids.length > 0) {

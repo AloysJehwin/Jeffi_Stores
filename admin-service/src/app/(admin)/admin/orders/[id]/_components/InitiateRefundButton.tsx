@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
@@ -23,9 +25,12 @@ interface InitiateRefundButtonProps {
   orderRefund?: boolean
 }
 
-const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
 export default function InitiateRefundButton({ orderId, orderNumber, amount, isReturn, endpoint, heading, description, gateway = true, orderRefund = !endpoint }: InitiateRefundButtonProps) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const money = (n: number) => f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const bold = (chunks: React.ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>
   const [mode, setMode] = useState<'idle' | 'confirm' | 'external'>('idle')
   const [isProcessing, setIsProcessing] = useState(false)
   const { showToast } = useToast()
@@ -40,12 +45,12 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
       })
       const data = await response.json()
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to initiate refund')
+        throw new Error(data.error || t('orders.refund.failed'))
       }
-      showToast(`Refund of ₹${amount.toLocaleString('en-IN')} initiated for order ${orderNumber}.`, 'success')
+      showToast(t('orders.refund.initiated', { amount: `₹${f.number(amount)}`, order: orderNumber }), 'success')
       router.refresh()
     } catch (err: any) {
-      showToast(err.message || 'Failed to initiate refund. Please try again.', 'error')
+      showToast(err.message || t('orders.refund.failedRetry'), 'error')
     } finally {
       setIsProcessing(false)
       setMode('idle')
@@ -53,7 +58,7 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
   }
 
   return (
-    <Card title={<span className="text-blue-600 dark:text-blue-400">{heading ?? 'Refund Pending'}</span>}>
+    <Card title={<span className="text-blue-600 dark:text-blue-400">{heading ?? t('orders.refund.pending')}</span>}>
       <p className="text-sm text-foreground-secondary mb-4">
         {description ? (
           <>
@@ -61,11 +66,8 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
           </>
         ) : (
           <>
-            This order was {isReturn ? 'returned' : 'cancelled'} but the payment of <span className="font-semibold text-foreground">₹{money(amount)}</span> has not
-            yet been refunded.{' '}
-            {gateway
-              ? 'Initiating a refund will trigger it via Razorpay and notify the customer by email. If the money already went back another way (a Razorpay dispute, the Razorpay dashboard, bank transfer), record it instead.'
-              : 'It was not collected through Razorpay (COD, cash or marked paid by hand), so refund the customer directly and record it here.'}
+            {t.rich(isReturn ? 'orders.refund.owedReturned' : 'orders.refund.owedCancelled', { amount: `₹${money(amount)}`, b: bold })}{' '}
+            {gateway ? t('orders.refund.gatewayNote') : t('orders.refund.manualNote')}
           </>
         )}
       </p>
@@ -82,22 +84,22 @@ export default function InitiateRefundButton({ orderId, orderNumber, amount, isR
           />
         ) : mode === 'confirm' ? (
           <div className="flex flex-wrap items-center gap-2">
-            <FormButton type="button" onClick={handleRefund} pending={isProcessing} pendingLabel="Processing...">
-              Confirm Refund
+            <FormButton type="button" onClick={handleRefund} pending={isProcessing} pendingLabel={t('orders.refund.processing')}>
+              {t('orders.refund.confirm')}
             </FormButton>
             <FormButton type="button" variant="secondary" onClick={() => setMode('idle')} disabled={isProcessing}>
-              Cancel
+              {tc('actions.cancel')}
             </FormButton>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             {gateway ? (
               <FormButton type="button" onClick={() => setMode('confirm')}>
-                Initiate Refund ₹{money(amount)}
+                {t('orders.refund.initiate', { amount: `₹${money(amount)}` })}
               </FormButton>
             ) : null}
             <FormButton type="button" variant={gateway ? 'secondary' : 'primary'} onClick={() => setMode('external')}>
-              {gateway ? 'Refunded another way' : `Mark as refunded ₹${money(amount)}`}
+              {gateway ? t('orders.refund.anotherWay') : t('orders.refund.markRefunded', { amount: `₹${money(amount)}` })}
             </FormButton>
           </div>
         )}

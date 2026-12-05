@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, Sheet } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { connectGoogle, gcall, send, useWorkspaceStatus } from '@/components/admin/drive/google/api'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -21,6 +23,8 @@ export default function SheetsExport(props: Props) {
 }
 
 function SheetsActions({ exportKey, options, context, disabled, ready }: Props & { ready: boolean }) {
+  const t = useTranslations('admin.commerce')
+  const fmt = createFormatters(useLocale())
   const toast = useActionToast()
   const [sheet, setSheet] = useState<SheetLink | null>(null)
   const [busy, setBusy] = useState<'new' | 'refresh' | null>(null)
@@ -43,14 +47,15 @@ function SheetsActions({ exportKey, options, context, disabled, ready }: Props &
     const tab = window.open('', '_blank')
     if (tab) {
       tab.opener = null
-      tab.document.body.textContent = 'Preparing your Google Sheet…'
+      tab.document.body.textContent = t('shared.export.sheets.preparing')
     }
     setBusy(mode)
     try {
       const out = await gcall<{ sheet: SheetLink }>(url, send('POST', { mode, options, context }))
       setSheet(out.sheet)
       if (tab) tab.location.href = out.sheet.url
-      toast.success(`${mode === 'new' ? 'Created' : 'Refreshed'} the Google Sheet (${out.sheet.rowCount.toLocaleString('en-IN')} rows)`)
+      const rows = { count: out.sheet.rowCount, shown: fmt.number(out.sheet.rowCount) }
+      toast.success(mode === 'new' ? t('shared.export.sheets.created', rows) : t('shared.export.sheets.refreshed', rows))
     } catch (e: any) {
       tab?.close()
       toast.error(e.message)
@@ -63,36 +68,37 @@ function SheetsActions({ exportKey, options, context, disabled, ready }: Props &
 
   return (
     <fieldset>
+      {/* i18n-ignore */}
       <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-foreground-muted">Google Sheets</legend>
       <div className="flex flex-wrap items-center gap-1.5">
         {ready ? (
           <>
             <button type="button" className={btn} disabled={disabled || !!busy} onClick={() => write('new')}>
-              {busy === 'new' ? spin : <Sheet className="h-3.5 w-3.5" />} Export to Google Sheets
+              {busy === 'new' ? spin : <Sheet className="h-3.5 w-3.5" />} {t('shared.export.sheets.exportToSheets')}
             </button>
             {sheet && (
               <>
                 <button type="button" className={btn} disabled={disabled || !!busy} onClick={() => write('refresh')}>
-                  {busy === 'refresh' ? spin : <RefreshCw className="h-3.5 w-3.5" />} Refresh sheet
+                  {busy === 'refresh' ? spin : <RefreshCw className="h-3.5 w-3.5" />} {t('shared.export.sheets.refreshSheet')}
                 </button>
                 <a href={sheet.url} target="_blank" rel="noopener noreferrer" className={btn}>
-                  <ExternalLink className="h-3.5 w-3.5" /> Open sheet
+                  <ExternalLink className="h-3.5 w-3.5" /> {t('shared.export.sheets.openSheet')}
                 </a>
               </>
             )}
           </>
         ) : (
           <button type="button" className={btn} onClick={() => connectGoogle('base', true)}>
-            <Sheet className="h-3.5 w-3.5" /> Connect Google to export to Sheets
+            <Sheet className="h-3.5 w-3.5" /> {t('shared.export.sheets.connect')}
           </button>
         )}
       </div>
       <p className="mt-1.5 text-[11px] text-foreground-muted">
         {!ready
-          ? 'Google will ask to let this app create and manage only the files it makes.'
+          ? t('shared.export.sheets.permissionNote')
           : sheet
-            ? `Refresh rewrites “${sheet.title}” with the rows and columns chosen here (last ${new Date(sheet.refreshedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}).`
-            : 'Creates a new sheet in your Google Drive with the rows and columns chosen here.'}
+            ? t('shared.export.sheets.refreshNote', { title: sheet.title, date: fmt.date(new Date(sheet.refreshedAt), { dateStyle: 'medium', timeStyle: 'short' }) })
+            : t('shared.export.sheets.createNote')}
       </p>
     </fieldset>
   )

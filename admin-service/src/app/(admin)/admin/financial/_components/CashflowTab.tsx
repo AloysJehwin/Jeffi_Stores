@@ -2,6 +2,8 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Banner, Kpi, KpiGrid, Section, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -45,7 +47,6 @@ const SOURCE_COLOR: Record<string, string> = {
 }
 
 const signed = (v: number) => (v >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')
-const monthLabel = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
 
 // FinancialClient still passes the FY-range initial payload; useOverviewData refetches on URL
 // changes, so initialData only avoids a first-render flash when the user lands on tab=cashflow
@@ -73,6 +74,9 @@ function isCashflow(v: unknown): v is Cashflow {
 }
 
 function Body({ d }: { d: Cashflow }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const monthLabel = (m: string) => f.date(m + '-01', { month: 'short', year: 'numeric' })
   const c = d.current
   const p = d.previous
 
@@ -82,7 +86,7 @@ function Body({ d }: { d: Cashflow }) {
   const cols: Col<MonthRow>[] = [
     {
       key: 'month',
-      label: 'Month',
+      label: t('financial.col.month'),
       render: m => (
         <Link href={monthHref(m.month)} className="font-medium text-foreground hover:text-accent-500 underline decoration-dotted underline-offset-2">
           {monthLabel(m.month)}
@@ -91,31 +95,31 @@ function Body({ d }: { d: Cashflow }) {
     },
     {
       key: 'cash_in',
-      label: 'Cash in',
+      label: t('financial.col.cashIn'),
       num: true,
       render: m => <span className={`font-medium ${signed(m.cash_in)}`}>{money(m.cash_in)}</span>,
     },
     {
       key: 'po_payments',
-      label: 'Supplier',
+      label: t('financial.col.supplier'),
       num: true,
       render: m => <span className="text-foreground-muted">{m.po_payments > 0 ? money(m.po_payments) : '-'}</span>,
     },
     {
       key: 'refunds_out',
-      label: 'Refunds',
+      label: t('financial.col.refunds'),
       num: true,
       render: m => <span className="text-foreground-muted">{m.refunds_out > 0 ? money(m.refunds_out) : '-'}</span>,
     },
     {
       key: 'cash_out',
-      label: 'Cash out',
+      label: t('financial.col.cashOut'),
       num: true,
       render: m => <span className="text-red-500">{money(m.cash_out)}</span>,
     },
     {
       key: 'net',
-      label: 'Net',
+      label: t('financial.col.net'),
       num: true,
       render: m => (
         <span className={`font-medium ${signed(m.net)}`}>
@@ -126,7 +130,7 @@ function Body({ d }: { d: Cashflow }) {
     },
     {
       key: 'running_balance',
-      label: 'Balance',
+      label: t('financial.col.balance'),
       num: true,
       render: m => <span className={`font-semibold ${signed(m.running_balance)}`}>{money(m.running_balance)}</span>,
     },
@@ -141,11 +145,11 @@ function Body({ d }: { d: Cashflow }) {
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Cash in" value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
-        <Kpi label="Cash out" value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />
-        <Kpi label="Net" value={money(c.net)} delta={delta(c.net, p.net)} />
-        <Kpi label="Opening balance" value={money(c.opening_balance)} sub="At period start" />
-        <Kpi label="Closing balance" value={money(c.closing_balance)} sub="At period end" />
+        <Kpi label={t('financial.kpi.cashIn')} value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
+        <Kpi label={t('financial.kpi.cashOut')} value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />
+        <Kpi label={t('financial.kpi.net')} value={money(c.net)} delta={delta(c.net, p.net)} />
+        <Kpi label={t('financial.kpi.openingBalance')} value={money(c.opening_balance)} sub={t('financial.cashflow.atPeriodStart')} />
+        <Kpi label={t('financial.kpi.closingBalance')} value={money(c.closing_balance)} sub={t('financial.cashflow.atPeriodEnd')} />
       </KpiGrid>
 
       <SplitRow
@@ -155,30 +159,30 @@ function Body({ d }: { d: Cashflow }) {
         }
         narrow={
           <MixDonutCard
-            title="Cash in by source"
+            title={t('financial.section.cashInBySource')}
             segments={sourceSegments}
             total={money(c.cash_in)}
-            totalLabel="Total cash in"
+            totalLabel={t('financial.cashflow.totalCashIn')}
           />
         }
       />
 
       {outRows.length > 0 && (
-        <Section title="Cash out breakdown">
+        <Section title={t('financial.cashflow.cashOutBreakdown')}>
           <Table
             rows={outRows}
             cols={[
-              { key: 'label', label: 'Destination', render: r => r.label },
-              { key: 'amount', label: 'Amount', num: true, render: r => money(r.amount) },
+              { key: 'label', label: t('financial.cashflow.destination'), render: r => r.label },
+              { key: 'amount', label: t('financial.col.amount'), num: true, render: r => money(r.amount) },
             ]}
             rowKey={r => r.key}
-            empty="No outflows in this period."
+            empty={t('financial.cashflow.noOutflows')}
           />
         </Section>
       )}
 
-      <Section title="Monthly cashflow">
-        <Table rows={d.monthly} cols={cols} rowKey={m => m.month} empty="No cashflow in this period." />
+      <Section title={t('financial.section.monthlyCashflow')}>
+        <Table rows={d.monthly} cols={cols} rowKey={m => m.month} empty={t('financial.cashflow.noCashflow')} />
       </Section>
     </div>
   )

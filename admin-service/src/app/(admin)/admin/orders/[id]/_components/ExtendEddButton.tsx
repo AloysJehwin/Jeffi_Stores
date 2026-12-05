@@ -1,10 +1,13 @@
 'use client'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 
 export default function ExtendEddButton({ orderId, currentEdd }: { orderId: string; currentEdd: string | null }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState(currentEdd ?? '')
   const toast = useActionToast()
@@ -21,7 +24,7 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
       })
       if (!res.ok) {
         const j = await res.json().catch(() => ({}))
-        throw new Error(j.error || 'Failed to update')
+        throw new Error(j.error || t('orders.eddForm.failed'))
       }
       window.location.reload()
     } catch (e: any) {
@@ -34,7 +37,7 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
     return (
       <RequireWrite scope="orders:write">
         <button onClick={() => setOpen(true)} className="mt-2 text-xs text-accent-500 hover:underline">
-          {currentEdd ? 'Change EDD' : 'Set EDD'}
+          {currentEdd ? t('orders.eddForm.change') : t('orders.eddForm.set')}
         </button>
       </RequireWrite>
     )
@@ -50,13 +53,13 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
             disabled={!date || saving}
             className="control-sm bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('orders.eddForm.saving') : tc('actions.save')}
           </button>
           <button
             onClick={() => setOpen(false)}
             className="control-sm border border-border-default font-semibold text-foreground hover:bg-surface-secondary"
           >
-            Cancel
+            {tc('actions.cancel')}
           </button>
         </div>
       </div>

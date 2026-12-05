@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { listParamNames } from '@jeffi/list-filters/client'
 import { INVOICE_ALIASES, INVOICE_FIELDS } from '@jeffi/list-filters/fields'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
@@ -25,6 +26,7 @@ const LIST_KEYS = [
 ].filter(k => k !== 'from' && k !== 'to')
 
 export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const tab = resolveOverviewTab(sp, LIST_KEYS)
@@ -37,9 +39,9 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
       .catch(() => {})
   }, [tab, editing])
 
-  const go = (t: OverviewTab) => {
+  const go = (next: OverviewTab) => {
     const p = new URLSearchParams(sp.toString())
-    p.set('tab', t)
+    p.set('tab', next)
     router.replace(ap(`/admin/invoices?${p}`), { scroll: false })
   }
 
@@ -53,11 +55,11 @@ export default function InvoicesTabs({ canWrite }: { canWrite: boolean }) {
   return (
     <TabActionsHost>
       <div className="space-y-5">
-        <PageHeader title="Invoices" description="All online and offline invoices" />
+        <PageHeader title={t('invoices.noun')} description={t('invoices.page.description')} />
         <Tabs
           tabs={[
-            { id: 'overview', label: 'Overview' },
-            { id: 'list', label: 'Invoices' },
+            { id: 'overview', label: t('invoices.tabs.overview') },
+            { id: 'list', label: t('invoices.noun') },
             { id: 'drafts', label: <DraftsTabLabel type="invoice" count={draftCount} /> },
           ]}
           value={tab}

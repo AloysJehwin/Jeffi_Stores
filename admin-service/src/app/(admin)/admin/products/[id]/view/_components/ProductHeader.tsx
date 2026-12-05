@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Sparkles, Star } from 'lucide-react'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
@@ -24,16 +25,18 @@ export function ProductHeader({
   onAi: () => void
   onEdit: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   return (
     <DetailHeader
-      back={{ href: ap('/admin/products'), label: 'Products' }}
+      back={{ href: ap('/admin/products'), label: t('products.page.title') }}
       title={p.name}
       status={
         <>
-          <StatusBadge status={String(!!p.is_active)} map={ACTIVE_STATUS} />
+          <StatusBadge status={String(!!p.is_active)} map={ACTIVE_STATUS} label={p.is_active ? tc('status.active') : tc('status.inactive')} />
           {p.is_featured && (
             <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
-              <Star className="h-3 w-3 fill-current" /> Featured
+              <Star className="h-3 w-3 fill-current" /> {t('products.view.featuredBadge')}
             </span>
           )}
           <ProductWarningBadges fragile={p.fragile} hazardous={p.hazardous} flammable={p.flammable} />
@@ -52,18 +55,19 @@ export function ProductHeader({
           {canEnrich && (
             <button type="button" onClick={onAi} className={ghost}>
               <Sparkles className="h-4 w-4 text-accent-500" />
+              {/* i18n-ignore */}
               AI
             </button>
           )}
           <Link href={ap(`/admin/products/${p.id}/analytics`)} className={ghost}>
-            Analytics
+            {t('products.view.analytics')}
           </Link>
           {heldDraft ? (
             <ViewDraftLink held={heldDraft} />
           ) : (
             <RequireWrite scope="products:write">
               <button type="button" onClick={onEdit} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                Edit
+                {tc('actions.edit')}
               </button>
             </RequireWrite>
           )}

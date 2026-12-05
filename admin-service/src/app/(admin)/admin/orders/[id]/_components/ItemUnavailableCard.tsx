@@ -1,6 +1,8 @@
 'use client'
 
-import { Badge, when } from '@/components/admin/kit'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
+import { Badge } from '@/components/admin/kit'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AskItemUnavailableButton from './AskItemUnavailableButton'
 
@@ -20,12 +22,15 @@ export interface UnavailableItem {
 }
 
 export default function ItemUnavailableCard({ orderId, items }: { orderId: string; items: UnavailableItem[] }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const when = (v: string) => f.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   if (!items.length) return null
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
       <div>
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Item missing at packing?</h3>
-        <p className="text-xs text-foreground-muted">Ask the customer whether they want a refund, an alternative or to wait. Their reply shows under Customer replies.</p>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.unavailable.cardTitle')}</h3>
+        <p className="text-xs text-foreground-muted">{t('orders.unavailable.cardHint')}</p>
       </div>
       {items.map(it => (
         <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default p-3">
@@ -44,11 +49,11 @@ export default function ItemUnavailableCard({ orderId, items }: { orderId: strin
                 {it.quantity}
                 {it.unit ? ` ${it.unit}` : ''}
               </span>
-              {it.stock !== null && it.stock < it.quantity && <Badge tone={it.stock <= 0 ? 'red' : 'amber'}>{it.stock <= 0 ? 'Out of stock' : `${it.stock} in stock`}</Badge>}
+              {it.stock !== null && it.stock < it.quantity && <Badge tone={it.stock <= 0 ? 'red' : 'amber'}>{it.stock <= 0 ? t('orders.unavailable.outOfStock') : t('orders.unavailable.inStock', { count: it.stock })}</Badge>}
               {it.answeredAt ? (
-                <span className="text-green-600 dark:text-green-400">Customer replied {when(it.answeredAt)}</span>
+                <span className="text-green-600 dark:text-green-400">{t('orders.unavailable.replied', { when: when(it.answeredAt) })}</span>
               ) : it.askedAt ? (
-                <span>Asked {when(it.askedAt)}, waiting for a reply</span>
+                <span>{t('orders.unavailable.askedWaiting', { when: when(it.askedAt) })}</span>
               ) : null}
             </p>
           </div>

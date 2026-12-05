@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
@@ -14,8 +15,9 @@ import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 
 export async function generateMetadata() {
+  const t = await getTranslations('admin.commerce')
   const { name } = await getStoreIdentity()
-  return { title: `Label Generator — ${name} Admin` }
+  return { title: t('labels.metaTitle', { name }) }
 }
 
 export default async function LabelsPage() {
@@ -36,10 +38,11 @@ export default async function LabelsPage() {
   }
 
   const categories = (await getAllCategories()) || []
+  const t = await getTranslations('admin.commerce')
 
   return (
     <PageBody>
-      <PageHeader title="Label Generator" description="Generate and download product labels with barcodes and QR codes" />
+      <PageHeader title={t('labels.title')} description={t('labels.description')} />
       <Suspense fallback={null}>
         <LabelsTabs generator={<LabelsClient labelSizes={LABEL_SIZES} categories={categories} />} />
       </Suspense>

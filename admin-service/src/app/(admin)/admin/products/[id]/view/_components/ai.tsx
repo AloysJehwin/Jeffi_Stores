@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import { CheckCircle, Loader2, Sparkles, XCircle } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card, Dialog, StatusBadge, useActionToast, type StatusMap } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -35,9 +37,9 @@ function Tags({ label, tags, accent, className }: { label: string; tags?: string
       }
     >
       <div className="flex flex-wrap gap-1">
-        {tags.map(t => (
-          <span key={t} className={`rounded px-1.5 py-0.5 text-[10px] ${accent ? 'bg-accent-500/5 text-accent-500' : 'bg-surface-secondary text-foreground-secondary'}`}>
-            {t}
+        {tags.map(tag => (
+          <span key={tag} className={`rounded px-1.5 py-0.5 text-[10px] ${accent ? 'bg-accent-500/5 text-accent-500' : 'bg-surface-secondary text-foreground-secondary'}`}>
+            {tag}
           </span>
         ))}
       </div>
@@ -50,6 +52,8 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
   const [item, setItem] = useEnrichment(productId)
   const [busy, setBusy] = useState(false)
   const toast = useActionToast()
+  const t = useTranslations('admin.commerce')
+  const fmt = createFormatters(useLocale())
 
   async function decide(action: 'approve' | 'reject') {
     if (!item) return
@@ -60,10 +64,10 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
         credentials: 'include',
       })
       if (!res.ok) {
-        toast.error(`Failed to ${action} enrichment`)
+        toast.error(action === 'approve' ? t('products.view.ai.approveFailed') : t('products.view.ai.rejectFailed'))
         throw new Error('Failed')
       }
-      toast.success(action === 'approve' ? 'Enrichment approved' : 'Enrichment rejected')
+      toast.success(action === 'approve' ? t('products.view.ai.approved') : t('products.view.ai.rejected'))
       if (action === 'approve') onApproved()
       else setItem((prev: any) => (prev ? { ...prev, status: 'rejected' } : prev))
     } finally {
@@ -80,7 +84,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
       title={
         <span className="inline-flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-accent-500" />
-          AI Enrichment
+          {t('products.view.ai.dialogTitle')}
         </span>
       }
       footer={
@@ -93,7 +97,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
                 className="control-md flex-1 bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
-                Approve
+                {t('products.view.ai.approve')}
               </button>
               <button
                 onClick={() => decide('reject')}
@@ -101,7 +105,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
                 className="control-md flex-1 border border-border-default font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50"
               >
                 <XCircle className="h-3.5 w-3.5" />
-                Reject
+                {t('products.view.ai.reject')}
               </button>
             </div>
           </RequireWrite>
@@ -114,48 +118,49 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
         </div>
       )}
 
-      {item === null && <div className="py-12 text-center text-sm text-foreground-muted">No enrichment found for this product.</div>}
+      {item === null && <div className="py-12 text-center text-sm text-foreground-muted">{t('products.view.ai.none')}</div>}
 
       {item && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <StatusBadge status={item.status} map={ENRICHMENT_STATUS} label={item.status} />
+            {/* i18n-keys: admin.commerce.products.view.ai.status.* */}
+            <StatusBadge status={item.status} map={ENRICHMENT_STATUS} label={item.status in ENRICHMENT_STATUS ? t(`products.view.ai.status.${item.status}`) : item.status} />
             <span className="text-[10px] text-foreground-muted">
-              {item.model} · {new Date(item.proposed_at).toLocaleDateString()}
+              {item.model} · {fmt.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
             </span>
           </div>
           {item.ai_product_type && (
-            <Fact label="Type">
+            <Fact label={t('products.view.ai.type')}>
               <span className="text-xs font-medium text-accent-500">{item.ai_product_type}</span>
             </Fact>
           )}
           {item.ai_description && (
-            <Fact label="AI Description">
+            <Fact label={t('products.view.ai.description')}>
               <p className="text-xs leading-relaxed text-foreground">{item.ai_description}</p>
             </Fact>
           )}
           {item.source_desc && (
-            <Fact label="Original Description">
+            <Fact label={t('products.view.ai.originalDescription')}>
               <p className="text-xs leading-relaxed text-foreground-muted">{item.source_desc}</p>
             </Fact>
           )}
           {item.ai_application && (
-            <Fact label="Application">
+            <Fact label={t('products.view.ai.application')}>
               <p className="text-xs text-foreground">{item.ai_application}</p>
             </Fact>
           )}
           {item.ai_who_uses_it && (
-            <Fact label="Who Uses It">
+            <Fact label={t('products.view.ai.whoUses')}>
               <p className="text-xs text-foreground">{item.ai_who_uses_it}</p>
             </Fact>
           )}
-          <Tags label="Use Cases" tags={item.ai_use_cases} accent />
-          <Tags label="Keywords" tags={item.ai_keywords} />
-          <Tags label="Features" tags={item.ai_features} />
-          <Tags label="Search Tags" tags={item.ai_search_tags} />
+          <Tags label={t('products.view.ai.useCases')} tags={item.ai_use_cases} accent />
+          <Tags label={t('products.view.ai.keywords')} tags={item.ai_keywords} />
+          <Tags label={t('products.view.ai.features')} tags={item.ai_features} />
+          <Tags label={t('products.view.ai.searchTags')} tags={item.ai_search_tags} />
           <ProposedFills item={item} />
           {item.error && (
-            <Fact label="Embed Error" danger>
+            <Fact label={t('products.view.ai.embedError')} danger>
               <p className="text-xs text-red-600 dark:text-red-400">{item.error}</p>
             </Fact>
           )}
@@ -167,6 +172,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
 
 /** Approved enrichment already on the product; null when it has none. */
 export function AiIntelligenceCard({ p }: { p: any }) {
+  const t = useTranslations('admin.commerce')
   const hasAi =
     p.ai_description ||
     p.ai_product_type ||
@@ -178,32 +184,32 @@ export function AiIntelligenceCard({ p }: { p: any }) {
     p.ai_application
   if (!hasAi) return null
   return (
-    <Card title="AI Intelligence">
+    <Card title={t('products.view.ai.cardTitle')}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {p.ai_product_type && (
-          <Fact label="Type">
+          <Fact label={t('products.view.ai.type')}>
             <span className="text-xs font-medium text-accent-500">{p.ai_product_type}</span>
           </Fact>
         )}
         {p.ai_description && (
-          <Fact label="AI Description" className="sm:col-span-2">
+          <Fact label={t('products.view.ai.description')} className="sm:col-span-2">
             <p className="text-xs leading-relaxed text-foreground">{p.ai_description}</p>
           </Fact>
         )}
         {p.ai_application && (
-          <Fact label="Application">
+          <Fact label={t('products.view.ai.application')}>
             <p className="text-xs text-foreground">{p.ai_application}</p>
           </Fact>
         )}
         {p.ai_who_uses_it && (
-          <Fact label="Who Uses It">
+          <Fact label={t('products.view.ai.whoUses')}>
             <p className="text-xs text-foreground">{p.ai_who_uses_it}</p>
           </Fact>
         )}
-        <Tags label="Use Cases" tags={p.ai_use_cases} accent />
-        <Tags label="Keywords" tags={p.ai_keywords} />
-        <Tags label="Features" tags={p.ai_features} />
-        <Tags label="Search Tags" tags={p.ai_search_tags} />
+        <Tags label={t('products.view.ai.useCases')} tags={p.ai_use_cases} accent />
+        <Tags label={t('products.view.ai.keywords')} tags={p.ai_keywords} />
+        <Tags label={t('products.view.ai.features')} tags={p.ai_features} />
+        <Tags label={t('products.view.ai.searchTags')} tags={p.ai_search_tags} />
       </div>
     </Card>
   )

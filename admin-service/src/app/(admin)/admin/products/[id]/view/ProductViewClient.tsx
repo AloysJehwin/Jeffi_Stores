@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import ProductStockMovements from '@/components/admin/ProductStockMovements'
 import { ChangeLog } from '@/components/admin/change-log'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { ErrorState, PageBody } from '@/components/admin/kit'
-import { formatDate } from '@/lib/shared/format'
 import { AiEnrichmentDialog, AiIntelligenceCard } from './_components/ai'
 import { CollapsibleCard } from './_components/CollapsibleCard'
 import { DetailSections, Specifications } from './_components/DetailSections'
@@ -38,6 +39,8 @@ export default function ProductViewClient({
   /** Open drafts of this product (server-rendered EntityDrafts). */
   draftsPanel?: ReactNode
 }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const canWriteProducts = useCanWrite('products')
   const canEnrich = useHasScope('catalog_enrichment:read')
   const canShelving = useHasScope('shelving:read')
@@ -52,10 +55,10 @@ export default function ProductViewClient({
     return (
       <PageBody>
         <ErrorState
-          title="Product not found."
+          title={t('products.view.notFound')}
           actionNode={
             <Link href={ap('/admin/products')} className="text-sm text-accent-500 hover:underline">
-              Back to Products
+              {t('products.view.back')}
             </Link>
           }
         />
@@ -66,6 +69,8 @@ export default function ProductViewClient({
   if (loading || !product) return <ProductViewLoading />
 
   const p = product
+  const fmt = createFormatters(locale)
+  const shown = (d?: string) => (d ? fmt.date(d) : '—')
   const images: any[] = p.product_images || []
   const variants: any[] = p.product_variants || []
 
@@ -101,19 +106,19 @@ export default function ProductViewClient({
           {hasInventory && <SupplierDetailsCard productId={id} />}
           {p.specifications && Object.keys(p.specifications).length > 0 && <Specifications specs={p.specifications} />}
           {p.short_description && (
-            <CollapsibleCard title="Short Description">
+            <CollapsibleCard title={t('products.view.shortDescription')}>
               <p className="text-sm leading-relaxed text-foreground">{p.short_description}</p>
             </CollapsibleCard>
           )}
           <AiIntelligenceCard p={p} />
           {shelfStock.length > 0 && (
-            <CollapsibleCard title="Shelf Locations">
+            <CollapsibleCard title={t('products.view.shelfLocations')}>
               <ShelfBadges rows={shelfStock} />
             </CollapsibleCard>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-muted">
-            <span>Created {formatDate(p.created_at)}</span>
-            <span>Updated {formatDate(p.updated_at)}</span>
+            <span>{t('products.view.created', { date: shown(p.created_at) })}</span>
+            <span>{t('products.view.updated', { date: shown(p.updated_at) })}</span>
           </div>
         </div>
       </div>

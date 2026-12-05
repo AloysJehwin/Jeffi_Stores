@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { PERIOD_PRESETS } from '@/lib/overview/period'
 import { LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingTabs, LoadingToolbar, Sk } from '@/components/admin/kit/skeleton'
 
@@ -22,6 +23,8 @@ export function LoadingTabBar({ tabs, active = 0, actions = 0 }: { tabs: string[
 
 /** The overview period bar: real presets (30 days selected) and shimmering date fields. */
 export function LoadingPeriodBar() {
+  // Sections that don't load admin.commerce use these too, hence the t.has fallbacks.
+  const t = useTranslations('admin.commerce')
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex w-fit h-control max-w-full gap-0.5 overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
@@ -33,7 +36,7 @@ export function LoadingPeriodBar() {
       </div>
       <div className="flex items-center gap-1 text-xs">
         <Sk className="h-control w-32 rounded-lg" />
-        <span className="text-foreground-muted">to</span>
+        <span className="text-foreground-muted">{t.has('shared.loading.to') ? t('shared.loading.to') : 'to'}</span>
         <Sk className="h-control w-32 rounded-lg" />
       </div>
     </div>
@@ -41,10 +44,12 @@ export function LoadingPeriodBar() {
 }
 
 /** The "Needs attention" card of an overview. */
-export function LoadingAttention({ title = 'Needs attention' }: { title?: string }) {
+export function LoadingAttention({ title }: { title?: string }) {
+  const t = useTranslations('admin.commerce')
+  const heading = title ?? (t.has('shared.loading.needsAttention') ? t('shared.loading.needsAttention') : 'Needs attention')
   return (
     <div className={`p-4 ${card}`}>
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{title}</h3>
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{heading}</h3>
       <LoadingLines lines={4} />
     </div>
   )
@@ -128,8 +133,9 @@ export function LoadingCard({ title, hint, children }: { title: string; hint?: s
 
 /** The "Recent changes" card ChangeLog renders in an aside. */
 export function LoadingRecentChanges() {
+  const t = useTranslations('admin.commerce')
   return (
-    <LoadingCard title="Recent changes">
+    <LoadingCard title={t.has('shared.loading.recentChanges') ? t('shared.loading.recentChanges') : 'Recent changes'}>
       <LoadingLines lines={3} />
     </LoadingCard>
   )

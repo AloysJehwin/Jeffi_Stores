@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
 import type { DateRange, FilterValues } from '@/lib/export/types'
 import { ExportDialog } from './ExportDialog'
@@ -21,7 +22,9 @@ export interface ExportButtonProps {
 }
 
 /** The standard Export action: an icon button at the top right of the data it exports. */
-export function ExportButton({ exportKey, query, range, filters, rows, label = 'Export' }: ExportButtonProps) {
+export function ExportButton({ exportKey, query, range, filters, rows, label }: ExportButtonProps) {
+  const t = useTranslations('admin.commerce')
+  const text = label ?? t('shared.export.button')
   const sp = useSearchParams()
   const [open, setOpen] = useState(false)
   return (
@@ -29,8 +32,8 @@ export function ExportButton({ exportKey, query, range, filters, rows, label = '
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={label}
-        title={label}
+        aria-label={text}
+        title={text}
         aria-haspopup="dialog"
         className="control-md control-icon shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
       >

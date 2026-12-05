@@ -3,6 +3,8 @@
 import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Mail, Phone } from 'lucide-react'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import HoverCard from '@/components/ui/HoverCard'
@@ -12,13 +14,14 @@ import { Badge, DataTable, StatusBadge, type DataCol, type LoadPage } from '@/co
 import OrderDetailModal from './OrderDetailModal'
 import OrdersMobileList from './OrdersMobileList'
 import { useMarketplaceBulk } from './marketplace-bulk'
-import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from './status-maps'
+import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
 
-const customerName = (o: any) =>
-  o.users ? `${o.users.first_name || ''} ${o.users.last_name || ''}`.trim() || o.customer_name || 'Guest' : o.customer_name || 'Guest'
+const customerName = (o: any, guest: string) =>
+  o.users ? `${o.users.first_name || ''} ${o.users.last_name || ''}`.trim() || o.customer_name || guest : o.customer_name || guest
 
 function CustomerPopover({ order }: { order: any }) {
-  const name = customerName(order)
+  const t = useTranslations('admin.commerce')
+  const name = customerName(order, t('orders.guest'))
   const email = order.users?.email || order.billing_email
   const phone = order.users?.phone || order.billing_address?.phone
   return (
@@ -51,7 +54,7 @@ function CustomerPopover({ order }: { order: any }) {
         {order.users?.id && (
           <div className="border-t border-border-default pt-1">
             <Link href={ap(`/admin/customers/${order.users.id}/view`)} className="text-xs font-medium text-accent-500 hover:text-accent-600">
-              View customer profile
+              {t('orders.list.viewCustomerProfile')}
             </Link>
           </div>
         )}
@@ -61,6 +64,12 @@ function CustomerPopover({ order }: { order: any }) {
 }
 
 export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any> }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const guest = t('orders.guest')
+  const orderStatuses = orderStatusMap(t)
+  const paymentStatuses = paymentStatusMap(t)
+  const day: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' }
   const canPackingSlips = useHasScope('packing_slips:read')
   const [selected, setSelected] = useState<any>(null)
   const canWriteOrders = useCanWrite('orders')
@@ -70,7 +79,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
   const cols: DataCol<any>[] = [
     {
       key: 'order_number',
-      label: 'Order ID',
+      label: t('orders.columns.orderId'),
       sortParam: 'order_number',
       render: o => (
         <div onClick={e => e.stopPropagation()}>
@@ -88,40 +97,40 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
             <div className="space-y-2 p-3">
               <p className="font-mono text-sm font-semibold text-foreground">#{o.order_number || o.id.slice(0, 8)}</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                <span className="text-foreground-muted">Customer</span>
-                <span className="truncate font-medium text-foreground" title={customerName(o)}>{customerName(o)}</span>
-                <span className="text-foreground-muted">Date</span>
-                <span className="text-foreground">{new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                <span className="text-foreground-muted">Total</span>
+                <span className="text-foreground-muted">{t('orders.columns.customer')}</span>
+                <span className="truncate font-medium text-foreground" title={customerName(o, guest)}>{customerName(o, guest)}</span>
+                <span className="text-foreground-muted">{t('orders.columns.date')}</span>
+                <span className="text-foreground">{f.date(o.created_at, day)}</span>
+                <span className="text-foreground-muted">{t('orders.columns.total')}</span>
                 <span className="font-semibold text-foreground">{inr(o.total_amount)}</span>
-                <span className="text-foreground-muted">Payment</span>
+                <span className="text-foreground-muted">{t('orders.columns.payment')}</span>
                 <span>
-                  <StatusBadge status={o.payment_status} map={PAYMENT_STATUS_FULL} />
+                  <StatusBadge status={o.payment_status} map={paymentStatuses} />
                 </span>
-                <span className="text-foreground-muted">Source</span>
-                <span className="text-foreground">{sourceLabel(o.source)}</span>
+                <span className="text-foreground-muted">{t('orders.columns.source')}</span>
+                <span className="text-foreground">{sourceLabel(o.source, t)}</span>
               </div>
             </div>
           </HoverCard>
           <SubscriptionOrderBadge subscriptionId={o.subscription_id} cycle={o.subscription_cycle} />
         </div>
         {o.external_order_id && (
-          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={`${sourceLabel(o.source)} order ${o.external_order_id}`}>
+          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={t('orders.list.externalOrderTitle', { source: sourceLabel(o.source, t), id: o.external_order_id })}>
             {o.external_order_id}
           </div>
         )}
         {o.ajio_invoice && (
-          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={`AJIO invoice ${o.invoice_number}`}>
-            AJIO invoice {o.invoice_number}
+          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={t('orders.list.ajioInvoiceNumber', { number: String(o.invoice_number ?? '') })}>
+            {t('orders.list.ajioInvoiceNumber', { number: String(o.invoice_number ?? '') })}
           </div>
         )}
         </div>
       ),
     },
-    { key: 'source', label: 'Source', sortParam: 'source', hideBelow: 'lg', render: o => <Badge tone={sourceTone(o.source)}>{sourceLabel(o.source)}</Badge> },
+    { key: 'source', label: t('orders.columns.source'), sortParam: 'source', hideBelow: 'lg', render: o => <Badge tone={sourceTone(o.source)}>{sourceLabel(o.source, t)}</Badge> },
     {
       key: 'customer',
-      label: 'Customer',
+      label: t('orders.columns.customer'),
       sortParam: 'customer',
       render: o => (
         <div className="min-w-0">
@@ -132,32 +141,32 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
     },
     {
       key: 'date',
-      label: 'Date',
+      label: t('orders.columns.date'),
       sortParam: 'date',
       sortType: 'date',
       render: o => (
         <div className="whitespace-nowrap">
-          <div className="text-sm text-foreground">{new Date(o.created_at).toLocaleDateString('en-IN')}</div>
-          <div className="text-xs text-foreground-muted">{new Date(o.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}</div>
+          <div className="text-sm text-foreground">{f.date(o.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}</div>
+          <div className="text-xs text-foreground-muted">{f.date(o.created_at, { hour: '2-digit', minute: '2-digit' })}</div>
         </div>
       ),
     },
     {
       key: 'edd',
-      label: 'EDD',
+      label: t('orders.columns.edd'),
       sortParam: 'edd',
       sortType: 'date',
       hideBelow: 'lg',
       render: o =>
         o.estimated_delivery_date ? (
-          <span className="whitespace-nowrap text-sm text-foreground">{new Date(o.estimated_delivery_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+          <span className="whitespace-nowrap text-sm text-foreground">{f.date(o.estimated_delivery_date, day)}</span>
         ) : (
           <span className="text-foreground-muted">-</span>
         ),
     },
-    { key: 'total', label: 'Total', sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{inr(o.total_amount)}</span> },
-    { key: 'payment', label: 'Payment', sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={PAYMENT_STATUS_FULL} /> },
-    { key: 'status', label: 'Status', sortParam: 'status', render: o => <StatusBadge status={o.status} map={ORDER_STATUS_FULL} /> },
+    { key: 'total', label: t('orders.columns.total'), sortParam: 'total', num: true, render: o => <span className="font-medium text-foreground">{inr(o.total_amount)}</span> },
+    { key: 'payment', label: t('orders.columns.payment'), sortParam: 'payment', hideBelow: 'lg', render: o => <StatusBadge status={o.payment_status} map={paymentStatuses} /> },
+    { key: 'status', label: t('orders.columns.status'), sortParam: 'status', render: o => <StatusBadge status={o.status} map={orderStatuses} /> },
   ]
 
   return (
@@ -177,12 +186,12 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         selectable={canWriteOrders}
         bulkActions={bulk}
         mobile={rows => <OrdersMobileList orders={rows} backUrl={backUrl} />}
-        empty="No orders found."
+        empty={t('orders.list.empty')}
         rowActions={o => [
-          { key: 'packing-slip', kind: 'print', label: 'Packing Slip', href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
-          { key: 'shipping-label', kind: 'print', label: 'Shipping Label', href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !o.awb_number },
-          { key: 'invoice', kind: 'document', label: 'Invoice PDF', href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
-          { key: 'view', kind: 'view', label: 'View Details', href: viewHref(o) },
+          { key: 'packing-slip', kind: 'print', label: t('orders.actions.packingSlip'), href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
+          { key: 'shipping-label', kind: 'print', label: t('orders.actions.shippingLabel'), href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !o.awb_number },
+          { key: 'invoice', kind: 'document', label: t('orders.actions.invoicePdf'), href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
+          { key: 'view', kind: 'view', label: t('orders.actions.viewDetails'), href: viewHref(o) },
         ]}
       />
       <OrderDetailModal order={selected} onClose={() => setSelected(null)} />

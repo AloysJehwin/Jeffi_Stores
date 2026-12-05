@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, formatNumber } from '@jeffi/i18n'
 import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
@@ -37,13 +39,15 @@ import { MobileSort } from '@/components/admin/kit/list-sort'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
+// Sort column labels are catalog keys, translated at render.
+// i18n-keys: admin.commerce.invoices.cols.*
 const DRAFT_SORT_COLS: SortCol[] = [
-  { key: 'order_number', label: 'Order No' },
-  { key: 'customer', label: 'Customer' },
-  { key: 'phone', label: 'Phone' },
-  { key: 'amount', label: 'Amount', type: 'number' },
-  { key: 'stock', label: 'Stock', type: 'number' },
-  { key: 'created', label: 'Created', type: 'date' },
+  { key: 'order_number', label: 'orderNo' },
+  { key: 'customer', label: 'customer' },
+  { key: 'phone', label: 'phone' },
+  { key: 'amount', label: 'amount', type: 'number' },
+  { key: 'stock', label: 'stock', type: 'number' },
+  { key: 'created', label: 'created', type: 'date' },
 ]
 
 const DRAFT_SORT_VALUE: Record<string, (d: any) => string | number> = {
@@ -56,14 +60,15 @@ const DRAFT_SORT_VALUE: Record<string, (d: any) => string | number> = {
   created: d => String(d.created_at ?? ''),
 }
 
+// i18n-keys: admin.commerce.invoices.cols.*
 const INVOICE_SORT_COLS: SortCol[] = [
-  { key: 'invoice_number', label: 'Invoice No' },
-  { key: 'customer_name', label: 'Customer' },
-  { key: 'invoice_date', label: 'Date', type: 'date' },
-  { key: 'total_amount', label: 'Amount', type: 'number' },
-  { key: 'payment_status', label: 'Payment' },
-  { key: 'source', label: 'Source' },
-  { key: 'irn_status', label: 'IRN' },
+  { key: 'invoice_number', label: 'invoiceNo' },
+  { key: 'customer_name', label: 'customer' },
+  { key: 'invoice_date', label: 'date', type: 'date' },
+  { key: 'total_amount', label: 'amount', type: 'number' },
+  { key: 'payment_status', label: 'payment' },
+  { key: 'source', label: 'source' },
+  { key: 'irn_status', label: 'irn' },
 ]
 
 export interface Invoice {
@@ -95,21 +100,19 @@ type LineItem = LILineItem
 
 type View = 'list' | 'create' | 'edit'
 
+// i18n-keys: admin.commerce.invoices.paymentModes.*
 const PAYMENT_MODES = [
-  { value: 'cash', label: 'Cash', paid: true },
-  { value: 'upi', label: 'UPI', paid: true },
-  { value: 'upi_qr', label: 'UPI (QR Scan)', paid: true },
-  { value: 'credit', label: 'Credit', paid: false },
+  { value: 'cash', key: 'cash', paid: true },
+  { value: 'upi', key: 'upi', paid: true },
+  { value: 'upi_qr', key: 'upiQr', paid: true },
+  { value: 'credit', key: 'credit', paid: false },
 ]
 
-function fmt(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+// Order source -> catalog key.
+const SOURCE_KEY: Record<string, string> = { online: 'online', offline: 'offline', cash_sale: 'offline', business: 'business' }
 
-function fmtDate(s: string) {
-  if (!s) return ''
-  const d = new Date(s)
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+function fmt(n: number) {
+  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 const inputCls = fieldInputCls
@@ -128,6 +131,17 @@ export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(Object.e
 
 // section 'drafts' (the Drafts tab) shows only the draft invoices awaiting finalization; 'list' the invoices.
 export default function InvoicesClient({ canWrite = false, section = 'list' }: { canWrite?: boolean; section?: 'list' | 'drafts' }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const f = createFormatters(locale)
+  const fmtDate = (s: string) => (s ? f.date(s) : '')
+  // i18n-keys: admin.commerce.invoices.source.*
+  const sourceText = (source: string) => t(`invoices.source.${SOURCE_KEY[source] ?? 'offline'}`)
+  // i18n-keys: admin.commerce.invoices.cols.*
+  const draftCols = DRAFT_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
+  // i18n-keys: admin.commerce.invoices.cols.*
+  const invoiceCols = INVOICE_SORT_COLS.map(c => ({ ...c, label: t(`invoices.cols.${c.label}`) }))
   const { showToast } = useToast()
   const confirm = useConfirm()
   const searchParams = useSearchParams()
@@ -257,7 +271,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
   // Delete the draft invoice: its holder, an unclaimed draft, or an owner role (audited).
   async function discardDraftInvoice() {
-    const ok = await confirm({ title: 'Delete this draft?', message: 'This draft invoice will be deleted.', confirmLabel: 'Delete', cancelLabel: 'Keep', variant: 'danger' })
+    const ok = await confirm({ title: t('invoices.discard.title'), message: t('invoices.discard.message'), confirmLabel: tc('actions.delete'), cancelLabel: t('invoices.discard.keep'), variant: 'danger' })
     if (!ok || !(await lock.discard())) return
     resetForm()
     navigateView('list')
@@ -383,7 +397,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       }
       await doFinalizeDraft(id, [], [])
     } catch {
-      showToast('Failed to finalize draft', 'error')
+      showToast(t('invoices.toast.finalizeDraftFailed'), 'error')
       setFinalizingId(null)
     }
   }
@@ -397,14 +411,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, 'Failed to publish amendment'), 'error')
+        showToast(apiErrorMessage(res, data, t('invoices.toast.publishFailed'), t), 'error')
         return
       }
-      showToast(`Amendment published as ${data.invoiceNumber || ''}`, 'success')
+      showToast(t('invoices.toast.publishedAs', { number: data.invoiceNumber || '' }), 'success')
       fetchDrafts()
       fetchInvoices()
     } catch {
-      showToast('Failed to publish amendment', 'error')
+      showToast(t('invoices.toast.publishFailed'), 'error')
     } finally {
       setPublishingId(null)
     }
@@ -425,15 +439,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(apiErrorMessage(res, data, 'Failed to finalize'), 'error')
+        showToast(apiErrorMessage(res, data, t('invoices.toast.finalizeFailed'), t), 'error')
         return
       }
-      showToast(`Invoice ${data.invoiceNumber || ''} finalized`, 'success')
+      showToast(t('invoices.toast.finalized', { number: data.invoiceNumber || '' }), 'success')
       fetchDrafts()
       fetchInvoices()
       if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
     } catch {
-      showToast('Failed to finalize draft', 'error')
+      showToast(t('invoices.toast.finalizeDraftFailed'), 'error')
     } finally {
       setFinalizingId(null)
     }
@@ -634,7 +648,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       setEditIsAmendment(inv.status === 'draft' && (!!order.draft_of_id || String(order.order_number || '').startsWith('AMD-')))
       navigateView('edit', inv.id)
     } catch {
-      showToast('Failed to load invoice for editing', 'error')
+      showToast(t('invoices.toast.loadForEditFailed'), 'error')
       editIdRef.current = null
       if (searchParams.get('edit')) router.replace(ap('/admin/invoices?tab=drafts'), { scroll: false })
     } finally {
@@ -647,8 +661,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     try {
       const res = await fetch(`/api/admin/orders/${inv.id}/cancel`, { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to cancel')
-      showToast(`Invoice ${inv.invoice_number} cancelled`, 'success')
+      if (!res.ok) throw new Error(data.error || t('invoices.toast.cancelFailed'))
+      showToast(t('invoices.toast.cancelled', { number: inv.invoice_number }), 'success')
       fetchInvoices()
     } catch (err: any) {
       showToast(err.message, 'error')
@@ -662,8 +676,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     try {
       const res = await fetch(`/api/admin/invoices/${inv.id}/resend-email`, { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to send email')
-      showToast('Email sent successfully', 'success')
+      if (!res.ok) throw new Error(data.error || t('invoices.toast.emailFailed'))
+      showToast(t('invoices.toast.emailSent'), 'success')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -691,8 +705,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   }
 
   function draftCheck(): string | null {
-    if (!customerName.trim()) return 'Customer name is required'
-    return validateDraftLines(items)
+    if (!customerName.trim()) return t('invoices.validation.customerName')
+    return validateDraftLines(items, t)
   }
 
   function goToDrafts() {
@@ -720,16 +734,16 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, 'Failed to save draft')
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveDraftFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
       }
-      showToast('Invoice saved as draft', 'success')
+      showToast(t('invoices.toast.savedAsDraft'), 'success')
       resetForm()
       goToDrafts()
     } catch (err: any) {
-      setFormError(err.message || 'Failed')
+      setFormError(err.message || tc('status.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -749,7 +763,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       return false
     }
     if (!res.ok) {
-      const msg = apiErrorMessage(res, await res.json().catch(() => ({})), 'Failed to save draft')
+      const msg = apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.saveDraftFailed'), t)
       setFormError(msg)
       showToast(msg, 'error')
       return false
@@ -769,11 +783,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     setSubmitting(true)
     try {
       if (!(await saveOpenDraft())) return
-      showToast('Draft saved', 'success')
+      showToast(t('invoices.toast.draftSaved'), 'success')
       resetForm()
       goToDrafts()
     } catch (err: any) {
-      setFormError(err.message || 'Failed to save draft')
+      setFormError(err.message || t('invoices.toast.saveDraftFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -782,7 +796,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   // Amendment drafts are published onto the original invoice
   async function handlePublishAmendmentEdit() {
     if (!editId) return
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -799,17 +813,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, 'Failed to publish amendment')
+        const msg = apiErrorMessage(res, data, t('invoices.toast.publishFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
       }
-      showToast('Amendment published', 'success')
+      showToast(t('invoices.toast.published'), 'success')
       resetForm()
       navigateView('list')
       fetchInvoices()
     } catch (err: any) {
-      setFormError(err.message || 'Failed to publish amendment')
+      setFormError(err.message || t('invoices.toast.publishFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -835,7 +849,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         return
       }
       setAutoSaveStatus(res.ok ? 'saved' : 'error')
-      if (!res.ok) setFormError(apiErrorMessage(res, await res.json().catch(() => ({})), 'Draft autosave failed'))
+      if (!res.ok) setFormError(apiErrorMessage(res, await res.json().catch(() => ({})), t('invoices.toast.autosaveFailed'), t))
       setTimeout(() => setAutoSaveStatus('idle'), 2000)
     } catch {
       setAutoSaveStatus('error')
@@ -848,22 +862,22 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!customerName.trim()) {
-      setFormError('Customer name is required')
+      setFormError(t('invoices.validation.customerName'))
       return
     }
     if (!addressLine1.trim()) {
-      setFormError('Address line 1 is required')
+      setFormError(t('invoices.validation.addressLine1'))
       return
     }
     if (!city.trim()) {
-      setFormError('City is required')
+      setFormError(t('invoices.validation.city'))
       return
     }
     if (!customerPhone.trim()) {
-      setFormError('Phone number is required')
+      setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -902,15 +916,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, 'Failed to save invoice')
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         return
       }
       if (data.savedAsDraft) {
-        showToast(insufficientMessage('Saved as draft — not enough stock', data.insufficientItems), 'error')
+        showToast(insufficientMessage(t('invoices.toast.savedAsDraftNoStock'), data.insufficientItems), 'error')
       } else {
-        showToast(`Invoice ${data.invoiceNumber || ''} created`, 'success')
+        showToast(t('invoices.toast.created', { number: data.invoiceNumber || '' }), 'success')
         if (data.invoiceUrl) window.open(data.invoiceUrl, '_blank')
       }
       resetForm()
@@ -918,7 +932,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       fetchInvoices()
       fetchDrafts()
     } catch (err: any) {
-      setFormError(err.message || 'Failed')
+      setFormError(err.message || tc('status.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -932,7 +946,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
   function qrDone(r: QrResult) {
     setQrIntent(null)
-    showToast('Invoice created', 'success')
+    showToast(t('invoices.toast.createdNoNumber'), 'success')
     resetForm()
     navigateView('list')
     fetchInvoices()
@@ -944,22 +958,22 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     e.preventDefault()
     if (!editId) return
     if (!customerName.trim()) {
-      setFormError('Customer name is required')
+      setFormError(t('invoices.validation.customerName'))
       return
     }
     if (!addressLine1.trim()) {
-      setFormError('Address line 1 is required')
+      setFormError(t('invoices.validation.addressLine1'))
       return
     }
     if (!city.trim()) {
-      setFormError('City is required')
+      setFormError(t('invoices.validation.city'))
       return
     }
     if (!customerPhone.trim()) {
-      setFormError('Phone number is required')
+      setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -990,23 +1004,23 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const msg = apiErrorMessage(res, data, 'Failed to save invoice')
+        const msg = apiErrorMessage(res, data, t('invoices.toast.saveInvoiceFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (res.status === 423) lock.markLocked()
         return
       }
       if (data.movedToDraft) {
-        showToast(insufficientMessage('Invoice moved to draft — not enough stock', data.insufficientItems), 'error')
+        showToast(insufficientMessage(t('invoices.toast.movedToDraft'), data.insufficientItems), 'error')
       } else {
-        showToast('Invoice updated', 'success')
+        showToast(t('invoices.toast.updated'), 'success')
       }
       resetForm()
       navigateView('list')
       fetchInvoices()
       fetchDrafts()
     } catch (err: any) {
-      setFormError(err.message || 'Failed')
+      setFormError(err.message || tc('status.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -1107,22 +1121,22 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     e.preventDefault()
     if (!editId) return
     if (!customerName.trim()) {
-      setFormError('Customer name is required')
+      setFormError(t('invoices.validation.customerName'))
       return
     }
     if (!addressLine1.trim()) {
-      setFormError('Address line 1 is required')
+      setFormError(t('invoices.validation.addressLine1'))
       return
     }
     if (!city.trim()) {
-      setFormError('City is required')
+      setFormError(t('invoices.validation.city'))
       return
     }
     if (!customerPhone.trim()) {
-      setFormError('Phone number is required')
+      setFormError(t('invoices.validation.phone'))
       return
     }
-    const lineError = validateLineItems(items)
+    const lineError = validateLineItems(items, t)
     if (lineError) {
       setFormError(lineError)
       showToast(lineError, 'error')
@@ -1153,14 +1167,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const saveData = await saveRes.json().catch(() => ({}))
       if (!saveRes.ok) {
-        const msg = apiErrorMessage(saveRes, saveData, 'Failed to save')
+        const msg = apiErrorMessage(saveRes, saveData, t('invoices.toast.saveFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (saveRes.status === 423) lock.markLocked()
         return
       }
       if (saveData.movedToDraft) {
-        const msg = insufficientMessage('Cannot finalize — not enough stock', saveData.insufficientItems)
+        const msg = insufficientMessage(t('invoices.toast.cannotFinalize'), saveData.insufficientItems)
         setFormError(msg)
         showToast(msg, 'error')
         fetchDrafts()
@@ -1208,20 +1222,20 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       })
       const finalData = await finalRes.json().catch(() => ({}))
       if (!finalRes.ok) {
-        const msg = apiErrorMessage(finalRes, finalData, 'Failed to finalize')
+        const msg = apiErrorMessage(finalRes, finalData, t('invoices.toast.finalizeFailed'), t)
         setFormError(msg)
         showToast(msg, 'error')
         if (finalRes.status === 423) lock.markLocked()
         return
       }
-      showToast(`Invoice ${finalData.invoiceNumber || ''} finalized`, 'success')
+      showToast(t('invoices.toast.finalized', { number: finalData.invoiceNumber || '' }), 'success')
       resetForm()
       navigateView('list')
       fetchInvoices()
       fetchDrafts()
       if (finalData.invoiceUrl) window.open(finalData.invoiceUrl, '_blank')
     } catch (err: any) {
-      setFormError(err.message || 'Failed')
+      setFormError(err.message || tc('status.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -1302,9 +1316,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         )}
         <div className="space-y-5">
           <PageHeader
-            back={{ href: ap('/admin/invoices'), label: 'Invoices' }}
-            title={isEdit ? 'Edit Offline Invoice' : 'New Offline Invoice'}
-            description={isEdit ? 'Update customer details, items and payment mode' : 'Walk-in, credit sale, B2B or bulk order'}
+            back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }}
+            title={isEdit ? t('invoices.form.editTitle') : t('invoices.form.newTitle')}
+            description={isEdit ? t('invoices.form.editDescription') : t('invoices.form.newDescription')}
           />
           {isEdit && editIsDraft && <DraftLockBanner lock={lock} scope="invoices:write" />}
 
@@ -1318,13 +1332,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             <LockedFieldset readOnly={lock.readOnly} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Col 1 — Invoice Details */}
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Invoice Details</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('invoices.form.detailsHeading')}</h2>
                 <div>
-                  <label className={labelCls}>Invoice Date</label>
+                  <label className={labelCls}>{t('invoices.form.invoiceDate')}</label>
                   <DatePicker value={invoiceDate} onChange={setInvoiceDate} />
                 </div>
                 <div>
-                  <label className={labelCls}>Payment Mode</label>
+                  <label className={labelCls}>{t('invoices.form.paymentMode')}</label>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
                     {PAYMENT_MODES.map(m => (
                       <label
@@ -1339,13 +1353,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           onChange={() => setPaymentMode(m.value)}
                           className="accent-accent-500 shrink-0"
                         />
-                        <span className="text-sm font-medium">{m.label}</span>
+                        <span className="text-sm font-medium">{t(`invoices.paymentModes.${m.key}`)}</span>
                       </label>
                     ))}
                   </div>
                   {!selectedPayment?.paid && (
                     <p className="text-xs text-amber-700 dark:text-amber-400 mt-2">
-                      Payment status will be <strong>Unpaid</strong> — credit sale
+                      {t.rich('invoices.form.unpaidNote', { b: chunks => <strong>{chunks}</strong> })}
                     </p>
                   )}
                   {paymentMode === 'credit' && creditWarning && (
@@ -1353,20 +1367,23 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       <span>
                         {creditWarning.creditLimit > 0
-                          ? `Credit limit warning: ₹${creditWarning.outstanding.toLocaleString('en-IN', { maximumFractionDigits: 2 })} outstanding of ₹${creditWarning.creditLimit.toLocaleString('en-IN', { maximumFractionDigits: 2 })} limit`
-                          : `₹${creditWarning.outstanding.toLocaleString('en-IN', { maximumFractionDigits: 2 })} already outstanding for this customer`}
+                          ? t('invoices.form.creditLimitWarning', {
+                              outstanding: `₹${f.number(creditWarning.outstanding, { maximumFractionDigits: 2 })}`,
+                              limit: `₹${f.number(creditWarning.creditLimit, { maximumFractionDigits: 2 })}`,
+                            })
+                          : t('invoices.form.alreadyOutstanding', { amount: `₹${f.number(creditWarning.outstanding, { maximumFractionDigits: 2 })}` })}
                       </span>
                     </div>
                   )}
                 </div>
                 <div>
-                  <label className={labelCls}>Notes</label>
+                  <label className={labelCls}>{t('invoices.form.notes')}</label>
                   <textarea
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
                     rows={3}
                     className={inputCls + ' resize-none'}
-                    placeholder="Any additional notes..."
+                    placeholder={t('invoices.form.notesPlaceholder')}
                   />
                 </div>
               </div>
@@ -1374,14 +1391,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               {/* Col 2 — Consignee (Ship to) */}
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
-                  Consignee <span className="text-foreground-muted font-normal">(Ship to)</span>
+                  {t.rich('invoices.form.consigneeHeading', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                 </h2>
                 <div className="relative">
                   <input
                     type="text"
                     value={custSearch}
                     onChange={e => searchCustomers(e.target.value)}
-                    placeholder="Search existing customer…"
+                    placeholder={t('invoices.form.searchCustomer')}
                     className={inputCls}
                   />
                   {showCustDrop && custResults.length > 0 && (
@@ -1404,7 +1421,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 </div>
                 <div>
                   <label className={labelCls}>
-                    Name <span className="text-red-500">*</span>
+                    {t('invoices.form.name')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -1412,11 +1429,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     onChange={e => setCustomerName(e.target.value)}
                     required
                     className={inputCls}
-                    placeholder="Full name or company"
+                    placeholder={t('invoices.form.namePlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Phone &amp; Email</label>
+                  <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                   <div className="flex flex-wrap gap-2">
                     <div className="flex min-w-[11rem] flex-1">
                       <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
@@ -1447,6 +1464,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           }
                         }}
                         className={inputCls + ' rounded-l-none min-w-0'}
+                        // i18n-ignore
                         placeholder="XXXXXXXXXX"
                       />
                     </div>
@@ -1455,51 +1473,51 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       value={customerEmail}
                       onChange={e => setCustomerEmail(e.target.value)}
                       className={inputCls + ' min-w-[11rem] flex-1'}
-                      placeholder="email"
+                      placeholder={t('invoices.form.emailPlaceholder')}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className={labelCls}>Address Line 1</label>
+                  <label className={labelCls}>{t('invoices.form.addressLine1')}</label>
                   <input
                     type="text"
                     value={addressLine1}
                     onChange={e => setAddressLine1(e.target.value)}
                     className={inputCls}
-                    placeholder="Street address"
+                    placeholder={t('invoices.form.addressLine1Placeholder')}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Address Line 2</label>
+                  <label className={labelCls}>{t('invoices.form.addressLine2')}</label>
                   <input
                     type="text"
                     value={addressLine2}
                     onChange={e => setAddressLine2(e.target.value)}
                     className={inputCls}
-                    placeholder="Apt, area, landmark"
+                    placeholder={t('invoices.form.addressLine2Placeholder')}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className={labelCls}>
-                      City <span className="text-red-500">*</span>
+                      {t('invoices.form.city')} <span className="text-red-500">*</span>
                     </label>
                     <input type="text" value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
                   </div>
                   <div>
-                    <label className={labelCls}>State</label>
+                    <label className={labelCls}>{t('invoices.form.state')}</label>
                     <input
                       type="text"
                       value={state}
                       onChange={e => setState(e.target.value)}
                       className={inputCls}
-                      placeholder="Tamil Nadu"
+                      placeholder={t('invoices.form.statePlaceholder')}
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className={labelCls}>Postal Code</label>
+                    <label className={labelCls}>{t('invoices.form.postalCode')}</label>
                     <input
                       type="text"
                       value={postalCode}
@@ -1508,6 +1526,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     />
                   </div>
                   <div>
+                    {/* i18n-ignore */}
                     <label className={labelCls}>GSTIN</label>
                     <input
                       type="text"
@@ -1515,6 +1534,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       onChange={e => setBuyerGstin(e.target.value.toUpperCase())}
                       maxLength={15}
                       className={inputCls + ' font-mono'}
+                      // i18n-ignore
                       placeholder="29XXXXX..."
                     />
                   </div>
@@ -1525,10 +1545,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
-                    Buyer <span className="text-foreground-muted font-normal">(Bill to)</span>
+                    {t.rich('invoices.form.buyerHeading', { muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
                   </h2>
                   <div className="-my-px flex items-center gap-2">
-                    <span className="text-xs text-foreground-secondary">Same as consignee</span>
+                    <span className="text-xs text-foreground-secondary">{t('invoices.form.sameAsConsignee')}</span>
                     <Toggle checked={buyerSame} onChange={setBuyerSame} />
                   </div>
                 </div>
@@ -1539,7 +1559,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         type="text"
                         value={buyerSearch}
                         onChange={e => searchBuyers(e.target.value)}
-                        placeholder="Search buyer…"
+                        placeholder={t('invoices.form.searchBuyer')}
                         className={inputCls}
                       />
                       {showBuyerDrop && buyerResults.length > 0 && (
@@ -1561,17 +1581,17 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       )}
                     </div>
                     <div>
-                      <label className={labelCls}>Name</label>
+                      <label className={labelCls}>{t('invoices.form.name')}</label>
                       <input
                         type="text"
                         value={buyerName}
                         onChange={e => setBuyerName(e.target.value)}
                         className={inputCls}
-                        placeholder="Buyer name or company"
+                        placeholder={t('invoices.form.buyerNamePlaceholder')}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Phone &amp; Email</label>
+                      <label className={labelCls}>{t('invoices.form.phoneEmail')}</label>
                       <div className="flex flex-wrap gap-2">
                         <div className="flex min-w-[11rem] flex-1">
                           <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
@@ -1584,6 +1604,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             value={buyerPhone}
                             onChange={e => setBuyerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                             className={inputCls + ' rounded-l-none min-w-0'}
+                            // i18n-ignore
                             placeholder="XXXXXXXXXX"
                           />
                         </div>
@@ -1592,33 +1613,33 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           value={buyerEmail}
                           onChange={e => setBuyerEmail(e.target.value)}
                           className={inputCls + ' min-w-[11rem] flex-1'}
-                          placeholder="email"
+                          placeholder={t('invoices.form.emailPlaceholder')}
                         />
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}>Address Line 1</label>
+                      <label className={labelCls}>{t('invoices.form.addressLine1')}</label>
                       <input
                         type="text"
                         value={buyerAddr1}
                         onChange={e => setBuyerAddr1(e.target.value)}
                         className={inputCls}
-                        placeholder="Street address"
+                        placeholder={t('invoices.form.addressLine1Placeholder')}
                       />
                     </div>
                     <div>
-                      <label className={labelCls}>Address Line 2</label>
+                      <label className={labelCls}>{t('invoices.form.addressLine2')}</label>
                       <input
                         type="text"
                         value={buyerAddr2}
                         onChange={e => setBuyerAddr2(e.target.value)}
                         className={inputCls}
-                        placeholder="Apt, area, landmark"
+                        placeholder={t('invoices.form.addressLine2Placeholder')}
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className={labelCls}>City</label>
+                        <label className={labelCls}>{t('invoices.form.city')}</label>
                         <input
                           type="text"
                           value={buyerCity}
@@ -1627,19 +1648,19 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>State</label>
+                        <label className={labelCls}>{t('invoices.form.state')}</label>
                         <input
                           type="text"
                           value={buyerStateVal}
                           onChange={e => setBuyerStateVal(e.target.value)}
                           className={inputCls}
-                          placeholder="Tamil Nadu"
+                          placeholder={t('invoices.form.statePlaceholder')}
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className={labelCls}>Postal Code</label>
+                        <label className={labelCls}>{t('invoices.form.postalCode')}</label>
                         <input
                           type="text"
                           value={buyerPostalCode}
@@ -1648,6 +1669,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         />
                       </div>
                       <div>
+                        {/* i18n-ignore */}
                         <label className={labelCls}>GSTIN</label>
                         <input
                           type="text"
@@ -1655,6 +1677,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           onChange={e => setBuyerGstinBill(e.target.value.toUpperCase())}
                           maxLength={15}
                           className={inputCls + ' font-mono'}
+                          // i18n-ignore
                           placeholder="29XXXXX..."
                         />
                       </div>
@@ -1662,7 +1685,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   </>
                 )}
                 {buyerSame && (
-                  <p className="text-xs text-foreground-muted">Billing address same as shipping address.</p>
+                  <p className="text-xs text-foreground-muted">{t('invoices.form.billingSame')}</p>
                 )}
               </div>
             </LockedFieldset>
@@ -1681,7 +1704,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   if (!si) return null
                   const needed = si.required_serials ?? si.required_qty
                   const have = serialAssignments.filter(sa => sa.order_item_id === item.id).length
-                  return { label: `Serials — ${have} of ${needed} selected`, complete: have === needed }
+                  return { label: t('invoices.form.serialsSelected', { have, needed }), complete: have === needed }
                 }}
                 renderLineAssignment={item => {
                   const si = inlineSerialItems[item.id]
@@ -1718,7 +1741,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               secondary={
                 isEdit && editIsDraft && autoSaveStatus !== 'idle' ? (
                   <span className={`w-full order-first md:order-none md:w-auto ${autoSaveStatus === 'saving' ? 'text-foreground-muted' : autoSaveStatus === 'saved' ? 'text-green-700 dark:text-green-400' : 'text-red-500'}`}>
-                    {autoSaveStatus === 'saving' ? 'Auto-saving…' : autoSaveStatus === 'saved' ? 'Auto-saved' : 'Auto-save failed'}
+                    {autoSaveStatus === 'saving' ? t('invoices.form.autoSaving') : autoSaveStatus === 'saved' ? t('invoices.form.autoSaved') : t('invoices.form.autoSaveFailed')}
                   </span>
                 ) : undefined
               }
@@ -1733,7 +1756,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       disabled={submitting}
                       onClick={isEdit ? handleSaveDraftEdit : handleSaveDraft}
                     >
-                      {submitting ? 'Saving…' : 'Save as Draft'}
+                      {submitting ? t('invoices.form.saving') : t('invoices.form.saveAsDraft')}
                     </FormButton>
                   )}
                   {isEdit && editIsDraft ? (
@@ -1743,11 +1766,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       disabled={submitting}
                       onClick={editIsAmendment ? handlePublishAmendmentEdit : handleFinalizeEdit}
                     >
-                      {editIsAmendment ? (submitting ? 'Publishing…' : 'Publish Amendment') : submitting ? 'Finalizing…' : 'Save & Finalize'}
+                      {editIsAmendment ? (submitting ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')) : submitting ? t('invoices.form.finalizing') : t('invoices.form.saveFinalize')}
                     </FormButton>
                   ) : (
                     <FormButton icon={isEdit ? Save : paymentMode === 'upi_qr' ? QrCode : FilePlus} disabled={submitting}>
-                      {submitting ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save Changes' : paymentMode === 'upi_qr' ? 'Show payment QR' : 'Create Invoice'}
+                      {submitting ? (isEdit ? t('invoices.form.saving') : t('invoices.form.creating')) : isEdit ? t('invoices.form.saveChanges') : paymentMode === 'upi_qr' ? t('invoices.form.showQr') : t('invoices.form.create')}
                     </FormButton>
                   )}
                 </div>
@@ -1785,13 +1808,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
   if (view === 'edit')
     return editLoading ? (
       <div className="space-y-5">
-        <PageHeader back={{ href: ap('/admin/invoices'), label: 'Invoices' }} title="Edit Offline Invoice" description="Update customer details, items and payment mode" />
+        <PageHeader back={{ href: ap('/admin/invoices'), label: t('invoices.noun') }} title={t('invoices.form.editTitle')} description={t('invoices.form.editDescription')} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <LoadingForm footer={false} sections={[{ title: 'Invoice Details', fields: ['Invoice Date', 'Payment Mode', 'Notes'], cols: 1 }]} />
-          <LoadingForm footer={false} sections={[{ title: 'Consignee (Ship to)', fields: ['Name', 'Phone & Email', 'Address Line 1', 'Address Line 2'], cols: 1 }]} />
-          <LoadingForm footer={false} sections={[{ title: 'Buyer (Bill to)', fields: [], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('invoices.form.detailsHeading'), fields: [t('invoices.form.invoiceDate'), t('invoices.form.paymentMode'), t('invoices.form.notes')], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('invoices.form.consigneeTitle'), fields: [t('invoices.form.name'), t('invoices.form.phoneEmail'), t('invoices.form.addressLine1'), t('invoices.form.addressLine2')], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: t('invoices.form.buyerTitle'), fields: [], cols: 1 }]} />
         </div>
-        <LoadingForm sections={[{ title: 'Line Items', fields: ['Product', 'Quantity', 'Price'], cols: 3 }]} />
+        <LoadingForm sections={[{ title: t('invoices.form.lineItems'), fields: [t('invoices.form.product'), t('invoices.form.quantity'), t('invoices.form.price')], cols: 3 }]} />
       </div>
     ) : (
       renderForm(true)
@@ -1832,7 +1855,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
       <div className="space-y-5">
         {canWrite && (
           <TabActionsPortal>
-            <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label="New Offline Invoice" />
+            <TabAction onClick={() => navigateView('create')} icon={<Plus className="w-4 h-4" />} label={t('invoices.form.newTitle')} />
           </TabActionsPortal>
         )}
 
@@ -1842,38 +1865,38 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             fields={INVOICE_FIELDS}
             aliases={INVOICE_ALIASES}
             search={INVOICE_SEARCH}
-            noun="Invoices"
+            noun={t('invoices.noun')}
             tab="list"
             exportable
           />
         )}
 
         {section === 'drafts' && !draftsLoading && drafts.length === 0 && (
-          <EmptyState title="No draft invoices." body="Invoices saved as drafts wait here until they are finalized." />
+          <EmptyState title={t('invoices.drafts.emptyTitle')} body={t('invoices.drafts.emptyBody')} />
         )}
         {section === 'drafts' && (draftsLoading || drafts.length > 0) && (
           <section className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 px-4 py-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span className="text-sm font-semibold text-foreground">Draft Invoices</span>
+                <span className="text-sm font-semibold text-foreground">{t('invoices.drafts.title')}</span>
                 {drafts.length > 0 && <span className={badgeCls('amber')}>{drafts.length}</span>}
               </div>
-              <p className="text-xs text-foreground-muted">Draft invoices pending finalization or amendment publishing</p>
+              <p className="text-xs text-foreground-muted">{t('invoices.drafts.subtitle')}</p>
             </div>
 
             {draftsLoading ? (
-              <LoadingTable bare rows={4} columns={[...DRAFT_SORT_COLS.map(c => c.label), 'Actions']} numeric={DRAFT_SORT_COLS.filter(c => c.key === 'amount').map(c => c.label)} />
+              <LoadingTable bare rows={4} columns={[...draftCols.map(c => c.label), t('invoices.cols.actions')]} numeric={draftCols.filter(c => c.key === 'amount').map(c => c.label)} />
             ) : (
               <>
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-amber-500/30 text-xs text-foreground-muted">
-                        {DRAFT_SORT_COLS.map(c => (
+                        {draftCols.map(c => (
                           <SortTh key={c.key} col={c} ns="drafts" align={c.key === 'amount' ? 'right' : 'left'} className="px-4 py-2.5 font-medium" />
                         ))}
-                        <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                        <th className="px-4 py-2.5 text-right font-medium">{t('invoices.cols.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1883,7 +1906,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <a href={ap(`/admin/orders/${draft.id}/view`)} className="text-foreground hover:text-accent-500 hover:underline">
                               {draft.order_number}
                             </a>
-                            <span className={`ml-2 ${badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}`}>{draft.order_number?.startsWith('AMD-') ? 'Amendment Draft' : 'Draft'}</span>
+                            <span className={`ml-2 ${badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}`}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
                             {draft.lock && <span className="ml-2"><DraftLockBadge lock={draft.lock} mine={draft.lock.mine} /></span>}
                           </td>
                           <td className="px-4 py-3 text-foreground">{draft.customer_name}</td>
@@ -1898,12 +1921,12 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               {draft.order_number?.startsWith('AMD-') ? (
                                 canWrite && (
                                   <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 hover:underline disabled:opacity-50">
-                                    {publishingId === draft.id ? 'Publishing…' : 'Publish Amendment'}
+                                    {publishingId === draft.id ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')}
                                   </button>
                                 )
                               ) : canWrite ? (
                                 <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 hover:underline disabled:opacity-50 dark:text-amber-400">
-                                  {finalizingId === draft.id ? 'Finalizing…' : 'Finalize'}
+                                  {finalizingId === draft.id ? t('invoices.form.finalizing') : t('invoices.drafts.finalize')}
                                 </button>
                               ) : null}
                               <RowActions size="sm" actions={draftIconActions(draft)} />
@@ -1915,7 +1938,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   </table>
                 </div>
 
-                <MobileSort cols={DRAFT_SORT_COLS} ns="drafts" className="px-4 pt-3" />
+                <MobileSort cols={draftCols} ns="drafts" className="px-4 pt-3" />
                 <div className="divide-y divide-amber-500/20 md:hidden">
                   {pagedDrafts.shown.map(draft => (
                     <div key={draft.id} className="space-y-2 p-4">
@@ -1925,7 +1948,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline">
                               {draft.order_number}
                             </a>
-                            <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? 'Amendment Draft' : 'Draft'}</span>
+                            <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? t('invoices.badges.amendmentDraft') : t('invoices.badges.draft')}</span>
                             <DraftLockBadge lock={draft.lock} mine={draft.lock?.mine} />
                           </div>
                           <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">₹{fmt(parseFloat(draft.total_amount))}</span>
@@ -1944,11 +1967,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         <div className="flex gap-4 pt-1">
                           {draft.order_number?.startsWith('AMD-') ? (
                             <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 disabled:opacity-50">
-                              {publishingId === draft.id ? 'Publishing…' : 'Publish Amendment'}
+                              {publishingId === draft.id ? t('invoices.form.publishing') : t('invoices.form.publishAmendment')}
                             </button>
                           ) : (
                             <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
-                              {finalizingId === draft.id ? 'Finalizing…' : 'Finalize'}
+                              {finalizingId === draft.id ? t('invoices.form.finalizing') : t('invoices.drafts.finalize')}
                             </button>
                           )}
                         </div>
@@ -1956,16 +1979,16 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     </div>
                   ))}
                 </div>
-                <Pager control={pagedDrafts.pager} noun="drafts" className="px-4 pb-3" />
+                <Pager control={pagedDrafts.pager} noun={t('invoices.draftsNoun')} className="px-4 pb-3" />
               </>
             )}
           </section>
         )}
 
         {section === 'list' && (loading ? (
-          <LoadingTable columns={[...INVOICE_SORT_COLS.map(c => c.label), '']} numeric={INVOICE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
+          <LoadingTable columns={[...invoiceCols.map(c => c.label), '']} numeric={invoiceCols.filter(c => c.type === 'number').map(c => c.label)} />
         ) : invoices.length === 0 ? (
-          <EmptyState title="No invoices found." body="Try a different search or clear the filters." />
+          <EmptyState title={t('invoices.list.emptyTitle')} body={t('invoices.list.emptyBody')} />
         ) : (
           <>
             <div className="hidden overflow-hidden rounded-xl border border-border-default bg-surface-elevated md:block">
@@ -1973,11 +1996,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      {INVOICE_SORT_COLS.map(c => (
+                      {invoiceCols.map(c => (
                         <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-3 py-2.5 font-medium" />
                       ))}
                       <th className="px-3 py-2.5 text-right font-medium">
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('invoices.cols.actions')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -2001,29 +2024,29 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <div className="space-y-2 p-3">
                               <p className="font-mono text-sm font-semibold text-foreground">{inv.invoice_number}</p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                                <span className="text-foreground-muted">Customer</span>
+                                <span className="text-foreground-muted">{t('invoices.cols.customer')}</span>
                                 <span className="truncate font-medium text-foreground" title={inv.customer_name || undefined}>{inv.customer_name || '—'}</span>
                                 {inv.customer_phone && (
                                   <>
-                                    <span className="text-foreground-muted">Phone</span>
+                                    <span className="text-foreground-muted">{t('invoices.cols.phone')}</span>
                                     <span className="text-foreground">+91 {inv.customer_phone}</span>
                                   </>
                                 )}
-                                <span className="text-foreground-muted">Date</span>
+                                <span className="text-foreground-muted">{t('invoices.cols.date')}</span>
                                 <span className="text-foreground">{fmtDate(inv.invoice_date)}</span>
-                                <span className="text-foreground-muted">Total</span>
+                                <span className="text-foreground-muted">{t('invoices.list.total')}</span>
                                 <span className="font-semibold text-foreground">₹{fmt(parseFloat(inv.total_amount))}</span>
-                                <span className="text-foreground-muted">Payment</span>
+                                <span className="text-foreground-muted">{t('invoices.cols.payment')}</span>
                                 <span>
                                   <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
                                 </span>
-                                <span className="text-foreground-muted">Source</span>
-                                <span className="text-foreground">{SOURCE_STATUS[inv.source]?.label ?? 'Offline'}</span>
+                                <span className="text-foreground-muted">{t('invoices.cols.source')}</span>
+                                <span className="text-foreground">{sourceText(inv.source)}</span>
                               </div>
                             </div>
                           </HoverCard>
                           {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.order_number}</div>}
-                          {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">AJIO invoice</div>}
+                          {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.badges.ajioInvoice')}</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
@@ -2033,15 +2056,15 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         <td className="whitespace-nowrap px-3 py-2.5 text-foreground-secondary">{fmtDate(inv.invoice_date)}</td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
                           <div className="font-semibold text-foreground">₹{fmt(parseFloat(inv.total_amount))}</div>
-                          {parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">Taxable ₹{fmt(parseFloat(inv.taxable_amount))}</div>}
+                          {parseFloat(inv.taxable_amount) > 0 && <div className="mt-0.5 text-xs text-foreground-muted">{t('invoices.list.taxableAmount', { amount: `₹${fmt(parseFloat(inv.taxable_amount))}` })}</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="flex flex-wrap items-center gap-1">
-                            <StatusBadge status={inv.source} map={SOURCE_STATUS} label={SOURCE_STATUS[inv.source]?.label ?? 'Offline'} />
-                            {inv.status === 'cancelled' && <span className={badgeCls('red')}>Cancelled</span>}
+                            <StatusBadge status={inv.source} map={SOURCE_STATUS} label={sourceText(inv.source)} />
+                            {inv.status === 'cancelled' && <span className={badgeCls('red')}>{tc('status.cancelled')}</span>}
                           </div>
                         </td>
                         <td className="px-3 py-2.5">
@@ -2049,10 +2072,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                               {inv.irn_status === 'generated' ? (
                                 <>
+                                  {/* i18n-ignore */}
                                   <Check className="h-3 w-3" /> IRN
                                 </>
                               ) : (
-                                'Stub'
+                                t('invoices.badges.stub')
                               )}
                             </span>
                           ) : (
@@ -2065,16 +2089,16 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             actions={
                               inv.source === 'cash_sale'
                                 ? [
-                                    { key: 'download-receipt', kind: 'download', label: 'Download Receipt PDF', href: `/api/admin/cash-sale/${inv.id}/receipt`, target: '_blank' },
-                                    { key: 'view-sale', kind: 'open', label: 'View Sale', href: ap(`/admin/cash-sale/${inv.id}/view`) },
+                                    { key: 'download-receipt', kind: 'download', label: t('invoices.list.downloadReceiptPdf'), href: `/api/admin/cash-sale/${inv.id}/receipt`, target: '_blank' },
+                                    { key: 'view-sale', kind: 'open', label: t('invoices.list.viewSale'), href: ap(`/admin/cash-sale/${inv.id}/view`) },
                                   ]
                                 : [
-                                    { key: 'download-invoice', kind: 'download', label: 'Download Invoice PDF', href: `/api/orders/${inv.id}/invoice`, target: '_blank', hidden: !!inv.ajio_invoice },
-                                    { key: 'view-invoice', kind: 'open', label: 'View Invoice', href: ap(`/admin/invoices/${inv.id}/view`) },
+                                    { key: 'download-invoice', kind: 'download', label: t('invoices.list.downloadInvoicePdf'), href: `/api/orders/${inv.id}/invoice`, target: '_blank', hidden: !!inv.ajio_invoice },
+                                    { key: 'view-invoice', kind: 'open', label: t('invoices.list.viewInvoice'), href: ap(`/admin/invoices/${inv.id}/view`) },
                                     {
                                       key: 'send-email',
                                       kind: 'email',
-                                      label: `Send email to ${inv.customer_email}`,
+                                      label: t('invoices.list.sendEmailTo', { email: inv.customer_email }),
                                       hidden: !inv.customer_email,
                                       busy: sendingEmailId === inv.id,
                                       onSelect: () => sendInvoiceEmail(inv),
@@ -2082,14 +2106,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                     {
                                       key: 'edit',
                                       kind: 'edit',
-                                      label: 'Edit Invoice',
+                                      label: t('invoices.list.editInvoice'),
                                       scope: 'invoices:write',
                                       hidden: inv.source !== 'offline' || inv.status === 'cancelled',
                                       onSelect: () => openEdit(inv),
                                     },
                                     {
                                       key: 'cancel',
-                                      label: 'Cancel Invoice',
+                                      label: t('invoices.cancelConfirm.title'),
                                       icon: X,
                                       variant: 'danger',
                                       scope: 'invoices:write',
@@ -2097,10 +2121,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                       busy: cancellingId === inv.id,
                                       onSelect: () => cancelInvoice(inv),
                                       confirm: {
-                                        title: 'Cancel Invoice',
-                                        message: `Cancel invoice ${inv.invoice_number}? This action cannot be undone.`,
-                                        confirmLabel: 'Cancel Invoice',
-                                        cancelLabel: 'Keep',
+                                        title: t('invoices.cancelConfirm.title'),
+                                        message: t('invoices.cancelConfirm.message', { number: inv.invoice_number }),
+                                        confirmLabel: t('invoices.cancelConfirm.title'),
+                                        cancelLabel: t('invoices.discard.keep'),
                                         variant: 'danger',
                                       },
                                     },
@@ -2115,11 +2139,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
             </div>
 
-            <MobileSort cols={INVOICE_SORT_COLS} className="mb-2" />
+            <MobileSort cols={invoiceCols} className="mb-2" />
             <InvoicesMobileList invoices={invoices} canWrite={canWrite} sendingEmailId={sendingEmailId} cancellingId={cancellingId} onSendEmail={sendInvoiceEmail} onCancel={cancelInvoice} />
           </>
         ))}
-        {section === 'list' && <InfiniteFooter shown={invoices.length} control={list} noun="invoices" />}
+        {section === 'list' && <InfiniteFooter shown={invoices.length} control={list} noun={t('invoices.nounLower')} />}
         <InvoiceDetailModal inv={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
       </div>
     </>
@@ -2127,6 +2151,9 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 }
 
 function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: () => void }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
+  const f = createFormatters(locale)
   const money = (v: string) => `₹${fmt(parseFloat(v))}`
   const isCash = inv?.source === 'cash_sale'
   return (
@@ -2136,15 +2163,15 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       size="lg"
       zIndex="z-[300]"
       title={<span className="font-mono">{inv?.invoice_number}</span>}
-      description={inv && new Date(inv.invoice_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+      description={inv && f.date(inv.invoice_date, { day: 'numeric', month: 'short', year: 'numeric' })}
       footer={
         inv &&
         (inv.ajio_invoice ? (
-          <span className="text-sm text-foreground-muted [overflow-wrap:anywhere]">AJIO invoice {inv.invoice_number}</span>
+          <span className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{t('invoices.badges.ajioInvoiceNumber', { number: inv.invoice_number })}</span>
         ) : (
           <a href={isCash ? `/api/admin/cash-sale/${inv.id}/receipt` : `/api/orders/${inv.id}/invoice`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
             <Download className="h-4 w-4" />
-            {isCash ? 'Receipt PDF' : 'Invoice PDF'}
+            {isCash ? t('invoices.modal.receiptPdf') : t('invoices.modal.invoicePdf')}
           </a>
         ))
       }
@@ -2153,22 +2180,23 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
         <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={inv.payment_status} map={PAYMENT_STATUS} />
-            <StatusBadge status={inv.source} map={SOURCE_STATUS} label={SOURCE_STATUS[inv.source]?.label ?? 'Offline'} />
+            <StatusBadge status={inv.source} map={SOURCE_STATUS} label={t(`invoices.source.${SOURCE_KEY[inv.source] ?? 'offline'}`)} />
             {inv.irn && (
               <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                 {inv.irn_status === 'generated' ? (
                   <>
+                    {/* i18n-ignore */}
                     <Check className="h-3 w-3" /> IRN
                   </>
                 ) : (
-                  'IRN Stub'
+                  t('invoices.badges.irnStub')
                 )}
               </span>
             )}
           </div>
           <Fields>
             <Field
-              label="Customer"
+              label={t('invoices.cols.customer')}
               value={
                 <span className="block">
                   <span className="font-semibold">{inv.customer_name}</span>
@@ -2178,10 +2206,10 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
                 </span>
               }
             />
-            <Field label="Order" value={inv.order_number} mono />
+            <Field label={t('invoices.modal.order')} value={inv.order_number} mono />
           </Fields>
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-            <Field label="Taxable" value={<span className="font-semibold tabular-nums">{money(inv.taxable_amount)}</span>} />
+            <Field label={t('invoices.modal.taxable')} value={<span className="font-semibold tabular-nums">{money(inv.taxable_amount)}</span>} />
             {parseFloat(inv.cgst_amount) > 0 && (
               <Field
                 label="CGST + SGST"
@@ -2193,7 +2221,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
               />
             )}
             {parseFloat(inv.igst_amount) > 0 && <Field label="IGST" value={<span className="font-semibold tabular-nums">{money(inv.igst_amount)}</span>} />}
-            <Field label="Total" value={<span className="font-bold tabular-nums">{money(inv.total_amount)}</span>} />
+            <Field label={t('invoices.list.total')} value={<span className="font-bold tabular-nums">{money(inv.total_amount)}</span>} />
           </div>
         </div>
       )}
@@ -2205,6 +2233,7 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
 // Backend returns total_items / short_items / out_of_stock_items / stock_lines per draft.
 // Hovering shows a per-item breakdown popup.
 function DraftStockPill({ draft }: { draft: any }) {
+  const t = useTranslations('admin.commerce')
   const total = Number(draft?.total_items ?? 0)
   const short = Number(draft?.short_items ?? 0)
   const oos = Number(draft?.out_of_stock_items ?? 0)
@@ -2224,20 +2253,20 @@ function DraftStockPill({ draft }: { draft: any }) {
       return (
         <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
           <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-          All {total} in stock
+          {t('invoices.stockPill.allInStock', { total })}
         </span>
       )
     if (oos > 0)
       return (
         <span className={`${badgeCls('red')} inline-flex items-center gap-1`}>
           <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-          {oos} of {total} out of stock
+          {t('invoices.stockPill.outOfStock', { count: oos, total })}
         </span>
       )
     return (
       <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        {short} of {total} short
+        {t('invoices.stockPill.short', { count: short, total })}
       </span>
     )
   })()
@@ -2253,7 +2282,7 @@ function DraftStockPill({ draft }: { draft: any }) {
         className="pointer-events-none hidden group-hover:block group-focus-within:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
         w-72 rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
-        <span className="block text-xs font-semibold text-foreground mb-1.5">Stock breakdown</span>
+        <span className="block text-xs font-semibold text-foreground mb-1.5">{t('invoices.stockPill.breakdown')}</span>
         {lines.map((l, i) => {
           const name = l.variant_name ? `${l.product_name} — ${l.variant_name}` : l.product_name
           const avail = Number(l.avail_qty)
@@ -2275,8 +2304,8 @@ function DraftStockPill({ draft }: { draft: any }) {
                 {name}
               </span>
               <span className={`text-xs font-medium whitespace-nowrap shrink-0 ${statusColor}`}>
-                {isBulkUnit ? `${raw} ${l.buy_unit} = ${req} pcs` : `${req} pcs`}
-                {' · '}stock: {avail}
+                {isBulkUnit ? t('invoices.stockPill.bulk', { raw, unit: l.buy_unit as string, count: req }) : t('invoices.stockPill.pcs', { count: req })}
+                {' · '}{t('invoices.stockPill.stock', { count: avail })}
               </span>
             </span>
           )

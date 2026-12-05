@@ -5,7 +5,10 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { PageInsights } from '@/components/admin/insights'
-import { FINANCE_INSIGHTS } from './financial-insights'
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
+import { financeInsights } from './financial-insights'
+import { payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
 import { Badge, Banner, Kpi, KpiGrid, Section, count, money, pct, type Tone } from '@/components/admin/channels/ui'
 import { MixDonutCard } from '@/components/admin/kit/charts'
@@ -61,27 +64,27 @@ interface Overview extends FinanceOverviewContract<Totals, MixRow> {
   ai?: { amount: number; previous: number; calls: number }
 }
 
-const METHOD: Record<string, { label: string; color: string }> = {
-  online: { label: 'Online (prepaid)', color: 'rgb(59 130 246)' },
-  cod: { label: 'Cash on delivery', color: 'rgb(234 179 8)' },
-  marketplace: { label: 'Marketplace', color: 'rgb(249 115 22)' },
-  upi: { label: 'UPI QR', color: 'rgb(16 185 129)' },
-  credit: { label: 'Credit (B2B)', color: 'rgb(168 85 247)' },
-  cash: { label: 'Cash', color: 'rgb(100 116 139)' },
-  card: { label: 'Card', color: 'rgb(236 72 153)' },
-}
+const methodMeta = (t: T): Record<string, { label: string; color: string }> => ({
+  online: { label: t('financial.method.online'), color: 'rgb(59 130 246)' },
+  cod: { label: t('financial.method.cod'), color: 'rgb(234 179 8)' },
+  marketplace: { label: t('financial.col.marketplace'), color: 'rgb(249 115 22)' },
+  upi: { label: t('financial.method.upiQr'), color: 'rgb(16 185 129)' },
+  credit: { label: t('financial.method.credit'), color: 'rgb(168 85 247)' },
+  cash: { label: t('financial.payMethod.cash'), color: 'rgb(100 116 139)' },
+  card: { label: t('financial.method.card'), color: 'rgb(236 72 153)' },
+})
 const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
   amazon: 'rgb(249 115 22)',
   myntra: 'rgb(219 39 119)',
   ajio: 'rgb(202 138 4)',
   flipkart: 'rgb(37 99 235)',
 }
-const CHANNEL: Record<string, { label: string; color: string }> = {
-  website: { label: 'Website', color: 'rgb(59 130 246)' },
+const channelMeta = (t: T): Record<string, { label: string; color: string }> => ({
+  website: { label: t('financial.method.website'), color: 'rgb(59 130 246)' },
   ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, { label: MARKETPLACE_LABELS[s], color: MARKETPLACE_COLOR[s] }])),
-  store: { label: 'Store / POS', color: 'rgb(16 185 129)' },
+  store: { label: t('financial.method.storePos'), color: 'rgb(16 185 129)' },
   b2b: { label: 'B2B', color: 'rgb(168 85 247)' },
-}
+})
 const AGING_ROW: Record<string, string> = {
   current: 'rgb(16 185 129)',
   d1_30: 'rgb(132 204 22)',
@@ -90,7 +93,6 @@ const AGING_ROW: Record<string, string> = {
   d90_plus: 'rgb(239 68 68)',
 }
 const FALLBACK = 'rgb(148 163 184)'
-const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
 const orderHref = (id: string) => `/admin/orders/${id}/view`
 const payableHref = (id: string) => `/admin/financial/payables/${id}`
 const customer = (r: AttRow) => (r.customer_name ? ` · ${r.customer_name}` : '')
@@ -100,6 +102,8 @@ const toAgingRows = (aging: AgingBucketRow[]) =>
   aging.filter(b => b.amount > 0).map(b => ({ label: b.label, value: b.amount, color: AGING_ROW[b.key] }))
 
 export function OverviewTab() {
+  const t = useTranslations('admin.commerce')
+  const insights = useMemo(() => financeInsights(t), [t])
   const { range } = useFinancePeriod('30d')
   const { data, error, loading, reload } = useOverviewData<Overview>(
     `/api/admin/financial/overview?from=${range.from}&to=${range.to}`
@@ -107,7 +111,7 @@ export function OverviewTab() {
 
   return (
     <div className="space-y-5">
-      <FinancePeriodBar onRefresh={reload} busy={loading} actions={<><PageInsights config={FINANCE_INSIGHTS} /><ExportButton exportKey="financial.overview" range={range} /></>} />
+      <FinancePeriodBar onRefresh={reload} busy={loading} actions={<><PageInsights config={insights} /><ExportButton exportKey="financial.overview" range={range} /></>} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <OverviewTabSkeleton /> : data && <Body d={data} />}
     </div>
@@ -115,13 +119,14 @@ export function OverviewTab() {
 }
 
 function Body({ d }: { d: Overview }) {
+  const t = useTranslations('admin.commerce')
   const c = d.current
   const p = d.previous
   const bucket = d.bucket as FinanceBucket
   const over30 = d.receivables.aging.filter(b => b.key !== 'current' && b.key !== 'd1_30').reduce((s, b) => s + b.amount, 0)
   const outflow: OutflowSegment[] = [
-    { label: 'Supplier / PO payments', value: c.supplier_payments, color: 'rgb(239 68 68)' },
-    { label: 'Refunds', value: c.refunds_out, color: 'rgb(234 179 8)' },
+    { label: t('financial.overview.supplierPoPayments'), value: c.supplier_payments, color: 'rgb(239 68 68)' },
+    { label: t('financial.col.refunds'), value: c.refunds_out, color: 'rgb(234 179 8)' },
   ].filter(s => s.value > 0)
   const trend = d.series ?? []
   const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_out) || Number(s.cogs))
@@ -129,21 +134,21 @@ function Body({ d }: { d: Overview }) {
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Net sales" value={money(c.net_sales)} delta={delta(c.net_sales, p.net_sales)} sub={`${count(c.orders)} sales, ${money(c.refunds)} reversed`} highlight />
-        <Kpi label="Gross margin" value={c.gross_margin == null ? '-' : pct(c.gross_margin)} delta={c.gross_margin == null ? null : delta(c.gross_profit, p.gross_profit)} sub={c.gross_margin == null ? 'No cost prices on items sold' : `${money(c.gross_profit)} gross profit`} />
-        <Kpi label="Inflow" value={money(c.inflow)} delta={delta(c.inflow, p.inflow)} sub="Paid sales" />
-        <Kpi label="Outflow" value={money(c.outflow)} delta={delta(c.outflow, p.outflow)} invert sub="Supplier payments and refunds" />
-        <Kpi label="Net cash" value={money(c.net_cash)} delta={delta(c.net_cash, p.net_cash)} sub={c.net_cash < 0 ? 'More went out than came in' : undefined} />
-        <Kpi label="Refunds issued" value={money(c.refunds_issued)} delta={delta(c.refunds_issued, p.refunds_issued)} invert sub={`${count(c.refunds_issued_count)} refunded`} />
+        <Kpi label={t('financial.kpi.netSales')} value={money(c.net_sales)} delta={delta(c.net_sales, p.net_sales)} sub={t('financial.overview.salesReversed', { orders: count(c.orders), amount: money(c.refunds) })} highlight />
+        <Kpi label={t('financial.kpi.grossMargin')} value={c.gross_margin == null ? '-' : pct(c.gross_margin)} delta={c.gross_margin == null ? null : delta(c.gross_profit, p.gross_profit)} sub={c.gross_margin == null ? t('financial.overview.noCostPrices') : t('financial.overview.grossProfitAmount', { amount: money(c.gross_profit) })} />
+        <Kpi label={t('financial.kpi.inflow')} value={money(c.inflow)} delta={delta(c.inflow, p.inflow)} sub={t('financial.overview.paidSales')} />
+        <Kpi label={t('financial.kpi.outflow')} value={money(c.outflow)} delta={delta(c.outflow, p.outflow)} invert sub={t('financial.overview.supplierAndRefunds')} />
+        <Kpi label={t('financial.kpi.netCash')} value={money(c.net_cash)} delta={delta(c.net_cash, p.net_cash)} sub={c.net_cash < 0 ? t('financial.overview.moreWentOut') : undefined} />
+        <Kpi label={t('financial.kpi.refundsIssued')} value={money(c.refunds_issued)} delta={delta(c.refunds_issued, p.refunds_issued)} invert sub={t('financial.overview.refundedCount', { count: count(c.refunds_issued_count) })} />
         {c.gst_payable != null && (
-          <Kpi label="GST payable" value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={`${money(c.gst_output)} output less ${money(c.gst_itc)} ITC`} />
+          <Kpi label={t('financial.kpi.gstPayable')} value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={t('financial.overview.outputLessItc', { output: money(c.gst_output), itc: money(c.gst_itc) })} />
         )}
         {d.ai && (
-          <Kpi label="AI spend" value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={`${count(d.ai.calls)} calls`} />
+          <Kpi label={t('financial.kpi.aiSpend')} value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={t('financial.overview.callCount', { count: count(d.ai.calls) })} />
         )}
-        <Kpi label="Receivables" value={money(d.receivables.total)} sub={`${count(d.receivables.count)} unpaid, ${money(over30)} over 30 days`} href={ap('/admin/financial?tab=receivables')} />
-        <Kpi label="Payables due in 7 days" value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? `${money(d.payables.overdue)} overdue` : `${money(d.payables.total)} open`} href={ap('/admin/financial?tab=payables')} />
-        <Kpi label="COD awaiting remittance" value={money(d.cod.awaiting_remittance)} sub={`${count(d.cod.awaiting_remittance_count)} delivered`} href={ap('/admin/financial?tab=cod_remittance')} />
+        <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
+        <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />
+        <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />
       </KpiGrid>
 
       <NeedsAttention d={d} />
@@ -154,8 +159,8 @@ function Body({ d }: { d: Overview }) {
           hasTrend ? (
             <CashflowTrendCard data={trend} granularity={bucket} />
           ) : (
-            <Section title="Cash flow">
-              <p className="text-sm text-foreground-muted py-8 text-center">No sales or payments in this period.</p>
+            <Section title={t('financial.section.cashFlow')}>
+              <p className="text-sm text-foreground-muted py-8 text-center">{t('financial.overview.noSalesOrPayments')}</p>
             </Section>
           )
         }
@@ -163,24 +168,24 @@ function Body({ d }: { d: Overview }) {
           outflow.length ? (
             <OutflowDonutCard segments={outflow} total={money(c.outflow)} />
           ) : (
-            <MixDonutCard title="Outflow composition" segments={[]} total="" totalLabel="" />
+            <MixDonutCard title={t('financial.section.outflowComposition')} segments={[]} total="" totalLabel="" />
           )
         }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <AgingDonutCard title="Receivables aging" hint="Days since invoice" rows={toAgingRows(d.receivables.aging)} total={money(d.receivables.total)} centerLabel={`${count(d.receivables.count)} unpaid`} />
-        <AgingDonutCard title="Payables aging" hint="Days past due date" rows={toAgingRows(d.payables.aging)} total={money(d.payables.total)} centerLabel={`${count(d.payables.count)} open`} />
+        <AgingDonutCard title={t('financial.section.receivablesAging')} hint={t('financial.overview.daysSinceInvoiceHint')} rows={toAgingRows(d.receivables.aging)} total={money(d.receivables.total)} centerLabel={t('financial.overview.unpaidCount', { count: count(d.receivables.count) })} />
+        <AgingDonutCard title={t('financial.section.payablesAging')} hint={t('financial.overview.daysPastDue')} rows={toAgingRows(d.payables.aging)} total={money(d.payables.total)} centerLabel={t('financial.overview.openCount', { count: count(d.payables.count) })} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <MixDonutCard title="Sales by payment method" segments={toSegments(d.by_method, METHOD)} total={money(c.revenue)} totalLabel="Paid sales" />
-        <MixDonutCard title="Sales by channel" segments={toSegments(d.by_channel, CHANNEL)} total={money(c.revenue)} totalLabel="Paid sales" />
+        <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, methodMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
+        <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, channelMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
         <RevenueExpenseCard data={trend} granularity={bucket} />
       </div>
 
       {d.payables.top_suppliers.length > 0 && (
-        <TopPayablesCard items={d.payables.top_suppliers.map(s => ({ name: s.name || 'Unknown supplier', value: s.amount, sub: money(s.amount) }))} />
+        <TopPayablesCard items={d.payables.top_suppliers.map(s => ({ name: s.name || t('financial.overview.unknownSupplier'), value: s.amount, sub: money(s.amount) }))} />
       )}
     </div>
   )
@@ -190,29 +195,30 @@ type AttItem = { key: string; primary: string; secondary: string; amount?: numbe
 type AttGroup = { key: string; title: string; tone: Tone; href: string; action: string; items: AttItem[] }
 
 function NeedsAttention({ d }: { d: Overview }) {
+  const t = useTranslations('admin.commerce')
   const a = d.attention
   const red: Tone = 'red'
   const amber: Tone = 'amber'
   const groups: AttGroup[] = [
-    { key: 'rec', title: 'Overdue receivables (over 30 days)', tone: red, href: '/admin/financial?tab=receivables', action: 'Receivables',
-      items: a.receivables.map(r => ({ key: r.id, primary: `${r.customer_name} · ${r.order_number}`, secondary: `${days(r.days)} since invoice`, amount: r.amount, href: orderHref(r.id) })) },
-    { key: 'pay', title: 'Supplier bills due this week or overdue', tone: amber, href: '/admin/financial?tab=payables', action: 'Payables',
-      items: a.payables.map(r => ({ key: r.id, primary: `${r.supplier_name} · ${r.expense_number}`, secondary: r.days > 0 ? `${days(r.days)} overdue` : `Due ${r.due_date}`, amount: r.amount, href: payableHref(r.id) })) },
-    { key: 'cod', title: `COD delivered but not remitted for over ${a.cod_stale_days} days`, tone: amber, href: '/admin/financial?tab=cod_remittance', action: 'COD remittance',
-      items: a.cod.map(r => ({ key: r.id, primary: `${r.order_number}${customer(r)}`, secondary: `Delivered ${days(r.days)} ago`, amount: r.amount, href: orderHref(r.id) })) },
-    { key: 'refund', title: 'Cancelled or returned but not refunded', tone: red, href: '/admin/orders', action: 'Orders', items: [
-      ...a.refunds.map(r => ({ key: `o${r.id}`, primary: `${r.order_number}${customer(r)}`, secondary: `${r.status === 'returned' ? 'Returned' : 'Cancelled'} ${days(r.days)} ago, still paid`, amount: r.amount, href: orderHref(r.id) })),
-      ...a.returns.map(r => ({ key: `r${r.id}`, primary: `${r.order_number ?? 'Return'}${customer(r)}`, secondary: `Return ${days(r.days)} ago, refund pending`, amount: r.amount || undefined, href: r.order_id ? orderHref(r.order_id) : '/admin/returns' })),
-      ...a.adjustments.map(r => ({ key: `a${r.id}`, primary: r.order_number, secondary: `Adjustment refund pending for ${days(r.days)}`, amount: r.amount, href: orderHref(r.order_id) })),
+    { key: 'rec', title: t('financial.attention.overdueReceivables'), tone: red, href: '/admin/financial?tab=receivables', action: t('financial.tabs.receivables'),
+      items: a.receivables.map(r => ({ key: r.id, primary: `${r.customer_name} · ${r.order_number}`, secondary: t('financial.attention.sinceInvoice', { count: r.days }), amount: r.amount, href: orderHref(r.id) })) },
+    { key: 'pay', title: t('financial.attention.supplierBills'), tone: amber, href: '/admin/financial?tab=payables', action: t('financial.tabs.payables'),
+      items: a.payables.map(r => ({ key: r.id, primary: `${r.supplier_name} · ${r.expense_number}`, secondary: r.days > 0 ? t('financial.attention.daysOverdue', { count: r.days }) : t('financial.attention.dueOn', { date: String(r.due_date) }), amount: r.amount, href: payableHref(r.id) })) },
+    { key: 'cod', title: t('financial.attention.codStale', { days: a.cod_stale_days }), tone: amber, href: '/admin/financial?tab=cod_remittance', action: t('financial.attention.codRemittance'),
+      items: a.cod.map(r => ({ key: r.id, primary: `${r.order_number}${customer(r)}`, secondary: t('financial.attention.deliveredAgo', { count: r.days }), amount: r.amount, href: orderHref(r.id) })) },
+    { key: 'refund', title: t('financial.attention.notRefunded'), tone: red, href: '/admin/orders', action: t('financial.col.orders'), items: [
+      ...a.refunds.map(r => ({ key: `o${r.id}`, primary: `${r.order_number}${customer(r)}`, secondary: r.status === 'returned' ? t('financial.attention.returnedStillPaid', { count: r.days }) : t('financial.attention.cancelledStillPaid', { count: r.days }), amount: r.amount, href: orderHref(r.id) })),
+      ...a.returns.map(r => ({ key: `r${r.id}`, primary: `${r.order_number ?? t('financial.attention.returnLabel')}${customer(r)}`, secondary: t('financial.attention.returnPending', { count: r.days }), amount: r.amount || undefined, href: r.order_id ? orderHref(r.order_id) : '/admin/returns' })),
+      ...a.adjustments.map(r => ({ key: `a${r.id}`, primary: r.order_number, secondary: t('financial.attention.adjustmentPending', { count: r.days }), amount: r.amount, href: orderHref(r.order_id) })),
     ] },
-    { key: 'payout', title: 'Supplier payouts that failed', tone: red, href: '/admin/financial?tab=payables', action: 'Payables',
-      items: a.payouts.map(r => ({ key: r.id, primary: `${r.supplier_name} · ${r.expense_number}`, secondary: `Payout ${r.payout_status}`, amount: r.amount, href: payableHref(r.expense_id) })) },
+    { key: 'payout', title: t('financial.attention.failedPayouts'), tone: red, href: '/admin/financial?tab=payables', action: t('financial.tabs.payables'),
+      items: a.payouts.map(r => ({ key: r.id, primary: `${r.supplier_name} · ${r.expense_number}`, secondary: t('financial.attention.payoutStatus', { status: payoutStatusLabel(t, r.payout_status) }), amount: r.amount, href: payableHref(r.expense_id) })) },
   ].filter(g => g.items.length > 0)
 
-  if (!groups.length) return <Banner ok>Nothing needs attention right now.</Banner>
+  if (!groups.length) return <Banner ok>{t('financial.attention.nothing')}</Banner>
 
   return (
-    <Section title="Needs attention">
+    <Section title={t('financial.section.needsAttention')}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {groups.map(g => (
           <div key={g.key} className="rounded-lg border border-border-default p-3 min-w-0">

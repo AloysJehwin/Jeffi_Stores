@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { createFormatters } from '@jeffi/i18n'
 import {
   Badge,
   Card,
@@ -150,8 +152,14 @@ export default async function CouponViewPage({
   const totalDiscount = usageRows.reduce((s, r) => s + Number(r.discount_amount), 0)
   const eligibleCount = isCampaign ? parseInt(campaignSentCount?.count || '0') : eligibleUsers.length
 
-  const day = (d: string) =>
-    new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const t = await getTranslations('admin.commerce')
+  const tc = await getTranslations('common')
+  const f = createFormatters(await getLocale())
+  const day = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' })
+  const dateTime = (d: string) =>
+    f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  const typeLabel =
+    coupon.discount_type === 'percentage' ? t('coupons.types.percentage') : coupon.discount_type === 'fixed' ? t('coupons.types.fixed') : coupon.discount_type
   const thead = 'border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted'
   const row = 'border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40'
 
@@ -159,24 +167,24 @@ export default async function CouponViewPage({
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap(backUrl, host), label: 'Coupons' }}
+          back={{ href: ap(backUrl, host), label: t('coupons.title') }}
           title={<span className="font-mono">{coupon.code}</span>}
           status={
             <>
               <StatusBadge status={String(coupon.is_active)} map={ACTIVE_STATUS} />
-              {isExpired && <Badge tone="amber">Expired</Badge>}
+              {isExpired && <Badge tone="amber">{t('coupons.table.expired')}</Badge>}
               {coupon.generated_for_campaign && <Badge tone="blue">{coupon.generated_for_campaign}</Badge>}
-              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? 'Draft pending' : `${drafts.length} drafts`}</Badge>}
+              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? t('coupons.form.draftPending') : t('coupons.view.draftsCount', { count: drafts.length })}</Badge>}
             </>
           }
           subtitle={coupon.description || undefined}
-          identifiers={[{ label: 'Created', value: day(coupon.created_at) }]}
+          identifiers={[{ label: t('coupons.columns.created'), value: day(coupon.created_at) }]}
           actions={
             <RequireWrite scope="coupons">
             <form action={startCouponDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                {myDraft ? 'Edit my draft' : 'Edit'}
+                {myDraft ? t('coupons.view.editMyDraft') : tc('actions.edit')}
               </button>
             </form>
             </RequireWrite>
@@ -185,19 +193,19 @@ export default async function CouponViewPage({
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="coupons">
-          <EntityDrafts drafts={drafts} start={startCouponDraft.bind(null, id)} back={backUrl} me={me} noun="coupon" />
+          <EntityDrafts drafts={drafts} start={startCouponDraft.bind(null, id)} back={backUrl} me={me} noun={t('coupons.noun')} />
         </RequireWrite>
       )}
       kpis={
         <KpiGrid>
-          <Kpi label="Times used" value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
+          <Kpi label={t('coupons.view.timesUsed')} value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
           <Kpi
-            label="Total discount given"
-            value={`₹${totalDiscount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}
+            label={t('coupons.view.totalDiscount')}
+            value={`₹${f.number(totalDiscount, { maximumFractionDigits: 2 })}`}
           />
-          <Kpi label="Eligible users" value={eligibleCount > 0 ? String(eligibleCount) : 'All'} />
+          <Kpi label={t('coupons.view.eligibleUsersKpi')} value={eligibleCount > 0 ? String(eligibleCount) : t('coupons.view.all')} />
           <Kpi
-            label="Discount"
+            label={t('coupons.columns.discount')}
             value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`}
             highlight
           />
@@ -205,40 +213,40 @@ export default async function CouponViewPage({
       }
       aside={
         <>
-        <Card title="Coupon details">
+        <Card title={t('coupons.view.details')}>
           <Fields cols={1}>
-            <Field label="Type" value={<span className="capitalize">{coupon.discount_type}</span>} />
+            <Field label={t('coupons.columns.type')} value={<span className="capitalize">{typeLabel}</span>} />
             <Field
-              label="Value"
+              label={t('coupons.columns.value')}
               value={
                 coupon.discount_type === 'percentage'
-                  ? `${coupon.discount_value}% off`
-                  : `₹${coupon.discount_value} off`
+                  ? t('coupons.table.percentOff', { value: coupon.discount_value })
+                  : t('coupons.table.rupeesOff', { value: coupon.discount_value })
               }
             />
-            <Field label="Min Purchase" value={coupon.min_purchase_amount ? `₹${coupon.min_purchase_amount}` : null} />
-            <Field label="Max Discount" value={coupon.max_discount_amount ? `₹${coupon.max_discount_amount}` : null} />
-            <Field label="Usage Limit" value={coupon.usage_limit ? `${coupon.usage_limit} total` : 'Unlimited'} />
+            <Field label={t('coupons.columns.minPurchase')} value={coupon.min_purchase_amount ? `₹${coupon.min_purchase_amount}` : null} />
+            <Field label={t('coupons.view.maxDiscount')} value={coupon.max_discount_amount ? `₹${coupon.max_discount_amount}` : null} />
+            <Field label={t('coupons.view.usageLimit')} value={coupon.usage_limit ? t('coupons.view.totalLimit', { count: coupon.usage_limit }) : t('coupons.form.unlimited')} />
             <Field
-              label="Per-User Limit"
-              value={coupon.usage_limit_per_user ? `${coupon.usage_limit_per_user} per user` : 'Unlimited'}
+              label={t('coupons.form.perUserLimit')}
+              value={coupon.usage_limit_per_user ? t('coupons.view.perUser', { count: coupon.usage_limit_per_user }) : t('coupons.form.unlimited')}
             />
             <Field
-              label="Valid From"
-              value={coupon.valid_from ? new Date(coupon.valid_from).toLocaleString('en-IN') : null}
+              label={t('coupons.form.validFrom')}
+              value={coupon.valid_from ? dateTime(coupon.valid_from) : null}
             />
             <Field
-              label="Valid Until"
+              label={t('coupons.columns.validUntil')}
               value={
                 coupon.valid_until ? (
                   <span className={isExpired ? 'text-red-500' : ''}>
-                    {new Date(coupon.valid_until).toLocaleString('en-IN')}
+                    {dateTime(coupon.valid_until)}
                   </span>
                 ) : null
               }
             />
-            <Field label="Auto Generated" value={coupon.auto_generated ? 'Yes' : 'No'} />
-            <Field label="Source" value={coupon.generated_for_campaign || (isPersonal ? 'Personal' : 'Manual')} />
+            <Field label={t('coupons.view.autoGenerated')} value={coupon.auto_generated ? t('coupons.view.yes') : t('coupons.view.no')} />
+            <Field label={t('coupons.columns.source')} value={coupon.generated_for_campaign || (isPersonal ? t('coupons.view.personal') : t('coupons.overview.manual'))} />
           </Fields>
         </Card>
         <ChangeLog kind="coupon" id={id} variant="compact" />
@@ -246,9 +254,9 @@ export default async function CouponViewPage({
       }
       main={
         <>
-          <Card title="Usage history" hint={`${usageRows.length} redemption${usageRows.length !== 1 ? 's' : ''}`} flush>
+          <Card title={t('coupons.view.usageHistory')} hint={t('coupons.view.redemptionCount', { count: usageRows.length })} flush>
             {usageRows.length === 0 ? (
-              <EmptyState bare title="No one has used this coupon yet." />
+              <EmptyState bare title={t('coupons.view.noUsage')} />
             ) : (
               <>
                 {/* Mobile card list */}
@@ -264,7 +272,7 @@ export default async function CouponViewPage({
                           <p className="text-xs text-foreground-muted truncate" title={r.user_email || undefined}>{r.user_email || '—'}</p>
                         </div>
                         <p className="font-semibold tabular-nums text-green-600 dark:text-green-400 whitespace-nowrap">
-                          ₹{Number(r.discount_amount).toLocaleString('en-IN')}
+                          ₹{f.number(Number(r.discount_amount))}
                         </p>
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-foreground-muted">
@@ -288,10 +296,10 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">User</th>
-                        <th className="px-3 py-2.5 text-left font-medium">Order</th>
-                        <th className="px-3 py-2.5 text-right font-medium">Discount</th>
-                        <th className="px-5 py-2.5 text-left font-medium">Date</th>
+                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-left font-medium">{t('coupons.view.order')}</th>
+                        <th className="px-3 py-2.5 text-right font-medium">{t('coupons.columns.discount')}</th>
+                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.date')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -314,7 +322,7 @@ export default async function CouponViewPage({
                             )}
                           </td>
                           <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-green-600 dark:text-green-400">
-                            ₹{Number(r.discount_amount).toLocaleString('en-IN')}
+                            ₹{f.number(Number(r.discount_amount))}
                           </td>
                           <td className="px-5 py-2.5 text-xs text-foreground-muted">{day(r.created_at)}</td>
                         </tr>
@@ -327,27 +335,27 @@ export default async function CouponViewPage({
           </Card>
 
           <Card
-            title={isPersonal ? 'Assigned To' : isCampaign ? 'Campaign Recipients' : 'Eligible Users'}
+            title={isPersonal ? t('coupons.view.assignedTo') : isCampaign ? t('coupons.view.campaignRecipients') : t('coupons.eligible.title')}
             hint={
               isPersonal
-                ? 'This coupon is personal'
+                ? t('coupons.view.personalHint')
                 : isCampaign
-                  ? `${eligibleCount} users received this campaign`
+                  ? t('coupons.view.campaignHint', { count: eligibleCount })
                   : eligibleUsers.length > 0
-                    ? `${eligibleUsers.length} users granted via mailer`
-                    : 'All active users can redeem'
+                    ? t('coupons.view.mailerHint', { count: eligibleUsers.length })
+                    : t('coupons.view.openHint')
             }
             action={
               eligibleUsers.length > 0 && (
                 <span className="text-xs text-foreground-muted">
-                  {eligibleUsers.length} user{eligibleUsers.length !== 1 ? 's' : ''}
+                  {t('coupons.view.userCount', { count: eligibleUsers.length })}
                 </span>
               )
             }
             flush
           >
             {eligibleUsers.length === 0 && !isCampaign ? (
-              <EmptyState bare title={isPersonal ? 'No user assigned.' : 'Open to all active users.'} />
+              <EmptyState bare title={isPersonal ? t('coupons.view.noUserAssigned') : t('coupons.view.openToAll')} />
             ) : (
               <>
                 {/* Mobile card list */}
@@ -367,11 +375,11 @@ export default async function CouponViewPage({
                         {u.times_used > 0 ? (
                           <span className={badgeCls('green')}>{u.times_used}×</span>
                         ) : (
-                          <span className="text-xs text-foreground-muted whitespace-nowrap">Not yet</span>
+                          <span className="text-xs text-foreground-muted whitespace-nowrap">{t('coupons.view.notYet')}</span>
                         )}
                       </div>
                       <p className="mt-2 text-xs text-foreground-muted">
-                        {isCampaign ? 'Sent' : 'Added'}: {day(u.added_at)}
+                        {isCampaign ? t('coupons.view.sentOn', { date: day(u.added_at) }) : t('coupons.view.addedOn', { date: day(u.added_at) })}
                       </p>
                     </div>
                   ))}
@@ -381,9 +389,9 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">User</th>
-                        <th className="px-3 py-2.5 text-left font-medium">{isCampaign ? 'Sent At' : 'Added At'}</th>
-                        <th className="px-5 py-2.5 text-left font-medium">Used</th>
+                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-left font-medium">{isCampaign ? t('coupons.view.sentAt') : t('coupons.view.addedAt')}</th>
+                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.columns.used')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -400,7 +408,7 @@ export default async function CouponViewPage({
                             {u.times_used > 0 ? (
                               <span className={badgeCls('green')}>{u.times_used}×</span>
                             ) : (
-                              <span className="text-xs text-foreground-muted">Not yet</span>
+                              <span className="text-xs text-foreground-muted">{t('coupons.view.notYet')}</span>
                             )}
                           </td>
                         </tr>

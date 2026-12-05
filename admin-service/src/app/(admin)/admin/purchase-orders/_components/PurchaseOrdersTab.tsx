@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { productLabel as grainLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -10,7 +12,6 @@ import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
-import { formatDate } from '@/lib/shared/format'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -31,7 +32,7 @@ import { DetailHeader } from '@/components/admin/kit/actions'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { badgeCls } from '@/components/admin/kit/tones'
-import { inputCls, labelCls, btnPrimary, btnSecondary, PAGE_SIZE, formatINR, STATUS_BADGE } from '@/components/admin/purchasing/shared'
+import { inputCls, labelCls, btnPrimary, btnSecondary, PAGE_SIZE, STATUS_BADGE } from '@/components/admin/purchasing/shared'
 import { FormButton, FormFooter } from '@/components/admin/kit/form'
 import { DraftLockBadge, DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lock'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -39,26 +40,28 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { resnapshotPoReceiveSession } from './receive-actions'
 
-const PO_STATUS: StatusMap = {
-  draft: { label: 'Draft', tone: 'muted' },
-  sent: { label: 'Sent', tone: 'blue' },
-  partial: { label: 'Partial', tone: 'amber' },
-  received: { label: 'Received', tone: 'green' },
-  cancelled: { label: 'Cancelled', tone: 'red' },
-}
+type T = ReturnType<typeof useTranslations>
+
+const poStatusMap = (t: T): StatusMap => ({
+  draft: { label: t('purchaseOrders.status.draft'), tone: 'muted' },
+  sent: { label: t('purchaseOrders.status.sent'), tone: 'blue' },
+  partial: { label: t('purchaseOrders.status.partial'), tone: 'amber' },
+  received: { label: t('purchaseOrders.status.received'), tone: 'green' },
+  cancelled: { label: t('purchaseOrders.status.cancelled'), tone: 'red' },
+})
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const SORT_TH = 'px-4 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider'
 
-const PO_SORT_COLS: SortCol[] = [
-  { key: 'po_number', label: 'PO #' },
-  { key: 'supplier', label: 'Supplier' },
-  { key: 'date', label: 'Date', type: 'date' },
-  { key: 'expected', label: 'Expected', type: 'date' },
-  { key: 'items', label: 'Items', type: 'number' },
-  { key: 'total', label: 'Total', type: 'number' },
-  { key: 'status', label: 'Status' },
+const poSortCols = (t: T): SortCol[] => [
+  { key: 'po_number', label: t('purchaseOrders.list.cols.poNumber') },
+  { key: 'supplier', label: t('purchaseOrders.orderForm.supplier') },
+  { key: 'date', label: t('purchaseOrders.list.cols.date'), type: 'date' },
+  { key: 'expected', label: t('purchaseOrders.mobile.expected'), type: 'date' },
+  { key: 'items', label: t('purchaseOrders.mobile.items'), type: 'number' },
+  { key: 'total', label: t('purchaseOrders.mobile.total'), type: 'number' },
+  { key: 'status', label: t('purchaseOrders.mobile.status') },
 ]
 
 type PO = {
@@ -100,9 +103,9 @@ type POItem = {
 }
 
 /** For count-dimension products stock is always in pc; for others use sell_unit_label */
-function poBaseUnitLabel(it: Pick<POItem, 'sell_unit_label' | 'sell_unit_dimension'>): string {
-  if (!it.sell_unit_dimension || it.sell_unit_dimension === 'count') return 'pc'
-  return it.sell_unit_label || 'units'
+function poBaseUnitLabel(it: Pick<POItem, 'sell_unit_label' | 'sell_unit_dimension'>, t: T): string {
+  if (!it.sell_unit_dimension || it.sell_unit_dimension === 'count') return t('purchaseOrders.unit.pc')
+  return it.sell_unit_label || t('purchaseOrders.unit.units')
 }
 
 /**
@@ -121,6 +124,7 @@ function serialsRequired(it: {
 }
 
 function POProgress({ items }: { items: POItem[] }) {
+  const t = useTranslations('admin.commerce')
   if (!items.length) return null
   const share = poReceivedShare(items)
   const pct = Math.round(share * 100)
@@ -128,9 +132,9 @@ function POProgress({ items }: { items: POItem[] }) {
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default px-4 py-3">
       <div className="flex items-center justify-between text-xs mb-1.5">
-        <span className="font-medium text-foreground-secondary">Received</span>
+        <span className="font-medium text-foreground-secondary">{t('purchaseOrders.status.received')}</span>
         <span className="text-foreground-muted">
-          {pct}% of quantity · {lines}/{items.length} lines complete
+          {t('purchaseOrders.detail.progress', { pct, lines, total: items.length })}
         </span>
       </div>
       <div className="h-2 rounded-full bg-surface-secondary overflow-hidden">
@@ -152,6 +156,8 @@ function ExpectedDateEditor({
   value: string
   onSaved: (v: string) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const [date, setDate] = useState(value)
   const [saving, setSaving] = useState(false)
@@ -165,8 +171,8 @@ function ExpectedDateEditor({
         body: JSON.stringify({ expected_date: date || null }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(j.error || 'Failed to update')
-      showToast('Expected date updated', 'success')
+      if (!res.ok) throw new Error(j.error || t('purchaseOrders.detail.updateFailed'))
+      showToast(t('purchaseOrders.detail.dateUpdated'), 'success')
       onSaved(date)
     } catch (e: any) {
       showToast(e.message, 'error')
@@ -177,17 +183,24 @@ function ExpectedDateEditor({
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div>
-        <label className={labelCls}>Expected delivery</label>
+        <label className={labelCls}>{t('purchaseOrders.detail.expectedDelivery')}</label>
         <DatePicker className="w-40" value={date} onChange={v => setDate(v || '')} />
       </div>
       <button className={btnSecondary} disabled={saving || date === value} onClick={save}>
-        {saving ? 'Saving...' : 'Reschedule'}
+        {saving ? tc('status.saving') : t('purchaseOrders.detail.reschedule')}
       </button>
     </div>
   )
 }
 
 export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const fmt = createFormatters(useLocale())
+  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
+  const statusMap = poStatusMap(t)
+  const sortCols = poSortCols(t)
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
@@ -251,7 +264,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         // already present?
         for (const r of items) {
           if (Array.isArray(r.serial_numbers) && (r.serial_numbers as string[]).includes(sn)) {
-            showToast(`Serial ${sn} already scanned`, 'error')
+            showToast(t('purchaseOrders.receive.serialAlready', { serial: sn }), 'error')
             return items
           }
         }
@@ -266,17 +279,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           if (empty !== -1) {
             arr[empty] = sn
             r.serial_numbers = arr
-            showToast(`Serial ${sn} → ${r.product_name}`, 'success')
+            showToast(t('purchaseOrders.receive.serialFilled', { serial: sn, product: r.product_name }), 'success')
             // Keep the cursor on the next empty slot for continuous scanning.
             setTimeout(() => focusNextSerial(`${ri}:${empty}`), 0)
             return next
           }
         }
-        showToast('All serial slots are full', 'info')
+        showToast(t('purchaseOrders.receive.slotsFull'), 'info')
         return items
       })
     },
-    [showToast]
+    [showToast, t]
   )
 
   useBarcodeScanner({ onScan: fillNextSerial, enabled: !!receiveMode && scanSerials && !receiveLock.readOnly, captureInInputs: true })
@@ -288,7 +301,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     if (!receiveMode?.po?.id || receiveItems.length === 0 || receiveLock.readOnly) return
     const poId = receiveMode.po.id
     const key = `po_receive_draft:${poId}`
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       // Only persist the fields the user edits (not the whole product record).
       const slim = receiveItems.map(it => ({
         id: it.id,
@@ -321,7 +334,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         })
         .catch(() => {})
     }, 600)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiveMode, receiveItems, receiveNotes, receiveWarehouseId, receiveLock.readOnly])
 
@@ -336,7 +349,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || 'Failed')
+        throw new Error(d.error || tc('status.failed'))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -346,12 +359,19 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      showToast(e.message || 'Label print failed', 'error')
+      showToast(e.message || t('purchaseOrders.receive.labelFailed'), 'error')
     }
   }
 
   async function sendPOEmail(po: PO) {
-    if (!(await confirm({ title: 'Email the supplier?', message: `${po.po_number} is emailed to ${po.supplier_email}.`, confirmLabel: 'Send email' }))) return
+    if (
+      !(await confirm({
+        title: t('purchaseOrders.email.confirmTitle'),
+        message: t('purchaseOrders.email.confirmMessage', { number: po.po_number, email: String(po.supplier_email) }),
+        confirmLabel: t('purchaseOrders.email.confirmLabel'),
+      }))
+    )
+      return
     setSendingEmailId(po.id)
     try {
       const res = await fetch(`/api/admin/inventory/po/${po.id}/resend-email`, {
@@ -359,8 +379,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         credentials: 'include',
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to send email')
-      showToast('Purchase order email sent', 'success')
+      if (!res.ok) throw new Error(data.error || t('purchaseOrders.email.failed'))
+      showToast(t('purchaseOrders.email.sent'), 'success')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -578,7 +598,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       })
       if (r.status === 423) {
         receiveLock.markLocked(slim)
-        showToast('Someone else is receiving this PO — your entries were not saved', 'error')
+        showToast(t('purchaseOrders.receive.lockedNotSaved'), 'error')
         return
       }
       if (!r.ok) flushed = false
@@ -586,7 +606,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       flushed = false
     }
     if (!flushed) {
-      showToast('Could not save draft', 'error')
+      showToast(t('purchaseOrders.receive.saveFailed'), 'error')
       return
     }
     // Resnapshot so a later Cancel on a resumed session reverts to this A2 state,
@@ -603,7 +623,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       }).catch(() => {})
       receiveSessionIdRef.current = null
     }
-    showToast('Draft saved — resume this receipt anytime from the PO list.', 'success')
+    showToast(t('purchaseOrders.receive.saved'), 'success')
     setReceiveMode(null)
   }
 
@@ -612,7 +632,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     // Validate perishable items have expiry_date
     const missing = receiveItems.filter(it => parseFloat(it.receive_qty) > 0 && it.perishable && !it.expiry_date)
     if (missing.length > 0) {
-      showToast(`Expiry date required for: ${missing.map((it: any) => grainLabel(it)).join(', ')}`, 'error')
+      showToast(t('purchaseOrders.receive.expiryRequired', { names: missing.map((it: any) => grainLabel(it)).join(', ') }), 'error')
       return
     }
     // Validate serialized items have the right number of serial numbers
@@ -623,7 +643,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     })
     if (missingSerials.length > 0) {
       showToast(
-        `Serial numbers count must match received qty for: ${missingSerials.map((it: any) => grainLabel(it)).join(', ')}`,
+        t('purchaseOrders.receive.serialCount', { names: missingSerials.map((it: any) => grainLabel(it)).join(', ') }),
         'error'
       )
       return
@@ -694,16 +714,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       if (Array.isArray(json.warnings) && json.warnings.length) {
         showToast(json.warnings[0], 'error')
       }
-    } else showToast(json.error || 'Failed to receive goods', 'error')
+    } else showToast(json.error || t('purchaseOrders.receive.failed'), 'error')
   }
 
   async function sendPO(id: string) {
     // Marking it sent emails the supplier, and it cannot go back to draft.
     const po = viewPO?.po.id === id ? viewPO.po : pos.find(p => p.id === id)
     const message = po?.supplier_email
-      ? `${po.po_number} is marked as sent and emailed to ${po.supplier_email}.`
-      : `${po?.po_number ?? 'This purchase order'} is marked as sent.`
-    if (!(await confirm({ title: 'Send purchase order?', message, confirmLabel: 'Send' }))) return
+      ? t('purchaseOrders.send.emailed', { number: po.po_number, email: po.supplier_email })
+      : po?.po_number != null
+        ? t('purchaseOrders.send.marked', { number: po.po_number })
+        : t('purchaseOrders.send.markedThis')
+    if (!(await confirm({ title: t('purchaseOrders.send.title'), message, confirmLabel: t('purchaseOrders.send.confirm') }))) return
     await fetch(`/api/admin/inventory/po/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -719,11 +741,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
 
   async function cancelPO(id: string) {
     const ok = await confirm({
-      title: 'Cancel purchase order?',
-      message: 'This cannot be undone.',
+      title: t('purchaseOrders.cancel.title'),
+      message: t('purchaseOrders.cancel.message'),
       variant: 'danger',
-      confirmLabel: 'Cancel PO',
-      cancelLabel: 'Keep',
+      confirmLabel: t('purchaseOrders.mobile.cancelPo'),
+      cancelLabel: t('purchaseOrders.cancel.keep'),
     })
     if (!ok) return
     await fetch(`/api/admin/inventory/po/${id}`, {
@@ -739,17 +761,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const rowActions = (po: PO): RowAction[] => [
     { key: 'view', kind: 'view', onSelect: () => openPO(po.id) },
     { key: 'send', kind: 'send', variant: 'accent', onSelect: () => sendPO(po.id), hidden: !canWrite || po.status !== 'draft' },
-    { key: 'receive', label: 'Receive', icon: PackageCheck, variant: 'accent', onSelect: () => openReceive(po.id), hidden: !canWrite || !['sent', 'partial'].includes(po.status) },
+    { key: 'receive', label: t('purchaseOrders.list.receive'), icon: PackageCheck, variant: 'accent', onSelect: () => openReceive(po.id), hidden: !canWrite || !['sent', 'partial'].includes(po.status) },
     {
       key: 'email',
       kind: 'email',
-      label: `Send email to ${po.supplier_email}`,
+      label: t('purchaseOrders.list.sendEmailTo', { email: String(po.supplier_email) }),
       onSelect: () => sendPOEmail(po),
       busy: sendingEmailId === po.id,
       disabled: sendingEmailId === po.id,
       hidden: !canWrite || !po.supplier_email,
     },
-    { key: 'cancel', label: 'Cancel', icon: Ban, variant: 'danger', onSelect: () => cancelPO(po.id), hidden: !canWrite || po.status !== 'draft' },
+    { key: 'cancel', label: tc('actions.cancel'), icon: Ban, variant: 'danger', onSelect: () => cancelPO(po.id), hidden: !canWrite || po.status !== 'draft' },
   ]
 
   // Over every PO the filters match (from the list's first page), not just the loaded rows.
@@ -760,16 +782,16 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     return (
       <div className="space-y-5">
         <DetailHeader
-          title={`Receive Goods — ${receiveMode.po.po_number}`}
-          subtitle={`Supplier: ${receiveMode.po.supplier_name}`}
+          title={t('purchaseOrders.receive.title', { number: receiveMode.po.po_number })}
+          subtitle={t('purchaseOrders.receive.supplier', { name: receiveMode.po.supplier_name })}
           actions={
           <>
           {!receiveLock.readOnly && receiveItems.some(r => r.serialized) && (
             <button
               type="button"
               onClick={() => setSerialCamera(true)}
-              aria-label="Scan a serial with the camera"
-              title="Scan a serial with the camera"
+              aria-label={t('purchaseOrders.receive.scanCamera')}
+              title={t('purchaseOrders.receive.scanCamera')}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
@@ -778,7 +800,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           <button
             type="button"
             onClick={() => setScanSerials(v => !v)}
-            title={scanSerials ? 'Scanning on — scan each unit to fill the next serial slot' : 'Serial scanning off'}
+            title={scanSerials ? t('purchaseOrders.receive.scanOnHint') : t('purchaseOrders.receive.scanOffHint')}
             className={`control-md hidden md:inline-flex border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -788,7 +810,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 d="M4 6h1m3 0h1m3 0v12M4 18h1m11-12h1M8 18h1m7-12v12m3-12h1v12h-1"
               />
             </svg>
-            {scanSerials ? 'Scan serials: on' : 'Scan serials: off'}
+            {scanSerials ? t('purchaseOrders.receive.scanOn') : t('purchaseOrders.receive.scanOff')}
           </button>
           </>
           }
@@ -800,7 +822,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             fillNextSerial(code)
             return null
           }}
-          title="Scan a serial number"
+          title={t('purchaseOrders.receive.cameraTitle')}
         />
         <DraftLockBanner lock={receiveLock} scope="inventory:write" />
         {draftRestored && (
@@ -815,7 +837,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="text-sm text-foreground flex-1">
-              Restored your unsaved progress for this PO. Your entries auto-save as you go.
+              {t('purchaseOrders.receive.restored')}
             </p>
           </div>
         )}
@@ -825,32 +847,32 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
                   <th className="px-2 md:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Product
+                    {t('purchaseOrders.detail.product')}
                   </th>
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Ordered
+                    {t('purchaseOrders.receive.ordered')}
                   </th>
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Prev. Received
+                    {t('purchaseOrders.receive.prevReceived')}
                   </th>
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Receive Now
+                    {t('purchaseOrders.receive.receiveNow')}
                   </th>
                   <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Unit Cost (₹)
+                    {t('purchaseOrders.receive.unitCost')}
                   </th>
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Tax %
+                    {t('purchaseOrders.detail.taxPct')}
                   </th>
                   <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Line Total (₹)
+                    {t('purchaseOrders.receive.lineTotal')}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">
                 {receiveItems.map((it, idx) => {
                   const factor = parseFloat(it.purchase_unit_factor || '1')
-                  const baseLabel = poBaseUnitLabel(it)
+                  const baseLabel = poBaseUnitLabel(it, t)
                   const puLabel = it.purchase_unit || baseLabel
                   const orderedInPu =
                     factor > 1 ? Math.round((parseFloat(it.quantity) / factor) * 1000) / 1000 : parseFloat(it.quantity)
@@ -881,19 +903,19 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                           )}
                           {it.perishable && (
                             <span className={`mt-1 ${badgeCls('amber')}`}>
-                              Perishable
+                              {t('purchaseOrders.receive.perishable')}
                             </span>
                           )}
                           {it.serialized && (
                             <span className={`mt-1 ${badgeCls('blue')}`}>
-                              Serialized
+                              {t('purchaseOrders.receive.serialized')}
                             </span>
                           )}
                         </td>
                         <td className="px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {orderedInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
-                          {prevInPu > 0 && <span className="block text-xs text-foreground-muted md:hidden">{prevInPu} received</span>}
+                          {prevInPu > 0 && <span className="block text-xs text-foreground-muted md:hidden">{t('purchaseOrders.receive.qtyReceived', { qty: String(prevInPu) })}</span>}
                         </td>
                         <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {prevInPu}
@@ -956,7 +978,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
                               <div>
                                 <label className={labelCls}>
-                                  Expiry Date <span className="text-red-500">*</span>
+                                  {t('purchaseOrders.receive.expiryDate')} <span className="text-red-500">*</span>
                                 </label>
                                 <DatePicker
                                   value={it.expiry_date}
@@ -968,7 +990,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                 />
                               </div>
                               <div>
-                                <label className={labelCls}>Manufacture Date</label>
+                                <label className={labelCls}>{t('purchaseOrders.receive.manufactureDate')}</label>
                                 <DatePicker
                                   value={it.manufacture_date}
                                   onChange={v =>
@@ -979,11 +1001,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                 />
                               </div>
                               <div>
-                                <label className={labelCls}>Lot Number</label>
+                                <label className={labelCls}>{t('purchaseOrders.receive.lotNumber')}</label>
                                 <div className="flex gap-1">
                                   <input
                                     type="text"
-                                    placeholder="optional"
+                                    placeholder={t('purchaseOrders.receive.optional')}
                                     className={inputCls + ' flex-1'}
                                     value={it.lot_number}
                                     onChange={e =>
@@ -994,7 +1016,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                   />
                                   <button
                                     type="button"
-                                    title="Regenerate lot number"
+                                    title={t('purchaseOrders.receive.regenerateLot')}
                                     onClick={() => {
                                       const autoLot = generateLotNumber(it.sku || it.product_sku)
                                       setReceiveItems(items =>
@@ -1008,7 +1030,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                 </div>
                               </div>
                               <div className="self-start">
-                                <label className={labelCls}>Shelf Location</label>
+                                <label className={labelCls}>{t('purchaseOrders.receive.shelfLocation')}</label>
                                 <AdminSelect
                                   id={`location-${idx}`}
                                   value={it.location_id}
@@ -1019,7 +1041,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                   }
                                   sm
                                   options={[
-                                    { value: '', label: '— none —' },
+                                    { value: '', label: t('purchaseOrders.receive.none') },
                                     ...shelfLocations.map(sl => ({ value: sl.id, label: sl.display_code })),
                                   ]}
                                 />
@@ -1053,19 +1075,19 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                 <div>
                                   <div className="flex items-center justify-between mb-2">
                                     <label className={labelCls + ' mb-0'}>
-                                      Serial Numbers
+                                      {t('purchaseOrders.receive.serialNumbers')}
                                       <span className="ml-1 text-foreground-muted font-normal">
-                                        ({needed} required)
+                                        {t('purchaseOrders.receive.required', { count: needed })}
                                       </span>
                                     </label>
                                     <div className="flex items-center gap-2">
                                       {entered === needed ? (
                                         <span className="text-xs text-green-600 dark:text-green-400">
-                                          {entered}/{needed} entered ✓
+                                          {t('purchaseOrders.receive.enteredDone', { entered, needed })}
                                         </span>
                                       ) : (
                                         <span className="text-xs text-amber-600 dark:text-amber-400">
-                                          {entered}/{needed} entered
+                                          {t('purchaseOrders.receive.entered', { entered, needed })}
                                         </span>
                                       )}
                                       <button
@@ -1080,7 +1102,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                           )
                                         }
                                       >
-                                        Generate All
+                                        {t('purchaseOrders.receive.generateAll')}
                                       </button>
                                     </div>
                                   </div>
@@ -1105,11 +1127,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                         />
                                         <button
                                           type="button"
-                                          title="Auto-generate"
+                                          title={t('purchaseOrders.receive.autoGenerate')}
                                           className="shrink-0 text-xs px-1.5 rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                           onClick={() => updateSerial(n, autoSerial())}
                                         >
-                                          Auto
+                                          {t('purchaseOrders.receive.auto')}
                                         </button>
                                       </div>
                                     ))}
@@ -1129,22 +1151,24 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         {editWarehouses.length > 0 && (
           <LockedFieldset readOnly={receiveLock.readOnly}>
             <label className={labelCls}>
-              Warehouse <span className="text-foreground-muted font-normal">(stock destination)</span>
+              {t.rich('purchaseOrders.receive.warehouse', {
+                hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span>,
+              })}
             </label>
             <AdminSelect
               value={receiveWarehouseId}
               onChange={setReceiveWarehouseId}
-              options={[{ value: '', label: '— none —' }, ...editWarehouses.map(w => ({ value: w.id, label: w.name }))]}
+              options={[{ value: '', label: t('purchaseOrders.receive.none') }, ...editWarehouses.map(w => ({ value: w.id, label: w.name }))]}
             />
             {receiveWarehouseId && (
               <p className="mt-1 text-xs text-foreground-muted">
-                Stock with no specific bin will land on the open shelf. Override per-item below.
+                {t('purchaseOrders.receive.warehouseNote')}
               </p>
             )}
           </LockedFieldset>
         )}
         <LockedFieldset readOnly={receiveLock.readOnly}>
-          <label className={labelCls}>Notes</label>
+          <label className={labelCls}>{t('purchaseOrders.orderForm.notes')}</label>
           <textarea
             className={inputCls}
             rows={2}
@@ -1160,7 +1184,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               ? async () => {
                   // The server draft too, or reopening restores it again.
                   const r = await fetch(`/api/admin/inventory/po/${receiveMode.po.id}/receive/draft`, { method: 'DELETE', credentials: 'include' })
-                  if (!r.ok) return showToast((await r.json().catch(() => ({}))).error || 'Could not discard the draft', 'error')
+                  if (!r.ok) return showToast((await r.json().catch(() => ({}))).error || t('purchaseOrders.receive.discardFailed'), 'error')
                   try {
                     localStorage.removeItem(`po_receive_draft:${receiveMode.po.id}`)
                   } catch {}
@@ -1171,10 +1195,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           }
         >
           <FormButton type="button" variant="secondary" icon={FilePen} onClick={saveDraftAndExit} disabled={receiveSaving}>
-            Save as Draft
+            {t('purchaseOrders.receive.saveAsDraft')}
           </FormButton>
-          <FormButton type="button" icon={PackageCheck} onClick={submitReceive} pending={receiveSaving} pendingLabel="Saving...">
-            Confirm Receipt
+          <FormButton type="button" icon={PackageCheck} onClick={submitReceive} pending={receiveSaving} pendingLabel={tc('status.saving')}>
+            {t('purchaseOrders.receive.confirmReceipt')}
           </FormButton>
         </FormFooter>
       </div>
@@ -1186,14 +1210,14 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       <div className="space-y-5">
         <DetailHeader
           title={<span className="font-mono">{viewPO.po.po_number}</span>}
-          subtitle={`Supplier: ${viewPO.po.supplier_name}`}
+          subtitle={t('purchaseOrders.receive.supplier', { name: viewPO.po.supplier_name })}
           status={
             <>
-              <StatusBadge status={viewPO.po.status} map={PO_STATUS} />
-              {poDaysLate(viewPO.po) > 0 && <span className={badgeCls('red')}>{poDaysLate(viewPO.po)}d overdue</span>}
+              <StatusBadge status={viewPO.po.status} map={statusMap} />
+              {poDaysLate(viewPO.po) > 0 && <span className={badgeCls('red')}>{t('purchaseOrders.detail.daysOverdue', { days: poDaysLate(viewPO.po) })}</span>}
             </>
           }
-          secondary={[{ key: 'back', label: 'Back', icon: ChevronLeft, onClick: () => setViewPO(null) }]}
+          secondary={[{ key: 'back', label: tc('actions.back'), icon: ChevronLeft, onClick: () => setViewPO(null) }]}
           actions={
           <>
             {viewPO.po.view_token && (
@@ -1203,21 +1227,21 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 rel="noopener noreferrer"
                 className={btnSecondary}
               >
-                Open PO document
+                {t('purchaseOrders.detail.openDocument')}
               </a>
             )}
             <RequireWrite scope="inventory">
               <Link href={ap(`/admin/purchase-orders/new?duplicate=${viewPO.po.id}`)} className={btnSecondary}>
-                Duplicate
+                {t('purchaseOrders.detail.duplicate')}
               </Link>
             </RequireWrite>
           </>
           }
         />
         <KpiGrid>
-          <Kpi label="Subtotal" value={formatINR(parseFloat(viewPO.po.subtotal))} />
-          <Kpi label="Tax" value={formatINR(parseFloat(viewPO.po.tax_amount))} />
-          <Kpi label="Total" value={formatINR(parseFloat(viewPO.po.total_amount))} highlight />
+          <Kpi label={t('purchaseOrders.detail.subtotal')} value={formatINR(parseFloat(viewPO.po.subtotal))} />
+          <Kpi label={t('purchaseOrders.detail.tax')} value={formatINR(parseFloat(viewPO.po.tax_amount))} />
+          <Kpi label={t('purchaseOrders.mobile.total')} value={formatINR(parseFloat(viewPO.po.total_amount))} highlight />
         </KpiGrid>
         <POProgress items={viewPO.items} />
         {['draft', 'sent', 'partial'].includes(viewPO.po.status) && (
@@ -1232,12 +1256,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             />
           </RequireWrite>
         )}
-        <Card title="Details">
+        <Card title={t('purchaseOrders.detail.details')}>
           <Fields cols={3}>
-            <Field label="Supplier" value={viewPO.po.supplier_name} />
-            <Field label="Order Date" value={formatDate(viewPO.po.order_date)} />
-            <Field label="Expected" value={viewPO.po.expected_date ? formatDate(viewPO.po.expected_date) : null} />
-            {viewPO.po.notes && <Field label="Notes" value={<span className="whitespace-pre-wrap">{viewPO.po.notes}</span>} span={3} />}
+            <Field label={t('purchaseOrders.orderForm.supplier')} value={viewPO.po.supplier_name} />
+            <Field label={t('purchaseOrders.orderForm.orderDate')} value={formatDate(viewPO.po.order_date)} />
+            <Field label={t('purchaseOrders.mobile.expected')} value={viewPO.po.expected_date ? formatDate(viewPO.po.expected_date) : null} />
+            {viewPO.po.notes && <Field label={t('purchaseOrders.orderForm.notes')} value={<span className="whitespace-pre-wrap">{viewPO.po.notes}</span>} span={3} />}
           </Fields>
         </Card>
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
@@ -1246,32 +1270,33 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
                   <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Product
+                    {t('purchaseOrders.detail.product')}
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                    {/* i18n-ignore */}
                     SKU
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Qty
+                    {t('purchaseOrders.detail.qty')}
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Unit Cost
+                    {t('purchaseOrders.detail.unitCost')}
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
-                    Tax %
+                    {t('purchaseOrders.detail.taxPct')}
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Total
+                    {t('purchaseOrders.mobile.total')}
                   </th>
                   <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                    Received
+                    {t('purchaseOrders.status.received')}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">
                 {viewPO.items.map(it => {
                   const factor = parseFloat(it.purchase_unit_factor || '1')
-                  const baseLabel = poBaseUnitLabel(it)
+                  const baseLabel = poBaseUnitLabel(it, t)
                   const puLabel = it.purchase_unit || baseLabel
                   const qtyInPu =
                     factor > 1 ? Math.round((parseFloat(it.quantity) / factor) * 1000) / 1000 : parseFloat(it.quantity)
@@ -1302,18 +1327,18 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                           {it.sku && <CopySku sku={it.sku} />}
                         </span>
                       </td>
-                      <td data-label="Qty" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary">
+                      <td data-label={t('purchaseOrders.detail.qty')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td data-label="Unit Cost" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
-                      <td data-label="Tax %" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
+                      <td data-label={t('purchaseOrders.detail.unitCost')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
+                      <td data-label={t('purchaseOrders.detail.taxPct')} className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
                         {it.tax_rate}%
                       </td>
-                      <td data-label="Total" className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
+                      <td data-label={t('purchaseOrders.mobile.total')} className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
                         {formatINR(parseFloat(it.total_cost))}
                       </td>
-                      <td data-label="Received" className="px-2 sm:px-4 py-3 text-right tabular-nums">
+                      <td data-label={t('purchaseOrders.status.received')} className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
                           className={`text-xs font-medium ${recvFull ? 'text-green-600 dark:text-green-400' : recvPartial ? 'text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}
                         >
@@ -1332,7 +1357,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         {/* Receipt history */}
         {viewPO.grns.length > 0 && (
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">Receipt History</h4>
+            <h4 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">{t('purchaseOrders.detail.receiptHistory')}</h4>
             <div className="space-y-3">
               {viewPO.grns.map((grn: any) => {
                 const grnItems: any[] = grn.grn_items || []
@@ -1358,8 +1383,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         const recvPu = factor > 1 ? Math.round((recvBase / factor) * 1000) / 1000 : recvBase
                         const puLabel =
                           matchItem?.purchase_unit ||
-                          poBaseUnitLabel(matchItem || { sell_unit_label: '', sell_unit_dimension: '' })
-                        const productLabel = matchItem ? grainLabel(matchItem) : `Item #${idx + 1}`
+                          poBaseUnitLabel(matchItem || { sell_unit_label: '', sell_unit_dimension: '' }, t)
+                        const productLabel = matchItem ? grainLabel(matchItem) : t('purchaseOrders.detail.itemNumber', { number: idx + 1 })
                         const taxRate = parseFloat(gi.tax_rate ?? matchItem?.tax_rate ?? '0')
                         const costPerPu = gi.unit_cost ? parseFloat(gi.unit_cost) * factor * (1 + taxRate / 100) : null
                         return (
@@ -1391,13 +1416,13 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           <RequireWrite scope="inventory">
             <div className="flex gap-3 pt-2">
               <button className={btnPrimary} onClick={() => sendPO(viewPO.po.id)}>
-                Mark as Sent
+                {t('purchaseOrders.detail.markSent')}
               </button>
               <button
                 className="control-sm whitespace-nowrap font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors"
                 onClick={() => cancelPO(viewPO.po.id)}
               >
-                Cancel PO
+                {t('purchaseOrders.mobile.cancelPo')}
               </button>
             </div>
           </RequireWrite>
@@ -1412,7 +1437,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   openReceive(viewPO.po.id)
                 }}
               >
-                Record Receipt
+                {t('purchaseOrders.detail.recordReceipt')}
               </button>
             </div>
           </RequireWrite>
@@ -1435,20 +1460,20 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p className="text-sm text-foreground flex-1">
-            {lastReceivedSerials.length} serialized unit(s) received. Print labels to stick on each unit.
+            {t('purchaseOrders.list.serialsReceived', { count: lastReceivedSerials.length })}
           </p>
           <button
             type="button"
             onClick={printReceivedSerialLabels}
             className="px-3 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
           >
-            Print serial labels
+            {t('purchaseOrders.list.printLabels')}
           </button>
           <button
             type="button"
             onClick={() => setLastReceivedSerials([])}
             className="text-foreground-muted hover:text-foreground"
-            title="Dismiss"
+            title={t('purchaseOrders.list.dismiss')}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1457,8 +1482,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         </div>
       )}
       <KpiGrid>
-        <Kpi label="Open POs" value={String(openCount)} sub="draft · sent · partial" />
-        <Kpi label="Pending Value" value={formatINR(pendingValue)} highlight />
+        <Kpi label={t('purchaseOrders.overview.kpi.openPos')} value={String(openCount)} sub={t('purchaseOrders.list.openSub')} />
+        <Kpi label={t('purchaseOrders.list.pendingValue')} value={formatINR(pendingValue)} highlight />
       </KpiGrid>
 
       <ListFilters
@@ -1466,20 +1491,20 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         fields={PO_FIELDS}
         aliases={PO_ALIASES}
         search={PO_SEARCH}
-        noun="Purchase orders"
+        noun={t('purchaseOrders.noun')}
         tab="orders"
         exportable
       />
 
       {loading ? (
-        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} numeric={PO_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
+        <LoadingTable columns={[...sortCols.map(c => c.label), t('purchaseOrders.mobile.actions')]} numeric={sortCols.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="md:hidden p-4 space-y-3">
-            <MobileSort cols={PO_SORT_COLS} />
+            <MobileSort cols={sortCols} />
             {pos.length === 0 ? (
               <p className="py-8 text-center text-foreground-secondary text-sm">
-                {filters ? 'No purchase orders match your filters' : 'No purchase orders yet'}
+                {filters ? t('purchaseOrders.list.emptyFiltered') : t('purchaseOrders.list.empty')}
               </p>
             ) : (
               <PurchaseOrdersMobileList
@@ -1498,15 +1523,15 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
-                  <SortTh col={PO_SORT_COLS[0]} className={SORT_TH} />
-                  <SortTh col={PO_SORT_COLS[1]} className={SORT_TH} />
-                  <SortTh col={PO_SORT_COLS[2]} className={`${SORT_TH} hidden sm:table-cell`} />
-                  <SortTh col={PO_SORT_COLS[3]} className={`${SORT_TH} hidden md:table-cell`} />
-                  <SortTh col={PO_SORT_COLS[4]} align="right" className={`${SORT_TH} hidden lg:table-cell`} />
-                  <SortTh col={PO_SORT_COLS[5]} align="right" className={SORT_TH} />
-                  <SortTh col={PO_SORT_COLS[6]} className={SORT_TH} />
+                  <SortTh col={sortCols[0]} className={SORT_TH} />
+                  <SortTh col={sortCols[1]} className={SORT_TH} />
+                  <SortTh col={sortCols[2]} className={`${SORT_TH} hidden sm:table-cell`} />
+                  <SortTh col={sortCols[3]} className={`${SORT_TH} hidden md:table-cell`} />
+                  <SortTh col={sortCols[4]} align="right" className={`${SORT_TH} hidden lg:table-cell`} />
+                  <SortTh col={sortCols[5]} align="right" className={SORT_TH} />
+                  <SortTh col={sortCols[6]} className={SORT_TH} />
                   <th className={`${SORT_TH} text-right`}>
-                    Actions
+                    {t('purchaseOrders.mobile.actions')}
                   </th>
                 </tr>
               </thead>
@@ -1514,7 +1539,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 {pos.length === 0 && (
                   <tr>
                     <td colSpan={8} className="py-12 text-center text-foreground-secondary text-sm">
-                      {filters ? 'No purchase orders match your filters' : 'No purchase orders yet'}
+                      {filters ? t('purchaseOrders.list.emptyFiltered') : t('purchaseOrders.list.empty')}
                     </td>
                   </tr>
                 )}
@@ -1544,7 +1569,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {po.expected_date ? formatDate(po.expected_date) : '—'}
                       {poDaysLate(po) > 0 && (
                         <span className={`ml-1.5 ${badgeCls('red')}`}>
-                          {poDaysLate(po)}d late
+                          {t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po) })}
                         </span>
                       )}
                     </td>
@@ -1555,7 +1580,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       {formatINR(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <StatusBadge status={po.status} map={PO_STATUS} />
+                      <StatusBadge status={po.status} map={statusMap} />
                       {po.lock && <span className="ml-1.5"><DraftLockBadge lock={po.lock} mine={po.lock.mine} /></span>}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -1567,7 +1592,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             </table>
           </div>
           <div className="px-4 pb-4">
-            <InfiniteFooter shown={pos.length} control={list} noun="purchase orders" />
+            <InfiniteFooter shown={pos.length} control={list} noun={t('purchaseOrders.insights.noun')} />
           </div>
         </div>
       )}

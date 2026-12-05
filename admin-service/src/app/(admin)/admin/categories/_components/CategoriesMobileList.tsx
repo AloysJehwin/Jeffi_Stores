@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Power, Trash2, ChevronRight } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -61,6 +62,8 @@ export default function CategoriesMobileList({
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useHasScope('categories:write')
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<Category | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -68,10 +71,10 @@ export default function CategoriesMobileList({
 
   async function deleteCategory(category: Category) {
     const ok = await confirm({
-      title: 'Delete Category',
-      message: `Delete "${category.name}"? This action cannot be undone.`,
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
+      title: t('categories.row.deleteCategory'),
+      message: t('categories.row.deleteConfirm', { name: category.name }),
+      confirmLabel: tc('actions.delete'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok || deleting) return
@@ -80,11 +83,11 @@ export default function CategoriesMobileList({
       const res = await fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to delete category. Please try again.', 'error')
+        showToast(data.error || t('categories.toasts.deleteFailed'), 'error')
         return
       }
       setSelected(null)
-      showToast(`"${category.name}" deleted successfully.`, 'success')
+      showToast(t('categories.toasts.deleted', { name: category.name }), 'success')
       onDeleted(category.id)
       router.refresh()
     } finally {
@@ -98,13 +101,13 @@ export default function CategoriesMobileList({
     if (canWrite) {
       actions.push({
         key: 'active',
-        label: current.is_active ? 'Deactivate' : 'Activate',
+        label: current.is_active ? t('categories.mobile.deactivate') : t('categories.mobile.activate'),
         icon: <Power className="w-4 h-4" />,
         onSelect: () => onToggleStatus(current),
       })
       actions.push({
         key: 'delete',
-        label: 'Delete category',
+        label: t('categories.mobile.delete'),
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
         disabled: deleting,
@@ -118,7 +121,7 @@ export default function CategoriesMobileList({
     const current = categoriesById.get(category.id) ?? category
     return (
       <MobileListCard
-        ariaLabel={`Open ${current.name}`}
+        ariaLabel={t('categories.mobile.open', { name: current.name })}
         onTap={() => setSelected(current)}
       >
         <CategoryMobileCardBody category={current} isSubcat={isSubcat} subCount={subCount} />
@@ -151,7 +154,7 @@ export default function CategoriesMobileList({
                     {subcats.length > 0 && (
                       <button
                         type="button"
-                        aria-label={isCollapsed ? 'Expand subcategories' : 'Collapse subcategories'}
+                        aria-label={isCollapsed ? t('categories.mobile.expand') : t('categories.mobile.collapse')}
                         onClick={() => onToggleCollapse(cat.id)}
                         className="absolute left-1 top-1 p-1 text-foreground-muted"
                       >
@@ -182,7 +185,7 @@ export default function CategoriesMobileList({
               onClick={() => setActionsOpen(true)}
               className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
             >
-              Actions
+              {t('categories.labels.actions')}
             </button>
           ) : undefined
         }

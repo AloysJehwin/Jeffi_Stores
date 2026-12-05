@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Eye, Power } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -35,6 +36,7 @@ interface Props {
 }
 
 export default function SuppliersMobileList({ suppliers, canWrite, onToggleActive }: Props) {
+  const t = useTranslations('admin.commerce')
   const router = useRouter()
   const [selected, setSelected] = useState<Supplier | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -43,7 +45,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: 'View supplier',
+        label: t('suppliers.mobile.view'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/suppliers/${supplier.id}/view`)),
       },
@@ -51,7 +53,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
     if (canWrite) {
       actions.push({
         key: 'active',
-        label: supplier.is_active ? 'Deactivate' : 'Activate',
+        label: supplier.is_active ? t('suppliers.mobile.deactivate') : t('suppliers.mobile.activate'),
         icon: <Power className="w-4 h-4" />,
         onSelect: () => {
           setSelected(null)
@@ -67,7 +69,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
       {suppliers.map(supplier => (
         <MobileListCard
           key={supplier.id}
-          ariaLabel={`Open ${supplier.name}`}
+          ariaLabel={t('suppliers.mobile.open', { name: supplier.name })}
           onTap={() => setSelected(supplier)}
         >
           <SupplierMobileCardBody supplier={supplier} />
@@ -85,7 +87,7 @@ export default function SuppliersMobileList({ suppliers, canWrite, onToggleActiv
             onClick={() => setActionsOpen(true)}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
           >
-            Actions
+            {t('suppliers.mobile.actions')}
           </button>
         }
       >

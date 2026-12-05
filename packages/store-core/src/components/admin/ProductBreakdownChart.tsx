@@ -1,19 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { BreakdownSlice } from '@/lib/queries'
 
 // Product breakdown chart — horizontal bars (hand-rolled, no charting library; matches the
 // house style). A selector switches between Category / Brand / Stock breakdowns. All three
 // datasets are passed in, so switching is instant (no server round-trip).
-
-const VIEWS: { value: string; label: string }[] = [
-  { value: 'category', label: 'By Category' },
-  { value: 'brand', label: 'By Brand' },
-  { value: 'stock', label: 'By Stock' },
-  { value: 'inventory', label: 'Top Value' },
-]
 
 export default function ProductBreakdownChart({
   byCategory,
@@ -26,6 +20,13 @@ export default function ProductBreakdownChart({
   byStock: BreakdownSlice[]
   byInventoryValue: BreakdownSlice[]
 }) {
+  const t = useTranslations('admin.commerce')
+  const views = [
+    { value: 'category', label: t('breakdownChart.byCategory') },
+    { value: 'brand', label: t('breakdownChart.byBrand') },
+    { value: 'stock', label: t('breakdownChart.byStock') },
+    { value: 'inventory', label: t('breakdownChart.topValue') },
+  ]
   const [view, setView] = useState('category')
   const isMoney = view === 'inventory'
   const data =
@@ -39,12 +40,12 @@ export default function ProductBreakdownChart({
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
-        <p className="text-sm font-semibold text-foreground">Product Breakdown</p>
-        <AdminSelect xs value={view} options={VIEWS} onChange={setView} className="w-32" />
+        <p className="text-sm font-semibold text-foreground">{t('breakdownChart.title')}</p>
+        <AdminSelect xs value={view} options={views} onChange={setView} className="w-32" />
       </div>
 
       {rows.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">No data</div>
+        <div className="flex-1 flex items-center justify-center text-sm text-foreground-muted">{t('breakdownChart.noData')}</div>
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
           {rows.map(row => {

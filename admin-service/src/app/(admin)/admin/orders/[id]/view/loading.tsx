@@ -1,12 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { LoadingFacts, LoadingLines, LoadingSection, LoadingSplit, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading back="Orders" actions={3}>
+    <PageLoading back={t('orders.page.title')} actions={3}>
       <LoadingSplit
         main={
           <>
-            <LoadingSection title="Order Items">
+            <LoadingSection title={t('orders.view.orderItems')}>
               <div className="space-y-4">
                 {[0, 1, 2].map(i => (
                   <div key={i} className="flex items-start gap-3">
@@ -18,21 +20,21 @@ export default function Loading() {
                 ))}
               </div>
             </LoadingSection>
-            <LoadingSection title="Update Order Status" lines={3} />
-            <LoadingSection title="Order Notes" lines={2} />
-            <LoadingSection title="Change log" lines={3} />
+            <LoadingSection title={t('orders.view.updateStatus')} lines={3} />
+            <LoadingSection title={t('orders.view.orderNotes')} lines={2} />
+            <LoadingSection title={t('orders.view.changeLog')} lines={3} />
           </>
         }
         aside={
           <>
-            <LoadingSection title="Status history" lines={4} />
-            <LoadingSection title="Customer">
-              <LoadingFacts labels={['Name', 'Email', 'Phone']} />
+            <LoadingSection title={t('orders.view.statusHistory')} lines={4} />
+            <LoadingSection title={t('orders.columns.customer')}>
+              <LoadingFacts labels={[t('orders.view.name'), t('orders.view.email'), t('orders.view.phone')]} />
             </LoadingSection>
-            <LoadingSection title="Billing Address" lines={3} />
-            <LoadingSection title="Shipping Address" lines={3} />
-            <LoadingSection title="Payment">
-              <LoadingFacts labels={['Status', 'Method', 'Transaction ID']} />
+            <LoadingSection title={t('orders.view.billingAddress')} lines={3} />
+            <LoadingSection title={t('orders.view.shippingAddress')} lines={3} />
+            <LoadingSection title={t('orders.columns.payment')}>
+              <LoadingFacts labels={[t('orders.columns.status'), t('orders.view.method'), t('orders.view.transactionId')]} />
             </LoadingSection>
           </>
         }

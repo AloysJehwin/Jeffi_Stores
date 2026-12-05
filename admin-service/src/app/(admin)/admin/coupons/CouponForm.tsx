@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -43,11 +44,6 @@ interface CouponFormProps {
   }
 }
 
-const DISCOUNT_TYPE_OPTIONS = [
-  { value: 'percentage', label: 'Percentage (%)' },
-  { value: 'fixed', label: 'Fixed Amount (₹)' },
-]
-
 const inputClass = fieldInputCls
 
 export default function CouponForm({
@@ -63,6 +59,12 @@ export default function CouponForm({
   defaultValues: d = {},
 }: CouponFormProps) {
   const router = useRouter()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const discountTypeOptions = [
+    { value: 'percentage', label: t('coupons.form.percentageOption') },
+    { value: 'fixed', label: t('coupons.form.fixedOption') },
+  ]
   const [isActive, setIsActive] = useState<boolean>(d.is_active !== false)
   const [validFrom, setValidFrom] = useState(d.valid_from ?? '')
   const [validUntil, setValidUntil] = useState(d.valid_until ?? '')
@@ -123,6 +125,7 @@ export default function CouponForm({
       <DraftLockBanner lock={lock} scope="coupons:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-4">
         <AIFillForm
+          // Field labels and context go to the AI prompt, so they stay English.
           fields={[
             { name: 'code', label: 'Coupon Code', type: 'text' },
             { name: 'discount_type', label: 'Discount Type (percentage or fixed)', type: 'text' },
@@ -140,22 +143,22 @@ export default function CouponForm({
         />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 space-y-4">
-            <FormSection title="Code & Discount">
+            <FormSection title={t('coupons.form.codeAndDiscount')}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FormField label="Coupon Code" required>
+                <FormField label={t('coupons.form.code')} required>
                   <input
                     name="code"
                     required
                     defaultValue={d.code}
                     className={inputClass}
-                    placeholder="e.g. REVIEW10"
+                    placeholder={t('coupons.form.codePlaceholder')}
                     style={{ textTransform: 'uppercase' }}
                   />
                 </FormField>
-                <FormField label="Discount Type" required>
+                <FormField label={t('coupons.form.discountType')} required>
                   <AdminSelect
                     name="discount_type"
-                    options={DISCOUNT_TYPE_OPTIONS}
+                    options={discountTypeOptions}
                     value={discountType}
                     onChange={setDiscountType}
                     required
@@ -164,7 +167,7 @@ export default function CouponForm({
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FormField label="Discount Value" required>
+                <FormField label={t('coupons.form.discountValue')} required>
                   <input
                     name="discount_value"
                     type="number"
@@ -173,10 +176,10 @@ export default function CouponForm({
                     required
                     defaultValue={d.discount_value}
                     className={inputClass}
-                    placeholder="e.g. 10"
+                    placeholder={t('coupons.form.valuePlaceholder')}
                   />
                 </FormField>
-                <FormField label="Max Discount (₹)">
+                <FormField label={t('coupons.form.maxDiscount')}>
                   <input
                     name="max_discount_amount"
                     type="number"
@@ -184,15 +187,15 @@ export default function CouponForm({
                     min="0"
                     defaultValue={d.max_discount_amount ?? ''}
                     className={inputClass}
-                    placeholder="Optional cap"
+                    placeholder={t('coupons.form.optionalCap')}
                   />
                 </FormField>
               </div>
             </FormSection>
 
-            <FormSection title="Limits">
+            <FormSection title={t('coupons.form.limits')}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <FormField label="Min Purchase (₹)">
+                <FormField label={t('coupons.form.minPurchase')}>
                   <input
                     name="min_purchase_amount"
                     type="number"
@@ -200,33 +203,33 @@ export default function CouponForm({
                     min="0"
                     defaultValue={d.min_purchase_amount ?? ''}
                     className={inputClass}
-                    placeholder="Optional"
+                    placeholder={t('coupons.form.optional')}
                   />
                 </FormField>
-                <FormField label="Total Usage Limit">
+                <FormField label={t('coupons.form.totalUsageLimit')}>
                   <input
                     name="usage_limit"
                     type="number"
                     min="1"
                     defaultValue={d.usage_limit ?? ''}
                     className={inputClass}
-                    placeholder="Unlimited"
+                    placeholder={t('coupons.form.unlimited')}
                   />
                 </FormField>
-                <FormField label="Per-User Limit">
+                <FormField label={t('coupons.form.perUserLimit')}>
                   <input
                     name="usage_limit_per_user"
                     type="number"
                     min="1"
                     defaultValue={d.usage_limit_per_user ?? ''}
                     className={inputClass}
-                    placeholder="Unlimited"
+                    placeholder={t('coupons.form.unlimited')}
                   />
                 </FormField>
               </div>
             </FormSection>
 
-            <FormSection title="Description">
+            <FormSection title={t('coupons.form.description')}>
               <AIEnrichButton
                 fieldLabel="Coupon Description"
                 value={couponDescription}
@@ -241,37 +244,37 @@ export default function CouponForm({
                   value={couponDescription}
                   onChange={e => setCouponDescription(e.target.value)}
                   className={`${inputClass} pr-8`}
-                  placeholder="e.g. 10% off for Google review submission"
+                  placeholder={t('coupons.form.descriptionPlaceholder')}
                 />
               </AIEnrichButton>
             </FormSection>
           </div>
 
           <aside className="space-y-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-            <FormSection title="Status">
+            <FormSection title={t('coupons.form.status')}>
               <input type="hidden" name="is_active" value={isActive ? 'true' : 'false'} />
-              <Toggle id="is_active" checked={isActive} onChange={setIsActive} label="Active" />
+              <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={t('coupons.form.active')} />
               <p className="text-xs text-foreground-muted mt-2">
-                {isActive ? 'Customers can apply this coupon at checkout.' : 'Coupon is paused — cannot be redeemed.'}
+                {isActive ? t('coupons.form.activeHint') : t('coupons.form.pausedHint')}
               </p>
             </FormSection>
 
-            <FormSection title="Validity">
-              <FormField label="Valid From">
+            <FormSection title={t('coupons.form.validity')}>
+              <FormField label={t('coupons.form.validFrom')}>
                 <DateTimePicker name="valid_from" value={validFrom} onChange={setValidFrom} className="w-full" />
               </FormField>
-              <FormField label="Valid Until">
+              <FormField label={t('coupons.form.validUntil')}>
                 <DateTimePicker name="valid_until" value={validUntil} onChange={setValidUntil} className="w-full" />
               </FormField>
-              <p className="text-xs text-foreground-muted">Leave blank for no time limit.</p>
+              <p className="text-xs text-foreground-muted">{t('coupons.form.noTimeLimit')}</p>
             </FormSection>
           </aside>
         </div>
 
         {showUserSelector && (
           <FormSection
-            title="Eligible Users"
-            description="Optional — restrict this coupon to specific customers. Leave empty to allow all users."
+            title={t('coupons.eligible.title')}
+            description={t('coupons.form.eligibleHint')}
           >
             <CouponUserSelector name="eligible_user_ids" />
           </FormSection>
@@ -283,7 +286,7 @@ export default function CouponForm({
       <FormFooter
         sticky
         lock={lock}
-        draftBadge={isDraft ? <Badge tone="amber">Draft pending</Badge> : null}
+        draftBadge={isDraft ? <Badge tone="amber">{t('coupons.form.draftPending')}</Badge> : null}
         discard={isDraft && discardAction ? handleDiscard : undefined}
         cancel={edit.sessionId ? handleCancel : undefined}
         cancelHref={edit.sessionId ? undefined : listHref}
@@ -298,7 +301,7 @@ export default function CouponForm({
               disabled={isSubmitting}
               onClick={() => setIsSubmitting(true)}
             >
-              {isSubmitting ? 'Saving...' : 'Save as Draft'}
+              {isSubmitting ? tc('status.saving') : t('coupons.form.saveAsDraft')}
             </FormButton>
             <FormButton
               name="intent"
@@ -306,13 +309,13 @@ export default function CouponForm({
               disabled={isSubmitting}
               onClick={() => setIsSubmitting(true)}
             >
-              {isSubmitting ? 'Saving...' : 'Update & Publish'}
+              {isSubmitting ? tc('status.saving') : t('coupons.form.updateAndPublish')}
             </FormButton>
           </RequireWrite>
         ) : (
           <RequireWrite scope="coupons:write">
             <FormButton disabled={isSubmitting} onClick={() => setIsSubmitting(true)}>
-              {isSubmitting ? 'Saving...' : submitLabel || 'Save Changes'}
+              {isSubmitting ? tc('status.saving') : submitLabel || t('coupons.form.saveChanges')}
             </FormButton>
           </RequireWrite>
         )}

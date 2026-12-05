@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Check, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import MobileCard from '@/components/admin/MobileCard'
 import { ActionButton, CopyValue, DataTable, Section, StatusBadge, fetchJson, useActionToast, usePagedList, type DataCol, type StatusMap } from '@/components/admin/kit'
@@ -49,20 +51,6 @@ interface Suggestion {
   observedAt?: string | null
 }
 
-const STATUS: StatusMap = {
-  awaiting_confirmation: { label: 'Awaiting confirmation', tone: 'amber' },
-  completed: { label: 'Approved', tone: 'green' },
-  rejected: { label: 'Rejected', tone: 'red' },
-  pending: { label: 'Pending', tone: 'muted' },
-  failed: { label: 'Failed', tone: 'red' },
-  expired: { label: 'Expired', tone: 'muted' },
-  cancelled: { label: 'Cancelled', tone: 'muted' },
-}
-const FILTERS = [
-  { value: 'awaiting_confirmation', label: 'Awaiting confirmation' },
-  { value: 'completed', label: 'Approved' },
-  { value: 'rejected', label: 'Rejected' },
-]
 const PAGE_SIZE = 10
 
 const inr = (r: Row) => `₹${((Number(r.amount_paise ?? r.amountPaise) || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -71,10 +59,26 @@ const orderNo = (r: Row) => r.order_number ?? r.orderNumber ?? r.result?.orderNu
 const customer = (r: Row) => r.customer_name ?? r.customerName ?? r.customer?.name ?? null
 const contact = (r: Row) => r.customer_email ?? r.customer?.email ?? r.customer_phone ?? r.customer?.phone ?? r.payer_vpa ?? null
 const suggestionsOf = (r: Row): Suggestion[] => (r.suggestions?.length ? r.suggestions : r.suggestion ? [r.suggestion] : [])
-const when = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '-'
-
 export default function UpiConfirmationsClient() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const formatters = createFormatters(useLocale())
+  const when = (iso?: string | null) =>
+    iso ? formatters.date(iso, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) || '-' : '-'
+  const statusMap: StatusMap = {
+    awaiting_confirmation: { label: t('financial.upi.status.awaiting'), tone: 'amber' },
+    completed: { label: t('financial.upi.status.approved'), tone: 'green' },
+    rejected: { label: t('financial.upi.status.rejected'), tone: 'red' },
+    pending: { label: tc('status.pending'), tone: 'muted' },
+    failed: { label: tc('status.failed'), tone: 'red' },
+    expired: { label: t('financial.upi.status.expired'), tone: 'muted' },
+    cancelled: { label: tc('status.cancelled'), tone: 'muted' },
+  }
+  const filters = [
+    { value: 'awaiting_confirmation', label: t('financial.upi.status.awaiting') },
+    { value: 'completed', label: t('financial.upi.status.approved') },
+    { value: 'rejected', label: t('financial.upi.status.rejected') },
+  ]
   const [status, setStatus] = useState('awaiting_confirmation')
   const toast = useActionToast()
   const list = usePagedList<Row>({
@@ -97,20 +101,20 @@ export default function UpiConfirmationsClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
       })
-      toast.success(action === 'approve' ? `Payment of ${inr(r)} approved.` : `Payment of ${inr(r)} rejected.`)
+      toast.success(action === 'approve' ? t('financial.upi.approved', { amount: inr(r) }) : t('financial.upi.rejected', { amount: inr(r) }))
       list.reload()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not update the payment')
+      toast.error(e instanceof Error ? e.message : t('financial.upi.updateFailed'))
     }
   }
 
   const cols: DataCol<Row>[] = [
     {
       key: 'order',
-      label: 'Order',
+      label: t('financial.col.order'),
       render: r => {
         const id = orderId(r)
-        const label = orderNo(r) ? `#${orderNo(r)}` : (r.purpose ?? 'payment').replace(/_/g, ' ')
+        const label = orderNo(r) ? `#${orderNo(r)}` : r.purpose != null ? r.purpose.replace(/_/g, ' ') : t('financial.upi.paymentFallback')
         return id ? (
           <Link href={ap(`/admin/orders/${id}`)} className="font-medium text-accent-500 hover:underline">
             {label}
@@ -122,7 +126,7 @@ export default function UpiConfirmationsClient() {
     },
     {
       key: 'customer',
-      label: 'Customer',
+      label: t('financial.col.customer'),
       render: r => (
         <span className="text-foreground">
           {customer(r) ?? '-'}
@@ -130,15 +134,15 @@ export default function UpiConfirmationsClient() {
         </span>
       ),
     },
-    { key: 'amount', label: 'Amount', num: true, render: r => <span className="font-semibold tabular-nums text-foreground">{inr(r)}</span> },
+    { key: 'amount', label: t('financial.col.amount'), num: true, render: r => <span className="font-semibold tabular-nums text-foreground">{inr(r)}</span> },
     {
       key: 'utr',
-      label: 'UTR',
+      label: t('financial.col.utr'),
       render: r =>
         r.utr ? (
           <span className="inline-flex items-center gap-1.5 font-mono text-xs text-foreground">
             {r.utr}
-            <CopyValue value={r.utr} label="Copy UTR" />
+            <CopyValue value={r.utr} label={t('financial.upi.copyUtr')} />
           </span>
         ) : (
           <span className="text-foreground-muted">-</span>
@@ -146,7 +150,7 @@ export default function UpiConfirmationsClient() {
     },
     {
       key: 'suggestion',
-      label: 'Unverified bank email',
+      label: t('financial.upi.unverifiedEmail'),
       hideBelow: 'lg',
       render: r => {
         const list = suggestionsOf(r)
@@ -158,7 +162,7 @@ export default function UpiConfirmationsClient() {
               const utr = s.utr ?? null
               return (
                 <span key={s.id ?? i} className="block">
-                  {Number.isFinite(paise) && paise > 0 ? `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Credit'}
+                  {Number.isFinite(paise) && paise > 0 ? `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : t('financial.upi.credit')}
                   {utr ? (
                     <>
                       {' · UTR '}
@@ -171,13 +175,13 @@ export default function UpiConfirmationsClient() {
                 </span>
               )
             })}
-            <span className="block text-[11px] text-foreground-muted">Sender not verified — check your bank before approving.</span>
+            <span className="block text-[11px] text-foreground-muted">{t('financial.upi.senderNotVerified')}</span>
           </span>
         )
       },
     },
-    { key: 'when', label: 'When', hideBelow: 'md', render: r => <span className="whitespace-nowrap text-foreground-secondary">{when(r.confirmed_at ?? r.created_at)}</span> },
-    { key: 'status', label: 'Status', hideBelow: 'lg', render: r => <StatusBadge status={r.status} map={STATUS} /> },
+    { key: 'when', label: t('financial.upi.when'), hideBelow: 'md', render: r => <span className="whitespace-nowrap text-foreground-secondary">{when(r.confirmed_at ?? r.created_at)}</span> },
+    { key: 'status', label: t('financial.col.status'), hideBelow: 'lg', render: r => <StatusBadge status={r.status} map={statusMap} /> },
     {
       key: 'actions',
       label: '',
@@ -187,20 +191,20 @@ export default function UpiConfirmationsClient() {
             <ActionButton
               variant="primary"
               action={{
-                label: 'Approve',
+                label: t('financial.upi.approve'),
                 icon: Check,
                 scope: 'orders:write',
-                confirm: { title: 'Approve this payment?', message: `Confirm that ${inr(r)} with UTR ${r.utr ?? '-'} reached your account. The order is marked paid.`, confirmLabel: 'Approve' },
+                confirm: { title: t('financial.upi.approveTitle'), message: t('financial.upi.approveMessage', { amount: inr(r), utr: r.utr ?? '-' }), confirmLabel: t('financial.upi.approve') },
                 onClick: () => decide(r, 'approve'),
               }}
             />
             <ActionButton
               action={{
-                label: 'Reject',
+                label: t('financial.upi.reject'),
                 icon: X,
                 danger: true,
                 scope: 'orders:write',
-                confirm: { title: 'Reject this payment?', message: `Reject the UTR ${r.utr ?? '-'} for ${inr(r)}. The order stays unpaid and the customer can pay again.`, confirmLabel: 'Reject', variant: 'danger' },
+                confirm: { title: t('financial.upi.rejectTitle'), message: t('financial.upi.rejectMessage', { utr: r.utr ?? '-', amount: inr(r) }), confirmLabel: t('financial.upi.reject'), variant: 'danger' },
                 onClick: () => decide(r, 'reject'),
               }}
             />
@@ -231,7 +235,7 @@ export default function UpiConfirmationsClient() {
         </div>
         {suggestionsOf(r).length > 0 && (
           <div className="rounded-lg bg-surface-secondary p-2 [overflow-wrap:anywhere]">
-            <p className="mb-1 text-xs font-medium text-foreground-muted">Unverified bank email</p>
+            <p className="mb-1 text-xs font-medium text-foreground-muted">{t('financial.upi.unverifiedEmail')}</p>
             {cell('suggestion', r)}
           </div>
         )}
@@ -241,9 +245,9 @@ export default function UpiConfirmationsClient() {
   )
 
   return (
-    <Section title="Payments">
+    <Section title={t('financial.col.payments')}>
       <div className="mb-4 w-full max-w-[14rem]">
-        <AdminSelect sm value={status} onChange={setStatus} options={FILTERS} />
+        <AdminSelect sm value={status} onChange={setStatus} options={filters} />
       </div>
       <DataTable<Row>
         bare
@@ -254,8 +258,8 @@ export default function UpiConfirmationsClient() {
         pager={list.pager}
         loading={list.loading}
         error={list.error}
-        noun="payments"
-        empty={status === 'awaiting_confirmation' ? 'No payments are waiting for confirmation.' : 'No matching payments.'}
+        noun={t('financial.nouns.payments')}
+        empty={status === 'awaiting_confirmation' ? t('financial.upi.noneWaiting') : t('financial.upi.noneMatching')}
       />
     </Section>
   )

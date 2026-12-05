@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import BatchPickerModal, { BatchPickerItem, BatchAssignment } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, { SerialItem, SerialAssignment } from '@/components/admin/SerialEntryModal'
@@ -54,38 +55,14 @@ const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   cancelled: ['paid', 'pending', 'unpaid', 'failed', 'refunded'],
 }
 
-const ALL_STATUS_OPTIONS = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'confirmed', label: 'Confirmed' },
-  { value: 'processing', label: 'Processing' },
-  { value: 'shipped', label: 'Shipped' },
-  { value: 'out_for_delivery', label: 'Out for Delivery' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'granted', label: 'Access granted' },
-  { value: 'cancel_requested', label: 'Cancel Requested' },
-  { value: 'cancel_rejected', label: 'Cancel Rejected' },
-  { value: 'cancelled', label: 'Cancelled' },
-]
+// Values only; labels are translated in the component.
+const ALL_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancel_requested', 'cancel_rejected', 'cancelled']
 
-const ALL_PAYMENT_OPTIONS = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'unpaid', label: 'Unpaid' },
-  { value: 'paid', label: 'Paid' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'refunded', label: 'Refunded' },
-  { value: 'cod_pending', label: 'COD Pending' },
-  { value: 'cod_collected', label: 'COD Collected' },
-]
+const ALL_PAYMENT_STATUSES = ['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected']
 
 // Reachable only by override — the normal flow never offers these, but a super admin
 // correcting a mis-set order needs them selectable.
-const OVERRIDE_ONLY_STATUS_OPTIONS = [
-  { value: 'return_requested', label: 'Return Requested' },
-  { value: 'return_approved', label: 'Return Approved' },
-  { value: 'return_received', label: 'Return Received' },
-  { value: 'return_rejected', label: 'Return Rejected' },
-  { value: 'returned', label: 'Returned' },
-]
+const OVERRIDE_ONLY_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
 
 const MIN_REASON = 10
 
@@ -96,6 +73,35 @@ export default function UpdateOrderStatus({
   canOverride = false,
   inventoryValidationEnabled = true,
 }: UpdateOrderStatusProps) {
+  const t = useTranslations('admin.commerce')
+  const statusLabels: Record<string, string> = {
+    pending: t('orders.update.status.pending'),
+    confirmed: t('orders.update.status.confirmed'),
+    processing: t('orders.update.status.processing'),
+    shipped: t('orders.update.status.shipped'),
+    out_for_delivery: t('orders.update.status.outForDelivery'),
+    delivered: t('orders.update.status.delivered'),
+    granted: t('orders.update.status.granted'),
+    cancel_requested: t('orders.update.status.cancelRequested'),
+    cancel_rejected: t('orders.update.status.cancelRejected'),
+    cancelled: t('orders.update.status.cancelled'),
+    return_requested: t('orders.update.status.returnRequested'),
+    return_approved: t('orders.update.status.returnApproved'),
+    return_received: t('orders.update.status.returnReceived'),
+    return_rejected: t('orders.update.status.returnRejected'),
+    returned: t('orders.update.status.returned'),
+  }
+  const paymentLabels: Record<string, string> = {
+    pending: t('orders.update.payment.pending'),
+    unpaid: t('orders.update.payment.unpaid'),
+    paid: t('orders.update.payment.paid'),
+    failed: t('orders.update.payment.failed'),
+    refunded: t('orders.update.payment.refunded'),
+    cod_pending: t('orders.update.payment.codPending'),
+    cod_collected: t('orders.update.payment.codCollected'),
+  }
+  const toStatusOption = (value: string) => ({ value, label: statusLabels[value] })
+  const toPaymentOption = (value: string) => ({ value, label: paymentLabels[value] })
   const [status, setStatus] = useState(currentStatus)
   const [paymentStatus, setPaymentStatus] = useState(currentPaymentStatus)
   const [isUpdating, setIsUpdating] = useState(false)
@@ -116,13 +122,11 @@ export default function UpdateOrderStatus({
   const allowedStatuses = [currentStatus, ...(VALID_STATUS_TRANSITIONS[currentStatus] ?? [])]
   const allowedPaymentStatuses = [currentPaymentStatus, ...(VALID_PAYMENT_TRANSITIONS[currentPaymentStatus] ?? [])]
 
-  const statusOptions = overrideMode
-    ? [...ALL_STATUS_OPTIONS, ...OVERRIDE_ONLY_STATUS_OPTIONS]
-    : ALL_STATUS_OPTIONS.filter(o => allowedStatuses.includes(o.value))
+  const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : ALL_STATUSES.filter(s => allowedStatuses.includes(s))).map(toStatusOption)
   const allowedForStatus = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
-  const paymentOptions = overrideMode
-    ? ALL_PAYMENT_OPTIONS
-    : ALL_PAYMENT_OPTIONS.filter(o => allowedPaymentStatuses.includes(o.value) && allowedForStatus.includes(o.value))
+  const paymentOptions = (
+    overrideMode ? ALL_PAYMENT_STATUSES : ALL_PAYMENT_STATUSES.filter(s => allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s))
+  ).map(toPaymentOption)
 
   useEffect(() => {
     if (overrideMode) {
@@ -134,9 +138,7 @@ export default function UpdateOrderStatus({
       const firstValid = allowedPaymentStatuses.find(ps => allowed.includes(ps))
       if (firstValid) {
         setPaymentStatus(firstValid)
-        setPaymentAutoResetNote(
-          `Payment status reset to "${firstValid}" — not compatible with order status "${status}".`
-        )
+        setPaymentAutoResetNote(t('orders.update.autoReset', { payment: firstValid, order: status }))
       }
     } else {
       setPaymentAutoResetNote(null)
@@ -145,7 +147,7 @@ export default function UpdateOrderStatus({
 
   const crossFieldError =
     !overrideMode && !(PAYMENT_ALLOWED_FOR_STATUS[status] ?? []).includes(paymentStatus)
-      ? `Payment status "${paymentStatus}" is not valid for an order in "${status}" status.`
+      ? t('orders.update.crossField', { payment: paymentStatus, order: status })
       : null
 
   const reasonTooShort = overrideMode && overrideReason.trim().length < MIN_REASON
@@ -156,7 +158,7 @@ export default function UpdateOrderStatus({
       return
     }
     if (reasonTooShort) {
-      setError(`Give a reason of at least ${MIN_REASON} characters — it is recorded in the audit log.`)
+      setError(t('orders.update.reasonTooShort', { min: MIN_REASON }))
       return
     }
 
@@ -169,7 +171,7 @@ export default function UpdateOrderStatus({
       setError(null)
       try {
         const res = await fetch(`/api/admin/inventory/batches/available?order_id=${orderId}`)
-        if (!res.ok) throw new Error('Failed to load batch information')
+        if (!res.ok) throw new Error(t('orders.update.batchLoadFailed'))
         const data = await res.json()
         const hasBatchItems = data.items && data.items.length > 0
         const hasSerialItems = data.serialized_items && data.serialized_items.length > 0
@@ -185,7 +187,7 @@ export default function UpdateOrderStatus({
           return
         }
       } catch (err: any) {
-        toast.error(err.message || 'Failed to check batch availability')
+        toast.error(err.message || t('orders.update.batchCheckFailed'))
         setIsUpdating(false)
         return
       }
@@ -223,30 +225,30 @@ export default function UpdateOrderStatus({
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.error || 'Failed to update order')
+        throw new Error(data.error || t('orders.update.failed'))
       }
 
       const data = await response.json()
 
-      let successMessage = 'Order updated successfully'
-      if (data.notifications) {
-        const emailsSent = []
-        if (data.notifications.statusEmailSent) emailsSent.push('order status')
-        if (data.notifications.paymentEmailSent) emailsSent.push('payment status')
-        if (emailsSent.length > 0) {
-          successMessage += `. Email notification sent for ${emailsSent.join(' and ')} update.`
-        }
-      }
-
-      toast.success(successMessage)
+      const statusSent = !!data.notifications?.statusEmailSent
+      const paymentSent = !!data.notifications?.paymentEmailSent
+      toast.success(
+        statusSent && paymentSent
+          ? t('orders.update.updatedBothEmails')
+          : statusSent
+            ? t('orders.update.updatedStatusEmail')
+            : paymentSent
+              ? t('orders.update.updatedPaymentEmail')
+              : t('orders.update.updated')
+      )
       // Site Controls › Create the shipment automatically.
-      if (data.shipment?.awb) toast.success(`Shipment created. AWB ${data.shipment.awb}`)
-      else if (data.shipment?.error) toast.error(`Shipment not created: ${data.shipment.error}. A task was added; use Create shipment.`)
+      if (data.shipment?.awb) toast.success(t('orders.update.shipmentCreated', { awb: data.shipment.awb }))
+      else if (data.shipment?.error) toast.error(t('orders.update.shipmentNotCreated', { error: String(data.shipment.error) }))
       setPaymentAutoResetNote(null)
       setPendingPaymentStatus(null)
       router.refresh()
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update order. Please try again.')
+      toast.error(err.message || t('orders.update.failedRetry'))
     } finally {
       setIsUpdating(false)
     }
@@ -259,25 +261,23 @@ export default function UpdateOrderStatus({
     VALID_PAYMENT_TRANSITIONS[currentPaymentStatus]?.length === 0
 
   if (!canWrite) {
-    return <p className="text-sm text-foreground-muted">You do not have permission to modify this order.</p>
+    return <p className="text-sm text-foreground-muted">{t('orders.update.noPermission')}</p>
   }
 
   if (isTerminal && !canOverride) {
-    return <p className="text-sm text-foreground-muted">This order is in a terminal state and cannot be modified.</p>
+    return <p className="text-sm text-foreground-muted">{t('orders.update.terminal')}</p>
   }
 
   if (isTerminal && !overrideMode) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-foreground-muted">
-          This order is in a terminal state and cannot be modified through the normal flow.
-        </p>
+        <p className="text-sm text-foreground-muted">{t('orders.update.terminalNormalFlow')}</p>
         <button
           type="button"
           onClick={() => setOverrideMode(true)}
           className="text-sm font-medium text-amber-700 underline underline-offset-4 hover:text-amber-600 dark:text-amber-400"
         >
-          Override status
+          {t('orders.update.overrideStatus')}
         </button>
       </div>
     )
@@ -332,10 +332,8 @@ export default function UpdateOrderStatus({
         {canOverride && (
           <div className="flex items-start justify-between gap-4 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-amber-600 dark:text-amber-400">Override</div>
-              <p className="mt-0.5 text-xs text-foreground-muted">
-                Set any status, ignoring the normal transition rules. Recorded in the audit log.
-              </p>
+              <div className="text-sm font-semibold text-amber-600 dark:text-amber-400">{t('orders.update.override')}</div>
+              <p className="mt-0.5 text-xs text-foreground-muted">{t('orders.update.overrideHint')}</p>
             </div>
             <div className="shrink-0 pt-0.5">
               <Toggle
@@ -353,7 +351,7 @@ export default function UpdateOrderStatus({
         {overrideMode && (
           <div className="space-y-1">
             <label className="block text-xs font-medium text-foreground-secondary">
-              Reason <span className="text-red-500">*</span>
+              {t('orders.update.reason')} <span className="text-red-500">*</span>
             </label>
             <textarea
               value={overrideReason}
@@ -362,11 +360,11 @@ export default function UpdateOrderStatus({
                 setError(null)
               }}
               rows={2}
-              placeholder="Why is this override necessary? Recorded against your admin account."
+              placeholder={t('orders.update.reasonPlaceholder')}
               className="field-md w-full resize-none border border-border-secondary bg-surface py-2 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             <p className="text-xs text-foreground-muted">
-              {overrideReason.trim().length}/{MIN_REASON} minimum
+              {t('orders.update.minimum', { count: overrideReason.trim().length, min: MIN_REASON })}
             </p>
           </div>
         )}
@@ -374,7 +372,7 @@ export default function UpdateOrderStatus({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <AdminSelect
             id="status"
-            label="Order Status"
+            label={t('orders.update.orderStatus')}
             value={status}
             onChange={val => {
               setStatus(val)
@@ -385,7 +383,7 @@ export default function UpdateOrderStatus({
 
           <AdminSelect
             id="payment_status"
-            label="Payment Status"
+            label={t('orders.update.paymentStatus')}
             value={paymentStatus}
             onChange={val => {
               setPaymentStatus(val)
@@ -406,7 +404,7 @@ export default function UpdateOrderStatus({
             overrideMode ? 'bg-amber-600 hover:bg-amber-700' : 'bg-accent-500 hover:bg-accent-600'
           }`}
         >
-          {isUpdating ? 'Updating...' : overrideMode ? 'Override Order Status' : 'Update Order'}
+          {isUpdating ? t('orders.update.updating') : overrideMode ? t('orders.update.overrideOrder') : t('orders.update.update')}
         </button>
       </div>
     </>

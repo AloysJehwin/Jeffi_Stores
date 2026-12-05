@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader } from '@/components/admin/kit'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { ap } from '@/lib/shared/admin-path'
@@ -22,10 +23,11 @@ async function resolveDeliveryMode(): Promise<DeliveryMode> {
 
 export default async function DelhiveryPage() {
   const [c, deliveryMode] = await Promise.all([getSiteControls(), resolveDeliveryMode()])
+  const t = await getTranslations('admin.commerce')
 
   return (
     <PageBody>
-      <PageHeader back={{ href: ap('/admin/orders'), label: 'Orders' }} title="Delhivery" description="Shipments, deliveries, pickups and COD remittance" />
+      <PageHeader back={{ href: ap('/admin/orders'), label: t('delhivery.ordersBack') }} title="Delhivery" description={t('delhivery.description')} />
 
       <Suspense fallback={null}>
         <DelhiveryTabs

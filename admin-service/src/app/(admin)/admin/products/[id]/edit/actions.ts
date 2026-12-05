@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { revalidatePath } from 'next/cache'
+import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
 import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
@@ -118,6 +119,7 @@ type ProductActionResult =
 export async function updateProduct(productId: string, formData: FormData): Promise<ProductActionResult> {
   const denied = await productsWriteError()
   if (denied) return { error: denied }
+  const t = await getTranslations('admin.commerce')
 
   const intent = formData.get('intent') as string | null
   const isPublish = intent === 'publish'
@@ -204,10 +206,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
   // Drafts accept partial data; publish needs the full product.
   const errors: string[] = []
   if (isPublish) {
-    if (!rawName || rawName === DRAFT_NAME_PLACEHOLDER) errors.push('Product name is required.')
-    if (!categoryId) errors.push('Category is required.')
+    if (!rawName || rawName === DRAFT_NAME_PLACEHOLDER) errors.push(t('products.errors.nameRequired'))
+    if (!categoryId) errors.push(t('products.errors.categoryRequired'))
     if (hasVariants && rawVariants && sellableVariants.length === 0)
-      errors.push('Add at least one variant, or turn off variants.')
+      errors.push(t('products.errors.variantRequired'))
   }
   const gstErr = gstError(gstRaw)
   if (gstErr) errors.push(gstErr)
@@ -240,7 +242,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     )
     for (const v of sellableVariants) {
       if (!String(v.variant_name ?? '').trim()) {
-        if (isPublish) errors.push('Every variant needs a name.')
+        if (isPublish) errors.push(t('products.errors.variantName'))
         continue
       }
       // A variant with sub-variants is priced per sub-variant.
@@ -300,7 +302,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     const blockingOrders = await openOrdersForProduct(productId)
     if (blockingOrders.length > 0) {
       return {
-        error: `Cannot publish: ${blockingOrders.length} open order(s) (${blockingOrders.join(', ')}) are pending/confirmed. Move them past 'confirmed' or cancel them before publishing.`,
+        error: t('products.errors.openOrders', { count: blockingOrders.length, orders: blockingOrders.join(', ') }),
       }
     }
   }
@@ -424,13 +426,12 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       'SELECT sku, is_draft FROM products WHERE id = $1',
       [productId]
     )
-    if (!live) return { error: 'This product no longer exists. It may have been deleted in another tab.' }
+    if (!live) return { error: t('products.errors.gone') }
     // A live product is only ever edited through a draft. No draft here means it was published or
     // discarded elsewhere; a draft save must not write straight to the live row.
     if (!hasDraft && !live.is_draft && !isPublish) {
       return {
-        error:
-          'This product is live and has no pending draft (it may have been published or discarded in another tab). Reload the page before saving.',
+        error: t('products.errors.noDraft'),
       }
     }
 
@@ -595,9 +596,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         } catch (err: any) {
           // Someone published overlapping edits since this draft started: the form opens the merge dialog.
           if (err instanceof DraftConflictError)
-            return { error: 'Live changed while you edited', conflicts: err.conflicts, draftId: draftRow!.id }
+            return { error: t('products.errors.liveChanged'), conflicts: err.conflicts, draftId: draftRow!.id }
           console.error('[product-edit] publishProductDraft failed for', productId, err)
-          return { error: `Draft saved, but publishing failed: ${productErrorMessage(err, 'unknown error')}` }
+          return { error: t('products.errors.publishFailed', { reason: productErrorMessage(err, t('products.errors.unknown')) }) }
         }
         revalidatePath('/admin/products')
         revalidatePath(`/admin/products/${productId}`)
@@ -1244,7 +1245,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
       } catch (err: any) {
         console.error('[product-edit] sub-variant subscription prices failed for', productId, err)
         return {
-          error: `Product saved, but sub-variant subscription prices failed: ${productErrorMessage(err, 'unknown error')}`,
+          error: t('products.errors.subVariantPrices', { reason: productErrorMessage(err, t('products.errors.unknown')) }),
         }
       }
     }
@@ -1267,6 +1268,6 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
     console.error('[product-edit] updateProduct failed for', productId, 'intent=', intent, err)
     await removeS3(copiedS3, 'rollback')
-    return { error: productErrorMessage(err, 'Failed to update product. Please try again.') }
+    return { error: productErrorMessage(err, t('products.errors.updateFailed')) }
   }
 }

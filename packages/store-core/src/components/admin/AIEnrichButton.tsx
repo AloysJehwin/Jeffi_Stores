@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import type { AiActionScope } from '@/lib/auth/ai-scope'
 import type { EnrichFormat } from '@/lib/ai/enrich-field'
@@ -62,6 +63,7 @@ export default function AIEnrichButton({
   aiFill,
   children,
 }: Props) {
+  const t = useTranslations('admin.commerce')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [prev, setPrev] = useState<string | null>(null)
@@ -74,7 +76,7 @@ export default function AIEnrichButton({
       try {
         await aiFill()
       } catch {
-        setError('AI call failed')
+        setError(t('shared.aiEnrich.callFailed'))
       } finally {
         setLoading(false)
       }
@@ -91,13 +93,13 @@ export default function AIEnrichButton({
       })
       const data = (await res.json()) as { result?: string; error?: string }
       if (!res.ok || !data.result) {
-        setError(data.error || 'Enrichment failed')
+        setError(data.error || t('shared.aiEnrich.failed'))
         return
       }
       setPrev(value)
       onChange(data.result)
     } catch {
-      setError('Network error')
+      setError(t('shared.aiEnrich.networkError'))
     } finally {
       setLoading(false)
     }
@@ -121,8 +123,8 @@ export default function AIEnrichButton({
         <button
           type="button"
           onClick={handleUndo}
-          title="Undo AI enrichment"
-          aria-label="Undo AI enrichment"
+          title={t('shared.aiEnrich.undo')}
+          aria-label={t('shared.aiEnrich.undo')}
           className="inline-flex items-center justify-center w-6 h-6 rounded text-amber-500 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-800/40 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -134,8 +136,8 @@ export default function AIEnrichButton({
         type="button"
         onClick={handleEnrich}
         disabled={!canRun}
-        title={value.trim() ? 'Enrich with AI' : 'Write with AI'}
-        aria-label="AI enrich"
+        title={value.trim() ? t('shared.aiEnrich.enrich') : t('shared.aiEnrich.write')}
+        aria-label={t('shared.aiEnrich.button')}
         className="inline-flex items-center justify-center w-6 h-6 rounded text-violet-500 dark:text-violet-400 hover:bg-violet-100 dark:hover:bg-violet-800/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
       >
         {busy ? (

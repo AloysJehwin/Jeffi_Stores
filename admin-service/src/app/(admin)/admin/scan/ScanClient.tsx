@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import CopySku from '@/components/ui/CopySku'
 import { ScannerViewport } from '@/components/admin/scan/CameraScanner'
 import { toResolvableCode } from '@/lib/admin/scan-code'
@@ -63,22 +64,36 @@ const STATUS_COLORS: Record<string, string> = {
   cancel_requested: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
 }
 
-const VALID_TRANSITIONS: Record<string, string[]> = {
+type NextStatus = 'confirmed' | 'processing' | 'shipped' | 'delivered'
+
+const VALID_TRANSITIONS: Record<string, NextStatus[]> = {
   pending: ['confirmed'],
   confirmed: ['processing'],
   processing: ['shipped'],
   shipped: ['delivered'],
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  confirmed: 'Mark as Confirmed',
-  processing: 'Mark as Processing',
-  shipped: 'Mark as Shipped',
-  delivered: 'Mark as Delivered',
+// Order status -> `scan.status.*` key; others show as title case.
+const STATUS_KEYS: Record<string, string> = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  processing: 'processing',
+  shipped: 'shipped',
+  out_for_delivery: 'outForDelivery',
+  delivered: 'delivered',
+  granted: 'granted',
+  cancelled: 'cancelled',
+  cancel_requested: 'cancelRequested',
+  cancel_rejected: 'cancelRejected',
+  return_requested: 'returnRequested',
+  return_approved: 'returnApproved',
+  return_received: 'returnReceived',
+  return_rejected: 'returnRejected',
+  returned: 'returned',
+  refunded: 'refunded',
 }
 
-function statusLabel(s: string) {
-  if (s === 'granted') return 'Access granted'
+function titleCase(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
@@ -88,6 +103,10 @@ function fmt2(n: number | null) {
 }
 
 export default function ScanClient() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  // i18n-keys: admin.commerce.scan.status.*
+  const statusLabel = (s: string) => (STATUS_KEYS[s] ? t(`scan.status.${STATUS_KEYS[s]}`) : titleCase(s))
   const [stage, setStage] = useState<Stage>('idle')
   const [order, setOrder] = useState<OrderInfo | null>(null)
   const [product, setProduct] = useState<ProductInfo | null>(null)
@@ -97,7 +116,7 @@ export default function ScanClient() {
   const [manualInput, setManualInput] = useState('')
   const toast = useActionToast()
   const [errorMsg, setErrorMsg] = useState('')
-  const [doneStatus, setDoneStatus] = useState('')
+  const [doneStatus, setDoneStatus] = useState<NextStatus | ''>('')
   const canWrite = useCanWrite('quick_scan:write')
 
   useEffect(() => {
@@ -135,7 +154,7 @@ export default function ScanClient() {
       setOrder(data.order)
       setStage('found_order')
     } catch {
-      setErrorMsg('Could not look up order. Check your connection.')
+      setErrorMsg(t('scan.orderLookupFailed'))
       setStage('error')
     }
   }
@@ -150,11 +169,11 @@ export default function ScanClient() {
         setStage('not_found')
         return
       }
-      if (!res.ok) throw new Error(data.error || `Server error ${res.status}`)
+      if (!res.ok) throw new Error(data.error || t('scan.serverError', { status: res.status }))
       setProduct(data.item)
       setStage('found_product')
     } catch (e: any) {
-      setErrorMsg(e.message || 'Could not look up product. Check your connection.')
+      setErrorMsg(e.message || t('scan.productLookupFailed'))
       setStage('error')
     }
   }
@@ -168,7 +187,7 @@ export default function ScanClient() {
     setStage('scanning')
   }
 
-  async function selectStatus(s: string) {
+  async function selectStatus(s: NextStatus) {
     setSelectedStatus(s)
     if (s === 'shipped') {
       setTrackingUrl('')
@@ -188,13 +207,14 @@ export default function ScanClient() {
       try {
         d = await res.json()
       } catch {}
-      if (!res.ok) throw new Error(d.error || `Server error ${res.status}`)
+      if (!res.ok) throw new Error(d.error || t('scan.serverError', { status: res.status }))
       setDoneStatus(s)
-      toast.success(`Order #${order!.order_number} marked ${statusLabel(s)}.`)
+      // i18n-keys: admin.commerce.scan.marked.*
+      toast.success(t(`scan.marked.${s}`, { number: order!.order_number }))
       setStage('done')
     } catch (e: any) {
-      setErrorMsg(e.message || 'Update failed')
-      toast.error(e.message || 'Update failed')
+      setErrorMsg(e.message || t('scan.updateFailed'))
+      toast.error(e.message || t('scan.updateFailed'))
       setStage('error')
     }
   }
@@ -218,13 +238,13 @@ export default function ScanClient() {
       try {
         d = await res.json()
       } catch {}
-      if (!res.ok) throw new Error(d.error || `Server error ${res.status}`)
+      if (!res.ok) throw new Error(d.error || t('scan.serverError', { status: res.status }))
       setDoneStatus('shipped')
-      toast.success(`Order #${order.order_number} marked Shipped.`)
+      toast.success(t('scan.marked.shipped', { number: order.order_number }))
       setStage('done')
     } catch (e: any) {
-      setErrorMsg(e.message || 'Update failed')
-      toast.error(e.message || 'Update failed')
+      setErrorMsg(e.message || t('scan.updateFailed'))
+      toast.error(e.message || t('scan.updateFailed'))
       setStage('error')
     }
   }
@@ -276,32 +296,32 @@ export default function ScanClient() {
             onClick={startCamera}
             className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
-            Start Scanning
+            {t('scan.start')}
           </button>
           <button
             onClick={() => setStage('unsupported')}
             className="text-sm text-foreground-muted hover:text-foreground transition-colors"
           >
-            Enter order number manually
+            {t('scan.enterManually')}
           </button>
         </div>
       )}
 
       {stage === 'scanning' && (
         <div className="relative flex flex-1 flex-col bg-black">
-          <button onClick={reset} aria-label="Close scanner" title="Close scanner" className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
+          <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-          <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint="Point at a QR code or barcode" />
+          <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint={t('scan.hint')} />
         </div>
       )}
 
       {stage === 'looking_up' && (
         <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8">
           <div className="w-12 h-12 border-4 border-secondary-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-foreground-muted">Looking up…</p>
+          <p className="text-foreground-muted">{t('scan.lookingUp')}</p>
         </div>
       )}
 
@@ -313,12 +333,12 @@ export default function ScanClient() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <h2 className="text-lg font-semibold">Enter Order Number</h2>
+            <h2 className="text-lg font-semibold">{t('scan.manual.title')}</h2>
           </div>
-          <p className="text-foreground-muted text-sm">Type the order number from the packing slip.</p>
+          <p className="text-foreground-muted text-sm">{t('scan.manual.help')}</p>
           <input
             type="text"
-            placeholder="e.g. ORD-1777399568448-4VQ4RG"
+            placeholder={t('scan.manual.placeholder')}
             value={manualInput}
             onChange={e => setManualInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && manualInput.trim() && lookupOrder(manualInput)}
@@ -330,7 +350,7 @@ export default function ScanClient() {
             disabled={!manualInput.trim()}
             className="w-full py-3.5 bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white font-semibold rounded-xl transition-colors"
           >
-            Look Up
+            {t('scan.manual.lookUp')}
           </button>
         </div>
       )}
@@ -347,14 +367,14 @@ export default function ScanClient() {
             </svg>
           </div>
           <div>
-            <p className="text-lg font-semibold text-foreground">Not found</p>
-            <p className="text-foreground-muted text-sm mt-1">This code does not match any order or product.</p>
+            <p className="text-lg font-semibold text-foreground">{t('scan.notFound.title')}</p>
+            <p className="text-foreground-muted text-sm mt-1">{t('scan.notFound.body')}</p>
           </div>
           <button
             onClick={reset}
             className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
-            Try Again
+            {t('scan.tryAgain')}
           </button>
         </div>
       )}
@@ -367,13 +387,13 @@ export default function ScanClient() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <h2 className="text-lg font-semibold">Order Found</h2>
+            <h2 className="text-lg font-semibold">{t('scan.order.found')}</h2>
           </div>
 
           <div className="rounded-2xl border border-border-default bg-surface-elevated p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs text-foreground-muted mb-0.5">Order Number</p>
+                <p className="text-xs text-foreground-muted mb-0.5">{t('scan.order.number')}</p>
                 <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]">#{order.order_number}</p>
               </div>
               <span
@@ -383,18 +403,18 @@ export default function ScanClient() {
               </span>
             </div>
             <div>
-              <p className="text-xs text-foreground-muted mb-0.5">Customer</p>
+              <p className="text-xs text-foreground-muted mb-0.5">{t('scan.order.customer')}</p>
               <p className="text-foreground">{order.customer_name || '—'}</p>
             </div>
           </div>
 
           {nextStatuses.length === 0 || !canWrite ? (
             <div className="rounded-2xl border border-border-default bg-surface-elevated p-4 text-center text-foreground-muted text-sm">
-              No further status updates available for this order.
+              {t('scan.order.noUpdates')}
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-sm text-foreground-muted">Update status to:</p>
+              <p className="text-sm text-foreground-muted">{t('scan.order.updateTo')}</p>
               {nextStatuses.map(s => (
                 <button
                   key={s}
@@ -405,7 +425,8 @@ export default function ScanClient() {
                       : 'bg-surface-secondary text-foreground hover:bg-border-default active:bg-border-secondary'
                   }`}
                 >
-                  {STATUS_LABELS[s] || statusLabel(s)}
+                  {/* i18n-keys: admin.commerce.scan.markAs.* */}
+                  {t(`scan.markAs.${s}`)}
                 </button>
               ))}
             </div>
@@ -421,7 +442,7 @@ export default function ScanClient() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <h2 className="text-lg font-semibold">Product Details</h2>
+            <h2 className="text-lg font-semibold">{t('scan.product.title')}</h2>
           </div>
 
           <div className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden">
@@ -437,12 +458,13 @@ export default function ScanClient() {
                   {product.variant_name && <p className="text-foreground-muted text-sm mt-0.5">{product.variant_name}</p>}
                 </div>
                 <span className={`shrink-0 ${badgeCls(product.is_active ? 'green' : 'red')}`}>
-                  {product.is_active ? 'Active' : 'Inactive'}
+                  {product.is_active ? tc('status.active') : tc('status.inactive')}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-surface-secondary rounded-xl p-3">
+                  {/* i18n-ignore */}
                   <p className="text-xs text-foreground-muted mb-0.5">SKU</p>
                   <p className="font-mono text-sm text-foreground break-all inline-flex items-center gap-1">
                     {product.sku}
@@ -450,9 +472,9 @@ export default function ScanClient() {
                   </p>
                 </div>
                 <div className="bg-surface-secondary rounded-xl p-3">
-                  <p className="text-xs text-foreground-muted mb-1">Stock</p>
+                  <p className="text-xs text-foreground-muted mb-1">{t('scan.product.stock')}</p>
                   <div className="flex justify-between items-center">
-                    <span className="text-xs text-foreground-muted">Inventory</span>
+                    <span className="text-xs text-foreground-muted">{t('scan.product.inventory')}</span>
                     <span
                       className={`text-sm font-semibold ${product.inventory_quantity === 0 ? 'text-red-600 dark:text-red-400' : product.inventory_quantity <= 5 ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}
                     >
@@ -460,27 +482,28 @@ export default function ScanClient() {
                     </span>
                   </div>
                   <div className="flex justify-between items-center mt-1">
-                    <span className="text-xs text-foreground-muted">Listed</span>
+                    <span className="text-xs text-foreground-muted">{t('scan.product.listed')}</span>
                     <span className="text-sm text-foreground-secondary">{product.stock_status || '—'}</span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-surface-secondary rounded-xl p-3 space-y-1.5">
-                <p className="text-xs text-foreground-muted mb-1">Pricing (inc. GST)</p>
+                <p className="text-xs text-foreground-muted mb-1">{t('scan.product.pricing')}</p>
                 {mrpIncGst && mrpIncGst !== incGst && (
                   <div className="flex justify-between items-center">
+                    {/* i18n-ignore */}
                     <span className="text-xs text-foreground-muted">MRP</span>
                     <span className="text-sm text-foreground-muted line-through">{fmt2(mrpIncGst)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
-                  <span className="text-xs text-foreground-muted">Selling Price</span>
+                  <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
                   <span className="text-base font-bold text-secondary-400">{fmt2(incGst)}</span>
                 </div>
                 {product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">
-                    <span className="text-xs text-foreground-muted">ex. GST ({product.gst_percentage}%)</span>
+                    <span className="text-xs text-foreground-muted">{t('scan.product.exGst', { rate: product.gst_percentage })}</span>
                     <span className="text-xs text-foreground-muted">{fmt2(product.base_price)}</span>
                   </div>
                 )}
@@ -490,13 +513,13 @@ export default function ScanClient() {
                 <div className="grid grid-cols-2 gap-3">
                   {product.brand_name && (
                     <div className="bg-surface-secondary rounded-xl p-3">
-                      <p className="text-xs text-foreground-muted mb-0.5">Brand</p>
+                      <p className="text-xs text-foreground-muted mb-0.5">{t('scan.product.brand')}</p>
                       <p className="text-sm text-foreground">{product.brand_name}</p>
                     </div>
                   )}
                   {product.category_name && (
                     <div className="bg-surface-secondary rounded-xl p-3">
-                      <p className="text-xs text-foreground-muted mb-0.5">Category</p>
+                      <p className="text-xs text-foreground-muted mb-0.5">{t('scan.product.category')}</p>
                       <p className="text-sm text-foreground">{product.category_name}</p>
                     </div>
                   )}
@@ -505,15 +528,15 @@ export default function ScanClient() {
 
               {product.gtin && (
                 <div className="bg-surface-secondary rounded-xl p-3">
-                  <p className="text-xs text-foreground-muted mb-0.5">GTIN / Barcode</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('scan.product.gtin')}</p>
                   <p className="font-mono text-sm text-foreground">{product.gtin}</p>
                 </div>
               )}
 
               <div className="bg-surface-secondary rounded-xl p-3">
-                <p className="text-xs text-foreground-muted mb-2">Shelf Locations</p>
+                <p className="text-xs text-foreground-muted mb-2">{t('scan.product.shelfLocations')}</p>
                 {shelfLocations.length === 0 ? (
-                  <p className="text-xs text-foreground-muted italic">Not assigned to any shelf</p>
+                  <p className="text-xs text-foreground-muted italic">{t('scan.product.noShelf')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {shelfLocations.map(l => (
@@ -536,7 +559,7 @@ export default function ScanClient() {
             onClick={startCamera}
             className="w-full py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-base transition-colors"
           >
-            Scan Next
+            {t('scan.scanNext')}
           </button>
         </div>
       )}
@@ -544,23 +567,24 @@ export default function ScanClient() {
       <Sheet
         open={stage === 'shipping' && !!order}
         onClose={() => setStage('found_order')}
-        title="Mark as Shipped"
+        title={t('scan.markAs.shipped')}
         description={order ? `#${order.order_number}` : undefined}
         footer={
           <>
             <button type="button" onClick={() => setStage('found_order')} className="control-md text-foreground-secondary hover:text-foreground">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button type="button" onClick={confirmShipped} disabled={!trackingUrl.trim()} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-40">
-              Confirm Shipped
+              {t('scan.confirmShipped')}
             </button>
           </>
         }
       >
         <div className="space-y-1.5">
           <label className="block text-xs font-medium text-foreground-secondary">
-            Tracking URL <span className="text-red-500">*</span>
+            {t('scan.trackingUrl')} <span className="text-red-500">*</span>
           </label>
+          {/* i18n-ignore */}
           <TextInput type="url" placeholder="https://track.delhivery.com/..." value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} autoFocus />
         </div>
       </Sheet>
@@ -568,7 +592,7 @@ export default function ScanClient() {
       {stage === 'updating' && (
         <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8">
           <div className="w-12 h-12 border-4 border-secondary-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-foreground-muted">Updating order…</p>
+          <p className="text-foreground-muted">{t('scan.updatingOrder')}</p>
         </div>
       )}
 
@@ -586,19 +610,23 @@ export default function ScanClient() {
             </svg>
           </div>
           <div>
-            <p className="text-2xl font-bold text-foreground">Done!</p>
+            <p className="text-2xl font-bold text-foreground">{t('scan.done')}</p>
             <p className="text-foreground-secondary mt-2 [overflow-wrap:anywhere]">
               <span className="font-mono">#{order.order_number}</span>
             </p>
             <p className="text-foreground-muted text-sm mt-1">
-              Status updated to <span className="font-semibold text-green-600 dark:text-green-400">{statusLabel(doneStatus)}</span>
+              {/* i18n-keys: admin.commerce.scan.updatedTo.* */}
+              {doneStatus &&
+                t.rich(`scan.updatedTo.${doneStatus}`, {
+                  b: chunks => <span className="font-semibold text-green-600 dark:text-green-400">{chunks}</span>,
+                })}
             </p>
           </div>
           <button
             onClick={reset}
             className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
-            Scan Next
+            {t('scan.scanNext')}
           </button>
         </div>
       )}
@@ -615,14 +643,14 @@ export default function ScanClient() {
             </svg>
           </div>
           <div>
-            <p className="text-lg font-semibold text-foreground">Something went wrong</p>
+            <p className="text-lg font-semibold text-foreground">{t('scan.somethingWrong')}</p>
             <p className="text-foreground-muted text-sm mt-1">{errorMsg}</p>
           </div>
           <button
             onClick={reset}
             className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
-            Try Again
+            {t('scan.tryAgain')}
           </button>
         </div>
       )}

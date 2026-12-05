@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Mail } from 'lucide-react'
 import { canonicalQuery, type FilterField } from '@jeffi/list-filters/client'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -14,6 +15,7 @@ import OrderMailForm from './OrderMailForm'
  * and sends the same filter query the export does, plus the sort (which decides the preview's order).
  */
 export default function BulkOrderMailButton({ fields, search = 'search' }: { fields: FilterField[]; search?: string }) {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const [open, setOpen] = useState(false)
   const canWriteOrders = useCanWrite('orders')
@@ -33,16 +35,16 @@ export default function BulkOrderMailButton({ fields, search = 'search' }: { fie
         type="button"
         onClick={() => setOpen(true)}
         className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
-        aria-label="Email the customers of these orders"
+        aria-label={t('orders.mailButton.ariaLabel')}
       >
         <Mail className="h-4 w-4" />
-        <span className="hidden md:inline">Mail</span>
+        <span className="hidden md:inline">{t('orders.mailButton.label')}</span>
       </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Email these orders"
-        description="Write one email; each order's customer gets it with their own order's details filled in."
+        title={t('orders.mailButton.title')}
+        description={t('orders.mailButton.description')}
         size="xl"
       >
         {/* Keyed by the filters: reopening on a different list starts from that list. */}

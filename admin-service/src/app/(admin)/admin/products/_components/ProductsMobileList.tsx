@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Eye, Star, Tag, Power, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -29,6 +30,8 @@ export default function ProductsMobileList({
   isSuperAdmin,
   canWrite,
 }: Props) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -42,7 +45,7 @@ export default function ProductsMobileList({
 
   const merge = (product: any) => ({ ...product, ...overrides[product.id] })
 
-  async function patchProduct(product: any, patch: Record<string, unknown>, label: string) {
+  async function patchProduct(product: any, patch: Record<string, unknown>, failure: string) {
     if (busy) return
     setBusy(true)
     try {
@@ -53,12 +56,12 @@ export default function ProductsMobileList({
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || `Failed to ${label}`, 'error')
+        showToast(data.error || failure, 'error')
         return
       }
       setOverrides(prev => ({ ...prev, [product.id]: { ...prev[product.id], ...patch } }))
       setSelected((cur: any) => (cur && cur.id === product.id ? { ...cur, ...patch } : cur))
-      showToast(`${product.name} updated`, 'success')
+      showToast(t('products.mobile.updated', { name: product.name }), 'success')
       router.refresh()
     } finally {
       setBusy(false)
@@ -68,31 +71,31 @@ export default function ProductsMobileList({
   async function toggleActive(product: any) {
     const next = !(product.is_active as boolean)
     const ok = await confirm({
-      title: next ? 'Activate Product' : 'Deactivate Product',
+      title: next ? t('products.mobile.activateTitle') : t('products.mobile.deactivateTitle'),
       message: next
-        ? `Activate "${product.name}"? It will become visible to customers.`
-        : `Deactivate "${product.name}"? It will no longer be visible to customers.`,
-      confirmLabel: next ? 'Activate' : 'Deactivate',
+        ? t('products.mobile.activateConfirm', { name: product.name })
+        : t('products.mobile.deactivateConfirm', { name: product.name }),
+      confirmLabel: next ? t('products.mobile.activate') : t('products.mobile.deactivate'),
       variant: next ? 'default' : 'danger',
     })
     if (!ok) return
-    await patchProduct(product, { is_active: next }, 'update status')
+    await patchProduct(product, { is_active: next }, t('products.errors.updateStatus'))
   }
 
   async function toggleFeatured(product: any) {
     const next = !(product.is_featured as boolean)
     if (next && featuredCount >= 6) {
-      showToast('Max 6 featured products. Unfeature one first.', 'warning')
+      showToast(t('products.featured.maxWarning'), 'warning')
       return
     }
-    await patchProduct(product, { is_featured: next }, 'update featured')
+    await patchProduct(product, { is_featured: next }, t('products.errors.updateFeatured'))
   }
 
   async function deleteProduct(product: any) {
     const ok = await confirm({
-      message: `Permanently delete "${product.name}"? This cannot be undone.`,
+      message: t('products.table.deleteConfirm', { name: product.name }),
       variant: 'danger',
-      confirmLabel: 'Delete',
+      confirmLabel: tc('actions.delete'),
     })
     if (!ok || busy) return
     setBusy(true)
@@ -101,10 +104,10 @@ export default function ProductsMobileList({
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
         setSelected(null)
-        showToast(`${product.name} deleted`, 'success')
+        showToast(t('products.mobile.deleted', { name: product.name }), 'success')
         router.refresh()
       } else {
-        showToast(data.error || 'Failed to delete product.', 'error')
+        showToast(data.error || t('products.errors.deleteProduct'), 'error')
       }
     } finally {
       setBusy(false)
@@ -115,7 +118,7 @@ export default function ProductsMobileList({
     const actions: MobileAction[] = [
       {
         key: 'view',
-        label: 'View full product',
+        label: t('products.mobile.viewFull'),
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/products/${product.id}`)),
       },
@@ -123,14 +126,14 @@ export default function ProductsMobileList({
     if (canWrite) {
       actions.push({
         key: 'feature',
-        label: product.is_featured ? 'Remove from featured' : 'Mark as featured',
+        label: product.is_featured ? t('products.featured.remove') : t('products.featured.mark'),
         icon: <Star className={`w-4 h-4 ${product.is_featured ? 'fill-current' : ''}`} />,
         disabled: busy,
         onSelect: () => toggleFeatured(product),
       })
       actions.push({
         key: 'active',
-        label: product.is_active ? 'Deactivate' : 'Activate',
+        label: product.is_active ? t('products.mobile.deactivate') : t('products.mobile.activate'),
         icon: <Power className="w-4 h-4" />,
         disabled: busy,
         onSelect: () => toggleActive(product),
@@ -139,7 +142,7 @@ export default function ProductsMobileList({
     if (canLabels) {
       actions.push({
         key: 'label',
-        label: 'Print label',
+        label: t('products.mobile.printLabel'),
         icon: <Tag className="w-4 h-4" />,
         onSelect: () => setLabelProduct({ id: product.id, name: product.name, has_variants: product.has_variants }),
       })
@@ -147,7 +150,7 @@ export default function ProductsMobileList({
     if (isSuperAdmin && canWrite) {
       actions.push({
         key: 'delete',
-        label: 'Delete product',
+        label: t('products.mobile.deleteProduct'),
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
         disabled: busy,
@@ -167,7 +170,7 @@ export default function ProductsMobileList({
           <MobileListCard
             key={product.id}
             accent={product.is_featured}
-            ariaLabel={`Open ${product.name}`}
+            ariaLabel={t('products.mobile.openProduct', { name: product.name })}
             onTap={() => setSelected(product)}
           >
             <ProductMobileCardBody product={product} />
@@ -186,7 +189,7 @@ export default function ProductsMobileList({
             onClick={() => setActionsOpen(true)}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
           >
-            Actions
+            {t('products.mobile.actions')}
           </button>
         }
       >

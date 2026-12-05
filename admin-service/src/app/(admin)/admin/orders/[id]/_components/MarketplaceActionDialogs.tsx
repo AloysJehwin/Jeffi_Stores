@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -15,11 +17,6 @@ const today = () => new Date().toISOString().slice(0, 10)
 const EMPTY_PACKET = { weightGrams: '', lengthCm: '', breadthCm: '', heightCm: '' }
 
 const labelCls = 'mb-1 block text-xs font-medium text-foreground-muted'
-const slotText = (s: PickupSlot) => {
-  const day = new Date(s.start).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-  const end = new Date(s.end).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
-  return `${day} to ${end}`
-}
 
 export default function MarketplaceActionDialog({
   orderId,
@@ -34,6 +31,19 @@ export default function MarketplaceActionDialog({
   onClose: () => void
   onDone: (message: string) => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const slotText = (s: PickupSlot) =>
+    t('orders.marketDialog.slot', { from: f.date(s.start, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), to: f.time(s.end) })
+  // The values go to the marketplace as they are; only the option text is translated.
+  const reasonLabels: Record<string, string> = {
+    'Out of stock': t('orders.marketDialog.reasons.outOfStock'),
+    'Price or listing error': t('orders.marketDialog.reasons.priceError'),
+    'Item damaged': t('orders.marketDialog.reasons.damaged'),
+    'Cannot dispatch in time': t('orders.marketDialog.reasons.cannotDispatch'),
+    Other: t('orders.marketDialog.reasons.other'),
+  }
   const canWrite = useCanWrite('orders')
   const manual = !!spec?.manualOnly
   const needs = spec?.needs ?? []
@@ -73,10 +83,10 @@ export default function MarketplaceActionDialog({
     let live = true
     api<PickupSlot[] | { slots?: PickupSlot[] }>(`/api/admin/orders/${orderId}/marketplace/pickup-slots`).then(r => {
       if (!live) return
-      if (!r.ok) return setSlotsError((r.data as { error?: string }).error || 'Could not load pickup slots')
+      if (!r.ok) return setSlotsError((r.data as { error?: string }).error || t('orders.marketDialog.slotsFailed'))
       const list = Array.isArray(r.data) ? r.data : (r.data.slots ?? [])
       setSlots(list)
-      if (!list.length) setSlotsError('No pickup slots are available right now.')
+      if (!list.length) setSlotsError(t('orders.marketDialog.noSlots'))
     })
     return () => {
       live = false
@@ -114,23 +124,23 @@ export default function MarketplaceActionDialog({
     const r = await api<ActionResponse>(`/api/admin/orders/${orderId}/marketplace/action`, { method: 'POST', json: body })
     setBusy(false)
     const data = r.data as ActionResponse
-    if (!r.ok || 'error' in data) return setError(('error' in data && data.error) || 'The action failed')
-    onDone(data.message || `${spec.label} done.`)
+    if (!r.ok || 'error' in data) return setError(('error' in data && data.error) || t('orders.marketDialog.failed'))
+    onDone(data.message || t('orders.market.actionDone', { action: spec.label }))
   }
 
   return (
     <Dialog
       open
       onClose={onClose}
-      title={manual ? `Record ${spec.label.toLowerCase()} (done on portal)` : spec.label}
-      description={manual ? `Nothing is sent to ${channelName}. This records a step you already did on its seller portal.` : spec.hint}
+      title={manual ? t('orders.market.recordPortal', { action: spec.label.toLowerCase() }) : spec.label}
+      description={manual ? t('orders.marketDialog.portalDescription', { channel: channelName }) : spec.hint}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={busy || !valid || !canWrite} onClick={submit}>
-            {busy ? 'Working...' : manual ? 'Record' : spec.label}
+            {busy ? t('orders.marketDialog.working') : manual ? t('orders.market.record') : spec.label}
           </button>
         </>
       }
@@ -138,10 +148,10 @@ export default function MarketplaceActionDialog({
       <div className="space-y-4">
         {needsReason && (
           <div className="space-y-3">
-            <AdminSelect label="Reason" value={preset} onChange={setPreset} options={REASONS.map(r => ({ value: r, label: r }))} />
+            <AdminSelect label={t('orders.marketDialog.reason')} value={preset} onChange={setPreset} options={REASONS.map(r => ({ value: r, label: reasonLabels[r] }))} />
             <div>
               <label htmlFor="mp-act-detail" className={labelCls}>
-                {preset === 'Other' ? 'Reason (required)' : 'Details (optional)'}
+                {preset === 'Other' ? t('orders.marketDialog.reasonRequired') : t('orders.marketDialog.detailsOptional')}
               </label>
               <textarea id="mp-act-detail" rows={3} maxLength={400} value={detail} onChange={e => setDetail(e.target.value)} className={inputCls} />
             </div>
@@ -152,7 +162,7 @@ export default function MarketplaceActionDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="mp-act-courier" className={labelCls}>
-                Courier
+                {t('orders.market.fields.courier')}
               </label>
               <input id="mp-act-courier" list="mp-couriers" value={courier} onChange={e => setCourier(e.target.value)} className={inputCls} maxLength={80} />
               <datalist id="mp-couriers">
@@ -163,19 +173,20 @@ export default function MarketplaceActionDialog({
             </div>
             <div>
               <label htmlFor="mp-act-awb" className={labelCls}>
-                Tracking number
+                {t('orders.market.fields.tracking')}
               </label>
               <input id="mp-act-awb" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} className={inputCls} maxLength={80} />
             </div>
             <div>
               <label htmlFor="mp-act-url" className={labelCls}>
-                Tracking link (optional)
+                {t('orders.marketDialog.trackingLink')}
               </label>
+              {/* i18n-ignore */}
               <input id="mp-act-url" type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} className={inputCls} placeholder="https://" />
             </div>
             <div>
               <label htmlFor="mp-act-date" className={labelCls}>
-                Ship date
+                {t('orders.marketDialog.shipDate')}
               </label>
               <input id="mp-act-date" type="date" max={today()} value={shipDate} onChange={e => setShipDate(e.target.value)} className={inputCls} />
             </div>
@@ -184,14 +195,14 @@ export default function MarketplaceActionDialog({
 
         {needsPacket && (
           <div>
-            <p className={labelCls}>Packed parcel</p>
+            <p className={labelCls}>{t('orders.marketDialog.parcel')}</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {(
                 [
-                  ['weightGrams', 'Weight (g)'],
-                  ['lengthCm', 'Length (cm)'],
-                  ['breadthCm', 'Breadth (cm)'],
-                  ['heightCm', 'Height (cm)'],
+                  ['weightGrams', t('orders.marketDialog.weight')],
+                  ['lengthCm', t('orders.marketDialog.length')],
+                  ['breadthCm', t('orders.marketDialog.breadth')],
+                  ['heightCm', t('orders.marketDialog.height')],
                 ] as const
               ).map(([k, text]) => (
                 <div key={k}>
@@ -207,11 +218,11 @@ export default function MarketplaceActionDialog({
 
         {needsSlot && (
           <fieldset>
-            <legend className={labelCls}>Pickup slot</legend>
+            <legend className={labelCls}>{t('orders.marketDialog.pickupSlot')}</legend>
             {slotsError ? (
               <p className="text-sm text-foreground-muted">{slotsError}</p>
             ) : !slots ? (
-              <p className="text-sm text-foreground-muted">Loading slots...</p>
+              <p className="text-sm text-foreground-muted">{t('orders.marketDialog.loadingSlots')}</p>
             ) : (
               <div className="max-h-56 space-y-1 overflow-y-auto">
                 {slots.map(s => (

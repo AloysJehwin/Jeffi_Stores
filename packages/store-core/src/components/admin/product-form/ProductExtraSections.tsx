@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '../AIEnrichButton'
 import AdminSelect from '../AdminSelect'
@@ -71,10 +73,12 @@ function SelectField({ f, initial, options }: { f: ExtraField; initial: string; 
   )
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// i18n-keys: admin.commerce.productExtras.months.*
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 /** YYYY-MM as two admin dropdowns (the calendar picks days; this field stores a month). */
 function MonthField({ f, initial }: { f: ExtraField; initial: string }) {
+  const t = useTranslations('admin.commerce')
   const { value, set, input } = useFormValue(f.key, initial)
   const [y, m] = value ? value.split('-') : ['', '']
   const now = new Date().getFullYear()
@@ -88,13 +92,13 @@ function MonthField({ f, initial }: { f: ExtraField; initial: string }) {
         id={`pf_${f.key}`}
         value={m}
         onChange={nm => pick(y || String(now), nm)}
-        placeholder="Month"
-        options={[{ value: '', label: '—' }, ...MONTHS.map((l, i) => ({ value: String(i + 1).padStart(2, '0'), label: l }))]}
+        placeholder={t('productExtras.month')}
+        options={[{ value: '', label: '—' }, ...MONTHS.map((id, i) => ({ value: String(i + 1).padStart(2, '0'), label: t(`productExtras.months.${id}`) }))]}
       />
       <AdminSelect
         value={y}
         onChange={ny => pick(ny, ny ? m || '01' : '')}
-        placeholder="Year"
+        placeholder={t('productExtras.year')}
         options={[{ value: '', label: '—' }, ...years.map(v => ({ value: v, label: v }))]}
       />
     </div>
@@ -102,6 +106,7 @@ function MonthField({ f, initial }: { f: ExtraField; initial: string }) {
 }
 
 function FieldInput({ f, value, context }: { f: ExtraField; value: unknown; context?: string }) {
+  const t = useTranslations('admin.commerce')
   const v = extraFieldInput(f.key, value)
   const common = { id: `pf_${f.key}`, name: f.key, defaultValue: v, placeholder: f.placeholder }
   switch (f.type) {
@@ -121,8 +126,8 @@ function FieldInput({ f, value, context }: { f: ExtraField; value: unknown; cont
           f={f}
           initial={v || 'false'}
           options={[
-            { value: 'false', label: 'No' },
-            { value: 'true', label: 'Yes' },
+            { value: 'false', label: t('productExtras.no') },
+            { value: 'true', label: t('productExtras.yes') },
           ]}
         />
       )
@@ -183,19 +188,22 @@ export function ExtraFieldsGroup({
   )
 }
 
+// i18n-keys: admin.commerce.productExtras.aiRows.*
 const AI_ROWS: [string, string][] = [
-  ['ai_product_type', 'Product type'],
-  ['ai_description', 'Description'],
-  ['ai_who_uses_it', 'Who uses it'],
-  ['ai_application', 'Application'],
-  ['ai_use_cases', 'Use cases'],
-  ['ai_features', 'Features'],
-  ['ai_keywords', 'Keywords'],
-  ['ai_search_tags', 'Search tags'],
+  ['ai_product_type', 'productType'],
+  ['ai_description', 'description'],
+  ['ai_who_uses_it', 'whoUsesIt'],
+  ['ai_application', 'application'],
+  ['ai_use_cases', 'useCases'],
+  ['ai_features', 'features'],
+  ['ai_keywords', 'keywords'],
+  ['ai_search_tags', 'searchTags'],
 ]
 
 /** Read-only view of the AI enrichment columns (written by the enrichment job, not the form). */
 export function AiInsightsPanel({ product }: { product: Record<string, any> | null | undefined }) {
+  const t = useTranslations('admin.commerce')
+  const fmt = createFormatters(useLocale())
   const rows = AI_ROWS.filter(([k]) => {
     const v = product?.[k]
     return Array.isArray(v) ? v.length > 0 : !!v
@@ -203,27 +211,29 @@ export function AiInsightsPanel({ product }: { product: Record<string, any> | nu
   return (
     <div className="border border-border-default rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-        <span>AI insights</span>
+        <span>{t('productExtras.aiInsights')}</span>
         <span className="text-xs font-normal text-foreground-muted">
-          {product?.ai_enriched_at ? `Enriched ${new Date(product.ai_enriched_at).toLocaleDateString('en-IN')}` : 'Not enriched yet'}
+          {product?.ai_enriched_at
+            ? t('productExtras.enriched', { date: fmt.date(product.ai_enriched_at, { day: 'numeric', month: 'numeric', year: 'numeric' }) })
+            : t('productExtras.notEnriched')}
         </span>
       </div>
       <div className="border-t border-border-default p-4">
         {rows.length === 0 ? (
-          <p className="text-xs text-foreground-muted">AI enrichment runs after publish and fills these for search.</p>
+          <p className="text-xs text-foreground-muted">{t('productExtras.enrichPending')}</p>
         ) : (
           <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm">
             {rows.map(([k, label]) => {
               const v = product?.[k]
               return (
                 <div key={k} className="contents">
-                  <dt className="text-xs font-medium text-foreground-muted pt-0.5">{label}</dt>
+                  <dt className="text-xs font-medium text-foreground-muted pt-0.5">{t(`productExtras.aiRows.${label}`)}</dt>
                   <dd className="text-foreground">
                     {Array.isArray(v) ? (
                       <span className="flex flex-wrap gap-1">
-                        {v.map((t: string) => (
-                          <span key={t} className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-xs">
-                            {t}
+                        {v.map((tag: string) => (
+                          <span key={tag} className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-xs">
+                            {tag}
                           </span>
                         ))}
                       </span>
@@ -263,6 +273,8 @@ export function FaqEditor({
   /** Description and specs at click time, so generated answers stay factual. */
   aiDetails?: () => string
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [rows, setRows] = useState<FaqRow[]>(initial)
   const [touched, setTouched] = useState(false)
   const [generating, setGenerating] = useState(false)
@@ -277,7 +289,7 @@ export function FaqEditor({
         body: JSON.stringify({ context: aiContext, details: aiDetails?.(), existing: rows.map(r => r.question).filter(Boolean) }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || 'Could not generate FAQs')
+      if (!res.ok) throw new Error(d.error || t('productExtras.faqFailed'))
       update(rs => [...rs.filter(r => r.question.trim() || r.answer.trim()), ...d.faqs.map((f: FaqRow) => ({ ...f, published: true }))])
     } catch (e: any) {
       setAiError(e.message)
@@ -301,13 +313,13 @@ export function FaqEditor({
   return (
     <div className="border border-border-default rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-        <span>FAQs</span>
-        <span className="text-xs font-normal text-foreground-muted">{rows.length} question{rows.length === 1 ? '' : 's'}</span>
+        <span>{t('productExtras.faqs')}</span>
+        <span className="text-xs font-normal text-foreground-muted">{t('productExtras.questionCount', { count: rows.length })}</span>
       </div>
       {/* Only posted once edited: an untouched editor leaves the live FAQs alone. */}
       {touched && <input type="hidden" name="_faqs" value={JSON.stringify(rows)} readOnly />}
       <div className="border-t border-border-default p-4 space-y-3">
-        {rows.length === 0 && <p className="text-xs text-foreground-muted">No FAQs. Shown on the product page under the description.</p>}
+        {rows.length === 0 && <p className="text-xs text-foreground-muted">{t('productExtras.noFaqs')}</p>}
         {rows.map((r, i) => (
           <div key={r.id ?? `new-${i}`} className="rounded-lg border border-border-default p-3 space-y-2">
             <div className="flex items-start gap-2">
@@ -317,23 +329,23 @@ export function FaqEditor({
                 disabled={disabled}
                 maxLength={300}
                 onChange={e => update(rs => rs.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))}
-                placeholder="Question"
+                placeholder={t('productExtras.question')}
                 className={inputCls}
               />
               <div className="flex h-control shrink-0 items-center gap-0.5">
-                <button type="button" title="Move up" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
+                <button type="button" title={t('productExtras.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                   <ChevronUp className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  title="Move down"
+                  title={t('productExtras.moveDown')}
                   disabled={disabled || i === rows.length - 1}
                   onClick={() => move(i, 1)}
                   className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-4 w-4" />
                 </button>
-                <button type="button" title="Remove" disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+                <button type="button" title={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -354,7 +366,7 @@ export function FaqEditor({
                 rows={2}
                 maxLength={2000}
                 onChange={e => update(rs => rs.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
-                placeholder="Answer"
+                placeholder={t('productExtras.answer')}
                 className={`${inputCls} resize-y pr-8`}
               />
             </AIEnrichButton>
@@ -365,7 +377,7 @@ export function FaqEditor({
                 disabled={disabled}
                 onChange={e => update(rs => rs.map((x, j) => (j === i ? { ...x, published: e.target.checked } : x)))}
               />
-              Show on the product page
+              {t('productExtras.showOnPage')}
             </label>
           </div>
         ))}
@@ -375,7 +387,7 @@ export function FaqEditor({
           onClick={() => update(rs => [...rs, { question: '', answer: '', published: true }])}
           className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700"
         >
-          <Plus className="h-3.5 w-3.5" /> Add question
+          <Plus className="h-3.5 w-3.5" /> {t('productExtras.addQuestion')}
         </button>
         <RequireAi scope="products:write">
           <button
@@ -385,7 +397,7 @@ export function FaqEditor({
             className="ml-4 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40 dark:text-violet-400"
           >
             {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-            {generating ? 'Writing FAQs…' : rows.length ? 'Suggest more with AI' : 'Generate FAQs with AI'}
+            {generating ? t('productExtras.writing') : rows.length ? t('productExtras.suggestMore') : t('productExtras.generate')}
           </button>
         </RequireAi>
         {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback, useMemo, Fragment } from 'react'
 import { Undo2 } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import { EmptyState, ErrorState, Pager, PageBody, SortTh, fetchJson, usePagedList, useListSort, PageHeader, LoadingTable, Sk, badgeCls, fieldInputCls, useActionToast, type SortCol } from '@/components/admin/kit'
@@ -77,19 +79,21 @@ interface InflationLog {
   rolled_back_by: string | null
 }
 
-const PREVIEW_COLS: { key: keyof PriceSnapshot; label: string }[] = [
-  { key: 'mrp_ex_gst', label: 'MRP (Ex. GST)' },
-  { key: 'mrp', label: 'MRP (incl. GST)' },
-  { key: 'price_ex_gst', label: 'Selling Price (Ex. GST)' },
-  { key: 'base_price', label: 'Selling Price (incl. GST)' },
+type T = (key: string) => string
+
+const previewColumns = (t: T): { key: keyof PriceSnapshot; label: string }[] => [
+  { key: 'mrp_ex_gst', label: t('inflation.col.mrpExGst') },
+  { key: 'mrp', label: t('inflation.col.mrpInclGst') },
+  { key: 'price_ex_gst', label: t('inflation.col.sellingExGst') },
+  { key: 'base_price', label: t('inflation.col.sellingInclGst') },
 ]
 
-const LOG_COLS: SortCol[] = [
-  { key: 'category', label: 'Category' },
+const logColumns = (t: T): SortCol[] => [
+  { key: 'category', label: t('inflation.col.category') },
   { key: 'pct', label: '%', type: 'number' },
-  { key: 'products', label: 'Products', type: 'number' },
-  { key: 'applied_by', label: 'Applied by' },
-  { key: 'applied_at', label: 'Date', type: 'date' },
+  { key: 'products', label: t('inflation.col.products'), type: 'number' },
+  { key: 'applied_by', label: t('inflation.col.appliedBy') },
+  { key: 'applied_at', label: t('inflation.col.date'), type: 'date' },
 ]
 
 function fmt(val: number | null): string {
@@ -98,6 +102,12 @@ function fmt(val: number | null): string {
 }
 
 export default function InflationClient({ categories, brands }: { categories: Category[]; brands: Brand[] }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const formatters = createFormatters(useLocale())
+  const dateOnly = (v: string) => formatters.date(v, { day: 'numeric', month: 'numeric', year: 'numeric' })
+  const PREVIEW_COLS = previewColumns(t)
+  const LOG_COLS = logColumns(t)
   const tab = useListTab()
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [percentage, setPercentage] = useState('')
@@ -194,10 +204,10 @@ export default function InflationClient({ categories, brands }: { categories: Ca
 
   async function handleRollback(log: InflationLog) {
     const ok = await confirm({
-      title: 'Rollback Price Change?',
-      message: 'This will restore prices from the snapshot taken at the time of this update. Are you sure?',
-      confirmLabel: 'Yes, rollback',
-      cancelLabel: 'Cancel',
+      title: t('inflation.rollbackTitle'),
+      message: t('inflation.rollbackMessage'),
+      confirmLabel: t('inflation.rollbackConfirm'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
@@ -210,7 +220,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
         body: JSON.stringify({ log_id: log.id }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Rollback failed')
+      if (!res.ok) throw new Error(data.error || t('inflation.rollbackFailed'))
       fetchLogs()
     } catch (e: any) {
       setRollbackError(e.message)
@@ -242,7 +252,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
   }, [productList])
 
   const brandOptions: SelectOption[] = [
-    { value: '', label: 'All Brands' },
+    { value: '', label: t('inflation.allBrands') },
     ...brands.map(b => ({ value: b.id, label: b.name })),
   ]
 
@@ -266,7 +276,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
       })
       const res = await fetch(`/api/admin/inflation?${params}`)
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to load preview')
+      if (!res.ok) throw new Error(data.error || t('inflation.previewFailed'))
       setPreview(data.preview)
     } catch (e: any) {
       setPreviewError(e.message)
@@ -292,10 +302,8 @@ export default function InflationClient({ categories, brands }: { categories: Ca
         }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to apply inflation')
-      setApplySuccess(
-        `+${percentage}% applied to ${data.product_count} product${data.product_count !== 1 ? 's' : ''} in "${selectedCategory.name}".`
-      )
+      if (!res.ok) throw new Error(data.error || t('inflation.applyFailed'))
+      setApplySuccess(t('inflation.applied', { percentage, count: data.product_count, name: selectedCategory.name }))
       setPreview(null)
       setPercentage('')
       setSelectedCategory(null)
@@ -316,16 +324,16 @@ export default function InflationClient({ categories, brands }: { categories: Ca
   return (
     <PageBody>
       <PageHeader
-        title="Price Inflation"
-        description="Bulk-increase MRP (ex-GST) by percentage. All derived prices (MRP incl. GST, selling price, wholesale) are recalculated from each product's discount % and GST rate."
+        title={t('inflation.title')}
+        description={t('inflation.description')}
       />
 
       <TabLinks
         base="/admin/inflation"
         active={tab}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'list', label: 'Apply and history' },
+          { id: 'overview', label: t('inflation.tabs.overview') },
+          { id: 'list', label: t('inflation.tabs.history') },
         ]}
       />
 
@@ -334,14 +342,14 @@ export default function InflationClient({ categories, brands }: { categories: Ca
       ) : (
         <>
           <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Apply Inflation</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.applyTitle')}</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_200px] gap-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-xs text-foreground-muted">Category *</label>
+                <label className="mb-1.5 block text-xs font-medium text-xs text-foreground-muted">{t('inflation.categoryRequired')}</label>
                 <AdminSelect
                   value={selectedCategory?.id || ''}
-                  placeholder="Select a category…"
+                  placeholder={t('inflation.selectCategory')}
                   options={categoryOptions}
                   onChange={val => {
                     const cat = categories.find(c => c.id === val) || null
@@ -357,10 +365,10 @@ export default function InflationClient({ categories, brands }: { categories: Ca
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-xs text-foreground-muted">Brand</label>
+                <label className="mb-1.5 block text-xs font-medium text-xs text-foreground-muted">{t('inflation.brand')}</label>
                 <AdminSelect
                   value={selectedBrandId}
-                  placeholder="All Brands"
+                  placeholder={t('inflation.allBrands')}
                   options={brandOptions}
                   onChange={val => {
                     setSelectedBrandId(val)
@@ -372,7 +380,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-xs text-foreground-muted">
-                  Percentage increase (%) *
+                  {t('inflation.percentRequired')}
                 </label>
                 <input
                   type="number"
@@ -384,7 +392,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                     setPercentage(e.target.value)
                     setPreview(null)
                   }}
-                  placeholder="e.g. 10 for +10%"
+                  placeholder={t('inflation.percentPlaceholder')}
                   className={fieldInputCls}
                 />
               </div>
@@ -395,15 +403,15 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                 <div className="flex items-center justify-between px-4 py-2.5 bg-surface border-b border-border-default gap-3 flex-wrap">
                   <p className="text-sm font-medium text-foreground">
                     {productListLoading
-                      ? 'Loading products…'
-                      : `${selectedProductIds.size} of ${productList.length} product${productList.length !== 1 ? 's' : ''} selected`}
+                      ? t('inflation.loadingProducts')
+                      : t('inflation.selectedCount', { selected: selectedProductIds.size, count: productList.length })}
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     {!productListLoading && availableBrands.length > 1 && (
                       <div className="w-48">
                         <AdminSelect
                           value={selectedBrandId}
-                          placeholder="All Brands"
+                          placeholder={t('inflation.allBrands')}
                           options={brandOptions}
                           onChange={val => {
                             setSelectedBrandId(val)
@@ -418,7 +426,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                         onClick={toggleSelectAll}
                         className="text-xs font-medium text-accent-500 hover:text-accent-600 transition-colors whitespace-nowrap"
                       >
-                        {filteredProductList.every(p => selectedProductIds.has(p.id)) ? 'Deselect All' : 'Select All'}
+                        {filteredProductList.every(p => selectedProductIds.has(p.id)) ? t('inflation.deselectAll') : t('inflation.selectAll')}
                       </button>
                     )}
                   </div>
@@ -452,7 +460,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                     ))}
                     {filteredProductList.length === 0 && (
                       <p className="px-4 py-3 text-sm text-foreground-muted">
-                        No products for this brand in the selected category.
+                        {t('inflation.noBrandProducts')}
                       </p>
                     )}
                   </div>
@@ -467,7 +475,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                 disabled={!canPreview || previewLoading}
                 className="control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {previewLoading ? 'Loading…' : 'Preview Changes'}
+                {previewLoading ? t('inflation.loading') : t('inflation.previewChanges')}
               </button>
               {preview && canWrite && (
                 <button
@@ -476,7 +484,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                   disabled={!canApply || applying}
                   className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {applying ? 'Applying…' : `Apply to ${preview.length} product${preview.length !== 1 ? 's' : ''}`}
+                  {applying ? t('inflation.applying') : t('inflation.applyTo', { count: preview.length })}
                 </button>
               )}
             </div>
@@ -486,16 +494,16 @@ export default function InflationClient({ categories, brands }: { categories: Ca
           {preview && preview.length > 0 && (
             <div className="bg-surface-elevated rounded-xl border border-border-default">
               <div className="px-4 sm:px-5 py-4 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview — {selectedCategory?.name}</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.previewHeading', { name: selectedCategory?.name ?? '' })}</h2>
                 <span className="text-xs text-foreground-muted bg-surface px-2.5 py-1 rounded-full border border-border-default">
-                  +{percentage}% on MRP (Ex. GST)
+                  {t('inflation.onMrp', { percentage })}
                 </span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-surface-secondary/50 border-b border-border-default">
                     <tr>
-                      <th className="text-left py-2.5 px-4 font-medium text-xs text-foreground-muted">Product / Variant</th>
+                      <th className="text-left py-2.5 px-4 font-medium text-xs text-foreground-muted">{t('inflation.productVariant')}</th>
                       {PREVIEW_COLS.map(c => (
                         <th
                           key={c.key}
@@ -514,7 +522,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                           {PREVIEW_COLS.map(c => (
                             <td key={c.key} className="py-2.5 px-3 text-right tabular-nums">
                               {p.has_variants && p.variants.length > 0 ? (
-                                <span className="text-foreground-muted text-xs">see variants</span>
+                                <span className="text-foreground-muted text-xs">{t('inflation.seeVariants')}</span>
                               ) : (
                                 <>
                                   <span className="text-foreground-muted line-through mr-1.5 text-xs">
@@ -553,12 +561,12 @@ export default function InflationClient({ categories, brands }: { categories: Ca
           )}
 
           {preview && preview.length === 0 && (
-            <EmptyState title="No active products found in this category." />
+            <EmptyState title={t('inflation.noActiveProducts')} />
           )}
 
           <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-border-default flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Inflation History</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('inflation.history')}</h2>
               <ExportButton exportKey="inflation.history" />
             </div>
             {logsLoading ? (
@@ -569,12 +577,12 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                 body={logList.error}
                 actionNode={
                   <button type="button" onClick={logList.reload} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">
-                    Retry
+                    {t('inflation.retry')}
                   </button>
                 }
               />
             ) : logs.length === 0 ? (
-              <EmptyState bare title="No inflation applied yet." />
+              <EmptyState bare title={t('inflation.empty')} />
             ) : (
               <div>
                 <div className="md:hidden p-4 pt-3 space-y-3">
@@ -621,7 +629,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                 {log.category_name}
                                 {log.is_rollback && (
                                   <span className={`${badgeCls('amber')} ml-1`}>
-                                    Rollback
+                                    {t('inflation.rollback')}
                                   </span>
                                 )}
                               </span>
@@ -641,20 +649,17 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                             <td className="py-2.5 px-3 text-right tabular-nums text-foreground">{log.product_count}</td>
                             <td className="py-2.5 px-3 text-foreground-secondary">{log.applied_by}</td>
                             <td className="py-2.5 px-3 text-foreground-muted text-xs whitespace-nowrap">
-                              {new Date(log.applied_at).toLocaleDateString('en-IN')}{' '}
-                              {new Date(log.applied_at).toLocaleTimeString('en-IN', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {dateOnly(log.applied_at)}{' '}
+                              {formatters.date(log.applied_at, { hour: '2-digit', minute: '2-digit' })}
                               {log.rolled_back_at && (
                                 <span className="block text-orange-500 dark:text-orange-400">
-                                  Rolled back {new Date(log.rolled_back_at).toLocaleDateString('en-IN')}
+                                  {t('inflation.rolledBackOn', { date: dateOnly(log.rolled_back_at) })}
                                 </span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 text-right" onClick={e => e.stopPropagation()}>
                               {canWrite && !log.is_rollback && !log.rolled_back_at && log.snapshot && (
-                                <IconButton size="sm" icon={Undo2} variant="danger" label="Rollback" busy={rollingBack === log.id} onClick={() => handleRollback(log)} />
+                                <IconButton size="sm" icon={Undo2} variant="danger" label={t('inflation.rollback')} busy={rollingBack === log.id} onClick={() => handleRollback(log)} />
                               )}
                             </td>
                           </tr>
@@ -666,7 +671,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                     <thead className="bg-surface-secondary border-b border-border-default">
                                       <tr>
                                         <th className="text-left py-2 px-6 font-medium text-xs text-foreground-muted">
-                                          Product / Variant
+                                          {t('inflation.productVariant')}
                                         </th>
                                         {PREVIEW_COLS.map(c => (
                                           <th
@@ -686,7 +691,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                                             {PREVIEW_COLS.map(c => (
                                               <td key={c.key} className="py-2 px-3 text-right tabular-nums">
                                                 {p.has_variants && p.variants.length > 0 ? (
-                                                  <span className="text-foreground-muted">see variants</span>
+                                                  <span className="text-foreground-muted">{t('inflation.seeVariants')}</span>
                                                 ) : (
                                                   <>
                                                     <span className="text-foreground-muted line-through mr-1.5">
@@ -731,7 +736,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                     </tbody>
                   </table>
                 </div>
-                <Pager control={logList.pager} noun="runs" className="px-4 pb-3" />
+                <Pager control={logList.pager} noun={t('inflation.runsNoun')} className="px-4 pb-3" />
               </div>
             )}
           </div>

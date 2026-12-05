@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
 import RowActions from '@/components/admin/RowActions'
@@ -16,10 +18,10 @@ export interface DigitalAccessLine {
   access_expires_at: string | null
 }
 
-const fmt = (d: string | null) =>
-  d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : '—'
-
 export default function DigitalAccessCard({ orderId, initial }: { orderId: string; initial: DigitalAccessLine[] }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const fmt = (d: string | null) => (d ? f.date(d, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
   const [lines, setLines] = useState(initial)
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
@@ -35,13 +37,13 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
       })
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error || 'Failed to update access')
+        toast.error(data.error || t('orders.digitalAccess.failed'))
         return
       }
       setLines(data.entitlements)
-      toast.success(action === 'grant' ? 'Access granted.' : 'Access revoked.')
+      toast.success(action === 'grant' ? t('orders.digitalAccess.granted') : t('orders.digitalAccess.revoked'))
     } catch {
-      toast.error('Failed to update access')
+      toast.error(t('orders.digitalAccess.failed'))
     } finally {
       setBusy(null)
     }
@@ -51,13 +53,13 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
 
   return (
     <Card
-      title="Digital Access"
+      title={t('orders.digitalAccess.title')}
       flush
       action={
         anyInactive && (
           <RequireWrite scope="orders:write">
             <button type="button" onClick={() => act('grant')} disabled={busy !== null} className="control-sm border border-green-500/40 font-semibold text-green-700 hover:bg-green-500/10 disabled:opacity-50 dark:text-green-400">
-              {busy === 'grant' ? 'Granting...' : 'Re-grant access'}
+              {busy === 'grant' ? t('orders.digitalAccess.granting') : t('orders.digitalAccess.regrant')}
             </button>
           </RequireWrite>
         )
@@ -70,18 +72,18 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
               <p className="font-medium text-foreground truncate" title={l.product_name}>{l.product_name}</p>
               <p className="text-xs text-foreground-muted mt-0.5">
                 {l.status === 'active' ? (
-                  <span className="text-green-600 dark:text-green-400 font-medium">Active</span>
+                  <span className="text-green-600 dark:text-green-400 font-medium">{t('orders.digitalAccess.active')}</span>
                 ) : l.status === 'revoked' ? (
                   <span className="text-red-600 dark:text-red-400 font-medium">
-                    Revoked{l.revoke_reason ? ` (${l.revoke_reason})` : ''}
+                    {l.revoke_reason ? t('orders.digitalAccess.revokedStateReason', { reason: l.revoke_reason }) : t('orders.digitalAccess.revokedState')}
                   </span>
                 ) : (
-                  <span>{l.status ?? 'Not granted'}</span>
+                  <span>{l.status ?? t('orders.digitalAccess.notGranted')}</span>
                 )}
-                {' · granted '}
-                {fmt(l.granted_at)}
-                {l.revoked_at && ` · revoked ${fmt(l.revoked_at)}`}
-                {l.access_expires_at && ` · expires ${fmt(l.access_expires_at)}`}
+                {' · '}
+                {t('orders.digitalAccess.grantedOn', { date: fmt(l.granted_at) })}
+                {l.revoked_at && ` · ${t('orders.digitalAccess.revokedOn', { date: fmt(l.revoked_at) })}`}
+                {l.access_expires_at && ` · ${t('orders.digitalAccess.expiresOn', { date: fmt(l.access_expires_at) })}`}
               </p>
             </div>
             {l.status === 'active' && (
@@ -92,7 +94,12 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
                     {
                       key: 'revoke',
                       kind: 'revoke',
-                      confirm: { title: 'Revoke access?', message: `The customer loses access to ${l.product_name}. You can grant it again.`, confirmLabel: 'Revoke', variant: 'danger' },
+                      confirm: {
+                        title: t('orders.digitalAccess.revokeTitle'),
+                        message: t('orders.digitalAccess.revokeMessage', { product: l.product_name }),
+                        confirmLabel: t('orders.digitalAccess.revoke'),
+                        variant: 'danger',
+                      },
                       disabled: busy !== null,
                       busy: busy === 'revoke' + l.order_item_id,
                       onSelect: () => act('revoke', [l.order_item_id]),

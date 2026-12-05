@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import CopySku from '@/components/ui/CopySku'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { RANGES, type AnalyticsData } from './analytics'
@@ -7,6 +8,7 @@ const stockTone = (stock: number) =>
 
 /** SKU, brand and stock on the left; the day-range switch and Export on the right. */
 export function AnalyticsToolbar({ product, days, loading, onRange }: { product: AnalyticsData['product']; days: number; loading: boolean; onRange: (d: number) => void }) {
+  const t = useTranslations('admin.commerce')
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted">
@@ -14,9 +16,12 @@ export function AnalyticsToolbar({ product, days, loading, onRange }: { product:
           SKU: {product.sku}
           {product.sku && <CopySku sku={product.sku} className="ml-1" />}
         </span>
-        {product.brandName && <span>Brand: {product.brandName}</span>}
+        {product.brandName && <span>{t('products.analytics.brand', { name: product.brandName })}</span>}
         <span>
-          Stock: <span className={`font-semibold tabular-nums ${stockTone(product.stock)}`}>{product.stock}</span>
+          {t.rich('products.analytics.stock', {
+            stock: product.stock,
+            v: chunks => <span className={`font-semibold tabular-nums ${stockTone(product.stock)}`}>{chunks}</span>,
+          })}
         </span>
       </div>
       <div className="flex items-center gap-2">
@@ -32,7 +37,7 @@ export function AnalyticsToolbar({ product, days, loading, onRange }: { product:
                 days === d ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
               } disabled:opacity-50`}
             >
-              {d}d
+              {t('products.analytics.daysShort', { days: d })}
             </button>
           ))}
         </div>

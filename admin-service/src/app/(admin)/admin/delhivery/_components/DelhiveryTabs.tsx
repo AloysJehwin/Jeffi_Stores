@@ -1,26 +1,28 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { useTab } from '../../orders/_components/overview-shared'
 import DelhiveryOverview from './DelhiveryOverview'
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'pickups', label: 'Pickup requests' },
-] as const
-type Tab = (typeof TABS)[number]['id']
+type Tab = 'overview' | 'pickups'
 
 export default function DelhiveryTabs({ pickups }: { pickups: React.ReactNode }) {
+  const t = useTranslations('admin.commerce')
   const [tab, setTab] = useTab<Tab>(['overview', 'pickups'], 'overview')
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'overview', label: t('delhivery.tabs.overview') },
+    { id: 'pickups', label: t('delhivery.tabs.pickups') },
+  ]
   return (
     <div className="space-y-5">
-      <Tabs tabs={[...TABS]} value={tab} onChange={setTab} />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'overview' ? (
         <DelhiveryOverview />
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-foreground-secondary">
-            Orders with an AWB not yet included in a pickup request. Pickup slot: 14:00–18:00.
+            {t('delhivery.slotNote')}
           </p>
           {pickups}
         </div>

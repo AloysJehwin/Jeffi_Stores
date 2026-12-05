@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
 import CouponUserPicker from './CouponUserPicker'
@@ -31,6 +32,8 @@ interface Props {
 
 export default function CouponEligibleUsersClient({ couponId, initialUsers, canRemove, canAdd, allUsersMode, page, total }: Props) {
   const canWrite = useCanWrite('coupons:write')
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const confirm = useConfirm()
   const router = useRouter()
   const pathname = usePathname()
@@ -54,7 +57,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
   const showRemove = canRemove && canWrite
 
   async function handleRemove({ id: userId, email }: EligibleUser) {
-    if (!(await confirm({ title: 'Remove this customer?', message: `${email} is removed from this coupon's eligible customers.`, confirmLabel: 'Remove', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('coupons.eligible.removeTitle'), message: t('coupons.eligible.removeMessage', { email }), confirmLabel: tc('actions.remove'), variant: 'danger' }))) return
     setRemoving(userId)
     try {
       const res = await fetch(`/api/admin/coupons/${couponId}/eligible-users`, {
@@ -107,22 +110,22 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              {allUsersMode ? 'Restrict to specific users' : 'Add user'}
+              {allUsersMode ? t('coupons.eligible.restrict') : t('coupons.eligible.addUser')}
             </button>
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-foreground-secondary">
                   {allUsersMode
-                    ? 'Adding users will restrict this coupon — only they can redeem it'
-                    : 'Search and add a user'}
+                    ? t('coupons.eligible.restrictWarning')
+                    : t('coupons.eligible.searchAndAdd')}
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowPicker(false)}
                   className="text-xs text-foreground-muted hover:text-foreground"
                 >
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
               </div>
               <CouponUserPicker onAdd={handleAdd} existingIds={existingIds} />
@@ -134,7 +137,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
       {/* Mobile card list */}
       <div className="md:hidden px-4 pb-3 pt-2 space-y-3">
         {users.length === 0 ? (
-          <p className="py-6 text-center text-sm text-foreground-muted">No users found</p>
+          <p className="py-6 text-center text-sm text-foreground-muted">{t('coupons.eligible.noUsers')}</p>
         ) : (
           users.map(u => (
             <div key={u.id} className="rounded-lg border border-border-default bg-surface-elevated p-4">
@@ -147,10 +150,10 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
-                    {u.times_used > 0 ? `${u.times_used}x used` : 'Not used'}
+                    {u.times_used > 0 ? t('coupons.eligible.timesUsed', { count: u.times_used }) : t('coupons.eligible.notUsed')}
                   </span>
                   {showRemove && (
-                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
+                    <IconButton icon={Trash2} label={tc('actions.remove')} variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
                   )}
                 </div>
               </div>
@@ -164,13 +167,13 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
           <thead className="bg-surface-secondary">
             <tr>
               <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider sm:pl-5">
-                User
+                {t('coupons.eligible.user')}
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-                Email
+                {t('coupons.eligible.email')}
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
-                Redeemed
+                {t('coupons.eligible.redeemed')}
               </th>
               {showRemove && <th className="px-4 py-3 w-16 sm:pr-5" />}
             </tr>
@@ -184,12 +187,12 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
                 <td className="px-4 py-3 text-foreground-secondary">{u.email}</td>
                 <td className="px-4 py-3">
                   <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
-                    {u.times_used > 0 ? `${u.times_used}x used` : 'Not used'}
+                    {u.times_used > 0 ? t('coupons.eligible.timesUsed', { count: u.times_used }) : t('coupons.eligible.notUsed')}
                   </span>
                 </td>
                 {showRemove && (
                   <td className="px-4 py-2 text-right sm:pr-5">
-                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
+                    <IconButton icon={Trash2} label={tc('actions.remove')} variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
                   </td>
                 )}
               </tr>
@@ -197,7 +200,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
             {users.length === 0 && (
               <tr>
                 <td colSpan={showRemove ? 4 : 3} className="px-4 py-6 text-center text-foreground-muted text-sm">
-                  No users found
+                  {t('coupons.eligible.noUsers')}
                 </td>
               </tr>
             )}
@@ -206,7 +209,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
       </div>
       <Pager
         className="px-4 pb-3 sm:px-5"
-        noun="users"
+        noun={t('coupons.eligible.usersNoun')}
         control={{ page, pageSize: EMBEDDED_PAGE_SIZE, total, hasNext: page * EMBEDDED_PAGE_SIZE < total, loading: paging, setPage }}
       />
     </div>

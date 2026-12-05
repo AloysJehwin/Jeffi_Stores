@@ -1,28 +1,43 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 
 /** The Invoices overview body while its data loads. */
 export default function InvoicesOverviewSkeleton() {
+  const t = useTranslations('admin.commerce')
   return (
     <>
-      <LoadingKpis labels={['Invoiced value', 'Invoices', 'GST collected', 'Average invoice', 'Paid', 'Unpaid', 'Outstanding (all)', 'E-invoice coverage', 'Refunded', 'Voided']} />
+      <LoadingKpis
+        labels={[
+          t('invoices.overview.kpi.invoicedValue'),
+          t('invoices.noun'),
+          t('invoices.overview.kpi.gstCollected'),
+          t('invoices.overview.kpi.averageInvoice'),
+          t('invoices.overview.kpi.paid'),
+          t('invoices.overview.kpi.unpaid'),
+          t('invoices.overview.kpi.outstanding'),
+          t('invoices.overview.kpi.eInvoiceCoverage'),
+          t('invoices.overview.kpi.refunded'),
+          t('invoices.overview.kpi.voided'),
+        ]}
+      />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <LoadingSection title="Needs attention" lines={3} />
-        <LoadingSection title="Unpaid by age" lines={4} />
+        <LoadingSection title={t('invoices.overview.needsAttention')} lines={3} />
+        <LoadingSection title={t('invoices.overview.unpaidByAge')} lines={4} />
       </div>
-      <LoadingChart title="Invoiced over time" />
+      <LoadingChart title={t('invoices.overview.overTime')} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <LoadingSection title="Paid vs unpaid" lines={3} />
-        <LoadingSection title="By channel" lines={3} />
-        <LoadingSection title="By GST rate">
-          <LoadingTable bare rows={4} columns={['Rate', 'Taxable', 'GST']} numeric={['Taxable', 'GST']} />
+        <LoadingSection title={t('invoices.overview.paidVsUnpaid')} lines={3} />
+        <LoadingSection title={t('invoices.overview.byChannel')} lines={3} />
+        <LoadingSection title={t('invoices.overview.byGstRate')}>
+          <LoadingTable bare rows={4} columns={[t('invoices.overview.rate'), t('invoices.modal.taxable'), 'GST']} numeric={[t('invoices.modal.taxable'), 'GST']} />
         </LoadingSection>
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <LoadingSection title="Oldest unpaid invoices">
-          <LoadingTable bare rows={5} columns={['Invoice', 'Customer', 'Age', 'Amount']} numeric={['Age', 'Amount']} />
+        <LoadingSection title={t('invoices.overview.oldestUnpaid')}>
+          <LoadingTable bare rows={5} columns={[t('invoices.overview.invoice'), t('invoices.cols.customer'), t('invoices.overview.age'), t('invoices.cols.amount')]} numeric={[t('invoices.overview.age'), t('invoices.cols.amount')]} />
         </LoadingSection>
-        <LoadingSection title="Top customers">
-          <LoadingTable bare rows={5} columns={['Customer', 'Invoices', 'Value', 'Unpaid']} numeric={['Invoices', 'Value', 'Unpaid']} />
+        <LoadingSection title={t('invoices.overview.topCustomers')}>
+          <LoadingTable bare rows={5} columns={[t('invoices.cols.customer'), t('invoices.noun'), t('invoices.overview.value'), t('invoices.overview.kpi.unpaid')]} numeric={[t('invoices.noun'), t('invoices.overview.value'), t('invoices.overview.kpi.unpaid')]} />
         </LoadingSection>
       </div>
     </>

@@ -1,23 +1,30 @@
+import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
 import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading back="Financial">
-      <LoadingKpis labels={['Total', 'Paid', 'Remaining']} />
+    <PageLoading back={t('financial.title')}>
+      <LoadingKpis labels={[t('financial.detail.total'), t('financial.col.paid'), t('financial.detail.remaining')]} />
       <LoadingSplit
         main={
-          <LoadingSection title="Payment History">
-            <LoadingTable bare rows={4} columns={['Date', 'Method', 'Amount', 'Reference / UTR', 'Payout ID', 'Status']} numeric={['Amount']} />
+          <LoadingSection title={t('financial.detail.history')}>
+            <LoadingTable
+              bare
+              rows={4}
+              columns={[t('financial.col.date'), t('financial.col.method'), t('financial.col.amount'), t('financial.payModal.referenceUtr'), t('financial.detail.payoutId'), t('financial.col.status')]}
+              numeric={[t('financial.col.amount')]}
+            />
           </LoadingSection>
         }
         aside={
           <>
-            <LoadingSection title="Bill Details">
-              <LoadingFields cols={1} labels={['Supplier', 'GSTIN', 'Bill Date', 'Due Date']} />
+            <LoadingSection title={t('financial.detail.billDetails')}>
+              <LoadingFields cols={1} labels={[t('financial.col.supplier'), 'GSTIN', t('financial.detail.billDate'), t('financial.detail.dueDate')]} />
             </LoadingSection>
-            <LoadingSection title="Amounts">
-              <LoadingFields cols={1} labels={['Base Amount', 'Tax', 'Total', 'Paid']} />
+            <LoadingSection title={t('financial.detail.amounts')}>
+              <LoadingFields cols={1} labels={[t('financial.detail.baseAmount'), t('financial.detail.tax'), t('financial.detail.total'), t('financial.col.paid')]} />
             </LoadingSection>
           </>
         }

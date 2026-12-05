@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getAllCategories, getAllBrands } from '@/lib/queries'
@@ -16,10 +17,11 @@ export default async function AddProductPage() {
   const hasInventory = await hasPlanScope(session?.role ?? '', session?.scopes ?? [], 'inventory:read')
   const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
   const flags = await getFeatureFlags()
+  const t = await getTranslations('admin.commerce')
 
   return (
     <MobileEditBlock>
-    <FormPage header={<PageHeader back={{ href: ap('/admin/products', host), label: 'Products' }} title="Add New Product" description="Create a new product in your inventory" />}>
+    <FormPage header={<PageHeader back={{ href: ap('/admin/products', host), label: t('products.page.title') }} title={t('products.page.addNew')} description={t('products.add.description')} />}>
       <ProductForm
         categories={categories || []}
         brands={brands || []}

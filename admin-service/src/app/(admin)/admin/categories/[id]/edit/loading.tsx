@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import { CategoryFormLoading } from '../../_components/CategoryFormLoading'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading back="Categories" description="Changes are saved to the draft only">
+    <PageLoading back={t('categories.title')} description={t('categories.edit.draftOnly')}>
       <CategoryFormLoading />
     </PageLoading>
   )

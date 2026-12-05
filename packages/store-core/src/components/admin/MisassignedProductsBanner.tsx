@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import AdminSelect from './AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 
@@ -25,6 +26,8 @@ export default function MisassignedProductsBanner({
   products: Product[]
   categories: Category[]
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const router = useRouter()
   const [selections, setSelections] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<Record<string, boolean>>({})
@@ -53,12 +56,12 @@ export default function MisassignedProductsBanner({
       })
       if (!res.ok) {
         const d = await res.json()
-        throw new Error(d.error || 'Failed')
+        throw new Error(d.error || tc('status.failed'))
       }
       setDone(d => ({ ...d, [product.id]: true }))
       router.refresh()
     } catch (e: any) {
-      setErrors(err => ({ ...err, [product.id]: e.message || 'Error' }))
+      setErrors(err => ({ ...err, [product.id]: e.message || t('misassigned.error') }))
     } finally {
       setSaving(s => ({ ...s, [product.id]: false }))
     }
@@ -82,13 +85,13 @@ export default function MisassignedProductsBanner({
             />
           </svg>
           <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-            {remaining.length} product{remaining.length !== 1 ? 's' : ''} assigned to a main category
+            {t('misassigned.title', { count: remaining.length })}
           </p>
         </div>
         <button
           onClick={() => setDismissed(true)}
           className="text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 transition-colors"
-          aria-label="Dismiss"
+          aria-label={t('misassigned.dismiss')}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -96,7 +99,7 @@ export default function MisassignedProductsBanner({
         </button>
       </div>
       <p className="text-xs text-amber-700 dark:text-amber-400 mb-4">
-        Products should be assigned to subcategories, not main categories. Reassign each product below.
+        {t('misassigned.hint')}
       </p>
       <div className="space-y-2">
         {remaining.map(product => {
@@ -115,9 +118,9 @@ export default function MisassignedProductsBanner({
                 sm
                 value={selections[product.id] || ''}
                 onChange={v => setSelections(s => ({ ...s, [product.id]: v }))}
-                placeholder="Select subcategory…"
+                placeholder={t('misassigned.selectSubcategory')}
                 options={[
-                  { value: '', label: 'Select subcategory…' },
+                  { value: '', label: t('misassigned.selectSubcategory') },
                   ...subs.map(sub => ({ value: sub.id, label: sub.name })),
                 ]}
               />
@@ -127,7 +130,7 @@ export default function MisassignedProductsBanner({
                   disabled={!selections[product.id] || saving[product.id]}
                   className="text-xs bg-accent-500 hover:bg-accent-600 text-white px-2.5 h-control-sm rounded font-semibold transition-colors disabled:opacity-40"
                 >
-                  {saving[product.id] ? 'Moving…' : 'Move'}
+                  {saving[product.id] ? t('misassigned.moving') : t('misassigned.move')}
                 </button>
               </RequireWrite>
               {errors[product.id] && (
