@@ -1299,5 +1299,845 @@
     "hoursAgo": "{count}h ago",
     "via": "via {channel}",
     "email": "Email"
+  },
+  "console": {
+    "nav": {
+      "overview": "Overview",
+      "domains": "Domains",
+      "delivery": "Delivery",
+      "planServers": "Plan & servers",
+      "addStore": "Add a store",
+      "services": "Services",
+      "apiKeys": "API keys",
+      "messaging": "Messaging",
+      "documents": "Documents",
+      "sites": "Sites",
+      "getWebsite": "Get a website",
+      "wallet": "Wallet",
+      "transactions": "Transactions",
+      "ledger": "Settlement ledger",
+      "payouts": "Payouts",
+      "signInDetails": "Sign-in details",
+      "billing": "Billing",
+      "verification": "Business verification",
+      "licences": "Licences"
+    },
+    "navGroups": {
+      "store": "Store",
+      "developers": "Developers",
+      "showcase": "Showcase",
+      "finance": "Finance",
+      "account": "Account"
+    },
+    "openStore": "Open store",
+    "workspace": "Workspace",
+    "signOut": "Sign out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "banners": {
+      "verifyBusiness": "Verify your business",
+      "underReview": "{service} API is under review.",
+      "approveAfterVerify": "We can approve it once your business is verified.",
+      "exploreMeanwhile": "Explore the console, set up templates and create API keys — sending starts once we approve it (usually within {time}).",
+      "notApproved": "{service} API was not approved.",
+      "completeThenRequest": "complete your business verification, then request it again.",
+      "replyOrWrite": "reply to our email or write to support@jeffistores.in.",
+      "licenceTitle": "A licence needs your attention.",
+      "licenceBody": "One was not accepted or has expired.",
+      "licenceCta": "Send a new copy",
+      "chargesMoving": "Monthly charges are moving to one subscription",
+      "setItUp": "set it up",
+      "setItUpBy": "set it up by {date}"
+    },
+    "reachability": {
+      "checking": "Checking…",
+      "unreachable": "Unreachable",
+      "reachable": "Reachable · {latency}ms"
+    },
+    "subdomains": {
+      "storefront": "Storefront",
+      "adminPanel": "Admin panel",
+      "gstInvoices": "GST invoices",
+      "purchaseOrders": "Purchase orders",
+      "quotations": "Quotations",
+      "reviewForms": "Review forms",
+      "b2bPortal": "B2B portal",
+      "availableAfterSetup": "Available once your store is set up",
+      "growAndAbove": "Grow plan and above",
+      "proAndAbove": "Pro plan and above",
+      "copy": "Copy",
+      "copied": "Copied!"
+    },
+    "pager": {
+      "label": "Pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "range": "{from}–{to} of {total}",
+      "page": "Page {page}"
+    },
+    "loading": {
+      "titled": "Loading {title}",
+      "generic": "Loading"
+    },
+    "setup": {
+      "seconds": "{count}s",
+      "minutes": "{count} min",
+      "provisioning": "Provisioning in progress…",
+      "checking": "Checking progress…",
+      "paused": "Setup paused — our team has been notified",
+      "ready": "Your store is ready",
+      "starting": "Starting…"
+    },
+    "closed": {
+      "closedTitle": "Store closed",
+      "stoppedTitle": "Setup stopped",
+      "dataKept": "Data kept",
+      "badgeClosed": "Closed",
+      "badgeStopped": "Stopped",
+      "wasClosedOn": "<b>{host}</b> was closed on {date} and is no longer online.",
+      "wasClosed": "<b>{host}</b> was closed and is no longer online.",
+      "stoppedOn": "Setting up <b>{host}</b> was stopped on {date} before it went live.",
+      "stopped": "Setting up <b>{host}</b> was stopped before it went live.",
+      "kept": {
+        "database": "store data",
+        "media": "images",
+        "config": "settings"
+      },
+      "keptUntil": "{count, plural, one {We kept your {list} until {date} — set up your store again to bring it back.} other {We kept your {list} until {date} — set up your store again to bring them back.}}",
+      "nothingKept": "Nothing from it is kept, so a new store starts empty.",
+      "setUpRestore": "Set up again and restore →",
+      "setUp": "Set up again →",
+      "support": "Contact support"
+    }
+  },
+  "overview": {
+    "metaTitle": "Dashboard",
+    "eyebrow": "Overview",
+    "settingUp": "Setting up your store",
+    "storeStatus": "Store status",
+    "ownRazorpay": "Collecting on your own Razorpay — no platform commission",
+    "platformRazorpay": "Platform Razorpay — Route settlement applies",
+    "walletBalance": "Wallet balance",
+    "created": "Created",
+    "plan": "Plan",
+    "priceMonth": "₹{amount}/mo",
+    "priceYear": "₹{amount}/yr",
+    "billingStartsLater": "Billing starts later",
+    "store": {
+      "title": "Store",
+      "subdomain": "Subdomain",
+      "customDomain": "Custom domain",
+      "region": "Region"
+    },
+    "subscription": {
+      "title": "Subscription",
+      "billing": "Billing",
+      "price": "Price",
+      "status": "Status",
+      "renews": "Renews",
+      "manage": "Manage billing →"
+    },
+    "interval": {
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "subStatus": {
+      "created": "Created",
+      "authenticated": "Authenticated",
+      "active": "Active",
+      "halted": "Halted",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "expired": "Expired"
+    },
+    "tenantStatus": {
+      "active": "Active",
+      "provisioning": "Provisioning",
+      "pendingApproval": "Pending approval",
+      "awaitingPayment": "Awaiting payment",
+      "suspended": "Suspended",
+      "rejected": "Rejected",
+      "terminated": "Terminated"
+    },
+    "txStatus": {
+      "captured": "captured",
+      "split": "split",
+      "settled": "settled",
+      "partiallyRefunded": "partially_refunded",
+      "refunded": "refunded",
+      "failed": "failed"
+    },
+    "quickLinks": "Quick links",
+    "links": {
+      "domains": "Domains & subdomains",
+      "delivery": "Delivery account",
+      "payoutBank": "Payout bank account",
+      "apiKeys": "API keys",
+      "showcaseSites": "Showcase sites",
+      "walletTopUp": "Wallet & top-up",
+      "verification": "Business verification"
+    },
+    "recent": {
+      "title": "Recent transactions",
+      "viewAll": "View all transactions →"
+    },
+    "andMore": "{list} and {count} more",
+    "kybItem": {
+      "profile": "Business details",
+      "pan": "PAN",
+      "gst": "GST registration",
+      "registration": "Registration proof",
+      "website": "Website",
+      "messagingUse": "How you will message people",
+      "bank": "Payout bank account",
+      "licences": "Licences for what you sell"
+    },
+    "steps": {
+      "verify": {
+        "title": "Verify your business",
+        "done": "Your business details are in.",
+        "needed": "Still needed: {list}.",
+        "why": "Jeffi checks your business before switching Messaging or Documents on.",
+        "cta": "Verify business"
+      },
+      "service": {
+        "title": "Add a service",
+        "none": "Messaging for WhatsApp, SMS and email, or Documents for GST invoices and PDFs.",
+        "requestAgain": "Request again",
+        "choose": "Choose a service"
+      },
+      "topUp": {
+        "title": "Top up your wallet",
+        "available": "{amount} available.",
+        "below": "{amount} is below the {minimum} minimum.",
+        "paidFrom": "Every message and document is paid from it.",
+        "cta": "Top up wallet"
+      },
+      "key": {
+        "title": "Create an API key",
+        "active": "{count, plural, one {{count} active key.} other {{count} active keys.}}",
+        "sends": "Your app sends with it.",
+        "cta": "Create a key"
+      }
+    },
+    "serviceSentence": {
+      "live": "{service} is live.",
+      "pending": "{service} is awaiting approval.",
+      "rejected": "{service} was not approved.",
+      "off": "{service} is not added."
+    },
+    "getStarted": "Get started",
+    "progress": "{done} of {total} done",
+    "donePrefix": "Done:",
+    "website": {
+      "title": "Your website",
+      "body": "Edit your Showcase site, publish it and see the enquiries it brings in.",
+      "cta": "Open your sites"
+    },
+    "tiles": {
+      "messages": "Messages · 30 days",
+      "documents": "Documents · 30 days",
+      "spent": "Spent · 30 days"
+    },
+    "workspace": {
+      "title": "Workspace",
+      "added": "Added",
+      "manage": "Manage services →"
+    },
+    "billing": {
+      "title": "Billing",
+      "payAsYouGo": "Pay as you go",
+      "showcaseSite": "Showcase site",
+      "noSubscription": "No subscription. Messages and documents are charged from your wallet as you use them.",
+      "noSubscriptionShowcase": "{count, plural, one {No subscription. Messages and documents are charged from your wallet as you use them, and a Showcase site after its first {count} day free.} other {No subscription. Messages and documents are charged from your wallet as you use them, and a Showcase site after its first {count} days free.}}",
+      "topUp": "Top up your wallet →"
+    },
+    "addStore": {
+      "title": "Add an online store",
+      "body": "Sell online from this workspace, with the same wallet, API keys and business details. We review a store application in {time}.",
+      "cta": "Add a store"
+    }
+  },
+  "billing": {
+    "title": "Billing",
+    "eyebrow": "Account",
+    "description": "Your plan, renewal, add-ons and subscription controls.",
+    "subStatus": {
+      "created": "Awaiting approval",
+      "authenticated": "Approved",
+      "active": "Active",
+      "pending": "Payment due",
+      "halted": "Halted",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "expired": "Expired"
+    },
+    "lineStatus": {
+      "trial": "Free trial",
+      "awaitingPayment": "Awaiting approval",
+      "active": "Active",
+      "ending": "Ending",
+      "legacyWallet": "Paid from wallet",
+      "ended": "Ended"
+    },
+    "method": {
+      "upi": "UPI Autopay",
+      "card": "Card",
+      "emandate": "eMandate (bank account)"
+    },
+    "priceMo": "{amount}/mo",
+    "priceYr": "{amount}/yr",
+    "priceMonth": "{amount}/month",
+    "note": {
+      "freeUntil": "Free until {date}",
+      "startsOnApproval": "Starts once the payment is approved",
+      "endsOn": "Ends on {date}",
+      "moveBy": "Move it to your subscription by {date}",
+      "move": "Move it to your subscription",
+      "priceFrom": "{amount}/mo from {date}",
+      "includedInStore": "Included in your store plan"
+    },
+    "toast": {
+      "payFailed": "Could not start the payment",
+      "openingPay": "Opening Razorpay to complete the payment…",
+      "openingApprove": "Opening Razorpay to approve the payment…",
+      "network": "Network error",
+      "cancelFailed": "Could not cancel",
+      "sitesCancelled": "Subscription cancelled. Your sites stay online until the end of this billing cycle.",
+      "failedToCancel": "Failed to cancel",
+      "approveLower": "Store cancelled. Approve the lower amount for your Showcase sites on Razorpay…",
+      "storeCancelled": "Subscription cancelled — your store stays live until the end of the current billing cycle, then closes."
+    },
+    "idle": {
+      "awaitingPayment": "Awaiting payment",
+      "notBilled": "Not billed yet"
+    },
+    "current": {
+      "title": "Current subscription",
+      "yearly": "Yearly billing",
+      "monthly": "Monthly billing",
+      "movesTo": "Moves to <b>{plan}</b> at the next renewal.",
+      "movesToInterval": "Moves to <b>{plan}</b> ({interval}) at the next renewal.",
+      "nextCharge": "Next charge",
+      "amountOn": "{amount} on {date}",
+      "paymentMethod": "Payment method"
+    },
+    "intervalWord": {
+      "yearly": "yearly",
+      "monthly": "monthly"
+    },
+    "notice": {
+      "approveToStart": "Approve the payment on Razorpay to start your subscription.",
+      "paymentDue": "<strong>Your last payment didn't go through.</strong> Razorpay will try again, and everything keeps running meanwhile.",
+      "halted": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running.",
+      "haltedGrace": "<strong>Your payments have stopped.</strong> Razorpay couldn't collect your last payment. Pay now to keep everything running — Showcase sites and add-ons switch off on {date} if it stays unpaid.",
+      "change": "<strong>A change is waiting for your approval.</strong> New total {total}.",
+      "changeFrom": "<strong>A change is waiting for your approval.</strong> New total {total} from {date}.",
+      "changeUpfront": "<strong>A change is waiting for your approval.</strong> New total {total}, plus {upfront} now for the rest of this cycle.",
+      "changeFromUpfront": "<strong>A change is waiting for your approval.</strong> New total {total} from {date}, plus {upfront} now for the rest of this cycle.",
+      "legacy": "{count, plural, one {One item is still paid from your wallet. Monthly charges are moving to one subscription.} other {{count} items are still paid from your wallet. Monthly charges are moving to one subscription.}}"
+    },
+    "approvePayment": "Approve payment",
+    "updateMethod": "Update payment method",
+    "opening": "Opening…",
+    "payNow": "Pay now",
+    "approve": "Approve",
+    "setUp": "Set up subscription",
+    "monthlyTotal": "Monthly total (incl. GST)",
+    "billedYear": "billed {amount}/yr",
+    "breakdown": "Plan {plan} + servers {servers} (incl. GST) = <b>{total}</b>",
+    "startsLater": "(billing starts later)",
+    "changePlan": "Change your plan or server size on <link>Plan & servers</link>.",
+    "cancel": {
+      "title": "Cancel subscription",
+      "storeText": "Cancelling stops future billing for your store and its add-ons. Your store stays live until the end of the current billing cycle, then it is closed and its data is backed up.",
+      "sitesText": "Cancelling stops future billing. Your Showcase sites stay online until the end of the current billing cycle, then go offline.",
+      "confirmStore": "Are you sure? This closes your store at cycle end.",
+      "confirmSites": "Are you sure? Your sites go offline at cycle end.",
+      "cancelling": "Cancelling…",
+      "yes": "Yes, cancel",
+      "keep": "Keep subscription"
+    },
+    "removing": "Removing…",
+    "remove": "Remove",
+    "keepIt": "Keep it",
+    "waiting": "Waiting for your approval",
+    "chosenAtSignup": "You chose this during signup — add it to your subscription below to switch it on.",
+    "notNow": "Not now",
+    "adding": "Adding…",
+    "addToSubscription": "Add to subscription · {price}",
+    "onSubscriptionPrice": "On your subscription · {price}.",
+    "keepItPrice": "Keep it · {price}",
+    "adFree": {
+      "heading": "Ads on your store",
+      "title": "Ad-free",
+      "updateFailed": "Could not update ads",
+      "added": "Ad-free added to your subscription",
+      "endsOn": "Ad-free ends on {date}",
+      "removed": "Ad-free removed",
+      "confirmRemove": "Remove ad-free? It stays on until the paid cycle ends.",
+      "pendingApprove": "Ad-free ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingWait": "Ad-free ({price}) is on your subscription. It switches on once the payment goes through.",
+      "until": "Ad-free until {date}",
+      "ending": "Ad-free is ending",
+      "endingText": "Removed from your subscription. Ads come back when the paid cycle ends.",
+      "keep": "Keep ad-free · {price}",
+      "walletText": "Paid from your wallet. Move it to your subscription to keep ads off.",
+      "offer": "Your store shows Google ads. Remove them for <b>{amount} a month</b> on your subscription.",
+      "offerUntil": "Ad-free until {date}. Add it to your subscription to keep ads off for <b>{amount} a month</b> on your subscription.",
+      "offerKeep": "Your store shows Google ads. Add it to your subscription to keep ads off for <b>{amount} a month</b> on your subscription."
+    },
+    "sms": {
+      "updateFailed": "Could not update the add-on",
+      "added": "SMS & WhatsApp added to your subscription",
+      "endsOn": "SMS & WhatsApp ends on {date}",
+      "removed": "SMS & WhatsApp removed",
+      "confirmRemove": "Remove SMS & WhatsApp? Sending stays on until the paid cycle ends.",
+      "pitch": "{price} on your subscription. Messages you send are charged from your wallet as usual. Jeffi then assigns your sender numbers; each channel switches on in Site Controls once its number is in place.",
+      "switchBoth": "Switch to SMS & WhatsApp · {price}",
+      "tierUntil": "{tier} until {date}",
+      "endingText": "Removed from your subscription. Sending switches off when the paid cycle ends.",
+      "walletText": "Paid from your wallet. Move it to your subscription to keep sending.",
+      "activeUntil": "Active until {date}. Add it to your subscription to keep sending.",
+      "addToKeep": "Add it to your subscription to keep sending.",
+      "pendingApprove": "SMS & WhatsApp ({price}) is on your subscription. Approve the payment to switch it on.",
+      "pendingWait": "SMS & WhatsApp ({price}) is on your subscription. It switches on once the payment goes through.",
+      "numberAssigned": "number assigned",
+      "waitingNumber": "waiting for your number from Jeffi",
+      "about": "Send OTPs, order updates and campaigns by SMS and WhatsApp from your own numbers. Includes two dedicated numbers: a customer-facing number for WhatsApp and SMS, and an admin-facing WhatsApp number where your team uses the store assistant."
+    },
+    "subscribe": {
+      "title": "Set up your subscription",
+      "description": "Your monthly charges move from the wallet to one Razorpay subscription: one payment a month, one approval.",
+      "back": "Back to Billing",
+      "nothing": "Nothing to move: everything you pay for monthly is already on your subscription.",
+      "loadFailed": "We could not load your subscription details. Please try again in a moment.",
+      "dueUpfront": "{upfront} today for the rest of this billing cycle, then {price} from {date}.",
+      "dueFrom": "{price} from {date}, your usual billing date.",
+      "dueYearly": "{amount} when you approve, then every year on that date.",
+      "dueMonthly": "{amount} when you approve, then every month on that date.",
+      "deadline": "<strong>Set it up by {date}.</strong> Anything still paid from the wallet after that is paused: Showcase sites go offline and add-ons switch off.",
+      "onSubscription": "On your subscription",
+      "moving": "Moving from wallet",
+      "included": "Included",
+      "how": "How it works",
+      "youPay": "<b>You pay:</b> {due}",
+      "credit": "<b>Wallet credit:</b> {amount} back to your wallet for wallet-paid time you haven't used yet, once your first subscription payment goes through.",
+      "payment": "<b>Payment:</b> UPI Autopay, a card or eMandate. You get a reminder a day before each charge.",
+      "paymentAbove": "<b>Payment:</b> UPI Autopay, a card or eMandate. Above ₹15,000 a charge, UPI asks you to approve each payment. You get a reminder a day before each charge.",
+      "walletUsage": "<b>Your wallet</b> keeps paying for usage only: messages, documents, AI and shipping.",
+      "failed": "Could not start the subscription. Please try again.",
+      "opening": "Opening Razorpay to approve your subscription…",
+      "openingShort": "Opening Razorpay…",
+      "continue": "Continue to Razorpay"
+    }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "eyebrow": "Finance",
+    "description": "One prepaid balance for messaging, documents and shipping.",
+    "balance": "Balance",
+    "spentToday": "Spent today",
+    "lastTopUp": "Last top-up",
+    "topUp": "Top up",
+    "amount": "Amount",
+    "pay": "Pay {amount}",
+    "payShort": "Pay",
+    "opening": "Opening…",
+    "activity": "Wallet activity",
+    "checkoutFailed": "Checkout failed to load",
+    "checkoutDescription": "Wallet top-up · {tenant}",
+    "cancelled": "Payment cancelled",
+    "added": "Added {amount} to your wallet. The tax invoice is on its way to your email.",
+    "usageNote": "The wallet pays for usage only: messages, documents, AI and shipping. Your plan, Showcase sites and add-ons are billed on your subscription.",
+    "topUpAmount": "Top-up amount",
+    "customAmount": "Custom amount",
+    "minimum": "The minimum top-up is {amount}.",
+    "breakdown": "{credit} credit + {gst} GST (18%) = you pay <strong>{total}</strong>. A tax invoice is emailed after payment.",
+    "emptyTitle": "No wallet activity yet",
+    "browseServices": "Browse services",
+    "emptyText": "Top-ups and charges for messages, documents and shipping show here.",
+    "col": {
+      "date": "Date",
+      "type": "Type",
+      "note": "Note",
+      "amount": "Amount"
+    },
+    "entry": {
+      "recharge": "Top-up",
+      "debit": "Charge",
+      "adjustment": "Adjustment",
+      "goodwillCredit": "Credit from Jeffi",
+      "shippingForward": "Shipping",
+      "shippingRvp": "Return pickup",
+      "shippingCorrection": "Shipping correction",
+      "shippingCancelCredit": "Cancelled shipment refund",
+      "campaign": "Marketing campaign",
+      "ai": "AI usage",
+      "sms": "SMS message",
+      "whatsapp": "WhatsApp message",
+      "email": "Email",
+      "media": "Media",
+      "adFree": "Ad-free",
+      "messagingAddon": "SMS & WhatsApp add-on",
+      "domain": "Domain",
+      "infra": "Servers",
+      "showcase": "Showcase site"
+    }
+  },
+  "ledger": {
+    "title": "Settlement ledger",
+    "eyebrow": "Finance",
+    "description": "Your store's sales money: captured payments, fees, refunds and payouts to your bank. Your prepaid wallet is separate.",
+    "settlementBalance": "Settlement balance",
+    "emptyTitle": "No settlement entries yet",
+    "emptyText": "Each sale, fee, refund and payout is recorded here once your store sells.",
+    "col": {
+      "date": "Date",
+      "type": "Type",
+      "amount": "Amount",
+      "note": "Note"
+    },
+    "entry": {
+      "orderCapture": "Sale (your share)",
+      "commission": "Platform commission",
+      "gatewayFee": "Payment gateway fee",
+      "subscriptionCharge": "Subscription charge",
+      "codRemittance": "Cash-on-delivery remittance",
+      "delhiveryCorrection": "Shipping charge correction",
+      "refund": "Refund",
+      "payout": "Payout to your bank",
+      "adjustment": "Adjustment"
+    }
+  },
+  "transactions": {
+    "title": "Transactions",
+    "eyebrow": "Finance",
+    "description": "Every captured order, with your share and platform fees.",
+    "emptyTitle": "No transactions yet",
+    "emptyText": "Each paid order shows here with your share, the platform commission and the gateway fee.",
+    "totals": "Totals",
+    "tiles": {
+      "gross": "Gross GMV",
+      "earnings": "Your earnings",
+      "fees": "Platform fees"
+    },
+    "col": {
+      "orderRef": "Order ref",
+      "date": "Date",
+      "gross": "Gross",
+      "share": "Your share",
+      "commission": "Commission",
+      "gatewayFee": "Gateway fee",
+      "method": "Method",
+      "status": "Status",
+      "paidOut": "Paid out"
+    },
+    "status": {
+      "captured": "Captured",
+      "split": "Split",
+      "settled": "Settled",
+      "partiallyRefunded": "Partially refunded",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    },
+    "next": {
+      "addStore": "Add a store",
+      "setup": "See store setup",
+      "openStore": "Open your store"
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "eyebrow": "Finance",
+    "description": "Where your sales settle. Changes here are sent to the payment provider straight away.",
+    "account": "Settlement account",
+    "recent": "Recent payouts",
+    "emptyTitle": "No payouts yet",
+    "viewTransactions": "View transactions",
+    "emptyStore": "Sales are paid out once the payment provider settles them.",
+    "emptyNone": "Payouts start once you add a store and it sells.",
+    "col": {
+      "paidOn": "Paid on",
+      "amount": "Amount",
+      "fees": "Fees",
+      "utr": "Bank reference (UTR)",
+      "status": "Status"
+    },
+    "status": {
+      "created": "Created",
+      "processed": "Processed",
+      "failed": "Failed"
+    },
+    "state": {
+      "verified": "Verified",
+      "verifiedBlurb": "Your payouts settle to this account.",
+      "unverified": "Awaiting verification",
+      "unverifiedBlurb": "Saved, but not yet confirmed by the payment provider. Payouts start once it is.",
+      "failed": "Rejected",
+      "failedBlurb": "The payment provider would not accept this account. Payouts are on hold until it is corrected."
+    },
+    "why": {
+      "store": "Your store's sales, and any refunds due to you, are paid out to this account.",
+      "none": "Needed only once you sell: when you add a store, its sales and any refunds due to you are paid out here."
+    },
+    "upiSaveFailed": "Could not save the UPI ID.",
+    "upiSaved": "UPI ID saved.",
+    "upiRemoved": "UPI ID removed.",
+    "network": "Network error — please try again.",
+    "saveFailed": "Could not save those details.",
+    "updated": "Updated with the payment provider.",
+    "savedLater": "Saved. It will be sent to the payment provider when your store goes live.",
+    "correct": "Correct these details",
+    "change": "Change account",
+    "upiId": "UPI ID",
+    "notAdded": "Not added",
+    "changeShort": "Change",
+    "add": "Add",
+    "upiHint": "A UPI ID looks like name@bank.",
+    "saving": "Saving…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "upiNote": "Customers can pay this UPI ID directly when Jeffi enables manual UPI for your store. Connect a PhonePe Business account from your store admin to collect automatically.",
+    "updateTitle": "Update settlement account",
+    "addTitle": "Add a settlement account",
+    "field": {
+      "account": "Account number",
+      "confirm": "Re-enter account number",
+      "holder": "Account holder name",
+      "upiOptional": "UPI ID (optional)"
+    },
+    "mismatch": "The two numbers do not match.",
+    "checking": "Checking…",
+    "saveVerify": "Save and verify"
+  },
+  "compute": {
+    "metaTitle": "Plan & servers",
+    "title": "Plan & servers",
+    "eyebrow": "Store",
+    "description": "The plan your store runs on, its servers and database, and what they cost.",
+    "notLive": {
+      "title": "Your store isn't live yet",
+      "action": "See setup progress",
+      "text": "You can change your plan and servers once your store is live."
+    },
+    "unavailable": {
+      "title": "Not available yet",
+      "action": "See your plan",
+      "text": "Choosing a plan and server size is not available yet. Billing shows the plan you are on."
+    },
+    "files": {
+      "title": "File storage",
+      "used": "Images and files: {used} GB of {cap} GB used ({pct}%)."
+    },
+    "running": "Running now",
+    "changeTitle": "Change plan or servers",
+    "row": {
+      "plan": "Plan",
+      "servers": "Servers",
+      "billing": "Billing",
+      "cost": "Cost",
+      "change": "Change"
+    },
+    "status": {
+      "pending": "Waiting to start",
+      "applying": "Being applied",
+      "failed": "Could not be applied",
+      "paused": "Paused",
+      "scheduled": "At your next renewal"
+    },
+    "interval": {
+      "monthly": "monthly",
+      "yearly": "yearly"
+    },
+    "billing": {
+      "label": "Billing interval",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "save": "Save 2 months"
+    },
+    "cost": {
+      "monthly": "{price}/month incl. GST",
+      "withYearly": "{price}/month incl. GST ({yearly}/year)"
+    },
+    "paused": "Your store is paused. You can change it once it runs again.",
+    "busy": "A change is being applied. You can make another once it has finished.",
+    "diff": {
+      "title": "What changes",
+      "plan": "Plan: <b>{from}</b> → <b>{to}</b>",
+      "billing": "Billing: <b>{from}</b> → <b>{to}</b>",
+      "gained": "Gained",
+      "lost": "Lost"
+    },
+    "when": {
+      "window": "In the maintenance window",
+      "now": "Now",
+      "label": "When to change the database size"
+    },
+    "note": {
+      "billed": "Plan changes are billed on your subscription (upgrade now, downgrade at renewal).",
+      "applied": "Plan changes apply now.",
+      "serverNow": "Server changes apply right away.",
+      "serverWindow": "Server changes apply in the maintenance window."
+    },
+    "saveFailed": "Could not save the change. Try again.",
+    "saving": "Saving…",
+    "apply": "Apply change",
+    "pricesLoading": "Loading server prices",
+    "pricesFailed": "Could not load server prices. Refresh to try again.",
+    "database": "Database",
+    "checkFailed": "Could not check this size with the server. Try again.",
+    "noStore": {
+      "title": "No store yet",
+      "action": "Add a store",
+      "text": "Plans and servers are for stores. Add one to choose its size."
+    },
+    "needs": "needs {servers}",
+    "tooBigAny": "too big for any server",
+    "tooSmall": "too small",
+    "perMonth": "{price}/mo",
+    "notice": {
+      "moved": "{what} needs more room, so your server moved to {servers}.",
+      "movedPriced": "{what} needs more room, so your server moved to {servers} ({price}).",
+      "undo": "Undo",
+      "what": {
+        "nodeDb": "The database on your server",
+        "servers": "{count, plural, one {{count} server} other {{count} servers}}",
+        "copies": "{count, plural, one {{service} at {count} copy} other {{service} at {count} copies}}",
+        "scaling": "{service} scaling to {count}",
+        "size": "{service} at size {size}"
+      }
+    },
+    "card": {
+      "from": "from {price}<small>/mo</small>",
+      "included": "Incl. GST · servers & plan in one subscription",
+      "price": "{price}<small>/mo</small>",
+      "inclPlan": "Incl. GST and the {plan} plan fee"
+    },
+    "basic": {
+      "dedicated": "Your own server, with the database on a separate managed server.",
+      "node": "Your own server, with the database on it, backed up every night.",
+      "total": "{price}/mo incl. GST"
+    },
+    "db": {
+      "onServerIncluded": "On your server (included)",
+      "separate": "Separate database",
+      "separatePrice": "Separate database +{price}/mo",
+      "managedSized": "A managed database server ({size}, {gb} GB), separate from your store's server.",
+      "managed": "A managed database server, separate from your store's server.",
+      "nightly": "The database runs on your own server and is backed up every night.",
+      "onServer": "On your server"
+    },
+    "pool": {
+      "price": "{price}/mo for servers"
+    },
+    "visitors": "Visitors per month",
+    "recommendedNote": "Recommended server size follows your traffic — change it any time.",
+    "serverSizeLabel": "Server size",
+    "recommended": "Recommended",
+    "ha": {
+      "title": "High availability",
+      "dedicated": "A second server and a standby database in another zone, so one failing never stops the store.",
+      "node": "A second server running copies of your store. The database stays on one server; choose a separate database for a standby."
+    },
+    "settings": {
+      "label": "Settings",
+      "sizes": "Sizes",
+      "customise": "Customise"
+    },
+    "field": {
+      "server": "Server",
+      "servers": "Servers",
+      "dbStorage": "Database storage (GB)",
+      "dbDisk": "Database disk (GB)",
+      "fileStorage": "File storage (GB)",
+      "standby": "Standby database in a second zone"
+    },
+    "col": {
+      "service": "Service",
+      "copies": "Copies",
+      "scaleUp": "Scale up to",
+      "size": "Size"
+    },
+    "service": {
+      "storefront": "Storefront",
+      "admin": "Admin panel",
+      "business": "Business portal",
+      "messaging": "Messaging",
+      "documents": "Invoices & documents"
+    },
+    "podSize": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "meter": {
+      "memory": "Memory",
+      "cpu": "CPU"
+    },
+    "dbFit": "Database: {connections} connections, {pool} per copy",
+    "useServers": "Use {servers}",
+    "tooBig": "Even {count} of the largest server can't run this. Choose smaller sizes or fewer copies.",
+    "quote": {
+      "gst": "GST (18%)",
+      "planFee": "{plan} plan fee (GST included)",
+      "total": "Total per month",
+      "footBasic": "One subscription covers your plan and servers. Basic is a fixed size; its database can move to a separate server.",
+      "foot": "One subscription covers your plan and servers. Change size any time from Plan & servers."
+    },
+    "preset": {
+      "shared": {
+        "label": "Shared",
+        "blurb": "A share of a server and database with other new stores."
+      },
+      "basic": {
+        "label": "Basic"
+      },
+      "small": {
+        "label": "Small",
+        "blurb": "Your own server and database, for a store getting started."
+      },
+      "medium": {
+        "label": "Medium",
+        "blurb": "Two copies of the storefront, so a restart never takes the store down."
+      },
+      "large": {
+        "label": "Large",
+        "blurb": "For busy stores: scales the storefront up to four copies under load."
+      },
+      "xlarge": {
+        "label": "X-Large",
+        "blurb": "High traffic and large catalogues."
+      }
+    },
+    "summary": {
+      "sharedServer": "Shared server",
+      "server": "{count, plural, one {{size} server} other {{count} {size} servers}}",
+      "customServer": "{count, plural, one {Custom server ({type})} other {{count} Custom servers ({type})}}",
+      "sharedDb": "shared database",
+      "nodeDb": "database on the same server",
+      "separateDb": "separate database, {gb} GB",
+      "separateDbSized": "separate {size} database, {gb} GB",
+      "withStandby": "{db}, with standby"
+    },
+    "line": {
+      "server": "Server",
+      "servers": "Servers ({count})",
+      "database": "Database",
+      "databaseStorage": "Database storage",
+      "databaseDisk": "Database disk",
+      "databaseSnapshots": "Database snapshots",
+      "fileStorage": "File storage",
+      "publicIp": "Public IP address",
+      "publicIps": "Public IP addresses ({count})",
+      "perServer": "one per server",
+      "platform": "Platform",
+      "platformDetail": "Bandwidth and monitoring",
+      "share": "Share of a {name} with {count} other stores",
+      "nodes": "{count} × {name}, {gb} GB disk",
+      "standby": "{name}, standby in a second zone",
+      "sizeDatabase": "{size} database",
+      "sizeServer": "{size} server"
+    }
   }
 }

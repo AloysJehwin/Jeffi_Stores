@@ -1,11 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { ConsoleLoading, FinanceTableLoading, TilesLoading } from '../_components/Skeleton'
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
+  const tiles = [t('ledger.settlementBalance'), t('transactions.tiles.gross'), t('transactions.tiles.earnings'), t('transactions.tiles.fees')]
   return (
-    <ConsoleLoading eyebrow="Finance" title="Settlement ledger" description="Your store's sales money: captured payments, fees, refunds and payouts to your bank. Your prepaid wallet is separate.">
+    <ConsoleLoading eyebrow={t('ledger.eyebrow')} title={t('ledger.title')} description={t('ledger.description')}>
       <div className="space-y-6">
-        <TilesLoading labels={['Settlement balance', 'Gross GMV', 'Your earnings', 'Platform fees']} />
-        <FinanceTableLoading columns={['Date', 'Type', 'Amount', 'Note']} minWidth="min-w-[500px]" />
+        <TilesLoading labels={tiles} />
+        <FinanceTableLoading columns={[t('ledger.col.date'), t('ledger.col.type'), t('ledger.col.amount'), t('ledger.col.note')]} minWidth="min-w-[500px]" />
       </div>
     </ConsoleLoading>
   )

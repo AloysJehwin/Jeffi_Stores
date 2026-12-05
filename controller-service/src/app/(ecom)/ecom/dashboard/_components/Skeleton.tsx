@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // Page-shaped loading pieces in the console's own frame (PageHeader, Card, sand tables): real headings,
@@ -10,8 +11,9 @@ const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-2/5', 'w-3/5']
 
 /** The console PageHeader with its real text; omit `title` when it is data so it shimmers. */
 export function ConsoleLoading({ eyebrow, title, description, actions, children }: { eyebrow?: string; title?: string; description?: string; actions?: ReactNode; children?: ReactNode }) {
+  const t = useTranslations('controller.ecom')
   return (
-    <div role="status" aria-busy="true" aria-label={title ? `Loading ${title}` : 'Loading'}>
+    <div role="status" aria-busy="true" aria-label={title ? t('console.loading.titled', { title }) : t('console.loading.generic')}>
       <ConsoleHeaderLoading eyebrow={eyebrow} title={title} description={description} actions={actions} />
       {children}
     </div>

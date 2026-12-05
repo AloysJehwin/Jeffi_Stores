@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireStore } from '@controller/lib/ecom/require-store'
 import { computeSpecEnabled, computePlans } from '@controller/lib/compute/catalog'
@@ -14,19 +15,23 @@ import { Server } from 'lucide-react'
 import ComputeClient from './ComputeClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Plan & servers' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('compute.metaTitle') }
+}
 
 export default async function ComputePage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant: tenantSlug } = await searchParams
   const { tenant } = await loadOwnerContext({ tenantSlug })
   requireStore(tenant)
-  const header = <PageHeader eyebrow="Store" title="Plan & servers" description="The plan your store runs on, its servers and database, and what they cost." />
+  const t = await getTranslations('controller.ecom')
+  const header = <PageHeader eyebrow={t('compute.eyebrow')} title={t('compute.title')} description={t('compute.description')} />
   if (tenant.status !== 'active') {
     return (
       <>
         {header}
-        <EmptyState icon={Server} title="Your store isn't live yet" action={{ href: '/dashboard', label: 'See setup progress' }}>
-          You can change your plan and servers once your store is live.
+        <EmptyState icon={Server} title={t('compute.notLive.title')} action={{ href: '/dashboard', label: t('compute.notLive.action') }}>
+          {t('compute.notLive.text')}
         </EmptyState>
       </>
     )
@@ -35,8 +40,8 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
     return (
       <>
         {header}
-        <EmptyState icon={Server} title="Not available yet" action={{ href: '/dashboard/billing', label: 'See your plan' }}>
-          Choosing a plan and server size is not available yet. Billing shows the plan you are on.
+        <EmptyState icon={Server} title={t('compute.unavailable.title')} action={{ href: '/dashboard/billing', label: t('compute.unavailable.action') }}>
+          {t('compute.unavailable.text')}
         </EmptyState>
       </>
     )
@@ -74,9 +79,9 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
         comparisonRows={COMPARISON_ROWS}
       />
       {s3CapGb > 0 ? (
-        <Card title="File storage">
+        <Card title={t('compute.files.title')}>
           <p className="text-sm text-foreground-secondary">
-            Images and files: {s3UsedGb.toFixed(2)} GB of {s3CapGb} GB used ({s3Pct}%).
+            {t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })}
           </p>
         </Card>
       ) : null}

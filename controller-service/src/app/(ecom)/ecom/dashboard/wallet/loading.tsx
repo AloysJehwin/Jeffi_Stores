@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, SandTableLoading, Sk, TilesLoading } from '../_components/Skeleton'
 import { fmtWhole } from '../_components/finance'
 import { primaryBtn } from '../../onboard/ui'
@@ -7,14 +8,15 @@ import { topupAmounts } from '@/lib/billing/topup-amounts'
 const AMOUNTS = [500, 1000, 2500, 5000]
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
-    <ConsoleLoading eyebrow="Finance" title="Wallet" description="One prepaid balance for messaging, documents and shipping.">
+    <ConsoleLoading eyebrow={t('wallet.eyebrow')} title={t('wallet.title')} description={t('wallet.description')}>
       <div className="space-y-6">
-        <TilesLoading labels={['Balance', 'Spent today', 'Last top-up']} cols="grid-cols-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1" />
-        <CardLoading title="Top up">
+        <TilesLoading labels={[t('wallet.balance'), t('wallet.spentToday'), t('wallet.lastTopUp')]} cols="grid-cols-2 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1" />
+        <CardLoading title={t('wallet.topUp')}>
           <div className="space-y-5">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Amount</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('wallet.amount')}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex flex-wrap gap-2">
                   {AMOUNTS.map(a => (
@@ -29,11 +31,11 @@ export default function Loading() {
             </div>
             <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
               <Sk className="h-3.5 w-72 max-w-full" />
-              <span className={`${primaryBtn} w-full opacity-60 sm:w-auto`}>Pay {fmtWhole(topupAmounts(1000).total)}</span>
+              <span className={`${primaryBtn} w-full opacity-60 sm:w-auto`}>{t('wallet.pay', { amount: fmtWhole(topupAmounts(1000).total) })}</span>
             </div>
           </div>
         </CardLoading>
-        <CardLoading title="Wallet activity">
+        <CardLoading title={t('wallet.activity')}>
           <div className="-mx-6 -mb-6 divide-y divide-border-default border-t border-border-default sm:hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-6 py-3">
@@ -45,7 +47,7 @@ export default function Loading() {
               </div>
             ))}
           </div>
-          <SandTableLoading columns={['Date', 'Type', 'Note', 'Amount']} rows={8} minWidth="min-w-[560px]" edge="-mx-6 -mb-6 hidden sm:block" />
+          <SandTableLoading columns={[t('wallet.col.date'), t('wallet.col.type'), t('wallet.col.note'), t('wallet.col.amount')]} rows={8} minWidth="min-w-[560px]" edge="-mx-6 -mb-6 hidden sm:block" />
         </CardLoading>
       </div>
     </ConsoleLoading>

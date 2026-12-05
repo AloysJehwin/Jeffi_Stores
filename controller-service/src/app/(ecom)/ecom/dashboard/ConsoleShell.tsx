@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { navFor } from './nav'
 import TenantSwitcher from './TenantSwitcher'
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export default function ConsoleShell({ owner, tenants, current, flags = [], children }: Props) {
+  const t = useTranslations('controller.ecom')
   const pathname = usePathname()
   const router = useRouter()
   const [switching, setSwitching] = useState(false)
@@ -56,7 +58,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
           <div key={gi}>
             {g.title && (
               <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">
-                {g.title}
+                {t(g.title)}
               </div>
             )}
             <ul className="space-y-0.5">
@@ -76,7 +78,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
                       }`}
                     >
                       <Icon className="w-4 h-4 flex-shrink-0" />
-                      {item.label}
+                      {t(item.label)}
                     </Link>
                   </li>
                 )
@@ -94,7 +96,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-full ecom-accent-bg text-white text-sm font-semibold"
           >
-            Open store <ExternalLink className="w-3.5 h-3.5" />
+            {t('console.openStore')} <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
         <ConsoleOwner owner={owner} />

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Menu, X, LogOut } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 export function ConsoleBrand() {
@@ -18,6 +19,7 @@ export function ConsoleBrand() {
 }
 
 export function ConsoleOwner({ owner }: { owner: { email: string; name: string | null } }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
 
   async function signOut() {
@@ -37,7 +39,7 @@ export function ConsoleOwner({ owner }: { owner: { email: string; name: string |
         </div>
         <button
           onClick={signOut}
-          title="Sign out"
+          title={t('console.signOut')}
           className="p-2 rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
         >
           <LogOut className="w-4 h-4" />
@@ -62,6 +64,7 @@ export default function ConsoleFrame({
   topBarExtra?: ReactNode
   children: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
@@ -71,7 +74,7 @@ export default function ConsoleFrame({
 
       {/* Mobile top bar + drawer */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 border-b border-border-default bg-surface">
-        <button onClick={() => setOpen(true)} className="p-2 -ml-2 rounded-full hover:bg-surface-secondary" aria-label="Open menu">
+        <button onClick={() => setOpen(true)} className="p-2 -ml-2 rounded-full hover:bg-surface-secondary" aria-label={t('console.openMenu')}>
           <Menu className="w-5 h-5" />
         </button>
         <span className="font-display font-black text-foreground truncate">{title}</span>
@@ -85,7 +88,7 @@ export default function ConsoleFrame({
             <button
               onClick={close}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-surface-secondary"
-              aria-label="Close menu"
+              aria-label={t('console.closeMenu')}
             >
               <X className="w-5 h-5" />
             </button>

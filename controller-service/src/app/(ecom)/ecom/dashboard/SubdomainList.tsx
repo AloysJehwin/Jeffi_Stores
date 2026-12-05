@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
 interface SubdomainEntry {
   label: string
@@ -13,6 +14,7 @@ interface SubdomainEntry {
 }
 
 function CopyButton({ text }: { text: string }) {
+  const t = useTranslations('controller.ecom')
   const [copied, setCopied] = useState(false)
   function copy() {
     navigator.clipboard.writeText(text).then(() => {
@@ -25,7 +27,7 @@ function CopyButton({ text }: { text: string }) {
       onClick={copy}
       className="text-xs px-2 py-0.5 rounded border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors flex-shrink-0"
     >
-      {copied ? 'Copied!' : 'Copy'}
+      {copied ? t('console.subdomains.copied') : t('console.subdomains.copy')}
     </button>
   )
 }
@@ -35,27 +37,28 @@ const GROW = ['growth', 'pro', 'enterprise']
 const PRO = ['pro', 'enterprise']
 
 export default function SubdomainList({ slug, plan, rdsReady }: { slug: string; plan: string | null; rdsReady: boolean }) {
+  const t = useTranslations('controller.ecom')
   const p = plan ?? 'basic'
   // The store's own hosts (storefront, admin, its invoice portal) come up with the store.
-  const store = (label: string, url: string): SubdomainEntry => ({ label, url, available: rdsReady, note: rdsReady ? undefined : 'Available once your store is set up' })
+  const store = (label: string, url: string): SubdomainEntry => ({ label, url, available: rdsReady, note: rdsReady ? undefined : t('console.subdomains.availableAfterSetup') })
   const tier = (label: string, url: string, tiers: string[], note: string): SubdomainEntry =>
     tiers.includes(p) ? store(label, url) : { label, url, available: false, note, upgrade: true }
 
   const subdomains: SubdomainEntry[] = [
-    store('Storefront', `${slug}.jeffistores.in`),
-    store('Admin panel', `admin-${slug}.jeffistores.in`),
-    store('GST invoices', `invoice-${slug}.jeffistores.in`),
-    tier('Purchase orders', `purchaseorder-${slug}.jeffistores.in`, GROW, 'Grow plan and above'),
-    tier('Quotations', `quotation-${slug}.jeffistores.in`, GROW, 'Grow plan and above'),
-    tier('Review forms', `forms-${slug}.jeffistores.in`, GROW, 'Grow plan and above'),
-    tier('B2B portal', `${slug}.business.jeffistores.in`, PRO, 'Pro plan and above'),
+    store(t('console.subdomains.storefront'), `${slug}.jeffistores.in`),
+    store(t('console.subdomains.adminPanel'), `admin-${slug}.jeffistores.in`),
+    store(t('console.subdomains.gstInvoices'), `invoice-${slug}.jeffistores.in`),
+    tier(t('console.subdomains.purchaseOrders'), `purchaseorder-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),
+    tier(t('console.subdomains.quotations'), `quotation-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),
+    tier(t('console.subdomains.reviewForms'), `forms-${slug}.jeffistores.in`, GROW, t('console.subdomains.growAndAbove')),
+    tier(t('console.subdomains.b2bPortal'), `${slug}.business.jeffistores.in`, PRO, t('console.subdomains.proAndAbove')),
   ]
 
   return (
     <ul className="space-y-2">
       {subdomains.map(s => (
         <li
-          key={s.label}
+          key={s.url}
           className={`flex flex-col gap-1.5 px-4 py-2.5 rounded-xl border text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${s.available ? 'border-border-default bg-surface' : 'border-border-default/60 bg-surface-secondary/40'}`}
         >
           <div className="flex items-start gap-3 min-w-0 sm:items-center">

@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { formatDate } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import ConsoleShell from './ConsoleShell'
 import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
@@ -7,12 +9,13 @@ import { computeSpecEnabled } from '@controller/lib/compute/catalog'
 import { complianceAttention } from '@controller/lib/catalog/compliance-docs'
 import { kybUnready } from '@controller/lib/ecom/service-states'
 import { listLines } from '@controller/lib/billing/lines'
-import { REVIEW_TIME } from '@controller/lib/ecom/console-copy'
 
 export const dynamic = 'force-dynamic'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { owner, tenants, tenant } = await loadOwnerContext()
+  const t = await getTranslations('controller.ecom')
+  const locale = await getLocale()
   const billingLines = listLines(tenant.id).catch(() => [])
   const review = (await listServiceApprovals(tenant.id).catch(() => [])).filter(a => a.status !== 'approved')
   // Jeffi can't approve a service until its business verification is complete.
@@ -22,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <>
         {' '}
         <Link href={`/dashboard/business?for=${s}`} className="font-semibold underline underline-offset-2">
-          Verify your business
+          {t('console.banners.verifyBusiness')}
         </Link>
       </>
     )
@@ -31,31 +34,34 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Wallet-paid items still to move onto the subscription (/dashboard/billing/subscribe), and the earliest deadline.
   const legacy = (await billingLines).filter(l => l.status === 'legacy_wallet')
   const deadline = legacy.map(l => l.graceUntil).filter((d): d is string => !!d).sort()[0]
-  const label = (s: string) => (s === 'messaging' ? 'Messaging' : 'Documents')
-  const lite = (t: typeof tenant) => ({ slug: t.slug, display_name: t.display_name, status: t.status, service_types: t.service_types ?? ['store'] })
+  // i18n-keys: controller.ecom.shared.serviceName.*
+  const label = (s: string) => t(`shared.serviceName.${s === 'messaging' ? 'messaging' : 'documents'}`)
+  const lite = (w: typeof tenant) => ({ slug: w.slug, display_name: w.display_name, status: w.status, service_types: w.service_types ?? ['store'] })
   return (
     <div>
       <ConsoleShell owner={{ email: owner.email, name: owner.name }} tenants={tenants.map(lite)} current={lite(tenant)} flags={computeSpecEnabled() ? ['compute'] : []}>
         {review.length > 0 && (
           <div className={`mb-6 rounded-2xl px-5 py-3 text-sm ${review.some(r => r.status === 'rejected') ? 'bg-[#f6d5cc]/60 text-[#8a2e1f]' : 'org-peach'}`}>
             {review.map(r => r.status === 'pending'
-              ? <p key={r.service}><strong>{label(r.service)} API is under review.</strong> {verify(r.service) ? 'We can approve it once your business is verified.' : `Explore the console, set up templates and create API keys — sending starts once we approve it (usually within ${REVIEW_TIME}).`}{verify(r.service)}</p>
-              : <p key={r.service}><strong>{label(r.service)} API was not approved.</strong> {r.note ? `${r.note} — ` : ''}{verify(r.service) ? 'complete your business verification, then request it again.' : 'reply to our email or write to support@jeffistores.in.'}{verify(r.service)}</p>)}
+              ? <p key={r.service}><strong>{t('console.banners.underReview', { service: label(r.service) })}</strong> {verify(r.service) ? t('console.banners.approveAfterVerify') : t('console.banners.exploreMeanwhile', { time: t('shared.reviewTime') })}{verify(r.service)}</p>
+              : <p key={r.service}><strong>{t('console.banners.notApproved', { service: label(r.service) })}</strong> {r.note ? `${r.note} — ` : ''}{verify(r.service) ? t('console.banners.completeThenRequest') : t('console.banners.replyOrWrite')}{verify(r.service)}</p>)}
           </div>
         )}
         {licences === 'action' && (
           <div className="mb-6 rounded-2xl px-5 py-3 text-sm bg-[#f6d5cc]/60 text-[#8a2e1f]">
-            <strong>A licence needs your attention.</strong> One was not accepted or has expired.{' '}
+            <strong>{t('console.banners.licenceTitle')}</strong> {t('console.banners.licenceBody')}{' '}
             <Link href="/dashboard/licences" className="font-semibold underline underline-offset-2">
-              Send a new copy
+              {t('console.banners.licenceCta')}
             </Link>
           </div>
         )}
         {legacy.length > 0 && (
           <div className="mb-6 rounded-2xl px-5 py-3 text-sm org-peach">
-            <strong>Monthly charges are moving to one subscription</strong> —{' '}
+            <strong>{t('console.banners.chargesMoving')}</strong> —{' '}
             <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenant.slug)}`} className="font-semibold underline underline-offset-2">
-              set it up{deadline ? ` by ${new Date(deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}` : ''}
+              {deadline
+                ? t('console.banners.setItUpBy', { date: formatDate(deadline, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })
+                : t('console.banners.setItUp')}
             </Link>
           </div>
         )}
