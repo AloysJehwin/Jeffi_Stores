@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Cloud, ExternalLink, Loader2, RefreshCw, Unlink } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import type { DriveFolder } from '@/lib/drive/types'
@@ -9,13 +11,16 @@ import type { SyncLink, TransferResult, WorkspaceFeature } from '@/lib/google-wo
 import { googleApi, useWorkspaceStatus } from './api'
 import { ConnectDialog, ReportDialog, type Report } from './dialogs'
 import GoogleFolderPicker from './GoogleFolderPicker'
-import { syncSummary, transferSummary } from './summary'
+import { useGoogleSummary } from './summary'
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (iso: string, locale: string) => new Date(iso).toLocaleString(intlTag(locale), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const small = 'control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50'
 
 /** The Google actions on our own folders and files: save a copy, link a folder, sync it. */
 export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolder | null; canWrite: boolean; onChanged: () => void }) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const { transferSummary, syncSummary } = useGoogleSummary()
   const status = useWorkspaceStatus(canWrite)
   const toast = useActionToast()
   const confirm = useConfirm()
@@ -56,7 +61,7 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
     setSyncing(true)
     try {
       const r = await googleApi.sync(id)
-      if (r.skipped.length) setReport({ title: 'Sync finished', summary: syncSummary(r), skipped: r.skipped })
+      if (r.skipped.length) setReport({ title: t('drive.google.syncFinished'), summary: syncSummary(r), skipped: r.skipped })
       else toast.success(syncSummary(r))
       onChanged()
     } catch (e: any) {
@@ -69,14 +74,14 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
 
   const unlink = async (l: SyncLink) => {
     const ok = await confirm({
-      title: 'Unlink this folder?',
-      message: `It stops syncing with “${l.googleFolderName}”. Files stay on both sides.`,
-      confirmLabel: 'Unlink',
+      title: t('drive.google.unlinkTitle'),
+      message: t('drive.google.unlinkMessage', { name: l.googleFolderName }),
+      confirmLabel: t('drive.google.unlink'),
     })
     if (!ok) return
     try {
       await googleApi.unlink(l.folderId)
-      toast.success('Unlinked')
+      toast.success(t('drive.google.unlinked'))
     } catch (e: any) {
       toast.error(e.message)
     }
@@ -87,22 +92,25 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
     <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2 text-sm">
       <Cloud className="h-4 w-4 shrink-0 text-accent-500" />
       <span className="min-w-0 flex-1 text-foreground-secondary">
-        Linked to Google Drive folder <strong className="break-all text-foreground">{link.googleFolderName}</strong>
-        <span className="text-foreground-muted">{link.lastSyncedAt ? ` · synced ${when(link.lastSyncedAt)}` : ' · not synced yet'}</span>
+        {t.rich('drive.google.linkedTo', { name: link.googleFolderName, strong: chunks => <strong className="break-all text-foreground">{chunks}</strong> })}
+        <span className="text-foreground-muted">
+          {' '}
+          {link.lastSyncedAt ? t('drive.google.syncedAt', { time: when(link.lastSyncedAt, locale) }) : t('drive.google.notSynced')}
+        </span>
       </span>
       {enabled && here && here.access !== 'view' && (
         <button type="button" disabled={syncing} onClick={() => need(() => syncNow(link.folderId))} className={small}>
-          {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {syncing ? 'Syncing…' : 'Sync now'}
+          {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {syncing ? t('drive.google.syncing') : t('drive.google.syncNow')}
         </button>
       )}
       {link.webViewLink && (
         <a href={link.webViewLink} target="_blank" rel="noopener noreferrer" className={small}>
-          <ExternalLink className="h-4 w-4" /> Open in Google
+          <ExternalLink className="h-4 w-4" /> {t('drive.openInGoogle')}
         </a>
       )}
       {enabled && here && here.access !== 'view' && !link.syncedUnder && (
         <button type="button" disabled={syncing} onClick={() => unlink(link)} className={small}>
-          <Unlink className="h-4 w-4" /> Unlink
+          <Unlink className="h-4 w-4" /> {t('drive.google.unlink')}
         </button>
       )}
     </div>
@@ -113,16 +121,16 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
       {gate && status && <ConnectDialog feature={gate} status={status} onClose={() => setGate(null)} />}
       {save && (
         <GoogleFolderPicker
-          title="Save to Google Drive"
-          verb="Save to"
+          title={t('drive.saveToGoogle')}
+          pickLabel={name => t('drive.google.saveTo', { name })}
           allowRoot
-          note="A copy goes into the folder you choose. Saving again updates that copy, unless it was edited in Google."
+          note={t('drive.google.saveNote')}
           onClose={() => setSave(null)}
           onPick={async target => {
             try {
               const r = await googleApi.save(save.files, save.folders, target)
               setSave(null)
-              showTransfer('Saved to Google Drive', r, 'Saved')
+              showTransfer(t('drive.google.savedTo'), r, 'Saved')
               onChanged()
             } catch (e: any) {
               toast.error(e.message)
@@ -132,15 +140,15 @@ export function useDriveGoogle({ here, canWrite, onChanged }: { here: DriveFolde
       )}
       {linking && (
         <GoogleFolderPicker
-          title={`Link “${linking.name}” to Google Drive`}
-          verb="Link"
-          note="Nothing moves until you press Sync now. Sync copies both ways, the newer file wins and nothing is deleted. Everyone who can open this folder will see what comes in."
+          title={t('drive.google.linkTitle', { name: linking.name })}
+          pickLabel={name => t('drive.google.linkPick', { name })}
+          note={t('drive.google.linkNote')}
           onClose={() => setLinking(null)}
           onPick={async target => {
             try {
               await googleApi.link(linking.id, target)
               setLinking(null)
-              toast.success('Linked. Press Sync now to copy files.')
+              toast.success(t('drive.google.linked'))
               setVersion(v => v + 1)
               onChanged()
             } catch (e: any) {

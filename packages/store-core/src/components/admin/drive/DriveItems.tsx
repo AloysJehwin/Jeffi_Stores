@@ -1,16 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_LOCALE, intlTag } from '@jeffi/i18n'
 import { Check, File, FileSpreadsheet, FileText, Film, Folder, Images, Lock, MoreVertical, Music, Play, Users, type LucideIcon } from 'lucide-react'
 import { GALLERY_FOLDER_ID, driveExt, formatBytes, type DriveFile, type DriveFolder, type DriveKind } from '@/lib/drive/types'
 
 export const KIND_ICON: Record<DriveKind, LucideIcon> = { image: Images, video: Film, audio: Music, pdf: FileText, doc: FileSpreadsheet, other: File }
 
 /** The time for files added today, else the date. */
-export function when(iso: string): string {
+export function when(iso: string, locale: string = DEFAULT_LOCALE): string {
   const d = new Date(iso)
   const today = new Date().toDateString() === d.toDateString()
-  return today ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return today ? d.toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export const VISIBILITY_LABEL = { private: 'Only you and people you share with', team: 'Everyone with Drive access', shared: 'People you share with' } as const
@@ -61,6 +63,7 @@ export interface MenuItem {
 
 /** The ⋮ menu on a file or folder. */
 export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | false | null | undefined>; className?: string }) {
+  const t = useTranslations('admin.kit')
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -80,7 +83,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
     <div ref={box} className={`relative ${className}`} onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
       <button
         type="button"
-        aria-label="More actions"
+        aria-label={t('drive.items.moreActions')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
@@ -111,8 +114,6 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
   )
 }
 
-const folderMeta = (f: DriveFolder) =>
-  `${f.systemKey ? 'System folder' : f.ownerName ? `Owner: ${f.ownerName}` : f.visibility === 'team' ? 'Team' : 'Private'}${f.fileCount != null ? ` · ${f.fileCount} item${f.fileCount === 1 ? '' : 's'}` : ''}`
 
 interface GridProps {
   folders: DriveFolder[]
@@ -133,13 +134,20 @@ interface GridProps {
   ownerLabel?: string
 }
 
-export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, onFile, onFileOpen, folderMenu, fileMenu, blocked, onCheck, showOwner, ownerLabel = 'Uploaded by' }: GridProps) {
+export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, onFile, onFileOpen, folderMenu, fileMenu, blocked, onCheck, showOwner, ownerLabel: ownerProp }: GridProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
+  const ownerLabel = ownerProp ?? t('drive.columns.uploadedBy')
   const anySelected = !!selected?.size
+  const folderMeta = (f: DriveFolder) => {
+    const who = f.systemKey ? t('drive.items.systemFolder') : f.ownerName ? t('drive.items.owner', { name: f.ownerName }) : f.visibility === 'team' ? t('drive.items.team') : t('drive.visibility.private')
+    return `${who}${f.fileCount != null ? ` · ${t('drive.items.count', { count: f.fileCount })}` : ''}`
+  }
   return (
     <div className="space-y-5">
       {folders.length > 0 && (
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Folders</h3>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
             {folders.map(f => (
               <div
@@ -165,7 +173,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
       )}
       {files.length > 0 && (
         <section>
-          {folders.length > 0 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Files</h3>}
+          {folders.length > 0 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.files')}</h3>}
           {view === 'grid' ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
               {files.map(f => {
@@ -191,7 +199,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                       <span
                         role={onCheck ? 'checkbox' : undefined}
                         aria-checked={onCheck ? on : undefined}
-                        aria-label={onCheck ? `Select ${f.name}` : undefined}
+                        aria-label={onCheck ? t('drive.select', { name: f.name }) : undefined}
                         onClick={
                           onCheck
                             ? e => {
@@ -209,7 +217,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                     <div className="px-2 py-1.5">
                       <p title={f.name} className="truncate text-xs font-medium text-foreground">{f.name}</p>
                       <p className="truncate text-[11px] text-foreground-muted">
-                        {f.meta || formatBytes(f.size)} · {when(f.deletedAt ?? f.createdAt)}
+                        {f.meta || formatBytes(f.size)} · {when(f.deletedAt ?? f.createdAt, locale)}
                       </p>
                     </div>
                   </div>
@@ -221,10 +229,10 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
               <table className="w-full text-sm">
                 <thead className="bg-surface-secondary text-left text-xs text-foreground-muted">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Name</th>
+                    <th className="px-3 py-2 font-medium">{t('drive.columns.name')}</th>
                     {showOwner && <th className="hidden px-3 py-2 font-medium md:table-cell">{ownerLabel}</th>}
-                    <th className="px-3 py-2 font-medium">{files.some(f => f.source === 'document') ? 'Amount' : 'Size'}</th>
-                    <th className="hidden px-3 py-2 font-medium sm:table-cell">{files.some(f => f.deletedAt) ? 'Deleted' : 'Added'}</th>
+                    <th className="px-3 py-2 font-medium">{files.some(f => f.source === 'document') ? t('drive.columns.amount') : t('drive.columns.size')}</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">{files.some(f => f.deletedAt) ? t('drive.columns.deleted') : t('drive.columns.added')}</th>
                     <th className="w-10" />
                   </tr>
                 </thead>
@@ -248,7 +256,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                         </td>
                         {showOwner && <td className="hidden px-3 py-1.5 text-foreground-secondary md:table-cell">{f.uploadedBy ?? '—'}</td>}
                         <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-foreground-secondary">{f.size ? formatBytes(f.size) : (f.meta?.split(' · ').pop() ?? '—')}</td>
-                        <td className="hidden whitespace-nowrap px-3 py-1.5 text-foreground-secondary sm:table-cell">{when(f.deletedAt ?? f.createdAt)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-1.5 text-foreground-secondary sm:table-cell">{when(f.deletedAt ?? f.createdAt, locale)}</td>
                         <td className="px-1 py-1">{fileMenu?.(f)}</td>
                       </tr>
                     )

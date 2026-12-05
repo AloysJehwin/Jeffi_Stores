@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ChevronRight, Folder, HardDrive, Users } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Dialog } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import type { GoogleItem } from '@/lib/google-workspace/types'
@@ -17,18 +18,23 @@ export interface GoogleCrumb {
 export default function GoogleFolderPicker({
   title,
   verb,
+  pickLabel,
   note,
   allowRoot,
   onPick,
   onClose,
 }: {
   title: string
-  verb: string
+  verb?: string
+  /** The whole button label for a folder name; wins over `verb`. */
+  pickLabel?: (name: string) => string
   note?: string
   allowRoot?: boolean
   onPick: (id: string, name: string) => Promise<void>
   onClose: () => void
 }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [path, setPath] = useState<GoogleCrumb[]>([])
   const [items, setItems] = useState<GoogleItem[] | null>(null)
   const [drives, setDrives] = useState<{ id: string; name: string }[]>([])
@@ -62,7 +68,8 @@ export default function GoogleFolderPicker({
   }
 
   const canPick = at ? at.id !== at.driveId || !!allowRoot : !!allowRoot
-  const name = at?.name ?? 'My Drive'
+  const name = at?.name ?? t('drive.myDrive')
+  const pickText = () => (pickLabel ? pickLabel(name) : `${verb} “${name}”`)
   const row = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary'
 
   return (
@@ -76,7 +83,7 @@ export default function GoogleFolderPicker({
       footer={
         <>
           <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button
             type="button"
@@ -91,7 +98,7 @@ export default function GoogleFolderPicker({
             }}
             className="control-md max-w-full truncate bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
-            {busy ? 'Working…' : canPick ? `${verb} “${name}”` : 'Open a folder'}
+            {busy ? t('drive.google.working') : canPick ? pickText() : t('drive.openFolder')}
           </button>
         </>
       }
@@ -99,7 +106,7 @@ export default function GoogleFolderPicker({
       <div className="mb-2 flex flex-wrap items-center gap-1 text-sm text-foreground-secondary">
         <HardDrive className="h-4 w-4" />
         <button type="button" onClick={() => setPath([])} className="hover:underline">
-          My Drive
+          {t('drive.myDrive')}
         </button>
         {path.map((c, i) => (
           <span key={c.id} className="flex min-w-0 items-center gap-1">
@@ -119,7 +126,7 @@ export default function GoogleFolderPicker({
           </div>
         ) : (
           <>
-            {!items.length && !drives.length && <p className="px-3 py-6 text-center text-sm text-foreground-muted">No folders inside</p>}
+            {!items.length && !drives.length && <p className="px-3 py-6 text-center text-sm text-foreground-muted">{t('drive.noFolders')}</p>}
             {items.map(f => (
               <button key={f.id} type="button" onClick={() => setPath([...path, { id: f.id, name: f.name, driveId: at?.driveId }])} className={row}>
                 <Folder className="h-4 w-4 text-foreground-muted" />
@@ -129,7 +136,7 @@ export default function GoogleFolderPicker({
             ))}
             {next && (
               <button type="button" onClick={more} className={`${row} justify-center text-foreground-secondary`}>
-                Show more
+                {t('drive.showMore')}
               </button>
             )}
             {!at &&
@@ -137,7 +144,7 @@ export default function GoogleFolderPicker({
                 <button key={s.id} type="button" onClick={() => setPath([{ id: s.id, name: s.name, driveId: s.id }])} className={row}>
                   <Users className="h-4 w-4 text-foreground-muted" />
                   <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                  <span className="text-xs text-foreground-muted">Shared drive</span>
+                  <span className="text-xs text-foreground-muted">{t('drive.google.sharedDrive')}</span>
                 </button>
               ))}
           </>

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { HardDrive, Images, Trash2 } from 'lucide-react'
 import { LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 
@@ -9,10 +10,11 @@ export const DRIVE_SPLIT = { '--admin-split-offset': '12rem' } as CSSProperties
 
 /** Folder tiles and file cards (or list rows) while a folder loads. */
 export function DriveItemsLoading({ view = 'grid' }: { view?: 'grid' | 'list' }) {
+  const t = useTranslations('admin.kit')
   return (
-    <div className="space-y-5" role="status" aria-busy="true" aria-label="Loading files">
+    <div className="space-y-5" role="status" aria-busy="true" aria-label={t('drive.loadingFiles')}>
       <section>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Folders</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.folders')}</h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5">
@@ -26,9 +28,9 @@ export function DriveItemsLoading({ view = 'grid' }: { view?: 'grid' | 'list' })
         </div>
       </section>
       <section>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Files</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('drive.files')}</h3>
         {view === 'list' ? (
-          <LoadingTable columns={['Name', 'Uploaded by', 'Size', 'Added']} rows={8} />
+          <LoadingTable columns={[t('drive.columns.name'), t('drive.columns.uploadedBy'), t('drive.columns.size'), t('drive.columns.added')]} rows={8} />
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -58,21 +60,22 @@ function Place({ icon, active, children }: { icon: ReactNode; active?: boolean; 
 
 /** The whole Drive (places, toolbar and My Drive) for the page's loading screen. */
 export default function DriveBrowserLoading() {
+  const t = useTranslations('admin.kit')
   return (
     <div className="admin-split grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]" style={DRIVE_SPLIT}>
-      <nav aria-label="Drive" className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
+      <nav aria-label={t('drive.drive')} className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
         <Place icon={<HardDrive className="h-4 w-4" />} active>
-          My Drive
+          {t('drive.myDrive')}
         </Place>
-        <Place icon={<Images className="h-4 w-4" />}>Gallery</Place>
-        <Place icon={<Trash2 className="h-4 w-4" />}>Trash</Place>
+        <Place icon={<Images className="h-4 w-4" />}>{t('drive.gallery')}</Place>
+        <Place icon={<Trash2 className="h-4 w-4" />}>{t('drive.trash')}</Place>
         <p className="hidden px-3 pt-3 text-[11px] leading-relaxed text-foreground-muted lg:block">
-          Files here are private to staff. Links are signed and expire after a few minutes. Gallery items are public.
+          {t('drive.privacyNote')}
         </p>
       </nav>
       <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
-          <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">My Drive</span>
+          <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">{t('drive.myDrive')}</span>
           <Sk className="h-control w-28 rounded-lg" />
           <Sk className="h-control w-24 rounded-lg" />
         </div>

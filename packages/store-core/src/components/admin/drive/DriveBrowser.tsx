@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
   CheckCircle2,
@@ -41,7 +42,7 @@ import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import { DOC_FOLDERS, DRIVE_ACCEPT, GALLERY_FOLDER_ID, isDocFolder, type DocFolder, type DriveFile, type DriveFolder, type DriveKind, type DriveVisibility } from '@/lib/drive/types'
 import { driveApi, uploadDriveFile, type DriveListing, type ShareTarget } from './api'
-import { DriveGrid, ItemMenu, VISIBILITY_LABEL } from './DriveItems'
+import { DriveGrid, ItemMenu } from './DriveItems'
 import { KIND_OPTIONS } from './DrivePicker'
 import FilePreview from './FilePreview'
 import MoveDialog from './MoveDialog'
@@ -62,6 +63,13 @@ type Share = { target: ShareTarget; name: string; folder?: DriveFolder }
 
 const VIEW_KEY = 'drive:view'
 
+// Catalog key of each document section; its name, search box and empty title are under drive.docs.
+// i18n-keys: admin.kit.drive.docs.*
+const DOC_KEY: Record<DocFolder, string> = { invoices: 'invoices', 'cash-sales': 'cashSales', quotations: 'quotations', 'purchase-orders': 'purchaseOrders', 'packing-slips': 'packingSlips', 'shipping-labels': 'shippingLabels' }
+// i18n-keys: admin.kit.drive.visibility.*
+// i18n-keys: admin.kit.drive.visibilityHint.*
+// i18n-keys: admin.kit.drive.kinds.*
+
 const DOC_PLACES: { id: DocFolder; icon: typeof FileText }[] = [
   { id: 'invoices', icon: FileText },
   { id: 'cash-sales', icon: ReceiptText },
@@ -73,6 +81,8 @@ const DOC_PLACES: { id: DocFolder; icon: typeof FileText }[] = [
 
 /** The staff Drive: private folders and files with sharing, the public gallery, and the trash. */
 export default function DriveBrowser({ initialFolder, initialTrash, initialGoogle = false }: { initialFolder: string; initialTrash: boolean; initialGoogle?: boolean }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const confirm = useConfirm()
   const prompt = usePrompt()
@@ -120,8 +130,8 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(search.trim()), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setQ(search.trim()), 300)
+    return () => clearTimeout(timer)
   }, [search])
 
   // Keep the place in the URL so a refresh or a shared link opens the same folder.
@@ -198,7 +208,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
         patch({ error: e.message })
       }
     }
-    if (ok && folder === 'root') toast.info(`${ok === 1 ? 'Saved' : `${ok} files saved`} to My files`)
+    if (ok && folder === 'root') toast.info(ok === 1 ? t('drive.toast.savedOne') : t('drive.toast.savedMany', { count: ok }))
     refresh()
   }
 
@@ -235,29 +245,29 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
   }
 
   const renameFile = async (f: DriveFile) => {
-    const name = await prompt({ title: 'Rename file', message: 'New name', defaultValue: f.name, confirmLabel: 'Rename' })
+    const name = await prompt({ title: t('drive.rename.file'), message: t('drive.rename.newName'), defaultValue: f.name, confirmLabel: t('drive.menu.rename') })
     if (name?.trim() && name.trim() !== f.name) act(() => driveApi.updateFile(f.id, { name: name.trim() }))
   }
   const renameFolder = async (f: DriveFolder) => {
-    const name = await prompt({ title: 'Rename folder', message: 'New name', defaultValue: f.name, confirmLabel: 'Rename' })
+    const name = await prompt({ title: t('drive.rename.folder'), message: t('drive.rename.newName'), defaultValue: f.name, confirmLabel: t('drive.menu.rename') })
     if (name?.trim() && name.trim() !== f.name) act(() => driveApi.updateFolder(f.id, { name: name.trim() }))
   }
   const trashFiles = async (ids: string[]) => {
-    const ok = await confirm({ title: ids.length === 1 ? 'Delete file?' : `Delete ${ids.length} files?`, message: 'They move to the trash and can be restored for 30 days.', confirmLabel: 'Delete', variant: 'danger' })
-    if (ok) act(() => Promise.all(ids.map(id => driveApi.deleteFile(id))), ids.length === 1 ? 'Moved to the trash' : `${ids.length} files moved to the trash`)
+    const ok = await confirm({ title: ids.length === 1 ? t('drive.delete.fileTitle') : t('drive.delete.filesTitle', { count: ids.length }), message: t('drive.delete.filesMessage'), confirmLabel: tc('actions.delete'), variant: 'danger' })
+    if (ok) act(() => Promise.all(ids.map(id => driveApi.deleteFile(id))), ids.length === 1 ? t('drive.toast.trashedOne') : t('drive.toast.trashedMany', { count: ids.length }))
   }
   const trashFolder = async (f: DriveFolder) => {
-    const ok = await confirm({ title: `Delete “${f.name}”?`, message: 'The folder and everything in it move to the trash.', confirmLabel: 'Delete', variant: 'danger' })
-    if (ok) act(() => driveApi.deleteFolder(f.id), 'Folder deleted')
+    const ok = await confirm({ title: t('drive.delete.folderTitle', { name: f.name }), message: t('drive.delete.folderMessage'), confirmLabel: tc('actions.delete'), variant: 'danger' })
+    if (ok) act(() => driveApi.deleteFolder(f.id), t('drive.toast.folderDeleted'))
   }
-  const restore = (ids: string[]) => act(() => Promise.all(ids.map(id => driveApi.restoreFile(id))), ids.length === 1 ? 'Restored' : `${ids.length} files restored`)
+  const restore = (ids: string[]) => act(() => Promise.all(ids.map(id => driveApi.restoreFile(id))), ids.length === 1 ? t('drive.toast.restoredOne') : t('drive.toast.restoredMany', { count: ids.length }))
   const publish = async (f: DriveFile) => {
     const ok = await confirm({
-      title: 'Add to the gallery?',
-      message: `A copy of “${f.name}” goes into the public gallery, where anyone with the link can see it. The original stays private here.`,
-      confirmLabel: 'Add to gallery',
+      title: t('drive.publish.title'),
+      message: t('drive.publish.message', { name: f.name }),
+      confirmLabel: t('drive.menu.addToGallery'),
     })
-    if (ok) act(() => driveApi.publish(f.id), 'Added to the gallery')
+    if (ok) act(() => driveApi.publish(f.id), t('drive.toast.addedToGallery'))
   }
   const download = (f: DriveFile) => {
     const a = document.createElement('a')
@@ -280,28 +290,28 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
       return (
         <ItemMenu
           items={[
-            { label: 'Open', icon: Eye, onClick: () => setPreview(f) },
-            { label: 'Download', icon: Download, onClick: () => download(f) },
-            !!f.href && { label: 'Open record', icon: FileSearch, onClick: () => window.location.assign(ap(f.href!)) },
+            { label: t('drive.menu.open'), icon: Eye, onClick: () => setPreview(f) },
+            { label: t('drive.download'), icon: Download, onClick: () => download(f) },
+            !!f.href && { label: t('drive.openRecord'), icon: FileSearch, onClick: () => window.location.assign(ap(f.href!)) },
           ]}
         />
       )
     }
     const edit = canWrite && (f.access === 'edit' || f.access === 'manage')
-    if (f.public) return <ItemMenu items={[{ label: 'Open', icon: Eye, onClick: () => setPreview(f) }]} />
-    if (trash) return <ItemMenu items={[edit && { label: 'Restore', icon: RotateCcw, onClick: () => restore([f.id]) }]} />
+    if (f.public) return <ItemMenu items={[{ label: t('drive.menu.open'), icon: Eye, onClick: () => setPreview(f) }]} />
+    if (trash) return <ItemMenu items={[edit && { label: t('drive.menu.restore'), icon: RotateCcw, onClick: () => restore([f.id]) }]} />
     return (
       <ItemMenu
         items={[
-          { label: 'Open', icon: Eye, onClick: () => setPreview(f) },
-          { label: 'Download', icon: Download, onClick: () => download(f) },
-          !!f.google && { label: 'Open in Google', icon: ExternalLink, onClick: () => window.open(f.google!.url, '_blank', 'noopener') },
-          google.enabled && { label: 'Save to Google Drive', icon: Cloud, onClick: () => google.save([f.id], []) },
-          edit && { label: 'Rename', icon: Pencil, onClick: () => renameFile(f) },
-          edit && { label: 'Move', icon: FolderInput, onClick: () => setMove({ files: [f.id], folders: [] }) },
-          canWrite && f.access === 'manage' && { label: 'Share', icon: Share2, onClick: () => setShare({ target: { kind: 'file', id: f.id }, name: f.name }) },
-          canGallery && canWrite && (f.kind === 'image' || f.kind === 'video') && { label: 'Add to gallery', icon: ImagePlus, onClick: () => publish(f) },
-          edit && { label: 'Delete', icon: Trash2, danger: true, onClick: () => trashFiles([f.id]) },
+          { label: t('drive.menu.open'), icon: Eye, onClick: () => setPreview(f) },
+          { label: t('drive.download'), icon: Download, onClick: () => download(f) },
+          !!f.google && { label: t('drive.openInGoogle'), icon: ExternalLink, onClick: () => window.open(f.google!.url, '_blank', 'noopener') },
+          google.enabled && { label: t('drive.saveToGoogle'), icon: Cloud, onClick: () => google.save([f.id], []) },
+          edit && { label: t('drive.menu.rename'), icon: Pencil, onClick: () => renameFile(f) },
+          edit && { label: t('drive.menu.move'), icon: FolderInput, onClick: () => setMove({ files: [f.id], folders: [] }) },
+          canWrite && f.access === 'manage' && { label: t('drive.menu.share'), icon: Share2, onClick: () => setShare({ target: { kind: 'file', id: f.id }, name: f.name }) },
+          canGallery && canWrite && (f.kind === 'image' || f.kind === 'video') && { label: t('drive.menu.addToGallery'), icon: ImagePlus, onClick: () => publish(f) },
+          edit && { label: tc('actions.delete'), icon: Trash2, danger: true, onClick: () => trashFiles([f.id]) },
         ]}
       />
     )
@@ -312,13 +322,13 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
     return (
       <ItemMenu
         items={[
-          { label: 'Open', icon: FolderOpen, onClick: () => go(f.id) },
-          !f.systemKey && { label: 'Rename', icon: Pencil, onClick: () => renameFolder(f) },
-          !f.systemKey && { label: 'Move', icon: FolderInput, onClick: () => setMove({ files: [], folders: [f.id] }) },
-          { label: 'Share & access', icon: Share2, onClick: () => setShare({ target: { kind: 'folder', id: f.id }, name: f.name, folder: f }) },
-          google.enabled && { label: 'Save to Google Drive', icon: Cloud, onClick: () => google.save([], [f.id]) },
-          canSync(f) && { label: 'Link to Google Drive', icon: Cloud, onClick: () => google.link(f) },
-          !f.systemKey && { label: 'Delete', icon: Trash2, danger: true, onClick: () => trashFolder(f) },
+          { label: t('drive.menu.open'), icon: FolderOpen, onClick: () => go(f.id) },
+          !f.systemKey && { label: t('drive.menu.rename'), icon: Pencil, onClick: () => renameFolder(f) },
+          !f.systemKey && { label: t('drive.menu.move'), icon: FolderInput, onClick: () => setMove({ files: [], folders: [f.id] }) },
+          { label: t('drive.menu.shareAccess'), icon: Share2, onClick: () => setShare({ target: { kind: 'folder', id: f.id }, name: f.name, folder: f }) },
+          google.enabled && { label: t('drive.saveToGoogle'), icon: Cloud, onClick: () => google.save([], [f.id]) },
+          canSync(f) && { label: t('drive.menu.linkGoogle'), icon: Cloud, onClick: () => google.link(f) },
+          !f.systemKey && { label: tc('actions.delete'), icon: Trash2, danger: true, onClick: () => trashFolder(f) },
         ]}
       />
     )
@@ -329,12 +339,35 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
   const crumbs = data?.path ?? []
   const picked = files.filter(f => selected.has(f.id))
   const editablePicked = picked.filter(f => f.access === 'edit' || f.access === 'manage')
+  const uploading = jobs.filter(j => !j.done && !j.error).length
+  const uploadsDone = jobs.every(j => j.done || j.error)
+
+  const searchPlaceholder = () => {
+    if (trash) return t('drive.search.trash')
+    if (inDocs) return t(`drive.docs.${DOC_KEY[folder]}.search`)
+    return folder === 'root' ? t('drive.search.all') : t('drive.searchFolder')
+  }
+  const emptyTitle = () => {
+    if (q) return t('drive.empty.noMatch')
+    if (trash) return t('drive.empty.trash')
+    if (inDocs) return t(`drive.docs.${DOC_KEY[folder]}.none`)
+    if (inGallery) return t('drive.empty.gallery')
+    return folder === 'root' ? t('drive.empty.root') : t('drive.empty.folder')
+  }
+  const dropLabel = () => {
+    if (inGallery) return t('drive.drop.gallery')
+    return here ? t('drive.drop.folder', { name: here.name }) : t('drive.drop.myFiles')
+  }
+  const moveTitle = (m: { files: string[]; folders: string[] }) => {
+    if (m.folders.length) return t('drive.move.folder')
+    return m.files.length === 1 ? t('drive.move.file') : t('drive.move.files', { count: m.files.length })
+  }
 
   return (
     <div className="admin-split grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]" style={DRIVE_SPLIT}>
-      <nav aria-label="Drive" className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
+      <nav aria-label={t('drive.drive')} className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
         <Place icon={<HardDrive className="h-4 w-4" />} active={!showGoogle && !trash && !inGallery && !inDocs} onClick={() => go('root')}>
-          My Drive
+          {t('drive.myDrive')}
         </Place>
         {google.enabled && (
           <Place icon={<Cloud className="h-4 w-4" />} active={showGoogle} onClick={() => setOnGoogle(true)}>
@@ -342,19 +375,19 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
           </Place>
         )}
         <Place icon={<Images className="h-4 w-4" />} active={!showGoogle && !trash && inGallery} onClick={() => go(GALLERY_FOLDER_ID)}>
-          Gallery
+          {t('drive.gallery')}
         </Place>
         <Place icon={<Trash2 className="h-4 w-4" />} active={!showGoogle && trash} onClick={() => go('root', true)}>
-          Trash
+          {t('drive.trash')}
         </Place>
-        {docPlaces.length > 0 && <p className="hidden px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted lg:block">Documents</p>}
+        {docPlaces.length > 0 && <p className="hidden px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted lg:block">{t('drive.documents')}</p>}
         {docPlaces.map(d => (
           <Place key={d.id} icon={<d.icon className="h-4 w-4" />} active={!showGoogle && !trash && folder === d.id} onClick={() => go(d.id)}>
-            {DOC_FOLDERS[d.id].name}
+            {t(`drive.docs.${DOC_KEY[d.id]}.name`)}
           </Place>
         ))}
         <p className="hidden px-3 pt-3 text-[11px] leading-relaxed text-foreground-muted lg:block">
-          Files here are private to staff. Links are signed and expire after a few minutes. Gallery items are public.
+          {t('drive.privacyNote')}
         </p>
       </nav>
 
@@ -363,7 +396,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
           <GoogleDriveBrowser
             status={google.status}
             onImported={r => {
-              google.showTransfer('Imported from Google Drive', r, 'Imported')
+              google.showTransfer(t('drive.google.importedFrom'), r, 'Imported')
               go(r.folderId)
               refresh()
             }}
@@ -375,11 +408,11 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
           <div className="flex min-w-0 flex-1 items-center gap-1 text-sm">
             {trash ? (
-              <span className="font-semibold text-foreground">Trash</span>
+              <span className="font-semibold text-foreground">{t('drive.trash')}</span>
             ) : (
               <>
                 <Crumb active={folder === 'root'} onClick={() => go('root')}>
-                  My Drive
+                  {t('drive.myDrive')}
                 </Crumb>
                 {crumbs.map((c, i) => (
                   <span key={c.id} className="flex min-w-0 items-center gap-1">
@@ -391,10 +424,10 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                 ))}
               </>
             )}
-            {inDocs && !trash && <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline">· Made from your records, always up to date</span>}
+            {inDocs && !trash && <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline">{t('drive.fromRecords')}</span>}
             {here && !trash && !inGallery && !inDocs && (
-              <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline" title={VISIBILITY_LABEL[here.visibility]}>
-                · {VISIBILITY_LABEL[here.visibility]}
+              <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline" title={t(`drive.visibilityHint.${here.visibility}`)}>
+                · {t(`drive.visibilityHint.${here.visibility}`)}
               </span>
             )}
           </div>
@@ -404,22 +437,22 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
               onClick={() => setShare({ target: { kind: 'folder', id: here.id }, name: here.name, folder: here })}
               className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
             >
-              <Share2 className="h-4 w-4" /> Share
+              <Share2 className="h-4 w-4" /> {t('drive.menu.share')}
             </button>
           )}
           {here && !trash && !inGallery && !inDocs && !google.linked && canSync(here) && (
             <button type="button" onClick={() => google.link(here)} className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              <Cloud className="h-4 w-4" /> Link Google folder
+              <Cloud className="h-4 w-4" /> {t('drive.linkGoogleFolder')}
             </button>
           )}
           {canFolderHere && (
             <button type="button" onClick={() => setNewFolder(true)} className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              <FolderPlus className="h-4 w-4" /> New folder
+              <FolderPlus className="h-4 w-4" /> {t('drive.newFolder.title')}
             </button>
           )}
           {canUploadHere && (
             <button type="button" onClick={() => fileInput.current?.click()} className="control-md inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
-              <Upload className="h-4 w-4" /> Upload
+              <Upload className="h-4 w-4" /> {t('drive.upload')}
             </button>
           )}
           <input
@@ -441,22 +474,22 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder={trash ? 'Search the trash' : inDocs ? `Search ${DOC_FOLDERS[folder].name.toLowerCase()}` : folder === 'root' ? 'Search all your files' : 'Search this folder'}
+              placeholder={searchPlaceholder()}
               className={`${fieldInputCls} w-full pl-8`}
             />
           </div>
           {!inDocs && (
             <div className="w-36">
-              <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS} />
+              <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS.map(o => ({ value: o.value, label: t(`drive.kinds.${o.value || 'all'}`) }))} />
             </div>
           )}
-          <div className="flex w-fit rounded-lg border border-border-default p-0.5" role="group" aria-label="Layout">
+          <div className="flex w-fit rounded-lg border border-border-default p-0.5" role="group" aria-label={t('drive.layout.label')}>
             {(['grid', 'list'] as const).map(v => (
               <button
                 key={v}
                 type="button"
                 aria-pressed={view === v}
-                aria-label={v === 'grid' ? 'Grid' : 'List'}
+                aria-label={v === 'grid' ? t('drive.layout.grid') : t('drive.layout.list')}
                 onClick={() => {
                   setView(v)
                   try {
@@ -477,36 +510,36 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-accent-500/10 px-4 py-2 text-sm">
-            <button type="button" onClick={() => setSelected(new Set())} aria-label="Clear selection" className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-secondary">
+            <button type="button" onClick={() => setSelected(new Set())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-secondary">
               <X className="h-4 w-4" />
             </button>
-            <span className="font-medium text-foreground">{selected.size} selected</span>
+            <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
             <span className="ml-auto flex flex-wrap gap-2">
               {trash ? (
                 canWrite && editablePicked.length > 0 && (
                   <button type="button" onClick={() => restore(editablePicked.map(f => f.id))} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
-                    <RotateCcw className="h-4 w-4" /> Restore
+                    <RotateCcw className="h-4 w-4" /> {t('drive.menu.restore')}
                   </button>
                 )
               ) : (
                 <>
                   {picked.length > 0 && !inGallery && (
                     <button type="button" onClick={() => picked.forEach(download)} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
-                      <Download className="h-4 w-4" /> Download
+                      <Download className="h-4 w-4" /> {t('drive.download')}
                     </button>
                   )}
                   {google.enabled && picked.length > 0 && !inGallery && !inDocs && (
                     <button type="button" onClick={() => google.save(picked.map(f => f.id), [])} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
-                      <Cloud className="h-4 w-4" /> Save to Google Drive
+                      <Cloud className="h-4 w-4" /> {t('drive.saveToGoogle')}
                     </button>
                   )}
                   {canWrite && editablePicked.length > 0 && !inGallery && (
                     <>
                       <button type="button" onClick={() => setMove({ files: editablePicked.map(f => f.id), folders: [] })} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
-                        <FolderInput className="h-4 w-4" /> Move
+                        <FolderInput className="h-4 w-4" /> {t('drive.menu.move')}
                       </button>
                       <button type="button" onClick={() => trashFiles(editablePicked.map(f => f.id))} className="control-sm inline-flex items-center gap-1.5 border border-red-300 bg-surface-elevated text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20">
-                        <Trash2 className="h-4 w-4" /> Delete
+                        <Trash2 className="h-4 w-4" /> {tc('actions.delete')}
                       </button>
                     </>
                   )}
@@ -519,10 +552,10 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
         {jobs.length > 0 && (
           <div className="border-b border-border-default px-4 py-2.5">
             <div className="mb-1 flex items-center justify-between text-xs font-medium text-foreground-secondary">
-              <span>{jobs.every(j => j.done || j.error) ? 'Uploads' : `Uploading ${jobs.filter(j => !j.done && !j.error).length}…`}</span>
-              {jobs.every(j => j.done || j.error) && (
+              <span>{uploadsDone ? t('drive.uploads.done') : t('drive.uploads.running', { count: uploading })}</span>
+              {uploadsDone && (
                 <button type="button" onClick={() => setJobs([])} className="hover:underline">
-                  Clear
+                  {tc('actions.clear')}
                 </button>
               )}
             </div>
@@ -550,19 +583,19 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
           {loading && !data ? (
             <DriveItemsLoading view={view} />
           ) : error ? (
-            <ErrorState bare body={error} actionNode={<button type="button" onClick={refresh} className="control-md border border-border-default">Try again</button>} />
+            <ErrorState bare body={error} actionNode={<button type="button" onClick={refresh} className="control-md border border-border-default">{tc('actions.retry')}</button>} />
           ) : !folders.length && !files.length ? (
             <EmptyState
               bare
               icon={trash ? <Trash2 className="h-5 w-5" /> : inDocs ? <FileText className="h-5 w-5" /> : inGallery ? <Images className="h-5 w-5" /> : <UploadCloud className="h-5 w-5" />}
-              title={q ? 'No files match your search' : trash ? 'The trash is empty' : inDocs ? `No ${DOC_FOLDERS[folder].name.toLowerCase()} yet` : inGallery ? 'No gallery images yet' : folder === 'root' ? 'Your Drive is empty' : 'This folder is empty'}
+              title={emptyTitle()}
               body={
                 q
                   ? undefined
                   : trash
-                    ? 'Deleted files stay here for 30 days before they are removed for good.'
+                    ? t('drive.empty.trashBody')
                     : canUploadHere
-                      ? 'Drop files here or use Upload. Files sent in support chats and to the assistant are kept in the Drive too.'
+                      ? t('drive.empty.uploadBody')
                       : undefined
               }
             />
@@ -580,12 +613,12 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                 folderMenu={folderMenu}
                 fileMenu={fileMenu}
                 showOwner
-                ownerLabel={inDocs ? (folder === 'purchase-orders' ? 'Supplier' : 'Customer') : undefined}
+                ownerLabel={inDocs ? (folder === 'purchase-orders' ? t('drive.columns.supplier') : t('drive.columns.customer')) : undefined}
               />
               {files.length < (data?.total ?? 0) && (
                 <div className="mt-4 flex justify-center">
                   <button type="button" onClick={more} className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-                    Show more ({files.length} of {data?.total})
+                    {t('drive.showMoreOf', { shown: files.length, total: data?.total ?? 0 })}
                   </button>
                 </div>
               )}
@@ -597,7 +630,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-accent-500 bg-accent-500/10 backdrop-blur-[1px]" onDrop={onDrop}>
             <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-elevated px-6 py-4 shadow-lg">
               <UploadCloud className="h-8 w-8 text-accent-500" />
-              <p className="text-sm font-semibold text-foreground">Drop to upload {inGallery ? 'to the gallery' : here ? `to ${here.name}` : 'to My files'}</p>
+              <p className="text-sm font-semibold text-foreground">{dropLabel()}</p>
             </div>
           </div>
         )}
@@ -624,13 +657,13 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
       )}
       {move && (
         <MoveDialog
-          title={move.folders.length ? 'Move folder' : move.files.length === 1 ? 'Move file' : `Move ${move.files.length} files`}
+          title={moveTitle(move)}
           exclude={move.folders}
           allowRoot={move.folders.length > 0}
           onMove={async to => {
             try {
               await Promise.all([...move.files.map(id => driveApi.updateFile(id, { folderId: to })), ...move.folders.map(id => driveApi.updateFolder(id, { parentId: to }))])
-              toast.success('Moved')
+              toast.success(t('drive.toast.moved'))
               setMove(null)
             } catch (e: any) {
               toast.error(e.message)
@@ -686,6 +719,8 @@ function Crumb({ children, onClick, active }: { children: ReactNode; onClick: ()
 }
 
 function NewFolderDialog({ onCreate, onClose }: { onCreate: (name: string, v: DriveVisibility) => Promise<void>; onClose: () => void }) {
+  const t = useTranslations('admin.kit')
+  const tc = useTranslations('common')
   const [name, setName] = useState('')
   const [vis, setVis] = useState<DriveVisibility>('private')
   const [busy, setBusy] = useState(false)
@@ -700,26 +735,26 @@ function NewFolderDialog({ onCreate, onClose }: { onCreate: (name: string, v: Dr
       open
       onClose={onClose}
       size="sm"
-      title="New folder"
+      title={t('drive.newFolder.title')}
       onKeyDown={e => e.key === 'Enter' && submit()}
       footer={
         <>
           <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" disabled={!name.trim() || busy} onClick={submit} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
-            Create
+            {t('drive.newFolder.create')}
           </button>
         </>
       }
     >
       <div className="space-y-3">
-        <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Folder name" maxLength={160} className={`${fieldInputCls} w-full`} />
+        <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder={t('drive.newFolder.name')} maxLength={160} className={`${fieldInputCls} w-full`} />
         <AdminSelect
-          label="Who can see it"
+          label={t('drive.newFolder.who')}
           value={vis}
           onChange={v => setVis(v as DriveVisibility)}
-          options={(['private', 'team'] as const).map(v => ({ value: v, label: v === 'private' ? 'Private' : 'Whole team', hint: VISIBILITY_LABEL[v] }))}
+          options={(['private', 'team'] as const).map(v => ({ value: v, label: t(`drive.visibility.${v}`), hint: t(`drive.visibilityHint.${v}`) }))}
         />
       </div>
     </Dialog>

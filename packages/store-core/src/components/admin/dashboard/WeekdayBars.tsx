@@ -1,6 +1,7 @@
 'use client'
 
-import { acc, dec1, fmtLong, NEUTRAL_LINE, usePrefersReducedMotion, useMounted, WEEKDAYS } from './viz'
+import { useLocale, useTranslations } from 'next-intl'
+import { acc, dec1, fmtLong, NEUTRAL_LINE, usePrefersReducedMotion, useMounted, weekdayName } from './viz'
 import { SegmentedPills, type PillOption } from './SegmentedPills'
 
 export interface WeekdayBarsProps {
@@ -18,6 +19,8 @@ export interface WeekdayBarsProps {
 
 /** Mon–Sun placed counts: today in accent, the rest neutral, plus a dashed average line and optional channel chips. */
 export function WeekdayBars({ days, avg, today, channels, channel, onChannelChange, className = '' }: WeekdayBarsProps) {
+  const t = useTranslations('admin.kit')
+  const locale = useLocale()
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
   const scale = Math.max(1, avg, ...days.map(d => d.placed))
@@ -25,14 +28,15 @@ export function WeekdayBars({ days, avg, today, channels, channel, onChannelChan
   return (
     <div className={className}>
       {channels && channels.length > 0 && onChannelChange && (
-        <SegmentedPills size="sm" ariaLabel="Channel" options={channels} value={channel ?? channels[0].value} onChange={onChannelChange} className="mb-3" />
+        <SegmentedPills size="sm" ariaLabel={t('dashboard.channel')} options={channels} value={channel ?? channels[0].value} onChange={onChannelChange} className="mb-3" />
       )}
       <div className="relative">
         <div className="flex h-32 items-end gap-2">
           {days.map((d, i) => {
             const isToday = d.date === today
+            const values = { date: fmtLong(d.date, locale), count: d.placed }
             return (
-              <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1" role="img" aria-label={`${fmtLong(d.date)}: ${d.placed} placed${isToday ? ' (today)' : ''}`}>
+              <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1" role="img" aria-label={isToday ? t('dashboard.weekdayBars.dayToday', values) : t('dashboard.weekdayBars.day', values)}>
                 <span className="text-[11px] font-medium tabular-nums text-foreground-secondary">{d.placed}</span>
                 <div
                   data-bar={isToday ? 'today' : 'day'}
@@ -52,18 +56,18 @@ export function WeekdayBars({ days, avg, today, channels, channel, onChannelChan
         {!empty && avg > 0 && (
           <div data-avg-line="" className="pointer-events-none absolute inset-x-0" style={{ bottom: `calc(${(avg / scale) * 78}% + 1.25rem)` }}>
             <div className="border-t border-dashed" style={{ borderColor: NEUTRAL_LINE }} />
-            <span className="absolute -top-2.5 right-0 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-surface">Avg {dec1(avg)}</span>
+            <span className="absolute -top-2.5 right-0 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-surface">{t('dashboard.weekdayBars.average', { value: dec1(avg) })}</span>
           </div>
         )}
       </div>
       <div className="mt-1.5 flex gap-2 text-center text-[11px] text-foreground-muted">
         {days.map((d, i) => (
           <span key={d.date} className={`flex-1 ${d.date === today ? 'font-semibold text-foreground' : ''}`}>
-            {WEEKDAYS[i] ?? ''}
+            {i < 7 ? weekdayName(i, locale) : ''}
           </span>
         ))}
       </div>
-      {empty && <p className="mt-2 text-center text-xs text-foreground-muted">No orders placed this week yet.</p>}
+      {empty && <p className="mt-2 text-center text-xs text-foreground-muted">{t('dashboard.weekdayBars.empty')}</p>}
     </div>
   )
 }
