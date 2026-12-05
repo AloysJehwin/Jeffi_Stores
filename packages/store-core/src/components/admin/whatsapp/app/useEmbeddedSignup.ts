@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import { waApi } from './api'
@@ -17,7 +18,7 @@ declare global {
 export type SignupMode = 'coexistence' | 'cloud'
 
 let fbLoad: Promise<any> | null = null
-export function loadFacebookSdk(appId: string, version: string): Promise<any> {
+export function loadFacebookSdk(appId: string, version: string, failed = 'Could not load the Facebook sign-in. Check your connection or ad blocker and try again.'): Promise<any> {
   if (fbLoad) return fbLoad
   fbLoad = new Promise((resolve, reject) => {
     const init = () => {
@@ -33,20 +34,11 @@ export function loadFacebookSdk(appId: string, version: string): Promise<any> {
     s.crossOrigin = 'anonymous'
     s.onerror = () => {
       fbLoad = null
-      reject(new Error('Could not load the Facebook sign-in. Check your connection or ad blocker and try again.'))
+      reject(new Error(failed))
     }
     document.body.appendChild(s)
   })
   return fbLoad
-}
-
-const STEP_LABEL: Record<string, string> = {
-  PHONE_NUMBER_SETUP: 'adding the phone number',
-  PHONE_NUMBER_VERIFICATION: 'verifying the phone number',
-  BUSINESS_ACCOUNT_SELECTION: 'choosing the business account',
-  BUSINESS_PORTFOLIO_SELECTION: 'choosing the business portfolio',
-  PERMISSIONS: 'granting permissions',
-  FINISH: 'the last step',
 }
 
 export type SignupNotice = { ok: boolean; text: string } | null
@@ -66,6 +58,7 @@ function dialogRedirectsOf(url: unknown): string[] {
  *  `renew` (the linked number's mode): the same flow for that number, no PIN; the server swaps in the new token. */
 export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (c: WhatsAppConnection) => void, renew?: SignupMode) {
   const toast = useActionToast()
+  const t = useTranslations('admin.customers')
   const [mode, setMode] = useState<SignupMode>(renew ?? 'coexistence')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState<null | 'opening' | 'saving'>(null)
@@ -99,9 +92,9 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     setBusy(null)
     if (r.ok && r.data.connection) {
       onConnected(r.data.connection)
-      toast.success(renew ? 'WhatsApp reconnected.' : 'WhatsApp number linked.')
-    } else setNotice({ ok: false, text: r.error ?? 'Could not link WhatsApp' })
-  }, [onConnected, toast, renew])
+      toast.success(renew ? t('waApp.signup.reconnected') : t('waApp.signup.linked'))
+    } else setNotice({ ok: false, text: r.error ?? t('waApp.signup.linkFailed') })
+  }, [onConnected, toast, renew, t])
 
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
@@ -120,12 +113,14 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
       }
       if (d?.type !== 'WA_EMBEDDED_SIGNUP') return
       if (d.event === 'CANCEL') {
-        const step = STEP_LABEL[d.data?.current_step] ?? d.data?.current_step
+        // i18n-keys: admin.customers.waApp.signup.cancelledAt.*
+        const step = d.data?.current_step
+        const at = `waApp.signup.cancelledAt.${step}`
         setBusy(null)
-        setNotice({ ok: false, text: step ? `Linking was cancelled while ${step}. Start again when you are ready.` : 'Linking was cancelled.' })
+        setNotice({ ok: false, text: !step ? t('waApp.signup.cancelled') : t.has(at) ? t(at) : t('waApp.signup.cancelledWhile', { step }) })
       } else if (d.event === 'ERROR') {
         setBusy(null)
-        setNotice({ ok: false, text: d.data?.error_message || 'WhatsApp reported an error while linking.' })
+        setNotice({ ok: false, text: d.data?.error_message || t('waApp.signup.error') })
       } else if (d.event === 'FINISH' || d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || d.event === 'FINISH_ONLY_WABA') {
         // A WhatsApp Business app sign-up can report the account without the number, and "Continue with your previous
         // settings" can report neither: whatever is missing, the server finds from what the code was granted.
@@ -137,12 +132,12 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [finish])
+  }, [finish, t])
 
   const start = useCallback(async () => {
     if (!connection.appId || !connection.configId) return
     if (mode === 'cloud' && !renew && !/^\d{6}$/.test(pin)) {
-      setNotice({ ok: false, text: 'Choose a 6-digit PIN for this number first.' })
+      setNotice({ ok: false, text: t('waApp.signup.choosePin') })
       return
     }
     setNotice(null)
@@ -153,13 +148,13 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     sentCode.current = null
     started.current = { mode, pin }
     try {
-      const FB = await loadFacebookSdk(connection.appId, connection.graphVersion)
+      const FB = await loadFacebookSdk(connection.appId, connection.graphVersion, t('waApp.signup.sdkFailed'))
       // Meta ties the code to the redirect_uri of the popup the SDK opens, which the server can't see: note it while
       // FB.login opens the window, for the server's code exchange.
       const onLogin = (response: any) => {
         if (!response?.authResponse?.code) {
           setBusy(null)
-          setNotice(prev => prev ?? { ok: false, text: 'Linking was cancelled before WhatsApp shared the account.' })
+          setNotice(prev => prev ?? { ok: false, text: t('waApp.signup.cancelledEarly') })
           return
         }
         // The SDK can call back twice; a code already sent is single-use.
@@ -187,9 +182,9 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
       }
     } catch (e) {
       setBusy(null)
-      setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not start linking' })
+      setNotice({ ok: false, text: e instanceof Error ? e.message : t('waApp.signup.startFailed') })
     }
-  }, [connection.appId, connection.configId, connection.graphVersion, mode, pin, finish, renew])
+  }, [connection.appId, connection.configId, connection.graphVersion, mode, pin, finish, renew, t])
 
   // Meta's window can sit behind the page, or be closed without the SDK calling back: never leave the button waiting.
   // Clearing `started` makes a late FINISH from that window a no-op.

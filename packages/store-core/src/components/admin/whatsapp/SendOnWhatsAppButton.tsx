@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Loader2, MessageCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -26,6 +27,7 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
   const [busy, setBusy] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [href, setHref] = useState<string | null>(null)
+  const t = useTranslations('admin.customers')
 
   const send = async () => {
     setBusy(true)
@@ -33,32 +35,32 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
       const r = await fetch('/api/admin/support/send-document', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ doc, id }) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) {
-        toast.error(d?.error || (r.status === 403 ? 'You do not have permission to message customers' : 'Could not send on WhatsApp'))
+        toast.error(d?.error || (r.status === 403 ? t('waApp.sendButton.noPermission') : t('waApp.sendButton.failed')))
         return
       }
       setSessionId(d.sessionId ?? null)
       setHref(typeof d.href === 'string' ? d.href : d.sessionId ? `/admin/support?s=${d.sessionId}` : null)
-      toast.success('Sent on WhatsApp')
+      toast.success(t('waApp.sendButton.sent'))
     } catch {
-      toast.error('Network problem, try again')
+      toast.error(t('waApp.sendButton.network'))
     } finally {
       setBusy(false)
     }
   }
 
-  const label = sessionId ? 'Send again' : 'Send on WhatsApp'
-  const confirm = usePhoneConfirm({ title: `${label}?`, message: 'The customer gets this document on WhatsApp.', confirmLabel: 'Send', run: send })
+  const label = sessionId ? t('waApp.sendButton.again') : t('waApp.sendButton.send')
+  const confirm = usePhoneConfirm({ title: sessionId ? t('waApp.sendButton.againConfirm') : t('waApp.sendButton.sendConfirm'), message: t('waApp.sendButton.confirmBody'), confirmLabel: t('waApp.sendButton.confirm'), run: send })
   if (!chatOk || !pageOk) return null
 
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" onClick={confirm.trigger} disabled={busy} aria-label={label} title="Send this document to the customer on WhatsApp" className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
+      <button type="button" onClick={confirm.trigger} disabled={busy} aria-label={label} title={t('waApp.sendButton.title')} className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <MessageCircle className="h-4 w-4 max-md:h-5 max-md:w-5 max-md:text-green-600" />}
         {label}
       </button>
       {sessionId && href && (
         <a href={ap(href)} className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline whitespace-nowrap max-md:py-3">
-          Open chat
+          {t('waApp.sendButton.openChat')}
         </a>
       )}
       {confirm.dialog}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { OpsContext } from '@/lib/support/inbox-types'
 import type { SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from '../thread/api'
@@ -10,6 +11,7 @@ import CustomerRewards from './customer/CustomerRewards'
 
 /** The matched customer's record, dues and rewards beside the chat; one line when the chat has no customer yet. */
 export default function WaCustomerTools({ chat }: { chat: SupportSession; onChatChange: (c: SupportSession) => void }) {
+  const t = useTranslations('admin.customers')
   const [ctx, setCtx] = useState<{ chatId: string; customerId: string | null; windowOpen: boolean } | null>(null)
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export default function WaCustomerTools({ chat }: { chat: SupportSession; onChat
   }, [chat.id, chat.customer.id])
 
   if (!ctx || ctx.chatId !== chat.id) return null
-  if (!ctx.customerId) return <p className="border-b border-border-default px-3 py-2 text-xs text-foreground-muted">Save this contact as a customer to see their record</p>
+  if (!ctx.customerId) return <p className="border-b border-border-default px-3 py-2 text-xs text-foreground-muted">{t('waApp.info.saveContact')}</p>
   return (
     <>
       <CustomerRecord customerId={ctx.customerId} />

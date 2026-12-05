@@ -3,6 +3,7 @@
 import { ChatAppShell, ChatEmptyState } from '@/components/admin/chat-app/ChatAppShell'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import type { InboxSettings, WhatsAppConnection } from '@/lib/support/inbox-types'
 import { withLiveWindow, type SupportSession } from '@/lib/support/types'
@@ -40,6 +41,7 @@ function setUrlChat(id: string | null) {
 
 /** Linked: chat list | thread | info pane. Phone width shows one at a time (list, then the thread with a back button). */
 function Shell() {
+  const t = useTranslations('admin.customers')
   const [chat, setChat] = useState<SupportSession | null>(null)
   const [external, setExternal] = useState<SupportSession | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -120,8 +122,8 @@ function Shell() {
       empty={
         <ChatEmptyState
           icon={<MessageCircle className="h-8 w-8" />}
-          title="Your WhatsApp, in the admin"
-          body="Pick a chat on the left to reply, or start a new one with the + button. Orders, quotations and payments of the customer stay beside the chat."
+          title={t('waApp.app.emptyTitle')}
+          body={t('waApp.app.emptyBody')}
         />
       }
       info={chat && <WaInfoPane key={chat.id} chat={chat} onClose={() => setInfoOpen(false)} onChatChange={changed} />}
@@ -131,6 +133,7 @@ function Shell() {
 
 /** The WhatsApp page: bootstraps the connection, then shows the link flow or the three-pane client. */
 export default function WhatsAppApp() {
+  const t = useTranslations('admin.customers')
   const [boot, setBoot] = useState<Boot | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -138,12 +141,14 @@ export default function WhatsAppApp() {
     try {
       const r = await fetch('/api/admin/whatsapp', { cache: 'no-store' })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d?.error || (r.status === 403 ? 'You do not have access to WhatsApp' : `Could not load WhatsApp (HTTP ${r.status})`))
+      if (!r.ok) throw new Error(d?.error || (r.status === 403 ? t('waApp.app.noAccess') : t('waApp.app.loadFailedStatus', { status: r.status })))
       setBoot({ connection: d.connection, settings: d.settings, me: d.me })
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load WhatsApp')
+      setError(e instanceof Error ? e.message : t('waApp.app.loadFailed'))
     }
+    // Stable: a new translator after a server refresh must not re-bootstrap the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     void load()
@@ -155,7 +160,7 @@ export default function WhatsAppApp() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
         <p className="text-sm text-foreground-muted">{error}</p>
-        <button type="button" onClick={() => void load()} className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">Try again</button>
+        <button type="button" onClick={() => void load()} className="text-sm font-medium text-primary-600 hover:underline dark:text-primary-400">{t('waApp.tryAgain')}</button>
       </div>
     )
   }

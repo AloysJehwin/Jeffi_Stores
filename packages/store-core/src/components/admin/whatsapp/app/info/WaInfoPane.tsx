@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from 'react'
 import { ArrowLeft, Bell, BellOff, ExternalLink, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -24,7 +26,7 @@ import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
 
 const IST_MS = 19_800_000
-const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
+const fmt = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
 
 /** Tomorrow 10:00 India time, as an ISO instant. */
 export function tomorrowTenIst(now = new Date()): string {
@@ -34,6 +36,8 @@ export function tomorrowTenIst(now = new Date()): string {
 
 function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSession; canWrite: boolean; onChatChange: (c: SupportSession) => void }) {
   const toast = useActionToast()
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [custom, setCustom] = useState(false)
   const [when, setWhen] = useState('')
   const [note, setNote] = useState('')
@@ -50,8 +54,8 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
       setCustom(false)
       setWhen('')
       setNote('')
-      toast.success(at ? 'Reminder set' : 'Reminder cleared')
-    } else toast.error(res.error ?? 'Could not save the reminder')
+      toast.success(at ? t('waApp.reminder.saved') : t('waApp.reminder.cleared'))
+    } else toast.error(res.error ?? t('waApp.reminder.failed'))
   }
   const quick = (hours: number) => put(new Date(Date.now() + hours * 3_600_000).toISOString())
   const opt = 'h-7 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50'
@@ -62,33 +66,32 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
         <p className={`flex items-start gap-1.5 text-xs ${due ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}>
           <Bell className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${due ? 'fill-amber-400' : ''}`} />
           <span className="min-w-0">
-            {due ? 'Due ' : ''}
-            {fmt(r.at)}
+            {due ? t('waApp.reminder.due', { when: fmt(r.at, locale) }) : fmt(r.at, locale)}
             {r.note ? ` · ${r.note}` : ''}
           </span>
         </p>
       ) : (
-        <p className="text-xs text-foreground-muted">No reminder on this chat.</p>
+        <p className="text-xs text-foreground-muted">{t('waApp.reminder.none')}</p>
       )}
       {canWrite && (
         <>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" className={opt} disabled={busy} onClick={() => quick(1)}>In 1 hour</button>
-            <button type="button" className={opt} disabled={busy} onClick={() => quick(3)}>In 3 hours</button>
-            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTenIst())}>Tomorrow 10:00</button>
-            <button type="button" className={opt} aria-expanded={custom} onClick={() => setCustom(v => !v)}>Custom…</button>
+            <button type="button" className={opt} disabled={busy} onClick={() => quick(1)}>{t('waApp.reminder.in1')}</button>
+            <button type="button" className={opt} disabled={busy} onClick={() => quick(3)}>{t('waApp.reminder.in3')}</button>
+            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTenIst())}>{t('waApp.reminder.tomorrow')}</button>
+            <button type="button" className={opt} aria-expanded={custom} onClick={() => setCustom(v => !v)}>{t('waApp.reminder.custom')}</button>
             {r && (
               <button type="button" className={`${opt} inline-flex items-center gap-1`} disabled={busy} onClick={() => put(null)}>
-                <BellOff className="h-3 w-3" /> Clear
+                <BellOff className="h-3 w-3" /> {t('waApp.reminder.clear')}
               </button>
             )}
           </div>
           {custom && (
             <div className="space-y-2 rounded-lg bg-surface-secondary p-2.5">
-              <DateTimePicker size="xs" value={when} onChange={setWhen} placeholder="Reminder time" className="block w-full" />
-              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label="Reminder note" placeholder="Note (optional)" className="h-8 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+              <DateTimePicker size="xs" value={when} onChange={setWhen} placeholder={t('waApp.reminder.time')} className="block w-full" />
+              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label={t('waApp.reminder.note')} placeholder={t('waApp.reminder.notePlaceholder')} className="h-8 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
               <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
-                Set reminder
+                {t('waApp.reminder.set')}
               </button>
             </div>
           )}
@@ -105,6 +108,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
   const canWrite = useCanWrite('whatsapp')
   const busAll = useWaSubscribe()
   const draft = useQuoteDraft()
+  const t = useTranslations('admin.customers')
   const [labelBusy, setLabelBusy] = useState(false)
   const subscribe = useCallback((fn: (e: SupportEvent) => void) => busAll(e => e.sessionId === chat.id && fn(e)), [busAll, chat.id])
 
@@ -115,21 +119,21 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
   }
   const setLabels = async (labels: string[]) => {
     setLabelBusy(true)
-    await patch({ labels }, 'Could not save the labels')
+    await patch({ labels }, t('waApp.info.labelsFailed'))
     setLabelBusy(false)
   }
 
-  const title = chatTitle(chat)
+  const title = chatTitle(chat, t('waApp.unknownContact'))
   const aiOn = chat.aiEnabled !== false
   return (
     <OpsApiProvider value={WHATSAPP_API}>
       <div className="relative flex h-full min-h-0 flex-col bg-surface">
         <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-          <button type="button" onClick={onClose} aria-label="Close contact info" className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+          <button type="button" onClick={onClose} aria-label={t('waApp.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
             <ArrowLeft className="h-5 w-5 lg:hidden" />
             <X className="hidden h-5 w-5 lg:block" />
           </button>
-          <h2 className="text-base font-semibold text-foreground">Contact info</h2>
+          <h2 className="text-base font-semibold text-foreground">{t('waApp.info.title')}</h2>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -145,36 +149,36 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
             {chat.customer.phone && chat.customer.name && <p className="text-sm text-foreground-muted">{chat.customer.phone}</p>}
             {chat.customer.id && (
               <a href={ap(`/admin/customers/${chat.customer.id}`)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
-                Customer account <ExternalLink className="h-3 w-3" />
+                {t('waApp.info.account')} <ExternalLink className="h-3 w-3" />
               </a>
             )}
           </div>
 
-          <Section title="Labels" count={chat.labels?.length}>
+          <Section title={t('waApp.info.labels')} count={chat.labels?.length}>
             <LabelEditor labels={chat.labels ?? []} disabled={!canWrite || labelBusy} onChange={setLabels} />
           </Section>
 
-          <Section title="Assigned to">
+          <Section title={t('waApp.info.assigned')}>
             <AssignMenu session={chat} me={me.adminId} canWrite={canWrite} onAssigned={onChatChange} />
           </Section>
 
-          <Section title="Reminder">
+          <Section title={t('waApp.info.reminder')}>
             <ReminderControl chat={chat} canWrite={canWrite} onChatChange={onChatChange} />
           </Section>
 
-          <Section title="AI suggestions">
+          <Section title={t('waApp.settings.ai.suggestions')}>
             <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={aiOn && settings.aiEnabled} disabled={!canWrite || !settings.aiEnabled} onChange={e => patch({ aiEnabled: e.target.checked }, 'Could not change the AI switch')} />
+              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={aiOn && settings.aiEnabled} disabled={!canWrite || !settings.aiEnabled} onChange={e => patch({ aiEnabled: e.target.checked }, t('waApp.info.aiFailed'))} />
               <span className="min-w-0">
-                <span className="block font-medium text-foreground">AI helps in this chat</span>
+                <span className="block font-medium text-foreground">{t('waApp.info.aiHelps')}</span>
                 <span className="block text-xs text-foreground-muted">
-                  {settings.aiEnabled ? 'Suggests replies, products and quotation lines to your team. It never replies on its own unless you set a timer.' : 'AI suggestions are switched off for the whole store (WhatsApp settings).'}
+                  {settings.aiEnabled ? t('waApp.info.aiOn') : t('waApp.info.aiOff')}
                 </span>
               </span>
             </label>
           </Section>
 
-          <Section title="Media, docs and links" defaultOpen={false}>
+          <Section title={t('waApp.info.media')} defaultOpen={false}>
             <WaMediaTab key={chat.id} chatId={chat.id} />
           </Section>
 

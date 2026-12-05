@@ -1,11 +1,13 @@
 'use client'
 
 import { Volume2, VolumeX } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { setMuted, useAlertsMuted } from './sound'
 
 export default function MuteToggle() {
   const muted = useAlertsMuted()
-  const label = muted ? 'Unmute alerts' : 'Mute alerts'
+  const t = useTranslations('admin.customers')
+  const label = muted ? t('waApp.alerts.unmute') : t('waApp.alerts.mute')
   return (
     <button
       type="button"
