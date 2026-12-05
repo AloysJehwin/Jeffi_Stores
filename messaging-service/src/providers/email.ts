@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { sesConnections, sesSend } from '@jeffi/mail-shell'
+import { execute, isDisabled } from '@jeffi/resilience'
 
 // SES over SMTP — the same transport the monolith's mail-audit.ts uses.
 type Transport = { sendMail(o: Record<string, unknown>): Promise<{ response?: string; messageId?: string }> }
@@ -16,6 +17,8 @@ function t() {
     port: 465,
     secure: true,
     auth: { user, pass },
+    // nodemailer's own defaults wait up to 10 minutes on a dead socket.
+    ...(isDisabled('ses') ? {} : { connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000 }),
   }) as Transport
   return transport
 }
@@ -26,7 +29,9 @@ export const emailConfigured = () => !!(process.env.SES_SMTP_USER && process.env
 // Paced to the SES account rate and retried when throttled; bulk jobs use the bulk share.
 export async function sendEmail(o: { to: string; from: string; subject: string; html: string; replyTo?: string; inReplyTo?: string; bulk?: boolean }): Promise<string> {
   const text = o.html.replace(/<[^<>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-  const info = await sesSend(() => t().sendMail({ to: o.to, from: o.from, subject: o.subject, html: o.html, text, replyTo: o.replyTo, inReplyTo: o.inReplyTo, references: o.inReplyTo }), o.bulk ? 'bulk' : 'transactional')
+  // The breaker sits inside the pacing: only connection failures open it, never a refusal or a throttle.
+  const send = () => execute('ses', () => t().sendMail({ to: o.to, from: o.from, subject: o.subject, html: o.html, text, replyTo: o.replyTo, inReplyTo: o.inReplyTo, references: o.inReplyTo }))
+  const info = await sesSend(send, o.bulk ? 'bulk' : 'transactional')
   const ses = /^250 Ok (\S+)/i.exec(String(info.response ?? ''))?.[1]
   return ses ?? String(info.messageId ?? '')
 }

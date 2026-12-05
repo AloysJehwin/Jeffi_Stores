@@ -13,6 +13,7 @@ import { applyCourierEdd } from '@/lib/shipping/courier-edd'
 import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
+import { resilientFetch } from '@jeffi/resilience'
 
 const DELHIVERY_CREATE_URL = 'https://track.delhivery.com/api/cmu/create.json'
 
@@ -222,7 +223,7 @@ export async function createOrderShipment(
   formData.append('format', 'json')
   formData.append('data', JSON.stringify(shipmentPayload))
 
-  const res = await fetch(DELHIVERY_CREATE_URL, {
+  const res = await resilientFetch('delhivery:book', DELHIVERY_CREATE_URL, {
     method: 'POST',
     headers: {
       Authorization: `Token ${TOKEN}`,
@@ -265,9 +266,10 @@ export async function createOrderShipment(
   // EDD; the tracking sync replaces it with Delhivery's own expected date once the parcel moves.
   let estimatedDeliveryDate: string | null = null
   try {
-    const tatRes = await fetch(
+    const tatRes = await resilientFetch('delhivery',
       `https://track.delhivery.com/api/dc/expected_tat?origin_pin=${ORIGIN_PIN}&destination_pin=${pin}&mot=S&pdt=B2C`,
-      { headers: { Authorization: `Token ${TOKEN}` }, next: { revalidate: 0 } }
+      { headers: { Authorization: `Token ${TOKEN}` }, next: { revalidate: 0 } },
+      { retries: 0 }
     )
     if (tatRes.ok) {
       const tatData = await tatRes.json()

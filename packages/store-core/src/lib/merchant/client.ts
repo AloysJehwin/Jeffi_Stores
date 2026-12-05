@@ -1,6 +1,7 @@
 import { createHash, createSign } from 'crypto'
 import { resolveGoogleMerchantCreds, googleOAuthAccessToken } from '@/lib/integrations/resolve'
 import { CONTENT_LANGUAGE, FEED_LABEL } from './mapper'
+import { resilientFetch } from '@jeffi/resilience'
 
 // When true (set on local dev), pushes to Google Merchant Center are refused so
 // local never writes to the real Merchant Center (there is no test GMC account).
@@ -68,7 +69,7 @@ export async function getAccessToken(): Promise<string> {
   const sig = signer.sign(creds.privateKey).toString('base64url')
   const jwt = header + '.' + payload + '.' + sig
 
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
@@ -106,11 +107,12 @@ export async function merchantApiRequest(
   const delays = opts.delays ?? RETRY_DELAYS_MS
   for (let attempt = 0; ; attempt++) {
     const token = await getAccessToken()
-    const res = await fetch(`${MERCHANT_API}${path}`, {
+    // The loop below retries, so no retry in the fetch itself.
+    const res = await resilientFetch('google:merchant', `${MERCHANT_API}${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
-    })
+    }, { retries: 0 })
     if (res.ok) return res.status === 204 ? {} : res.json().catch(() => ({}))
     if (res.status === 404 && opts.allow404) return null
     const err = await res.text()

@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { cloudRead } from '@jeffi/api-contracts'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
 // lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app, META_APP_ID / META_APP_SECRET:
@@ -69,7 +70,9 @@ async function graph<T = Json>(path: string, init: { method?: string; token?: st
     headers['content-type'] = 'application/json'
     body = JSON.stringify(init.body)
   }
-  const res = await fetch(url, { method: init.method ?? (body ? 'POST' : 'GET'), headers, body, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) })
+  // Sends have their own breaker. A one-time OAuth code is never sent twice.
+  const target = /\/(messages|media)$/.test(url.pathname) ? 'meta-graph' : 'meta-graph:manage'
+  const res = await resilientFetch(target, url, { method: init.method ?? (body ? 'POST' : 'GET'), headers, body, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) }, { timeoutMs: 0, ...(path.startsWith('oauth/') ? { idempotent: false } : {}) })
   const data: Json = await res.json().catch(() => ({}))
   if (!res.ok || data?.error) {
     const e = data?.error ?? {}
@@ -337,7 +340,7 @@ export async function downloadMedia(mediaId: string, token: string): Promise<{ b
   const meta = await graph<{ url?: string; mime_type?: string; file_size?: number }>(mediaId, { token })
   if (!meta.url) throw new MetaGraphError('Meta returned no media url', 502)
   if ((meta.file_size ?? 0) > MAX_MEDIA_BYTES) throw new MetaGraphError('media too large', 413)
-  const res = await fetch(meta.url, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(60_000) })
+  const res = await resilientFetch('media-fetch', meta.url, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(60_000) }, { timeoutMs: 0 })
   if (!res.ok) throw new MetaGraphError(`Downloading media returned HTTP ${res.status}`, res.status)
   const bytes = Buffer.from(await res.arrayBuffer())
   if (bytes.length > MAX_MEDIA_BYTES) throw new MetaGraphError('media too large', 413)
@@ -381,7 +384,7 @@ export async function uploadTemplateSample(token: string, bytes: Buffer, mime: s
     query: { file_name: filename, file_length: String(bytes.length), file_type: mime, access_token: token },
   })
   if (!session.id) throw new MetaGraphError('Meta returned no upload session', 502)
-  const res = await fetch(`${GRAPH}/${session.id}`, {
+  const res = await resilientFetch('meta-graph:manage', `${GRAPH}/${session.id}`, {
     method: 'POST',
     headers: { authorization: `OAuth ${token}`, file_offset: '0' },
     body: new Uint8Array(bytes),

@@ -9,6 +9,7 @@ import {
 } from '@/lib/tenant-registry'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { META_GRAPH, META_INSIGHTS_SCOPES, findMetaConfig, tokenScopes, type MetaAppSource, type MetaPage } from '@/lib/catalog/meta'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Facebook sign-in for Social Posts: the store picks a Page when the user manages more than one, and
 // connections that lack the insights and comments permissions are flagged for a reconnect.
@@ -49,7 +50,7 @@ export const META_PAGE_WEBHOOK_FIELDS = ['feed']
 async function pageSubscription(pageId: string, token: string, method: 'POST' | 'DELETE'): Promise<boolean> {
   const body = new URLSearchParams(method === 'POST' ? { subscribed_fields: META_PAGE_WEBHOOK_FIELDS.join(',') } : {})
   try {
-    const res = await fetch(`${META_GRAPH}/${pageId}/subscribed_apps`, {
+    const res = await resilientFetch('meta-graph:social', `${META_GRAPH}/${pageId}/subscribed_apps`, {
       method,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Bearer ${token}` },
       body,

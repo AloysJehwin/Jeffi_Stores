@@ -1,6 +1,7 @@
 import { googleOAuthAccessToken, googleServiceAccountAccessToken, type GoogleOAuthApp } from '@/lib/integrations/resolve'
 import { normalizeCustomerId, type ServiceAccountKey } from '../client'
 import type { GoogleAdsCreds } from '../credentials'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Data Manager API (datamanager.googleapis.com/v1): events:ingest sends conversions and value
 // adjustments, requestStatus:retrieve reads Google's processing result. No developer token; the
@@ -233,7 +234,7 @@ export class DataManagerClient {
     if (!opts.refreshToken && !opts.serviceAccount && !opts.getAccessToken) {
       throw new Error('The Data Manager API needs a refresh token or a service account')
     }
-    this.fetchImpl = opts.fetchImpl ?? ((...a) => fetch(...a))
+    this.fetchImpl = opts.fetchImpl ?? ((url, init) => resilientFetch('google:data-manager', url, init, { retries: 0, timeoutMs: 60_000 }))
     this.retryDelays = opts.retryDelays ?? DEFAULT_RETRY_DELAYS
     const { refreshToken, serviceAccount, oauthClient } = opts
     this.getAccessToken =

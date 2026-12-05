@@ -4,6 +4,7 @@ import { runWithAuditActor } from '@/lib/auth/audit-context'
 import { resolveShipmentStatus, isAdvancement } from '@/lib/shipping/shipment-status'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Live Delhivery tracking for one order's AWB. Advances orders.shipment_status and the courier EDD
 // as a side effect (attributed to Delhivery in the change log).
@@ -32,7 +33,7 @@ export async function trackOrder(order: { id: string; awb_number: string | null;
   if (!order.awb_number) return null
   const token = await resolveDelhiveryToken().catch(() => '')
   if (!token) throw new TrackingError('Tracking service not configured', 503)
-  const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${encodeURIComponent(order.awb_number)}`, {
+  const res = await resilientFetch('delhivery:track', `https://track.delhivery.com/api/v1/packages/json/?waybill=${encodeURIComponent(order.awb_number)}`, {
     headers: { Authorization: `Token ${token}` },
     next: { revalidate: 60 },
   })

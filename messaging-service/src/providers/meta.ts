@@ -1,4 +1,5 @@
 import { cloudMedia, cloudTemplate, cloudText, isMetaTemplateRef, parseMetaTemplateRef } from '@jeffi/api-contracts'
+import { resilientFetch } from '@jeffi/resilience'
 import { normalizePhone } from './twilio.js'
 import type { SenderOverride } from './senders.js'
 
@@ -43,7 +44,9 @@ async function graph<T = Json>(path: string, init: { method?: string; token: str
     headers['content-type'] = 'application/json'
     body = JSON.stringify(init.body)
   }
-  const res = await fetch(url, { method: init.method ?? (body ? 'POST' : 'GET'), headers, body, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  // Sends have their own breaker, so failing template calls never stop messages.
+  const target = /\/(messages|media)$/.test(url.pathname) ? 'meta-graph' : 'meta-graph:manage'
+  const res = await resilientFetch(target, url, { method: init.method ?? (body ? 'POST' : 'GET'), headers, body, signal: AbortSignal.timeout(TIMEOUT_MS) }, { timeoutMs: 0 })
   const data: Json = await res.json().catch(() => ({}))
   if (!res.ok || data?.error) {
     const e = data?.error ?? {}
@@ -107,12 +110,12 @@ export async function uploadTemplateSample(ov: SenderOverride, bytes: Buffer, mi
   const token = waba(ov).token
   const session = await graph<{ id?: string }>(`${appId}/uploads`, { token, query: { file_name: filename, file_length: String(bytes.length), file_type: mime, access_token: token } })
   if (!session.id) throw new MetaError('Meta returned no upload session')
-  const res = await fetch(`${graphUrl()}/${session.id}`, {
+  const res = await resilientFetch('meta-graph:manage', `${graphUrl()}/${session.id}`, {
     method: 'POST',
     headers: { authorization: `OAuth ${token}`, file_offset: '0' },
     body: new Uint8Array(bytes),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
+  }, { timeoutMs: 0 })
   const data: Json = await res.json().catch(() => ({}))
   if (!res.ok || !data.h) throw new MetaError(data?.error?.message || 'Meta upload failed', res.status)
   return String(data.h)
@@ -120,7 +123,7 @@ export async function uploadTemplateSample(ov: SenderOverride, bytes: Buffer, mi
 
 /** Downloads a header file from our short-lived signed URL (redirects followed), capped at 16 MB. */
 async function fetchHeader(url: string, max = MAX_HEADER_BYTES): Promise<{ bytes: Buffer; mime: string }> {
-  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30_000) })
+  const res = await resilientFetch('media-fetch', url, { redirect: 'follow', signal: AbortSignal.timeout(30_000) }, { timeoutMs: 0 })
   if (!res.ok) throw new MetaError(`Fetching the template header returned HTTP ${res.status}`, 422)
   const len = Number(res.headers.get('content-length') ?? 0)
   if (len > max) throw new MetaError(`The file is larger than ${max / 1024 / 1024} MB`, 413)

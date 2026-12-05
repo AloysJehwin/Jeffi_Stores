@@ -1,4 +1,5 @@
 import { googleAccessTokenIsOurs } from '../shared/google-verify'
+import { resilientFetch } from '@jeffi/resilience'
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 
@@ -14,7 +15,7 @@ export interface GoogleTokenPayload {
 
 export async function verifyGoogleToken(idToken: string): Promise<GoogleTokenPayload | null> {
   try {
-    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`)
+    const res = await resilientFetch('google:auth', `https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`, undefined, { timeoutMs: 10_000, retries: 0 })
     if (!res.ok) return null
     const data = await res.json()
     if (!data.sub || !data.email || String(data.email_verified) === 'false') return null
@@ -32,9 +33,9 @@ export async function verifyGoogleToken(idToken: string): Promise<GoogleTokenPay
 export async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleTokenPayload | null> {
   try {
     if (!(await googleAccessTokenIsOurs(accessToken))) return null
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    const res = await resilientFetch('google:auth', 'https://www.googleapis.com/oauth2/v3/userinfo', {
       headers: { Authorization: `Bearer ${accessToken}` },
-    })
+    }, { timeoutMs: 10_000, retries: 0 })
     if (!res.ok) return null
     const data = await res.json()
     if (!data.sub || !data.email || data.email_verified === false) return null

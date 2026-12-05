@@ -8,6 +8,7 @@ import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-me
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { clipTitle, listedPrices } from '@/lib/merchant/item-rules'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Meta product catalogs (catalog_management): list the catalogs the connected Facebook Page / business can
 // manage, read one, and push store products through the Catalog Batch API. The chosen catalog is kept in the
@@ -51,7 +52,7 @@ export interface CatalogAccess {
 async function graph(path: string, token: string, opts: { params?: Record<string, string>; method?: 'GET' | 'POST'; body?: Record<string, string> } = {}): Promise<any> {
   const method = opts.method ?? 'GET'
   const qs = new URLSearchParams({ ...(opts.params ?? {}), access_token: token })
-  const res = await fetch(
+  const res = await resilientFetch('meta-graph:social',
     method === 'GET' ? `${META_GRAPH}/${path}?${qs}` : `${META_GRAPH}/${path}`,
     method === 'GET' ? { method } : { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...(opts.body ?? {}), access_token: token }) }
   )

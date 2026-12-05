@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { resilientFetch } from '@jeffi/resilience'
 
 /**
  * PhonePe PG v2 (Standard Checkout) client: OAuth token per client id, create / status / refund, and
@@ -69,7 +70,7 @@ export async function accessToken(creds: PhonePeClientCreds): Promise<string> {
   const key = cacheKey(creds)
   const hit = tokenCache.get(key)
   if (hit && Date.now() < hit.expiresAt - 60_000) return hit.token
-  const res = await fetch(`${PHONEPE_AUTH_BASE[creds.env]}/v1/oauth/token`, {
+  const res = await resilientFetch('phonepe', `${PHONEPE_AUTH_BASE[creds.env]}/v1/oauth/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -78,7 +79,7 @@ export async function accessToken(creds: PhonePeClientCreds): Promise<string> {
       client_secret: creds.clientSecret,
       grant_type: 'client_credentials',
     }),
-  })
+  }, { idempotent: true })
   const data = await readJson(res)
   if (!res.ok || !data?.access_token) fail(res, data, 'token')
   // expires_at is epoch seconds; fall back to an hour when absent.
@@ -89,7 +90,7 @@ export async function accessToken(creds: PhonePeClientCreds): Promise<string> {
 
 async function call<T = any>(creds: PhonePeClientCreds, method: 'GET' | 'POST', path: string, body?: unknown, what = path): Promise<T> {
   const token = await accessToken(creds)
-  const res = await fetch(`${PHONEPE_API_BASE[creds.env]}${path}`, {
+  const res = await resilientFetch('phonepe', `${PHONEPE_API_BASE[creds.env]}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `O-Bearer ${token}` },
     body: body === undefined ? undefined : JSON.stringify(body),

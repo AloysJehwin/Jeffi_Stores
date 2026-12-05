@@ -4,6 +4,7 @@ import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { authFor } from './accounts'
 import { getScopedPost } from './posts'
+import { resilientFetch } from '@jeffi/resilience'
 
 // "Delete from Instagram": DELETE /{ig-media-id} on the Instagram API with Facebook Login (needs
 // instagram_basic + instagram_manage_contents). Works for feed posts, Stories, Reels and whole carousels,
@@ -34,7 +35,7 @@ export async function deleteInstagramPost(tenantId: string | null, id: string): 
   const granted = (rows.find(r => r.provider === 'instagram') ?? rows.find(r => r.provider === 'facebook'))?.granted_scopes
   if (granted && !granted.includes(IG_DELETE_SCOPE)) throw new InstagramDeleteError(IG_RECONNECT_MESSAGE, 403, 'reconnect')
 
-  const res = await fetch(`${META_GRAPH}/${encodeURIComponent(post.posted_id)}?${new URLSearchParams({ access_token: auth.accessToken })}`, { method: 'DELETE' })
+  const res = await resilientFetch('meta-graph:social', `${META_GRAPH}/${encodeURIComponent(post.posted_id)}?${new URLSearchParams({ access_token: auth.accessToken })}`, { method: 'DELETE' })
   const json: any = await res.json().catch(() => ({}))
   const err = json?.error
   // Already gone on Instagram (code 100 / subcode 33): still mark it removed here.

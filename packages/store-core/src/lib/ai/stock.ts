@@ -8,6 +8,7 @@ import { queryOne } from '@/lib/shared/db'
 import { getRedisClient } from '@/lib/shared/redis'
 import { generateImage, type GenerateImageOpts } from './media'
 import type { StockCredit, StockSource } from './stock-credits'
+import { resilientFetch } from '@jeffi/resilience'
 
 /** The shape a picture is cut to (site-blocks' image field sizes). */
 export type StockShape = 'hero' | 'wide' | 'landscape' | 'portrait' | 'story' | 'square'
@@ -87,7 +88,7 @@ const validHit = (h: unknown): h is StockHit => {
 /** The gateway's hits for one search, at least the shape's width; [] on any failure. */
 export async function searchStock(query: string, shape: StockShape): Promise<StockHit[]> {
   try {
-    const res = await fetch(`${aiGatewayUrl()}/v1/images/stock`, {
+    const res = await resilientFetch('ai-gateway:stock', `${aiGatewayUrl()}/v1/images/stock`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
       body: JSON.stringify({ query, orientation: ORIENTATION[shape], minWidth: STOCK_MIN_WIDTH[shape], perPage: 30 }),

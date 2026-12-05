@@ -1,3 +1,4 @@
+import { resilientFetch } from '@jeffi/resilience'
 import { signServiceToken } from '@jeffi/service-auth'
 import { currentTenant, PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 import { applyMailTheme, mailShell } from './mail-template'
@@ -15,7 +16,7 @@ async function send(to: string, subject: string, html: string, templateName: str
   if (!t) return { success: false, error: 'no tenant context in this store pod' }
   html = applyMailTheme(html, { ...(await storeMailTheme()), replyHint: !!reply })
   try {
-    const res = await fetch(`${MESSAGING_URL}/messages`, {
+    const res = await resilientFetch('messaging', `${MESSAGING_URL}/messages`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

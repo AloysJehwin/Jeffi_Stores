@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { messagingTenant } from '@/lib/messaging/library'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Invoice numbering + PDF rendering live in document-service; these are the monolith's
 // system-level entry points (checkout, webhooks, subscription cycles). No admin session.
@@ -11,7 +12,7 @@ async function call(path: string): Promise<Response> {
   if (!secret) throw new Error('SERVICE_AUTH_SECRET is not set')
   const payload = JSON.stringify({ service: 'platform', internal: true, tenantId: t.tenantId, tenantSlug: t.slug, exp: Math.floor(Date.now() / 1000) + 60 })
   const sig = createHmac('sha256', secret).update(payload).digest()
-  const res = await fetch(DOCUMENTS_URL + path, {
+  const res = await resilientFetch('documents', DOCUMENTS_URL + path, {
     method: 'POST',
     headers: { authorization: `Bearer ${Buffer.from(payload).toString('base64url')}.${sig.toString('base64url')}` },
     cache: 'no-store',

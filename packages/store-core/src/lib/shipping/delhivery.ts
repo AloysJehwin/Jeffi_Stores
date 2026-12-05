@@ -3,6 +3,7 @@ import { getBusinessValues, invalidateSiteControlsCache } from '@/lib/catalog/si
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { rankOf, type ShipmentStatus } from '@/lib/shipping/shipment-status'
+import { resilientFetch } from '@jeffi/resilience'
 
 /** A pg Pool or client. */
 type Queryable = { query: (text: string, params?: any[]) => Promise<unknown> }
@@ -38,7 +39,7 @@ export async function checkPincodeServiceability(pincode: string, tenantId?: str
     return { serviceable: false, pickup: false, cod: false, prepaid: false, error: 'Delivery partner not configured.' }
 
   try {
-    const res = await fetch(`https://track.delhivery.com/c/api/pin-codes/json/?filter_codes=${pin}`, {
+    const res = await resilientFetch('delhivery', `https://track.delhivery.com/c/api/pin-codes/json/?filter_codes=${pin}`, {
       headers: { Authorization: `Token ${token}`, Accept: 'application/json' },
       cache: 'no-store',
     })
@@ -82,7 +83,7 @@ export type DelhiveryTokenCheck = 'valid' | 'invalid' | 'unverified'
 // (network failure, 5xx) is 'unverified', so an outage on their side is never read as a bad token.
 export async function verifyDelhiveryToken(token: string): Promise<DelhiveryTokenCheck> {
   try {
-    const res = await fetch('https://track.delhivery.com/c/api/pin-codes/json/?filter_codes=110001', {
+    const res = await resilientFetch('delhivery', 'https://track.delhivery.com/c/api/pin-codes/json/?filter_codes=110001', {
       headers: { Authorization: `Token ${token}`, Accept: 'application/json' },
       cache: 'no-store',
     })
@@ -103,7 +104,7 @@ export async function deactivateDelhiveryPickupLocation(
   if (!name) return { ok: false, error: 'no pickup location name' }
 
   try {
-    const res = await fetch('https://track.delhivery.com/api/backend/clientwarehouse/edit/', {
+    const res = await resilientFetch('delhivery:warehouse', 'https://track.delhivery.com/api/backend/clientwarehouse/edit/', {
       method: 'POST',
       headers: {
         Authorization: `Token ${token}`,
@@ -182,7 +183,7 @@ export async function createDelhiveryPickupLocation(params: {
   }
 
   try {
-    const res = await fetch('https://track.delhivery.com/api/backend/clientwarehouse/create/', {
+    const res = await resilientFetch('delhivery:warehouse', 'https://track.delhivery.com/api/backend/clientwarehouse/create/', {
       method: 'POST',
       headers: {
         Authorization: `Token ${token}`,
@@ -364,7 +365,7 @@ export async function cancelDelhiveryShipment(awbNumber: string, tenantId?: stri
     /* unknown status → treated as pre-pickup */
   }
 
-  const res = await fetch(DELHIVERY_EDIT_URL, {
+  const res = await resilientFetch('delhivery:book', DELHIVERY_EDIT_URL, {
     method: 'POST',
     headers: {
       Authorization: `Token ${token}`,
@@ -487,7 +488,7 @@ export async function createRVPShipment(params: {
   formData.append('format', 'json')
   formData.append('data', JSON.stringify(shipmentPayload))
 
-  const res = await fetch(DELHIVERY_CREATE_URL, {
+  const res = await resilientFetch('delhivery:book', DELHIVERY_CREATE_URL, {
     method: 'POST',
     headers: {
       Authorization: `Token ${token}`,
@@ -598,11 +599,11 @@ export async function fetchDelhiveryInvoiceCharges(q: InvoiceChargeQuery): Promi
   })
 
   try {
-    const res = await fetch(`https://track.delhivery.com/api/kinko/v1/invoice/charges/.json?${params}`, {
+    const res = await resilientFetch('delhivery:rate', `https://track.delhivery.com/api/kinko/v1/invoice/charges/.json?${params}`, {
       headers: { Authorization: `Token ${token}` },
       signal: AbortSignal.timeout(10_000),
       cache: 'no-store',
-    })
+    }, { timeoutMs: 0, retries: 0 })
 
     const body = await res.text()
     if (!res.ok) {

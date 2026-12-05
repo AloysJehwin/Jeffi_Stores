@@ -1,5 +1,6 @@
 import 'server-only'
 import { WorkspaceError } from './errors'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Authorized calls to Google. Errors become WorkspaceError with a fixed message: response bodies and
 // file names are never logged or passed on.
@@ -26,11 +27,11 @@ async function failure(res: Response): Promise<WorkspaceError> {
 export async function gfetch(token: string, url: string, init: RequestInit = {}): Promise<Response> {
   let res: Response
   try {
-    res = await fetch(url, {
+    res = await resilientFetch('google:workspace', url, {
       ...init,
       headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
       signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
-    })
+    }, { timeoutMs: 0 })
   } catch {
     throw new WorkspaceError('google', 'Could not reach Google. Try again.')
   }

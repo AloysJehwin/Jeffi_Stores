@@ -13,6 +13,7 @@ import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { listDelhiveryPickupLocations, checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { piecesPerUnit } from '@/lib/catalog/unit-factor'
+import { resilientFetch } from '@jeffi/resilience'
 
 const DELHIVERY_API = 'https://track.delhivery.com/api/kinko/v1/invoice/charges/.json'
 
@@ -87,13 +88,13 @@ async function callDelhiveryForCarton(
   for (const [key, val] of dims) {
     if (Number(val) > 0) params.set(key, String(Math.round(Number(val))))
   }
-  const res = await fetch(`${DELHIVERY_API}?${params}`, {
+  const res = await resilientFetch('delhivery:rate', `${DELHIVERY_API}?${params}`, {
     headers: {
       Authorization: `Token ${token}`,
       'Content-Type': 'application/json',
     },
     next: { revalidate: 0 },
-  })
+  }, { retries: 0 })
   if (!res.ok) throw new Error(`Delhivery ${res.status}`)
   const data = await res.json()
   const rate = Array.isArray(data) ? data[0] : data

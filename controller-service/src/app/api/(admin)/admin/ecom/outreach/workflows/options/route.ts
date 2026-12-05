@@ -12,6 +12,7 @@ import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-p
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { outreachPool } from '@controller/lib/outreach/db'
 import { failure } from '../_shared'
+import { resilientFetch } from '@jeffi/resilience'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +43,7 @@ async function dbTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
 async function libraryTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   try {
     const { tenantId, slug } = await messagingTenant()
-    const r = await fetch(`${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
     if (r.ok) return (await r.json()).items ?? []
   } catch {
     // falls through to the DB

@@ -1,4 +1,5 @@
 import { MERCHANT_API, getAccessToken, getMerchantId } from './client'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Merchant API developer registration: a one-time link between our Google Cloud project and a
 // Merchant Center account, required before any Merchant API call works for that account. It must be
@@ -20,7 +21,7 @@ function explain(status: number, msg: string): string {
 const API_DEVELOPER = 'API_DEVELOPER'
 
 async function call(method: string, url: string, token: string, body?: unknown) {
-  const res = await fetch(url, {
+  const res = await resilientFetch('google:merchant', url, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

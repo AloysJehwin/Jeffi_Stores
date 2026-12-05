@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { billingTenantId, getCurrentTenant, resolveTenant, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { activeWhatsAppProvider, approvedOnProvider } from './wa-provider'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Server-side access to the messaging-templates library (messaging-service). Jeffi Stores is a tenant like any
 // store: on the platform hosts it speaks as the flagship tenant (whose templates ARE the standard library).
@@ -59,7 +60,7 @@ export async function getLibraryTemplate(channel: Channel, slug: string): Promis
   if (hit && Date.now() - hit.at < TTL) return hit.t
   let t: LibraryTemplate | null = null
   try {
-    const r = await fetch(`${MESSAGING_URL}/v2/templates/${channel}/${encodeURIComponent(slug)}`, {
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates/${channel}/${encodeURIComponent(slug)}`, {
       headers: { authorization: `Bearer ${serviceToken(tenantId, tenantSlug)}` },
       cache: 'no-store',
     })
@@ -100,7 +101,7 @@ export interface PageTemplate {
 export async function listPageTemplates(tag: string): Promise<PageTemplate[]> {
   const { tenantId, slug: tenantSlug } = await messagingTenant()
   try {
-    const r = await fetch(`${MESSAGING_URL}/v2/templates?channel=email&tag=${encodeURIComponent(tag)}&with_body=1`, {
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=email&tag=${encodeURIComponent(tag)}&with_body=1`, {
       headers: { authorization: `Bearer ${serviceToken(tenantId, tenantSlug)}` },
       cache: 'no-store',
     })

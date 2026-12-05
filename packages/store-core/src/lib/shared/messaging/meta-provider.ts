@@ -4,6 +4,7 @@ import { downloadMedia, markMessageRead, MetaGraphError, sendCloudMessage, uploa
 import { oggOpusChannels, webmOpusToOgg } from '@/lib/messaging/ogg-opus'
 import type { TenantSender } from '@/lib/messaging/tenant-senders'
 import type { WhatsAppProvider } from './types'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Meta WhatsApp Cloud API direct: a store's own connected number (tenant_messaging_senders provider 'meta': config
 // access_token, phone_number_id, waba_id) or the platform's own (META_WHATSAPP_PHONE_NUMBER_ID / META_WHATSAPP_TOKEN).
@@ -51,7 +52,7 @@ async function mediaBytes(media: { url: string; s3?: { bucket: string; key: stri
     const driver = getStorageDriver()
     if (driver.bucket === media.s3.bucket) return driver.get(media.s3.key)
   }
-  const res = await fetch(media.url, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(60_000) })
+  const res = await resilientFetch('media-fetch', media.url, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(60_000) }, { timeoutMs: 0 })
   if (!res.ok) throw new MetaGraphError(`Fetching the media returned HTTP ${res.status}`, 422)
   if (Number(res.headers.get('content-length') ?? 0) > 100 * MB) throw new MetaGraphError('WhatsApp documents are limited to 100 MB', 413)
   return Buffer.from(await res.arrayBuffer())

@@ -1,4 +1,5 @@
 import { googleOAuthAccessToken, googleServiceAccountAccessToken, type GoogleOAuthApp } from '@/lib/integrations/resolve'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Google Ads API REST client. Read paths (GAQL search/searchStream, listAccessibleCustomers) are
 // used today; `post` is the generic customer-scoped call that conversion uploads
@@ -162,7 +163,7 @@ export class GoogleAdsClient {
     this.customerId = normalizeCustomerId(opts.customerId)
     const login = normalizeCustomerId(opts.loginCustomerId)
     this.loginCustomerId = login && login !== this.customerId ? login : null
-    this.fetchImpl = opts.fetchImpl ?? ((...a) => fetch(...a))
+    this.fetchImpl = opts.fetchImpl ?? ((url, init) => resilientFetch('google:ads', url, init, { retries: 0, timeoutMs: 60_000 }))
     this.retryDelays = opts.retryDelays ?? DEFAULT_RETRY_DELAYS
     const { refreshToken, serviceAccount, oauthClient } = this.auth
     this.getAccessToken =
