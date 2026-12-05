@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getAllCategories, getAllBrands, getProduct } from '@/lib/queries'
@@ -22,6 +23,7 @@ export default async function EditProductPage({
   const { id } = await params
   const { back, draft } = await searchParams
   const host = await getHost()
+  const t = await getTranslations('admin.commerce')
   const product = await getProduct(id).catch(err => {
     console.error('[product-edit] getProduct failed for', id, err)
     return null
@@ -215,7 +217,7 @@ export default async function EditProductPage({
       }
     } else {
       const qty = parseFloat(p?.inventory_quantity ?? '0') || 0
-      if (qty > 0) liveStockGrains.push({ variant_id: null, sub_variant_id: null, label: 'Product', qty })
+      if (qty > 0) liveStockGrains.push({ variant_id: null, sub_variant_id: null, label: t('products.columns.product'), qty })
     }
   }
 
@@ -260,14 +262,14 @@ export default async function EditProductPage({
     <FormPage
       header={
         <PageHeader
-          back={{ href: ap(backUrl, host), label: 'Products' }}
-          title={isDraft ? (draftRow!.title ? `Edit Draft · ${draftRow!.title}` : 'Edit Draft') : 'Edit Product'}
-          description={isDraft ? 'Changes are saved to the draft only' : 'Update product information'}
-          badges={isDraft ? <Badge tone="amber">Draft pending</Badge> : undefined}
+          back={{ href: ap(backUrl, host), label: t('products.page.title') }}
+          title={isDraft ? (draftRow!.title ? t('products.edit.draftTitleNamed', { name: draftRow!.title }) : t('products.edit.draftTitle')) : t('products.edit.title')}
+          description={isDraft ? t('products.edit.draftDescription') : t('products.edit.description')}
+          badges={isDraft ? <Badge tone="amber">{t('products.edit.draftPending')}</Badge> : undefined}
         />
       }
     >
-      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun="product" />}
+      {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('products.drafts.entity')} />}
       <ProductForm
         initialLock={initialLock}
         initialFaqs={initialFaqs}

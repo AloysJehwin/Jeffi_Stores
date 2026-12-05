@@ -1,4 +1,5 @@
 // Types and time-series helpers for the product analytics page.
+import { createFormatters } from '@jeffi/i18n'
 
 export interface AnalyticsData {
   product: {
@@ -37,11 +38,7 @@ export type VariantSales = { variantName: string | null; orders: number; quantit
 
 export const RANGES = [7, 14, 30, 60, 90]
 export const PREVIEW = 5
-export const GRANULARITIES: { id: Granularity; label: string; plural: string }[] = [
-  { id: 'daily', label: 'Day', plural: 'days' },
-  { id: 'weekly', label: 'Week', plural: 'weeks' },
-  { id: 'monthly', label: 'Month', plural: 'months' },
-]
+export const GRANULARITIES: Granularity[] = ['daily', 'weekly', 'monthly']
 
 export const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
@@ -77,16 +74,17 @@ export function aggregate(series: TrafficRow[], mode: Granularity): TrafficRow[]
   return Array.from(buckets.values())
 }
 
-export function fmtLabel(date: string, mode: Granularity): string {
+export function fmtLabel(date: string, mode: Granularity, locale = 'en'): string {
+  const formatters = createFormatters(locale)
   const d = new Date(date)
   if (mode === 'monthly') {
-    return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    return formatters.date(d, { month: 'short', year: 'numeric' })
   }
+  const fmt = (dt: Date) => formatters.date(dt, { day: '2-digit', month: 'short' })
   if (mode === 'weekly') {
     const sun = new Date(d)
     sun.setDate(d.getDate() + 6)
-    const fmt = (dt: Date) => dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
     return `${fmt(d)} – ${fmt(sun)}`
   }
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+  return fmt(d)
 }

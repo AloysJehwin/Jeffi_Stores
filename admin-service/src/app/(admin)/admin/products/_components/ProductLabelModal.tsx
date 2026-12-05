@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { LABEL_SIZES, SHEET_STOCK, MM, type LabelSize } from '@/lib/documents/label-sizes'
 import type { LabelCodes } from '@/lib/documents/label-layout'
 import { CodesToggle, LabelPreview } from '@/components/admin/label-preview'
@@ -45,6 +46,8 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const [showPrice, setShowPrice] = useState(false)
   const [codes, setCodes] = useState<LabelCodes>('both')
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
 
   const spec = LABEL_SIZES.find(s => s.size === size)!
 
@@ -73,7 +76,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
         setSelected(new Set(rows.map((e: LabelEntry) => e.id)))
         if (rows.length > 0) setPreviewId(rows[0].id)
       })
-      .catch(() => setError('Could not load label data'))
+      .catch(() => setError(t('products.label.loadFailed')))
       .finally(() => setLoading(false))
   }, [product?.id])
 
@@ -109,7 +112,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       })
       if (!res.ok) {
         const d = await res.json()
-        throw new Error(d.error || 'Failed to generate labels')
+        throw new Error(d.error || t('products.label.generateFailed'))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -119,7 +122,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      showToast(e.message || 'Download failed', 'error')
+      showToast(e.message || t('products.label.downloadFailed'), 'error')
     } finally {
       setDownloading(false)
     }
@@ -136,7 +139,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
           key={s}
           type="button"
           onClick={() => setModalSize(s)}
-          title={s === 'sm' ? 'Compact' : s === 'md' ? 'Normal' : 'Wide'}
+          title={s === 'sm' ? t('products.label.compact') : s === 'md' ? t('products.label.normal') : t('products.label.wide')}
           className={`px-2 h-6 text-[10px] font-medium transition-colors ${i > 0 ? 'border-l border-border-default' : ''} ${
             modalSize === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary'
           }`}
@@ -155,7 +158,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       size={modalSize === 'sm' ? 'md' : modalSize === 'lg' ? 'xl' : 'lg'}
       title={
         <span className="flex items-center gap-3">
-          Print Labels
+          {t('products.label.title')}
           {sizeToggle}
         </span>
       }
@@ -163,11 +166,11 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-foreground-muted">
-            {selected.size} item{selected.size !== 1 ? 's' : ''} · {totalLabels} label{totalLabels !== 1 ? 's' : ''}
+            {t('products.label.summary', { items: selected.size, labels: totalLabels })}
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -176,7 +179,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
-              {downloading ? 'Generating…' : 'Download PDF'}
+              {downloading ? t('products.label.generating') : t('products.label.downloadPdf')}
             </button>
           </div>
         </div>
@@ -185,7 +188,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       <div className="-m-5">
         <div className="overflow-y-auto flex-1 p-5 space-y-5">
           <div>
-            <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Label Size</p>
+            <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.labelSize')}</p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
               {LABEL_SIZES.map(s => (
                 <button
@@ -222,7 +225,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
 
           <div className="flex flex-wrap gap-3">
             <div className="flex-1">
-              <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Format</p>
+              <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.format')}</p>
               <div className="flex gap-1.5">
                 {(['thermal', 'sheet'] as const).map(m => (
                   <button
@@ -234,14 +237,14 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                         : 'border-border-default text-foreground-secondary hover:border-accent-300'
                     }`}
                   >
-                    {m === 'thermal' ? 'Thermal' : 'A4 Sheet'}
+                    {m === 'thermal' ? t('products.label.thermal') : t('products.label.a4Sheet')}
                   </button>
                 ))}
               </div>
             </div>
             <div className="flex-1">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                Copies each
+                {t('products.label.copiesEach')}
               </p>
               <input
                 type="number"
@@ -254,16 +257,16 @@ export default function ProductLabelModal({ product, onClose }: Props) {
             </div>
             <div className="flex-1">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                Print Price
+                {t('products.label.printPrice')}
               </p>
               <div className="flex h-control-sm items-center">
-                <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? 'On' : 'Off'} />
+                <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? t('products.label.on') : t('products.label.off')} />
               </div>
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Codes</p>
+            <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.codes')}</p>
             <div className="flex">
               <CodesToggle value={codes} onChange={setCodes} />
             </div>
@@ -273,16 +276,16 @@ export default function ProductLabelModal({ product, onClose }: Props) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                  {product.has_variants ? 'Variants' : 'Product'}
+                  {product.has_variants ? t('products.label.variants') : t('products.columns.product')}
                 </p>
                 {entries.length > 1 && (
                   <div className="flex gap-2">
                     <button onClick={selectAll} className="text-[10px] text-accent-500 hover:text-accent-600">
-                      All
+                      {t('products.label.all')}
                     </button>
                     <span className="text-foreground-muted text-[10px]">·</span>
                     <button onClick={clearAll} className="text-[10px] text-foreground-muted hover:text-red-500">
-                      None
+                      {t('products.label.none')}
                     </button>
                   </div>
                 )}
@@ -293,7 +296,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                   <LoadingLines lines={4} />
                 </div>
               ) : entries.length === 0 ? (
-                <div className="text-xs text-foreground-muted py-4 text-center">No label data found</div>
+                <div className="text-xs text-foreground-muted py-4 text-center">{t('products.label.noData')}</div>
               ) : (
                 <div className="space-y-1 max-h-56 overflow-y-auto pr-1 py-0.5">
                   {entries.map(e => (
@@ -337,7 +340,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
 
             <div className="flex min-w-0 flex-col items-center gap-2 sm:shrink-0">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide self-start">
-                Preview
+                {t('products.label.preview')}
               </p>
               <div className="flex min-h-[100px] min-w-[140px] max-w-full items-center justify-center rounded-xl bg-surface-secondary p-2">
                 <LabelPreview
@@ -361,7 +364,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
           </div>
 
           <p className="text-[11px] text-foreground-muted">
-            {stock ? `Sheet stock: ${stock.name}. ` : ''}Print at actual size (100%), not fit to page.
+            {stock ? t('products.label.printHintStock', { name: stock.name }) : t('products.label.printHint')}
           </p>
 
           {error && (

@@ -1,16 +1,34 @@
+import { useTranslations } from 'next-intl'
 import { LoadingForm, LoadingTabs } from '@/components/admin/kit/skeleton'
 
 /** ProductForm on its Basics tab while the add / edit page loads. */
 export default function ProductFormLoading({ edit }: { edit?: boolean }) {
-  const tabs = ['Basics', 'Pricing & stock', 'Images & media', 'Details & specs', 'SEO', ...(edit ? ['Selling units'] : [])]
+  const t = useTranslations('admin.commerce')
+  const tabs = [
+    t('products.formLoading.basics'),
+    t('products.formLoading.pricing'),
+    t('products.formLoading.media'),
+    t('products.formLoading.details'),
+    t('products.formLoading.seo'),
+    ...(edit ? [t('products.formLoading.units')] : []),
+  ]
   return (
     <div className="space-y-5">
       <LoadingTabs tabs={tabs} />
       <LoadingForm
         sections={[
           {
-            title: 'Basics',
-            fields: ['Product Name *', 'SKU', 'HSN/SAC Code', 'MPN (Manufacturer Part No.)', 'GTIN / Barcode', 'Category *', 'Brand', 'Description'],
+            title: t('products.formLoading.basics'),
+            fields: [
+              t('products.formLoading.productName'),
+              t('products.columns.sku'),
+              t('products.formLoading.hsn'),
+              t('products.formLoading.mpn'),
+              t('products.formLoading.gtin'),
+              t('products.formLoading.category'),
+              t('products.columns.brand'),
+              t('products.detail.description'),
+            ],
           },
         ]}
       />

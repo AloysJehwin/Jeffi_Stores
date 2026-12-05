@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
+import { useTranslations } from 'next-intl'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { Card, badgeCls } from '@/components/admin/kit'
@@ -20,36 +21,53 @@ function StatusToggle({
   onToggle,
 }: {
   active: boolean
-  blockedBy: string | null
+  blockedBy: 'product' | 'variant' | null
   canWrite: boolean
   busy: boolean
   onToggle: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const shownActive = active && !blockedBy
+  const hiddenNote =
+    blockedBy === 'product'
+      ? active
+        ? t('products.view.variants.setActiveProductOff')
+        : t('products.view.variants.setInactiveProductOff')
+      : blockedBy === 'variant'
+        ? active
+          ? t('products.view.variants.setActiveVariantOff')
+          : t('products.view.variants.setInactiveVariantOff')
+        : undefined
   return (
     <div className="inline-flex flex-col items-center gap-0.5">
       <button
         type="button"
         onClick={() => canWrite && !busy && onToggle()}
         disabled={!canWrite || busy}
-        title={blockedBy ? `Set to ${active ? 'Active' : 'Inactive'}, but hidden because the ${blockedBy} is inactive` : undefined}
+        title={hiddenNote}
         className={`${badgeCls(shownActive ? 'green' : 'muted')} transition-opacity ${canWrite ? 'hover:opacity-75 cursor-pointer' : 'cursor-default'} ${busy ? 'opacity-50' : ''}`}
       >
-        {shownActive ? 'Active' : 'Inactive'}
+        {shownActive ? tc('status.active') : tc('status.inactive')}
       </button>
-      {blockedBy && active && <span className="text-[10px] text-foreground-muted">{blockedBy} inactive</span>}
+      {blockedBy && active && (
+        <span className="text-[10px] text-foreground-muted">
+          {blockedBy === 'product' ? t('products.view.variants.productInactive') : t('products.view.variants.variantInactive')}
+        </span>
+      )}
     </div>
   )
 }
 
 /** Variant name that lists its sub-variants (price, stock, shelf) on hover. */
 function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfStock: ShelfRow[] }) {
+  const t = useTranslations('admin.commerce')
   return (
     <HoverCard
       trigger={
         <span className="cursor-help">
           {v.variant_name}
-          <span className="ml-2 text-xs font-normal text-foreground-muted underline decoration-dotted">({subs.length} sub-variants)</span>
+          <span className="ml-2 text-xs font-normal text-foreground-muted underline decoration-dotted">{t('products.view.variants.subCount', { count: subs.length })}</span>
         </span>
       }
       align="left"
@@ -76,8 +94,8 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
                   </div>
                   <div className="flex shrink-0 items-center gap-3 text-right">
                     <span className="text-foreground-secondary">{price(sv.price)}</span>
-                    <span className={`font-medium ${qty === 0 ? 'text-red-600' : qty <= 3 ? 'text-orange-600' : 'text-foreground'}`}>Inv: {qty}</span>
-                    <span className="text-foreground-muted">Listed: {sv.stock_status || '—'}</span>
+                    <span className={`font-medium ${qty === 0 ? 'text-red-600' : qty <= 3 ? 'text-orange-600' : 'text-foreground'}`}>{t('products.view.variants.inv', { qty })}</span>
+                    <span className="text-foreground-muted">{t('products.view.variants.listed', { status: sv.stock_status || '—' })}</span>
                   </div>
                 </div>
                 {svShelf.length > 0 && <ShelfBadges rows={svShelf} small />}
@@ -100,26 +118,27 @@ export interface VariantsTableProps {
 }
 
 export function VariantsTable({ productId, productActive, variants, shelfStock, canWrite, status }: VariantsTableProps) {
+  const t = useTranslations('admin.commerce')
   const hasVariantShelf = shelfStock.some(r => r.variant_id !== null)
   const isOn = (row: any) => status.overrides[row.id] ?? row.is_active
   return (
-    <Card title={<>Variants ({variants.length})</>} flush>
+    <Card title={t('products.view.variants.title', { count: variants.length })} flush>
       <div className="overflow-x-auto border-t border-border-default">
         <table className="w-full text-sm tabular-nums">
           <thead className="border-b border-border-default bg-surface-secondary">
             <tr>
-              <th className={`${th} text-left`}>Image</th>
-              <th className={`${th} text-left`}>Variant</th>
-              <th className={`${th} hidden text-left sm:table-cell`}>SKU</th>
-              <th className={`${th} hidden text-left xl:table-cell`}>Amazon ASIN</th>
-              <th className={`${th} hidden text-left xl:table-cell`}>ISBN</th>
-              <th className={`${th} text-right`}>Price (incl. GST)</th>
-              <th className={`${th} hidden text-right md:table-cell`}>Ex-GST</th>
-              <th className={`${th} hidden text-right md:table-cell`}>MRP</th>
-              <th className={`${th} text-right`}>Inventory</th>
-              <th className={`${th} hidden text-right xl:table-cell`}>Stock Status</th>
-              {hasVariantShelf && <th className={`${th} hidden text-left xl:table-cell`}>Shelf</th>}
-              <th className={`${th} text-center`}>Status</th>
+              <th className={`${th} text-left`}>{t('products.view.variants.image')}</th>
+              <th className={`${th} text-left`}>{t('products.view.variants.variant')}</th>
+              <th className={`${th} hidden text-left sm:table-cell`}>SKU</th>{/* i18n-ignore */}
+              <th className={`${th} hidden text-left xl:table-cell`}>Amazon ASIN</th>{/* i18n-ignore */}
+              <th className={`${th} hidden text-left xl:table-cell`}>ISBN</th>{/* i18n-ignore */}
+              <th className={`${th} text-right`}>{t('products.view.variants.priceInclGst')}</th>
+              <th className={`${th} hidden text-right md:table-cell`}>{t('products.view.pricing.exGst')}</th>
+              <th className={`${th} hidden text-right md:table-cell`}>MRP</th>{/* i18n-ignore */}
+              <th className={`${th} text-right`}>{t('products.view.variants.inventory')}</th>
+              <th className={`${th} hidden text-right xl:table-cell`}>{t('products.view.fields.stockStatus')}</th>
+              {hasVariantShelf && <th className={`${th} hidden text-left xl:table-cell`}>{t('products.view.variants.shelf')}</th>}
+              <th className={`${th} text-center`}>{t('products.columns.status')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -151,7 +170,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                       </span>
                     </td>
                     <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">
-                      {v.asin ? <span title={v.asin_match ? `matched via ${v.asin_match}` : undefined}>{v.asin}</span> : '—'}
+                      {v.asin ? <span title={v.asin_match ? t('products.view.variants.matchedVia', { source: v.asin_match }) : undefined}>{v.asin}</span> : '—'}
                     </td>
                     <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">{v.isbn || '—'}</td>
                     <td className="px-4 py-3 text-right text-foreground">{!hasSubs && vMinPrice > 0 ? formatINR(vMinPrice) : '—'}</td>
@@ -161,7 +180,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                     <td className="hidden px-4 py-3 text-right text-foreground-muted xl:table-cell">{v.stock_status || '—'}</td>
                     {hasVariantShelf && (
                       <td className="hidden px-4 py-3 xl:table-cell">
-                        {hasSubs ? <span className="text-xs italic text-foreground-muted">see sub-variants</span> : <ShelfBadges rows={shelfFor(shelfStock, v.id, null)} />}
+                        {hasSubs ? <span className="text-xs italic text-foreground-muted">{t('products.view.variants.seeSubVariants')}</span> : <ShelfBadges rows={shelfFor(shelfStock, v.id, null)} />}
                       </td>
                     )}
                     <td className="px-4 py-3 text-center">

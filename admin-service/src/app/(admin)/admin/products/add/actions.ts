@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
@@ -46,6 +47,7 @@ export type ProductActionResult = { error?: string; details?: string[]; ok?: tru
 export async function createProduct(formData: FormData): Promise<ProductActionResult> {
   const denied = await productsWriteError()
   if (denied) return { error: denied }
+  const t = await getTranslations('admin.commerce')
 
   const intent = formData.get('intent') as string | null
   // Anything but an explicit publish (draft button, Enter-key submit) creates a create-draft:
@@ -97,9 +99,9 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   // ── Validation: drafts accept partial data; publish needs the full product.
   const errors: string[] = []
   if (isPublish) {
-    if (!rawName || rawName === DRAFT_NAME_PLACEHOLDER) errors.push('Product name is required.')
-    if (!categoryId) errors.push('Category is required.')
-    if (hasVariants && variants.length === 0) errors.push('Add at least one variant, or turn off variants.')
+    if (!rawName || rawName === DRAFT_NAME_PLACEHOLDER) errors.push(t('products.errors.nameRequired'))
+    if (!categoryId) errors.push(t('products.errors.categoryRequired'))
+    if (hasVariants && variants.length === 0) errors.push(t('products.errors.variantRequired'))
   }
   const gstErr = gstError(gstRaw)
   if (gstErr) errors.push(gstErr)
@@ -390,7 +392,7 @@ export async function createProduct(formData: FormData): Promise<ProductActionRe
   } catch (err: any) {
     console.error('[product-create] createProduct failed for', productId, 'intent=', intent, err)
     await cleanupS3()
-    return { error: productErrorMessage(err, 'Failed to create product. Please try again.') }
+    return { error: productErrorMessage(err, t('products.errors.createFailed')) }
   }
   // The create form writes product_images; product_media mirrors it (same ids).
   await (await import('@/lib/catalog/product-media')).syncLegacyImagesToMediaSafe(productId)

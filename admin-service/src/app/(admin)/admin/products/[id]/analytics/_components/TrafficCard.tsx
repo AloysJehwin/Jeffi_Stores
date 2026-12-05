@@ -1,17 +1,20 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChartCard } from '@/components/admin/kit'
 import { GRANULARITIES, aggregate, fmtLabel, type Granularity, type TrafficRow } from './analytics'
 
 const SERIES = [
-  { key: 'views', legend: 'Views', unit: 'views', bar: 'bg-blue-500', count: 'text-foreground' },
-  { key: 'carts', legend: 'Cart adds', unit: 'cart adds', bar: 'bg-amber-400', count: 'text-amber-500 dark:text-amber-400' },
-  { key: 'orders', legend: 'Orders', unit: 'orders', bar: 'bg-green-500', count: 'text-green-600 dark:text-green-400 font-semibold' },
+  { key: 'views', bar: 'bg-blue-500', count: 'text-foreground' },
+  { key: 'carts', bar: 'bg-amber-400', count: 'text-amber-500 dark:text-amber-400' },
+  { key: 'orders', bar: 'bg-green-500', count: 'text-green-600 dark:text-green-400 font-semibold' },
 ] as const
 
 /** Views, cart adds and orders per day / week / month as stacked mini bars. */
 export function TrafficCard({ series }: { series: TrafficRow[] }) {
+  const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const [granularity, setGranularity] = useState<Granularity>('daily')
   const [showZeros, setShowZeros] = useState(false)
 
@@ -20,23 +23,25 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
   const hasZeros = aggregated.some(r => total(r) === 0)
   const displayed = showZeros ? aggregated : aggregated.filter(r => total(r) > 0)
   const max = { views: Math.max(...displayed.map(d => d.views), 1), carts: Math.max(...displayed.map(d => d.carts), 1), orders: Math.max(...displayed.map(d => d.orders), 1) }
-  const showAll = `Show all ${aggregated.length} ${GRANULARITIES.find(g => g.id === granularity)!.plural}`
+  // i18n-keys: admin.commerce.products.analytics.showAll.*
+  const showAll = t(`products.analytics.showAll.${granularity}`, { count: aggregated.length })
 
   return (
     <ChartCard
-      title="Traffic"
+      title={t('products.analytics.traffic')}
       action={
         <div className="inline-flex h-control items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5">
           {GRANULARITIES.map(g => (
             <button
-              key={g.id}
-              onClick={() => setGranularity(g.id)}
-              aria-pressed={granularity === g.id}
+              key={g}
+              onClick={() => setGranularity(g)}
+              aria-pressed={granularity === g}
               className={`h-full rounded-md px-2.5 text-xs font-medium transition-colors ${
-                granularity === g.id ? 'bg-surface-elevated text-foreground shadow' : 'text-foreground-muted hover:text-foreground'
+                granularity === g ? 'bg-surface-elevated text-foreground shadow' : 'text-foreground-muted hover:text-foreground'
               }`}
             >
-              {g.label}
+              {/* i18n-keys: admin.commerce.products.analytics.granularity.* */}
+              {t(`products.analytics.granularity.${g}`)}
             </button>
           ))}
         </div>
@@ -44,7 +49,7 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
     >
       {displayed.length === 0 ? (
         <p className="py-2 text-sm text-foreground-muted">
-          No activity in this range.{' '}
+          {t('products.analytics.noActivity')}{' '}
           {hasZeros && (
             <button onClick={() => setShowZeros(true)} className="underline transition-colors hover:text-foreground">
               {showAll}
@@ -55,14 +60,15 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
         <div className="space-y-3">
           {displayed.map(d => (
             <div key={d.date} className="flex items-center gap-3 text-xs">
-              <span className={`shrink-0 text-foreground-muted ${granularity === 'weekly' ? 'w-32' : 'w-20'}`}>{fmtLabel(d.date, granularity)}</span>
+              <span className={`shrink-0 text-foreground-muted ${granularity === 'weekly' ? 'w-32' : 'w-20'}`}>{fmtLabel(d.date, granularity, locale)}</span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {/* i18n-keys: admin.commerce.products.analytics.seriesCount.* */}
                 {SERIES.map(s => (
                   <div key={s.key} className="flex h-2.5 items-center gap-1">
                     <div
                       className={`${s.bar} h-full rounded-sm transition-all`}
                       style={{ width: `${(d[s.key] / max[s.key]) * 100}%`, minWidth: d[s.key] > 0 ? '2px' : '0' }}
-                      title={`${d[s.key]} ${s.unit}`}
+                      title={t(`products.analytics.seriesCount.${s.key}`, { count: d[s.key] })}
                     />
                     <span className={`w-6 shrink-0 text-[10px] tabular-nums ${s.count}`}>{d[s.key]}</span>
                   </div>
@@ -75,15 +81,16 @@ export function TrafficCard({ series }: { series: TrafficRow[] }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-3 text-xs text-foreground-muted">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {/* i18n-keys: admin.commerce.products.analytics.series.* */}
           {SERIES.map(s => (
             <span key={s.key} className="flex items-center gap-1.5">
-              <span className={`inline-block h-2.5 w-3 rounded-sm ${s.bar}`} /> {s.legend}
+              <span className={`inline-block h-2.5 w-3 rounded-sm ${s.bar}`} /> {t(`products.analytics.series.${s.key}`)}
             </span>
           ))}
         </div>
         {hasZeros && (
           <button onClick={() => setShowZeros(v => !v)} className="font-medium text-accent-500 transition-colors hover:text-accent-600">
-            {showZeros ? 'Hide zero days' : showAll}
+            {showZeros ? t('products.analytics.hideZeroDays') : showAll}
           </button>
         )}
       </div>
