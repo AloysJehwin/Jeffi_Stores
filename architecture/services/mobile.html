@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav">
+<a href="../index.html">Overview</a>
+<a href="../platform/infrastructure.html">Infrastructure</a>
+<a href="../platform/request-flows.html">Request flows</a>
+<a href="../services/storefront.html">Storefront</a>
+<a href="../services/admin.html">Admin</a>
+<a href="../services/business.html">Business</a>
+<a href="../services/showcase.html">Showcase</a>
+<a href="../services/store-core.html">Store core</a>
+<a href="../services/mobile.html" aria-current="page">Mobile</a>
+<a href="../services/controller.html">Controller</a>
+<a href="../services/messaging.html">Messaging</a>
+<a href="../services/document.html">Documents</a>
+<a href="../services/public-api.html">Public API</a>
+<a href="../services/voice.html">Voice</a>
+<a href="../services/ai-platform.html">AI platform</a>
+<a href="../services/packages.html">Shared packages</a>
+</nav>
+</header>
+<main class="page">
+<h1>Mobile</h1>
+<p class="lede">Two parts in one folder: <code>mobile-service</code>, a small API the phone app talks to, and <code>mobile-service/client</code>, the Expo shopping app for Android, built by EAS and released from the same main-merge pipeline as the web.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<div class="grid">
+<div class="card"><h3>mobile-service (the API)</h3><p>A Fastify server on <code>mobile.jeffistores.in</code>, the one host the app calls. It answers a few native endpoints itself (<code>/v1/app/*</code>) and forwards every <code>/api/*</code> call to the storefront in the cluster, so orders, payments and sign-in keep one implementation.</p></div>
+<div class="card"><h3>The app (client/)</h3><p>An Expo (React Native) app named Jeffi Stores, published on Google Play. Shoppers browse, buy and track orders; business buyers sign in to their own portal, ask for quotes and order.</p></div>
+<div class="card"><h3>Which store</h3><p>The service presents the flagship's public host (<code>PUBLIC_SITE_URL</code>) to the storefront and reads the flagship's database, so the app shops the flagship store. One deployment on the platform; it is never provisioned per store.</p></div>
+</div>
+<p><span class="tag">Fastify</span> <span class="tag">TypeScript</span> <span class="tag">undici</span> <span class="tag">Expo SDK 58</span> <span class="tag">React Native</span> <span class="tag">expo-router</span> <span class="tag">EAS Build and Update</span></p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<h3>The API</h3>
+<dl class="kv">
+<dt>Deployment</dt><dd><code>jeffi-stores-mobile-service</code> in namespace <code>jeffi</code>, port 3103</dd>
+<dt>Route</dt><dd>Traefik <code>Host(`mobile.jeffistores.in`)</code>, middlewares <code>strip-client-cert</code> and <code>compress</code></dd>
+<dt>Copies</dt><dd>HorizontalPodAutoscaler from 1 to 2 (targets 350m CPU and 220Mi)</dd>
+<dt>Resources</dt><dd>Requests 25m CPU and 128Mi; limits 500m and 256Mi; <code>NODE_OPTIONS=--max-old-space-size=192</code></dd>
+<dt>Probes</dt><dd><code>/healthz</code> (startup, liveness) and <code>/readyz</code> (readiness: database and Redis)</dd>
+<dt>Image</dt><dd><code>deploy/services.Dockerfile</code>, target <code>mobile</code> (shared with messaging, documents and public-api)</dd>
+<dt>Locally</dt><dd><code>npm --prefix mobile-service run dev</code> (port 3103); the app points at it with <code>EXPO_PUBLIC_API_URL</code></dd>
+</dl>
+<h3>The app</h3>
+<dl class="kv">
+<dt>Builds</dt><dd>In Expo's cloud with EAS. Profiles in <code>eas.json</code>: <code>development</code> (dev client, internal APK), <code>preview</code> (internal APK) and <code>production</code> (Play app bundle, version code auto-incremented)</dd>
+<dt>Updates</dt><dd><code>expo-updates</code> checks on launch. The runtime version is a fingerprint of the native code, so an update only reaches builds with the same native code.</dd>
+<dt>Store</dt><dd>Google Play. The CI job submits production builds to the Play internal track; promotion is done in Play Console.</dd>
+</dl>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<h3>API routes (<code>mobile-service/src/server.ts</code>)</h3>
+<table>
+<thead><tr><th>Route</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /v1/app/config</code></td><td>What the app needs at launch: minimum app version (<code>MIN_APP_VERSION</code>, to force an update), the site URL, store name, logo and contact from <code>site_settings</code>, whether Razorpay and cash on delivery are on, and whether server-side image resizing is ready. Cached for 60 seconds.</td></tr>
+<tr><td><code>GET</code> / <code>PUT /v1/app/locale</code></td><td>The signed-in person's language (<code>users.preferred_locale</code>), which their emails and messages follow. The service asks the storefront who is calling (<code>/api/auth/me</code>, or <code>/api/business/me</code> for a business buyer) and touches only that row.</td></tr>
+<tr><td><code>ALL /api/*</code></td><td>Forwarded to the storefront in the cluster, as the web would call it.</td></tr>
+<tr><td><code>/healthz</code>, <code>/api/health</code>, <code>/readyz</code></td><td>Probes.</td></tr>
+</tbody>
+</table>
+<h3>What the forwarder does</h3>
+<ul>
+<li>Sends the request to <code>STOREFRONT_URL</code> with <code>x-forwarded-host</code> set to the public site's host, so the storefront resolves the store as it does for the web. Hop-by-hop headers are dropped; non-JSON bodies (uploads, forms) stream through untouched.</li>
+<li>Sign-in responses carry the session only as a cookie. The app keeps it as a bearer token instead, so for <code>/api/auth/*</code> and <code>/api/business/*</code> the service copies <code>user_sid</code> or <code>business_sid</code> into the JSON body as <code>token</code>. The storefront accepts <code>Authorization: Bearer &lt;sid&gt;</code>.</li>
+<li>For old app builds that do not size their own images, it rewrites image URLs in JSON to the web host's <code>/_next/image</code> at a fixed width. Newer builds send <code>X-Jeffi-Image-Sizing</code> and get the originals.</li>
+<li>Timeouts: 30 seconds for headers, 120 seconds for the body.</li>
+<li>Razorpay and other server-to-server webhooks stay on the web host; the app never needs them.</li>
+</ul>
+<p>A global rate limit of 240 requests per minute per client applies, counted in Redis. Behind CloudFront, the client address is read from <code>CloudFront-Viewer-Address</code> only when the request carries the origin secret.</p>
+<h3>The app (<code>mobile-service/client</code>)</h3>
+<table>
+<thead><tr><th>Area</th><th>Screens (expo-router, <code>app/</code>)</th></tr></thead>
+<tbody>
+<tr><td>Tabs</td><td>Home, products, wishlist, cart, account</td></tr>
+<tr><td>Sign-in</td><td>Login, sign-up and email code; business login and sign-up; business pending</td></tr>
+<tr><td>Catalogue</td><td>Product, category, categories, brands, compare</td></tr>
+<tr><td>Checkout</td><td>Review, payment, UPI, confirmation</td></tr>
+<tr><td>Account</td><td>Orders, addresses, profile, sessions, notifications, transactions, subscriptions, rewards, referrals, quotes (list, new, detail), delete account</td></tr>
+<tr><td>Info</td><td>About, contact, support, support chat, return policy, legal pages</td></tr>
+</tbody>
+</table>
+<p>The app's code lives in <code>src/</code>: the API client (<code>src/api/client.ts</code>), UI kit, hooks, stores, i18n and theme. Session tokens are kept in <code>expo-secure-store</code>, one for the shopper and one for the business portal, so a person can switch between them without signing in again. Sign-in with Google, push notifications (Firebase and <code>expo-notifications</code>, device registered through <code>/api/user/push-devices</code>), video, image and document pickers, and a UPI intent plugin are part of the native build.</p>
+<h3>Background work and scopes</h3>
+<p>The API runs no jobs and keeps no state beyond a short config cache. Admin scopes do not apply: it serves shoppers and business buyers, whose sessions the storefront checks.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>None. <code>mobile-service</code> has no <code>database/</code> folder. It reads <code>site_settings</code> and <code>gallery_images</code> and reads and writes <code>users.preferred_locale</code> in the flagship database (tables owned by the storefront and admin services), through a pool of at most 5 connections (<code>mainPool</code> from <code>packages/tenancy</code>). Everything else goes through the storefront.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  APP["Expo app on the phone"] -->|"HTTPS, Bearer sid"| T["Traefik: mobile.jeffistores.in"]
+  T --> M["jeffi-stores-mobile-service"]
+  M -->|"/api/* with public host"| SF["jeffi-stores-storefront-service"]
+  M -->|"config, locale"| DB[("Flagship DB")]
+  M --> R[("Redis: rate limit")]
+  APP -->|"OTA updates"| EXPO["EAS Update"]
+  APP -->|"device token"| FCM["Firebase Cloud Messaging"]
+  APP -->|"pay"| RZ["Razorpay, UPI apps"]
+  CI["GitHub Actions: Mobile · Android"] --> EAS["EAS Build"] --> PLAY["Google Play internal track"]
+  CI --> EXPO
+</pre>
+<figcaption>The app talks to one host; everything it buys or reads goes through the storefront.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Peer</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Storefront</td><td>All <code>/api</code> calls: products, cart, checkout, Razorpay and UPI, orders, account, business portal and RFQs.</td></tr>
+<tr><td>Flagship database</td><td>Config and the person's language only.</td></tr>
+<tr><td>Admin service</td><td>Sends app push notifications through FCM (<code>packages/push</code>) to the devices the app registered.</td></tr>
+<tr><td>EAS (Expo)</td><td>Builds the signed app bundle and serves over-the-air updates.</td></tr>
+<tr><td>Google Play</td><td>Distribution. Builds go to the internal track first.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sequence">
+<h2>One request end to end: signing in from the app</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant A as App
+  participant T as Traefik
+  participant M as Mobile service
+  participant SF as Storefront
+  participant DB as Store DB
+  A->>T: POST /api/auth/login (email and code) on mobile host
+  T->>M: route by host
+  M->>M: rate limit check (Redis)
+  M->>SF: same request, x-forwarded-host = public site host
+  SF->>DB: verify code, create auth_sessions row
+  SF-->>M: 200 with Set-Cookie user_sid
+  M->>M: copy the sid into the JSON body as token
+  M-->>A: 200 with token
+  A->>A: store token in secure storage
+  A->>M: later calls with Authorization: Bearer token
+</pre>
+<figcaption>The storefront issues a cookie session; the mobile service hands it to the app as a bearer token.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only.</p>
+<dl class="kv">
+<dt>API: secrets</dt><dd><code>SM_SECRET_ID</code> (<code>jeffi/mobile/production</code>)</dd>
+<dt>API: peers</dt><dd><code>STOREFRONT_URL</code>, <code>PUBLIC_SITE_URL</code></dd>
+<dt>API: database and cache</dt><dd><code>DATABASE_URL</code>, <code>DB_IAM_AUTH</code>, <code>REDIS_URL</code>, <code>REDIS_PASSWORD</code></dd>
+<dt>API: behaviour</dt><dd><code>MIN_APP_VERSION</code>, <code>APP_IMAGE_RESIZE</code>, <code>EDGE_ORIGIN_SECRET</code>, <code>PORT</code>, <code>LOG_LEVEL</code></dd>
+<dt>App build</dt><dd><code>EXPO_PUBLIC_API_URL</code>, <code>EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID</code>, <code>EXPO_PUBLIC_ENABLE_RAZORPAY</code></dd>
+<dt>CI secrets</dt><dd><code>EXPO_TOKEN</code>, <code>GOOGLE_PLAY_SERVICE_ACCOUNT_JSON</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Thin and stateless.</strong> The API scales from 1 to 2 copies. Its keep-alive timeout is above Traefik's backend idle timeout, so Traefik closes idle sockets first.</li>
+<li><strong>If the storefront is down</strong>, every forwarded call fails; <code>/v1/app/config</code> can still answer from the database.</li>
+<li><strong>Rate limits</strong> answer 429 with a retry header; with no Redis they count per pod.</li>
+<li><strong>Forced updates.</strong> Raising <code>MIN_APP_VERSION</code> makes older apps ask the user to update.</li>
+<li><strong>Safe image rollout.</strong> Image resizing turns on only after the service has seen the web host resize a real gallery image, re-checked hourly when on and every 5 minutes when off.</li>
+</ul>
+<h3>Release (CI job "Mobile · Android")</h3>
+<p>It runs after the <code>production</code> approval, in the same release as the web, and only when the merge touched <code>mobile-service/client</code>:</p>
+<ol>
+<li>Work out the app's runtime version (the native-code fingerprint) and the one of the last finished Play build.</li>
+<li>If they match, the change is JavaScript only: publish an EAS Update on the <code>production</code> channel. Phones pick it up on their next launch, with no Play review.</li>
+<li>If they differ, EAS builds a new signed app bundle and submits it to the Play internal track (when <code>GOOGLE_PLAY_SERVICE_ACCOUNT_JSON</code> is set; otherwise it only builds).</li>
+</ol>
+<p>The API itself ships like the other services: its image is built in CI and rolled out by the release scripts.</p>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/src/server.ts">mobile-service/src/server.ts</a>: the whole API</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/client/app">mobile-service/client/app</a>: the app's screens</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/client/src/api/client.ts">mobile-service/client/src/api/client.ts</a>: the app's API client and token storage</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/mobile-service/client/eas.json">mobile-service/client/eas.json</a>: EAS build profiles</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/.github/workflows/ci.yml">.github/workflows/ci.yml</a>: the <code>mobile-android</code> job</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-mobile-service.yaml">deploy/k8s/platform/48-mobile-service.yaml</a>: deployment and route</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/services.Dockerfile">deploy/services.Dockerfile</a>: the image</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>

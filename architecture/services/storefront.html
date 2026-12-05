@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storefront · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav">
+<a href="../index.html">Overview</a>
+<a href="../platform/infrastructure.html">Infrastructure</a>
+<a href="../platform/request-flows.html">Request flows</a>
+<a href="../services/storefront.html" aria-current="page">Storefront</a>
+<a href="../services/admin.html">Admin</a>
+<a href="../services/business.html">Business</a>
+<a href="../services/showcase.html">Showcase</a>
+<a href="../services/store-core.html">Store core</a>
+<a href="../services/mobile.html">Mobile</a>
+<a href="../services/controller.html">Controller</a>
+<a href="../services/messaging.html">Messaging</a>
+<a href="../services/document.html">Documents</a>
+<a href="../services/public-api.html">Public API</a>
+<a href="../services/voice.html">Voice</a>
+<a href="../services/ai-platform.html">AI platform</a>
+<a href="../services/packages.html">Shared packages</a>
+</nav>
+</header>
+<main class="page">
+<h1>Storefront service</h1>
+<p class="lede">The shopper's side of every store: catalogue, search, cart, checkout and accounts. It also owns every store <code>/api</code> route, so the admin panel and the B2B portal call it too, each on its own host.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p><code>storefront-service</code> is a Next.js app built on <a href="store-core.html">store core</a>. Each store gets its own copy. It renders the store's website and answers the store's API.</p>
+<p><span class="tag">Next.js 15</span> <span class="tag">React</span> <span class="tag">TypeScript</span> <span class="tag">PostgreSQL</span> <span class="tag">Redis</span> <span class="tag">Tailwind</span></p>
+<div class="grid">
+<div class="card"><h3>Shoppers</h3><p>Browse, search, add to cart, pay, track orders and manage their account. Pages can carry a language prefix; <code>packages/i18n</code> defines nine languages: English and eight Indian languages.</p></div>
+<div class="card"><h3>Admin and business UIs</h3><p>The <a href="admin.html">admin panel</a> and the <a href="business.html">B2B portal</a> call store <code>/api</code> routes on their own host. The routing table sends <code>/api/*</code> here unless the path belongs to another app (<code>/api/admin</code>, <code>/api/ecom</code>, crons and so on).</p></div>
+<div class="card"><h3>The mobile app</h3><p>The Play Store app talks only to <a href="mobile.html">mobile-service</a>, which forwards <code>/api/*</code> to the flagship's storefront inside the cluster.</p></div>
+<div class="card"><h3>Providers</h3><p>Razorpay, PhonePe and the marketplaces (Myntra, AJIO, Flipkart) post webhooks to <code>/api/webhooks/*</code>.</p></div>
+</div>
+<p>It serves these hosts:</p>
+<table>
+<thead><tr><th>Host</th><th>What it shows</th></tr></thead>
+<tbody>
+<tr><td><code>{slug}.jeffistores.in</code>, the flagship's <code>jeffistores.in</code>, a connected or bought domain</td><td>The store's website and <code>/api</code></td></tr>
+<tr><td><code>vault-{slug}.</code> (or <code>vault.</code> on the store's domain)</td><td>The digital vault: a buyer's library of digital products, behind its own sign-in</td></tr>
+<tr><td><code>forms-{slug}.</code> (or <code>forms.</code>)</td><td>Review and feedback forms a store sends out</td></tr>
+<tr><td>Any host, <code>/_next/</code> and <code>public/</code> files</td><td>Static assets and the image optimiser. The other apps load their own build output under a prefix (<code>/_admin</code>, <code>/_business</code>, <code>/_controller</code>), so <code>/_next/</code> is always the storefront's.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<p>Every service runs as its own Kubernetes pod from its own image. The four store-side Next apps share one Dockerfile, <code>deploy/next-app.Dockerfile</code>, built with <code>APP=storefront-service</code>. Traefik sends each request here from one routing table (see <a href="store-core.html#routing">store core</a>). The cluster layout is on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+<table>
+<thead><tr><th></th><th>Platform (the flagship store)</th><th>Each store tenant</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td><code>jeffi-stores-storefront-service</code></td><td><code>{slug}-storefront-service</code></td></tr>
+<tr><td>Namespace</td><td><code>jeffi</code></td><td><code>tenant-{slug}</code></td></tr>
+<tr><td>Port</td><td>3000</td><td>3000</td></tr>
+<tr><td>Copies</td><td>HorizontalPodAutoscaler, 2 to 3 (targets: 700m CPU, 870Mi memory per pod on average); PodDisruptionBudget keeps 1</td><td>From the store's compute spec (<code>lib/compute/presets.ts</code>), for example 1 copy on Basic, 1 to 2 on Small</td></tr>
+<tr><td>Resources</td><td>Requests 75m CPU and 384Mi; limits 1500m and 1Gi</td><td>Sized per store by the compute spec</td></tr>
+<tr><td>Probes</td><td colspan="2"><code>/api/health</code> (startup and liveness) and <code>/api/ready</code> (readiness), sent with <code>Host: localhost</code></td></tr>
+<tr><td>Pinned to</td><td>Nothing: the platform's pods serve the flagship and skip store tenants</td><td><code>SERVICE_TENANT_SLUG={slug}</code>: the pod answers only its own store</td></tr>
+</tbody>
+</table>
+<p>The platform manifests are <code>deploy/k8s/platform/40-store-services.yaml</code>. A store's objects are rendered in code by <code>packages/store-core/src/lib/k8s/tenant-workload.ts</code> and applied by the controller. Locally the app runs with <code>npm run dev:app:storefront</code> on port 3010 behind the dev router on port 3000.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<h3>Pages</h3>
+<p>The App Router tree has 44 pages in five route groups (counted on the date in the footer):</p>
+<table>
+<thead><tr><th>Route group</th><th>Pages</th></tr></thead>
+<tbody>
+<tr><td><code>(storefront)</code></td><td>products, categories, brands, cart, checkout (with <code>review</code> and <code>payment-callback</code>), <code>pay/upi</code>, account and orders, wishlist, compare, subscribe, review, birthday; <code>r/[code]</code> is a referral link that sets a cookie and redirects</td></tr>
+<tr><td><code>(marketing)</code></td><td>home, about, contact, support, legal, return policy, Meta compliance pages, and <code>p/[slug]</code> for pages a store builds in the Site Builder</td></tr>
+<tr><td><code>(auth)</code></td><td>login, signup, auth callbacks</td></tr>
+<tr><td><code>(portal)</code></td><td><code>forms/[slug]</code> (the forms host) and <code>staff</code>, an installable staff app (customers, orders and notes)</td></tr>
+<tr><td><code>(vault)</code></td><td>the vault's library and item pages, reachable only through the vault host</td></tr>
+</tbody>
+</table>
+<h3>API routes</h3>
+<p>There are 206 route files under <code>src/app</code>. Almost all sit in <code>api/(public)</code>:</p>
+<table>
+<thead><tr><th>Area</th><th>Routes under <code>/api</code></th></tr></thead>
+<tbody>
+<tr><td>Catalogue</td><td><code>products</code>, <code>categories</code>, <code>brands</code>, <code>search</code>, <code>home</code>, <code>gallery</code>, <code>recommendations</code>, <code>feed/google</code> (the product feed for Google)</td></tr>
+<tr><td>Cart and checkout</td><td><code>cart</code>, <code>coupons</code>, <code>checkout/intents</code>, <code>orders</code>, <code>razorpay</code> (create-order, verify, payment-link, offers, check-pending), <code>payments/upi</code>, <code>subscriptions</code>, <code>shipping/rate</code>, <code>delivery-check</code>, <code>pincode</code>, <code>track</code></td></tr>
+<tr><td>Accounts</td><td><code>auth</code> (OTP, Google, sessions), <code>user</code>, <code>account</code>, <code>wishlist</code>, <code>reviews</code>, <code>referrals</code>, <code>rewards</code>, <code>notify-back-in-stock</code>, <code>unsubscribe</code>, <code>email-events</code></td></tr>
+<tr><td>B2B portal</td><td><code>business/*</code>: sign-in, sessions, RFQs and messages. They live here but belong to the <a href="business.html">business service</a>'s data.</td></tr>
+<tr><td>AI</td><td><code>ai-assistant</code>, <code>customer-agent/chat</code>, <code>ai-pitch</code>, <code>ai-recap</code>, <code>ai-cart-insight</code>, <code>ai-affirmation</code>, <code>generate-image</code></td></tr>
+<tr><td>Support and staff</td><td><code>support/*</code> (chat sessions, attachments, bot, presence), <code>staff/*</code></td></tr>
+<tr><td>Forms and vault</td><td><code>forms/[slug]</code>, <code>vault/*</code> (hand-off, stream, owned items)</td></tr>
+<tr><td>Webhooks</td><td><code>webhooks/razorpay/[tenant]</code>, <code>webhooks/upi/[tenant]</code>, <code>webhooks/myntra</code>, <code>webhooks/ajio</code>, <code>webhooks/flipkart</code></td></tr>
+<tr><td>Internal and probes</td><td><code>(internal)/revalidate</code>, <code>health</code>, <code>ready</code></td></tr>
+</tbody>
+</table>
+<p>Myntra appends fixed paths to the seller's domain, so <code>next.config.js</code> rewrites <code>/storefront/v4/*</code> and <code>/failureinventory/update</code> to the Myntra webhook.</p>
+<h3>Middleware</h3>
+<p>The app's <code>middleware.ts</code> re-exports the shared middleware from store core. For each request it strips a language prefix, removes headers a client could forge (<code>x-tenant-*</code>, <code>x-user-*</code>, client-certificate headers), resolves the store from the host, sets <code>x-tenant-slug</code>, and returns 404 for any path the routing table gives to another app or another store.</p>
+<h3>Background work</h3>
+<ul>
+<li>No scheduled jobs run here. <code>IN_PROCESS_CRON=false</code> on every pod; a store's crons run on its <a href="admin.html#inside">admin service</a>.</li>
+<li>Post-payment effects (confirmation mail, admin notice, settlement and so on) run inline after the order is committed. With <code>EVENT_OUTBOX=1</code> they are instead written as <code>event_outbox</code> rows in the order's own transaction, and the <strong>outbox relay</strong> (<code>lib/reliability/relay.ts</code>) delivers them: it runs in every app process, ticks every 15 seconds and drains with <code>SKIP LOCKED</code>, so any number of copies is safe. The switch is off by default (<code>docs/plans/infra/ASYNC_RELIABILITY.md</code>).</li>
+<li>With <code>WEBHOOK_INBOX=1</code>, incoming webhooks are recorded in <code>webhook_inbox</code> first (<code>lib/reliability/route-inbox.ts</code>), so a retried delivery is handled once. Also off by default; a database problem never blocks a webhook.</li>
+</ul>
+<h3>Admin scopes</h3>
+<p>Shopper routes use customer sessions, not admin scopes: a <code>user_sid</code> cookie on the web, or <code>Authorization: Bearer &lt;sid&gt;</code> from the app. About 19 route files also serve the admin panel and check the admin caller (<code>requireAdminScope</code> or <code>authenticateAdmin</code>), for example <code>orders</code>, <code>gallery</code>, <code>customers</code>, <code>categories</code> and <code>brands</code>. Scopes are defined in store core (<a href="admin.html#scopes">see the admin page</a>).</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>The storefront owns 35 tables, all in the <strong>tenant set</strong>: they exist in every store's own database and in the flagship's. None are <code>platform-only/</code>. The DDL is in <code>storefront-service/database/</code>.</p>
+<table>
+<thead><tr><th>File</th><th>Tables</th><th>Set</th></tr></thead>
+<tbody>
+<tr><td><code>tables/users.sql</code></td><td><code>users</code>, <code>addresses</code></td><td>tenant</td></tr>
+<tr><td><code>tables/orders.sql</code></td><td><code>cart_items</code>, <code>order_items</code>, <code>order_status_history</code>, <code>order_adjustment_lines</code>, <code>address_change_requests</code>, <code>return_requests</code>, <code>return_request_items</code>, <code>back_in_stock_notify</code>, <code>vault_entitlements</code>, <code>subscription_cycle_orders</code>, <code>subscription_redemptions</code></td><td>tenant</td></tr>
+<tr><td><code>tables/payments.sql</code></td><td><code>pending_payment_intents</code>, <code>subscription_plans_cache</code></td><td>tenant</td></tr>
+<tr><td><code>tables/reviews.sql</code></td><td><code>product_reviews</code>, <code>product_views</code>, <code>review_form_submissions</code>, <code>wishlist_items</code></td><td>tenant</td></tr>
+<tr><td><code>tables/marketing.sql</code></td><td><code>coupon_usage</code>, <code>reward_game_plays</code>, <code>subscriptions</code></td><td>tenant</td></tr>
+<tr><td><code>tables/crm.sql</code></td><td><code>customer_activity_log</code>, <code>customer_notes</code>, <code>customer_note_attachments</code></td><td>tenant</td></tr>
+<tr><td><code>tables/auth.sql</code></td><td><code>user_oauth_identities</code>, <code>vault_tickets</code></td><td>tenant</td></tr>
+<tr><td><code>tables/logs.sql</code></td><td><code>page_events</code>, <code>search_logs</code>, <code>user_search_history</code>, <code>vault_access_log</code></td><td>tenant</td></tr>
+<tr><td><code>tables/ai.sql</code></td><td><code>ai_queries</code>, <code>ai_feedback</code></td><td>tenant</td></tr>
+<tr><td><code>tables/reliability.sql</code></td><td><code>webhook_inbox</code>, <code>event_outbox</code></td><td>tenant</td></tr>
+</tbody>
+</table>
+<p>It also reads and writes tables other services own, in the same database: products, categories, <code>orders</code> and <code>site_settings</code> belong to the admin service, for example. Ownership only decides where the DDL lives (<code>docs/DATABASE_OWNERSHIP.md</code>). Destructive or data changes go in <code>database/migrations/</code> as date-prefixed files.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  B["Browser"] --> SF["{slug}-storefront-service"]
+  ADM["Admin and business UIs"] -->|"/api on their own host"| SF
+  MOB["mobile-service"] -->|"/api/* with a Bearer session"| SF
+  PROV["Razorpay, PhonePe, Myntra, AJIO, Flipkart"] -->|"webhooks"| SF
+  SF --> CP[("Control plane tables, flagship DB")]
+  SF --> DB[("The store's own DB")]
+  SF --> R[("Redis")]
+  SF -->|"signed service token"| MSG["messaging-service"]
+  SF -->|"signed service token"| DOC["document-service"]
+  SF -->|"AI_GATEWAY_TOKEN"| AI["AI gateway"]
+  SF --> PAY["Razorpay and PhonePe APIs"]
+  SF --> DEL["Delhivery"]
+  SF --> S3["S3 and CloudFront"]
+  SF -->|"SMTP"| SES["Amazon SES"]
+</pre>
+<figcaption>Calls into and out of a store's storefront pod.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Peer</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Control plane</td><td>Host-to-store lookups (<code>tenants</code>, <code>tenant_infra</code>, plans) through <code>controlPlanePool()</code>, cached in the process for about 60 seconds.</td></tr>
+<tr><td>Store database</td><td>The per-store pool in <code>lib/shared/db.ts</code>, chosen from the request's store (<a href="store-core.html#pools">how</a>).</td></tr>
+<tr><td>messaging-service</td><td>Templated email, SMS and WhatsApp (<code>sendByTemplate</code> posts to <code>MESSAGING_URL</code>). Each call carries an HMAC-signed token, valid for 60 seconds, with the store's <code>tenantId</code> and <code>tenantSlug</code> (<code>SERVICE_AUTH_SECRET</code>). Calls go through <code>resilientFetch</code> from <code>packages/resilience</code> (timeouts, retries, circuit breaker).</td></tr>
+<tr><td>Amazon SES</td><td>Some store mails, such as the order confirmation, are sent straight from the app over SES SMTP (<code>lib/email</code>, with nodemailer).</td></tr>
+<tr><td>document-service</td><td>Invoices and other rendered documents (<code>DOCUMENTS_URL</code>), with the same kind of signed token.</td></tr>
+<tr><td>AI gateway</td><td>Every model call goes through <code>lib/shared/ai-client.ts</code> to the AI platform's gateway (<code>AI_GATEWAY_URL</code>, <code>AI_GATEWAY_TOKEN</code>). There is no direct path to a model provider. Usage is billed to the store.</td></tr>
+<tr><td>Razorpay</td><td><code>getRazorpayInstanceFor(tenantId)</code> uses the store's own keys when it connected its account, else the platform's central account with a Route transfer to the store's linked account.</td></tr>
+<tr><td>UPI</td><td>PhonePe's hosted checkout when the store saved PhonePe credentials, else payment to the store's UPI ID confirmed by the bank's alert email (<code>docs/PAYMENTS_UPI.md</code>).</td></tr>
+<tr><td>Delhivery</td><td>Pincode serviceability, delivery estimates, shipping rates and tracking.</td></tr>
+<tr><td>S3 and CloudFront</td><td>Uploads, the gallery, product media and vault files; media is served from the CDN.</td></tr>
+<tr><td>Google</td><td>Google sign-in for shoppers (<code>GOOGLE_CLIENT_ID</code>).</td></tr>
+<tr><td>public-api-service</td><td>The public API gateway may forward a signed principal for this store. Middleware keeps it only when it verifies for this store and host.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sequence">
+<h2>One request end to end: paying with Razorpay</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant B as Shopper's browser
+  participant T as Traefik
+  participant SF as Storefront pod
+  participant CP as Control plane tables
+  participant DB as Store DB
+  participant RZ as Razorpay
+  participant O as Outbox relay
+  B->>T: POST /api/razorpay/create-order (store host)
+  T->>SF: route by host and path
+  SF->>CP: resolve store from host (cached about 60 s)
+  SF->>RZ: orders.create with the store's or central keys
+  RZ-->>SF: Razorpay order id
+  SF->>DB: INSERT pending_payment_intents
+  SF-->>B: order id and key id
+  B->>RZ: pay in Razorpay Checkout
+  RZ-->>B: payment id and signature
+  B->>SF: POST /api/razorpay/verify
+  SF->>SF: check the HMAC signature
+  SF->>DB: claim the intent, create the order (with EVENT_OUTBOX=1, also its outbox rows)
+  SF-->>B: order placed
+  RZ->>SF: webhook payment.captured (recovers a verify that never arrived)
+  O->>DB: drain event_outbox (only when the switch is on, else the effects ran inline)
+</pre>
+<figcaption>Checkout with Razorpay. The webhook and the stored intent let a payment be recovered if the browser never calls verify.</figcaption>
+</figure>
+<p>If the amount or the cart changed between create-order and verify, the route does not create the order. It raises an admin alert with the payment ID so staff can create the order by hand or refund.</p>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. Pods load secrets at boot from the secret named in <code>SM_SECRET_ID</code> (<code>jeffi/store</code>, falling back to <code>jeffi/production</code>, on the platform), or from a copy of it the controller writes into a store's namespace (<code>SECRETS_BACKEND</code>).</p>
+<dl class="kv">
+<dt>App identity</dt><dd><code>JEFFI_APP</code> (set by <code>next.config</code>), <code>SERVICE_TENANT_SLUG</code>, <code>PLATFORM_ROOT_DOMAIN</code>, <code>APP_URL</code></dd>
+<dt>Store database</dt><dd><code>DATABASE_URL</code>, <code>RDS_IAM_AUTH</code>, <code>RDS_HOST</code>, <code>RDS_PORT</code>, <code>RDS_USER</code>, <code>RDS_DB</code>, <code>DB_SSL</code>, <code>DB_SSL_CA</code>, <code>DB_POOL_MAX</code>, <code>WEB_CONCURRENCY</code>, <code>TENANT_DB_PASSWORD</code>, <code>TENANT_DB_SLUG</code></dd>
+<dt>Control plane</dt><dd><code>CONTROL_PLANE_DATABASE_URL</code>, <code>CONTROL_PLANE_IAM_AUTH</code>, <code>CONTROL_PLANE_RDS_HOST</code>, <code>CONTROL_PLANE_RDS_PORT</code>, <code>CONTROL_PLANE_RDS_USER</code>, <code>CONTROL_PLANE_RDS_DB</code>, <code>CONTROL_PLANE_POOL_MAX</code></dd>
+<dt>Other services</dt><dd><code>MESSAGING_URL</code>, <code>DOCUMENTS_URL</code>, <code>SERVICE_AUTH_SECRET</code>, <code>AI_GATEWAY_URL</code>, <code>AI_GATEWAY_TOKEN</code>, <code>REDIS_URL</code>, <code>REDIS_PASSWORD</code></dd>
+<dt>Payments</dt><dd><code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code>, <code>RAZORPAY_UPI_VPA</code>, <code>PHONEPE_CLIENT_ID</code>, <code>PHONEPE_CLIENT_SECRET</code>, <code>PHONEPE_MERCHANT_ID</code>, <code>PHONEPE_ENV</code>, <code>ENABLE_UPI</code></dd>
+<dt>Mail</dt><dd><code>SES_SMTP_USER</code>, <code>SES_SMTP_PASSWORD</code></dd>
+<dt>Shipping and media</dt><dd><code>DELHIVERY_TOKEN</code>, <code>DELHIVERY_ORIGIN_PINCODE</code>, <code>S3_BUCKET_NAME</code>, <code>CLOUDFRONT_URL</code>, <code>VAULT_S3_BUCKET</code></dd>
+<dt>Sessions and sign-in</dt><dd><code>JWT_SECRET</code>, <code>SESSION_BINDING_SECRET</code>, <code>SESSION_BINDING_MODE</code>, <code>COOKIE_DOMAIN</code>, <code>GOOGLE_CLIENT_ID</code>, <code>CLIENT_CERT_PROXY</code></dd>
+<dt>Reliability switches</dt><dd><code>EVENT_OUTBOX</code>, <code>WEBHOOK_INBOX</code> (both off unless set to 1)</dd>
+<dt>Runtime</dt><dd><code>IN_PROCESS_CRON</code>, <code>NODE_OPTIONS</code>, <code>OTEL_SERVICE_NAME</code>, <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code>, <code>SM_SECRET_ID</code>, <code>SM_SECRET_FALLBACK_ID</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Copies.</strong> The flagship's deployment scales between 2 and 3 copies on CPU and memory. A store's copies come from its compute spec, which the owner picks and the controller applies.</li>
+<li><strong>Database connections.</strong> Each pod's pool holds <code>DB_POOL_MAX</code> divided by <code>WEB_CONCURRENCY</code> connections (at least 2). Provisioning sets <code>DB_POOL_MAX</code> so all copies fit inside the store database's connection limit.</li>
+<li><strong>Fail closed.</strong> If a store's host cannot be resolved, or its pod gets a request with no store context, the request fails with 503 (<code>TenantUnavailableError</code>). It never falls back to the flagship's database. An unknown or suspended store host does not fall through to the flagship's site either.</li>
+<li><strong>Readiness under load.</strong> A pool with every connection in use reports busy, not down, so a busy single-copy pod is not dropped from its Service.</li>
+<li><strong>Side effects.</strong> Payment capture is safe to repeat: only the call that flips the order to paid runs its effects. With the outbox on, delivery is at least once, rows carry a dedupe key per order, payment and effect, and a crash after the commit loses nothing.</li>
+<li><strong>Outbound calls.</strong> Calls to messaging and other services have timeouts, retries and circuit breakers. If a mail or message fails after an order is paid, the order still stands; with the outbox on, the relay retries only that row.</li>
+<li><strong>Shutdown.</strong> <code>deploy/next-cluster-server.js</code> waits for running requests and any outbox tick, then closes the database pools and Redis.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/src/app">storefront-service/src/app</a>: pages and API routes</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/next.config.js">storefront-service/next.config.js</a>: rewrites, redirects, CORS headers</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/storefront-service/database">storefront-service/database</a>: owned tables and migrations</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/middleware.ts">packages/store-core/src/middleware.ts</a>: the shared middleware</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts">packages/store-core/src/lib/service-routing.ts</a>: which app answers which host and path</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/db.ts">packages/store-core/src/lib/shared/db.ts</a>: database pools</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/payments/razorpay.ts">packages/store-core/src/lib/payments/razorpay.ts</a>: Razorpay client per store</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/reliability">packages/store-core/src/lib/reliability</a>: outbox, relay and webhook inbox</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/40-store-services.yaml">deploy/k8s/platform/40-store-services.yaml</a>: the platform deployment</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/k8s/tenant-workload.ts">packages/store-core/src/lib/k8s/tenant-workload.ts</a>: a store's pods</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>
