@@ -12,5 +12,1362 @@
   },
   "shell": {
     "replyHint": "You can reply to this email if you need anything."
+  },
+  "otpText": {
+    "expiry": "It expires in 10 minutes. Do not share this code with anyone."
+  },
+  "otp": {
+    "subject": "{otp} is your {brand} verification code",
+    "kicker": "Verification Code",
+    "title": "Email Verification",
+    "preheader": "Your {brand} OTP is {otp} — valid for 10 minutes. Do not share.",
+    "greeting": "Hello {name}, your verification code is:",
+    "greetingNoName": "Hello Customer, your verification code is:",
+    "enterCode": "Enter this code to verify your email address.",
+    "expires": "This OTP will expire in 10 minutes.",
+    "doNotShare": "Please do not share this code with anyone.",
+    "notYou": "If you didn't request this verification code, please ignore this email or contact our support team.",
+    "textLead": "Your {brand} verification code is {otp}."
+  },
+  "phoneOtp": {
+    "subject": "{otp} is your {brand} mobile verification code",
+    "kicker": "Verification Code",
+    "title": "Verify your mobile number",
+    "preheader": "Your {brand} code is {otp} — valid for 10 minutes. Do not share.",
+    "greeting": "Hello {name}, your verification code is:",
+    "greetingNoName": "Hello Customer, your verification code is:",
+    "enterCode": "Enter this code to verify your mobile number <strong>+91 {phone}</strong>.",
+    "expires": "This code will expire in 10 minutes.",
+    "doNotShare": "Please do not share this code with anyone.",
+    "notYou": "If you didn't ask to verify this number, please ignore this email or contact our support team.",
+    "textLead": "Your {brand} code to verify +91 {phone} is {otp}."
+  },
+  "adminOtp": {
+    "subject": "{otp} is your {brand} admin sign-in code",
+    "kicker": "Admin Access",
+    "title": "Verify your admin sign-in",
+    "preheader": "{brand} admin sign-in code: {otp} — valid for 10 minutes. If this wasn't you, do not share it.",
+    "greeting": "Hello {name}, your sign-in code is:",
+    "greetingNoName": "Hello Admin, your sign-in code is:",
+    "enterCode": "Enter this code to complete sign-in to the admin dashboard.",
+    "expires": "This code authorizes staff access. It expires in 10 minutes.",
+    "notYou": "If you didn't try to sign in, ignore this email and rotate your credentials.",
+    "footer": "{brand} — administrative access",
+    "automated": "This is an automated security message. Do not reply.",
+    "textLead": "Your {brand} admin sign-in code is {otp}."
+  },
+  "welcome": {
+    "subject": "Welcome to {brand}!",
+    "kicker": "Your account is ready",
+    "preheader": "Welcome to {brand}! Your account is ready.",
+    "greeting": "Hello {name},",
+    "thanks": "Thank you for creating an account with us. We're excited to have you on board!",
+    "withAccount": "With your account you can:",
+    "browse": "Browse our full catalogue",
+    "track": "Track your orders",
+    "checkout": "Check out faster",
+    "support": "Get expert service and support",
+    "cta": "Start Shopping",
+    "questions": "If you have any questions or need assistance, feel free to reach out to our team."
+  },
+  "core": {
+    "hello": "Hello {name},",
+    "orderDetails": "Order Details",
+    "orderItems": "Order Items",
+    "orderNumber": "Order Number:",
+    "orderDate": "Order Date:",
+    "orderId": "Order ID:",
+    "status": "Status:",
+    "item": "Item",
+    "qty": "Qty",
+    "price": "Price",
+    "amount": "Amount",
+    "name": "Name:",
+    "email": "Email:",
+    "phone": "Phone:",
+    "notProvided": "Not provided",
+    "openVault": "Open my vault",
+    "adminNotification": "Admin Notification",
+    "actionRequired": "Action Required",
+    "updated": "Updated:",
+    "viewOrderDetails": "View Order Details",
+    "support": "Support",
+    "openChat": "Open the chat"
+  },
+  "orderConfirmation": {
+    "subject": "Order Received - {number}",
+    "kicker": "Order Confirmation",
+    "title": "Order Received!",
+    "preheader": "Order confirmed! We've received your order and will keep you updated on dispatch.",
+    "preheaderDigital": "Order confirmed! Your digital items are ready in your vault.",
+    "thanks": "Thank you for your order! We've received your order and payment — our team is preparing it and will keep you updated on dispatch.",
+    "thanksDigital": "Thank you for your order! We've received your payment and your access has been granted.",
+    "badgeConfirmed": "CONFIRMED",
+    "badgeGranted": "ACCESS GRANTED",
+    "taxable": "Taxable Amount: {amount}",
+    "total": "Total Amount: {amount}",
+    "whatNext": "What happens next?",
+    "next": "Your payment has been received. We're now preparing your order for dispatch. You'll receive another email once your order is on its way.",
+    "nextDigital": "Your payment has been received and your digital items are ready. Open your vault to view them any time.",
+    "nextMixed": "Your payment has been received. Your digital items are ready in your vault now; we're preparing the rest of your order for dispatch and will email you once it's on its way.",
+    "viewOrder": "View Your Order",
+    "questions": "If you have any questions, feel free to contact us:"
+  },
+  "newOrder": {
+    "subject": "New Order - {number}",
+    "title": "New Order Received!",
+    "orderHash": "Order #{number}",
+    "customerInfo": "Customer Information",
+    "orderInfo": "Order Information",
+    "payment": "Payment:",
+    "notes": "Customer Notes:",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "shipping": "Shipping",
+    "codFee": "COD fee",
+    "total": "Total",
+    "ready": "Ready to fulfil",
+    "readyText": "Payment is received. Pack the items and create the shipment from the admin panel.",
+    "codText": "Cash on delivery — confirm the order with the customer before packing.",
+    "unpaidText": "Payment is not confirmed yet — check the payment and contact the customer within 24 hours.",
+    "viewInAdmin": "View Order in Admin Panel",
+    "paymentLine": "{mode} — {state}",
+    "mode": {
+      "cod": "Cash on delivery",
+      "upiQr": "UPI QR",
+      "credit": "On credit",
+      "online": "Online"
+    },
+    "state": {
+      "collected": "collected",
+      "paid": "paid",
+      "pending": "pending",
+      "failed": "failed",
+      "refunded": "refunded",
+      "partially_refunded": "partially refunded"
+    },
+    "statusBadge": {
+      "pending": "PENDING",
+      "confirmed": "CONFIRMED",
+      "processing": "PROCESSING",
+      "shipped": "SHIPPED",
+      "out_for_delivery": "OUT FOR DELIVERY",
+      "delivered": "DELIVERED",
+      "granted": "GRANTED",
+      "cancelled": "CANCELLED",
+      "cancel_requested": "CANCEL REQUESTED"
+    }
+  },
+  "orderStatus": {
+    "kicker": "Order Update",
+    "subject": "{title} - Order {number}",
+    "preheader": "{title} — Order #{number}. {message}",
+    "updatedTo": "Your order status has been updated to: {status}",
+    "states": {
+      "pending": {
+        "title": "Order Received",
+        "message": "We have received your order and are preparing it for processing."
+      },
+      "confirmed": {
+        "title": "Order Confirmed",
+        "message": "Your order has been confirmed and is being prepared for shipment."
+      },
+      "processing": {
+        "title": "Order Processing",
+        "message": "Your order is currently being processed and will be shipped soon."
+      },
+      "shipped": {
+        "title": "Order Shipped",
+        "message": "Great news! Your order has been shipped and is on its way to you."
+      },
+      "out_for_delivery": {
+        "title": "Out for Delivery",
+        "message": "Your order is out for delivery today! Our delivery partner will arrive soon."
+      },
+      "granted": {
+        "title": "Access granted",
+        "message": "Your digital purchase is ready. Open your vault to view it any time."
+      },
+      "delivered": {
+        "title": "Order Delivered",
+        "message": "Your order has been successfully delivered. Thank you for shopping with us!"
+      },
+      "cancelled": {
+        "title": "Order Cancelled",
+        "message": "Your order has been cancelled. If you did not request this cancellation, please contact us immediately."
+      },
+      "cancel_requested": {
+        "title": "Cancellation Request Received",
+        "message": "We have received your cancellation request. Our team will review it and notify you once it is approved or rejected."
+      },
+      "cancel_rejected": {
+        "title": "Cancellation Request Rejected",
+        "message": "We were unable to process your cancellation request. Your order will continue as normal."
+      }
+    },
+    "badge": {
+      "pending": "pending",
+      "confirmed": "confirmed",
+      "processing": "processing",
+      "shipped": "shipped",
+      "out_for_delivery": "out_for_delivery",
+      "granted": "Access granted",
+      "delivered": "delivered",
+      "cancelled": "cancelled",
+      "cancel_requested": "cancel_requested",
+      "cancel_rejected": "cancel_rejected"
+    },
+    "reason": "Reason",
+    "previousStatus": "Previous Status:",
+    "shippedTitle": "Your order is on its way!",
+    "shippedText": "Track your shipment live by visiting your order page:",
+    "track": "Track Your Order",
+    "vaultTitle": "Access granted — open your vault",
+    "deliveredTitle": "Thank You!",
+    "deliveredText": "We hope you're satisfied with your purchase. If you have any questions or concerns, please don't hesitate to contact us.",
+    "questions": "If you have any questions about your order, please feel free to contact us."
+  },
+  "paymentStatus": {
+    "kicker": "Payment Update",
+    "updatedTo": "Your payment status has been updated to: {status}",
+    "states": {
+      "paid": {
+        "title": "Payment Received",
+        "message": "We have received your payment successfully. Thank you!"
+      },
+      "pending": {
+        "title": "Payment Pending",
+        "message": "Your payment is pending. Please complete the payment to proceed with your order."
+      },
+      "failed": {
+        "title": "Payment Failed",
+        "message": "Unfortunately, your payment could not be processed. You have 10 minutes from when the order was placed to retry payment before the order is automatically cancelled."
+      },
+      "refunded": {
+        "title": "Payment Refunded",
+        "message": "Your payment has been refunded. It may take 5-7 business days to reflect in your account."
+      }
+    },
+    "badge": {
+      "paid": "paid",
+      "pending": "pending",
+      "failed": "failed",
+      "refunded": "refunded"
+    },
+    "orderAmount": "Order Amount",
+    "statusLabel": "Payment Status:",
+    "paidTitle": "Payment Confirmed",
+    "paidText": "Your order will now be processed and shipped as per the delivery schedule.",
+    "pendingText": "Please complete your payment to avoid order cancellation. Contact us if you need assistance.",
+    "refundedTitle": "Refund Processed",
+    "refundedText": "The refund has been initiated. Please allow 5-7 business days for the amount to reflect in your account.",
+    "failedTitle": "Action Required &mdash; 10 Minute Window",
+    "failedText": "You have <strong>10 minutes</strong> from when the order was placed to complete payment. After that, the order will be automatically cancelled and items returned to your cart.",
+    "retry": "Click the button below to retry payment now.",
+    "questions": "If you have any questions about this payment update, please contact us."
+  },
+  "certificate": {
+    "subject": "Access your admin certificate for {store}",
+    "subjectController": "Access your Jeffi Controller certificate",
+    "kicker": "Admin Panel Access",
+    "kickerController": "Controller Access",
+    "title": "You've been added as {role} to {store}",
+    "titleController": "You've been added to the Jeffi Controller",
+    "intro": "To administer the store you need your admin certificate. For security we no longer send it as an attachment. Instead, download it once from the certificate portal.",
+    "introController": "To sign in to the controller at controller.{domain} you need your client certificate. Download it once from the certificate portal; it is never sent as an attachment.",
+    "open": "Open the certificate portal",
+    "how": "How it works",
+    "step1": "Sign in as <strong>{email}</strong>: with Google if it is a Google account, or with the one-time code the portal emails to it.",
+    "step2": "You will see your certificate and can download it a single time.",
+    "step3": "Save the <code>.p12</code> file and the import password it shows you somewhere safe.",
+    "fallback": "If the button doesn't work, go to <link>{url}</link>",
+    "footerContact": "Phone: +91 96853 54099 | Email: {email}"
+  },
+  "review": {
+    "subject": "New Review Pending Approval - {product}",
+    "kicker": "Action Required: Pending Approval",
+    "title": "New Review Submitted",
+    "details": "Review Details",
+    "product": "Product:",
+    "customer": "Customer:",
+    "rating": "Rating:",
+    "verified": "Verified Purchase",
+    "submitted": "Submitted:",
+    "reviewTitle": "Review Title:",
+    "comment": "Review Comment:",
+    "moderate": "Approve / Reject Review",
+    "footer": "This is an automated notification from {brand} Admin Panel",
+    "footerHint": "Please review and approve/reject this review from the admin dashboard"
+  },
+  "paymentFailed": {
+    "subject": "[Payment Failed] Order {number}",
+    "title": "Payment Failed",
+    "details": "Payment Details",
+    "orderAmount": "Order Amount:",
+    "badge": "FAILED",
+    "reason": "Reason:",
+    "time": "Time:",
+    "autoCancel": "Auto-Cancel in 10 Minutes",
+    "window": "The customer has been notified and given a <strong>10-minute window</strong> to retry payment. If payment is not completed, the order will be automatically cancelled and stock restored."
+  },
+  "dispute": {
+    "subject": "[Chargeback] {what} — respond",
+    "subjectDue": "[Chargeback] {what} — respond by {due}",
+    "order": "Order #{number}",
+    "paymentRef": "Payment {id}",
+    "title": "Payment Disputed",
+    "disputed": "<strong>{label}</strong> — {amount} disputed by the customer's bank",
+    "dispute": "Dispute:",
+    "payment": "Payment:",
+    "respondBy": "Respond by:",
+    "proof": "Upload proof of delivery or service on the Razorpay dashboard before the deadline, or the amount is deducted from your next settlement.",
+    "respond": "Respond on Razorpay",
+    "viewOrder": "View the order"
+  },
+  "downtime": {
+    "subject": "[Payments] {method} is down at Razorpay",
+    "kicker": "Payment outage",
+    "title": "{method} payments are failing",
+    "outage": "Razorpay reports an outage. Customers paying this way may see failures until it is resolved; other payment methods still work.",
+    "severity": "Razorpay reports an outage ({severity} severity). Customers paying this way may see failures until it is resolved; other payment methods still work.",
+    "since": "Razorpay reports an outage since {began}. Customers paying this way may see failures until it is resolved; other payment methods still work.",
+    "severitySince": "Razorpay reports an outage ({severity} severity) since {began}. Customers paying this way may see failures until it is resolved; other payment methods still work.",
+    "banner": "You will see a banner in the admin panel until Razorpay marks it resolved."
+  },
+  "adminContact": {
+    "kicker": "Message from our team"
+  },
+  "supportEscalation": {
+    "subject": "Support: {name} needs a person",
+    "subjectTicket": "Support {ticket}: {name} needs a person",
+    "title": "A customer needs a support agent",
+    "handedOver": "The assistant handed this chat to the team.",
+    "customer": "Customer:",
+    "ticket": "Ticket:",
+    "channel": "Channel:",
+    "why": "Why:",
+    "summary": "Summary from the assistant",
+    "footer": "{brand} Admin Notification — do not reply to this email."
+  },
+  "supportReply": {
+    "joined": "{agent} has joined your support chat",
+    "replied": "{agent} replied to your support chat",
+    "subjectTicket": "{title} ({ticket})",
+    "hi": "Hi {name},",
+    "hiThere": "Hi there,",
+    "ticket": "Ticket {ticket}",
+    "footer": "{brand} Support. Reply in the chat; replies to this email are not read."
+  },
+  "agentConnected": {
+    "subject": "A support agent has joined your chat",
+    "title": "Hi {name}, your support agent is here!",
+    "joined": "A support agent has joined your chat and is ready to help you.",
+    "agent": "Agent:",
+    "clickBelow": "Click below to return to the chat:",
+    "cta": "Return to Chat",
+    "close": "If you no longer need assistance, you can close the chat from the support page."
+  },
+  "orderCancelled": {
+    "subject": "Order Cancelled - {number}",
+    "kicker": "Order Update",
+    "title": "Order Cancelled",
+    "greeting": "Dear {name},",
+    "badge": "Order Auto-Cancelled",
+    "placeAgain": "Place Order Again",
+    "returnToCart": "Return to Cart",
+    "directBody": "Your order was automatically cancelled because payment was not completed within the 10-minute window. You can place the order again from the product page below.",
+    "cartBody": "Your order was automatically cancelled because payment was not completed within the 10-minute window. The items have been returned to your cart so you can try again.",
+    "orderNumber": "Order Number",
+    "amount": "Amount",
+    "whatHappened": "What happened?",
+    "explain": "Payment for this order was not received within 10 minutes of placing it, so the order was automatically cancelled and stock was released.",
+    "contact": "If you completed the payment but still received this email, please contact us so we can reconcile your transaction.",
+    "needHelp": "Need help? Reply to this email."
+  },
+  "orderCancelledAdmin": {
+    "subject": "[Auto-Cancelled] Order {number}",
+    "kicker": "Admin Notification",
+    "title": "Order Auto-Cancelled (Payment Timeout)",
+    "badge": "10-MINUTE PAYMENT WINDOW EXPIRED",
+    "intro": "An order was automatically cancelled because the customer did not complete payment within 10 minutes.",
+    "orderNumber": "Order Number",
+    "customer": "Customer",
+    "orderType": "Order Type",
+    "amount": "Amount",
+    "redirectedTo": "Customer Redirected To",
+    "released": "Stock has been released.",
+    "notRestored": "Items were not restored to a cart (direct order).",
+    "restored": "Items were restored to the customer cart.",
+    "view": "View Order in Admin"
+  },
+  "orderDelay": {
+    "kicker": "Order Update",
+    "subject": "Update on your {brand} order {number}",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "body": "{count, plural, one {We're writing to let you know that your order <strong>{number}</strong> will be delayed by approximately <strong>{days} day</strong>.} other {We're writing to let you know that your order <strong>{number}</strong> will be delayed by approximately <strong>{days} days</strong>.}}",
+    "textBody": "{count, plural, one {Your order {number} will be delayed by approximately {days} day.} other {Your order {number} will be delayed by approximately {days} days.}}",
+    "reason": "Reason:",
+    "sorry": "We're sorry for the inconvenience. We'll send you another update as soon as the situation changes, and your order is on its way.",
+    "textSorry": "We're sorry for the inconvenience. We'll send another update as soon as the situation changes.",
+    "view": "View Your Order",
+    "textView": "View your order: {link}",
+    "questions": "If you have any questions, just reply to this email and we'll get back to you.",
+    "textQuestions": "If you have any questions, just reply to this email.",
+    "thanks": "Thank you for your patience,",
+    "team": "The {brand} team"
+  },
+  "announcement": {
+    "kicker": "Product Updates",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "catalogue": "Visit <link>{store}</link> for the full catalogue.",
+    "textCatalogue": "Visit {url} for the full catalogue.",
+    "optOut": "You are receiving this because you opted in to product updates from {store}. To stop receiving these, reply to this email with \"unsubscribe\"."
+  },
+  "variantChange": {
+    "subject": "Action needed: variant change on order {number}",
+    "kicker": "Order Update",
+    "title": "Variant change requested",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "intro": "For your order <strong>{number}</strong>, we'd like to substitute an item with a near-equivalent variant. Please review and confirm:",
+    "current": "Current:",
+    "proposed": "Proposed:",
+    "refund": "We'll <strong>refund {amount}</strong> to your original payment once you confirm.",
+    "collect": "An additional <strong>{amount}</strong> is payable — you'll be asked to pay it securely when you confirm.",
+    "codAdjust": "Your order total will be updated to <strong>{amount}</strong> (payable on delivery).",
+    "noChange": "There is no change to your total.",
+    "cta": "Review & Confirm",
+    "later": "The change is applied only after you confirm. You can also decline it."
+  },
+  "orderAdjustment": {
+    "subject": "Action needed: changes to order {number}",
+    "title": "Changes to your order",
+    "intro": "We'd like to make these changes to your order <strong>{number}</strong>. Please review and confirm:",
+    "removed": "Removed:",
+    "quantity": "Quantity:",
+    "replace": "Replace:",
+    "refund": "We'll <strong>refund {amount}</strong> to your original payment once you confirm.",
+    "collect": "An additional <strong>{amount}</strong> is payable — you'll pay it securely when you confirm.",
+    "codAdjust": "Your order total becomes <strong>{amount}</strong>, payable on delivery.",
+    "noChange": "There is no change to what you pay.",
+    "later": "Nothing changes until you confirm. You can also decline, or simply reply to this email — \"yes, go ahead\" or \"no thanks\" works."
+  },
+  "opsReport": {
+    "kicker": "Operational Report",
+    "errors": "Errors",
+    "more": "…and {count} more.",
+    "noErrors": "No errors.",
+    "started": "Started",
+    "finished": "Finished",
+    "footer": "Automated report from {store}.",
+    "subject": "[{store}] {title}",
+    "subjectErrors": "{count, plural, one {[{store}] {title} — {errors} error(s)} other {[{store}] {title} — {errors} error(s)}}"
+  },
+  "subscription": {
+    "kicker": "Subscription",
+    "greeting": "Hello {name},",
+    "customer": "Customer",
+    "manage": "Manage subscription",
+    "interval": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly",
+      "other": "Recurring"
+    },
+    "intervalInText": {
+      "weekly": "weekly",
+      "monthly": "monthly",
+      "quarterly": "every 3 months",
+      "yearly": "yearly",
+      "other": "recurring"
+    },
+    "started": {
+      "subject": "Your {product} subscription is active - {brand}",
+      "title": "Subscription started",
+      "intro": "Your subscription to <strong>{product}</strong> is now active.",
+      "billing": "Billing: {interval} &middot; {amount} per cycle",
+      "nextCharge": "Next charge: {date}",
+      "mandate": "Each cycle is charged automatically through your payment mandate. You can pause or cancel any time from My subscriptions; a cancellation takes effect at the end of the current cycle."
+    },
+    "failed": {
+      "subject": "Payment failed for your {product} subscription - {brand}",
+      "title": "We could not renew your subscription",
+      "warning": "Your latest {interval} payment of {amount} for {product} could not be collected after several retries.",
+      "accessUntil": "Your access remains available until {date}.",
+      "next": "No further deliveries or charges will be made until the mandate is restored. Please check your bank or UPI app, or start a new subscription from your account."
+    },
+    "cancelled": {
+      "subjectPending": "Your {product} subscription will end - {brand}",
+      "subject": "Your {product} subscription has been cancelled - {brand}",
+      "titlePending": "Cancellation scheduled",
+      "title": "Subscription cancelled",
+      "willEndOn": "Your subscription to <strong>{product}</strong> will end at the close of the current cycle on {date}. No further payments will be collected.",
+      "willEnd": "Your subscription to <strong>{product}</strong> will end at the close of the current cycle. No further payments will be collected.",
+      "done": "Your subscription to <strong>{product}</strong> has been cancelled. No further payments will be collected.",
+      "keepAccess": "You keep access until {date}."
+    }
+  },
+  "returnStatus": {
+    "kicker": "Return Update",
+    "greeting": "Hi {name},",
+    "viewOrder": "View Order",
+    "types": {
+      "refund": "refund",
+      "replacement": "replacement"
+    },
+    "requested": {
+      "subject": "Return/Replacement Request — Order #{number}",
+      "title": "New Return / Replacement Request",
+      "intro": "A customer has submitted a return/replacement request for order <strong>#{number}</strong>.",
+      "customer": "Customer:",
+      "type": "Type:",
+      "reason": "Reason:",
+      "review": "Review Request",
+      "notAvailable": "N/A"
+    },
+    "approved": {
+      "subject": "Your Return Request Has Been Approved — Order #{number}",
+      "intro": "Your return/replacement request for order <strong>#{number}</strong> has been <ok>approved</ok>.",
+      "ship": "Please ship the item(s) back to us. Our team will contact you with the return shipping address and instructions shortly.",
+      "nextRefund": "Once we receive and inspect the item, we will process your refund promptly.",
+      "nextReplacement": "Once we receive and inspect the item, we will process your replacement shipment promptly."
+    },
+    "rejected": {
+      "subject": "Your Return Request Was Not Approved — Order #{number}",
+      "intro": "We have reviewed your return/replacement request for order <strong>#{number}</strong>.",
+      "declined": "Unfortunately, we are unable to approve this request at this time.",
+      "reason": "Reason:",
+      "support": "If you have questions, please contact our support team."
+    },
+    "received": {
+      "subject": "We've Received Your Return — Order #{number}",
+      "intro": "We have received your returned item(s) for order <strong>#{number}</strong>.",
+      "nextRefund": "Our team is now inspecting the item and will process your refund shortly. You will receive another notification once it is done.",
+      "nextReplacement": "Our team is now inspecting the item and will process your replacement shipment shortly. You will receive another notification once it is done."
+    },
+    "replacement": {
+      "subject": "Your Replacement Order Has Been Created — Order #{number}",
+      "intro": "Great news! Your replacement order has been created for original order <strong>#{number}</strong>.",
+      "newNumber": "Your new order number is <strong>#{number}</strong>. It has been confirmed and will be processed shortly.",
+      "viewReplacement": "View Replacement Order",
+      "originalLink": "View the original order",
+      "viewOriginal": "View Original Order"
+    }
+  },
+  "paymentRetry": {
+    "kicker": "Payment Update",
+    "title": "Sorry your order didn't go through",
+    "subject": "Sorry your order didn't go through — Order #{number}",
+    "greeting": "Hi {name},",
+    "body": "We're sorry your purchase didn't go through. It looks like the payment for order <strong>#{number}</strong> ({amount}) could not be processed.",
+    "retry": "No worries — you can retry the payment from your order page, or place a new order whenever you're ready.",
+    "cta": "Retry Payment →",
+    "help": "If you need any help or have questions, just reply to this email and we'll be happy to assist."
+  },
+  "invoiceFinalized": {
+    "kicker": "Invoice",
+    "title": "Invoice {number}",
+    "subject": "Invoice {number} from {store}",
+    "greeting": "Dear {name},",
+    "body": "Thank you for your purchase! Your invoice has been generated.",
+    "invoiceNo": "Invoice No.:",
+    "orderNo": "Order No.:",
+    "total": "Total Amount:",
+    "cta": "View Invoice",
+    "queries": "For any queries, please contact us."
+  },
+  "purchaseOrder": {
+    "kicker": "Purchase Order",
+    "title": "Purchase Order {number}",
+    "subject": "Purchase Order {number} from {store}",
+    "greeting": "Dear {name},",
+    "body": "Please find below our purchase order. Kindly confirm receipt and expected delivery.",
+    "poNumber": "PO Number:",
+    "total": "Total Amount:",
+    "cta": "View Purchase Order",
+    "product": "Product",
+    "qty": "Qty",
+    "unitCost": "Unit Cost",
+    "questions": "For any questions, please contact us."
+  },
+  "poReceive": {
+    "kicker": "Purchase Order",
+    "title": "Goods Receipt Confirmation",
+    "subject": {
+      "full": "Goods Receipt Confirmation — PO {number} (Fully Received)",
+      "partial": "Goods Receipt Confirmation — PO {number} (Partially Received)"
+    },
+    "greeting": "Dear {name},",
+    "body": "We have recorded receipt of goods against your purchase order.",
+    "poNumber": "PO Number:",
+    "grnNumber": "GRN Number:",
+    "status": "Status:",
+    "state": {
+      "full": "Fully Received",
+      "partial": "Partially Received"
+    },
+    "product": "Product",
+    "qtyReceived": "Qty Received",
+    "unitCost": "Unit Cost",
+    "thanks": "Thank you for your supply."
+  },
+  "quotationFinalized": {
+    "kicker": "Quotation",
+    "title": "Quotation {number}",
+    "subject": "Quotation {number} from {store}",
+    "greeting": "Dear {name},",
+    "body": "Please find your quotation from {store}.",
+    "quoteNo": "Quotation No.:",
+    "total": "Total Amount:",
+    "cta": "View Quotation",
+    "questions": "If you have any questions regarding this quotation, please feel free to contact us."
+  },
+  "platform": {
+    "kicker": "Merchant Onboarding",
+    "footerReply": "Questions? Reply to this email or write to <link>{email}</link>.",
+    "footerWrite": "Questions? Write to <link>{email}</link>.",
+    "footerSite": "Questions about your site? Write to <link>{email}</link>.",
+    "greeting": "Hi {name},",
+    "greetingThere": "Hi there,",
+    "reason": "<strong>Reason:</strong> {reason}",
+    "openConsole": "Open the console",
+    "interval": {
+      "monthly": "monthly",
+      "yearly": "yearly"
+    },
+    "status": {
+      "settingUp": "Setting up",
+      "provisioning": "Provisioning"
+    },
+    "row": {
+      "applicant": "Applicant",
+      "email": "Email",
+      "received": "Received",
+      "storeName": "Store name",
+      "storeAddress": "Store address",
+      "status": "Status",
+      "store": "Store",
+      "plan": "Plan",
+      "storefront": "Storefront",
+      "adminPanel": "Admin panel",
+      "signInEmail": "Sign-in email",
+      "invoice": "Invoice",
+      "invoiceFor": "For",
+      "walletCredit": "Wallet credit",
+      "taxableValue": "Taxable value",
+      "gst": "GST (18%)",
+      "totalPaid": "Total paid",
+      "workspace": "Workspace",
+      "requested": "Requested",
+      "owner": "Owner",
+      "walletBalance": "Wallet balance",
+      "serversPerDay": "Servers per day"
+    },
+    "outreach": {
+      "defaultSubject": "A message for you"
+    }
+  },
+  "owner": {
+    "otp": {
+      "subject": "{code} is your {brand} verification code",
+      "kicker": "Verification Code",
+      "title": "Your verification code",
+      "preheader": "Your {brand} code is {code}. It expires in 10 minutes. Do not share it.",
+      "intro": "Hi {name}, your {brand} verification code is:",
+      "introThere": "Hi there, your {brand} verification code is:",
+      "enterIt": "Enter it on {host} to continue.",
+      "expires": "This code expires in 10 minutes.",
+      "keepPrivate": "Do not share it with anyone.",
+      "ignore": "If you didn't ask for this code, you can ignore this email.",
+      "textIntro": "Hi {name}, your {brand} verification code is {code}.",
+      "textIntroThere": "Hi there, your {brand} verification code is {code}.",
+      "textExpiry": "It expires in 10 minutes. Do not share this code with anyone."
+    },
+    "kycSubmitted": {
+      "preheader": "We have received your application and started the review.",
+      "title": "Your application is under review",
+      "subject": "Your {brand} application is under review",
+      "thanks": "Thank you for applying to {brand}. We have received your business details, licences and certificates, and our team has started the verification.",
+      "timing": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, you will complete your subscription payment and your store will be provisioned automatically.",
+      "next": "We will email you as soon as there is an update. No action is needed from you in the meantime."
+    },
+    "kycApproved": {
+      "title": "Your application has been approved",
+      "verified": "Your business details and licences have been verified and your application for <strong>{store}</strong> is approved.",
+      "building": {
+        "preheader": "Your application is approved. We're building your store now.",
+        "subject": "Approved: we're building your store",
+        "noPayment": "We have started building your store. No payment is needed now; billing starts later.",
+        "whenLive": "We will email you the moment it is live, usually within a few minutes."
+      },
+      "payment": {
+        "preheader": "Your application is approved. Complete payment to launch your store.",
+        "subject": "Approved: complete your payment to launch your store",
+        "instructions": "Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.",
+        "cta": "Complete payment",
+        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes."
+      }
+    },
+    "kycRejected": {
+      "preheader": "We could not verify your application. Action is required.",
+      "title": "We could not verify your application",
+      "subject": "Action required: we could not verify your application",
+      "unable": "We were unable to verify the details submitted with your application.",
+      "fix": "This is usually straightforward to resolve. Reply to this email with corrected details and we will re-review your application.",
+      "noPayment": "No payment has been taken."
+    },
+    "paymentConfirmed": {
+      "preheader": "Payment confirmed. Your store is being provisioned.",
+      "title": "Payment confirmed",
+      "subject": "Payment confirmed for {store}",
+      "received": "We have received your subscription payment for <strong>{store}</strong>. Your store is being provisioned now.",
+      "next": "Provisioning sets up your database, storage and store addresses. We will email you the moment it is live, usually within a few minutes."
+    },
+    "storeLive": {
+      "preheader": "{store} is live. Here are your store links.",
+      "title": "{store} is now live",
+      "subject": "{store} is live",
+      "ready": "Your store has been provisioned and is ready to use.",
+      "cta": "Open your admin panel",
+      "signIn": "Sign in with <strong>{email}</strong> using the same one-time code or Google sign-in you used during onboarding.",
+      "certificate": "Your admin panel is protected by a client certificate, sent separately. Install it on each device you use to manage the store."
+    },
+    "platformInvoice": {
+      "preheaderTopup": "Tax invoice {number} for your wallet top-up.",
+      "preheaderSubscription": "Tax invoice {number} for your subscription.",
+      "title": "Tax invoice",
+      "subject": "Tax invoice {number} — {store}",
+      "thanks": "Thanks for your payment. Your tax invoice for <strong>{store}</strong> is attached.",
+      "cta": "View invoice"
+    },
+    "servicesRequested": {
+      "subject": "We're reviewing your {services} request",
+      "preheader": "Your {services} request is under review.",
+      "title": "Your request is under review",
+      "thanks": "Thanks for choosing Jeffi. We have received your request for the <strong>{services}</strong> for <strong>{workspace}</strong>.",
+      "timing": "Reviews usually finish within <strong>1–2 business days</strong>. Meanwhile you can explore the console, set up templates and create API keys — sending starts as soon as we approve."
+    },
+    "servicesReviewed": {
+      "approved": {
+        "subject": "Approved: your {services} is ready",
+        "preheader": "Your {services} is approved — you can start sending.",
+        "title": "You are approved",
+        "body": "The <strong>{services}</strong> for <strong>{workspace}</strong> is approved. Your API keys and the console can now send and render."
+      },
+      "rejected": {
+        "subject": "Update on your {services} request",
+        "preheader": "We could not approve your {services} request.",
+        "title": "We could not approve your request",
+        "body": "We were unable to approve the <strong>{services}</strong> for <strong>{workspace}</strong>.",
+        "next": "Reply to this email with any corrections and we will review it again."
+      }
+    },
+    "infraBalance": {
+      "perDay": "{amount} + GST on top-up",
+      "cta": "Top up the wallet",
+      "low": {
+        "subject": "{count, plural, other {{store}: about {days} days of servers left}}",
+        "lead": "{count, plural, other {Your wallet covers about <strong>{days} more days</strong> of servers for {store}. Top up to keep the store running.}}"
+      },
+      "negative": {
+        "subject": "{store}: your wallet is below zero",
+        "lead": "Your wallet no longer covers the servers for {store}. The store keeps running until <strong>{date}</strong>; if the wallet is still below zero then, the store is paused until you top up."
+      },
+      "paused": {
+        "subject": "{store} is paused",
+        "lead": "{store} has been paused because its wallet stayed below zero. Your data is kept. Top up and the store starts again within a few minutes."
+      },
+      "resumed": {
+        "subject": "{store} is running again",
+        "lead": "Thanks for topping up. {store} is running again."
+      }
+    },
+    "billing": {
+      "openBilling": "Open billing",
+      "setUp": "Set up your subscription",
+      "paymentPending": {
+        "subject": "Your Jeffi payment did not go through",
+        "title": "Update your payment method",
+        "line": "We couldn't collect {amount} for your subscription. Razorpay will try again; everything keeps running meanwhile.",
+        "cta": "Update payment"
+      },
+      "halted": {
+        "subject": "Your Jeffi subscription is on hold",
+        "title": "Your subscription is on hold",
+        "stopped": "Razorpay stopped retrying the payment for your subscription.",
+        "suspended": "Your store is suspended until it is paid.",
+        "running": "Everything keeps running for now.",
+        "warn": "Sites go offline and add-ons stop on {date} unless it is paid. Pay now from Billing."
+      },
+      "trialEnding": {
+        "subject": "{site}: your free trial ends on {date}",
+        "title": "Your free trial ends soon",
+        "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
+      },
+      "offline": {
+        "subject": "{site} is offline",
+        "title": "Your site is offline",
+        "trialEnded": "The free trial of <strong>{site}</strong> ended without a subscription, so we paused it. Your page and its enquiries are kept.",
+        "unpaid": "We paused <strong>{site}</strong> because its hosting isn't paid. Your page and its enquiries are kept.",
+        "bringBack": "Add it to your subscription to bring it back."
+      },
+      "migrate": {
+        "announceSubject": "Jeffi is moving to one monthly subscription",
+        "remindSubject": "Set up your subscription before {date}",
+        "title": "One monthly subscription",
+        "moving": "Monthly charges no longer come out of your wallet. They move to one Razorpay subscription with one monthly payment:",
+        "credited": "Any time you already paid for from the wallet is credited back to it. The wallet stays for usage (messages, documents, AI).",
+        "warn": "Set it up by {date} to keep everything running."
+      },
+      "migrateEnded": {
+        "subject": "Some Jeffi services have stopped",
+        "title": "Some services have stopped",
+        "notMoved": "These were paid from the wallet and were not moved to a subscription in time:",
+        "bringBack": "Set up your subscription to bring them back."
+      }
+    },
+    "compliance": {
+      "number": "Number",
+      "expiredOn": "Expired on",
+      "validUntil": "Valid until",
+      "rejected": {
+        "subject": "{store}: your {document} was not accepted",
+        "titleKyb": "A verification document was not accepted",
+        "titleLicence": "A licence was not accepted",
+        "line": "We could not accept the <strong>{document}</strong> you sent for <strong>{store}</strong>.",
+        "fixKyb": "Upload a corrected copy from Business verification in your console. We review it again as soon as it arrives.",
+        "fixLicence": "Upload a corrected copy from Licences &amp; certificates in your console. We review it again as soon as it arrives.",
+        "cta": "Upload a new copy"
+      },
+      "expiry": {
+        "one": {
+          "expiredSubject": "{store}: your {document} has expired",
+          "expiresSubject": "{store}: your {document} expires on {date}",
+          "expiredLead": "Your <strong>{document}</strong> for <strong>{store}</strong> expired on <strong>{date}</strong>. It shows as expired on your store's record until you upload the renewed one.",
+          "todayLead": "Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, that is today. Renew it and upload the renewed one before then.",
+          "tomorrowLead": "Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, tomorrow. Renew it and upload the renewed one before then.",
+          "inDaysLead": "{count, plural, one {Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, {days} day from now. Renew it and upload the renewed one before then.} other {Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, {days} days from now. Renew it and upload the renewed one before then.}}"
+        },
+        "many": {
+          "expiredSubject": "{count, plural, one {{store}: {number} licence needs renewing} other {{store}: {number} licences need renewing}}",
+          "expiresSubject": "{count, plural, one {{store}: {number} licence expires soon} other {{store}: {number} licences expire soon}}",
+          "expiredLead": "These licences for <strong>{store}</strong> have expired or are about to. Renew each one and upload the renewed copy; an expired one shows on your store's record until you do.",
+          "expiresLead": "These licences for <strong>{store}</strong> are about to expire. Renew each one and upload the renewed copy; an expired one shows on your store's record until you do."
+        },
+        "title": {
+          "oneExpired": "A licence has expired",
+          "manyExpired": "Licences need renewing",
+          "oneExpiring": "A licence expires soon",
+          "manyExpiring": "Licences expire soon"
+        },
+        "review": "We review each renewed licence as soon as it arrives.",
+        "rowExpired": "expired {date}",
+        "rowValid": "valid until {date}",
+        "ctaOne": "Upload the renewed licence",
+        "ctaMany": "Upload renewed licences"
+      }
+    },
+    "domain": {
+      "openSiteDomain": "Open your site's domain",
+      "openDomains": "Open your domains",
+      "topUpWallet": "Top up your wallet",
+      "row": {
+        "site": "Site",
+        "store": "Store",
+        "adminPanel": "Admin panel",
+        "also": "Also",
+        "renewsOn": "Renews on"
+      },
+      "active": {
+        "subject": "{domain} is live",
+        "servesSite": "Your domain is registered and now serves your Showcase site.",
+        "servesStore": "Your domain is registered and now serves your store.",
+        "renewsPrice": "{date}, {price} from your wallet",
+        "renewsOff": "{date} (auto-renew is off)",
+        "renewsPriceOff": "{date}, {price} from your wallet (auto-renew is off)",
+        "confirmContact": "The domain registry emails {email} to confirm the contact address. Click the link within 15 days or the domain is suspended."
+      },
+      "failed": {
+        "subject": "We couldn't register {domain}",
+        "title": "{domain} wasn't registered",
+        "reason": "The registry did not accept the registration: {reason}",
+        "refunded": "{amount} is back in your wallet. You can try another name."
+      },
+      "cancelled": {
+        "subject": "{domain} wasn't bought",
+        "unavailable": "{domain} is no longer available.",
+        "nothingCharged": "Nothing was charged. You can pick another name."
+      },
+      "walletShort": {
+        "subject": "Top up to buy {domain}",
+        "line": "{domain} costs {price} for the first year and your wallet has {balance}. Top up {missing} and we'll buy it."
+      },
+      "renewalShort": {
+        "subject": "Top up to renew {domain}",
+        "title": "{domain} needs a top-up to renew",
+        "cost": "{domain} expires on {date}. Renewing it for a year costs {price} and your wallet has {balance}.",
+        "retry": "We'll try again every day until {date}. After that the domain is not renewed and stops working when it expires."
+      },
+      "renewalFailed": {
+        "subject": "Renewal of {domain} didn't go through",
+        "reason": "The registry did not accept the renewal: {reason}",
+        "refunded": "{amount} is back in your wallet. We'll try again tomorrow; the domain expires on {date}."
+      },
+      "lapsed": {
+        "subject": "{domain} will expire",
+        "title": "{domain} will expire on {date}",
+        "site": "We couldn't renew {domain} in time, so it will not be renewed. Your site stays on its jeffistores.in address.",
+        "store": "We couldn't renew {domain} in time, so it will not be renewed. Your store stays on its jeffistores.in address."
+      },
+      "renewed": {
+        "subject": "{domain} renewed",
+        "line": "{domain} is renewed until {date}. {price} was charged to your wallet."
+      },
+      "renewalOff": {
+        "subject": "{domain} expires on {date}",
+        "title": "{domain} expires soon",
+        "line": "Auto-renew is off for {domain}. It expires on {date}. Turn auto-renew on to keep it ({price} a year from your wallet)."
+      },
+      "expired": {
+        "subject": "{domain} expired",
+        "site": "{domain} expired and no longer points at your site. Your site stays on its jeffistores.in address.",
+        "store": "{domain} expired and no longer points at your store. Your store stays on its jeffistores.in address."
+      }
+    },
+    "support": {
+      "subject": "Jeffi Stores support",
+      "kicker": "Support",
+      "title": "{author} replied",
+      "continue": "Reply to this email to continue the conversation."
+    }
+  },
+  "controllerStaff": {
+    "merchantApplication": {
+      "preheader": "A new merchant application needs review.",
+      "title": "New merchant application",
+      "review": "Review it in the Ecom Store section of the admin panel.",
+      "subject": "New merchant application: {email}"
+    },
+    "serviceRequest": {
+      "subject": "Service request: {services} — {workspace}",
+      "preheader": "A Messaging/Documents request needs review.",
+      "title": "New service request",
+      "review": "Approve or reject it from Admin → Ecom → Customers → the workspace → KYC."
+    },
+    "licenceReview": {
+      "subject": "Licence to review: {document} for {store}",
+      "store": "Store: {store} ({slug})",
+      "document": "Document: {document}",
+      "documentReplaces": "Document: {document} (replaces the one on file)",
+      "category": "Category: {category}",
+      "number": "Number: {number}",
+      "validUntil": "Valid until: {date}"
+    },
+    "common": {
+      "platformAccess": "{brand}: platform access",
+      "automated": "This is an automated message.",
+      "automatedSecurity": "This is an automated security message. Do not reply."
+    },
+    "role": {
+      "administrator": "Administrator",
+      "manager": "Manager",
+      "developer": "Developer",
+      "finance": "Finance",
+      "support": "Support",
+      "viewer": "Viewer"
+    },
+    "signInCode": {
+      "kicker": "Controller access",
+      "title": "Your controller sign-in code",
+      "preheader": "{code} is your controller sign-in code. It expires in 10 minutes.",
+      "hello": "Hello {name}, your code is:",
+      "helloThere": "Hello there, your code is:",
+      "warning": "This code opens the platform controller. It expires in 10 minutes.",
+      "ignore": "If you didn't try to sign in, ignore this email.",
+      "subject": "{code} is your controller sign-in code",
+      "textIntro": "Your controller sign-in code:",
+      "textExpiry": "It expires in 10 minutes. Do not share it."
+    },
+    "invite": {
+      "kicker": "Invitation",
+      "title": "You have been invited to the Jeffi controller",
+      "preheader": "Set up your controller access as {role}.",
+      "invitedBy": "{inviter} invited you to the Jeffi platform controller as <strong>{role}</strong>.",
+      "invited": "You have been invited to the Jeffi platform controller as <strong>{role}</strong>.",
+      "steps": "Setting up takes a few minutes: confirm your email with a code, add your name, create a passkey on this device,\n      optionally add an authenticator app, save your recovery codes and accept the terms.",
+      "cta": "Set up controller access",
+      "until": "This invitation works until {until}. If the button doesn't work, open {url}",
+      "notExpected": "If you were not expecting this, ignore this email.",
+      "subject": "Your invitation to the Jeffi controller",
+      "textInvited": "You have been invited to the Jeffi platform controller as {role}.",
+      "textSetUp": "Set up your access: {url}",
+      "textUntil": "This invitation works until {until}."
+    },
+    "githubLogin": {
+      "kicker": "Team access",
+      "title": "Your GitHub username changed",
+      "subject": "Your GitHub username on the Jeffi controller changed",
+      "set": {
+        "did": "{by} set your GitHub username to {login}.",
+        "hello": "Hello {name}, {by} set your GitHub username to {login}.",
+        "helloThere": "Hello there, {by} set your GitHub username to {login}.",
+        "next": "Repository access goes to that GitHub account. If GitHub sends you an invitation, accept it."
+      },
+      "removed": {
+        "did": "{by} removed your GitHub username.",
+        "hello": "Hello {name}, {by} removed your GitHub username.",
+        "helloThere": "Hello there, {by} removed your GitHub username.",
+        "next": "Repository access on GitHub is taken back until a username is set again."
+      },
+      "notYours": "Not your account? Correct it in <link>Settings</link> or reply to the person who changed it.",
+      "textSettings": "Settings: {url}"
+    },
+    "devDevice": {
+      "kicker": "Team access",
+      "title": "A terminal was signed in",
+      "preheader": "Dev credentials are now available on {where}.",
+      "hello": "Hello {name}, you approved a terminal on {where} to fetch development credentials.",
+      "helloThere": "Hello there, you approved a terminal on {where} to fetch development credentials.",
+      "notYou": "Not you? Sign it out under <link>Dev credentials</link> and tell an administrator.",
+      "subject": "A terminal was signed in to the Jeffi controller",
+      "textApproved": "You approved a terminal on {where} to fetch development credentials.",
+      "textSignOut": "Not you? Sign it out: {url}"
+    },
+    "aws": {
+      "subject": "Your AWS console access for Jeffi",
+      "kicker": "Cloud access",
+      "title": "Your AWS console access",
+      "preheader": "Your AWS console user is ready. Change the password at first sign-in.",
+      "hello": "Hello {name}, an AWS console user was created for you.",
+      "helloThere": "Hello there, an AWS console user was created for you.",
+      "signInUrl": "Sign-in URL: <link>{url}</link>",
+      "userName": "User name: <strong>{userName}</strong>",
+      "password": "Temporary password: <code>{password}</code>",
+      "changeAtFirst": "You'll be asked to choose a new password at first sign-in.",
+      "mfa": "Set up MFA on your user straight after. Never share these details.",
+      "footer": "Jeffi Controller: cloud access",
+      "textReady": "Your AWS console user for Jeffi is ready.",
+      "textSignInUrl": "Sign-in URL: {url}",
+      "textUserName": "User name: {userName}",
+      "textPassword": "Temporary password: {password}"
+    },
+    "alerts": {
+      "provisioning": {
+        "kicker": "Provisioning Alert",
+        "footer": "Automated provisioning alert."
+      },
+      "aiHealth": {
+        "kicker": "AI Platform Alert",
+        "footer": "Automated AI health check (every 5 min)."
+      },
+      "walletHolds": {
+        "kicker": "Wallet Alert",
+        "footer": "Automated AI wallet hold sweep (every 15 min)."
+      },
+      "licenceReview": {
+        "kicker": "Licence Review",
+        "footer": "Sent when a store owner uploads a licence from the console."
+      }
+    }
+  },
+  "showcase": {
+    "resumed": {
+      "subject": "{host} is back online",
+      "title": "Your site is back online",
+      "line": "Thanks, the payment went through and <strong>{host}</strong> is live again.",
+      "paidUntil": "Paid until",
+      "cta": "Open your site settings"
+    },
+    "lead": {
+      "visitor": "A visitor",
+      "subject": "New enquiry from {name} · {business}",
+      "preheader": "{name} contacted {business} through {host}.",
+      "title": "You have a new enquiry",
+      "contacted": "{name} contacted {business} through your site <strong>{host}</strong>.",
+      "answer": {
+        "both": "Reply to this email to answer {name}, or call or WhatsApp them.",
+        "call": "Reply to this email to answer {name}, or call them.",
+        "whatsapp": "Reply to this email to answer {name}, or WhatsApp them.",
+        "replyOnly": "Reply to this email to answer {name}."
+      },
+      "noEmail": {
+        "both": "{name} left no email: call or WhatsApp them on {phone}.",
+        "call": "{name} left no email: call them on {phone}.",
+        "whatsapp": "{name} left no email: WhatsApp them on {phone}."
+      },
+      "row": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "message": "Message",
+        "received": "Received"
+      },
+      "cta": "Open your enquiries"
+    }
+  },
+  "campaign": {
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "reviewSubject": "How was your order? Share your thoughts ⭐",
+    "reviewTitle": "How did we do?",
+    "couponThanks": "As a thank-you, use this code on your next order:",
+    "couponOff": "{discount} off your next purchase",
+    "reviewTap": "We hope you love your recent purchase! Tap a product below to review it.",
+    "reviewHere": "We hope you love your recent purchase! Leave a quick review right here.",
+    "commentPlaceholder": "Tell us what you think…",
+    "submitReview": "Submit Review",
+    "reviewThanks": "Thanks for your review!",
+    "reviewError": "Something went wrong. <link>Open in browser</link>",
+    "formSubjectCode": "Share your experience — get {code}!",
+    "formSubjectReward": "Share your experience — get a reward!",
+    "formTitle": "Leave Us a Google Review",
+    "formBody": "We'd love to hear what you think! Leave us a Google review and we'll send you a special discount as a thank-you.",
+    "formCta": "Leave a Review & Claim Reward",
+    "formPaste": "Or paste this link: {link}",
+    "promoSubject": "Special offer just for you",
+    "shopNow": "Shop Now",
+    "eventSubject": "You're invited: {event}",
+    "learnMore": "Learn More",
+    "announcementSubject": "An update from {store}",
+    "visitStore": "Visit Our Store",
+    "customSubject": "Message from {store}",
+    "couponLine": "Use coupon code <strong>{code}</strong> for {discount} off on your next order."
+  },
+  "marketing": {
+    "receiving": "You're receiving this email because you signed up at {store}.",
+    "unsubscribe": "<link>Unsubscribe</link> from marketing emails.",
+    "qty": "Qty: {qty}",
+    "testNote": "— This is a test send. Tracking pixel and unsubscribe footer omitted.",
+    "fallbackSubject": "Message"
+  },
+  "briefing": {
+    "subject": "Ops briefing: {date}, {orders} orders, {revenue}",
+    "kicker": "Daily Ops Briefing",
+    "yesterday": "Yesterday",
+    "revenue": "Revenue",
+    "orders": "Orders",
+    "paid": "{count} paid",
+    "cancelled": "{count} cancelled",
+    "pending": "{count} pending",
+    "aov": "AOV:",
+    "daysShort": "{days}d",
+    "andMore": "and {count} more. <link>Open Packing slips</link>",
+    "toShip": "To ship ({count})",
+    "toShipLate": "To ship ({count}, {late} late)",
+    "order": "Order",
+    "customer": "Customer",
+    "waiting": "Waiting",
+    "total": "Total",
+    "stuckTitle": "Stuck shipments ({count})",
+    "stuck": "Stuck",
+    "pendingPayments": "Pending payments ({count})",
+    "age": "Age",
+    "topProducts": "Top products yesterday",
+    "product": "Product",
+    "qty": "Qty",
+    "lowStock": "Low stock ({count})",
+    "sku": "SKU",
+    "stock": "Stock",
+    "abandoned": "Abandoned checkouts (24h): <value>{count}</value>",
+    "campaigns": "Campaigns (last 24h)",
+    "campaign": "Campaign",
+    "sent": "Sent",
+    "openRate": "Open%",
+    "clickRate": "Click%",
+    "converted": "Conv",
+    "openChats": "{count, plural, one {{count} open chat} other {{count} open chats}}",
+    "waitingReplies": "{count, plural, one {{count} customer reply waiting for an admin.} other {{count} customer replies waiting for an admin.}}",
+    "support": "Support",
+    "openSupport": "Open Support",
+    "openAdmin": "Open admin →",
+    "attachNoOrders": "No orders waiting to ship, so nothing is attached.",
+    "attachSlow": "The documents took too long to build. Download them from Packing slips: {url}",
+    "attachTooBig": "The documents for {count} orders are over {mb} MB. Download them from Packing slips: {url}",
+    "attached": "{count, plural, one {Attached: documents for {count} order waiting to ship.} other {Attached: documents for {count} orders waiting to ship.}}",
+    "attachedSkipped": "{count, plural, one {Attached: documents for {count} order waiting to ship ({skipped} not ready yet, such as labels before the shipment is booked).} other {Attached: documents for {count} orders waiting to ship ({skipped} not ready yet, such as labels before the shipment is booked).}}",
+    "attachNone": "None of the waiting orders has these documents yet.",
+    "attachFailed": "The documents could not be built. Download them from Packing slips: {url}"
+  },
+  "notes": {
+    "kicker": "Customer Notes",
+    "openHint": "Open the customer in the admin panel to reply, share the note with the customer, or turn it into a task.",
+    "automated": "This is an automated notification from the admin panel.",
+    "customer": "Customer:",
+    "order": "Order:",
+    "addedBy": "Added by:",
+    "source": "Source:",
+    "sourceStaffForm": "Staff form",
+    "sourceAdminPanel": "Admin panel",
+    "added": "Added:",
+    "visibility": "Visibility:",
+    "shared": "Shared with customer",
+    "note": "Note:",
+    "voiceMemo": "Voice memo",
+    "voiceMemoTimed": "Voice memo ({seconds}s)",
+    "newSubject": "New customer note - {brand}",
+    "newSubjectTitled": "New customer note - {title} - {brand}",
+    "newTitle": "New Customer Note",
+    "newIntro": "{name} added a note from the staff form",
+    "openCustomer": "Open Customer",
+    "digestSubject": "{count, plural, one {{count} customer note added today - {brand}} other {{count} customer notes added today - {brand}}}",
+    "digestTitle": "Customer Notes Digest",
+    "digestIntro": "{count, plural, one {{count} customer note added in the last {hours} hours} other {{count} customer notes added in the last {hours} hours}}",
+    "openCustomers": "Open Customers"
+  },
+  "business": {
+    "reason": "Reason: {note}",
+    "openVault": "Open your vault: {url}",
+    "viewInvoice": "View invoice: {url}",
+    "status": {
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "granted": "Access granted",
+      "cancelled": "Cancelled"
+    }
+  },
+  "addressChange": {
+    "there": "there",
+    "landmark": "Landmark: {value}",
+    "phone": "Phone: {value}",
+    "reason": "Reason: {note}."
+  },
+  "supportRelay": {
+    "kicker": "Support",
+    "kickerTicket": "Support · {ticket}",
+    "title": "{name} replied",
+    "newMessage": "You have a new message from support.",
+    "attachments": "{count} attachment(s): <link>open the chat</link> to view.",
+    "replyToContinue": "Reply to this email to continue the conversation.",
+    "subject": "{brand} support",
+    "subjectTicket": "{brand} support · {ticket}"
+  },
+  "rfq": {
+    "kicker": "Quote request {number}",
+    "offerTitle": "We have an offer for you",
+    "replyTitle": "A reply to your quote request",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "item": "Item",
+    "qty": "Qty",
+    "priceEach": "Price each",
+    "view": "View in your account",
+    "acceptHint": "You can accept it there, or simply reply to this email: \"accepted\", or your counter-offer.",
+    "replyHint": "You can reply to this email.",
+    "offerSubject": "Our offer on your quote request {number}",
+    "replySubject": "Re: your quote request {number}"
+  },
+  "askUnavailable": {
+    "kicker": "Order {number}",
+    "title": "One item is temporarily unavailable",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "outOfStock": "We're sorry: <strong>{item}</strong> × {quantity} in your order <strong>{number}</strong> is temporarily out of stock.",
+    "question": "What would you like us to do? Simply reply to this email, for example:",
+    "optionRefund": "<strong>\"Refund it\"</strong>: we remove it, refund it and send the rest of your order",
+    "optionAlternative": "<strong>\"Send an alternative\"</strong>: tell us what would work for you",
+    "optionWait": "<strong>\"I'll wait\"</strong>: we send it as soon as it's back",
+    "view": "View your order",
+    "subject": "An item in your order {number} is unavailable"
+  },
+  "stockAlert": {
+    "subject": "{product} is back in stock",
+    "body": "Good news: <strong>{product}</strong> is back in stock.",
+    "bodyAt": "Good news: <strong>{product}</strong> is back in stock at {brand}.",
+    "view": "View it now"
+  },
+  "assistant": {
+    "kicker": "Message from {brand}"
+  },
+  "channelAlerts": {
+    "subjectOne": "{label} alert: {title}",
+    "subjectMany": "{count, plural, one {{count} new {label} alert} other {{count} new {label} alerts}}",
+    "severity": {
+      "info": "info",
+      "warning": "warning",
+      "critical": "critical"
+    },
+    "kicker": "{label} alerts",
+    "open": "Open {label}",
+    "why": "You get these because you can see {label} in the store admin. Turn alert emails off on its Alerts tab."
+  },
+  "ads": {
+    "alerts": {
+      "subjectOne": "Google Ads alert: {title}",
+      "subjectMany": "{count, plural, one {{count} new Google Ads alert} other {{count} new Google Ads alerts}}",
+      "severity": {
+        "info": "info",
+        "warning": "warning",
+        "critical": "critical"
+      },
+      "kicker": "Google Ads alerts",
+      "open": "Open Google Ads",
+      "why": "You get these because you can see Google Ads in the store admin. Turn alert emails off under Google Ads > Overview > Alerts."
+    },
+    "digest": {
+      "subject": "Google Ads week {from} to {to}: {cost} spent",
+      "subjectRoas": "Google Ads week {from} to {to}: {cost} spent, true ROAS {roas}",
+      "none": "None this week.",
+      "spend": "Spend",
+      "clicks": "Clicks",
+      "revenue": "Revenue from our orders",
+      "trueRoas": "True ROAS",
+      "campaign": "Campaign",
+      "conv": "Conv.",
+      "compared": "{from} to {to}, compared with {previousFrom} to {previousTo}.",
+      "conversions": "Conversions (Google)",
+      "orders": "Orders from Google Ads",
+      "profit": "Profit after ads",
+      "noTracking": "click tracking not available on this store",
+      "best": "Best campaigns",
+      "worst": "Worst campaigns",
+      "wasted": "Search terms that cost money without a conversion",
+      "searchTerm": "Search term",
+      "negatives": "Candidates for negative keywords (Keywords & search terms tab).",
+      "openAlerts": "Open alerts",
+      "noAlerts": "No open alerts.",
+      "open": "Open Google Ads",
+      "method": "True ROAS and POAS use your own paid orders that came from a Google Ads click, less refunds and cost prices. Turn this email off under Google Ads > Overview > Alerts.",
+      "kicker": "Weekly Google Ads digest",
+      "title": "Your week in Google Ads"
+    }
+  },
+  "staff": {
+    "accessRequest": {
+      "subject": "Access Request: {name} needs \"{scope}\" scope",
+      "kicker": "Admin access request",
+      "title": "Scope Access Request",
+      "requestedBy": "Requested by",
+      "requiresScope": "Requires scope",
+      "attemptedPage": "Attempted page",
+      "howToGrant": "To grant access, go to <strong>Team Members</strong> in the admin panel and edit this admin's permissions.",
+      "automated": "This is an automated notification from Jeffi Stores admin panel."
+    }
+  },
+  "forms": {
+    "kicker": "Your reward coupon",
+    "title": "Thank you for your Google review!",
+    "greeting": "Hi there,",
+    "intro": "Here&apos;s your reward coupon. Use it on your next order at {brand}:",
+    "discountLine": "{discount} off on your next order",
+    "validUntil": "Valid until {date}",
+    "shop": "Shop Now at {brand}",
+    "subject": "Your reward coupon from {brand} — {code}"
+  },
+  "deliveryDate": {
+    "subject": "Your delivery date has been updated — Order {number}",
+    "kicker": "Order {number}",
+    "title": "Your delivery date has been updated",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi there,",
+    "updated": "We have updated the expected delivery date for your order <strong>{number}</strong>.",
+    "newDate": "New expected delivery date",
+    "patience": "Our team is working hard to deliver your order as soon as possible. We appreciate your patience.",
+    "view": "View Your Order",
+    "thanks": "Thank you for shopping with us,",
+    "team": "The {brand} team"
   }
 }

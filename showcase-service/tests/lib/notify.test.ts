@@ -90,7 +90,8 @@ describe('emailLeadToOwner', () => {
     const mail = await mailFor(LEAD, { ...SITE, tenantId: null, business: { name: '' } } as unknown as ShowcaseSiteRow)
     expect(mail.subject).toBe('New enquiry from Priya Sharma · site-latte.jeffistores.in')
     expect(mail.html).toContain('href="https://ecom.jeffistores.in/dashboard/showcase/site-1/leads"')
-    expect(query).not.toHaveBeenCalled()
+    // No workspace to look up; the owner's saved language is still read.
+    expect(query).not.toHaveBeenCalledWith(expect.stringContaining('FROM tenants'), expect.anything())
   })
 
   it('sends nothing when the site has no owner on record', async () => {

@@ -47,7 +47,7 @@ describe('POST /api/certportal/auth/otp/start', () => {
     expect(await res.json()).toMatchObject({ nextCooldown: 60 })
     expect(otp.checkSendOtpRateLimit).toHaveBeenCalledWith('certportal:ada@example.com')
     expect(otp.storeOTP).toHaveBeenCalledWith('certportal:ada@example.com', '123456')
-    expect(mail.sendAdminOTPEmail).toHaveBeenCalledWith('Ada@Example.com', '123456')
+    expect(mail.sendAdminOTPEmail).toHaveBeenCalledWith('Ada@Example.com', '123456', undefined, { anyAccount: true })
     expect(otp.recordSendOtp).toHaveBeenCalledWith('certportal:ada@example.com')
   })
 

@@ -4,6 +4,10 @@ import {
   businessBaseUrlAsync,
 } from '@/lib/catalog/brand'
 import { getAdminNotificationEmails } from '@/lib/email/shared'
+import { mailFor, staffByLocale } from '@/lib/email/recipient'
+
+// The template goes out in the recipient's language, and so do the words built here.
+const buyer = (email: string) => mailFor('email.business', { kind: 'customer', email })
 
 const businessUrl = () => businessBaseUrlAsync()
 
@@ -18,24 +22,32 @@ export async function sendRfqSubmittedEmail(toEmail: string, name: string, rfqNu
     currentAdminBaseUrlAsync(),
     getAdminNotificationEmails(),
   ])
+  const adminGroups = await staffByLocale(adminTo)
   await Promise.allSettled([
-    sendByTemplate({
-      channel: 'email',
-      slug: 'b2b/rfq-submitted',
-      to: toEmail,
-      variables: { customer_name: name, rfq_number: rfqNumber, rfq_url: `${portal}/quotes${rfqPath}` },
-    }),
-    sendByTemplate({
-      channel: 'email',
-      slug: 'b2b/rfq-submitted-admin',
-      to: adminTo,
-      variables: {
-        customer_name: name,
-        customer_email: toEmail,
-        rfq_number: rfqNumber,
-        rfq_url: `${adminBase}/business/rfqs${rfqPath}`,
-      },
-    }),
+    buyer(toEmail).then(m =>
+      sendByTemplate({
+        channel: 'email',
+        slug: 'b2b/rfq-submitted',
+        to: toEmail,
+        variables: { customer_name: name, rfq_number: rfqNumber, rfq_url: `${portal}/quotes${rfqPath}` },
+        locale: m.locale,
+      })
+    ),
+    // One send per language of the admin list.
+    ...adminGroups.map(group =>
+      sendByTemplate({
+        channel: 'email',
+        slug: 'b2b/rfq-submitted-admin',
+        to: group.to,
+        variables: {
+          customer_name: name,
+          customer_email: toEmail,
+          rfq_number: rfqNumber,
+          rfq_url: `${adminBase}/business/rfqs${rfqPath}`,
+        },
+        locale: group.lang.locale,
+      })
+    ),
   ])
 }
 
@@ -47,8 +59,10 @@ export async function sendRfqConvertedToQuotationEmail(
   totalAmount: number,
   viewUrl: string
 ) {
+  const { locale } = await buyer(toEmail)
   return sendByTemplate({
     channel: 'email',
+    locale,
     slug: 'b2b/quotation-ready',
     to: toEmail,
     variables: {
@@ -63,8 +77,10 @@ export async function sendRfqConvertedToQuotationEmail(
 
 export async function sendBusinessAccountApprovedEmail(toEmail: string, name: string, companyName: string) {
   const signinUrl = `${await businessUrl()}/signin`
+  const { locale } = await buyer(toEmail)
   return sendByTemplate({
     channel: 'email',
+    locale,
     slug: 'b2b/account-approved',
     to: toEmail,
     variables: { customer_name: name, company_name: companyName, signin_url: signinUrl },
@@ -77,14 +93,16 @@ export async function sendBusinessAccountRejectedEmail(
   companyName: string,
   rejectionNote?: string | null
 ) {
+  const m = await buyer(toEmail)
   return sendByTemplate({
     channel: 'email',
+    locale: m.locale,
     slug: 'b2b/account-rejected',
     to: toEmail,
     variables: {
       customer_name: name,
       company_name: companyName,
-      reason: rejectionNote ? `Reason: ${rejectionNote}` : '',
+      reason: rejectionNote ? m.t('reason', { note: rejectionNote }) : '',
     },
   })
 }
@@ -97,8 +115,10 @@ export async function sendBusinessInvoiceGeneratedEmail(
   totalAmount: number,
   invoiceViewUrl: string
 ) {
+  const { locale } = await buyer(toEmail)
   return sendByTemplate({
     channel: 'email',
+    locale,
     slug: 'b2b/invoice-generated',
     to: toEmail,
     variables: {
@@ -118,22 +138,18 @@ export async function sendBusinessOrderStatusEmail(
   status: string,
   invoiceViewUrl?: string
 ) {
-  const statusLabel: Record<string, string> = {
-    processing: 'Processing',
-    shipped: 'Shipped',
-    delivered: 'Delivered',
-    granted: 'Access granted',
-    cancelled: 'Cancelled',
-  }
-  const label = statusLabel[status] || status
-  const vaultUrl = status === 'granted' ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
+  const m = await buyer(toEmail)
+  // i18n-keys: email.business.status.*
+  const label = ['processing', 'shipped', 'delivered', 'granted', 'cancelled'].includes(status) ? m.t(`status.${status}`) : status
+  const vaultUrl = status === 'granted' ? await import('@/lib/vault/links').then(links => links.vaultLibraryUrl()) : null
   const extraCta = vaultUrl
-    ? `Open your vault: ${vaultUrl}`
+    ? m.t('openVault', { url: vaultUrl })
     : invoiceViewUrl
-      ? `View invoice: ${invoiceViewUrl}`
+      ? m.t('viewInvoice', { url: invoiceViewUrl })
       : ''
   return sendByTemplate({
     channel: 'email',
+    locale: m.locale,
     slug: 'b2b/order-status',
     to: toEmail,
     variables: {

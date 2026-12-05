@@ -2,6 +2,7 @@ import 'server-only'
 import { controlPlanePool, getOwnerById, getOwnerTenants } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendShowcaseEmail } from '@/lib/shared/ecom-emails'
+import { mailFor } from '@/lib/email/recipient'
 import { getShowcaseById, resumeShowcase, tenantIsUnbilled, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseHost } from '@/lib/showcase/host'
@@ -141,14 +142,18 @@ export async function notifyShowcaseResumed(siteId: string): Promise<void> {
   const slug = site.tenantId
     ? ((await controlPlanePool().query(`SELECT slug FROM tenants WHERE id = $1`, [site.tenantId]).catch(() => null))?.rows[0]?.slug as string | undefined)
     : undefined
+  const m = await mailFor('email.showcase.resumed', { kind: 'owner', email: owner.email })
+  const host = showcaseHost(site.slug)
+  const paidUntil = (d: Date | string) => m.f.date(d, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
   await sendShowcaseEmail(
     { email: owner.email, name: owner.name },
     {
-      subject: `${showcaseHost(site.slug)} is back online`,
-      title: 'Your site is back online',
-      lines: [`Thanks, the payment went through and <strong>${showcaseHost(site.slug)}</strong> is live again.`],
-      rows: site.paidUntil ? [{ label: 'Paid until', value: day(site.paidUntil) }] : [],
-      cta: { href: `${CONSOLE}/showcase${slug ? `?tenant=${encodeURIComponent(slug)}` : ''}`, label: 'Open your site settings' },
+      locale: m.locale,
+      subject: m.t('subject', { host }),
+      title: m.t('title'),
+      lines: [m.t.markup('line', { host, strong: chunks => `<strong>${chunks}</strong>` })],
+      rows: site.paidUntil ? [{ label: m.t('paidUntil'), value: paidUntil(site.paidUntil) }] : [],
+      cta: { href: `${CONSOLE}/showcase${slug ? `?tenant=${encodeURIComponent(slug)}` : ''}`, label: m.t('cta') },
     }
   )
 }

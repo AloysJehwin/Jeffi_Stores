@@ -4,6 +4,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { briefingFromAsync, istHour, istToday } from '@/lib/shared/daily-briefing'
 import { buildOpsEmail, loadOpsEmail, opsEmailRecipients } from '@/lib/shared/ops-email'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
+import { staffByLocale, writeMail } from '@/lib/email/recipient'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,13 +64,17 @@ export async function GET(req: NextRequest) {
   let sent = 0,
     failed = 0
   const from = await briefingFromAsync()
-  for (const to of recipients) {
-    try {
-      await sendAuditedMail({ from, to, subject: mail.subject, html: mail.html, attachments: mail.attachments, kind: 'daily_briefing' })
-      sent++
-    } catch (err) {
-      console.error('[daily-briefing]', err)
-      failed++
+  for (const { to: group, lang } of await staffByLocale(recipients.join(','))) {
+    const words = lang.locale === 'en' ? null : await writeMail('email.briefing', lang)
+    const { subject, html } = words ? mail.render(words) : mail
+    for (const to of group.split(', ')) {
+      try {
+        await sendAuditedMail({ from, to, subject, html, attachments: mail.attachments, kind: 'daily_briefing', locale: lang.locale })
+        sent++
+      } catch (err) {
+        console.error('[daily-briefing]', err)
+        failed++
+      }
     }
   }
 

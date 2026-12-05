@@ -9,36 +9,41 @@ import {
   storeAddressLine,
   storeBaseUrlAsync,
 } from './shared'
+import { getTranslator } from '@jeffi/i18n/load'
+import { mailFor } from './recipient'
 
 // Plain-text part: the code alone on its own line helps mail clients offer "Copy code".
-const otpText = (otp: string, lead: string) =>
-  `${lead}\n\n${otp}\n\nIt expires in 10 minutes. Do not share this code with anyone.`
+const otpText = async (locale: string, otp: string, lead: string) =>
+  `${lead}\n\n${otp}\n\n${(await getTranslator(locale, 'email.otpText'))('expiry')}`
 
 export async function sendOTPEmail(email: string, otp: string, name?: string) {
   const contactLine = await storeContactLine()
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const subject = `${otp} is your ${brand} verification code`
+  const m = await mailFor('email.otp', { kind: 'customer', email })
+  const { t } = m
+  const subject = t('subject', { otp, brand })
   const html = mailShell({
     brand,
-    kicker: 'Verification Code',
-    title: 'Email Verification',
-    preheader: `Your ${brand} OTP is ${otp} — valid for 10 minutes. Do not share.`,
+    ...m.frame,
+    kicker: t('kicker'),
+    title: t('title'),
+    preheader: t('preheader', { otp, brand }),
     content: `
-      <p>Hello ${name || 'Customer'}, your verification code is:</p>
+      <p>${name ? t('greeting', { name }) : t('greetingNoName')}</p>
 
       <div class="code-box">${otp}</div>
 
-      <p>Enter this code to verify your email address.</p>
+      <p>${t('enterCode')}</p>
 
       <div class="warning">
-        <strong>This OTP will expire in 10 minutes.</strong>
+        <strong>${t('expires')}</strong>
         <br>
-        <small>Please do not share this code with anyone.</small>
+        <small>${t('doNotShare')}</small>
       </div>
 
-      <p>If you didn't request this verification code, please ignore this email or contact our support team.</p>
+      <p>${t('notYou')}</p>
     `,
     footerLines: [address, contactLine],
   })
@@ -49,7 +54,8 @@ export async function sendOTPEmail(email: string, otp: string, name?: string) {
       to: email,
       subject,
       html,
-      text: otpText(otp, `Your ${brand} verification code is ${otp}.`),
+      text: await otpText(m.locale, otp, t('textLead', { otp, brand })),
+      locale: m.locale,
       kind: 'otp',
       templateName: 'otp',
       redactBody: true,
@@ -68,25 +74,28 @@ export async function sendPhoneOTPEmail(email: string, otp: string, phone: strin
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
+  const m = await mailFor('email.phoneOtp', { kind: 'customer', email })
+  const { t } = m
   const html = mailShell({
     brand,
-    kicker: 'Verification Code',
-    title: 'Verify your mobile number',
-    preheader: `Your ${brand} code is ${otp} — valid for 10 minutes. Do not share.`,
+    ...m.frame,
+    kicker: t('kicker'),
+    title: t('title'),
+    preheader: t('preheader', { otp, brand }),
     content: `
-      <p>Hello ${name || 'Customer'}, your verification code is:</p>
+      <p>${name ? t('greeting', { name }) : t('greetingNoName')}</p>
 
       <div class="code-box">${otp}</div>
 
-      <p>Enter this code to verify your mobile number <strong>+91 ${phone}</strong>.</p>
+      <p>${t.markup('enterCode', { phone, strong: chunks => `<strong>${chunks}</strong>` })}</p>
 
       <div class="warning">
-        <strong>This code will expire in 10 minutes.</strong>
+        <strong>${t('expires')}</strong>
         <br>
-        <small>Please do not share this code with anyone.</small>
+        <small>${t('doNotShare')}</small>
       </div>
 
-      <p>If you didn't ask to verify this number, please ignore this email or contact our support team.</p>
+      <p>${t('notYou')}</p>
     `,
     footerLines: [address, contactLine],
   })
@@ -95,9 +104,10 @@ export async function sendPhoneOTPEmail(email: string, otp: string, phone: strin
     const info = await sendAuditedMail({
       from,
       to: email,
-      subject: `${otp} is your ${brand} mobile verification code`,
+      subject: t('subject', { otp, brand }),
       html,
-      text: otpText(otp, `Your ${brand} code to verify +91 ${phone} is ${otp}.`),
+      text: await otpText(m.locale, otp, t('textLead', { otp, brand, phone })),
+      locale: m.locale,
       kind: 'otp',
       templateName: 'otp',
       redactBody: true,
@@ -110,29 +120,32 @@ export async function sendPhoneOTPEmail(email: string, otp: string, phone: strin
   }
 }
 
-export async function sendAdminOTPEmail(email: string, otp: string, name?: string) {
+export async function sendAdminOTPEmail(email: string, otp: string, name?: string, opts?: { anyAccount?: boolean }) {
   const from = adminMailFrom()
   const brand = await currentBrandNameAsync()
-  const subject = `${otp} is your ${brand} admin sign-in code`
+  const m = await mailFor('email.adminOtp', { kind: opts?.anyAccount ? 'account' : 'staff', email })
+  const { t } = m
+  const subject = t('subject', { otp, brand })
   const html = mailShell({
     brand,
-    kicker: 'Admin Access',
-    title: 'Verify your admin sign-in',
-    preheader: `${brand} admin sign-in code: ${otp} — valid for 10 minutes. If this wasn't you, do not share it.`,
+    ...m.frame,
+    kicker: t('kicker'),
+    title: t('title'),
+    preheader: t('preheader', { otp, brand }),
     content: `
-      <p>Hello ${name || 'Admin'}, your sign-in code is:</p>
+      <p>${name ? t('greeting', { name }) : t('greetingNoName')}</p>
 
       <div class="code-box mono">${otp}</div>
 
-      <p>Enter this code to complete sign-in to the admin dashboard.</p>
+      <p>${t('enterCode')}</p>
 
       <div class="danger">
-        <strong>This code authorizes staff access. It expires in 10 minutes.</strong>
+        <strong>${t('expires')}</strong>
         <br>
-        <small>If you didn't try to sign in, ignore this email and rotate your credentials.</small>
+        <small>${t('notYou')}</small>
       </div>
     `,
-    footerLines: [`${brand} — administrative access`, 'This is an automated security message. Do not reply.'],
+    footerLines: [t('footer', { brand }), t('automated')],
   })
 
   try {
@@ -141,7 +154,8 @@ export async function sendAdminOTPEmail(email: string, otp: string, name?: strin
       to: email,
       subject,
       html,
-      text: otpText(otp, `Your ${brand} admin sign-in code is ${otp}.`),
+      text: await otpText(m.locale, otp, t('textLead', { otp, brand })),
+      locale: m.locale,
       kind: 'otp',
       templateName: 'admin_otp',
       redactBody: true,
@@ -160,31 +174,34 @@ export async function sendWelcomeEmail(email: string, name: string) {
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const subject = `Welcome to ${brand}!`
+  const m = await mailFor('email.welcome', { kind: 'customer', email })
+  const { t } = m
+  const subject = t('subject', { brand })
   const html = mailShell({
     brand,
-    kicker: 'Your account is ready',
-    title: `Welcome to ${brand}!`,
-    preheader: `Welcome to ${brand}! Your account is ready.`,
+    ...m.frame,
+    kicker: t('kicker'),
+    title: t('subject', { brand }),
+    preheader: t('preheader', { brand }),
     content: `
-      <p>Hello ${name},</p>
-      <p>Thank you for creating an account with us. We're excited to have you on board!</p>
+      <p>${t('greeting', { name })}</p>
+      <p>${t('thanks')}</p>
 
-      <p>With your account you can:</p>
+      <p>${t('withAccount')}</p>
       <ul>
-        <li>Browse our full catalogue</li>
-        <li>Track your orders</li>
-        <li>Check out faster</li>
-        <li>Get expert service and support</li>
+        <li>${t('browse')}</li>
+        <li>${t('track')}</li>
+        <li>${t('checkout')}</li>
+        <li>${t('support')}</li>
       </ul>
 
       <div class="cta">
-        <a href="${baseUrl}/products" class="button" style="color:#ffffff;">
-          Start Shopping
+        <a href="${baseUrl}${m.href('/products')}" class="button" style="color:#ffffff;">
+          ${t('cta')}
         </a>
       </div>
 
-      <p>If you have any questions or need assistance, feel free to reach out to our team.</p>
+      <p>${t('questions')}</p>
     `,
     footerLines: [address, contactLine],
   })
@@ -197,6 +214,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
       html,
       kind: 'welcome',
       templateName: 'welcome',
+      locale: m.locale,
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {

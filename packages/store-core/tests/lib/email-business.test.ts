@@ -1,6 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(async () => null), queryMany: vi.fn(async () => []) }))
 vi.mock('@/lib/email/shared', () => ({ getAdminNotificationEmails: vi.fn(async () => 'admin@example.com') }))
 vi.mock('@/lib/catalog/brand', () => ({
   businessBaseUrlAsync: vi.fn(async () => 'https://business.example.com'),

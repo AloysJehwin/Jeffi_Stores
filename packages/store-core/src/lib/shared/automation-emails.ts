@@ -1,3 +1,5 @@
+import type { Translate } from '@jeffi/i18n'
+import { mailFor, type Mail } from '@/lib/email/recipient'
 import {
   type CampaignKind,
   type Campaign,
@@ -34,6 +36,7 @@ interface UserContext {
   last_name: string | null
   unsubscribe_token: string
   baseUrl: string
+  preferred_locale?: string | null
 }
 
 // The campaign's send cooldown in MINUTES, read from its JSONB parameters (not on the Campaign type).
@@ -88,6 +91,20 @@ export function renderCampaignTemplate(
   return renderTemplate(stripDoubleBraceTokens(pre), scenarioVars)
 }
 
+// Item rows are built before the recipient is known: their "Qty:" label is put in the recipient's language here.
+const QTY_CELL = /(<div style="color:#777;font-size:13px;margin-top:4px;">)Qty: ([^<]*)/g
+
+async function localizeVars(vars: Record<string, string | number>, m: Mail): Promise<Record<string, string | number>> {
+  const out = Object.fromEntries(
+    Object.entries(vars).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value.replace(QTY_CELL, (_, open: string, qty: string) => open + m.t('qty', { qty })) : value,
+    ])
+  )
+  if (typeof out.ctaUrl === 'string') out.ctaUrl = await m.url(out.ctaUrl)
+  return out
+}
+
 export async function sendCampaignEmail(params: {
   campaign: Campaign
   user: UserContext
@@ -95,7 +112,7 @@ export async function sendCampaignEmail(params: {
   vars: Record<string, string | number>
   metadata?: Record<string, unknown>
 }): Promise<{ ok: boolean; sentId?: string; reason?: string }> {
-  const { user, referenceId, vars, metadata } = params
+  const { user, referenceId, metadata } = params
   const campaign = await withLibraryContent(params.campaign)
 
   const eligibility = await canSendMarketing(user.id, campaign.kind as CampaignKind)
@@ -117,6 +134,8 @@ export async function sendCampaignEmail(params: {
   if (!sentId) return { ok: false, reason: 'record_failed' }
 
   const registered = await recipientVars(user)
+  const m = await mailFor('email.marketing', { kind: 'customer', userId: user.id, email: user.email, preferred: user.preferred_locale })
+  const vars = await localizeVars(params.vars, m)
   const subject = renderCampaignTemplate(campaign.subject_template, vars, registered, false)
   // Body source by template_mode: 'blocks' renders the block document, else the rich-text body_template.
   // Both still carry variable tokens that renderCampaignTemplate/renderVars fill below.
@@ -133,8 +152,8 @@ export async function sendCampaignEmail(params: {
   // Unsubscribe and tracking are API routes, so they use the store host even for a business
   // customer, whose page base can end in /business (no API lives there).
   const unsubscribeUrl = buildUnsubscribeUrl(user.unsubscribe_token, campaign.kind as CampaignKind, apiBase)
-  const tracked = wrapWithTracking(renderedBody, sentId, unsubscribeUrl, apiBase, storeName)
-  const html = renderVars(baseLayout(subject, tracked, user.baseUrl, campaign.template_layout), registered, {
+  const tracked = wrapWithTracking(renderedBody, sentId, unsubscribeUrl, apiBase, storeName, m.t)
+  const html = renderVars(baseLayout(subject, tracked, user.baseUrl, campaign.template_layout, undefined, m.locale), registered, {
     escape: true,
   })
 
@@ -154,6 +173,7 @@ export async function sendCampaignEmail(params: {
       entityId: user.id,
       userId: user.id,
       metadata: { sentId, referenceId },
+      locale: m.locale,
     })
     return { ok: true, sentId }
   } catch {
@@ -193,6 +213,7 @@ export async function sendCampaignEmailRendered(params: {
     recipientVars(user),
   ])
   const storeName = registered.store_name
+  const m = await mailFor('email.marketing', { kind: 'customer', userId: user.id, email: user.email, preferred: user.preferred_locale })
   const unsubscribeUrl = buildUnsubscribeUrl(user.unsubscribe_token, campaign.kind as CampaignKind, apiBase)
   // The renderer leaves {store_name} / {store_web} and composer tokens for the sender to fill.
   const tracked = wrapWithTracking(
@@ -200,7 +221,8 @@ export async function sendCampaignEmailRendered(params: {
     sentId,
     unsubscribeUrl,
     apiBase,
-    storeName
+    storeName,
+    m.t
   )
   const ampFilled = ampHtml ? renderVars(ampHtml, registered, { escape: true }) : undefined
   const finalSubject = renderVars(subject, registered)
@@ -222,6 +244,7 @@ export async function sendCampaignEmailRendered(params: {
       entityId: user.id,
       userId: user.id,
       metadata: { sentId, referenceId },
+      locale: m.locale,
     })
     return { ok: true, sentId }
   } catch {
@@ -237,8 +260,9 @@ export async function fetchUserContext(userId: string): Promise<UserContext | nu
     last_name: string | null
     unsubscribe_token: string
     is_business: boolean
+    preferred_locale: string | null
   }>(
-    `SELECT u.id, u.email, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token,
+    `SELECT u.id, u.email, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token, u.preferred_locale,
             (bp.approval_status = 'approved') AS is_business
      FROM users u
      LEFT JOIN business_profiles bp ON bp.user_id = u.id
@@ -270,7 +294,8 @@ export interface EmailItem {
   productUrl?: string | null
 }
 
-export function renderItemRows(items: EmailItem[]): string {
+/** `t` is the recipient's email.marketing translator; left out, English. i18n-keys: email.marketing.qty */
+export function renderItemRows(items: EmailItem[], t?: Translate): string {
   if (!items.length) return ''
   const rows = items
     .map(i => {
@@ -289,7 +314,7 @@ export function renderItemRows(items: EmailItem[]): string {
       </td>
       <td valign="top" style="padding:12px 0;">
         ${nameCell}
-        ${qty ? `<div style="color:#777;font-size:13px;margin-top:4px;">Qty: ${qty}</div>` : ''}
+        ${qty ? `<div style="color:#777;font-size:13px;margin-top:4px;">${t ? t('qty', { qty }) : `Qty: ${qty}`}</div>` : ''}
       </td>
       ${priceCell}
     </tr>`
@@ -542,6 +567,7 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
 
   const { storeBaseUrlAsync, campaignMailFromAsync } = await import('@/lib/catalog/brand')
   const baseUrl = await storeBaseUrlAsync()
+  const m = await mailFor('email.marketing', { kind: 'staff', email: toEmail })
 
   const sampleItems = [
     {
@@ -562,8 +588,8 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
   const sampleVars: Record<string, string | number> = {
     firstName: 'Sample',
     itemCount: sampleItems.length,
-    cartItems: renderItemRows(sampleItems),
-    itemsHtml: renderItemRows(sampleItems),
+    cartItems: renderItemRows(sampleItems, m.t),
+    itemsHtml: renderItemRows(sampleItems, m.t),
     productCard: renderHeroProduct({
       name: 'Sample Product',
       imageUrl: 'https://placehold.co/280x280/e07b3f/ffffff?text=Product',
@@ -610,10 +636,11 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
   const html = renderVars(
     baseLayout(
       subject,
-      body +
-        `<p style="margin-top:24px;color:#999;font-size:12px;">— This is a test send. Tracking pixel and unsubscribe footer omitted.</p>`,
+      body + `<p style="margin-top:24px;color:#999;font-size:12px;">${m.t('testNote')}</p>`,
       baseUrl,
-      (campaign as any).template_layout
+      (campaign as any).template_layout,
+      undefined,
+      m.locale
     ),
     registered,
     { escape: true }
@@ -630,6 +657,7 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
       entityType: null,
       entityId: null,
       userId: null,
+      locale: m.locale,
     })
     return { ok: true }
   } catch (err: any) {

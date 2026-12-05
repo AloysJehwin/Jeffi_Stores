@@ -74,6 +74,7 @@ describe('POST /api/admin/site-controls/ops-email/test', () => {
       html: '<p>x</p>',
       attachments: [{ filename: 'a.csv' }],
       kind: 'daily_briefing',
+      locale: 'en',
     })
   })
 

@@ -8,6 +8,7 @@ import {
   storeAddressLine,
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
+import { mailFor } from './recipient'
 
 export async function sendOrderStatusUpdate(
   customerEmail: string,
@@ -20,120 +21,80 @@ export async function sendOrderStatusUpdate(
   cancellationNote?: string
 ) {
   // The order's own page, on the business portal for a business customer.
-  const orderLink = await orderUrlById(orderId)
+  const orderPage = await orderUrlById(orderId)
   const contactLine = await storeContactLine()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const statusMessages: Record<string, { title: string; message: string; color: string }> = {
-    pending: {
-      title: 'Order Received',
-      message: 'We have received your order and are preparing it for processing.',
-      color: '#ffc107',
-    },
-    confirmed: {
-      title: 'Order Confirmed',
-      message: 'Your order has been confirmed and is being prepared for shipment.',
-      color: '#2563eb',
-    },
-    processing: {
-      title: 'Order Processing',
-      message: 'Your order is currently being processed and will be shipped soon.',
-      color: '#2563eb',
-    },
-    shipped: {
-      title: 'Order Shipped',
-      message: 'Great news! Your order has been shipped and is on its way to you.',
-      color: '#8b5cf6',
-    },
-    out_for_delivery: {
-      title: 'Out for Delivery',
-      message: 'Your order is out for delivery today! Our delivery partner will arrive soon.',
-      color: '#6366f1',
-    },
-    granted: {
-      title: 'Access granted',
-      message: 'Your digital purchase is ready. Open your vault to view it any time.',
-      color: '#10b981',
-    },
-    delivered: {
-      title: 'Order Delivered',
-      message: 'Your order has been successfully delivered. Thank you for shopping with us!',
-      color: '#10b981',
-    },
-    cancelled: {
-      title: 'Order Cancelled',
-      message:
-        'Your order has been cancelled. If you did not request this cancellation, please contact us immediately.',
-      color: '#ef4444',
-    },
-    cancel_requested: {
-      title: 'Cancellation Request Received',
-      message:
-        'We have received your cancellation request. Our team will review it and notify you once it is approved or rejected.',
-      color: '#f97316',
-    },
-    cancel_rejected: {
-      title: 'Cancellation Request Rejected',
-      message: 'We were unable to process your cancellation request. Your order will continue as normal.',
-      color: '#6b7280',
-    },
+  const m = await mailFor('email', { kind: 'customer', email: customerEmail })
+  const { t, f } = m
+  const orderLink = await m.url(orderPage)
+  const colors: Record<string, string> = {
+    pending: '#ffc107',
+    confirmed: '#2563eb',
+    processing: '#2563eb',
+    shipped: '#8b5cf6',
+    out_for_delivery: '#6366f1',
+    granted: '#10b981',
+    delivered: '#10b981',
+    cancelled: '#ef4444',
+    cancel_requested: '#f97316',
+    cancel_rejected: '#6b7280',
   }
-
-  const statusInfo = statusMessages[newStatus] || {
-    title: 'Order Update',
-    message: `Your order status has been updated to: ${newStatus}`,
-    color: '#6b7280',
+  const known = newStatus in colors
+  const statusInfo = {
+    title: known ? t(`orderStatus.states.${newStatus}.title`) : t('orderStatus.kicker'),
+    message: known ? t(`orderStatus.states.${newStatus}.message`) : t('orderStatus.updatedTo', { status: newStatus }),
+    color: known ? colors[newStatus] : '#6b7280',
   }
+  const statusWord = (status: string) => (t.has(`orderStatus.badge.${status}`) ? t(`orderStatus.badge.${status}`) : status)
 
   const vaultLink = newStatus === 'granted' ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
 
   const from = await customerMailFromAsync()
-  const subject = `${statusInfo.title} - Order ${orderNumber}`
+  const subject = t('orderStatus.subject', { title: statusInfo.title, number: orderNumber })
   const html = mailShell({
     brand,
-    kicker: 'Order Update',
+    ...m.frame,
+    kicker: t('orderStatus.kicker'),
     title: statusInfo.title,
-    preheader: `${statusInfo.title} — Order #${orderNumber}. ${statusInfo.message}`,
+    preheader: t('orderStatus.preheader', { title: statusInfo.title, number: orderNumber, message: statusInfo.message }),
     extraCss: `
       .status-badge { background-color: ${statusInfo.color}; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 15px 20px; border-radius: 8px; margin: 20px 0; text-transform: uppercase; }
     `,
     content: `
-      <p>Hello ${customerName},</p>
+      <p>${t('core.hello', { name: customerName ?? '' })}</p>
       <p>${statusInfo.message}</p>
 
       ${
         cancellationNote
           ? `
       <div class="danger">
-        <h4 style="margin-top: 0; color: #b91c1c;">Reason</h4>
+        <h4 style="margin-top: 0; color: #b91c1c;">${t('orderStatus.reason')}</h4>
         <p style="margin: 0;">${cancellationNote}</p>
       </div>
       `
           : ''
       }
 
-      <div class="status-badge">${newStatus === 'granted' ? 'Access granted' : newStatus}</div>
+      <div class="status-badge">${statusWord(newStatus)}</div>
 
       <div class="card">
-        <h3 style="margin-top: 0;">Order Details</h3>
-        <p><strong>Order Number:</strong> ${orderNumber}</p>
-        <p><strong>Order ID:</strong> ${orderId}</p>
-        ${previousStatus ? `<p><strong>Previous Status:</strong> ${previousStatus}</p>` : ''}
-        <p><strong>Updated:</strong> ${new Date().toLocaleString('en-IN', {
-          dateStyle: 'long',
-          timeStyle: 'short',
-        })}</p>
+        <h3 style="margin-top: 0;">${t('core.orderDetails')}</h3>
+        <p><strong>${t('core.orderNumber')}</strong> ${orderNumber}</p>
+        <p><strong>${t('core.orderId')}</strong> ${orderId}</p>
+        ${previousStatus ? `<p><strong>${t('orderStatus.previousStatus')}</strong> ${statusWord(previousStatus)}</p>` : ''}
+        <p><strong>${t('core.updated')}</strong> ${f.date(new Date(), { dateStyle: 'long', timeStyle: 'short' })}</p>
       </div>
 
       ${
         newStatus === 'shipped'
           ? `
         <div class="info">
-          <h4 style="margin-top: 0; color: #1e40af;">Your order is on its way!</h4>
-          <p>Track your shipment live by visiting your order page:</p>
+          <h4 style="margin-top: 0; color: #1e40af;">${t('orderStatus.shippedTitle')}</h4>
+          <p>${t('orderStatus.shippedText')}</p>
           <p style="text-align: center; margin: 0;">
             <a href="${orderLink}" class="button" style="padding: 10px 24px; font-size: 14px;">
-              Track Your Order
+              ${t('orderStatus.track')}
             </a>
           </p>
         </div>
@@ -145,10 +106,10 @@ export async function sendOrderStatusUpdate(
         vaultLink
           ? `
         <div class="info">
-          <h4 style="margin-top: 0;">Access granted — open your vault</h4>
+          <h4 style="margin-top: 0;">${t('orderStatus.vaultTitle')}</h4>
           <p style="text-align: center; margin: 0;">
             <a href="${vaultLink}" class="button" style="padding: 10px 24px; font-size: 14px; color:#ffffff;">
-              Open my vault
+              ${t('core.openVault')}
             </a>
           </p>
         </div>
@@ -160,8 +121,8 @@ export async function sendOrderStatusUpdate(
         newStatus === 'delivered'
           ? `
         <div class="info">
-          <h4 style="margin-top: 0;">Thank You!</h4>
-          <p>We hope you're satisfied with your purchase. If you have any questions or concerns, please don't hesitate to contact us.</p>
+          <h4 style="margin-top: 0;">${t('orderStatus.deliveredTitle')}</h4>
+          <p>${t('orderStatus.deliveredText')}</p>
         </div>
       `
           : ''
@@ -169,11 +130,11 @@ export async function sendOrderStatusUpdate(
 
       <div class="cta">
         <a href="${orderLink}" class="button" style="color:#ffffff;">
-          View Order Details
+          ${t('core.viewOrderDetails')}
         </a>
       </div>
 
-      <p>If you have any questions about your order, please feel free to contact us.</p>
+      <p>${t('orderStatus.questions')}</p>
     `,
     footerLines: [address, contactLine],
   })
@@ -198,6 +159,7 @@ export async function sendOrderStatusUpdate(
       templateName: 'order_status_update',
       entityType: 'orders',
       entityId: orderId ?? null,
+      locale: m.locale,
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {
@@ -213,80 +175,60 @@ export async function sendPaymentStatusUpdate(
   newPaymentStatus: string,
   orderTotal: number
 ) {
-  const orderLink = await orderUrlById(orderId)
+  const orderPage = await orderUrlById(orderId)
   const contactLine = await storeContactLine()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const paymentMessages: Record<string, { title: string; message: string; color: string }> = {
-    paid: {
-      title: 'Payment Received',
-      message: 'We have received your payment successfully. Thank you!',
-      color: '#10b981',
-    },
-    pending: {
-      title: 'Payment Pending',
-      message: 'Your payment is pending. Please complete the payment to proceed with your order.',
-      color: '#ffc107',
-    },
-    failed: {
-      title: 'Payment Failed',
-      message:
-        'Unfortunately, your payment could not be processed. You have 10 minutes from when the order was placed to retry payment before the order is automatically cancelled.',
-      color: '#ef4444',
-    },
-    refunded: {
-      title: 'Payment Refunded',
-      message: 'Your payment has been refunded. It may take 5-7 business days to reflect in your account.',
-      color: '#8b5cf6',
-    },
+  const m = await mailFor('email', { kind: 'customer', email: customerEmail })
+  const { t, f } = m
+  const orderLink = await m.url(orderPage)
+  const colors: Record<string, string> = { paid: '#10b981', pending: '#ffc107', failed: '#ef4444', refunded: '#8b5cf6' }
+  const known = newPaymentStatus in colors
+  const paymentInfo = {
+    title: known ? t(`paymentStatus.states.${newPaymentStatus}.title`) : t('paymentStatus.kicker'),
+    message: known ? t(`paymentStatus.states.${newPaymentStatus}.message`) : t('paymentStatus.updatedTo', { status: newPaymentStatus }),
+    color: known ? colors[newPaymentStatus] : '#6b7280',
   }
-
-  const paymentInfo = paymentMessages[newPaymentStatus] || {
-    title: 'Payment Update',
-    message: `Your payment status has been updated to: ${newPaymentStatus}`,
-    color: '#6b7280',
-  }
+  const statusWord = known ? t(`paymentStatus.badge.${newPaymentStatus}`) : newPaymentStatus
 
   const from = await customerMailFromAsync()
-  const subject = `${paymentInfo.title} - Order ${orderNumber}`
+  const subject = t('orderStatus.subject', { title: paymentInfo.title, number: orderNumber })
   const html = mailShell({
     brand,
-    kicker: 'Payment Update',
+    ...m.frame,
+    kicker: t('paymentStatus.kicker'),
     title: paymentInfo.title,
-    preheader: `${paymentInfo.title} — Order #${orderNumber}. ${paymentInfo.message}`,
+    preheader: t('orderStatus.preheader', { title: paymentInfo.title, number: orderNumber, message: paymentInfo.message }),
     extraCss: `
       .payment-badge { background-color: ${paymentInfo.color}; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 15px 20px; border-radius: 8px; margin: 20px 0; text-transform: uppercase; }
       .amount-box { background-color: white; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }
       .amount { font-size: 32px; font-weight: bold; color: #2563eb; }
     `,
     content: `
-      <p>Hello ${customerName},</p>
+      <p>${t('core.hello', { name: customerName ?? '' })}</p>
       <p>${paymentInfo.message}</p>
 
-      <div class="payment-badge">${newPaymentStatus}</div>
+      <div class="payment-badge">${statusWord}</div>
 
       <div class="amount-box">
-        <p style="margin: 0; color: #666;">Order Amount</p>
-        <div class="amount">₹${orderTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        <p style="margin: 0; color: #666;">${t('paymentStatus.orderAmount')}</p>
+        <div class="amount">${f.money(Number(orderTotal || 0))}</div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top: 0;">Order Details</h3>
-        <p><strong>Order Number:</strong> ${orderNumber}</p>
-        <p><strong>Order ID:</strong> ${orderId}</p>
-        <p><strong>Payment Status:</strong> ${newPaymentStatus}</p>
-        <p><strong>Updated:</strong> ${new Date().toLocaleString('en-IN', {
-          dateStyle: 'long',
-          timeStyle: 'short',
-        })}</p>
+        <h3 style="margin-top: 0;">${t('core.orderDetails')}</h3>
+        <p><strong>${t('core.orderNumber')}</strong> ${orderNumber}</p>
+        <p><strong>${t('core.orderId')}</strong> ${orderId}</p>
+        <p><strong>${t('paymentStatus.statusLabel')}</strong> ${statusWord}</p>
+        <p><strong>${t('core.updated')}</strong> ${f.date(new Date(), { dateStyle: 'long', timeStyle: 'short' })}</p>
       </div>
 
       ${
         newPaymentStatus === 'paid'
           ? `
         <div class="info">
-          <h4 style="margin-top: 0;">Payment Confirmed</h4>
-          <p>Your order will now be processed and shipped as per the delivery schedule.</p>
+          <h4 style="margin-top: 0;">${t('paymentStatus.paidTitle')}</h4>
+          <p>${t('paymentStatus.paidText')}</p>
         </div>
       `
           : ''
@@ -296,8 +238,8 @@ export async function sendPaymentStatusUpdate(
         newPaymentStatus === 'pending'
           ? `
         <div class="info">
-          <h4 style="margin-top: 0;">Action Required</h4>
-          <p>Please complete your payment to avoid order cancellation. Contact us if you need assistance.</p>
+          <h4 style="margin-top: 0;">${t('core.actionRequired')}</h4>
+          <p>${t('paymentStatus.pendingText')}</p>
         </div>
       `
           : ''
@@ -307,8 +249,8 @@ export async function sendPaymentStatusUpdate(
         newPaymentStatus === 'refunded'
           ? `
         <div class="info">
-          <h4 style="margin-top: 0;">Refund Processed</h4>
-          <p>The refund has been initiated. Please allow 5-7 business days for the amount to reflect in your account.</p>
+          <h4 style="margin-top: 0;">${t('paymentStatus.refundedTitle')}</h4>
+          <p>${t('paymentStatus.refundedText')}</p>
         </div>
       `
           : ''
@@ -318,9 +260,9 @@ export async function sendPaymentStatusUpdate(
         newPaymentStatus === 'failed'
           ? `
         <div class="danger">
-          <h4 style="margin-top: 0; color: #ef4444;">Action Required &mdash; 10 Minute Window</h4>
-          <p>You have <strong>10 minutes</strong> from when the order was placed to complete payment. After that, the order will be automatically cancelled and items returned to your cart.</p>
-          <p>Click the button below to retry payment now.</p>
+          <h4 style="margin-top: 0; color: #ef4444;">${t('paymentStatus.failedTitle')}</h4>
+          <p>${t.markup('paymentStatus.failedText', { strong: chunks => `<strong>${chunks}</strong>` })}</p>
+          <p>${t('paymentStatus.retry')}</p>
         </div>
       `
           : ''
@@ -328,11 +270,11 @@ export async function sendPaymentStatusUpdate(
 
       <div class="cta">
         <a href="${orderLink}" class="button" style="color:#ffffff;">
-          View Order Details
+          ${t('core.viewOrderDetails')}
         </a>
       </div>
 
-      <p>If you have any questions about this payment update, please contact us.</p>
+      <p>${t('paymentStatus.questions')}</p>
     `,
     footerLines: [address, contactLine],
   })
@@ -347,6 +289,7 @@ export async function sendPaymentStatusUpdate(
       templateName: 'payment_status',
       entityType: 'orders',
       entityId: orderId ?? null,
+      locale: m.locale,
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {

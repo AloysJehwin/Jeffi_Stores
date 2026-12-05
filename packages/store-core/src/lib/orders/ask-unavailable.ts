@@ -6,6 +6,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { askAboutOrder } from '@/lib/replies/ask'
 import { whatsappTemplateApproved } from '@/lib/messaging/library'
 import { sendItemUnavailableWhatsApp } from '@/lib/shared/whatsapp'
+import { mailFor } from '@/lib/email/recipient'
 
 // One item in an order can't be supplied: ask the customer what they'd like, by email and (once Meta has
 // approved the template) WhatsApp. Their reply (refund it, an alternative, wait, cancel) is read against
@@ -35,31 +36,38 @@ export async function askAboutUnavailableItem(
   const v = (o.variant_name || '').trim()
   const item = v && !String(o.product_name || '').toLowerCase().includes(v.toLowerCase()) ? `${o.product_name} (${v})` : String(o.product_name || '')
   const [brand, from, link] = await Promise.all([currentBrandNameAsync(), customerMailFromAsync(), orderUrlById(orderId)])
-  const html = mailShell({
-    brand,
-    kicker: `Order ${o.order_number}`,
-    title: 'One item is temporarily unavailable',
-    content: `
-      <p>Hi ${escapeHtml(o.name || 'there')},</p>
-      <p>We're sorry: <strong>${escapeHtml(item)}</strong> × ${Number(o.quantity)} in your order <strong>${escapeHtml(o.order_number)}</strong> is temporarily out of stock.</p>
-      <p>What would you like us to do? Simply reply to this email, for example:</p>
+  // The customer's email, in their language.
+  const write = async () => {
+    const m = await mailFor('email.askUnavailable', { kind: 'customer', userId: o.user_id, email: o.email })
+    const strong = (c: string) => `<strong>${c}</strong>`
+    const url = link ? await m.url(link) : ''
+    const html = mailShell({
+      brand,
+      ...m.frame,
+      kicker: m.t('kicker', { number: o.order_number }),
+      title: m.t('title'),
+      content: `
+      <p>${o.name ? m.t('greeting', { name: escapeHtml(o.name) }) : m.t('greetingNoName')}</p>
+      <p>${m.t.markup('outOfStock', { item: escapeHtml(item), quantity: Number(o.quantity), number: escapeHtml(o.order_number), strong })}</p>
+      <p>${m.t('question')}</p>
       <ul>
-        <li><strong>"Refund it"</strong>: we remove it, refund it and send the rest of your order</li>
-        <li><strong>"Send an alternative"</strong>: tell us what would work for you</li>
-        <li><strong>"I'll wait"</strong>: we send it as soon as it's back</li>
+        <li>${m.t.markup('optionRefund', { strong })}</li>
+        <li>${m.t.markup('optionAlternative', { strong })}</li>
+        <li>${m.t.markup('optionWait', { strong })}</li>
       </ul>
-      ${link ? `<div class="cta"><a href="${link}" class="button">View your order</a></div>` : ''}`,
-  })
+      ${url ? `<div class="cta"><a href="${url}" class="button">${m.t('view')}</a></div>` : ''}`,
+    })
+    return { html, subject: m.t('subject', { number: o.order_number }), locale: m.locale }
+  }
   const sends: Array<[Channel, () => Promise<unknown>]> = []
   if (o.email)
     sends.push([
       'email',
-      () =>
+      async () =>
         sendAuditedMail({
           to: o.email,
           from,
-          subject: `An item in your order ${o.order_number} is unavailable`,
-          html,
+          ...(await write()),
           kind: 'order',
           templateName: 'order_item_unavailable',
           entityType: 'orders',

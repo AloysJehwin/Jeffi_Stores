@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
+import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 import { escapeHtml, mailShell } from '@/lib/shared/mail-template'
 import { adsRecipients as scopedRecipients, flag, readSetting, writeSettings } from '@/lib/google-ads/notify'
 import { CHANNEL_INFO, type Channel, type Severity } from './types'
@@ -123,28 +124,37 @@ export async function alertsToNotify(channel: Channel, created: ChannelAlertRow[
 
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 }
 
+// i18n-keys: email.channelAlerts.*
+/** Without words the mail reads in English. The rules' own titles and messages show as stored. */
 export function renderChannelAlertsEmail(
   channel: Channel,
   alerts: Pick<ChannelAlertRow, 'title' | 'message' | 'severity'>[],
   brand: string,
-  url: string
+  url: string,
+  words?: Pick<Mail, 't' | 'frame'>
 ): { subject: string; html: string } {
   const label = CHANNEL_INFO[channel].label
-  const subject = alerts.length === 1 ? `${label} alert: ${alerts[0].title}` : `${alerts.length} new ${label} alerts`
+  const t = words?.t
+  const count = alerts.length
+  const subject = count === 1
+    ? t ? t('subjectOne', { label, title: alerts[0].title }) : `${label} alert: ${alerts[0].title}`
+    : t ? t('subjectMany', { count, label }) : `${count} new ${label} alerts`
+  const shown = escapeHtml(label)
   const rows = alerts
     .map(
-      a => `<tr><td style="width:70px;color:${a.severity === 'critical' ? '#dc2626' : a.severity === 'warning' ? '#d97706' : '#2563eb'};font-weight:600;">${escapeHtml(a.severity)}</td>
+      a => `<tr><td style="width:70px;color:${a.severity === 'critical' ? '#dc2626' : a.severity === 'warning' ? '#d97706' : '#2563eb'};font-weight:600;">${escapeHtml(t ? t(`severity.${a.severity}`) : a.severity)}</td>
         <td><strong>${escapeHtml(a.title)}</strong>${a.message ? `<br><span class="muted">${escapeHtml(a.message)}</span>` : ''}</td></tr>`
     )
     .join('')
   const html = mailShell({
+    ...words?.frame,
     brand,
-    kicker: `${label} alerts`,
+    kicker: t ? t('kicker', { label }) : `${label} alerts`,
     title: subject,
     documentTitle: subject,
     content: `<table class="rows">${rows}</table>
-      <div class="cta"><a class="button" href="${escapeHtml(url)}">Open ${escapeHtml(label)}</a></div>
-      <p class="muted">You get these because you can see ${escapeHtml(label)} in the store admin. Turn alert emails off on its Alerts tab.</p>`,
+      <div class="cta"><a class="button" href="${escapeHtml(url)}">${t ? t('open', { label: shown }) : `Open ${shown}`}</a></div>
+      <p class="muted">${t ? t('why', { label: shown }) : `You get these because you can see ${shown} in the store admin. Turn alert emails off on its Alerts tab.`}</p>`,
   })
   return { subject, html }
 }
@@ -174,14 +184,20 @@ export async function notifyChannelAlerts(channel: Channel, alerts: ChannelAlert
   if (await getAlertEmails(channel)) {
     const { currentBrandNameAsync } = await import('@/lib/catalog/brand')
     const { briefingFromAsync } = await import('@/lib/shared/daily-briefing')
-    const { subject, html } = renderChannelAlertsEmail(channel, alerts, await currentBrandNameAsync(), await channelConsoleUrl(channel, 'alerts'))
+    const brand = await currentBrandNameAsync()
+    const url = await channelConsoleUrl(channel, 'alerts')
     const from = await briefingFromAsync()
-    for (const to of await scopedRecipients(info.readScope)) {
-      try {
-        await sendAuditedMail({ from, to, subject, html, kind: `${channel}_alert`, entityType: 'channel_alert', entityId: alerts[0].id })
-        emailed++
-      } catch (e) {
-        console.error(`[${channel}] alert email failed`, e)
+    const recipients = await scopedRecipients(info.readScope)
+    for (const group of recipients.length ? await staffByLocale(recipients.join(',')) : []) {
+      const words = group.lang.locale === 'en' ? undefined : await writeMail('email.channelAlerts', group.lang)
+      const { subject, html } = renderChannelAlertsEmail(channel, alerts, brand, url, words)
+      for (const to of group.to.split(', ')) {
+        try {
+          await sendAuditedMail({ from, to, subject, html, kind: `${channel}_alert`, entityType: 'channel_alert', entityId: alerts[0].id, locale: group.lang.locale })
+          emailed++
+        } catch (e) {
+          console.error(`[${channel}] alert email failed`, e)
+        }
       }
     }
   }
