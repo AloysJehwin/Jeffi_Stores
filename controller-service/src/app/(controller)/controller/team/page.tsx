@@ -1,4 +1,5 @@
 import { UsersRound } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
@@ -13,7 +14,8 @@ import AccessPanel from './AccessPanel'
 import TeamActivityClient from './TeamActivityClient'
 import ConnectorsPanel from './ConnectorsPanel'
 import RolesMatrix from './RolesMatrix'
-import { TEAM_TABS, type TeamTab } from './tabs'
+import type { TeamTab } from './tabs'
+import { teamTabs } from './team-text'
 import { hasControllerScope } from '@/lib/controller-auth/roles'
 import { PageIcon } from '@/components/admin/kit/page-icon'
 
@@ -22,13 +24,14 @@ export const dynamic = 'force-dynamic'
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string; member?: string }> }) {
   const me = await controllerPageArea('team')
   const { tab: raw, member } = await searchParams
-  const tabs = TEAM_TABS.filter(t => t.id !== 'dev-credentials' || hasControllerScope(me, 'devcreds:read'))
-  const tab: TeamTab = tabs.some(t => t.id === raw && t.id !== 'dev-credentials') ? (raw as TeamTab) : 'members'
+  const t = await getTranslations('controller.console')
+  const tabs = teamTabs(t).filter(x => x.id !== 'dev-credentials' || hasControllerScope(me, 'devcreds:read'))
+  const tab: TeamTab = tabs.some(x => x.id === raw && x.id !== 'dev-credentials') ? (raw as TeamTab) : 'members'
   return (
     <PageBody>
       <PageHeader
-        title="Team & access"
-        description="Controller members, their roles and cloud access, and the sign-in policy every store's admins follow."
+        title={t('team.title')}
+        description={t('team.description')}
         media={
           <PageIcon>
             <UsersRound className="h-5 w-5" />
@@ -49,12 +52,11 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
 async function SignInPolicyTab() {
   const [{ policy, updatedAt }, writer] = await Promise.all([readSignInPolicy(), controllerPageScope('team:write')])
+  const t = await getTranslations('controller.console')
   return (
     <div className="space-y-3">
       <AuthPolicyCard policy={policy} updatedAt={updatedAt} canWrite={!!writer} />
-      <p className="text-xs text-foreground-muted">
-        Controller members sign in to the controller with their own rules: a passkey or authenticator code every time, and a fresh one before any change.
-      </p>
+      <p className="text-xs text-foreground-muted">{t('team.signInPolicyNote')}</p>
     </div>
   )
 }

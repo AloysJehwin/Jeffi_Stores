@@ -2,7 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, FileKey, History, RefreshCw, RotateCw, ShieldOff, Users } from 'lucide-react'
+import { createFormatters, type Formatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
@@ -14,6 +16,7 @@ import type { AccessOverview } from '@controller/lib/team-access/provisioning/re
 import type { SystemPlan, PlanItem } from '@controller/lib/team-access/provisioning/plan'
 import type { AccessMode, ModeSystem } from '@controller/lib/team-access/provisioning/settings'
 import type { CertPlan } from '@controller/lib/team-access/provisioning/certificates'
+import { roleName, targetName, type Translate } from './team-text'
 
 type Data = AccessOverview & { canWrite: boolean; canSetMode: boolean; me?: string }
 type Member = Data['members'][number]
@@ -25,72 +28,63 @@ const SYSTEMS: { id: System; label: string }[] = [
   { id: 'aws', label: 'AWS' },
 ]
 
-const STATE: StatusMap = {
-  granted: { label: 'Granted', tone: 'green' },
-  pending: { label: 'Pending', tone: 'blue' },
-  planned: { label: 'Would change', tone: 'amber' },
-  failed: { label: 'Failed', tone: 'red' },
-  blocked: { label: 'Blocked', tone: 'amber' },
-  revoked: { label: 'Revoked', tone: 'muted' },
-  none: { label: '—', tone: 'muted' },
-  off: { label: 'Off', tone: 'muted' },
-  skipped: { label: 'Owner: not managed', tone: 'muted' },
-}
+const modeLabel = (t: Translate, s: ModeSystem) => (s === 'certificate' ? t('team.access.certificates') : SYSTEMS.find(x => x.id === s)!.label)
 
-// Controller certificates (the Members tab has the same actions).
-const CERT: StatusMap = {
-  none: { label: 'No certificate', tone: 'muted' },
-  not_downloaded: { label: 'Not downloaded', tone: 'amber' },
-  downloaded: { label: 'Downloaded', tone: 'green' },
-  expiring: { label: 'Ending soon', tone: 'amber' },
-  expired: { label: 'Expired', tone: 'red' },
-  revoked: { label: 'Revoked', tone: 'muted' },
-  owner: { label: 'Owner: admin certificate', tone: 'muted' },
-}
-const modeLabel = (s: ModeSystem) => (s === 'certificate' ? 'Certificates' : SYSTEMS.find(x => x.id === s)!.label)
-
-function certNote(c: CertPlan, mode: AccessMode | undefined): string | null {
-  const plan = c.action === 'rotate' ? 'rotate' : c.action === 'issue' ? 'issue a new one' : null
-  const days = c.daysLeft !== null && c.state !== 'expired' && c.state !== 'owner' ? `Ends in ${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'}` : null
-  if (!plan || mode === 'off') return days
-  const lead = mode === 'live' ? `Will ${plan} tonight` : `Would ${plan}`
+function certNote(t: Translate, c: CertPlan, mode: AccessMode | undefined): string | null {
+  const days = c.daysLeft !== null && c.state !== 'expired' && c.state !== 'owner' ? t('team.access.certEndsIn', { count: c.daysLeft }) : null
+  if (!c.action || mode === 'off') return days
+  const live = mode === 'live'
+  const rotate = live ? t('team.access.willRotate') : t('team.access.wouldRotate')
+  const issue = live ? t('team.access.willIssue') : t('team.access.wouldIssue')
+  const lead = c.action === 'rotate' ? rotate : issue
   return days ? `${days} · ${lead}` : lead
 }
 
-const MODE_OPTIONS: { value: AccessMode; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'dry_run', label: 'Dry run' },
-  { value: 'live', label: 'Live' },
-]
+const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
 
-const when = (v: string | null) => (v ? new Date(v).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null)
-const targetLabel = (t: string) => (t.startsWith('repo:') ? `${t.slice(5)} (collaborator)` : t)
+// lib/team-access/provisioning/plan words its reasons in English: re-worded when they match, else shown as sent.
+function reasonText(t: Translate, reason: string): string {
+  if (reason === 'No GitHub username on their profile.') return t('team.access.reasons.noGithubLogin')
+  if (reason === 'TEAM_GITHUB_ROOT_REPO and its app are not set.') return t('team.access.reasons.rootRepoUnset')
+  if (reason === 'Retries used up: press Retry.') return t('team.access.reasons.retriesUsed')
+  if (reason === 'They accept the organisation invitation GitHub emailed them.') return t('team.access.reasons.orgInvite')
+  const url = /^They accept the invitation at (\S+)\.$/.exec(reason)?.[1]
+  if (url) return t('team.access.reasons.repoInvite', { url })
+  const username = /^GitHub username changed from (\S+)\.$/.exec(reason)?.[1]
+  if (username) return t('team.access.reasons.usernameChanged', { username })
+  const unconfigured = /^(\w+) is not configured yet\.$/.exec(reason)?.[1]
+  if (unconfigured) return t('team.access.reasons.notConfigured', { system: unconfigured })
+  const unlisted = /^Not on the (\w+) allowlist\.$/.exec(reason)?.[1]
+  if (unlisted) return t('team.access.reasons.notAllowlisted', { system: unlisted })
+  return reason
+}
 
-function itemLabel(i: PlanItem, mode: AccessMode): string {
+function itemLabel(t: Translate, f: Formatters, i: PlanItem, mode: AccessMode): string {
   const live = mode === 'live'
   switch (i.status) {
     case 'to_grant':
-      return live ? 'Giving' : 'Would give'
+      return live ? t('team.access.item.giving') : t('team.access.item.wouldGive')
     case 'to_revoke':
-      return live ? 'Taking back' : 'Would take back'
+      return live ? t('team.access.item.takingBack') : t('team.access.item.wouldTakeBack')
     case 'to_retry':
-      return 'Will retry'
+      return t('team.access.item.willRetry')
     case 'to_replace':
-      return 'Username changed: re-give'
+      return t('team.access.item.usernameChanged')
     case 'waiting':
-      return i.nextAttemptAt ? `Retry at ${when(i.nextAttemptAt)}` : i.reason || 'Waiting for a retry'
+      if (i.nextAttemptAt) return t('team.access.item.retryAt', { when: f.date(i.nextAttemptAt, WHEN) })
+      return i.reason ? reasonText(t, i.reason) : t('team.access.item.waiting')
     case 'blocked':
-      return 'Blocked'
+      return t('team.access.item.blocked')
     case 'extra':
-      return 'Extra grant (Cloud access)'
+      return t('team.access.item.extra')
     case 'granted':
-      return 'Granted'
+      return t('team.access.item.granted')
     case 'invited':
-      return 'Invitation pending: not accepted yet'
+      return t('team.access.item.invited')
     case 'pending':
-      return 'Pending'
+      return t('team.access.item.pending')
     case 'failed':
-      return 'Failed'
+      return t('team.access.item.failed')
   }
 }
 
@@ -98,18 +92,24 @@ function itemLabel(i: PlanItem, mode: AccessMode): string {
 const needsLogin = (m: Member, p: SystemPlan) => p.system === 'github' && !m.github_login && p.items.some(i => i.status === 'blocked' && /GitHub username/.test(i.reason ?? ''))
 
 function FixLogin({ m, me, canWrite }: { m: Member; me?: string; canWrite: boolean }) {
+  const t = useTranslations('controller.console')
   const href = m.id === me ? '/settings' : canWrite ? `/team?tab=members&github=${m.id}` : null
-  if (!href) return <div className="mt-1 text-xs text-foreground-muted">No GitHub username</div>
+  if (!href) return <div className="mt-1 text-xs text-foreground-muted">{t('team.noGithubUsername')}</div>
   return (
     <Link href={href} className="mt-1 block text-xs font-medium text-amber-600 underline underline-offset-2 dark:text-amber-400">
-      Add GitHub username
+      {t('team.access.addGithubUsername')}
     </Link>
   )
 }
 
 const itemTone = (s: PlanItem['status']) => (s === 'failed' ? 'text-red-600 dark:text-red-400' : s === 'granted' ? 'text-foreground' : 'text-foreground-muted')
 
+// i18n-keys: controller.console.team.access.memberRole.*
+// i18n-keys: controller.console.team.access.memberStatus.*
 export default function AccessPanel() {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -123,9 +123,9 @@ export default function AccessPanel() {
     setError(null)
     const r = await fetch('/api/controller/team/access', { credentials: 'include' })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) return setError(d.error || 'Could not load access')
+    if (!r.ok) return setError(d.error || t('team.access.loadFailed'))
     setData(d)
-  }, [])
+  }, [t])
 
   useEffect(() => {
     load()
@@ -137,34 +137,65 @@ export default function AccessPanel() {
     const r = await fetch(url, { credentials: 'include', headers: { 'Content-Type': 'application/json' }, ...init })
     const d = await r.json().catch(() => ({}))
     setBusy(null)
-    if (!r.ok) toast.error(d.error || 'Something went wrong.')
+    if (!r.ok) toast.error(d.error || t('team.somethingWentWrong'))
     else toast.success(ok(d))
     await load()
   }
 
+  const modeOptions: { value: AccessMode; label: string }[] = [
+    { value: 'off', label: t('team.access.mode.off') },
+    { value: 'dry_run', label: t('team.access.mode.dryRun') },
+    { value: 'live', label: t('team.access.mode.live') },
+  ]
   const reconcile = (m?: Member) =>
-    run(m ? `rec:${m.id}` : 'rec:all', '/api/controller/team/access/reconcile', { method: 'POST', body: JSON.stringify(m ? { userId: m.id } : {}) }, () => (m ? 'Reconciled.' : 'Everyone reconciled.'))
-  const retry = (grantId: string) => run(`retry:${grantId}`, `/api/controller/team/access/grants/${grantId}/retry`, { method: 'POST' }, () => 'Retried.')
+    run(m ? `rec:${m.id}` : 'rec:all', '/api/controller/team/access/reconcile', { method: 'POST', body: JSON.stringify(m ? { userId: m.id } : {}) }, () => (m ? t('team.access.reconciled') : t('team.access.everyoneReconciled')))
+  const retry = (grantId: string) => run(`retry:${grantId}`, `/api/controller/team/access/grants/${grantId}/retry`, { method: 'POST' }, () => t('team.access.retried'))
   const setMode = (system: ModeSystem, mode: AccessMode) =>
-    run(`mode:${system}`, '/api/controller/team/access/settings', { method: 'PATCH', body: JSON.stringify({ system, mode }) }, () => `${modeLabel(system)} set to ${MODE_OPTIONS.find(o => o.value === mode)!.label}.`)
-  const reissueCert = (m: Member) => run(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, { method: 'POST' }, () => 'A new certificate link was emailed.')
+    run(`mode:${system}`, '/api/controller/team/access/settings', { method: 'PATCH', body: JSON.stringify({ system, mode }) }, () => t('team.access.modeSet', { system: modeLabel(t, system), mode: modeOptions.find(o => o.value === mode)!.label }))
+  const reissueCert = (m: Member) => run(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, { method: 'POST' }, () => t('team.certificateEmailed'))
 
-  if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>Retry</button>} />
+  if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>{t('team.retry')}</button>} />
   if (!data) return <TableSkeleton rows={5} cols={6} />
 
   const modeOf = (s: ModeSystem) => data.modes.find(m => m.system === s)
-  const confirmLabel = confirmLive ? modeLabel(confirmLive) : undefined
+  const confirmLabel = confirmLive ? modeLabel(t, confirmLive) : undefined
   const certMode = modeOf('certificate')
+  const STATE: StatusMap = {
+    granted: { label: t('team.access.state.granted'), tone: 'green' },
+    pending: { label: t('team.access.state.pending'), tone: 'blue' },
+    planned: { label: t('team.access.state.planned'), tone: 'amber' },
+    failed: { label: t('team.access.state.failed'), tone: 'red' },
+    blocked: { label: t('team.access.state.blocked'), tone: 'amber' },
+    revoked: { label: t('team.access.state.revoked'), tone: 'muted' },
+    none: { label: '—', tone: 'muted' },
+    off: { label: t('team.access.state.off'), tone: 'muted' },
+    skipped: { label: t('team.access.state.skipped'), tone: 'muted' },
+  }
+  // Controller certificates (the Members tab has the same actions).
+  const CERT: StatusMap = {
+    none: { label: t('team.access.certState.none'), tone: 'muted' },
+    not_downloaded: { label: t('team.access.certState.notDownloaded'), tone: 'amber' },
+    downloaded: { label: t('team.access.certState.downloaded'), tone: 'green' },
+    expiring: { label: t('team.access.certState.expiring'), tone: 'amber' },
+    expired: { label: t('team.access.certState.expired'), tone: 'red' },
+    revoked: { label: t('team.access.certState.revoked'), tone: 'muted' },
+    owner: { label: t('team.access.certState.owner'), tone: 'muted' },
+  }
+  const MODE: StatusMap = {
+    off: { label: t('team.access.mode.off'), tone: 'muted' },
+    dry_run: { label: t('team.access.mode.dryRun'), tone: 'amber' },
+    live: { label: t('team.access.mode.live'), tone: 'green' },
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-foreground-muted">
-          What each member’s role gives them in GitHub, Azure and AWS, what they hold now, and what the provisioning loop would do. Dry run shows the plan without changing anything.
+          {t('team.access.intro')}
         </p>
         <div className="flex items-center gap-1">
-          {data.canWrite && <IconButton icon={RotateCw} label="Reconcile everyone" busy={busy === 'rec:all'} onClick={() => reconcile()} />}
-          <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
+          {data.canWrite && <IconButton icon={RotateCw} label={t('team.access.reconcileEveryone')} busy={busy === 'rec:all'} onClick={() => reconcile()} />}
+          <IconButton icon={RefreshCw} label={t('team.refresh')} onClick={load} />
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -175,31 +206,31 @@ export default function AccessPanel() {
           const m = modeOf(s.id)
           const mode = m?.mode ?? 'dry_run'
           const configured = !!c?.configured
-          const by = m?.updated_by_email && m.updated_at ? `Changed by ${m.updated_by_email}, ${when(m.updated_at)}` : null
+          const by = m?.updated_by_email && m.updated_at ? t('team.access.changedBy', { email: m.updated_by_email, when: f.date(m.updated_at, WHEN) }) : null
           return (
             <div key={s.id} className="rounded-xl border border-border-default bg-surface-elevated p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground">{s.label}</span>
-                <span className={`text-xs ${configured ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>{configured ? 'Configured' : 'Not configured'}</span>
+                <span className={`text-xs ${configured ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>{configured ? t('team.connectors.configured') : t('team.connectors.notConfigured')}</span>
               </div>
-              {!configured && c?.missing?.length ? <p className="mt-1 text-xs text-foreground-muted">Missing: {c.missing.join(', ')}</p> : null}
+              {!configured && c?.missing?.length ? <p className="mt-1 text-xs text-foreground-muted">{t('team.access.missing', { list: c.missing.join(', ') })}</p> : null}
               <div className="mt-2" aria-busy={busy === `mode:${s.id}`}>
                 {data.canSetMode ? (
                   <SegmentedControl
-                    ariaLabel={`${s.label} mode`}
+                    ariaLabel={t('team.access.systemMode', { system: s.label })}
                     value={mode}
                     onChange={v => {
                       if (v === mode || busy) return
                       if (v === 'live') {
-                        if (!configured) toast.error(`Configure ${s.label} first.`)
+                        if (!configured) toast.error(t('team.access.configureFirst', { system: s.label }))
                         else setConfirmLive(s.id)
                       }
                       else setMode(s.id, v)
                     }}
-                    options={MODE_OPTIONS.map(o => ({ ...o, title: o.value === 'live' && !configured ? 'Configure the connector first' : undefined }))}
+                    options={modeOptions.map(o => ({ ...o, title: o.value === 'live' && !configured ? t('team.access.configureConnectorFirst') : undefined }))}
                   />
                 ) : (
-                  <StatusBadge status={mode} map={{ off: { label: 'Off', tone: 'muted' }, dry_run: { label: 'Dry run', tone: 'amber' }, live: { label: 'Live', tone: 'green' } }} />
+                  <StatusBadge status={mode} map={MODE} />
                 )}
               </div>
               {by && <p className="mt-2 text-xs text-foreground-muted">{by}</p>}
@@ -208,44 +239,44 @@ export default function AccessPanel() {
         })}
         <div className="rounded-xl border border-border-default bg-surface-elevated p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-foreground">Certificates</span>
-            <span className="text-xs text-foreground-muted">Rotation</span>
+            <span className="font-medium text-foreground">{t('team.access.certificates')}</span>
+            <span className="text-xs text-foreground-muted">{t('team.access.rotation')}</span>
           </div>
-          <p className="mt-1 text-xs text-foreground-muted">A new certificate 30 days before the old one ends, and for members whose certificate expired.</p>
+          <p className="mt-1 text-xs text-foreground-muted">{t('team.access.rotationHint')}</p>
           <div className="mt-2" aria-busy={busy === 'mode:certificate'}>
             {data.canSetMode ? (
               <SegmentedControl
-                ariaLabel="Certificates mode"
+                ariaLabel={t('team.access.certificatesMode')}
                 value={certMode?.mode ?? 'dry_run'}
                 onChange={v => {
                   if (v === (certMode?.mode ?? 'dry_run') || busy) return
                   if (v === 'live') setConfirmLive('certificate')
                   else setMode('certificate', v)
                 }}
-                options={MODE_OPTIONS}
+                options={modeOptions}
               />
             ) : (
-              <StatusBadge status={certMode?.mode ?? 'dry_run'} map={{ off: { label: 'Off', tone: 'muted' }, dry_run: { label: 'Dry run', tone: 'amber' }, live: { label: 'Live', tone: 'green' } }} />
+              <StatusBadge status={certMode?.mode ?? 'dry_run'} map={MODE} />
             )}
           </div>
-          {certMode?.updated_by_email && certMode.updated_at && <p className="mt-2 text-xs text-foreground-muted">{`Changed by ${certMode.updated_by_email}, ${when(certMode.updated_at)}`}</p>}
+          {certMode?.updated_by_email && certMode.updated_at && <p className="mt-2 text-xs text-foreground-muted">{t('team.access.changedBy', { email: certMode.updated_by_email, when: f.date(certMode.updated_at, WHEN) })}</p>}
         </div>
       </div>
 
       {!data.members.length ? (
-        <EmptyState icon={<Users className="h-5 w-5" />} title="No members" body="Invite team members from the Members tab." />
+        <EmptyState icon={<Users className="h-5 w-5" />} title={t('team.access.emptyTitle')} body={t('team.access.emptyBody')} />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
                 <th className="w-8 px-2 py-2" />
-                <th className="px-3 py-2">Member</th>
-                <th className="px-3 py-2">Role</th>
+                <th className="px-3 py-2">{t('team.memberColumn')}</th>
+                <th className="px-3 py-2">{t('team.roleColumn')}</th>
                 {SYSTEMS.map(s => (
                   <th key={s.id} className="px-3 py-2">{s.label}</th>
                 ))}
-                <th className="px-3 py-2">Certificate</th>
+                <th className="px-3 py-2">{t('team.certificateColumn')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -257,15 +288,15 @@ export default function AccessPanel() {
                   <Fragment key={m.id}>
                     <tr className="border-t border-border-default align-top">
                       <td className="px-2 py-2">
-                        <IconButton icon={isOpen ? ChevronDown : ChevronRight} label={isOpen ? `Hide ${m.email} details` : `Show ${m.email} details`} size="sm" onClick={() => setOpen(isOpen ? null : m.id)} />
+                        <IconButton icon={isOpen ? ChevronDown : ChevronRight} label={isOpen ? t('team.access.hideDetails', { email: m.email }) : t('team.access.showDetails', { email: m.email })} size="sm" onClick={() => setOpen(isOpen ? null : m.id)} />
                       </td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-foreground">{m.name || m.email}</div>
                         {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="capitalize">{m.role.replace(/_/g, ' ')}</div>
-                        {m.status !== 'active' && <div className="text-xs text-foreground-muted capitalize">{m.status}</div>}
+                        <div className="capitalize">{t.has(`team.access.memberRole.${m.role}`) ? t(`team.access.memberRole.${m.role}`) : m.role.replace(/_/g, ' ')}</div>
+                        {m.status !== 'active' && <div className="text-xs text-foreground-muted capitalize">{t.has(`team.access.memberStatus.${m.status}`) ? t(`team.access.memberStatus.${m.status}`) : m.status}</div>}
                       </td>
                       {SYSTEMS.map(s => {
                         const p = plans[s.id]
@@ -289,12 +320,12 @@ export default function AccessPanel() {
                         {m.certificate ? (
                           <>
                             <StatusBadge status={m.certificate.state} map={CERT} />
-                            {certNote(m.certificate, certMode?.mode) && <div className="mt-1 text-xs text-foreground-muted">{certNote(m.certificate, certMode?.mode)}</div>}
+                            {certNote(t, m.certificate, certMode?.mode) && <div className="mt-1 text-xs text-foreground-muted">{certNote(t, m.certificate, certMode?.mode)}</div>}
                             {data.canWrite && !m.owner && m.status !== 'removed' && (
                               <div className="mt-1 flex items-center gap-1">
-                                <IconButton icon={FileKey} size="sm" label={`Re-issue ${m.email}'s certificate`} busy={busy === `cert:${m.id}`} onClick={() => reissueCert(m)} />
+                                <IconButton icon={FileKey} size="sm" label={t('team.access.reissueCertificate', { email: m.email })} busy={busy === `cert:${m.id}`} onClick={() => reissueCert(m)} />
                                 {m.certificate.certificate && !m.certificate.certificate.revoked_at && (
-                                  <IconButton icon={ShieldOff} size="sm" variant="danger" label={`Revoke ${m.email}'s certificate`} onClick={() => setRevokeCert(m)} />
+                                  <IconButton icon={ShieldOff} size="sm" variant="danger" label={t('team.access.revokeCertificate', { email: m.email })} onClick={() => setRevokeCert(m)} />
                                 )}
                               </div>
                             )}
@@ -305,8 +336,8 @@ export default function AccessPanel() {
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-end gap-1">
-                          {data.canWrite && <IconButton size="sm" icon={RotateCw} label={`Reconcile ${m.email} now`} busy={busy === `rec:${m.id}`} onClick={() => reconcile(m)} />}
-                          <IconButton size="sm" icon={History} label={`Activity for ${m.email}`} href={`/team?tab=activity&member=${m.id}`} />
+                          {data.canWrite && <IconButton size="sm" icon={RotateCw} label={t('team.access.reconcileMember', { email: m.email })} busy={busy === `rec:${m.id}`} onClick={() => reconcile(m)} />}
+                          <IconButton size="sm" icon={History} label={t('team.access.activityFor', { email: m.email })} href={`/team?tab=activity&member=${m.id}`} />
                         </div>
                       </td>
                     </tr>
@@ -319,20 +350,20 @@ export default function AccessPanel() {
                               <div key={p.system}>
                                 <div className="mb-1 text-xs font-medium text-foreground-muted">{p.label}</div>
                                 {!p.items.length ? (
-                                  <p className="text-xs text-foreground-muted">{p.state === 'skipped' ? 'Owners are not managed here.' : p.state === 'off' ? 'Provisioning is off.' : 'Nothing to give or hold.'}</p>
+                                  <p className="text-xs text-foreground-muted">{p.state === 'skipped' ? t('team.access.ownersNotManaged') : p.state === 'off' ? t('team.access.provisioningOff') : t('team.access.nothingToGive')}</p>
                                 ) : (
                                   <ul className="space-y-2">
                                     {p.items.map(i => (
                                       <li key={`${i.target}:${i.grantId ?? i.status}`} className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                          <div className="break-words text-foreground">{targetLabel(i.target)}</div>
-                                          <div className={`text-xs ${itemTone(i.status)}`}>{itemLabel(i, p.mode)}</div>
-                                          {i.reason && i.status !== 'waiting' && <div className="text-xs text-foreground-muted">{i.reason}</div>}
+                                          <div className="break-words text-foreground">{targetName(t, i.target)}</div>
+                                          <div className={`text-xs ${itemTone(i.status)}`}>{itemLabel(t, f, i, p.mode)}</div>
+                                          {i.reason && i.status !== 'waiting' && <div className="text-xs text-foreground-muted">{reasonText(t, i.reason)}</div>}
                                           {i.error && <div className="text-xs text-red-600 dark:text-red-400">{i.error}</div>}
-                                          {(i.status === 'failed' || i.status === 'waiting') && i.attempts > 0 && <div className="text-xs text-foreground-muted">{i.attempts} attempt{i.attempts === 1 ? '' : 's'}</div>}
+                                          {(i.status === 'failed' || i.status === 'waiting') && i.attempts > 0 && <div className="text-xs text-foreground-muted">{t('team.access.attempts', { count: i.attempts })}</div>}
                                         </div>
                                         {data.canWrite && i.grantId && (i.status === 'failed' || i.status === 'waiting') && (
-                                          <IconButton icon={RotateCw} size="sm" label={`Retry ${targetLabel(i.target)}`} busy={busy === `retry:${i.grantId}`} onClick={() => retry(i.grantId!)} />
+                                          <IconButton icon={RotateCw} size="sm" label={t('team.access.retryTarget', { target: targetName(t, i.target) })} busy={busy === `retry:${i.grantId}`} onClick={() => retry(i.grantId!)} />
                                         )}
                                       </li>
                                     ))}
@@ -355,7 +386,7 @@ export default function AccessPanel() {
 
       <div className="rounded-xl border border-border-default bg-surface-elevated">
         <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-foreground" aria-expanded={roles} onClick={() => setRoles(v => !v)}>
-          What each role gets
+          {t('team.access.whatRolesGet')}
           {roles ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
         {roles && (
@@ -363,7 +394,7 @@ export default function AccessPanel() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-foreground-muted">
-                  <th className="px-3 py-2">Role</th>
+                  <th className="px-3 py-2">{t('team.roleColumn')}</th>
                   {SYSTEMS.map(s => (
                     <th key={s.id} className="px-3 py-2">{s.label}</th>
                   ))}
@@ -372,13 +403,13 @@ export default function AccessPanel() {
               <tbody>
                 {data.matrix.map(r => (
                   <tr key={r.role} className="border-t border-border-default align-top">
-                    <td className="px-3 py-2 font-medium text-foreground">{r.label}</td>
+                    <td className="px-3 py-2 font-medium text-foreground">{roleName(t, r.role, r.label)}</td>
                     {SYSTEMS.map(s => (
                       <td key={s.id} className="px-3 py-2">
                         {r.systems[s.id].length ? (
                           <div className="flex flex-wrap gap-1">
-                            {r.systems[s.id].map(t => (
-                              <span key={t} className="rounded-md border border-border-default bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground-secondary">{targetLabel(t)}</span>
+                            {r.systems[s.id].map(target => (
+                              <span key={target} className="rounded-md border border-border-default bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground-secondary">{targetName(t, target)}</span>
                             ))}
                           </div>
                         ) : (
@@ -397,12 +428,12 @@ export default function AccessPanel() {
       <Dialog
         open={!!revokeCert}
         onClose={() => setRevokeCert(null)}
-        title="Revoke certificate"
-        description={revokeCert ? `This revokes the certificate for ${revokeCert.email}. They can no longer sign in to the controller with it until you re-issue one.` : undefined}
+        title={t('team.revokeCertificate.title')}
+        description={revokeCert ? t('team.revokeCertificate.body', { email: revokeCert.email }) : undefined}
         footer={
           <>
             <button type="button" className={btnGhost} onClick={() => setRevokeCert(null)}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -410,30 +441,32 @@ export default function AccessPanel() {
               onClick={() => {
                 const m = revokeCert!
                 setRevokeCert(null)
-                run(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, { method: 'DELETE' }, () => 'Certificate revoked.')
+                run(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, { method: 'DELETE' }, () => t('team.certificateRevoked'))
               }}
             >
-              Revoke
+              {t('team.revokeCertificate.confirm')}
             </button>
           </>
         }
       >
-        <p className="text-sm text-foreground-muted">Their controller sessions end at once.</p>
+        <p className="text-sm text-foreground-muted">{t('team.access.sessionsEnd')}</p>
       </Dialog>
 
       <Dialog
         open={!!confirmLive}
         onClose={() => setConfirmLive(null)}
-        title={`Switch ${confirmLabel ?? ''} to Live?`}
+        title={t('team.access.switchTitle', { name: confirmLabel ?? '' })}
         description={
           confirmLive === 'certificate'
-            ? 'The daily sweep will then issue real certificates and email members their download link, as the Certificate column shows.'
-            : `The controller will then give and take real access in ${confirmLabel ?? 'this system'} exactly as the plan shows.`
+            ? t('team.access.liveCertificates')
+            : confirmLabel
+              ? t('team.access.liveSystem', { name: confirmLabel })
+              : t('team.access.liveThisSystem')
         }
         footer={
           <>
             <button type="button" className={btnGhost} onClick={() => setConfirmLive(null)}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -444,12 +477,12 @@ export default function AccessPanel() {
                 setMode(s, 'live')
               }}
             >
-              Switch to Live
+              {t('team.access.switchToLive')}
             </button>
           </>
         }
       >
-        <p className="text-sm text-foreground-muted">Check the plan for every member first: anything marked “Would change” will happen on the next run.</p>
+        <p className="text-sm text-foreground-muted">{t('team.access.checkPlanFirst')}</p>
       </Dialog>
     </div>
   )

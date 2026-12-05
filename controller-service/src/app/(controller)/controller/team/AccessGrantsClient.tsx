@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Plus, RefreshCw, Undo2, X } from 'lucide-react'
+import { createFormatters } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Select from '@/components/ui/Select'
@@ -14,6 +16,7 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { ConnectorStatus } from '@controller/lib/team-access/connectors/types'
+import { targetName } from './team-text'
 
 export type GrantState = 'requested' | 'approved' | 'active' | 'revoking' | 'revoked' | 'failed'
 export interface Grant {
@@ -46,22 +49,16 @@ interface MemberLite {
   status: string
 }
 
-const STATE: StatusMap = {
-  requested: { label: 'Requested', tone: 'amber' },
-  approved: { label: 'Approved', tone: 'blue' },
-  active: { label: 'Active', tone: 'green' },
-  revoking: { label: 'Revoking', tone: 'blue' },
-  revoked: { label: 'Revoked', tone: 'muted' },
-  failed: { label: 'Failed', tone: 'red' },
-}
 const OPEN: GrantState[] = ['requested', 'approved', 'active', 'revoking', 'failed']
 const REVOKABLE: GrantState[] = ['requested', 'approved', 'active', 'failed']
 
-const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 const endOfDayIso = (d: string) => new Date(`${d}T23:59:59`).toISOString()
 
 // canWrite: the viewer's team:write (server-derived by the page); the routes enforce it again.
 export default function AccessGrantsClient({ initial, canWrite = true }: { initial?: GrantsData; canWrite?: boolean }) {
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   const [data, setData] = useState<GrantsData | null>(initial ?? null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -74,9 +71,9 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
     setError(null)
     const r = await fetch('/api/controller/team/grants', { credentials: 'include' })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) return setError(d.error || 'Could not load cloud access')
+    if (!r.ok) return setError(d.error || t('team.grants.loadFailed'))
     setData(d)
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (!initial) load()
@@ -84,42 +81,52 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
 
   async function act(g: Grant, action: 'approve' | 'reject' | 'revoke') {
     // Approve asks for a passkey or authenticator on its own.
-    if (action === 'revoke' && !(await confirm({ title: 'Revoke access?', message: `${g.user_name || g.user_email} loses ${g.connector} access to ${g.target}.`, confirmLabel: 'Revoke', variant: 'danger' }))) return
-    if (action === 'reject' && !(await confirm({ title: 'Reject request?', message: `${g.user_name || g.user_email} does not get ${g.connector} access to ${g.target}.`, confirmLabel: 'Reject', variant: 'danger' }))) return
+    const who = { name: g.user_name || g.user_email, connector: g.connector, target: g.target }
+    if (action === 'revoke' && !(await confirm({ title: t('team.grants.revokeTitle'), message: t('team.grants.revokeMessage', who), confirmLabel: t('team.grants.revoke'), variant: 'danger' }))) return
+    if (action === 'reject' && !(await confirm({ title: t('team.grants.rejectTitle'), message: t('team.grants.rejectMessage', who), confirmLabel: t('team.grants.reject'), variant: 'danger' }))) return
     setBusy(g.id)
     const r = await fetch(`/api/controller/team/grants/${g.id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
     const d = await r.json().catch(() => ({}))
     setBusy(null)
-    if (!r.ok) toast.error(d.error || 'Something went wrong.')
-    else toast.success(action === 'approve' ? 'Access approved.' : action === 'reject' ? 'Request rejected.' : 'Access revoked.')
+    if (!r.ok) toast.error(d.error || t('team.somethingWentWrong'))
+    else toast.success(action === 'approve' ? t('team.grants.approvedToast') : action === 'reject' ? t('team.grants.rejectedToast') : t('team.grants.revokedToast'))
     // Reload first: it clears the banner, so the action's error goes up after it.
     await load()
-    if (!r.ok) setError(d.error || 'Something went wrong.')
+    if (!r.ok) setError(d.error || t('team.somethingWentWrong'))
   }
 
-  if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>Retry</button>} />
-  if (!data) return <p className="text-sm text-foreground-muted">Loading cloud access...</p>
+  if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>{t('team.retry')}</button>} />
+  if (!data) return <p className="text-sm text-foreground-muted">{t('team.grants.loading')}</p>
 
   const rows = data.grants.filter(g => filter === 'all' || OPEN.includes(g.state))
+  const day = (v: string | null) => (v ? f.date(v, DAY) : '—')
+  const STATE: StatusMap = {
+    requested: { label: t('team.grants.state.requested'), tone: 'amber' },
+    approved: { label: t('team.grants.state.approved'), tone: 'blue' },
+    active: { label: t('team.grants.state.active'), tone: 'green' },
+    revoking: { label: t('team.grants.state.revoking'), tone: 'blue' },
+    revoked: { label: t('team.grants.state.revoked'), tone: 'muted' },
+    failed: { label: t('team.grants.state.failed'), tone: 'red' },
+  }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-foreground-muted">An administrator approves each grant with a passkey or authenticator confirmation. Grants expire on their own (checked daily).</p>
+      <p className="text-sm text-foreground-muted">{t('team.grants.intro')}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
-          ariaLabel="Filter grants"
+          ariaLabel={t('team.grants.filter')}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'open', label: 'Open' },
-            { value: 'all', label: 'All' },
+            { value: 'open', label: t('team.grants.open') },
+            { value: 'all', label: t('team.grants.all') },
           ]}
         />
         <div className="flex items-center gap-2">
-          <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
+          <IconButton icon={RefreshCw} label={t('team.refresh')} onClick={load} />
           {canWrite && (
             <button type="button" className={btnPrimary} onClick={() => setRequesting(true)}>
-              <Plus className="h-4 w-4" /> Request access
+              <Plus className="h-4 w-4" /> {t('team.grants.requestAccess')}
             </button>
           )}
         </div>
@@ -127,19 +134,19 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       {!rows.length ? (
-        <EmptyState title="No cloud access grants" body="Request access for a member to AWS, Azure, GitHub or Tailscale." />
+        <EmptyState title={t('team.grants.emptyTitle')} body={t('team.grants.emptyBody')} />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
-                <th className="px-3 py-2">Member</th>
-                <th className="px-3 py-2">Connector</th>
-                <th className="px-3 py-2">Target</th>
-                <th className="px-3 py-2">State</th>
-                <th className="hidden px-3 py-2 md:table-cell">Expires</th>
-                <th className="hidden px-3 py-2 lg:table-cell">Requested by</th>
-                <th className="hidden px-3 py-2 lg:table-cell">Approved by</th>
+                <th className="px-3 py-2">{t('team.memberColumn')}</th>
+                <th className="px-3 py-2">{t('team.grants.connectorColumn')}</th>
+                <th className="px-3 py-2">{t('team.grants.targetColumn')}</th>
+                <th className="px-3 py-2">{t('team.grants.stateColumn')}</th>
+                <th className="hidden px-3 py-2 md:table-cell">{t('team.grants.expiresColumn')}</th>
+                <th className="hidden px-3 py-2 lg:table-cell">{t('team.grants.requestedByColumn')}</th>
+                <th className="hidden px-3 py-2 lg:table-cell">{t('team.grants.approvedByColumn')}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -165,10 +172,10 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
                       {canWrite && data.canApprove && (g.state === 'requested' || (g.state === 'failed' && !g.activated_at)) && (
-                        <IconButton size="sm" icon={Check} variant="accent" label="Approve" busy={busy === g.id} onClick={() => act(g, 'approve')} />
+                        <IconButton size="sm" icon={Check} variant="accent" label={t('team.grants.approve')} busy={busy === g.id} onClick={() => act(g, 'approve')} />
                       )}
-                      {canWrite && data.canApprove && g.state === 'requested' && <IconButton size="sm" icon={X} label="Reject" busy={busy === g.id} onClick={() => act(g, 'reject')} />}
-                      {canWrite && REVOKABLE.includes(g.state) && <IconButton size="sm" icon={Undo2} variant="danger" label="Revoke" busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
+                      {canWrite && data.canApprove && g.state === 'requested' && <IconButton size="sm" icon={X} label={t('team.grants.reject')} busy={busy === g.id} onClick={() => act(g, 'reject')} />}
+                      {canWrite && REVOKABLE.includes(g.state) && <IconButton size="sm" icon={Undo2} variant="danger" label={t('team.grants.revoke')} busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
                     </div>
                   </td>
                 </tr>
@@ -184,7 +191,7 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
           onClose={() => setRequesting(false)}
           onDone={() => {
             setRequesting(false)
-            toast.success('Access requested.')
+            toast.success(t('team.grants.requestedToast'))
             load()
           }}
         />
@@ -194,6 +201,8 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
 }
 
 function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorStatus[]; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const [members, setMembers] = useState<MemberLite[]>([])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -209,8 +218,8 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
     fetch('/api/controller/team/members', { credentials: 'include' })
       .then(r => r.json())
       .then(d => setMembers((d.members ?? []).filter((m: MemberLite) => m.status === 'active')))
-      .catch(() => setErr('Could not load members'))
-  }, [])
+      .catch(() => setErr(t('team.grants.request.loadMembersFailed')))
+  }, [t])
 
   const cur = connectors.find(c => c.id === connector)
   const matches = useMemo(() => {
@@ -228,7 +237,7 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
     const r = await fetch('/api/controller/team/grants', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const d = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return setErr(d.error || 'Could not request access')
+    if (!r.ok) return setErr(d.error || t('team.grants.request.failed'))
     onDone()
   }
 
@@ -236,26 +245,26 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
     <Dialog
       open
       onClose={onClose}
-      title="Request access"
-      description="An administrator approves it before anything is granted."
+      title={t('team.grants.requestAccess')}
+      description={t('team.grants.request.description')}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={busy || !member || !target} onClick={submit}>
-            Request access
+            {t('team.grants.requestAccess')}
           </button>
         </>
       }
     >
       <div className="space-y-4">
-        <FormField label="Member">
+        <FormField label={t('team.memberColumn')}>
           <div className="relative">
             <input
               className={fieldInputCls}
-              aria-label="Member"
-              placeholder="Search active members"
+              aria-label={t('team.memberColumn')}
+              placeholder={t('team.grants.request.searchPlaceholder')}
               value={member && !open ? member.name || member.email : query}
               onFocus={() => {
                 setOpen(true)
@@ -286,30 +295,30 @@ function RequestDialog({ connectors, onClose, onDone }: { connectors: ConnectorS
                     </li>
                   ))
                 ) : (
-                  <li className="px-3 py-2 text-sm text-foreground-muted">No active members match.</li>
+                  <li className="px-3 py-2 text-sm text-foreground-muted">{t('team.grants.request.noMatches')}</li>
                 )}
               </ul>
             )}
           </div>
         </FormField>
-        <FormField label="Connector" hint={cur && !cur.configured ? 'Not configured: an administrator cannot approve this until it is set up.' : undefined}>
+        <FormField label={t('team.grants.request.connector')} hint={cur && !cur.configured ? t('team.grants.request.notConfiguredHint') : undefined}>
           <Select
             value={connector}
             onChange={v => {
               setConnector(v)
               setTarget('')
             }}
-            options={connectors.map(c => ({ value: c.id, label: c.configured ? c.label : `${c.label} (Not configured)` }))}
-            aria-label="Connector"
+            options={connectors.map(c => ({ value: c.id, label: c.configured ? c.label : t('team.grants.request.connectorNotConfigured', { name: c.label }) }))}
+            aria-label={t('team.grants.request.connector')}
           />
         </FormField>
-        <FormField label="Target">
-          <Select value={target} onChange={setTarget} options={(cur?.targets ?? []).map(t => ({ value: t.id, label: t.label }))} placeholder="Choose a target" aria-label="Target" />
+        <FormField label={t('team.grants.request.target')}>
+          <Select value={target} onChange={setTarget} options={(cur?.targets ?? []).map(x => ({ value: x.id, label: targetName(t, x.id, x.label) }))} placeholder={t('team.grants.request.chooseTarget')} aria-label={t('team.grants.request.target')} />
         </FormField>
-        <FormField label="Expires" hint="Optional. Access is revoked on this date.">
-          <DatePicker value={end} onChange={setEnd} clearable aria-label="Expiry date" />
+        <FormField label={t('team.grants.request.expires')} hint={t('team.grants.request.expiresHint')}>
+          <DatePicker value={end} onChange={setEnd} clearable aria-label={t('team.grants.request.expiryDate')} />
         </FormField>
-        <FormField label="Reason" hint="Optional">
+        <FormField label={t('team.grants.request.reason')} hint={t('team.grants.request.optional')}>
           <TextArea value={reason} onChange={e => setReason(e.target.value)} rows={2} />
         </FormField>
         {err && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{err}</p>}
