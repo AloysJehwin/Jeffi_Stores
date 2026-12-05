@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { signHomepagePreviewToken } from '@/lib/catalog/homepage-preview-token'
 import { getSiteDraft } from '@/lib/site/store'
@@ -13,7 +14,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params
   const noApp = await noAppDenial(request.nextUrl.searchParams.get('layout'))
   if (noApp) return noApp
-  if (!(await getSiteDraft(id))) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!(await getSiteDraft(id))) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+  }
   const audience = request.nextUrl.searchParams.get('audience') === 'business' ? 'business' : 'store'
   return NextResponse.json({ token: await signHomepagePreviewToken({ draftId: id, audience, kind: 'site' }) })
 }

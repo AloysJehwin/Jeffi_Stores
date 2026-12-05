@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -46,13 +47,20 @@ function redirectUris(family: OwnAppFamily): string[] {
 }
 
 async function gate(request: NextRequest, family: string, write: boolean): Promise<NextResponse | { tenantId: string; family: OwnAppFamily }> {
-  if (!isOwnAppFamily(family)) return NextResponse.json({ error: 'Unknown app type' }, { status: 404 })
+  if (!isOwnAppFamily(family)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.unknownAppType') }, { status: 404 })
+  }
   const admin = await requireAdminScope(request, null)
   if (admin instanceof NextResponse) return admin
   const ok = WRITE_SCOPES[family].some(s => hasScope(admin.role, admin.scopes || [], write ? s : s.replace(/:write$/, ':read')))
+  // Stays English: OwnAppPanel compares this text to hide itself.
   if (!ok) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const tenantId = await credentialOwnerId()
-  if (write && isPlatformOwner(tenantId)) return NextResponse.json({ error: 'The platform app is not set here' }, { status: 403 })
+  if (write && isPlatformOwner(tenantId)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.platformApp') }, { status: 403 })
+  }
   return { tenantId, family }
 }
 
@@ -76,8 +84,11 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   })
 }
 
+// Our zod messages are catalog keys, translated at the response.
+const ISSUE_KEYS = ['clientId'] as const
+
 const Body = z.object({
-  clientId: z.string().trim().min(4, 'Paste the client id').max(256),
+  clientId: z.string().trim().min(4, 'clientId').max(256),
   clientSecret: z.string().trim().max(512).optional().or(z.literal('')),
   applicationId: z.string().trim().max(256).optional().or(z.literal('')),
 })
@@ -87,13 +98,24 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const g = await gate(request, (await params).family, true)
   if (g instanceof NextResponse) return g
   const parsed = Body.safeParse(await readJson(request))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    const issue = parsed.error.issues[0]?.message
+    const key = ISSUE_KEYS.find(k => k === issue)
+    // i18n-keys: admin.core.api.integrations.issues.*
+    const error = key ? t(`api.integrations.issues.${key}`) : (issue ?? t('api.common.invalidRequest'))
+    return NextResponse.json({ error }, { status: 400 })
+  }
   const b = parsed.data
   const current = await readOwnApp(g.tenantId, g.family)
   const clientSecret = b.clientSecret || (current?.clientId === b.clientId ? current.clientSecret : '')
-  if (!clientSecret) return NextResponse.json({ error: 'Paste the client secret' }, { status: 400 })
+  if (!clientSecret) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.pasteClientSecret') }, { status: 400 })
+  }
   if (g.family === 'amazon_seller' && !/^amzn1\.sp\.solution\./.test(b.applicationId ?? '')) {
-    return NextResponse.json({ error: 'Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.pasteAppId') }, { status: 400 })
   }
   await saveOwnApp(g.tenantId, g.family, { clientId: b.clientId, clientSecret, ...(b.applicationId ? { applicationId: b.applicationId } : {}) })
   return NextResponse.json({ ok: true, own: true, clientId: b.clientId })

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
@@ -10,19 +11,29 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'quotations:write'))
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
+    if (!hasScope(admin.role, admin.scopes, 'quotations:write')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+    }
 
     const { orderId, amountPaise, description } = await request.json()
-    if (!orderId || !amountPaise)
-      return NextResponse.json({ error: 'orderId and amountPaise required' }, { status: 400 })
+    if (!orderId || !amountPaise) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.razorpay.orderAndAmountRequired') }, { status: 400 })
+    }
 
     const order = await queryOne<{ id: string; order_number: string }>(
       'SELECT id, order_number FROM orders WHERE id = $1',
       [orderId]
     )
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.razorpay.orderNotFound') }, { status: 404 })
+    }
 
     const { qrId, qrImageUrl } = await createOrderUpiQr({
       order,
@@ -32,6 +43,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ qrId, qrImageUrl })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

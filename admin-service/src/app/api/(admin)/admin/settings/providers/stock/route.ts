@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
@@ -20,7 +21,8 @@ async function platformOwner(req: NextRequest, scope: 'settings:read' | 'setting
   const tenant = await resolveTenantId().catch(() => 'unknown' as const)
   // The controller only: a store admin, the flagship's owner included, never sees or tests these keys.
   if (tenant || !isPlatformAdmin(admin.role) || !onControllerHost(req)) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403, headers: NO_STORE })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403, headers: NO_STORE })
   }
   return admin
 }
@@ -36,7 +38,10 @@ const Body = z.object({ action: z.literal('test'), provider: z.enum(STOCK_KEY_PR
 
 export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400, headers: NO_STORE })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.common.invalidRequest') }, { status: 400, headers: NO_STORE })
+  }
   const admin = await platformOwner(req, 'settings:write')
   if (admin instanceof NextResponse) return admin
   return NextResponse.json(await testStockKey(parsed.data.provider), { headers: NO_STORE })

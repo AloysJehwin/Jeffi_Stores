@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS, SITE_AUDIENCES, pageRefKey, type PageKey, type SiteAudience, type SiteSurface } from '@jeffi/site-blocks'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -26,11 +27,17 @@ const Body = z.object({
 // 202 at once; GET ?draft= polls the job, and the editor then loads the page as an undoable change.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Open a page of a draft first' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.openDraftPage') }, { status: 400 })
+  }
   if (!(await siteAiAvailable())) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE, code: AI_UNAVAILABLE_CODE }, { status: 503 })
   const { draftId, ref, surfaces, keepWords } = parsed.data
   try {
@@ -52,9 +59,18 @@ async function draftPageWords(draftId: string, ref: { audience: SiteAudience; pa
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'settings:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const id = request.nextUrl.searchParams.get('draft') ?? ''
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Unknown draft' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.unknownDraft') }, { status: 400 })
+  }
   return NextResponse.json({ job: await pageRedoStatus(id) })
 }

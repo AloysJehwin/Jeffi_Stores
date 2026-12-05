@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -33,12 +34,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const denied = aiDenial(admin.role, admin.scopes, AI_FEATURE_SCOPES[feature])
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid job id' }, { status: 400 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.ai.invalidJobId') }, { status: 400 })
+  }
 
   try {
     return NextResponse.json(await videoJob(parsed.data.jobId, parsed.data.usageId, await resolveTenantId()))
   } catch (err) {
-    return aiMediaErrorResponse(err, 'Video job poll failed')
+    const t = await getTranslations('admin.core')
+    return aiMediaErrorResponse(err, t('api.ai.videoPollFailed'))
   }
 }

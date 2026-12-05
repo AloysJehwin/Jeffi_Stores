@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { CHANNEL_INFO, type Channel } from '@/lib/channels/types'
 import { hasScope } from '@/lib/auth/scopes'
 import { channelAdmin, readJson } from '@/lib/channels/route'
@@ -27,7 +28,10 @@ type Ctx = { params: Promise<{ channel: string }> }
 
 export async function GET(request: NextRequest, { params }: Ctx) {
   const channel = parseChannel((await params).channel)
-  if (!channel) return NextResponse.json({ error: 'Unknown channel' }, { status: 404 })
+  if (!channel) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.channels.unknownChannel') }, { status: 404 })
+  }
   const admin = await channelAdmin(request, CHANNEL_INFO[channel].readScope, CHANNEL_INFO[channel].label)
   if (admin instanceof NextResponse) return admin
   const rs = await ruleSetFor(channel)
@@ -37,15 +41,27 @@ export async function GET(request: NextRequest, { params }: Ctx) {
 
 export async function PUT(request: NextRequest, { params }: Ctx) {
   const channel = parseChannel((await params).channel)
-  if (!channel) return NextResponse.json({ error: 'Unknown channel' }, { status: 404 })
+  if (!channel) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.channels.unknownChannel') }, { status: 404 })
+  }
   const admin = await channelAdmin(request, CHANNEL_INFO[channel].readScope, CHANNEL_INFO[channel].label)
   if (admin instanceof NextResponse) return admin
-  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[channel])) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[channel])) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   const rs = await ruleSetFor(channel)
-  if (!rs) return NextResponse.json({ error: 'This channel has no alert rules' }, { status: 404 })
+  if (!rs) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.channels.noAlertRules') }, { status: 404 })
+  }
   const body = await readJson(request)
   const parsed = rs.schema.safeParse(mergeRuleConfig(rs, JSON.stringify(body?.config ?? {})))
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid alert settings' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.channels.invalidAlertSettings') }, { status: 400 })
+  }
   await saveRuleSettings(channel, parsed.data, body?.emails !== false)
   return NextResponse.json({ ok: true, config: parsed.data })
 }

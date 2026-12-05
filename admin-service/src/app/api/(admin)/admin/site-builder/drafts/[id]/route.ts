@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS, SITE_AUDIENCES, SITE_SURFACES } from '@jeffi/site-blocks'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -28,7 +29,10 @@ export async function GET(request: NextRequest, { params }: Ctx) {
   const admin = await requireAdminScope(request, 'settings:read')
   if (admin instanceof NextResponse) return admin
   const draft = await getSiteDraft((await params).id)
-  if (!draft) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!draft) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+  }
   // ?tree=1: the visual editor's load, with code sections as v2 trees where the store has the editor on.
   return NextResponse.json({ draft: request.nextUrl.searchParams.get('tree') === '1' ? await editorDraft(draft) : draft })
 }
@@ -49,7 +53,10 @@ export async function PUT(request: NextRequest, { params }: Ctx) {
     return NextResponse.json(out)
   } catch (err) {
     if (err instanceof SiteDocInvalid) return NextResponse.json({ error: err.message, issues: err.issues }, { status: 400 })
-    if (err instanceof Error && err.message === 'Draft not found') return NextResponse.json({ error: err.message }, { status: 404 })
+    if (err instanceof Error && err.message === 'Draft not found') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+    }
     throw err
   }
 }
@@ -62,7 +69,10 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   // An AI redesign's brief, plan and direction become the site's, so later AI changes follow the published design.
   const studio = await draftStudioContext(id)
   const published = await publishSiteDraft(id, admin.adminId)
-  if (!published) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (!published) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+  }
   if (studio) await saveStudioContext(studio).catch(err => console.warn('[site-builder] studio context not saved:', (err as Error).message))
   await afterSiteChange(request)
   await logAdminAudit({
@@ -81,5 +91,7 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
   const ok = await discardSiteDraft((await params).id)
-  return ok ? NextResponse.json({ ok }) : NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+  if (ok) return NextResponse.json({ ok })
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
 }

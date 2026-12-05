@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
 import { atLeast, folderLevel } from '@/lib/drive/access'
@@ -28,13 +29,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.ok) return parsed.response
   const f = await fileFor(actor, id)
   if (!f) return denied()
-  if (!atLeast(f.level, 'edit')) return NextResponse.json({ error: 'You can only view this file' }, { status: 403 })
+  if (!atLeast(f.level, 'edit')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.viewOnly') }, { status: 403 })
+  }
   if (parsed.data.name) {
     await renameFile(id, parsed.data.name)
     logDriveAccess({ fileId: id, adminId: actor.adminId, action: 'rename', ...reqMeta(request) }).catch(() => {})
   }
   if (parsed.data.folderId !== undefined) {
-    if (parsed.data.folderId && !atLeast(await folderLevel(actor, parsed.data.folderId), 'edit')) return NextResponse.json({ error: 'You cannot move it there' }, { status: 403 })
+    if (parsed.data.folderId && !atLeast(await folderLevel(actor, parsed.data.folderId), 'edit')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.cannotMoveThere') }, { status: 403 })
+    }
     await moveFile(id, parsed.data.folderId)
     logDriveAccess({ fileId: id, adminId: actor.adminId, action: 'move', ...reqMeta(request) }).catch(() => {})
   }
@@ -49,7 +56,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (actor instanceof NextResponse) return actor
   const f = await fileFor(actor, id)
   if (!f) return denied()
-  if (!atLeast(f.level, 'edit')) return NextResponse.json({ error: 'You can only view this file' }, { status: 403 })
+  if (!atLeast(f.level, 'edit')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.viewOnly') }, { status: 403 })
+  }
   await trashFile(id)
   logDriveAccess({ fileId: id, adminId: actor.adminId, action: 'delete', ...reqMeta(request) }).catch(() => {})
   return NextResponse.json({ success: true })

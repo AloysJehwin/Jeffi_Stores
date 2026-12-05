@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
@@ -27,7 +28,10 @@ export async function GET(request: NextRequest) {
     quality: request.nextUrl.searchParams.get('quality') ?? undefined,
     transparent: request.nextUrl.searchParams.get('transparent') ?? undefined,
   })
-  if (!q.success) return NextResponse.json({ error: q.error.issues[0]?.message || 'Invalid query' }, { status: 400 })
+  if (!q.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: q.error.issues[0]?.message || t('api.ai.invalidQuery') }, { status: 400 })
+  }
   const { feature, quality } = q.data
   const admin =
     feature === 'social_image' || feature === 'social_video' ? await requireAdminScope(request, 'social:write')
@@ -46,7 +50,10 @@ export async function GET(request: NextRequest) {
   const denied = aiDenial(admin.role, admin.scopes, AI_FEATURE_SCOPES[feature])
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const plan = await currentTenantPlanGate(AI_ADMIN_SCOPE)
-  if (!plan.allowed) return NextResponse.json({ error: 'AI tools are not available for your plan' }, { status: 403 })
+  if (!plan.allowed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiNotInPlan') }, { status: 403 })
+  }
 
   const capability = (AI_VIDEO_FEATURES as readonly string[]).includes(feature) ? 'video' : 'image'
   const unitType = capability === 'video' ? 'video_second' : 'image'

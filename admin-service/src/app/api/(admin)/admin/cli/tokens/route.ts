@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { signedInAdmin } from '@/lib/auth/admin-principal'
 import { clientInfoFrom, createAdminToken, grantableScopes, listApiTokens, tokenTtlSeconds } from '@/lib/auth/api-tokens'
 import { isPlatformOwner } from '@/lib/auth/scopes'
@@ -11,7 +12,10 @@ export const runtime = 'nodejs'
 // service-account keys included. POST: mint a token from this session (the extension card).
 export async function GET(request: NextRequest) {
   const admin = await signedInAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.common.unauthorized') }, { status: 401 })
+  }
   const all = request.nextUrl.searchParams.get('all') === '1' && isPlatformOwner(admin.role)
   const tokens = await listApiTokens({ tenantId: admin.tenantId, adminId: all ? undefined : admin.adminId, serviceAccounts: all })
 
@@ -43,7 +47,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const admin = await signedInAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.common.unauthorized') }, { status: 401 })
+  }
   let body: { kind?: unknown; scopes?: unknown; ttl?: unknown; name?: unknown } = {}
   try {
     body = await request.json()
@@ -51,7 +58,10 @@ export async function POST(request: NextRequest) {
   const kind = body.kind === 'cli' ? 'cli' : body.kind === 'extension' || body.kind === undefined ? 'extension' : null
   if (!kind) return NextResponse.json({ error: 'kind must be extension or cli' }, { status: 400 })
   const scopes = grantableScopes(body.scopes, { role: admin.role, scopes: admin.scopes, tenantId: admin.tenantId })
-  if (!scopes || !scopes.length) return NextResponse.json({ error: 'You can only grant scopes you hold' }, { status: 400 })
+  if (!scopes || !scopes.length) {
+    const tk = await getTranslations('admin.core')
+    return NextResponse.json({ error: tk('api.cli.grantHeldScopesOnly') }, { status: 400 })
+  }
   const ttl = tokenTtlSeconds(body.ttl ?? '24h', admin)
   if (!ttl) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
 

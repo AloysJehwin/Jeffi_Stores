@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
@@ -14,7 +15,10 @@ import {
 export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const notFound = () => NextResponse.json({ error: 'View not found' }, { status: 404 })
+const notFound = async () => {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.savedViews.notFound') }, { status: 404 })
+}
 
 /** The admin's own view and its list, or the response to return: other admins' views are 404. */
 async function ownView(request: NextRequest, id: string) {
@@ -25,7 +29,8 @@ async function ownView(request: NextRequest, id: string) {
   const entity = view && getEntity(view.pageKey)
   if (!view || !entity) return notFound()
   if (!hasScope(admin.role, admin.scopes, entity.scope)) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   return { admin, view, entity }
 }
@@ -42,27 +47,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (typeof body.name === 'string') {
       patch.name = body.name.trim()
       if (!patch.name || patch.name.length > 80) {
-        return NextResponse.json({ error: 'Name must be 1-80 characters' }, { status: 400 })
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.savedViews.nameLength') }, { status: 400 })
       }
     }
     if (typeof body.query === 'string') {
       patch.query = viewQuery(entity, body.query)
       if (patch.query.length > MAX_QUERY_LENGTH) {
-        return NextResponse.json({ error: 'Too many filters to save' }, { status: 400 })
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.savedViews.tooManyFilters') }, { status: 400 })
       }
     }
     if (typeof body.isShared === 'boolean') patch.isShared = body.isShared
     // Editing a shared view changes what other admins see, so it needs the write scope too.
     if ((patch.isShared ?? view.isShared) && !hasScope(admin.role, admin.scopes, writeScopeOf(entity))) {
-      return NextResponse.json({ error: 'Insufficient permissions to share' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.savedViews.noSharePermission') }, { status: 403 })
     }
 
     const updated = await updateSavedView(admin.adminId, view.id, patch)
-    if (updated === 'duplicate') return NextResponse.json({ error: 'A view with that name exists' }, { status: 409 })
+    if (updated === 'duplicate') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.savedViews.duplicateName') }, { status: 409 })
+    }
     return updated ? NextResponse.json({ view: updated }) : notFound()
   } catch (err) {
     console.error('[saved-views] update', err)
-    return NextResponse.json({ error: 'Failed to update view' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.savedViews.updateFailed') }, { status: 500 })
   }
 }
 
@@ -73,6 +85,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return (await deleteSavedView(own.admin.adminId, own.view.id)) ? NextResponse.json({ ok: true }) : notFound()
   } catch (err) {
     console.error('[saved-views] delete', err)
-    return NextResponse.json({ error: 'Failed to delete view' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.savedViews.deleteFailed') }, { status: 500 })
   }
 }

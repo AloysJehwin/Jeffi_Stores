@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { platformOwnerOnly } from '@/lib/providers/admin-gate'
 import {
@@ -25,10 +26,14 @@ export async function POST(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const b = await req.json().catch(() => ({}))
   const test = typeof b?.provider === 'string' && Object.hasOwn(TESTS, b.provider) ? TESTS[b.provider as keyof typeof TESTS] : null
-  if (!test) return NextResponse.json({ error: 'Only Exotel, Twilio, Sarvam and Azure Speech can be tested' }, { status: 400 })
+  if (!test) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.testable') }, { status: 400 })
+  }
   try {
     return NextResponse.json(await test(), { headers: { 'Cache-Control': 'no-store' } })
   } catch {
-    return NextResponse.json({ ok: false, message: 'Could not run the test' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ ok: false, message: t('api.settings.providers.testFailed') }, { status: 500 })
   }
 }

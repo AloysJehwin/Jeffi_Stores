@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
+import { getTranslations } from 'next-intl/server'
+import { storeHasApp } from '@/lib/site/app-surface'
 import { randomUUID } from 'crypto'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -24,9 +25,13 @@ export const dynamic = 'force-dynamic'
 // GET /api/admin/hero-slides — list all slides (admin management view)
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const { heroSlides } = await getEditableHomepage(homepageDraftIdFrom(request))
   return NextResponse.json({ slides: heroSlides })
@@ -57,9 +62,13 @@ const bodySchema = z.object({
 // POST /api/admin/hero-slides — create a new slide in the draft (appended to the end).
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const parsed = parseBody(bodySchema, await request.json())
@@ -67,7 +76,10 @@ export async function POST(request: NextRequest) {
   const d = parsed.data
 
   const surface = rowSurface({ surface: d.surface })
-  if (surface === 'app' && !(await storeHasApp())) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
+  if (surface === 'app' && !(await storeHasApp())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.noApp') }, { status: 403 })
+  }
   const audience = rowAudience({ audience: d.audience })
   const refused = homepagePlanRefusal(await getHomepagePlan(), { audience })
   if (refused) return NextResponse.json({ error: refused }, { status: 403 })
@@ -115,13 +127,20 @@ export async function POST(request: NextRequest) {
 // PATCH /api/admin/hero-slides — bulk reorder of the draft. Body: { order: [id1, id2, ...] }
 export async function PATCH(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const body = await request.json().catch(() => ({}))
   const order: string[] = Array.isArray(body?.order) ? body.order : []
-  if (order.length === 0) return NextResponse.json({ error: 'order[] required' }, { status: 400 })
+  if (order.length === 0) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.heroSlides.orderRequired') }, { status: 400 })
+  }
 
   const draftId = homepageDraftIdFrom(request)
   if (!draftId) return noHomepageDraft()

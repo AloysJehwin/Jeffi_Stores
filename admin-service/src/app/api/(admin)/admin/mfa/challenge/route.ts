@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { sendSecondFactor } from '@/lib/auth/admin-login'
 
 export const dynamic = 'force-dynamic'
@@ -8,6 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     return await sendSecondFactor(request, await request.json().catch(() => ({})), 'admin')
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.serverError') }, { status: 500 })
   }
 }

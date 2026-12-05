@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { z } from 'zod'
@@ -58,9 +59,13 @@ const COLUMN_MAP: Record<string, string> = {
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const parsed = parseBody(patchSchema, await request.json())
@@ -71,7 +76,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   for (const [key, col] of Object.entries(COLUMN_MAP)) {
     if (key in d) updates[col] = d[key] ?? null
   }
-  if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+  if (Object.keys(updates).length === 0) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.noFields') }, { status: 400 })
+  }
 
   const draftId = homepageDraftIdFrom(request)
   if (!draftId) return noHomepageDraft()
@@ -81,7 +89,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return row ?? null
   }, homepageLockFrom(admin, request)).catch(homepageDraftOr)
   if (slide instanceof NextResponse) return slide
-  if (!slide) return NextResponse.json({ error: 'Slide not found' }, { status: 404 })
+  if (!slide) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.heroSlides.slideNotFound') }, { status: 404 })
+  }
   return NextResponse.json({ slide })
 }
 
@@ -89,9 +100,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   const draftId = homepageDraftIdFrom(request)
   if (!draftId) return noHomepageDraft()

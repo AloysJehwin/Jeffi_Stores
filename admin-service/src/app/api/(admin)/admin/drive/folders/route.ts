@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
 import { atLeast, folderLevel } from '@/lib/drive/access'
@@ -20,7 +21,10 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) return parsed.response
   try {
     const parentId = parsed.data.parentId ?? null
-    if (parentId && !atLeast(await folderLevel(actor, parentId), 'edit')) return NextResponse.json({ error: 'You cannot add folders here' }, { status: 403 })
+    if (parentId && !atLeast(await folderLevel(actor, parentId), 'edit')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.drive.cannotAddFolders') }, { status: 403 })
+    }
     return NextResponse.json({ folder: await createFolder(actor, { parentId, name: parsed.data.name, visibility: parsed.data.visibility }) })
   } catch (err) {
     return driveFailure(err, 'Creating the folder')

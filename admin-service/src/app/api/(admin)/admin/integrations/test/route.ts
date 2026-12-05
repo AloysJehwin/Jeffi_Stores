@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
@@ -13,7 +14,10 @@ const Body = z.object({ provider: z.enum(['google_merchant', 'amazon_seller', 'm
 export async function POST(request: NextRequest) {
   const raw = await request.json().catch(() => null)
   const parsed = Body.safeParse(raw)
-  if (!parsed.success) return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.unknownProvider') }, { status: 400 })
+  }
   const { provider } = parsed.data
 
   const admin = await requireAdminScope(request, provider === 'meta' ? 'campaigns:write' : 'merchant_sync:write')

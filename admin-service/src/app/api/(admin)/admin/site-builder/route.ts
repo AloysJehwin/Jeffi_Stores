@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -36,11 +37,16 @@ export async function GET(request: NextRequest) {
   const key = request.nextUrl.searchParams.get('key')
   if (key) {
     const ref = parsePageRefKey(key)
-    if (!ref) return NextResponse.json({ error: 'Unknown page' }, { status: 400 })
+    if (!ref) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.siteBuilder.unknownPage') }, { status: 400 })
+    }
     const noApp = await noAppDenial(ref.surface)
     if (noApp) return noApp
     const page = await getPublishedPage(ref)
-    return page ? NextResponse.json(page) : NextResponse.json({ error: 'That page has no published document' }, { status: 404 })
+    if (page) return NextResponse.json(page)
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.noPublishedDoc') }, { status: 404 })
   }
   const [enabled, pages, drafts] = await Promise.all([
     siteBuilderEnabled(),

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getExport } from '@/lib/export/registry'
 import { ExportError, countExport, exportSchema, runExport } from '@/lib/export/pipeline'
@@ -16,16 +17,20 @@ type Params = { params: Promise<{ key: string }> }
 
 async function load(request: NextRequest, { params }: Params) {
   const def = getExport((await params).key)
-  if (!def) return { error: NextResponse.json({ error: 'Unknown export' }, { status: 404 }) }
+  if (!def) {
+    const t = await getTranslations('admin.core')
+    return { error: NextResponse.json({ error: t('api.export.unknownExport') }, { status: 404 }) }
+  }
   const admin = await requireAdminScope(request, def.exportScope ?? def.scope)
   if (admin instanceof NextResponse) return { error: admin }
   return { def, admin }
 }
 
-const fail = (err: unknown, key: string) => {
+const fail = async (err: unknown, key: string) => {
   if (err instanceof ExportError) return NextResponse.json({ error: err.message }, { status: err.status })
   console.error(`[export/${key}]`, err)
-  return NextResponse.json({ error: 'Export failed' }, { status: 500 })
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.export.failed') }, { status: 500 })
 }
 
 export async function GET(request: NextRequest, ctx: Params) {
@@ -43,7 +48,10 @@ export async function POST(request: NextRequest, ctx: Params) {
   const r = await load(request, ctx)
   if (r.error) return r.error
   const body = (await request.json().catch(() => null)) as ExportRequestBody | null
-  if (!body || typeof body !== 'object' || !body.options) return NextResponse.json({ error: 'Invalid export request' }, { status: 400 })
+  if (!body || typeof body !== 'object' || !body.options) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.export.invalidRequest') }, { status: 400 })
+  }
   try {
     if (body.action === 'count') {
       const count = await countExport(r.def, r.admin, body)
@@ -68,12 +76,18 @@ export async function PUT(request: NextRequest, ctx: Params) {
   if (r.error) return r.error
   const body = (await request.json().catch(() => null)) as { name?: unknown; options?: unknown } | null
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
-  if (!name) return NextResponse.json({ error: 'Name the preset' }, { status: 400 })
+  if (!name) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.export.namePreset') }, { status: 400 })
+  }
   try {
     const schema = await exportSchema(r.def, r.admin, new URLSearchParams())
     const options = sanitizeOptions({ ...schema, formats: schema.formats.length ? schema.formats : [...EXPORT_FORMATS] }, body?.options as never)
     const preset = await savePreset(r.admin.adminId, r.def.key, name, options)
-    if (!preset) return NextResponse.json({ error: 'Too many presets on this page; delete one first' }, { status: 409 })
+    if (!preset) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.export.tooManyPresets') }, { status: 409 })
+    }
     return NextResponse.json({ preset })
   } catch (err) {
     return fail(err, r.def.key)
@@ -84,10 +98,15 @@ export async function DELETE(request: NextRequest, ctx: Params) {
   const r = await load(request, ctx)
   if (r.error) return r.error
   const id = request.nextUrl.searchParams.get('id') ?? ''
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Invalid preset' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.export.invalidPreset') }, { status: 400 })
+  }
   try {
     const ok = await deletePreset(r.admin.adminId, r.def.key, id)
-    return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'Preset not found' }, { status: 404 })
+    if (ok) return NextResponse.json({ ok: true })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.export.presetNotFound') }, { status: 404 })
   } catch (err) {
     return fail(err, r.def.key)
   }

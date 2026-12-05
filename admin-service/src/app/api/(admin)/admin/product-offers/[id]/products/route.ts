@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
@@ -24,13 +25,20 @@ class NoDraftError extends Error {}
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:read')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const offer = await queryOne<{ id: string }>(`SELECT id FROM product_offers WHERE id = $1`, [id])
-  if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+  if (!offer) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+  }
 
   const q = (request.nextUrl.searchParams.get('q') || '').trim()
   if (q) {
@@ -46,7 +54,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const draftId = draftOf(request)
   if (draftId) {
     const ids = await draftProductIds(id, draftId)
-    if (!ids) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+    if (!ids) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+    }
     if (ids.length === 0) return NextResponse.json({ products: [] })
     const products = await queryMany(
       `SELECT p.id, p.name, p.sku, p.image_url
@@ -73,13 +84,20 @@ const putSchema = z.object({ productIds: z.array(zUuid) })
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const offer = await queryOne<{ id: string }>(`SELECT id FROM product_offers WHERE id = $1`, [id])
-  if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+  if (!offer) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+  }
 
   const parsed = parseBody(putSchema, await request.json())
   if (!parsed.ok) return parsed.response
@@ -104,7 +122,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         { epoch: epochFrom(request), ensure: true }
       )
     } catch (err) {
-      if (err instanceof NoDraftError) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+      if (err instanceof NoDraftError) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+      }
       const locked = draftLockResponse(err)
       if (locked) return locked
       throw err
@@ -145,13 +166,20 @@ const CATEGORY_TREE = `WITH RECURSIVE tree AS (
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const offer = await queryOne<{ id: string }>(`SELECT id FROM product_offers WHERE id = $1`, [id])
-  if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 })
+  if (!offer) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.notFound') }, { status: 404 })
+  }
 
   const parsed = parseBody(bulkSchema, await request.json())
   if (!parsed.ok) return parsed.response
@@ -190,7 +218,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
       return NextResponse.json({ ...out, draft: true })
     } catch (err) {
-      if (err instanceof NoDraftError) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+      if (err instanceof NoDraftError) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.common.draftNotFound') }, { status: 404 })
+      }
       const locked = draftLockResponse(err)
       if (locked) return locked
       throw err

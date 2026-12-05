@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany } from '@/lib/shared/db'
@@ -7,9 +8,14 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'customers:read'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'customers:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const defs = await queryMany(
     `SELECT id, tag, color, sort_order FROM customer_tag_definitions ORDER BY sort_order ASC, tag ASC`
@@ -19,9 +25,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'customers:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'customers:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const { tag, color } = await req.json()
   const trimmed = String(tag || '')
@@ -29,7 +40,10 @@ export async function POST(req: NextRequest) {
     .toLowerCase()
     .replace(/\s+/g, '-')
     .slice(0, 60)
-  if (!trimmed) return NextResponse.json({ error: 'Tag is required' }, { status: 400 })
+  if (!trimmed) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.customerTagDefinitions.tagRequired') }, { status: 400 })
+  }
   const safeColor = String(color || 'accent')
     .trim()
     .slice(0, 20)
@@ -47,7 +61,10 @@ export async function POST(req: NextRequest) {
       admin.adminId,
     ])
   } catch (e: any) {
-    if (e.code === '23505') return NextResponse.json({ error: 'Tag already exists' }, { status: 409 })
+    if (e.code === '23505') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.customerTagDefinitions.tagExists') }, { status: 409 })
+    }
     throw e
   }
   return NextResponse.json({ success: true })
@@ -55,12 +72,20 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const admin = await authenticateAdmin(req)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'customers:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'customers:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const id = req.nextUrl.searchParams.get('id')
-  if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+  if (!id) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.customerTagDefinitions.idRequired') }, { status: 400 })
+  }
 
   await query(`DELETE FROM customer_tag_definitions WHERE id = $1`, [id])
   return NextResponse.json({ success: true })

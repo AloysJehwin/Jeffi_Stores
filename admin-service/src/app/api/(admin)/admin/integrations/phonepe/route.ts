@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
@@ -19,9 +20,18 @@ export const dynamic = 'force-dynamic'
 
 async function forbidUnlessOwner(request: NextRequest): Promise<{ admin: { email?: string | null; adminId?: string }; account: PhonePeAccount } | NextResponse> {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'financial:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Only the owner can change the PhonePe credentials.' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'financial:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
+  if (!isPlatformOwner(admin.role)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.integrations.phonePeOwnerOnly') }, { status: 403 })
+  }
   return { admin, account: await phonePeAccountFor() }
 }
 
@@ -47,7 +57,10 @@ export async function PUT(request: NextRequest) {
   if (gate instanceof NextResponse) return gate
   const { admin, account } = gate
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || t('api.common.invalidRequest') }, { status: 400 })
+  }
   const b = parsed.data
 
   const check = await verifyPhonePeCreds(b)
@@ -87,9 +100,18 @@ export async function PUT(request: NextRequest) {
 /** `?action=test`: the saved creds (the platform's: saved, else env) against PhonePe. */
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'financial:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  if (request.nextUrl.searchParams.get('action') !== 'test') return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'financial:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
+  if (request.nextUrl.searchParams.get('action') !== 'test') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unknownAction') }, { status: 400 })
+  }
   const account = await phonePeAccountFor()
   return NextResponse.json(await testPhonePe(account.tenantId ?? undefined))
 }

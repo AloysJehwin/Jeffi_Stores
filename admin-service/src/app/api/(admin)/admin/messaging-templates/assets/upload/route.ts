@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { uploadTemplateAsset } from '@jeffi/tenancy'
 import { readUpload } from '@/lib/shared/form-file'
@@ -16,8 +17,14 @@ export async function POST(req: NextRequest) {
   const up = await readUpload(req, 'admin/messaging-templates/assets')
   if ('error' in up) return NextResponse.json({ error: up.error }, { status: 400 })
   const mime = up.mime
-  if (!ALLOWED.has(mime)) return NextResponse.json({ error: `unsupported type: ${mime}` }, { status: 400 })
-  if (up.bytes.length > MAX_BYTES) return NextResponse.json({ error: 'file too large (max 5MB)' }, { status: 413 })
+  if (!ALLOWED.has(mime)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.messagingTemplates.unsupportedType', { mime }) }, { status: 400 })
+  }
+  if (up.bytes.length > MAX_BYTES) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.messagingTemplates.fileTooLarge') }, { status: 413 })
+  }
 
   const result = await uploadTemplateAsset(up.bytes, up.field('templateId') || null, mime)
   return NextResponse.json({ url: result.url, key: result.key, bytes: up.bytes.length, mime })

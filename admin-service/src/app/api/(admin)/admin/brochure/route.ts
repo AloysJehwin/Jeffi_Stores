@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getBrochureProductsByIds } from '@/lib/queries'
@@ -16,14 +17,19 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
     if (!hasScope(admin.role, admin.scopes, 'products:write')) {
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
     }
 
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') {
-      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.brochure.invalidRequestBody') }, { status: 400 })
     }
 
     const productIds: unknown = body.productIds
@@ -32,17 +38,20 @@ export async function POST(request: NextRequest) {
     const promo = typeof body.promo === 'string' ? body.promo.slice(0, 140) : undefined
 
     if (!Array.isArray(productIds) || productIds.length === 0) {
-      return NextResponse.json({ error: 'Select at least one product' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.brochure.selectProduct') }, { status: 400 })
     }
 
     const ids = productIds.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v))
     if (ids.length === 0) {
-      return NextResponse.json({ error: 'Invalid product selection' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.brochure.invalidSelection') }, { status: 400 })
     }
 
     const products = await getBrochureProductsByIds(ids)
     if (products.length === 0) {
-      return NextResponse.json({ error: 'No matching products found' }, { status: 404 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.brochure.noMatch') }, { status: 404 })
     }
 
     const store = await loadBrochureStore()
@@ -66,6 +75,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'Failed to generate brochure' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e?.message || t('api.brochure.generateFailed') }, { status: 500 })
   }
 }

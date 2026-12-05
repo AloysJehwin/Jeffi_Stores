@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { pageImportJobs, resolveImportTenantId, type JobListFilter } from '@/lib/import/jobs'
 
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ jobs, total })
   } catch (e) {
     console.error('[data-source/jobs] failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not load the import history. Try again.' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.historyFailed') }, { status: 500 })
   }
 }

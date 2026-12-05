@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { reconcileLoyaltyUntilDone, type ReconcileResult } from '@/lib/loyalty/reconcile'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { invalidateDeliverySettingsCache } from '@/lib/shipping/delivery-settings'
-import { DEFAULT_ORDER_STATUSES, getSiteControls, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
+import { DEFAULT_ORDER_STATUSES, getSiteControls, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
+import type { MessagingLock, PushLock } from '@/lib/billing/messaging-locks'
 import { stockFollowsInventory } from '@/lib/orders/placement'
 import { enableStockSyncForAllProducts } from '@/lib/orders/inventory'
 import { isGoogleTagSettingKey, validateGoogleTagSetting } from '@/lib/analytics/google-tag'
-import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
+import { storeHasApp } from '@/lib/site/app-surface'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { OPS_EMAIL_KEY, parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
@@ -163,13 +165,19 @@ async function referralNeedsLoyalty(updates: Array<{ key: string; value: unknown
   const enabling = updates.some(u => u.key === 'referral_enabled' && String(u.value) === 'true')
   return enabling && !(await getLoyaltySettings()).enabled
 }
-const REFERRAL_NEEDS_LOYALTY = 'Turn on the loyalty program first. Referral rewards are paid in loyalty points.'
+async function referralRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.referralNeedsLoyalty') }, { status: 400 })
+}
 
 // Customer reward programs (loyalty / refer & earn / birthday) are a Pro+ feature (campaigns scope),
 // matching the Marketing > Customer Programs page. settings:write alone (which Basic/Growth hold) must
 // not let a tenant switch these on by hitting the API directly — fail closed to the plan.
 const CUSTOMER_PROGRAM_KEYS = new Set(['loyalty_enabled', 'referral_enabled', 'feature_birthday_enabled'])
-const CUSTOMER_PROGRAM_DENIED = 'Customer reward programs require the Pro plan.'
+async function programRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.rewardsNeedPro') }, { status: 403 })
+}
 // Block ENABLING a customer-program flag without the campaigns scope; turning a stale flag off (e.g.
 // after a downgrade) is always allowed.
 function enablesLockedProgram(updates: Array<{ key: string; value: unknown }>, hasCampaigns: boolean): boolean {
@@ -178,33 +186,43 @@ function enablesLockedProgram(updates: Array<{ key: string; value: unknown }>, h
 }
 
 // SMS / WhatsApp can't be switched on while the add-on or the assigned number is missing (tenant stores).
-async function lockedChannelHint(updates: Array<{ key: string; value: unknown }>): Promise<string | null> {
+async function lockedChannel(updates: Array<{ key: string; value: unknown }>): Promise<MessagingLock | null> {
   const want = (k: string) => updates.some(u => u.key === k && String(u.value) === 'true')
   const sms = want('feature_sms_enabled')
   const wa = want('feature_whatsapp_enabled')
   if (!sms && !wa) return null
   const { locks } = await getSiteControls()
   const lock = (sms && locks?.sms) || (wa && locks?.whatsapp)
-  return lock ? MESSAGING_LOCK_HINT[lock] : null
+  return lock || null
+}
+
+async function lockRefusal(lock: MessagingLock | PushLock) {
+  const t = await getTranslations('admin.core')
+  // i18n-keys: admin.core.api.settings.locks.*
+  return NextResponse.json({ error: t(`api.settings.locks.${lock}`) }, { status: 409 })
 }
 
 const APP_BUILD_ID_KEY = 'mobile_app_build_id'
 const APP_BUILD_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$/
 
-// Trims the store app build ID in place ('' clears it); returns a validation error.
-function normaliseAppBuildId(updates: Array<{ key: string; value: unknown }>): string | null {
+// Trims the store app build ID in place ('' clears it); true when it is not a valid ID.
+function normaliseAppBuildId(updates: Array<{ key: string; value: unknown }>): boolean {
   for (const u of updates) {
     if (u.key !== APP_BUILD_ID_KEY) continue
     const v = typeof u.value === 'string' ? u.value.trim() : ''
-    if (typeof u.value !== 'string' || (v !== '' && !APP_BUILD_ID_RE.test(v)))
-      return 'Enter the app build ID: 3 to 100 letters, digits, dots, dashes, colons or underscores.'
+    if (typeof u.value !== 'string' || (v !== '' && !APP_BUILD_ID_RE.test(v))) return true
     u.value = v
   }
-  return null
+  return false
+}
+
+async function appBuildIdRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.appBuildId') }, { status: 400 })
 }
 
 // A tenant can't declare its own app: the build ID is set by the platform. Without an app, app push can't be
-// switched on either. 403 NO_APP_ERROR; null when the request is fine.
+// switched on either. 403; null when the request is fine.
 async function noAppDenial(updates: Array<{ key: string; value: unknown }>): Promise<NextResponse | null> {
   const wantsPush = updates.some(
     u => (u.key === 'feature_push_enabled' || u.key === 'feature_marketing_push_enabled') && String(u.value) === 'true'
@@ -212,18 +230,23 @@ async function noAppDenial(updates: Array<{ key: string; value: unknown }>): Pro
   const setsId = updates.some(u => u.key === APP_BUILD_ID_KEY)
   if (!wantsPush && !setsId) return null
   const isTenant = (await resolveTenantId().catch(() => null)) != null
-  if (setsId && isTenant) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
-  if (wantsPush && isTenant && !(await storeHasApp())) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
+  if (setsId && isTenant) return noAppRefusal()
+  if (wantsPush && isTenant && !(await storeHasApp())) return noAppRefusal()
   return null
 }
 
+async function noAppRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.noApp') }, { status: 403 })
+}
+
 // App push can't be switched on while the store has no app build ID (counting one saved in this request).
-async function lockedPushHint(updates: Array<{ key: string; value: unknown }>): Promise<string | null> {
+async function lockedPush(updates: Array<{ key: string; value: unknown }>): Promise<PushLock | null> {
   const want = (k: string) => updates.some(u => u.key === k && String(u.value) === 'true')
   if (!want('feature_push_enabled') && !want('feature_marketing_push_enabled')) return null
   const saving = updates.find(u => u.key === APP_BUILD_ID_KEY)
   const hasApp = saving ? String(saving.value).trim() !== '' : !!(await getSiteControls()).mobileApp.buildId
-  return hasApp ? null : MESSAGING_LOCK_HINT.app
+  return hasApp ? null : 'app'
 }
 
 // The first time loyalty is switched on, past delivered orders are counted without emailing anyone,
@@ -250,23 +273,34 @@ function normaliseTagSettings(updates: Array<{ key: string; value: unknown }>): 
 }
 
 // Normalises the WhatsApp number (digits with the country code) and social links (absolute https URLs) in place;
-// returns the first validation error. Empty clears the setting.
+// returns the first bad one (no network: the WhatsApp number). Empty clears the setting.
 const SOCIAL_BY_KEY = new Map(STORE_SOCIAL_NETWORKS.map(n => [STORE_SOCIAL_KEYS[n], n]))
-function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>): string | null {
+function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>): { network?: string } | null {
   for (const u of updates) {
     if (u.key === STORE_WHATSAPP_KEY) {
       const d = whatsappDigits(u.value)
-      if (d === null) return 'Enter the WhatsApp number with its country code, e.g. +91 98765 43210.'
+      if (d === null) return {}
       u.value = d
       continue
     }
     const network = SOCIAL_BY_KEY.get(u.key)
     if (!network) continue
     const url = socialUrl(network, u.value)
-    if (url === null) return `Enter your ${STORE_SOCIAL_LABELS[network]} profile link or handle.`
+    if (url === null) return { network: STORE_SOCIAL_LABELS[network] }
     u.value = url
   }
   return null
+}
+
+async function linkRefusal({ network }: { network?: string }) {
+  const t = await getTranslations('admin.core')
+  const error = network ? t('api.settings.profileLink', { network }) : t('api.settings.whatsappNumber')
+  return NextResponse.json({ error }, { status: 400 })
+}
+
+async function orderStatusRefusal() {
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.newOrderStatus') }, { status: 400 })
 }
 
 // Validates JSON settings in place and stamps who saved them; returns the first validation error.
@@ -289,9 +323,14 @@ function invalidateFor(keys: string[]) {
 export async function PATCH(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'settings:write'))
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
+    if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+    }
 
     const hasCampaigns = hasScope(admin.role, admin.scopes, 'campaigns:read')
     const body = await request.json()
@@ -300,21 +339,23 @@ export async function PATCH(request: NextRequest) {
     if (Array.isArray(body?.updates)) {
       const updates = body.updates as Array<{ key: string; value: unknown }>
       const bad = updates.find(u => !EDITABLE_SET.has(u.key))
-      if (bad) return NextResponse.json({ error: `Setting not editable: ${bad.key}` }, { status: 400 })
-      if (enablesLockedProgram(updates, hasCampaigns))
-        return NextResponse.json({ error: CUSTOMER_PROGRAM_DENIED }, { status: 403 })
-      if (await referralNeedsLoyalty(updates))
-        return NextResponse.json({ error: REFERRAL_NEEDS_LOYALTY }, { status: 400 })
+      if (bad) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.settings.notEditable', { key: bad.key }) }, { status: 400 })
+      }
+      if (enablesLockedProgram(updates, hasCampaigns)) return programRefusal()
+      if (await referralNeedsLoyalty(updates)) return referralRefusal()
       const denied = await noAppDenial(updates)
       if (denied) return denied
-      const appIdError = normaliseAppBuildId(updates)
-      if (appIdError) return NextResponse.json({ error: appIdError }, { status: 400 })
-      const batchLock = (await lockedChannelHint(updates)) ?? (await lockedPushHint(updates))
-      if (batchLock) return NextResponse.json({ error: batchLock }, { status: 409 })
-      const tagError = normaliseTagSettings(updates) ?? normaliseJsonSettings(updates, admin.adminId) ?? normaliseStoreLinks(updates)
+      if (normaliseAppBuildId(updates)) return appBuildIdRefusal()
+      const batchLock = (await lockedChannel(updates)) ?? (await lockedPush(updates))
+      if (batchLock) return lockRefusal(batchLock)
+      const tagError = normaliseTagSettings(updates) ?? normaliseJsonSettings(updates, admin.adminId)
       if (tagError) return NextResponse.json({ error: tagError }, { status: 400 })
+      const badLink = normaliseStoreLinks(updates)
+      if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
-      if (badStatus) return NextResponse.json({ error: 'The status of a new order must be pending, confirmed or processing.' }, { status: 400 })
+      if (badStatus) return orderStatusRefusal()
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
       const firstPass = await loyaltyFirstPass(updates)
@@ -326,24 +367,20 @@ export async function PATCH(request: NextRequest) {
     const { key } = body
     let { value } = body
     if (!EDITABLE_SET.has(key)) {
-      return NextResponse.json({ error: 'Setting not editable via this endpoint' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.settings.notEditableHere') }, { status: 400 })
     }
-    if (enablesLockedProgram([{ key, value }], hasCampaigns)) {
-      return NextResponse.json({ error: CUSTOMER_PROGRAM_DENIED }, { status: 403 })
-    }
-    if (await referralNeedsLoyalty([{ key, value }])) {
-      return NextResponse.json({ error: REFERRAL_NEEDS_LOYALTY }, { status: 400 })
-    }
+    if (enablesLockedProgram([{ key, value }], hasCampaigns)) return programRefusal()
+    if (await referralNeedsLoyalty([{ key, value }])) return referralRefusal()
     const deniedOne = await noAppDenial([{ key, value }])
     if (deniedOne) return deniedOne
     if (key === APP_BUILD_ID_KEY) {
       const single = [{ key, value }]
-      const err = normaliseAppBuildId(single)
-      if (err) return NextResponse.json({ error: err }, { status: 400 })
+      if (normaliseAppBuildId(single)) return appBuildIdRefusal()
       value = single[0].value
     }
-    const lockHint = (await lockedChannelHint([{ key, value }])) ?? (await lockedPushHint([{ key, value }]))
-    if (lockHint) return NextResponse.json({ error: lockHint }, { status: 409 })
+    const lock = (await lockedChannel([{ key, value }])) ?? (await lockedPush([{ key, value }]))
+    if (lock) return lockRefusal(lock)
     if (isGoogleTagSettingKey(key)) {
       const r = validateGoogleTagSetting(key, value)
       if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 })
@@ -357,13 +394,11 @@ export async function PATCH(request: NextRequest) {
     }
     if (key === STORE_WHATSAPP_KEY || SOCIAL_BY_KEY.has(key)) {
       const single = [{ key, value }]
-      const err = normaliseStoreLinks(single)
-      if (err) return NextResponse.json({ error: err }, { status: 400 })
+      const badLink = normaliseStoreLinks(single)
+      if (badLink) return linkRefusal(badLink)
       value = single[0].value
     }
-    if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) {
-      return NextResponse.json({ error: 'The status of a new order must be pending, confirmed or processing.' }, { status: 400 })
-    }
+    if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) return orderStatusRefusal()
     await upsert(key, String(value))
     invalidateFor([key])
     const firstPass = await loyaltyFirstPass([{ key, value }])
@@ -371,6 +406,7 @@ export async function PATCH(request: NextRequest) {
     const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
     return NextResponse.json({ success: true, firstPass, ...(stockSync ? { stockSync } : {}) })
   } catch {
-    return NextResponse.json({ error: 'Failed to update setting' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.updateFailed') }, { status: 500 })
   }
 }

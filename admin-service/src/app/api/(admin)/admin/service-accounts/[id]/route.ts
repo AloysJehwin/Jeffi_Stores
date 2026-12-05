@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
@@ -9,9 +10,13 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'service_accounts:read')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const { id } = await params
@@ -21,15 +26,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
      FROM service_accounts WHERE id = $1`,
     [id]
   )
-  if (!sa) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!sa) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
   return NextResponse.json(sa)
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'service_accounts:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const { id } = await params
@@ -37,8 +49,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     `SELECT id, is_revoked FROM service_accounts WHERE id = $1`,
     [id]
   )
-  if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  if (existing.is_revoked) return NextResponse.json({ error: 'Already revoked' }, { status: 409 })
+  if (!existing) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
+  if (existing.is_revoked) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.serviceAccounts.alreadyRevoked') }, { status: 409 })
+  }
 
   await query(
     `UPDATE service_accounts

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { getRedisClient } from '@/lib/shared/redis'
@@ -24,10 +25,16 @@ export async function POST(request: NextRequest) {
     `SELECT u.email FROM admins a LEFT JOIN users u ON u.id = a.user_id WHERE a.id = $1`,
     [admin.adminId]
   )
-  if (!me?.email) return NextResponse.json({ error: 'Your account has no email address' }, { status: 400 })
+  if (!me?.email) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteControls.noAccountEmail') }, { status: 400 })
+  }
   const key = `opsemail:test:${getCurrentTenantId() ?? 'platform'}:${admin.adminId}`
   const free = await getRedisClient().set(key, '1', 'EX', 60, 'NX').catch(() => 'OK')
-  if (!free) return NextResponse.json({ error: 'Wait a minute before sending another test.' }, { status: 429 })
+  if (!free) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteControls.waitBeforeTest') }, { status: 429 })
+  }
 
   const { planHas } = await loadOpsEmail()
   const mail = await buildOpsEmail({ cfg: parsed.value, planHas }, { ai: planHas('agent:read'), attachments: true })
@@ -41,7 +48,8 @@ export async function POST(request: NextRequest) {
       kind: 'daily_briefing',
     })
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not send the test' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err instanceof Error ? err.message : t('api.siteControls.testSendFailed') }, { status: 502 })
   }
   return NextResponse.json({ sentTo: me.email, note: mail.note })
 }

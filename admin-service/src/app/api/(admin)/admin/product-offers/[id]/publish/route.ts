@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
@@ -13,16 +14,26 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'coupons:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const body = await request.json().catch(() => ({}))
   const draftId = request.nextUrl.searchParams.get('draft') ?? body?.draftId
-  if (!draftId) return NextResponse.json({ error: 'Missing draft' }, { status: 400 })
+  if (!draftId) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.missingDraft') }, { status: 400 })
+  }
   const draft = await getDraftRow(offerDrafts, draftId)
-  if (!draft || draft.offer_id !== id) return NextResponse.json({ error: 'No draft to publish' }, { status: 404 })
+  if (!draft || draft.offer_id !== id) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.productOffers.noDraftToPublish') }, { status: 404 })
+  }
 
   let revision: number | null = null
   try {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { EXPORT_CAP, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getEntity } from '@/lib/filters/registry'
@@ -12,7 +13,10 @@ export const dynamic = 'force-dynamic'
 // them (the Export button's "Export N rows"); both carry X-Row-Count and X-Row-Capped.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ entity: string }> }) {
   const entity = getEntity((await params).entity)
-  if (!entity?.export) return NextResponse.json({ error: 'Unknown list' }, { status: 404 })
+  if (!entity?.export) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unknownList') }, { status: 404 })
+  }
   const admin = await requireAdminScope(request, entity.exportScope ?? entity.scope)
   if (admin instanceof NextResponse) return admin
 
@@ -50,6 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     })
   } catch (err) {
     console.error(`[filters/${entity.key}/export]`, err)
-    return NextResponse.json({ error: 'Export failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.filters.exportFailed') }, { status: 500 })
   }
 }

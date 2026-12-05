@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS } from '@jeffi/site-blocks'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -32,6 +33,11 @@ export async function POST(request: NextRequest) {
     throw err
   }
   const r = checkSection(next, { page })
-  if (!r.ok) return NextResponse.json({ error: `That change doesn’t fit the section: ${r.issues[0]?.message ?? 'it no longer compiles'}`, issues: r.issues }, { status: 422 })
+  if (!r.ok) {
+    const t = await getTranslations('admin.core')
+    const reason = r.issues[0]?.message
+    const error = reason ? t('api.siteBuilder.changeDoesNotFit', { reason }) : t('api.siteBuilder.noLongerCompiles')
+    return NextResponse.json({ error, issues: r.issues }, { status: 422 })
+  }
   return NextResponse.json({ source: next, literals: codeLiterals(next) })
 }

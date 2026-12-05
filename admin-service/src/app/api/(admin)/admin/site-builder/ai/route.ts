@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { PAGE_KEYS, SITE_AUDIENCES, SITE_SURFACES, normalizeDoc, type PageDoc } from '@jeffi/site-blocks'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -25,11 +26,17 @@ const Body = z.object({
 // request. Returns the proposed document; the editor applies it as an undoable edit (nothing is saved here).
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, 'settings:write')
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'Describe the change in a few words' }, { status: 400 })
+  if (!parsed.success) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteBuilder.describeChange') }, { status: 400 })
+  }
   const { ref, prompt, blockId, hint } = parsed.data
   const noApp = await noAppDenial(ref.surface)
   if (noApp) return noApp
@@ -41,6 +48,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     if (err instanceof SiteAiError) return NextResponse.json({ error: err.message }, { status: 422 })
     console.error('[site-builder ai]', err)
-    return NextResponse.json({ error: 'The AI is not reachable right now; try again shortly' }, { status: 502 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.aiUnreachable') }, { status: 502 })
   }
 }

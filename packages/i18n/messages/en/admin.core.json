@@ -1,4 +1,555 @@
 {
+  "api": {
+    "integrations": {
+      "phonePeOwnerOnly": "Only the owner can change the PhonePe credentials.",
+      "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
+      "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
+      "delhiveryOwnerManaged": "The Delhivery account is managed by the store owner in the ecom portal.",
+      "razorpayOwnerManaged": "The Razorpay account is managed by the store owner under Financial → Razorpay settlements.",
+      "merchantIdNumeric": "Merchant ID must be the numeric Merchant Center account id",
+      "oauthClientIdSuffix": "OAuth client ID ends with .apps.googleusercontent.com",
+      "pasteOauthClientSecret": "Paste the OAuth client secret",
+      "pasteRefreshToken": "Paste the OAuth refresh token",
+      "invalidServiceAccountJson": "Invalid service account JSON",
+      "serviceAccountFields": "Service account must include client_email and private_key",
+      "notServiceAccountKey": "That is not a Google service account key",
+      "spApiEndpoint": "Choose an SP-API endpoint from the list",
+      "fieldRequired": "{field} is required",
+      "amazonClientIdFormat": "Client ID should look like amzn1.application-oa2-client.… (the LWA client id of your SP-API app)",
+      "amazonRefreshTokenPrefix": "Refresh token should start with Atzr|",
+      "amazonSellerId": "Seller ID should be your Merchant Token (e.g. A1B2C3D4E5F6G7)",
+      "amazonMarketplaceId": "Marketplace ID is not valid",
+      "unknownProvider": "Unknown provider",
+      "amazonLogin": {
+        "title": "Connect Amazon",
+        "expired": "This Amazon sign-in has expired. Open your store admin and press Connect Amazon again."
+      },
+      "platformApp": "The platform app is not set here",
+      "issues": {
+        "metaId": "Meta ids are numbers",
+        "appSecret": "Paste the App Secret",
+        "clientId": "Paste the client id"
+      },
+      "metaRejected": "Meta did not accept this app: {reason}",
+      "unknownAppType": "Unknown app type",
+      "pasteClientSecret": "Paste the client secret",
+      "pasteAppId": "Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps"
+    },
+    "media": {
+      "invalidBody": "Invalid body",
+      "videoSaveFailed": "Could not save the video",
+      "videoType": "Upload an MP4 or WebM video",
+      "videoTooLarge": "Video must be under 50 MB",
+      "uploadStartFailed": "Could not start the upload"
+    },
+    "messagingTemplates": {
+      "unsupportedType": "unsupported type: {mime}",
+      "fileTooLarge": "file too large (max 5MB)"
+    },
+    "mfa": {
+      "missingTicket": "Missing ticket",
+      "invalidTicket": "Invalid or expired ticket",
+      "alreadyEnrolled": "Already enrolled"
+    },
+    "notifications": {
+      "idsOrAll": "ids[] or all required"
+    },
+    "payments": {
+      "notFound": "Payment not found",
+      "alreadyStatus": "This payment is already {status, select, paid {paid} finalised {finalised} failed {failed} pending {pending} other {{status}}}",
+      "kindOneOf": "kind must be one of {kinds}"
+    },
+    "productOffers": {
+      "notFound": "Offer not found",
+      "describeScene": "Describe the scene you want (a few words at least).",
+      "noImage": "Model returned no image",
+      "imageFailed": "Image generation failed",
+      "unsupportedImage": "Unsupported image type",
+      "imageTooLarge": "Image must be under 5 MB",
+      "uploadFailed": "Failed to upload image",
+      "missingDraft": "Missing draft",
+      "noDraftToPublish": "No draft to publish"
+    },
+    "razorpay": {
+      "orderAndAmountRequired": "orderId and amountPaise required",
+      "orderNotFound": "Order not found"
+    },
+    "replies": {
+      "badRequest": "Bad request"
+    },
+    "savedViews": {
+      "notFound": "View not found",
+      "nameLength": "Name must be 1-80 characters",
+      "tooManyFilters": "Too many filters to save",
+      "noSharePermission": "Insufficient permissions to share",
+      "duplicateName": "A view with that name exists",
+      "updateFailed": "Failed to update view",
+      "deleteFailed": "Failed to delete view",
+      "loadFailed": "Failed to load views",
+      "limit": "{count, plural, one {At most {count} view per list} other {At most {count} views per list}}",
+      "saveFailed": "Failed to save view"
+    },
+    "serviceAccounts": {
+      "notFoundOrRevoked": "Not found or revoked",
+      "certUnavailable": "Certificate already downloaded or unavailable",
+      "alreadyRevoked": "Already revoked",
+      "nameLength": "name must be 2–80 characters",
+      "nameCharacters": "name may only contain lowercase letters, digits, hyphens and underscores",
+      "scopesArray": "allowed_scopes must be an array of scope keys",
+      "invalidScope": "Invalid scope: {scopes}",
+      "scopesNotHeld": "You can't grant scopes you don't hold: {scopes}",
+      "certFailed": "Certificate generation failed"
+    },
+    "sessions": {
+      "notFound": "Session not found",
+      "forbidden": "Forbidden"
+    },
+    "settings": {
+      "notEditable": "Setting not editable: {key}",
+      "notEditableHere": "Setting not editable via this endpoint",
+      "rewardsNeedPro": "Customer reward programs require the Pro plan.",
+      "referralNeedsLoyalty": "Turn on the loyalty program first. Referral rewards are paid in loyalty points.",
+      "noApp": "This store has no mobile app, so it has no app layouts or app settings.",
+      "appBuildId": "Enter the app build ID: 3 to 100 letters, digits, dots, dashes, colons or underscores.",
+      "locks": {
+        "addon": "Add SMS & WhatsApp in the ecom portal (Billing) to enable this.",
+        "number": "Waiting for your number to be assigned by Jeffi.",
+        "app": "Add your store app's build ID above to turn this on."
+      },
+      "newOrderStatus": "The status of a new order must be pending, confirmed or processing.",
+      "whatsappNumber": "Enter the WhatsApp number with its country code, e.g. +91 98765 43210.",
+      "profileLink": "Enter your {network} profile link or handle.",
+      "updateFailed": "Failed to update setting",
+      "numbers": {
+        "controllerOnly": "Only the controller can change the numbers",
+        "storeUnavailable": "Store unavailable",
+        "assignedByPlatform": "A store's numbers are assigned by the platform",
+        "unknownChannel": "Unknown channel",
+        "unknownAudience": "Unknown audience",
+        "awsPhoneNumberId": "AWS WhatsApp needs the phone number id.",
+        "saveFailed": "Could not save the number",
+        "checkControllerOnly": "Only the controller can check sender IDs",
+        "checkFailed": "Could not check the sender ID on AWS"
+      },
+      "providers": {
+        "loadFailed": "Could not load the Outreach providers",
+        "testable": "Only Exotel, Twilio, Sarvam and Azure Speech can be tested",
+        "testFailed": "Could not run the test",
+        "changedInController": "Providers are changed in the controller.",
+        "invalidTenant": "Invalid tenant",
+        "gatewayHttp": "AI gateway answered HTTP {status}",
+        "gatewayUnreachable": "AI gateway unreachable: {reason}",
+        "gatewayRequestFailed": "AI gateway unreachable: request failed",
+        "gatewayNoAnswer": "The AI gateway did not answer.",
+        "platformOnlyKey": "{key} is set for the platform only",
+        "invalidValue": "Invalid value for {key}",
+        "unknownStore": "Unknown store",
+        "keyAndTenantOrNull": "A valid key and tenantId (or null) are required",
+        "keyAndTenantOrNone": "A valid key and tenantId (or none) are required"
+      }
+    },
+    "setupGuide": {
+      "unknownStep": "Unknown step",
+      "saveFailed": "Could not save",
+      "platformLoadFailed": "Could not load the platform apps",
+      "unknownItem": "Unknown item",
+      "loadFailed": "Could not load the setup guide"
+    },
+    "signInMethods": {
+      "unknown": "Unknown sign-in method"
+    },
+    "siteBuilder": {
+      "sayWhatToChange": "Say what to change in a few words",
+      "sectionChanged": "Changed {label}",
+      "tryAnotherWay": "{message}. Try saying it another way.",
+      "describeBlock": "Describe the block in a few words",
+      "editorOff": "The visual editor is not switched on for this store",
+      "nothingToWorkOn": "Nothing to work on",
+      "noPicture": "No picture came up for that. Try describing the picture first.",
+      "aiBusy": "The AI could not do that right now; try again shortly",
+      "openDraftPage": "Open a page of a draft first",
+      "unknownDraft": "Unknown draft",
+      "describeChange": "Describe the change in a few words",
+      "pickDesign": "Pick a design; a site you like must be a link starting with https://",
+      "changeDoesNotFit": "That change doesn’t fit the section: {reason}",
+      "noLongerCompiles": "That change doesn’t fit the section: it no longer compiles",
+      "cannotConvertKind": "This kind of block can’t be converted yet; redesign it with AI instead.",
+      "cannotConvert": "This block could not be converted",
+      "sendPageToCheck": "Send the page to check",
+      "openDesktopPage": "Open a desktop web page",
+      "pickPack": "Pick a site pack",
+      "unknownPack": "Unknown site pack",
+      "draftNameTooLong": "The draft name is too long",
+      "unknownPage": "Unknown page",
+      "noPublishedDoc": "That page has no published document",
+      "templateRequirements": "Name the template (2–120 characters) and include at least one page",
+      "builtInUndeletable": "Built-in templates cannot be deleted",
+      "templateNotFound": "Template not found",
+      "versionGone": "That version is not kept any more"
+    },
+    "siteControls": {
+      "imageUrlRequired": "imageUrl is required",
+      "fileTooLarge": "File too large (max 5MB)",
+      "unsupportedImage": "Unsupported image type. Use PNG, JPEG, WebP or SVG.",
+      "logoUploadFailed": "Failed to upload logo",
+      "noAccountEmail": "Your account has no email address",
+      "waitBeforeTest": "Wait a minute before sending another test.",
+      "testSendFailed": "Could not send the test"
+    },
+    "siteReachability": {
+      "invalidUrl": "Invalid or disallowed url"
+    },
+    "social": {
+      "pageIdNumeric": "Page ID must be the numeric Facebook Page id",
+      "pasteToken": "Paste the Page access token",
+      "instagramIdNumeric": "Instagram account ID must be numeric",
+      "tokenRejected": "Meta rejected the token: {reason}",
+      "tokenWrongPage": "That token does not belong to this Page",
+      "invalidRule": "Invalid rule",
+      "connectFacebookFirst": "Connect Facebook in Accounts first",
+      "reconnectCatalog": "Reconnect Facebook in Accounts to allow catalog access",
+      "catalogIdRequired": "catalogId required",
+      "catalogUnavailable": "That catalog is not available to this connection",
+      "chooseCatalog": "Choose a catalog first",
+      "retailerIdRequired": "retailerId required",
+      "catalogFailed": "Catalog request failed",
+      "unknownProvider": "Unknown provider",
+      "captionOrProduct": "Write a caption or pick a product first",
+      "suggestionFailed": "Suggestion failed",
+      "writeReply": "Write a reply (up to 4000 characters)",
+      "replyFailed": "Reply failed",
+      "unknownConversation": "Unknown conversation",
+      "writeMessage": "Write a message",
+      "requestFailed": "Request failed",
+      "choosePage": "Choose a Page",
+      "signInExpired": "The Facebook sign-in expired. Connect with Facebook again.",
+      "listPagesRefused": "Meta refused to list the Pages: {reason}",
+      "pageUnreachable": "That Page is not reachable with this sign-in.",
+      "enterAccessToken": "Enter the access token",
+      "enterTargetId": "Enter the target ID",
+      "clientPair": "Enter both the Client ID and the Client Secret, or neither",
+      "unknownNetwork": "Unknown network",
+      "targetUnreachableList": "{targetId} is not reachable with this token. It can post to: {targets}.",
+      "targetUnreachableNone": "{targetId} is not reachable with this token. It has nothing to post to.",
+      "checkTokenFailed": "Could not check the token",
+      "savedUnchecked": "Saved without checking: {network} refused to list targets ({reason}).",
+      "cannotRefresh": "Without your app Client ID and Secret the token cannot be refreshed; re-enter it when it expires.",
+      "signInFirst": "Sign in first",
+      "chooseTarget": "Choose a target",
+      "targetUnavailable": "That target is not available for this sign-in",
+      "loadTargetsFailed": "Could not load targets",
+      "instagramNotConnected": "Instagram is not connected",
+      "postNotOnInstagram": "That post is not published on Instagram",
+      "instagramFailed": "Instagram request failed",
+      "invalidTags": "Invalid tags",
+      "invalidTemplate": "Invalid template"
+    },
+    "templateVariables": {
+      "invalidId": "Invalid id",
+      "duplicateKey": "A variable with this key already exists"
+    },
+    "uploads": {
+      "forbidden": "Forbidden",
+      "imageUrlRequired": "imageUrl is required",
+      "unreadableImage": "Could not read the image",
+      "imageTooLarge": "Image too large (max 5 MB)",
+      "imageType": "Use a PNG, JPEG, GIF, WebP or SVG image"
+    },
+    "users": {
+      "sendEmailFailed": "Failed to send email",
+      "typeInvalid": "type must be 'customer' or 'business'",
+      "invalidScopes": "Invalid scopes",
+      "invalidRole": "Invalid role",
+      "invalidIdleTimeout": "Invalid idle timeout",
+      "deleteSelf": "Cannot delete your own account",
+      "missingFields": "Missing required fields: email, first_name, last_name",
+      "roleAdminOrModerator": "Invalid role. Must be admin or moderator.",
+      "scopesArray": "Scopes must be an array",
+      "invalidScope": "Invalid scope: {scope}"
+    },
+    "accessRequest": {
+      "missingFields": "Missing required fields"
+    },
+    "account": {
+      "passkeyNotFound": "Passkey not found"
+    },
+    "ai": {
+      "invalidScope": "Invalid AI scope",
+      "scenarioTooShort": "Scenario too short",
+      "invalidBody": "Invalid body",
+      "imageFailed": "Image generation failed",
+      "invalidQuery": "Invalid query",
+      "saveFailed": "Save failed",
+      "scenarioRateLimit": "please wait a few seconds before retrying this scenario",
+      "invalidJobId": "Invalid job id",
+      "videoPollFailed": "Video job poll failed",
+      "videoStartFailed": "Video start failed"
+    },
+    "aiFillForm": {
+      "noFields": "No fields provided",
+      "unparseable": "AI returned unparseable response"
+    },
+    "aiGenerateEmail": {
+      "emptyResult": "AI returned empty result",
+      "unknownError": "unknown",
+      "aiError": "AI error: {message}"
+    },
+    "auth": {
+      "validEmailRequired": "A valid email is required",
+      "noAdminAccount": "No admin account found for this email.",
+      "waitBeforeCode": "Please wait before requesting another code.",
+      "codeSent": "A verification code has been sent to your email.",
+      "emailAndCodeRequired": "Email and code are required",
+      "invalidOrExpiredCode": "Invalid or expired code",
+      "invalidOtp": "Invalid OTP. Please try again.",
+      "tokenRequired": "idToken or accessToken required",
+      "invalidGoogleToken": "Invalid Google token",
+      "notAuthorizedAdmin": "Not an authorized admin account"
+    },
+    "brochure": {
+      "listFailed": "Failed to list products",
+      "invalidRequestBody": "Invalid request body",
+      "selectProduct": "Select at least one product",
+      "invalidSelection": "Invalid product selection",
+      "noMatch": "No matching products found",
+      "generateFailed": "Failed to generate brochure"
+    },
+    "certificates": {
+      "notDownloadable": "Admin certificates are no longer downloadable here.",
+      "downloadFromPortal": "Download your certificate once from the certificate portal: {url}"
+    },
+    "changeLog": {
+      "unknownRecord": "Unknown record"
+    },
+    "channels": {
+      "alertNotOpen": "Alert not found or not open",
+      "unknownChannel": "Unknown channel",
+      "noAlertRules": "This channel has no alert rules",
+      "invalidAlertSettings": "Invalid alert settings",
+      "connectAmazonFirst": "Connect Amazon Seller first.",
+      "brandStatusRequired": "brandId and status (approved, pending, not_approved or null) are required",
+      "couldNotSave": "Could not save"
+    },
+    "cli": {
+      "signInToApprove": "Sign in to approve a CLI login",
+      "grantHeldScopesOnly": "You can only grant scopes you hold",
+      "codeExpired": "This code has expired or was already used. Run jeffi login again."
+    },
+    "controls": {
+      "jobNotFound": "Job not found",
+      "logIdRequired": "log_id required",
+      "logNotFound": "Log entry not found",
+      "alreadyRolledBack": "This operation has already been rolled back",
+      "cannotRollbackRollback": "Cannot roll back a rollback entry",
+      "noSnapshot": "No snapshot data — cannot rollback this operation",
+      "rollbackUnsupported": "Rollback not supported for operation: {operation}",
+      "rollbackFailed": "Rollback failed",
+      "operationRequired": "operation required",
+      "productIdsRequired": "product_ids required",
+      "percentagePositive": "percentage must be > 0",
+      "discountRange": "discount must be 0–100",
+      "mrpPositive": "MRP must be > 0",
+      "handlingDaysMin": "handling_days must be >= 0",
+      "warrantyMonthsMin": "warranty_months must be >= 0",
+      "unitConfigRequired": "unit config required",
+      "unitNameRequired": "unit name required",
+      "factorPositive": "factor must be > 0",
+      "unknownOperation": "Unknown operation: {operation}",
+      "operationFailed": "Operation failed",
+      "invalidFormData": "Invalid form data",
+      "unsupportedMultipart": "Unsupported multipart operation",
+      "invalidImageSlot": "Invalid image slot",
+      "imageRequired": "An image (upload or gallery) is required",
+      "galleryImageNotFound": "Gallery image not found",
+      "noImageInSlot": "None of the selected products have an image in slot {slot}.",
+      "createJobFailed": "Could not create job"
+    },
+    "cron": {
+      "invalidJobId": "Invalid job ID",
+      "enabledBoolean": "enabled must be a boolean",
+      "invalidJobIdParam": "Invalid jobId",
+      "notConfigured": "Cron not configured",
+      "platformOnly": "This job runs at the platform level only",
+      "notInPlan": "Not included in your plan"
+    },
+    "customerTagDefinitions": {
+      "tagRequired": "Tag is required",
+      "tagExists": "Tag already exists",
+      "idRequired": "id required"
+    },
+    "dashboard": {
+      "weeksInvalid": "weeks must be 13, 26 or 52",
+      "channelInvalid": "channel must be all, online, cod or business",
+      "activityFailed": "Failed to load activity",
+      "analyticsFailed": "Failed to load analytics"
+    },
+    "dataSource": {
+      "googleNotConfigured": "Google OAuth not configured",
+      "connectGoogleFirst": "Connect a Google account first.",
+      "driveCreateDenied": "Google did not allow creating a file in Drive. Reconnect and allow \"See, edit, create and delete the Google Drive files you use with this app\".",
+      "sheetBusy": "Another Google Sheet action is in progress. Try again in a moment.",
+      "createSheetFailed": "Could not create the sheet. Try again.",
+      "issues": {
+        "clientIdSuffix": "OAuth client ID ends with .apps.googleusercontent.com",
+        "clientSecret": "Paste the OAuth client secret",
+        "refreshToken": "Paste the OAuth refresh token",
+        "serviceAccountKey": "Paste the service account key (JSON)"
+      },
+      "badSheetLink": "That does not look like a Google Sheets link or id.",
+      "invalidServiceAccountJson": "Invalid service account JSON",
+      "notServiceAccountKey": "That is not a Google service account key",
+      "unknownError": "unknown error",
+      "credentialsRefused": "Google refused these credentials: {reason}",
+      "shareSheet": "Share the sheet with {email} (Viewer), then save again.",
+      "syncRunningDisconnect": "A Google Sheet sync is running. Disconnect once it finishes.",
+      "tenantNotResolvable": "Tenant not resolvable",
+      "disconnectFailed": "Could not disconnect; the sheet is still connected. Try again.",
+      "jobIdDecisionRequired": "jobId and decision (approve|keep) are required",
+      "productIdsList": "productIds must be a list of product ids",
+      "applyDecisionFailed": "Could not apply the decision. Try again.",
+      "jobNotFound": "Job not found",
+      "notSheetJob": "Job is not a Google Sheet sync",
+      "syncNotFinished": "That sync has not finished.",
+      "newerSync": "A newer sync replaced this list. Review the removals on the latest sync.",
+      "decideAfterSync": "A sync is queued or running. Decide once it finishes.",
+      "noPendingDeletions": "No pending deletions on this job",
+      "noMatchingDeletions": "No matching pending deletions",
+      "queueSyncFailed": "Could not queue the sync. Try again.",
+      "syncAlreadyRunning": "A sync is already queued or running. Wait for it to finish.",
+      "noSheet": "No sheet is set. Create one from the template or paste a sheet link.",
+      "fileTooLarge": "File is larger than 15 MB. Split it into smaller files.",
+      "noFileReceived": "No file received. Choose a .xlsx or .csv file.",
+      "uploadBusy": "Another upload is being queued. Try again in a moment.",
+      "storeFileFailed": "Could not store the file for import. Try again.",
+      "historyFailed": "Could not load the import history. Try again.",
+      "overviewFailed": "Could not load the overview. Try again."
+    },
+    "draftLocks": {
+      "invalidDraft": "Invalid draft",
+      "invalidAction": "Invalid action",
+      "noDraftToClaim": "No draft to claim",
+      "alreadyHold": "You already hold this draft",
+      "adminCannotEdit": "That admin cannot edit this draft",
+      "ownersOnlyTakeover": "Only owners can take over a draft",
+      "askedRecently": "You already asked in the last 5 minutes",
+      "nobodyHolds": "Nobody holds this draft — claim it instead",
+      "deleteFailed": "Could not delete the draft",
+      "invalidHeartbeat": "Invalid heartbeat",
+      "invalidType": "Invalid type"
+    },
+    "drive": {
+      "documentUnavailable": "Document unavailable",
+      "cannotAddToGallery": "You cannot add to the gallery",
+      "cannotRestore": "You cannot restore this file",
+      "viewOnly": "You can only view this file",
+      "cannotMoveThere": "You cannot move it there",
+      "ownerShareFile": "Only the owner can share this file",
+      "noFile": "No file",
+      "galleryImagesOnly": "Only images can be uploaded to the gallery here",
+      "imageTooLarge": "Images can be up to 20 MB",
+      "cannotUploadHere": "You cannot upload here",
+      "ownerChangeFolder": "Only the owner can change this folder",
+      "systemFolderChange": "System folders cannot be changed",
+      "folderInsideItself": "A folder cannot go inside itself",
+      "ownerDeleteFolder": "Only the owner can delete this folder",
+      "systemFolderDelete": "System folders cannot be deleted",
+      "ownerShareFolder": "Only the owner can share this folder",
+      "cannotAddFolders": "You cannot add folders here",
+      "unknownFeature": "Unknown feature",
+      "invalidFile": "Invalid file",
+      "invalidFolder": "Invalid folder",
+      "chooseGoogleFolder": "Choose a Google Drive folder",
+      "folderNotFound": "Folder not found"
+    },
+    "eddSettings": {
+      "enterPincode": "Enter a 6-digit pincode",
+      "invalidSettings": "Invalid settings",
+      "warehouseFailed": "Could not set the warehouse"
+    },
+    "editorSessions": {
+      "invalidId": "Invalid id",
+      "actionRequired": "action must be 'save' or 'cancel'",
+      "closedOrMissing": "Session not found or already closed",
+      "invalidResourceType": "Invalid resource_type",
+      "invalidResourceId": "Invalid resource_id"
+    },
+    "export": {
+      "unknownExport": "Unknown export",
+      "invalidRequest": "Invalid export request",
+      "failed": "Export failed",
+      "namePreset": "Name the preset",
+      "tooManyPresets": "Too many presets on this page; delete one first",
+      "invalidPreset": "Invalid preset",
+      "presetNotFound": "Preset not found"
+    },
+    "filters": {
+      "exportFailed": "Export failed",
+      "invalidField": "Invalid field",
+      "valuesFailed": "Failed to load values"
+    },
+    "heroSlides": {
+      "slideNotFound": "Slide not found",
+      "describeScene": "Describe the scene you want (a few words at least).",
+      "noImage": "Model returned no image",
+      "generateFailed": "Image generation failed",
+      "unsupportedType": "Unsupported image type",
+      "tooLarge": "Image must be under 5 MB",
+      "uploadFailed": "Failed to upload image",
+      "orderRequired": "order[] required"
+    },
+    "homepageDraft": {
+      "sameLayout": "Pick two different layouts",
+      "noListingPages": "The business homepage has no listing pages",
+      "notEmpty": "That layout already has its own sections or slides",
+      "publishFailed": "Publish failed; the live homepage was not changed."
+    },
+    "homepageSections": {
+      "endBeforeStart": "The end time must be after the start time",
+      "noListingPages": "The business homepage has no listing pages",
+      "notOnPage": "{label} can't go on this page",
+      "orderRequired": "order[] required"
+    },
+    "homepage": {
+      "notes": {
+        "pickDeal": "Pick a deal product to preview this banner.",
+        "dealHidden": "The countdown has ended or the product is no longer live, so this banner is hidden.",
+        "pickSpotlight": "Pick a product to preview this spotlight.",
+        "spotlightHidden": "This product is no longer live, so the spotlight is hidden.",
+        "addHeroSlide": "Add a slide with a background image and a headline to preview this hero.",
+        "addStory": "Add a story with a title, a cover image and at least one slide to preview this row.",
+        "slidesHidden": "None of these slides are live (an offer ended or is hidden, a category is empty, a product is unlisted), so this section is hidden.",
+        "addSlides": "Add an offer, category, product or custom slide to preview this section.",
+        "recentlyViewed": "Each visitor sees their own recently viewed products, saved on their device, so there is nothing to preview."
+      },
+      "invalidPreview": "Invalid preview request",
+      "previewFailed": "Preview failed"
+    },
+    "common": {
+      "unauthorized": "Unauthorized",
+      "forbidden": "Insufficient permissions",
+      "notFound": "Not found",
+      "serverError": "Internal server error",
+      "draftNotFound": "Draft not found",
+      "invalidJson": "Invalid JSON",
+      "invalidRequest": "Invalid request",
+      "aiNotInPlan": "AI tools are not available for your plan",
+      "aiUnreachable": "The AI is not reachable right now; try again shortly",
+      "noFields": "No fields to update",
+      "noFile": "No file provided",
+      "unknownList": "Unknown list",
+      "unknownAction": "Unknown action",
+      "adminNotFound": "Admin not found",
+      "failed": "Failed",
+      "insightsFailed": "Failed to load insights",
+      "overviewFailed": "Failed to load overview",
+      "aiServiceError": "AI service error"
+    },
+    "noApp": "This store has no mobile app, so it has no app layouts or app settings.",
+    "teamInsights": {
+      "members": "Members signed in",
+      "actions": "Actions"
+    }
+  },
   "controls": {
     "title": "Product Controls",
     "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes derive from MRP (Ex-GST); GST, selling price and discount recalculate automatically.",
@@ -2579,28 +3130,6 @@
       "serviceAccounts": "Service accounts",
       "cli": "CLI & tokens",
       "audit": "Audit log"
-    }
-  },
-  "api": {
-    "common": {
-      "unauthorized": "Unauthorized",
-      "forbidden": "Insufficient permissions",
-      "notFound": "Not found",
-      "serverError": "Internal server error",
-      "draftNotFound": "Draft not found",
-      "invalidJson": "Invalid JSON",
-      "invalidRequest": "Invalid request",
-      "aiNotInPlan": "AI tools are not available for your plan",
-      "aiUnreachable": "The AI is not reachable right now; try again shortly",
-      "noFields": "No fields to update",
-      "noFile": "No file provided",
-      "unknownList": "Unknown list",
-      "unknownAction": "Unknown action",
-      "adminNotFound": "Admin not found",
-      "failed": "Failed",
-      "insightsFailed": "Failed to load insights",
-      "overviewFailed": "Failed to load overview",
-      "aiServiceError": "AI service error"
     }
   }
 }

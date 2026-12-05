@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 
@@ -28,7 +29,8 @@ export async function GET(request: NextRequest) {
   const base = await storeBaseUrlAsync()
   const url = resolveTarget(request.nextUrl.searchParams.get('url'), base)
   if (!url) {
-    return NextResponse.json({ error: 'Invalid or disallowed url' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.siteReachability.invalidUrl') }, { status: 400 })
   }
 
   const start = Date.now()

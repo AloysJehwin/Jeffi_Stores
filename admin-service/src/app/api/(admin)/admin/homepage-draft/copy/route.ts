@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
+import { getTranslations } from 'next-intl/server'
+import { storeHasApp } from '@/lib/site/app-surface'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -34,9 +35,13 @@ const bodySchema = z.object({
 // `replace` is not set.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
   if (!hasScope(admin.role, admin.scopes, 'settings:write')) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
 
   const parsed = parseBody(bodySchema, await request.json().catch(() => ({})))
@@ -44,10 +49,17 @@ export async function POST(request: NextRequest) {
   const { from, to, page, replace } = parsed.data
   const target = parsed.data.audience as HomepageAudience
   const source = (parsed.data.fromAudience ?? target) as HomepageAudience
-  if (from === to && source === target) return NextResponse.json({ error: 'Pick two different layouts' }, { status: 400 })
-  if ((from === 'app' || to === 'app') && !(await storeHasApp())) return NextResponse.json({ error: NO_APP_ERROR }, { status: 403 })
+  if (from === to && source === target) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageDraft.sameLayout') }, { status: 400 })
+  }
+  if ((from === 'app' || to === 'app') && !(await storeHasApp())) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.noApp') }, { status: 403 })
+  }
   if (target === 'business' && page !== 'home') {
-    return NextResponse.json({ error: 'The business homepage has no listing pages' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.homepageDraft.noListingPages') }, { status: 400 })
   }
   const refused = homepagePlanRefusal(await getHomepagePlan(), { audience: target })
   if (refused) return NextResponse.json({ error: refused }, { status: 403 })
@@ -70,7 +82,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ copied })
   } catch (err) {
     if (err instanceof SurfaceNotEmpty) {
-      return NextResponse.json({ error: 'That layout already has its own sections or slides', code: 'not_empty' }, { status: 409 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.homepageDraft.notEmpty'), code: 'not_empty' }, { status: 409 })
     }
     return homepageDraftOr(err)
   }

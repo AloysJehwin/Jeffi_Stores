@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { query, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'controls:read'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'controls:read')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   // Optional limit/offset pages the log (the client loads 10 at a time); no params = latest 50.
   const sp = request.nextUrl.searchParams
@@ -40,12 +46,20 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'controls:write'))
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
+  if (!hasScope(admin.role, admin.scopes, 'controls:write')) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
 
   const { log_id } = await request.json()
-  if (!log_id) return NextResponse.json({ error: 'log_id required' }, { status: 400 })
+  if (!log_id) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.logIdRequired') }, { status: 400 })
+  }
 
   const logRes = await query<{
     id: string
@@ -55,10 +69,18 @@ export async function POST(request: NextRequest) {
     is_rollback: boolean
   }>(`SELECT id, operation, snapshot, rolled_back_at, is_rollback FROM controls_operation_log WHERE id = $1`, [log_id])
   const log = logRes.rows[0]
-  if (!log) return NextResponse.json({ error: 'Log entry not found' }, { status: 404 })
-  if (log.rolled_back_at)
-    return NextResponse.json({ error: 'This operation has already been rolled back' }, { status: 409 })
-  if (log.is_rollback) return NextResponse.json({ error: 'Cannot roll back a rollback entry' }, { status: 409 })
+  if (!log) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.logNotFound') }, { status: 404 })
+  }
+  if (log.rolled_back_at) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.alreadyRolledBack') }, { status: 409 })
+  }
+  if (log.is_rollback) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.cannotRollbackRollback') }, { status: 409 })
+  }
 
   const raw = log.snapshot ?? null
 
@@ -84,7 +106,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!products.length && !variants.length && !subs.length && !variantUnits.length && !productImages.length) {
-    return NextResponse.json({ error: 'No snapshot data — cannot rollback this operation' }, { status: 409 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.controls.noSnapshot') }, { status: 409 })
   }
 
   const operation: string = log.operation
@@ -222,7 +245,8 @@ export async function POST(request: NextRequest) {
           restored++
         }
       } else {
-        throw new Error(`Rollback not supported for operation: ${operation}`)
+        const t = await getTranslations('admin.core')
+        throw new Error(t('api.controls.rollbackUnsupported', { operation }))
       }
 
       await client.query(
@@ -248,6 +272,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, restored })
   } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Rollback failed' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: e.message || t('api.controls.rollbackFailed') }, { status: 500 })
   }
 }

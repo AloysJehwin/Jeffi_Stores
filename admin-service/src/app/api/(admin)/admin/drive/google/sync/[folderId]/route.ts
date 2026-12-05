@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { driveActor, reqMeta } from '@/lib/drive/http'
 import { linkFolder, syncLink, syncNow, unlinkFolder } from '@/lib/google-workspace/sync'
 import { isGoogleId } from '@/lib/google-workspace/types'
@@ -24,7 +25,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return actor
   const body = (await request.json().catch(() => null)) as { googleFolderId?: unknown } | null
-  if (!isGoogleId(body?.googleFolderId) || body.googleFolderId === 'root') return NextResponse.json({ error: 'Choose a Google Drive folder' }, { status: 400 })
+  if (!isGoogleId(body?.googleFolderId) || body.googleFolderId === 'root') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.drive.chooseGoogleFolder') }, { status: 400 })
+  }
   const { folderId } = await params
   try {
     const link = await linkFolder(actor, folderId, body.googleFolderId)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { withTransaction } from '@/lib/shared/db'
@@ -9,18 +10,25 @@ export const dynamic = 'force-dynamic'
 export async function PATCH(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'audit:read'))
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
+    if (!hasScope(admin.role, admin.scopes, 'audit:read')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+    }
 
     const body = await request.json()
     const { jobId, enabled } = body
 
     if (!isCronJobId(jobId)) {
-      return NextResponse.json({ error: 'Invalid job ID' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.cron.invalidJobId') }, { status: 400 })
     }
     if (typeof enabled !== 'boolean') {
-      return NextResponse.json({ error: 'enabled must be a boolean' }, { status: 400 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.cron.enabledBoolean') }, { status: 400 })
     }
 
     await withTransaction(async client => {
@@ -33,6 +41,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

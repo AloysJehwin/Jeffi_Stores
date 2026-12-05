@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { deleteIntegrationCredential, lookupTenantContextById } from '@/lib/tenant-registry'
@@ -26,15 +27,19 @@ export async function POST(request: NextRequest) {
   try {
     return await withImportLock(tenantId, 'sheet', async () => {
       if (await isSheetSyncRunning(tenantId)) {
+        const t = await getTranslations('admin.core')
         return NextResponse.json(
-          { error: 'A Google Sheet sync is running. Disconnect once it finishes.' },
+          { error: t('api.dataSource.syncRunningDisconnect') },
           { status: 409 }
         )
       }
 
       const isPlatform = tenantId === PLATFORM_TENANT_ID
       const ctx = isPlatform ? null : await lookupTenantContextById(tenantId)
-      if (!isPlatform && !ctx) return NextResponse.json({ error: 'Tenant not resolvable' }, { status: 404 })
+      if (!isPlatform && !ctx) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.dataSource.tenantNotResolvable') }, { status: 404 })
+      }
 
       const cancelled = await cancelPendingSheetSyncs(tenantId, 'Google Sheet disconnected before this sync ran')
       const unlinked = await forgetSheetOwnership(tenantId)
@@ -55,9 +60,11 @@ export async function POST(request: NextRequest) {
     })
   } catch (e) {
     if (e instanceof ImportBusyError) {
-      return NextResponse.json({ error: 'Another Google Sheet action is in progress. Try again in a moment.' }, { status: 409 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.dataSource.sheetBusy') }, { status: 409 })
     }
     console.error('[data-source/google/disconnect] failed', { message: (e as Error)?.message })
-    return NextResponse.json({ error: 'Could not disconnect; the sheet is still connected. Try again.' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.dataSource.disconnectFailed') }, { status: 500 })
   }
 }

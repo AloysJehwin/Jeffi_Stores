@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { CRON_JOBS, isCronJobId } from '@/lib/shared/cron-jobs'
@@ -35,30 +36,45 @@ const JOB_ROUTE_IMPORTS: Record<string, () => Promise<Record<string, any>>> = {
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
-    if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'audit:read'))
-      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    if (!admin) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+    }
+    if (!hasScope(admin.role, admin.scopes, 'audit:read')) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+    }
 
     const { jobId } = await request.json()
-    if (!isCronJobId(jobId)) return NextResponse.json({ error: 'Invalid jobId' }, { status: 400 })
+    if (!isCronJobId(jobId)) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.cron.invalidJobIdParam') }, { status: 400 })
+    }
     const job = CRON_JOBS.find(j => j.id === jobId)!
 
     const cronSecret = process.env.CRON_SECRET
-    if (!cronSecret) return NextResponse.json({ error: 'Cron not configured' }, { status: 503 })
+    if (!cronSecret) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.cron.notConfigured') }, { status: 503 })
+    }
 
     // Current store: a tenant triggers only its OWN store; the flagship runs with no tenant context.
     const tenant = await resolveTenant().catch(() => null)
 
     // Platform-only jobs (tenantScope === null) are infra — a tenant may not run them.
     if (job.tenantScope === null && tenant) {
-      return NextResponse.json({ error: 'This job runs at the platform level only' }, { status: 403 })
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.cron.platformOnly') }, { status: 403 })
     }
     // Plan gate: a tenant may only trigger jobs its plan grants.
     if (job.tenantScope !== null && tenant) {
       const inPlan = await getTenantPlan(tenant.tenantId)
         .then(p => p.scopes.has(job.tenantScope!))
         .catch(() => false)
-      if (!inPlan) return NextResponse.json({ error: 'Not included in your plan' }, { status: 403 })
+      if (!inPlan) {
+        const t = await getTranslations('admin.core')
+        return NextResponse.json({ error: t('api.cron.notInPlan') }, { status: 403 })
+      }
     }
 
     // Synthetic request carrying the cron bearer so the handler's verifyCronRequest passes
@@ -100,6 +116,7 @@ export async function POST(request: NextRequest) {
     const result = tenant ? await runWithTenantContext(tenant as TenantContext, run) : await run()
     return NextResponse.json({ ok: result.ok, error: result.ok ? undefined : result.errorMsg })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

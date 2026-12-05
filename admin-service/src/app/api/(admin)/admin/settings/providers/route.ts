@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
@@ -27,8 +28,11 @@ export const dynamic = 'force-dynamic'
 // controller only.
 
 /** Writes off controller.<root>: refused, since the admin panels show providers read-only. */
-const readOnlyHere = (req: NextRequest) =>
-  onControllerHost(req) ? null : NextResponse.json({ error: 'Providers are changed in the controller.' }, { status: 403 })
+const readOnlyHere = async (req: NextRequest) => {
+  if (onControllerHost(req)) return null
+  const t = await getTranslations('admin.core')
+  return NextResponse.json({ error: t('api.settings.providers.changedInController') }, { status: 403 })
+}
 
 const UUID = /^[0-9a-f-]{36}$/i
 const keyOf = (v: unknown) => PROVIDER_SETTING_KEYS.find(k => k === v) as ProviderSettingKey | undefined
@@ -42,10 +46,16 @@ async function actor(scope: 'settings:read' | 'settings:write', req: NextRequest
   if (admin instanceof NextResponse) return admin
   const tenant = await resolveTenantId().catch(() => 'unknown' as const)
   if (!tenant) {
-    if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    if (!isPlatformOwner(admin.role)) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+    }
     return { admin, flagship: true, tenantId: null }
   }
-  if (tenant === 'unknown') return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (tenant === 'unknown') {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
   return { admin, flagship: false, tenantId: tenant }
 }
 
@@ -61,10 +71,17 @@ async function gatewayProviders(): Promise<Gateway> {
   const base = aiGatewayUrl()
   try {
     const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(5000), cache: 'no-store' })
-    if (!r.ok) return { gateway: null, gatewayError: `AI gateway answered HTTP ${r.status}` }
+    if (!r.ok) {
+      const t = await getTranslations('admin.core')
+      return { gateway: null, gatewayError: t('api.settings.providers.gatewayHttp', { status: r.status }) }
+    }
     return { gateway: await r.json() }
   } catch (err: any) {
-    return { gateway: null, gatewayError: `AI gateway unreachable: ${err?.message || 'request failed'}` }
+    const t = await getTranslations('admin.core')
+    const gatewayError = err?.message
+      ? t('api.settings.providers.gatewayUnreachable', { reason: err.message })
+      : t('api.settings.providers.gatewayRequestFailed')
+    return { gateway: null, gatewayError }
   }
 }
 
@@ -138,7 +155,10 @@ export async function GET(req: NextRequest) {
   const a = await actor('settings:read', req)
   if (a instanceof NextResponse) return a
   const asked = scopeOf(req.nextUrl.searchParams.get('tenant'))
-  if (asked === undefined) return NextResponse.json({ error: 'Invalid tenant' }, { status: 400 })
+  if (asked === undefined) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.invalidTenant') }, { status: 400 })
+  }
   const tenantId = a.flagship ? asked : a.tenantId
   const controller = onControllerHost(req)
   const canWrite = controller && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
@@ -161,6 +181,12 @@ export async function GET(req: NextRequest) {
         ? controller || !CONTROLLER_SETTINGS.includes(k)
         : STORE_EDITABLE_PROVIDER_KEYS.includes(k as ProviderSettingKey) || MESSAGING_KEYS.includes(k as ProviderSettingKey)
     const visible = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([k]) => may(k)))
+    // An admin panel is told only that the gateway did not answer; the controller sees why.
+    let gatewayError = gw.gatewayError
+    if (gatewayError && !controller) {
+      const t = await getTranslations('admin.core')
+      gatewayError = t('api.settings.providers.gatewayNoAnswer')
+    }
     const body: Record<string, unknown> = {
       scope: tenantId
         ? { kind: 'store', tenantId, tenantName: (name?.rows[0] as any)?.display_name ?? undefined }
@@ -176,7 +202,7 @@ export async function GET(req: NextRequest) {
       inherited: tenantId ? visible(platform) : {},
       overridden: Object.keys(visible(own)),
       gateway: controller ? gw.gateway : panelGateway(gw.gateway),
-      ...(gw.gatewayError ? { gatewayError: controller ? gw.gatewayError : 'The AI gateway did not answer.' } : {}),
+      ...(gatewayError ? { gatewayError } : {}),
       prices: prices.rows,
       messaging: messagingProviderReadiness(),
     }
@@ -195,52 +221,72 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json(body)
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }
 
 export async function PUT(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
-  const ro = readOnlyHere(req)
+  const ro = await readOnlyHere(req)
   if (ro) return ro
   const b = await req.json().catch(() => ({}))
   const key = keyOf(b.key)
   const tenantId = a.flagship ? scopeOf(b.tenantId) : a.tenantId
-  if (!key || tenantId === undefined) return NextResponse.json({ error: 'A valid key and tenantId (or null) are required' }, { status: 400 })
-  if (!a.flagship && (!STORE_EDITABLE_PROVIDER_KEYS.includes(key) || (b.tenantId && b.tenantId !== a.tenantId))) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  if (!key || tenantId === undefined) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.keyAndTenantOrNull') }, { status: 400 })
   }
-  if (tenantId && PLATFORM_ONLY_PROVIDER_KEYS.includes(key)) return NextResponse.json({ error: `${key} is set for the platform only` }, { status: 400 })
+  if (!a.flagship && (!STORE_EDITABLE_PROVIDER_KEYS.includes(key) || (b.tenantId && b.tenantId !== a.tenantId))) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
+  }
+  if (tenantId && PLATFORM_ONLY_PROVIDER_KEYS.includes(key)) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.platformOnlyKey', { key }) }, { status: 400 })
+  }
   const value = normalizeProviderValue(key, b.value)
-  if (value === null) return NextResponse.json({ error: `Invalid value for ${key}` }, { status: 400 })
+  if (value === null) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.invalidValue', { key }) }, { status: 400 })
+  }
   try {
     await setProviderSetting(tenantId, key, value, a.admin.email || a.admin.adminId || null)
     invalidateSmsDltConfig()
     return NextResponse.json({ ok: true, tenantId, key, value })
   } catch (err: any) {
-    if (err?.code === '23503') return NextResponse.json({ error: 'Unknown store' }, { status: 400 })
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    if (err?.code === '23503') {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.settings.providers.unknownStore') }, { status: 400 })
+    }
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }
 
 export async function DELETE(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
-  const ro = readOnlyHere(req)
+  const ro = await readOnlyHere(req)
   if (ro) return ro
   const sp = req.nextUrl.searchParams
   const key = keyOf(sp.get('key'))
   const tenantId = a.flagship ? scopeOf(sp.get('tenantId')) : a.tenantId
-  if (!key || tenantId === undefined) return NextResponse.json({ error: 'A valid key and tenantId (or none) are required' }, { status: 400 })
+  if (!key || tenantId === undefined) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.settings.providers.keyAndTenantOrNone') }, { status: 400 })
+  }
   if (!a.flagship && (!STORE_EDITABLE_PROVIDER_KEYS.includes(key) || (sp.get('tenantId') && sp.get('tenantId') !== a.tenantId))) {
-    return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }
   try {
     const removed = await clearProviderSetting(tenantId, key)
     invalidateSmsDltConfig()
     return NextResponse.json({ ok: true, removed })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
   }
 }

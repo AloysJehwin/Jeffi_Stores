@@ -1,6 +1,7 @@
 export const maxDuration = 120
 
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiChat } from '@/lib/shared/ai-client'
 import { resolveAiScope, parseAiJson, aiDenial } from '@/lib/auth/ai-scope'
@@ -22,26 +23,35 @@ Rules:
 
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!admin) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+  }
 
   let body: { scenario?: string; fields?: { name: string; type: string; label: string }[]; scope?: string }
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.invalidJson') }, { status: 400 })
   }
 
   const scope = resolveAiScope(body.scope)
-  if (!scope) return NextResponse.json({ error: 'Invalid AI scope' }, { status: 400 })
+  if (!scope) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.ai.invalidScope') }, { status: 400 })
+  }
   const denied = aiDenial(admin.role, admin.scopes, scope)
   if (denied) return NextResponse.json({ error: denied }, { status: 403 })
 
   const { scenario, fields } = body
   if (!scenario || typeof scenario !== 'string' || scenario.trim().length < 3) {
-    return NextResponse.json({ error: 'Scenario too short' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.ai.scenarioTooShort') }, { status: 400 })
   }
   if (!fields || !Array.isArray(fields) || fields.length === 0) {
-    return NextResponse.json({ error: 'No fields provided' }, { status: 400 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.aiFillForm.noFields') }, { status: 400 })
   }
 
   const fieldList = fields.map(f => `- ${f.name} (${f.label}, type: ${f.type})`).join('\n')
@@ -68,9 +78,13 @@ ${schema}`
       ],
     })
     const obj = parseAiJson(r.content)
-    if (!obj) return NextResponse.json({ error: 'AI returned unparseable response' }, { status: 502 })
+    if (!obj) {
+      const t = await getTranslations('admin.core')
+      return NextResponse.json({ error: t('api.aiFillForm.unparseable') }, { status: 502 })
+    }
     return NextResponse.json({ fields: obj })
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'AI service error' }, { status: 503 })
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: err instanceof Error ? err.message : t('api.common.aiServiceError') }, { status: 503 })
   }
 }

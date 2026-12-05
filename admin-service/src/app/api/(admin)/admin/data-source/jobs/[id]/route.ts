@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getImportJob, resolveImportTenantId } from '@/lib/import/jobs'
 
@@ -13,7 +14,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params
   const job = await getImportJob(id, await resolveImportTenantId())
-  if (!job) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!job) {
+    const t = await getTranslations('admin.core')
+    return NextResponse.json({ error: t('api.common.notFound') }, { status: 404 })
+  }
 
   return NextResponse.json({ job })
 }
