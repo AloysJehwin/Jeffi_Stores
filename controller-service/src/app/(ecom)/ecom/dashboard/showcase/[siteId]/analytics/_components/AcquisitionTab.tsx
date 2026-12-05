@@ -1,26 +1,28 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Badge, Empty, Kpi, KpiGrid, Section, Table, Tabs, change, count, pct, type Col } from '@/components/admin/channels/ui'
 import { CHART_MUTED, BarSeries, chartColor } from '@/components/admin/traffic/charts'
 import type { ShowcaseAcquisition, ShowcaseChannelRow, ShowcaseDrillRow } from '@/lib/traffic/showcase-types'
-import { Change, Note, bucketLabel, rateText, ratio } from './shared'
+import { Change, Note, bucketLabel, rateText, ratio, serverLabel } from './shared'
 
 type Drill = 'source' | 'campaign' | 'term' | 'content' | 'referrer'
 
-const DRILLS: { id: Drill; label: string; empty: string }[] = [
-  { id: 'source', label: 'Source / medium', empty: 'No visits in this period' },
-  { id: 'campaign', label: 'UTM campaign', empty: 'No visits from links with a utm_campaign tag' },
-  { id: 'term', label: 'UTM term', empty: 'No visits from links with a utm_term tag (ad keywords)' },
-  { id: 'content', label: 'UTM content', empty: 'No visits from links with a utm_content tag (ad or post variant)' },
-  { id: 'referrer', label: 'Referring site', empty: 'No visits from other sites in this period' },
-]
+const DRILLS: Drill[] = ['source', 'campaign', 'term', 'content', 'referrer']
 
 export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) {
+  const t = useTranslations('controller.ecom')
   const [drill, setDrill] = useState<Drill>('source')
   const prev = new Map(data.previousChannels.map(c => [c.channel, c]))
-  const t = data.totals
-  if (!t.sessions && !t.leads) return <Empty msg="No visits or enquiries in this period yet." />
+  const totals = data.totals
+  if (!totals.sessions && !totals.leads) return <Empty msg={t('showcase.analytics.acquisition.empty')} />
+
+  const visits = t('showcase.analytics.cols.visits')
+  const enquiries = t('showcase.analytics.cols.enquiries')
+  const contactRate = t('showcase.analytics.cols.contactRate')
+  // i18n-keys: controller.ecom.showcase.analytics.acquisition.drills.*
+  const drillName = (id: Drill) => t(`showcase.analytics.acquisition.drills.${id}`)
 
   const paid = data.channels.filter(c => c.paid)
   const paidSessions = paid.reduce((s, c) => s + c.sessions, 0)
@@ -29,18 +31,18 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
   const channelCols: Col<ShowcaseChannelRow>[] = [
     {
       key: 'label',
-      label: 'Channel',
-      sort: r => r.label,
+      label: t('showcase.analytics.cols.channel'),
+      sort: r => serverLabel(t, r.label),
       render: r => (
         <span className="flex items-center gap-1.5">
-          {r.label}
-          {r.paid && <Badge tone="amber">paid</Badge>}
+          {serverLabel(t, r.label)}
+          {r.paid && <Badge tone="amber">{t('showcase.analytics.acquisition.paidBadge')}</Badge>}
         </span>
       ),
     },
     {
       key: 'sessions',
-      label: 'Visits',
+      label: visits,
       num: true,
       sort: r => r.sessions,
       render: r => (
@@ -50,11 +52,11 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
         </span>
       ),
     },
-    { key: 'new', label: 'First-time', num: true, sort: r => r.newVisitors, render: r => count(r.newVisitors) },
-    { key: 'conv', label: 'Contact rate', num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
+    { key: 'new', label: t('showcase.analytics.cols.firstTime'), num: true, sort: r => r.newVisitors, render: r => count(r.newVisitors) },
+    { key: 'conv', label: contactRate, num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
     {
       key: 'leads',
-      label: 'Enquiries',
+      label: enquiries,
       num: true,
       sort: r => r.leads,
       render: r => (
@@ -68,53 +70,49 @@ export default function AcquisitionTab({ data }: { data: ShowcaseAcquisition }) 
 
   const drillCols = (label: string): Col<ShowcaseDrillRow>[] => [
     { key: 'key', label, render: r => <span className="break-all">{r.key}</span>, sort: r => r.key },
-    { key: 'sessions', label: 'Visits', num: true, sort: r => r.sessions, render: r => count(r.sessions) },
-    { key: 'conv', label: 'Contact rate', num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
-    { key: 'leads', label: 'Enquiries', num: true, sort: r => r.leads, render: r => count(r.leads) },
+    { key: 'sessions', label: visits, num: true, sort: r => r.sessions, render: r => count(r.sessions) },
+    { key: 'conv', label: contactRate, num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
+    { key: 'leads', label: enquiries, num: true, sort: r => r.leads, render: r => count(r.leads) },
   ]
 
   const rows = { source: data.sourceMedium, campaign: data.campaigns, term: data.terms, content: data.contents, referrer: data.referrers }[drill]
-  const current = DRILLS.find(x => x.id === drill)!
 
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Visits" value={count(t.sessions)} />
-        <Kpi label="Enquiries" value={count(t.leads)} sub={`${count(t.linkedLeads)} matched to a visit`} />
-        <Kpi label="Tagged visits" value={count(t.taggedSessions)} sub={`${pct(ratio(t.taggedSessions, t.sessions), 0)} came from a UTM link or an ad`} />
-        <Kpi label="Paid visits" value={count(paidSessions)} sub={`${pct(ratio(paidSessions, t.sessions), 0)} of visits`} />
-        <Kpi label="Enquiries from ads" value={count(paidLeads)} sub={`${pct(ratio(paidLeads, t.linkedLeads), 0)} of matched enquiries`} />
-        <Kpi label="Channels" value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
+        <Kpi label={visits} value={count(totals.sessions)} />
+        <Kpi label={enquiries} value={count(totals.leads)} sub={t('showcase.analytics.acquisition.matched', { count: count(totals.linkedLeads) })} />
+        <Kpi label={t('showcase.analytics.acquisition.tagged')} value={count(totals.taggedSessions)} sub={t('showcase.analytics.acquisition.taggedSub', { share: pct(ratio(totals.taggedSessions, totals.sessions), 0) })} />
+        <Kpi label={t('showcase.analytics.acquisition.paidVisits')} value={count(paidSessions)} sub={t('showcase.analytics.acquisition.ofVisits', { share: pct(ratio(paidSessions, totals.sessions), 0) })} />
+        <Kpi label={t('showcase.analytics.acquisition.adEnquiries')} value={count(paidLeads)} sub={t('showcase.analytics.acquisition.ofMatched', { share: pct(ratio(paidLeads, totals.linkedLeads), 0) })} />
+        <Kpi label={t('showcase.analytics.acquisition.channels')} value={count(data.channels.length)} delta={change(data.channels.length, data.previousChannels.length)} />
       </KpiGrid>
 
-      <Section title="By channel">
-        <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty="No channel data" />
+      <Section title={t('showcase.analytics.byChannel')}>
+        <Table rows={data.channels} cols={channelCols} rowKey={r => r.channel} empty={t('showcase.analytics.acquisition.noChannelData')} />
       </Section>
 
-      <Section title={`Paid vs organic visits by ${data.period.bucket}`}>
+      <Section title={data.period.bucket === 'week' ? t('showcase.analytics.acquisition.paidByWeek') : t('showcase.analytics.acquisition.paidByDay')}>
         <BarSeries
           stacked
           rows={data.paidTrend}
           label={r => bucketLabel(r.bucket, data.period.bucket)}
           series={[
-            { key: 'organic', label: 'Organic and direct', color: CHART_MUTED },
-            { key: 'paid', label: 'Paid', color: chartColor(4) },
+            { key: 'organic', label: t('showcase.analytics.acquisition.organicSeries'), color: CHART_MUTED },
+            { key: 'paid', label: t('showcase.analytics.acquisition.paidSeries'), color: chartColor(4) },
           ]}
         />
       </Section>
 
-      <Section title="Drill down">
+      <Section title={t('showcase.analytics.acquisition.drillDown')}>
         <div className="space-y-3">
-          <Tabs<Drill> value={drill} onChange={setDrill} tabs={DRILLS.map(x => ({ id: x.id, label: x.label }))} />
-          <Table key={drill} rows={rows} cols={drillCols(current.label)} rowKey={r => r.key} empty={current.empty} />
+          <Tabs<Drill> value={drill} onChange={setDrill} tabs={DRILLS.map(id => ({ id, label: drillName(id) }))} />
+          {/* i18n-keys: controller.ecom.showcase.analytics.acquisition.drillEmpty.* */}
+          <Table key={drill} rows={rows} cols={drillCols(drillName(drill))} rowKey={r => r.key} empty={t(`showcase.analytics.acquisition.drillEmpty.${drill}`)} />
         </div>
       </Section>
 
-      <Note>
-        A visit is grouped by how it landed: a Google, Meta or Microsoft ad click, the link&apos;s UTM tags, else the site
-        that sent it. Enquiries count toward the visit they came from. Add utm_source, utm_medium and utm_campaign to the
-        links you share (Instagram bio, WhatsApp status, ads) to see each one here.
-      </Note>
+      <Note>{t('showcase.analytics.acquisition.note')}</Note>
     </div>
   )
 }

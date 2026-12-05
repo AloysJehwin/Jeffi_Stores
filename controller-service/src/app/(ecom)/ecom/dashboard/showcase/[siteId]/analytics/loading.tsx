@@ -1,12 +1,16 @@
+import { useTranslations } from 'next-intl'
 import { LoadingTabs } from '@/components/admin/kit/skeleton'
+import { SHOWCASE_TABS } from '@/lib/traffic/showcase-types'
 import { ConsoleLoading } from '../../../_components/Skeleton'
 import AnalyticsTabLoading from './_components/AnalyticsLoading'
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
-    <ConsoleLoading eyebrow="Showcase analytics">
+    <ConsoleLoading eyebrow={t('showcase.analytics.eyebrow')}>
       <div className="space-y-5">
-        <LoadingTabs tabs={['Overview', 'Acquisition', 'Behaviour', 'Funnel', 'Leads', 'Audience', 'Real-time']} />
+        {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
+        <LoadingTabs tabs={SHOWCASE_TABS.map(id => t(`showcase.analytics.tabs.${id}`))} />
         <AnalyticsTabLoading tab="overview" />
       </div>
     </ConsoleLoading>

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { showcaseConsoleState, storePlanOffers } from '@controller/lib/showcase/state'
 import { getOwnedShowcase } from '@/lib/showcase/store'
@@ -6,7 +7,11 @@ import { needsKeepOnline } from '@controller/lib/showcase/hosting'
 import ShowcaseClient from './ShowcaseClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Showcase' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('shared.serviceName.showcase') }
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

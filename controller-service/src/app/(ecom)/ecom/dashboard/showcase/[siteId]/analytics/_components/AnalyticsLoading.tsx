@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import type { ShowcaseTab } from '@/lib/traffic/showcase-types'
 
@@ -11,68 +12,124 @@ const Table = ({ title, columns, numeric }: { title: string; columns: string[]; 
 )
 
 export default function AnalyticsTabLoading({ tab }: { tab: ShowcaseTab }) {
+  const t = useTranslations('controller.ecom')
+  const visits = t('showcase.analytics.cols.visits')
+  const enquiries = t('showcase.analytics.cols.enquiries')
+  const channel = t('showcase.analytics.cols.channel')
+  const device = t('showcase.analytics.cols.device')
+  const contactRate = t('showcase.analytics.cols.contactRate')
+  const contactTaps = t('showcase.analytics.cols.contactTaps')
+  const pageViews = t('showcase.analytics.cols.pageViews')
+  const cameFrom = t('showcase.analytics.cols.cameFrom')
+
   switch (tab) {
     case 'overview':
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Visitors', 'Visits', 'Page views', 'Engaged visits', 'Time on page', 'Page seen', 'Enquiries', 'Contact taps', 'Contact rate']} />
-          <LoadingSection title="Needs attention" lines={2} />
-          <LoadingChart title="Visits and enquiries" />
+          <LoadingKpis
+            labels={[
+              t('showcase.analytics.cols.visitors'),
+              visits,
+              pageViews,
+              t('showcase.analytics.overview.engagedVisits'),
+              t('showcase.analytics.overview.timeOnPage'),
+              t('showcase.analytics.overview.pageSeen'),
+              enquiries,
+              contactTaps,
+              contactRate,
+            ]}
+          />
+          <LoadingSection title={t('showcase.analytics.needsAttention')} lines={2} />
+          <LoadingChart title={t('showcase.analytics.overview.visitsAndEnquiries')} />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <Bars title="Top sources" />
-            <Bars title="Taps on your contacts and links" />
-            <Bars title="Top referring sites" />
+            <Bars title={t('showcase.analytics.overview.topSources')} />
+            <Bars title={t('showcase.analytics.overview.tapsTitle')} />
+            <Bars title={t('showcase.analytics.overview.referrers')} />
           </div>
         </div>
       )
-    case 'acquisition':
+    case 'acquisition': {
+      const firstTime = t('showcase.analytics.cols.firstTime')
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Visits', 'Enquiries', 'Tagged visits', 'Paid visits', 'Enquiries from ads', 'Channels']} />
-          <Table title="By channel" columns={['Channel', 'Visits', 'First-time', 'Contact rate', 'Enquiries']} numeric={['Visits', 'First-time', 'Contact rate', 'Enquiries']} />
-          <LoadingChart title="Paid vs organic visits" />
+          <LoadingKpis
+            labels={[
+              visits,
+              enquiries,
+              t('showcase.analytics.acquisition.tagged'),
+              t('showcase.analytics.acquisition.paidVisits'),
+              t('showcase.analytics.acquisition.adEnquiries'),
+              t('showcase.analytics.acquisition.channels'),
+            ]}
+          />
+          <Table title={t('showcase.analytics.byChannel')} columns={[channel, visits, firstTime, contactRate, enquiries]} numeric={[visits, firstTime, contactRate, enquiries]} />
+          <LoadingChart title={t('showcase.analytics.acquisition.paidVsOrganic')} />
         </div>
       )
-    case 'behaviour':
+    }
+    case 'behaviour': {
+      const engaged = t('showcase.analytics.cols.engaged')
       return (
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Bars title="How much of the page they saw" />
-            <Bars title="Time on the page" />
+            <Bars title={t('showcase.analytics.behaviour.scrollTitle')} />
+            <Bars title={t('showcase.analytics.behaviour.timeTitle')} />
           </div>
-          <Table title="Landing pages" columns={['Landing page', 'Visits', 'Engaged', 'Contact rate', 'Enquiries']} numeric={['Visits', 'Engaged', 'Contact rate', 'Enquiries']} />
+          <Table title={t('showcase.analytics.behaviour.landingPages')} columns={[t('showcase.analytics.behaviour.cols.landingPage'), visits, engaged, contactRate, enquiries]} numeric={[visits, engaged, contactRate, enquiries]} />
         </div>
       )
+    }
     case 'funnel':
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Visits', 'Sent an enquiry', 'Tapped to contact', 'Started the form', 'Left the form']} />
-          <LoadingSection title="Contact form funnel" lines={6} />
+          <LoadingKpis
+            labels={[
+              visits,
+              t('showcase.analytics.funnel.sentEnquiry'),
+              t('showcase.analytics.funnel.tappedToContact'),
+              t('showcase.analytics.funnel.startedTheForm'),
+              t('showcase.analytics.funnel.leftForm'),
+            ]}
+          />
+          <LoadingSection title={t('showcase.analytics.funnel.formFunnel')} lines={6} />
         </div>
       )
     case 'leads':
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Enquiries', 'Waiting for a reply', 'Form enquiry rate', 'Contact taps', 'Matched to a visit']} />
-          <LoadingChart title="Enquiries" />
-          <Table title="Enquiries in this period" columns={['Received', 'From', 'Message', 'Came from', 'Device', 'Status']} />
+          <LoadingKpis labels={[enquiries, t('showcase.analytics.leads.waiting'), t('showcase.analytics.leads.formRate'), contactTaps, t('showcase.analytics.leads.matched')]} />
+          <LoadingChart title={enquiries} />
+          <Table
+            title={t('showcase.analytics.leads.inPeriod')}
+            columns={[t('showcase.analytics.cols.received'), t('showcase.analytics.cols.from'), t('showcase.analytics.cols.message'), cameFrom, device, t('showcase.analytics.cols.status')]}
+          />
         </div>
       )
     case 'audience':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {['Device', 'Browser', 'Operating system', 'New vs returning', 'Country', 'Language'].map(t => (
-            <Bars key={t} title={t} />
+          {[
+            device,
+            t('showcase.analytics.audience.browser'),
+            t('showcase.analytics.audience.os'),
+            t('showcase.analytics.audience.newVsReturning'),
+            t('showcase.analytics.audience.country'),
+            t('showcase.analytics.audience.language'),
+          ].map(title => (
+            <Bars key={title} title={title} />
           ))}
         </div>
       )
-    case 'realtime':
+    case 'realtime': {
+      const seen = t('showcase.analytics.realtime.cols.seen')
+      const lastSeen = t('showcase.analytics.realtime.cols.lastSeen')
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Visitors now', 'Page views', 'Contact taps', 'Enquiries']} />
-          <LoadingChart title="Page views per minute" height="h-24" />
-          <Table title="Visitors in the last 30 minutes" columns={['Came from', 'Device', 'Seen', 'Did', 'Last seen']} numeric={['Seen', 'Last seen']} />
+          <LoadingKpis labels={[t('showcase.analytics.realtime.visitorsNow'), pageViews, contactTaps, enquiries]} />
+          <LoadingChart title={t('showcase.analytics.realtime.perMinute')} height="h-24" />
+          <Table title={t('showcase.analytics.realtime.visitors30')} columns={[cameFrom, device, seen, t('showcase.analytics.realtime.cols.did'), lastSeen]} numeric={[seen, lastSeen]} />
         </div>
       )
+    }
   }
 }

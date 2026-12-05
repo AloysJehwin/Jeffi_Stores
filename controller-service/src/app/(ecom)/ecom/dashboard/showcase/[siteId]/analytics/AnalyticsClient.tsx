@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Inbox } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Tabs, btnGhost } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -21,28 +22,19 @@ import RealtimeTab from './_components/RealtimeTab'
 import AnalyticsTabLoading from './_components/AnalyticsLoading'
 import { showcaseInsights } from './_components/showcase-insights'
 
-const LABELS: Record<ShowcaseTab, string> = {
-  overview: 'Overview',
-  acquisition: 'Acquisition',
-  behaviour: 'Behaviour',
-  funnel: 'Funnel',
-  leads: 'Leads',
-  audience: 'Audience',
-  realtime: 'Real-time',
-}
-
 const secondary =
   'inline-flex items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary'
 
 /** The admin Traffic page's layout over one Showcase: tabs in ?tab, the period in ?from&to. */
 export default function AnalyticsClient({ siteId, name, host, status, tenantSlug }: { siteId: string; name: string; host: string; status: ShowcaseStatus; tenantSlug: string }) {
+  const t = useTranslations('controller.ecom')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   const tab = parseShowcaseTab(sp.get('tab'))
   const [period, setPeriod] = usePeriod('30d')
   const live = tab === 'realtime'
-  const insights = useMemo(() => showcaseInsights(siteId, tenantSlug), [siteId, tenantSlug])
+  const insights = useMemo(() => showcaseInsights(t, siteId, tenantSlug), [t, siteId, tenantSlug])
   const base = `/api/ecom/showcase/${siteId}/analytics?tenant=${encodeURIComponent(tenantSlug)}`
   const url = live ? `${base}&tab=realtime` : `${base}&tab=${tab}&from=${period.from}&to=${period.to}`
   const { data, error, loading, reload } = useOverviewData<{ tab: ShowcaseTab } & Record<string, any>>(url)
@@ -74,21 +66,21 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
 
   const ready = data && data.tab === tab ? data : null
   const key = `${tab}|${period.from}|${period.to}`
-  const t = `?tenant=${encodeURIComponent(tenantSlug)}`
+  const query = `?tenant=${encodeURIComponent(tenantSlug)}`
 
   return (
     <>
       <PageHeader
-        eyebrow="Showcase analytics"
+        eyebrow={t('showcase.analytics.eyebrow')}
         title={name}
-        description={`Who visits ${host}, where they come from, what they do there and which visits bring enquiries.`}
+        description={t('showcase.analytics.description', { host })}
         actions={
           <>
-            <Link href={`/dashboard/showcase/${siteId}${t}`} className={secondary}>
-              <ArrowLeft className="h-4 w-4" /> Site
+            <Link href={`/dashboard/showcase/${siteId}${query}`} className={secondary}>
+              <ArrowLeft className="h-4 w-4" /> {t('showcase.actions.site')}
             </Link>
-            <Link href={`/dashboard/showcase/${siteId}/leads${t}`} className={secondary}>
-              <Inbox className="h-4 w-4" /> Enquiries
+            <Link href={`/dashboard/showcase/${siteId}/leads${query}`} className={secondary}>
+              <Inbox className="h-4 w-4" /> {t('showcase.actions.enquiries')}
             </Link>
           </>
         }
@@ -97,26 +89,25 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
       <div className="space-y-5">
         {status !== 'live' && (
           <p className="rounded-xl org-peach px-4 py-3 text-sm text-foreground">
-            {status === 'draft'
-              ? 'This site isn’t published yet. Visits are counted once it is live, and not when you open it from this console.'
-              : 'This site is paused. New visits aren’t counted until it is live again; the figures below are from when it was live.'}
+            {status === 'draft' ? t('showcase.analytics.draftNote') : t('showcase.analytics.pausedNote')}
           </p>
         )}
 
-        <Tabs<ShowcaseTab> tabs={SHOWCASE_TABS.map(id => ({ id, label: LABELS[id] }))} value={tab} onChange={setTab} />
+        {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
+        <Tabs<ShowcaseTab> tabs={SHOWCASE_TABS.map(id => ({ id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} />
 
         {live ? (
-          <p className="text-xs text-foreground-muted">Live: visits in the last 30 minutes and enquiries in the last day.</p>
+          <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>
         ) : (
           <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
         )}
 
         {error ? (
-          <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>Try again</button>} />
+          <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{t('showcase.analytics.tryAgain')}</button>} />
         ) : !ready ? (
           <AnalyticsTabLoading tab={tab} />
         ) : (
-          <TabBody key={key} tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${t}`} />
+          <TabBody key={key} tab={tab} data={ready} csvHref={`${base}&format=csv&from=${period.from}&to=${period.to}`} inboxHref={`/dashboard/showcase/${siteId}/leads${query}`} />
         )}
       </div>
     </>

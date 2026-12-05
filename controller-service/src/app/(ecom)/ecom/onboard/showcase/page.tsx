@@ -1,5 +1,6 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { showcaseUrl } from '@/lib/showcase/host'
 import { listShowcasesByOwner } from '@/lib/showcase/store'
@@ -7,7 +8,10 @@ import { ownedShowcase, siteForClient } from '@controller/lib/showcase-builder/s
 import ShowcaseOnboard from './ShowcaseOnboard'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Your Showcase' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('showcase.yourShowcase') }
+}
 
 // /onboard/showcase: the Showcase signup (Details, then the site). ?site= works on one of the owner's sites, ?new=1
 // starts another; a bare link resumes the newest draft. A published site with a workspace is edited from the
