@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Plus } from 'lucide-react'
@@ -19,7 +20,6 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { PAGES, pagesOf, scenarioOf } from '@/lib/messaging/placements'
 
 const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
-const CHANNEL_LABEL: Record<Channel, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' }
 const API = '/api/admin/messaging-templates'
 
 type ListItem = {
@@ -36,18 +36,25 @@ type ListItem = {
   tags?: string[]
 }
 
+type T = ReturnType<typeof useTranslations>
+
 // Where the template is offered ("Show on"), e.g. "Order page · Processing delay".
-const showOn = (tags?: string[]) =>
-  pagesOf(tags).map(p => [PAGES[p].label, p === 'order' ? scenarioOf('order', tags)?.label : null].filter(Boolean).join(' · '))
+const showOn = (t: T, tags?: string[]) =>
+  pagesOf(tags).map(p => {
+    const s = p === 'order' ? scenarioOf('order', tags) : null
+    const page = t.has(`messagingTemplates.page.${p}`) ? t(`messagingTemplates.page.${p}`) : PAGES[p].label
+    const scenario = s && (t.has(`messagingTemplates.scenario.${s.id}`) ? t(`messagingTemplates.scenario.${s.id}`) : s.label)
+    return [page, scenario].filter(Boolean).join(' · ')
+  })
 
 const isStandard = (i: { standard?: boolean; source?: string }) => i.standard ?? i.source !== 'tenant'
-const STANDARD_BANNER = 'Standard template · managed by the platform. It updates automatically.'
 
 function parseChannel(v: string | null, shown: Channel[]): Channel {
   return (shown as string[]).includes(v || '') ? (v as Channel) : 'email'
 }
 
 export default function MessagingTemplatesClient() {
+  const t = useTranslations('admin.marketing')
   const router = useRouter()
   const sp = useSearchParams()
 
@@ -102,10 +109,10 @@ export default function MessagingTemplatesClient() {
     if (selected?.slug === slug && selected.channel === channel) return
     fetch(`${API}/${channel}/${encodeURIComponent(slug)}`)
       .then(r => (r.ok ? r.json() : null))
-      .then(t => {
-        if (t) {
-          setSelected(toEditorTemplate(t))
-          setSelectedStandard(isStandard(t))
+      .then(tpl => {
+        if (tpl) {
+          setSelected(toEditorTemplate(tpl))
+          setSelectedStandard(isStandard(tpl))
         }
       })
       .catch(() => {})
@@ -169,7 +176,7 @@ export default function MessagingTemplatesClient() {
         const saved = toEditorTemplate(raw)
         setSelected(saved)
         setSelectedStandard(isStandard(raw))
-        showToast(publish ? 'Template published.' : 'Draft saved.', 'success')
+        showToast(publish ? t('messagingTemplates.toast.published') : t('messagingTemplates.toast.draftSaved'), 'success')
         if (saved.slug) updateUrl({ slug: saved.slug })
         await load()
         return saved
@@ -177,8 +184,8 @@ export default function MessagingTemplatesClient() {
         const err = await res.json().catch(() => ({}))
         showToast(
           err?.error === 'standard_template'
-            ? err.message || 'Standard templates are managed by the platform. Make your own copy to change it.'
-            : `Save failed: ${err?.message || err?.error || res.status}`,
+            ? err.message || t('messagingTemplates.toast.standardRefused')
+            : t('messagingTemplates.toast.saveFailed', { reason: String(err?.message || err?.error || res.status) }),
           'error'
         )
         return null
@@ -228,8 +235,10 @@ export default function MessagingTemplatesClient() {
     <div className="p-4 sm:p-6 animate-fade-in">
       <div className="mb-5">
         <PageHeader
-          title="Templates"
-          description={`Standard ${shown.map(c => (c === 'email' ? 'email' : CHANNEL_LABEL[c])).join(' / ')} bodies ship with every store and stay up to date. To change one, make your own copy, or add a template of your own.`}
+          title={t('messagingTemplates.title')}
+          description={t('messagingTemplates.description', {
+            channels: shown.map(c => (c === 'email' ? t('messagingTemplates.emailWord') : t(`messaging.channels.${c}`))).join(' / '),
+          })}
         />
       </div>
 
@@ -239,7 +248,7 @@ export default function MessagingTemplatesClient() {
             id: c,
             label: (
               <>
-                {CHANNEL_LABEL[c]}
+                {t(`messaging.channels.${c}`)}
                 {channel === c && !loading && (
                   <span className="ml-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
                 )}
@@ -255,10 +264,10 @@ export default function MessagingTemplatesClient() {
             <>
               {!loading && items.length > 0 && (
                 <span className="hidden sm:inline mr-2 text-xs text-foreground-muted whitespace-nowrap">
-                  {counts.tenant} yours · {counts.platform} standard
+                  {t('messagingTemplates.counts', { yours: counts.tenant, standard: counts.platform })}
                 </span>
               )}
-              <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label="New template" />
+              <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messagingTemplates.newTemplate')} />
             </>
           }
         />
@@ -273,7 +282,7 @@ export default function MessagingTemplatesClient() {
           <div className="p-3 border-b border-border-default">
             <input
               className={INPUT}
-              placeholder="Filter by name, slug, or category"
+              placeholder={t('messagingTemplates.filterPlaceholder')}
               value={query}
               onChange={e => {
                 setQuery(e.target.value)
@@ -291,9 +300,9 @@ export default function MessagingTemplatesClient() {
               ))}
             {!loading && filtered.length === 0 && (
               <div className="p-8 text-center">
-                <p className="text-sm font-medium text-foreground">No templates match</p>
+                <p className="text-sm font-medium text-foreground">{t('messagingTemplates.noMatch')}</p>
                 <p className="text-xs text-foreground-muted mt-1">
-                  {query ? 'Try a different filter.' : 'Create one with “New template”.'}
+                  {query ? t('messagingTemplates.tryFilter') : t('messagingTemplates.createOne')}
                 </p>
               </div>
             )}
@@ -301,7 +310,7 @@ export default function MessagingTemplatesClient() {
               grouped.map(([cat, list]) => (
                 <div key={cat}>
                   <div className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted bg-surface-secondary border-y border-border-default">
-                    {cat}
+                    {cat === 'uncategorised' ? t('messagingTemplates.uncategorised') : cat}
                   </div>
                   <ul>
                     {list.map(it => {
@@ -320,17 +329,17 @@ export default function MessagingTemplatesClient() {
                               <span className="font-medium text-sm text-foreground truncate" title={it.name || it.slug}>{it.name || it.slug}</span>
                               {isStandard(it) ? (
                                 <span className={`shrink-0 ${badgeCls('muted')}`}>
-                                  Standard
+                                  {t('messagingTemplates.standard')}
                                 </span>
                               ) : (
                                 <span className="shrink-0 inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-accent-500/10 text-accent-600">
-                                  Yours
+                                  {t('messagingTemplates.yours')}
                                 </span>
                               )}
                             </div>
                             <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 items-center text-xs text-foreground-muted">
                               <code className="min-w-0 truncate" title={it.slug}>{it.slug}</code>
-                              {showOn(it.tags).map(l => (
+                              {showOn(t, it.tags).map(l => (
                                 <span key={l} className="shrink-0 px-1.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-700 dark:text-sky-400">
                                   {l}
                                 </span>
@@ -353,41 +362,39 @@ export default function MessagingTemplatesClient() {
                 </div>
               ))}
           </div>
-          {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun="templates" />}
+          {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messagingTemplates.noun')} />}
         </aside>
 
         <section className="admin-pane min-w-0 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
           {!selected && (
             <div className="py-16 text-center">
-              <p className="text-sm font-medium text-foreground">Select a template</p>
-              <p className="text-xs text-foreground-muted mt-1">
-                Standard templates are managed by the platform and update automatically. Make your own copy to change one.
-              </p>
+              <p className="text-sm font-medium text-foreground">{t('messagingTemplates.selectTitle')}</p>
+              <p className="text-xs text-foreground-muted mt-1">{t('messagingTemplates.selectHint')}</p>
             </div>
           )}
           {selected && (
             <>
               <div className="min-w-0 mb-5">
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-                  {CHANNEL_LABEL[selected.channel]}
+                  {t(`messaging.channels.${selected.channel}`)}
                 </div>
                 <div className="font-semibold text-lg text-foreground truncate" title={selected.name || selected.slug || undefined}>
-                  {selected.name || selected.slug || 'New template'}
+                  {selected.name || selected.slug || t('messagingTemplates.newTemplate')}
                 </div>
               </div>
               {!selected.id && !selectedStandard && (
                 <div className="mb-5">
                   <label className="block text-sm font-semibold uppercase tracking-wide text-foreground-secondary mb-1.5">
-                    Slug
+                    {t('messagingTemplates.slug')}
                   </label>
                   <input
                     className={INPUT}
-                    placeholder="e.g. order/confirmed"
+                    placeholder={t('messagingTemplates.slugPlaceholder')}
                     value={selected.slug}
                     onChange={e => setSelected({ ...selected, slug: e.target.value })}
                   />
                   <p className="text-xs text-foreground-muted mt-1">
-                    Stable key the store code sends by. Lowercase, use / to group.
+                    {t('messagingTemplates.slugHint')}
                   </p>
                 </div>
               )}
@@ -398,7 +405,7 @@ export default function MessagingTemplatesClient() {
                 onSave={save}
                 saving={saving}
                 onCancel={closeEditor}
-                apiNote="API sends use the Messaging-API copy of this template (ecom console → Messaging), so edits to the store copy here do not change them."
+                apiNote={t('messagingTemplates.apiNote')}
                 canUseScenarioFill={canUseScenarioFill}
                 tenantContext={{ storeName: 'This store' }}
                 canResetToPlatform={false}
@@ -407,13 +414,13 @@ export default function MessagingTemplatesClient() {
                 banner={
                   selectedStandard ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary">
-                      <span>{STANDARD_BANNER}</span>
+                      <span>{t('messagingTemplates.standardBanner')}</span>
                       <button
                         type="button"
                         onClick={makeCopy}
                         className="rounded-lg border border-border-default px-3 h-control whitespace-nowrap text-sm font-medium text-foreground hover:bg-surface-secondary"
                       >
-                        Make my own copy
+                        {t('messagingTemplates.makeCopy')}
                       </button>
                     </div>
                   ) : undefined

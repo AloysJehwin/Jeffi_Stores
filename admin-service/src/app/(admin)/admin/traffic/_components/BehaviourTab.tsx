@@ -1,80 +1,71 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio } from './shared'
 
-const PAGE_LABELS: Record<string, string> = {
-  home: 'Home',
-  categories: 'All categories',
-  category: 'Category',
-  product: 'Product',
-  cart: 'Cart',
-  checkout: 'Checkout',
-  order_placed: 'Order page',
-  search: 'Search',
-}
-
 type Landing = BehaviourData['landing'][number]
 
 export default function BehaviourTab({ data }: { data: BehaviourData }) {
-  if (!data.pages.length) return <Empty msg="No tracked page views in this period yet." />
+  const t = useTranslations('admin.marketing')
+  if (!data.pages.length) return <Empty msg={t('traffic.behaviour.empty')} />
 
   const pageCols: Col<PageRow>[] = [
-    { key: 'path', label: 'Page', render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
-    { key: 'views', label: 'Views', num: true, sort: r => r.views, render: r => count(r.views) },
-    { key: 'sessions', label: 'Sessions', num: true, sort: r => r.sessions, render: r => count(r.sessions) },
-    { key: 'entries', label: 'Entries', num: true, sort: r => r.entries, render: r => count(r.entries) },
-    { key: 'exits', label: 'Exits', num: true, sort: r => r.exits, render: r => count(r.exits) },
-    { key: 'exitRate', label: 'Exit rate', num: true, sort: r => ratio(r.exits, r.views) ?? -1, render: r => rateText(r.exits, r.views) },
+    { key: 'path', label: t('traffic.columns.page'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
+    { key: 'views', label: t('traffic.columns.views'), num: true, sort: r => r.views, render: r => count(r.views) },
+    { key: 'sessions', label: t('traffic.columns.sessions'), num: true, sort: r => r.sessions, render: r => count(r.sessions) },
+    { key: 'entries', label: t('traffic.columns.entries'), num: true, sort: r => r.entries, render: r => count(r.entries) },
+    { key: 'exits', label: t('traffic.columns.exits'), num: true, sort: r => r.exits, render: r => count(r.exits) },
+    { key: 'exitRate', label: t('traffic.columns.exitRate'), num: true, sort: r => ratio(r.exits, r.views) ?? -1, render: r => rateText(r.exits, r.views) },
   ]
   const landingCols: Col<Landing>[] = [
-    { key: 'path', label: 'Landing page', render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
-    { key: 'sessions', label: 'Sessions', num: true, sort: r => r.sessions, render: r => count(r.sessions) },
-    { key: 'bounce', label: 'Bounce', num: true, sort: r => ratio(r.bounces, r.sessions) ?? -1, render: r => rateText(r.bounces, r.sessions) },
-    { key: 'conv', label: 'Conversion', num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 2) },
-    { key: 'revenue', label: 'Revenue (tracked)', num: true, sort: r => r.revenue, render: r => money(r.revenue) },
+    { key: 'path', label: t('traffic.columns.landingPage'), render: r => <span className="break-all">{r.path}</span>, sort: r => r.path },
+    { key: 'sessions', label: t('traffic.columns.sessions'), num: true, sort: r => r.sessions, render: r => count(r.sessions) },
+    { key: 'bounce', label: t('traffic.columns.bounce'), num: true, sort: r => ratio(r.bounces, r.sessions) ?? -1, render: r => rateText(r.bounces, r.sessions) },
+    { key: 'conv', label: t('traffic.columns.conversion'), num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 2) },
+    { key: 'revenue', label: t('traffic.columns.revenueTracked'), num: true, sort: r => r.revenue, render: r => money(r.revenue) },
   ]
   const totalViews = data.pageTypes.reduce((s, r) => s + r.views, 0)
 
   return (
     <div className="space-y-5">
-      <Section title="Top pages">
+      <Section title={t('traffic.sections.topPages')}>
         <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} />
       </Section>
 
-      <Section title="Landing pages">
-        <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty="No sessions yet" />
+      <Section title={t('traffic.sections.landingPages')}>
+        <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noSessionsYet')} />
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title="Views by page type">
+        <Section title={t('traffic.sections.viewsByPageType')}>
           <Donut
-            segments={data.pageTypes.map((t, i) => ({
-              label: PAGE_LABELS[t.page] ?? t.page,
-              value: t.views,
+            segments={data.pageTypes.map((p, i) => ({
+              // i18n-keys: admin.marketing.traffic.pageTypes.*
+              label: t.has(`traffic.pageTypes.${p.page}`) ? t(`traffic.pageTypes.${p.page}`) : p.page,
+              value: p.views,
               color: PALETTE[i % PALETTE.length],
             }))}
           />
-          {totalViews > 0 && <Note>Account pages other than an order are not tracked.</Note>}
+          {totalViews > 0 && <Note>{t('traffic.behaviour.notTracked')}</Note>}
         </Section>
-        <Section title="Session depth (pages per session)">
+        <Section title={t('traffic.sections.sessionDepth')}>
           <HBars
-            empty="No sessions yet"
-            rows={data.depth.map(d => ({ key: d.bucket, label: `${d.bucket} page${d.bucket === '1' ? '' : 's'}`, value: d.sessions }))}
+            empty={t('traffic.noSessionsYet')}
+            rows={data.depth.map(d => ({ key: d.bucket, label: t(d.bucket === '1' ? 'traffic.behaviour.onePage' : 'traffic.behaviour.manyPages', { bucket: d.bucket }), value: d.sessions }))}
           />
         </Section>
       </div>
 
-      <Section title="Page views by weekday and hour (IST)">
+      <Section title={t('traffic.sections.heatmap')}>
         <Heatmap cells={data.heatmap} />
       </Section>
 
       <Note>
-        Not-found (404) pages are not tracked: the storefront tracker only records known page types, so there is no 404
-        report yet.
+        {t('traffic.behaviour.note')}
       </Note>
     </div>
   )

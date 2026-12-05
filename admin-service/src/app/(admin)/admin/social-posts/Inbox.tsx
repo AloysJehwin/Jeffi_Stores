@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, Star } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
@@ -26,8 +27,9 @@ interface Item {
 }
 
 function Stars({ n }: { n: number }) {
+  const t = useTranslations('admin.marketing')
   return (
-    <span className="inline-flex" aria-label={`${n} of 5 stars`}>
+    <span className="inline-flex" aria-label={t('socialPosts.inbox.stars', { count: n })}>
       {[1, 2, 3, 4, 5].map(i => (
         <Star key={i} className={`w-3.5 h-3.5 ${i <= n ? 'fill-amber-400 text-amber-400' : 'text-foreground-muted'}`} />
       ))}
@@ -36,6 +38,8 @@ function Stars({ n }: { n: number }) {
 }
 
 export default function Inbox({ reloadKey }: { reloadKey: number }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [filter, setFilter] = useState<'open' | 'all'>('open')
@@ -49,8 +53,8 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
     setError(null)
     const r = await api<{ items: Item[] }>(`/api/admin/social/inbox?filter=${filter}`)
     if (r.ok) setItems(r.data.items ?? [])
-    else setError(r.data.error || 'Could not load the inbox')
-  }, [filter])
+    else setError(r.data.error || t('socialPosts.inbox.loadFailed'))
+  }, [filter, t])
   useEffect(() => {
     load()
   }, [load, reloadKey])
@@ -59,8 +63,8 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
     setSending(true)
     const r = await api(`/api/admin/social/inbox/${id}`, { method: 'POST', json: { text: text.trim() } })
     setSending(false)
-    if (!r.ok) return showToast(r.data.error || 'Reply failed', 'error')
-    showToast('Reply sent', 'success')
+    if (!r.ok) return showToast(r.data.error || t('socialPosts.inbox.replyFailed'), 'error')
+    showToast(t('socialPosts.inbox.replySent'), 'success')
     setReplying(null)
     setText('')
     load()
@@ -69,7 +73,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
   return (
     <div className="space-y-6">
     <Section
-      title="Comments and reviews"
+      title={t('socialPosts.inbox.title')}
       action={
         <div className="flex h-control w-fit gap-0.5 p-0.5 bg-surface border border-border-default rounded-lg">
           {(['open', 'all'] as const).map(f => (
@@ -79,7 +83,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
               onClick={() => setFilter(f)}
               className={`flex items-center px-3 text-xs font-medium rounded-md ${filter === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
             >
-              {f === 'open' ? 'Needs a reply' : 'All'}
+              {f === 'open' ? t('socialPosts.inbox.needsReply') : t('socialPosts.inbox.all')}
             </button>
           ))}
         </div>
@@ -90,22 +94,23 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
       ) : !items ? (
         <CardsLoading />
       ) : !items.length ? (
-        <Empty msg={filter === 'open' ? 'Everything has a reply.' : 'No comments or reviews collected yet.'} />
+        <Empty msg={filter === 'open' ? t('socialPosts.inbox.allReplied') : t('socialPosts.inbox.empty')} />
       ) : (
         <ul className="space-y-2">
           {items.map(it => (
             <li key={it.id} className="rounded-lg border border-border-default p-3 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap text-sm">
                 <Badge tone="blue">{NETWORK_LABEL[it.network] ?? it.network}</Badge>
-                <Badge>{it.kind}</Badge>
-                <span className="font-medium">{it.author ?? 'Someone'}</span>
+                {/* i18n-keys: admin.marketing.socialPosts.inbox.kind.* */}
+                <Badge>{t.has(`socialPosts.inbox.kind.${it.kind}`) ? t(`socialPosts.inbox.kind.${it.kind}`) : it.kind}</Badge>
+                <span className="font-medium">{it.author ?? t('socialPosts.inbox.someone')}</span>
                 {it.kind === 'review' && it.rating != null && <Stars n={it.rating} />}
                 <span className="text-xs text-foreground-muted ml-auto">{when(it.created_at)}</span>
               </div>
               {it.text && <p className="text-sm whitespace-pre-line break-words">{it.text}</p>}
               {it.post_caption && (
                 <p className="flex min-w-0 items-center gap-1 text-xs text-foreground-muted">
-                  <span className="truncate" title={it.post_caption}>On: {it.post_caption}</span>
+                  <span className="truncate" title={it.post_caption}>{t('socialPosts.inbox.onPost', { caption: it.post_caption })}</span>
                   {it.post_permalink && (
                     <a
                       href={it.post_permalink}
@@ -113,16 +118,20 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                       rel="noopener noreferrer"
                       className="inline-flex shrink-0 items-center gap-0.5 text-accent-500 hover:underline"
                     >
-                      view <ExternalLink className="w-3 h-3" />
+                      {t('socialPosts.insights.view')} <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </p>
               )}
               {it.replied_at ? (
                 <p className="text-xs text-green-700 dark:text-green-400 break-words">
-                  Replied {when(it.replied_at)}
-                  {it.reply_by ? ` by ${it.reply_by}` : ''}
-                  {it.reply_text ? `: ${it.reply_text}` : ''}
+                  {it.reply_by && it.reply_text
+                    ? t('socialPosts.inbox.repliedByText', { time: when(it.replied_at), name: it.reply_by, text: it.reply_text })
+                    : it.reply_by
+                      ? t('socialPosts.inbox.repliedBy', { time: when(it.replied_at), name: it.reply_by })
+                      : it.reply_text
+                        ? t('socialPosts.inbox.repliedText', { time: when(it.replied_at), text: it.reply_text })
+                        : t('socialPosts.inbox.replied', { time: when(it.replied_at) })}
                 </p>
               ) : canWrite && replying === it.id ? (
                 <div className="space-y-2">
@@ -140,12 +149,12 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                       className={`${inputCls} pr-8`}
                       value={text}
                       onChange={e => setText(e.target.value)}
-                      placeholder="Write a reply"
+                      placeholder={t('socialPosts.inbox.writeReply')}
                     />
                   </AIEnrichButton>
                   <div className="flex gap-2 justify-end">
                     <button type="button" className={btnGhost} onClick={() => setReplying(null)}>
-                      Cancel
+                      {tc('actions.cancel')}
                     </button>
                     <button
                       type="button"
@@ -153,7 +162,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                       disabled={sending || !text.trim()}
                       onClick={() => send(it.id)}
                     >
-                      {sending ? 'Sending...' : 'Send reply'}
+                      {sending ? t('socialPosts.inbox.sending') : t('socialPosts.inbox.sendReply')}
                     </button>
                   </div>
                 </div>
@@ -167,7 +176,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                       setText('')
                     }}
                   >
-                    Reply
+                    {t('socialPosts.inbox.reply')}
                   </button>
                 )
               )}

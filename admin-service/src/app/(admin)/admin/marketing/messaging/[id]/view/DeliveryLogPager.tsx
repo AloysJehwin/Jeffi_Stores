@@ -2,10 +2,12 @@
 
 import { useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { EMBEDDED_PAGE_SIZE, Pager } from '@/components/admin/kit/pager'
 
 /** ‹ › for the delivery log: ?logPage swaps in that page of rows from the server. */
 export default function DeliveryLogPager({ page, total }: { page: number; total: number }) {
+  const t = useTranslations('admin.marketing')
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
@@ -19,7 +21,7 @@ export default function DeliveryLogPager({ page, total }: { page: number; total:
   return (
     <Pager
       className="px-4 pb-3 sm:px-5"
-      noun="deliveries"
+      noun={t('messaging.view.deliveries')}
       control={{ page, pageSize: EMBEDDED_PAGE_SIZE, total, hasNext: page * EMBEDDED_PAGE_SIZE < total, loading: paging, setPage }}
     />
   )

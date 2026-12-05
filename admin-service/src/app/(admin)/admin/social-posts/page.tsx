@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { hasScope } from '@/lib/auth/scopes'
 import SocialPostsClient from './SocialPostsClient'
 import { PageBody, PageHeader } from '@/components/admin/kit'
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export default async function SocialPostsPage() {
+  const t = await getTranslations('admin.marketing')
   const h = await headers()
   const role = h.get('x-user-role') || ''
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
@@ -32,8 +34,8 @@ export default async function SocialPostsPage() {
   return (
     <PageBody>
       <PageHeader
-        title="Social"
-        description="Plan, publish and measure posts across Facebook, Instagram, Business Profile, YouTube, Pinterest, LinkedIn and X"
+        title={t('socialPosts.page.title')}
+        description={t('socialPosts.page.description')}
         actions={
           canWrite && (
             <AdminIntegrationsPopup

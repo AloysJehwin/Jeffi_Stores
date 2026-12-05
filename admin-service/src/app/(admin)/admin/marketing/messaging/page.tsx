@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { formatList } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -27,13 +29,7 @@ export const revalidate = 0
 
 const PAGE_SIZE = 20
 
-const TEMPLATE_LABELS: Record<string, string> = {
-  review_form_share: 'Review Form Share',
-  promotion: 'Promotion',
-  event: 'Event',
-  announcement: 'Announcement',
-  custom: 'Custom',
-}
+const TEMPLATE_KEYS = ['review_form_share', 'promotion', 'event', 'announcement', 'custom']
 
 const STATUS_STYLES: Record<string, string> = {
   draft: TONE_CLS.muted,
@@ -47,18 +43,24 @@ type SP = Record<string, string | undefined>
 
 export default async function MailerPage({ searchParams }: { searchParams: Promise<SP> }) {
   const [host, sp, flags] = await Promise.all([getHost(), searchParams, getFeatureFlags()])
+  const t = await getTranslations('admin.marketing')
+  const locale = await getLocale()
   // Only the channels Site Controls leaves on.
-  const sends = ['email', flags.smsEnabled && 'SMS', flags.whatsappEnabled && 'WhatsApp'].filter(Boolean).join(', ')
+  const sends = [
+    t('messaging.emailWord'),
+    ...(flags.smsEnabled ? [t('messaging.channels.sms')] : []),
+    ...(flags.whatsappEnabled ? [t('messaging.channels.whatsapp')] : []),
+  ]
   const tab = sp.tab === 'drafts' ? 'drafts' : isListUrl(sp, MESSAGING_FIELDS) ? 'list' : 'overview'
-  const href = (t: string) => ap(tabHref('/admin/marketing/messaging', t, sp, MESSAGING_FIELDS), host)
+  const href = (id: string) => ap(tabHref('/admin/marketing/messaging', id, sp, MESSAGING_FIELDS), host)
   return (
     <PageBody>
-      <PageHeader title="Messaging" description={`Send ${sends.replace(/, ([^,]*)$/, ' and $1')} messages to your customers`} />
+      <PageHeader title={t('messaging.title')} description={t('messaging.description', { channels: formatList(sends, locale) })} />
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'Messages', href: href('list') },
+          { id: 'overview', label: t('messaging.tabs.overview'), href: href('overview') },
+          { id: 'list', label: t('messaging.tabs.messages'), href: href('list') },
           { id: 'drafts', label: <DraftsTabLabel type="mailer" />, href: href('drafts') },
         ]}
         value={tab}
@@ -67,7 +69,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
             <TabAction
               href={ap('/admin/marketing/messaging/new', host)}
               icon={<Plus className="w-4 h-4" />}
-              label="New message"
+              label={t('messaging.newMessage')}
             />
           </RequireWrite>
         }
@@ -81,8 +83,16 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
         <PageDrafts type="mailer" />
       ) : (
         <>
-          <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={MESSAGING_SEARCH} noun="Messages" tab="list" exportable />
-          <Suspense key={listKey(sp)} fallback={<LoadingTable columns={['Title', 'Template', 'Audience', 'Recipients', 'Status', 'Date', '']} numeric={['Recipients']} />}>
+          <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} noun={t('messaging.noun')} tab="list" exportable />
+          <Suspense
+            key={listKey(sp)}
+            fallback={
+              <LoadingTable
+                columns={[t('messaging.columns.title'), t('messaging.columns.template'), t('messaging.columns.audience'), t('messaging.columns.recipients'), t('messaging.columns.status'), t('messaging.columns.date'), '']}
+                numeric={[t('messaging.columns.recipients')]}
+              />
+            }
+          >
             <MailerListContent resolvedSearchParams={sp} />
           </Suspense>
         </>
@@ -119,16 +129,17 @@ async function MailerListContent({ resolvedSearchParams }: { resolvedSearchParam
     return `/admin/marketing/messaging?${params}`
   })()
 
+  const t = await getTranslations('admin.marketing')
+
   if (migrationPending) {
     return (
       <div className="max-w-xl rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
-        <h2 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">Database migration required</h2>
+        <h2 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">{t('messaging.migration.title')}</h2>
         <p className="text-sm text-foreground mb-3">
-          The <code className="font-mono bg-amber-500/10 px-1 rounded">email_campaigns</code> table does not exist yet.
-          It is defined in the schema file below and is created by the schema pipeline:
+          {t.rich('messaging.migration.body', { code: chunks => <code className="font-mono bg-amber-500/10 px-1 rounded">{chunks}</code> })}
         </p>
         <pre className="bg-amber-500/10 rounded-lg px-4 py-3 text-xs font-mono text-amber-700 dark:text-amber-400 overflow-x-auto">
-          admin-service/database/tables/marketing.sql
+          {'admin-service/database/tables/marketing.sql'}
         </pre>
       </div>
     )
@@ -152,7 +163,8 @@ async function MailerListContent({ resolvedSearchParams }: { resolvedSearchParam
       search={search}
       host={host}
       currentListUrl={currentListUrl}
-      templateLabels={TEMPLATE_LABELS}
+      // i18n-keys: admin.marketing.messaging.template.*
+      templateLabels={Object.fromEntries(TEMPLATE_KEYS.map(k => [k, t(`messaging.template.${k}`)]))}
       statusStyles={STATUS_STYLES}
       locks={locks}
       meId={session?.adminId ?? null}

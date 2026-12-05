@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import DispatchCampaignButton from '@/components/admin/DispatchCampaignButton'
 import MailerRowActions from '@/components/admin/MailerRowActions'
 import { ap } from '@/lib/shared/admin-path'
@@ -30,28 +32,33 @@ export interface Campaign {
 /** Open draft locks by campaign id, for the owner badge. */
 export type MailerLocks = Record<string, Pick<DraftLockView, 'ownerId' | 'ownerName' | 'lastActiveAt'>>
 
-export const MESSAGE_STATUS: StatusMap = {
-  draft: { label: 'Draft', tone: 'muted' },
-  scheduled: { label: 'Scheduled', tone: 'blue' },
-  sending: { label: 'Sending', tone: 'amber' },
-  sent: { label: 'Sent', tone: 'green' },
-  failed: { label: 'Failed', tone: 'red' },
-}
+type T = ReturnType<typeof useTranslations>
+
+export const messageStatus = (t: T): StatusMap => ({
+  draft: { label: t('messaging.status.draft'), tone: 'muted' },
+  scheduled: { label: t('messaging.status.scheduled'), tone: 'blue' },
+  sending: { label: t('messaging.status.sending'), tone: 'amber' },
+  sent: { label: t('messaging.status.sent'), tone: 'green' },
+  failed: { label: t('messaging.status.failed'), tone: 'red' },
+})
 
 export const channelLabel = (
   c: { template_key: string; channels?: Record<string, { slug?: string; title?: string }> | null },
-  labels: Record<string, string>
+  labels: Record<string, string>,
+  t: T
 ) =>
   c.template_key === 'library'
     ? Object.entries(c.channels ?? {})
         .map(([k, v]) =>
-          k === 'push' ? `App push: ${v.title || '—'}` : `${k === 'sms' ? 'SMS' : k === 'whatsapp' ? 'WhatsApp' : 'Email'}: ${v.slug || 'written here'}`
+          k === 'push'
+            ? t('messaging.channelSummary.push', { title: v.title || '—' })
+            : t('messaging.channelSummary.item', {
+                channel: t(`messaging.channels.${k === 'sms' || k === 'whatsapp' ? k : 'email'}`),
+                template: v.slug || t('messaging.channelSummary.writtenHere'),
+              })
         )
-        .join(' · ') || 'No channels'
+        .join(' · ') || t('messaging.channelSummary.none')
     : labels[c.template_key] || c.template_key
-
-const ist = (d: string) =>
-  new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 
 export default function MessagingTable({
   campaigns,
@@ -80,7 +87,12 @@ export default function MessagingTable({
   locks?: MailerLocks
   meId?: string | null
 }) {
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
   const canWrite = useCanWrite('mailer:write')
+  const ist = (d: string) => formatDate(d, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  // i18n-keys: admin.marketing.messaging.audienceCode.*
+  const audienceLabel = (a: string) => (t.has(`messaging.audienceCode.${a}`) ? t(`messaging.audienceCode.${a}`) : a.replace('_', ' '))
   const lockOf = (c: Campaign) => locks[c.id] ?? c.lock
   const viewHref = (c: Campaign) =>
     ap(`/admin/marketing/messaging/${c.id}/view?back=${encodeURIComponent(currentListUrl)}`, host)
@@ -97,7 +109,7 @@ export default function MessagingTable({
   const cols: DataCol<Campaign>[] = [
     {
       key: 'title',
-      label: 'Title',
+      label: t('messaging.columns.title'),
       sortParam: 'title',
       render: c => (
         <div className="min-w-0">
@@ -113,54 +125,54 @@ export default function MessagingTable({
     },
     {
       key: 'template',
-      label: 'Template',
+      label: t('messaging.columns.template'),
       sortParam: 'template',
-      render: c => <span className="text-foreground-secondary">{channelLabel(c, templateLabels)}</span>,
+      render: c => <span className="text-foreground-secondary">{channelLabel(c, templateLabels, t)}</span>,
     },
     {
       key: 'audience',
-      label: 'Audience',
+      label: t('messaging.columns.audience'),
       sortParam: 'audience',
       hideBelow: 'lg',
-      render: c => <span className="capitalize text-foreground-secondary">{c.audience_type.replace('_', ' ')}</span>,
+      render: c => <span className="capitalize text-foreground-secondary">{audienceLabel(c.audience_type)}</span>,
     },
     {
       key: 'recipients',
-      label: 'Recipients',
+      label: t('messaging.columns.recipients'),
       num: true,
       sortParam: 'recipients',
       render: c => <span className="text-foreground-secondary">{c.recipient_count ?? '—'}</span>,
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('messaging.columns.status'),
       sortParam: 'status',
       render: c => (
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusBadge status={c.status} map={MESSAGE_STATUS} title={c.error ?? undefined} />
+          <StatusBadge status={c.status} map={messageStatus(t)} title={c.error ?? undefined} />
           <DraftLockBadge lock={lockOf(c)} mine={!!meId && lockOf(c)?.ownerId === meId} />
         </div>
       ),
     },
     {
       key: 'date',
-      label: 'Date',
+      label: t('messaging.columns.date'),
       sortParam: 'date',
       sortType: 'date',
       hideBelow: 'lg',
       render: c => (
         <span className="whitespace-nowrap text-xs text-foreground-secondary">
           {c.status === 'scheduled' && c.scheduled_at
-            ? `Scheduled ${ist(c.scheduled_at)}`
+            ? t('messaging.table.scheduledAt', { date: ist(c.scheduled_at) })
             : c.sent_at
               ? ist(c.sent_at)
-              : new Date(c.created_at).toLocaleDateString('en-IN')}
+              : formatDate(c.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
         </span>
       ),
     },
     {
       key: 'actions',
-      label: <span className="sr-only">Actions</span>,
+      label: <span className="sr-only">{t('messaging.columns.actions')}</span>,
       render: c => (
         <div className="flex items-center justify-end gap-3" onClick={e => e.stopPropagation()}>
           {(c.status === 'draft' || c.status === 'scheduled') && (
@@ -196,11 +208,11 @@ export default function MessagingTable({
         />
       )}
       empty={{
-        title: 'No campaigns yet.',
+        title: t('messaging.table.empty'),
         actionNode: canWrite ? (
           <span className="hidden md:contents">
             <Link href={ap('/admin/marketing/messaging/new', host)} className="text-sm text-accent-500 hover:underline">
-              Create your first one.
+              {t('messaging.table.createFirst')}
             </Link>
           </span>
         ) : undefined,

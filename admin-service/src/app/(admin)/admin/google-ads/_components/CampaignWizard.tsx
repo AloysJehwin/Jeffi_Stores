@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, Megaphone } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -26,7 +27,7 @@ import ExtensionsEditor, { SuggestionsLoading, emptyExtDraft, fetchExtDraft, typ
 // whole campaign with validateOnly; "Create" validates again and creates it (paused by default). Past the first step
 // (or on Save as Draft) the wizard autosaves to a draft that the Drafts tab lists and ?draft= reopens.
 
-const STEPS = ['Campaign', 'Targeting', 'Ads', 'Assets', 'Review'] as const
+const STEPS = ['campaign', 'targeting', 'ads', 'assets', 'review'] as const
 const DRAFTS = '/api/admin/google-ads/campaign-drafts'
 
 interface Problem {
@@ -44,12 +45,13 @@ export function NewCampaignButton({
   resume?: string | null
   onResumeClosed?: () => void
 }) {
+  const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('google_ads_campaigns')
   const [open, setOpen] = useState(false)
   if (!canManage) return null
   return (
     <>
-      <IconButton icon={Megaphone} label="New campaign" variant="accent" onClick={() => setOpen(true)} />
+      <IconButton icon={Megaphone} label={t('googleAds.wizard.newCampaign')} variant="accent" onClick={() => setOpen(true)} />
       {(open || resume) && (
         <CampaignWizard
           key={resume ?? 'new'}
@@ -74,6 +76,8 @@ export default function CampaignWizard({
   onClose: () => void
   onCreated: () => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canAi = useCanUseAi('google_ads_campaigns')
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [b, setB] = useState<WizardBootstrap | null>(null)
@@ -112,7 +116,7 @@ export default function CampaignWizard({
         signal,
         body: JSON.stringify(body),
       })
-      await assertDraftResponse(res, 'Could not save the campaign draft')
+      await assertDraftResponse(res, t('googleAds.wizard.errors.saveDraft'))
     },
     enabled: () => !!draftIdRef.current && !doneRef.current && !lock.readOnly,
     onLocked: (_err, unsaved) => lock.markLocked(unsaved),
@@ -123,12 +127,12 @@ export default function CampaignWizard({
       try {
         const r = await fetch('/api/admin/google-ads/manage', { credentials: 'include' })
         const data = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(data.error || 'Could not load store data')
+        if (!r.ok) throw new Error(data.error || t('googleAds.wizard.errors.loadData'))
         let saved: { draft?: Partial<Draft>; ext?: ExtDraft | null; step?: number } | null = null
         if (initialDraftId) {
           const dr = await fetch(`${DRAFTS}/${initialDraftId}`, { credentials: 'include' })
           const j = await dr.json().catch(() => ({}))
-          if (!dr.ok) throw new Error(j.error || 'Could not open the campaign draft')
+          if (!dr.ok) throw new Error(j.error || t('googleAds.wizard.errors.openDraft'))
           saved = j.draft?.fields ?? {}
         }
         skipSaveRef.current = true
@@ -155,7 +159,7 @@ export default function CampaignWizard({
       })
       const j = await res.json().catch(() => ({}))
       if (!res.ok || !j.id) {
-        toast.error(j.error || 'Could not save the campaign draft')
+        toast.error(j.error || t('googleAds.wizard.errors.saveDraft'))
         return null
       }
       skipSaveRef.current = true
@@ -189,10 +193,10 @@ export default function CampaignWizard({
       if (draftIdRef.current) await autosave.flush(draftBody())
       else if (!(await ensureDraft())) return
     } catch {
-      return toast.error('Could not save the campaign draft')
+      return toast.error(t('googleAds.wizard.errors.saveDraft'))
     }
     doneRef.current = true
-    toast.success('Draft saved: it is on the Drafts tab')
+    toast.success(t('googleAds.wizard.draftSaved'))
     onClose()
   }
 
@@ -207,22 +211,22 @@ export default function CampaignWizard({
     }
     const res = await fetch(`${DRAFTS}/${id}`, { method: 'DELETE', credentials: 'include' })
     const j = await res.json().catch(() => ({}))
-    if (!res.ok) return toast.error(j.error || 'Could not discard the draft')
+    if (!res.ok) return toast.error(j.error || t('googleAds.wizard.errors.discardDraft'))
     doneRef.current = true
-    toast.success('Campaign draft discarded')
+    toast.success(t('googleAds.wizard.draftDiscarded'))
     onClose()
   }
 
   // Asset suggestions load once, when the Assets step is first opened.
   useEffect(() => {
     if (step !== 3 || ext) return
-    fetchExtDraft()
+    fetchExtDraft(t('googleAds.wizard.extensions.loadFailed'))
       .then(setExt)
       .catch(e => {
         setExtError(e.message)
         setExt(emptyExtDraft())
       })
-  }, [step, ext])
+  }, [step, ext, t])
 
   // Demand Gen's daily minimum and the account's audiences, read from Google once.
   const wantsOptions = d?.type === 'DEMAND_GEN'
@@ -234,11 +238,11 @@ export default function CampaignWizard({
         setOptions(
           r.ok
             ? data
-            : { currency: 'INR', demandGenMinimum: 0, demandGenMinimumFromGoogle: false, audiences: [], audiencesError: data.error || 'Could not read the account' }
+            : { currency: 'INR', demandGenMinimum: 0, demandGenMinimumFromGoogle: false, audiences: [], audiencesError: data.error || t('googleAds.wizard.errors.readAccount') }
         )
       })
       .catch(() => undefined)
-  }, [wantsOptions, options])
+  }, [wantsOptions, options, t])
 
   const set = (p: Partial<Draft>) => {
     setResult(null)
@@ -248,10 +252,10 @@ export default function CampaignWizard({
   const problems = useMemo(() => {
     if (!spec) return []
     const list = specProblems(spec, undefined, { demandGenMinimum: options?.demandGenMinimum || null })
-    if (spec.type === 'DEMAND_GEN' && !b?.store.logoUrl) list.push('Demand Gen ads need a logo: add a store logo in Site Controls')
-    if (spec.assetGroup && !spec.assetGroup.feedOnly && !b?.store.logoUrl) list.push('Add a store logo in Site Controls, or use the product feed only')
+    if (spec.type === 'DEMAND_GEN' && !b?.store.logoUrl) list.push(t('googleAds.wizard.review.demandGenLogo'))
+    if (spec.assetGroup && !spec.assetGroup.feedOnly && !b?.store.logoUrl) list.push(t('googleAds.wizard.review.assetLogo'))
     return list
-  }, [spec, b, options])
+  }, [spec, b, options, t])
   const needsLink = !!d && FEED_TYPES.includes(d.type)
   const linkBlocked = !!needsLink && !link?.linked
 
@@ -263,29 +267,36 @@ export default function CampaignWizard({
     const { ok, data } = await postJson('/api/admin/google-ads/manage/campaigns', { spec, preview, draft_id: draftIdRef.current })
     setBusy(null)
     if (!ok) doneRef.current = false
-    if (!ok) return setResult({ ok: false, text: errorText(data, 'Google Ads rejected the campaign'), problems: data.problems })
+    if (!ok) return setResult({ ok: false, text: errorText(data, t('googleAds.wizard.errors.rejected')), problems: data.problems })
     if (preview) {
       const total = Object.values(data.operations ?? {}).reduce((s: number, v: any) => s + Number(v), 0)
       setResult({
         ok: true,
-        text: `Google accepted the campaign (${total} changes checked, nothing created yet).${data.followUps?.length ? ` Applied right after creating: ${data.followUps.join(', ')}.` : ''}`,
+        text: data.followUps?.length
+          ? t('googleAds.wizard.result.acceptedFollowUps', { total, followUps: data.followUps.join(', ') })
+          : t('googleAds.wizard.result.accepted', { total }),
       })
     } else {
-      setResult({ ok: true, done: true, text: `Created campaign ${data.campaignId}${spec.status === 'PAUSED' ? ' (paused)' : ''}. It shows in the Campaigns tab.` })
+      const key = spec.status === 'PAUSED' ? 'googleAds.wizard.result.createdPaused' : 'googleAds.wizard.result.created'
+      setResult({ ok: true, done: true, text: t(key, { id: String(data.campaignId) }) })
       onCreated()
     }
   }
 
-  const stepLabel = (i: number) =>
-    i === 2 && d
-      ? d.type === 'SEARCH'
-        ? 'Ads & keywords'
-        : d.type === 'SHOPPING'
-          ? 'Products'
-          : IMAGE_AD_TYPES.includes(d.type)
-            ? 'Ad'
-            : 'Products & assets'
-      : STEPS[i]
+  // i18n-keys: admin.marketing.googleAds.wizard.steps.*
+  const stepLabel = (i: number) => {
+    const key =
+      i === 2 && d
+        ? d.type === 'SEARCH'
+          ? 'adsKeywords'
+          : d.type === 'SHOPPING'
+            ? 'products'
+            : IMAGE_AD_TYPES.includes(d.type)
+              ? 'ad'
+              : 'productsAssets'
+        : STEPS[i]
+    return t(`googleAds.wizard.steps.${key}`)
+  }
 
   const readOnly = !!draftId && lock.readOnly
   const footer = (
@@ -293,52 +304,59 @@ export default function CampaignWizard({
       {draftId && autosave.status !== 'idle' && <AutosaveStatusPill status={autosave.status} />}
       {draftId && !result?.done && (lock.canDiscard || !readOnly) && (
         <button type="button" className={confirmDiscard ? `${btnGhost} !border-red-500/40 !text-red-600` : btnGhost} onClick={discardDraft}>
-          {confirmDiscard ? 'Discard this draft?' : 'Discard draft'}
+          {t(confirmDiscard ? 'googleAds.wizard.footer.discardConfirm' : 'googleAds.wizard.footer.discard')}
         </button>
       )}
       {d && !result?.done && !readOnly && (
         <button type="button" className={btnGhost} onClick={saveAsDraft}>
-          Save as Draft
+          {t('googleAds.wizard.footer.saveAsDraft')}
         </button>
       )}
       {step > 0 && (
         <button type="button" className={btnGhost} onClick={() => setStep(s => s - 1)}>
-          <ChevronLeft className="w-4 h-4" /> Back
+          <ChevronLeft className="w-4 h-4" /> {tc('actions.back')}
         </button>
       )}
       {step < STEPS.length - 1 && (
         <button type="button" className={btnPrimary} disabled={!d} onClick={() => setStep(s => s + 1)}>
-          Next <ChevronRight className="w-4 h-4" />
+          {tc('actions.next')} <ChevronRight className="w-4 h-4" />
         </button>
       )}
       {step === STEPS.length - 1 && !result?.done && (
         <>
           <button type="button" className={btnGhost} disabled={readOnly || !!busy || problems.length > 0 || linkBlocked} onClick={() => send(true)}>
-            {busy === 'preview' && <Loader2 className="w-4 h-4 animate-spin" />} Check with Google
+            {busy === 'preview' && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.wizard.footer.check')}
           </button>
           <button type="button" className={btnPrimary} disabled={readOnly || !!busy || problems.length > 0 || linkBlocked} onClick={() => send(false)}>
-            {busy === 'create' && <Loader2 className="w-4 h-4 animate-spin" />} Create campaign
+            {busy === 'create' && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.wizard.footer.create')}
           </button>
         </>
       )}
       {result?.done && (
         <button type="button" className={btnPrimary} onClick={onClose}>
-          Done
+          {t('googleAds.wizard.footer.done')}
         </button>
       )}
     </>
   )
 
+  const draftName = d?.name.trim()
+  const title = !draftId
+    ? t('googleAds.wizard.title')
+    : draftName
+      ? t('googleAds.wizard.titleDraftNamed', { name: draftName })
+      : t('googleAds.wizard.titleDraft')
+
   return (
-    <Modal title={draftId ? `New Google Ads campaign${d?.name.trim() ? ` · ${d.name.trim()}` : ''} (draft)` : 'New Google Ads campaign'} onClose={onClose} footer={footer} wide>
+    <Modal title={title} onClose={onClose} footer={footer} wide>
       {loadError && <p className="text-sm text-red-500">{loadError}</p>}
       {draftId && <DraftLockBanner lock={lock} scope="google_ads_campaigns:write" />}
       {!loadError && (!b || !d) && (
-        <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading your store data">
+        <div className="space-y-4" role="status" aria-busy="true" aria-label={t('googleAds.wizard.loading')}>
           <ol className="flex flex-wrap gap-1 text-xs">
             {STEPS.map((s, i) => (
               <li key={s} className={`rounded-full px-3 py-1 ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted'}`}>
-                {i + 1}. {s}
+                {i + 1}. {t(`googleAds.wizard.steps.${s}`)}
               </li>
             ))}
           </ol>
@@ -347,9 +365,10 @@ export default function CampaignWizard({
               <Sk key={s} className="h-20 rounded-lg" />
             ))}
           </div>
-          {['Campaign name', 'Daily budget (₹)', 'Bid strategy'].map(l => (
+          {/* i18n-keys: admin.marketing.googleAds.wizard.basics.* */}
+          {['campaignName', 'dailyBudget', 'bidStrategy'].map(l => (
             <div key={l} className="space-y-1">
-              <p className="text-xs font-medium text-foreground-secondary">{l}</p>
+              <p className="text-xs font-medium text-foreground-secondary">{t(`googleAds.wizard.basics.${l}`)}</p>
               <Sk className="h-control rounded-lg" />
             </div>
           ))}
@@ -389,16 +408,14 @@ export default function CampaignWizard({
             </div>
           )}
           {step === 3 && IMAGE_AD_TYPES.includes(d.type) && (
-            <p className="text-sm text-foreground-muted">
-              Sitelinks, callouts, promotions and price lists are used by Search, Shopping and Performance Max; this campaign type does not take them.
-            </p>
+            <p className="text-sm text-foreground-muted">{t('googleAds.wizard.assetsUnused')}</p>
           )}
           {step === 3 &&
             !IMAGE_AD_TYPES.includes(d.type) &&
             (ext ? (
               <>
                 {extError && <p className="text-xs text-red-500">{extError}</p>}
-                <p className="text-xs text-foreground-muted">Suggested from your store. Untick anything you do not want; edit the text freely.</p>
+                <p className="text-xs text-foreground-muted">{t('googleAds.wizard.assetsIntro')}</p>
                 <ExtensionsEditor draft={ext} onChange={setExt} canAi={canAi} facts={b.facts} />
               </>
             ) : (
@@ -408,40 +425,63 @@ export default function CampaignWizard({
             <div className="space-y-3 text-sm">
               <ul className="space-y-1">
                 <li>
-                  <b>{spec.name || 'Unnamed campaign'}</b> · {spec.type.replace('_', ' ').toLowerCase()} · ₹{spec.dailyBudget}/day ·{' '}
-                  {spec.bidding.strategy.replace(/_/g, ' ').toLowerCase()}
-                  {spec.bidding.targetCpa ? ` (target CPA ₹${spec.bidding.targetCpa})` : ''}
-                  {spec.bidding.targetRoas ? ` (target ROAS ${Math.round(spec.bidding.targetRoas * 100)}%)` : ''}
+                  {t.rich('googleAds.wizard.review.headline', {
+                    b: chunks => <b>{chunks}</b>,
+                    name: spec.name || t('googleAds.wizard.review.unnamed'),
+                    type: t('googleAds.wizard.review.type', { type: spec.type }),
+                    budget: String(spec.dailyBudget),
+                    strategy: t('googleAds.wizard.review.strategy', { strategy: spec.bidding.strategy }),
+                  })}
+                  {spec.bidding.targetCpa ? ` ${t('googleAds.wizard.review.targetCpa', { amount: String(spec.bidding.targetCpa) })}` : ''}
+                  {spec.bidding.targetRoas ? ` ${t('googleAds.wizard.review.targetRoas', { percent: String(Math.round(spec.bidding.targetRoas * 100)) })}` : ''}
                 </li>
-                <li>Locations: {spec.locations.map(l => l.name).join(', ') || 'none'}</li>
+                <li>{t('googleAds.wizard.review.locations', { names: spec.locations.map(l => l.name).join(', ') || t('googleAds.wizard.review.none') })}</li>
                 {spec.type === 'SEARCH' && (
                   <li>
-                    {spec.adGroups?.length} ad group(s), {spec.adGroups?.reduce((s, g) => s + g.keywords.length, 0)} keywords
+                    {t('googleAds.wizard.review.adGroups', {
+                      groups: spec.adGroups?.length ?? 0,
+                      keywords: spec.adGroups?.reduce((s, g) => s + g.keywords.length, 0) ?? 0,
+                    })}
                   </li>
                 )}
-                {spec.listing && <li>Products: {spec.listing.dimension === 'ALL' ? 'all' : `${spec.listing.values.length} ${spec.listing.dimension.toLowerCase()} group(s)`}</li>}
+                {spec.listing && (
+                  <li>
+                    {spec.listing.dimension === 'ALL'
+                      ? t('googleAds.wizard.review.productsAll')
+                      : t('googleAds.wizard.review.productGroups', { count: spec.listing.values.length, dimension: spec.listing.dimension.toLowerCase() })}
+                  </li>
+                )}
                 {spec.imageAd && (
                   <li>
-                    Ad: {spec.imageAd.headlines.length} headlines, {spec.imageAd.descriptions.length} descriptions, {spec.imageAd.imageIds.length} product images
-                    {spec.imageAd.audiences.length ? `, ${spec.imageAd.audiences.length} audience(s)` : ''}
+                    {t(spec.imageAd.audiences.length ? 'googleAds.wizard.review.adWithAudiences' : 'googleAds.wizard.review.ad', {
+                      headlines: spec.imageAd.headlines.length,
+                      descriptions: spec.imageAd.descriptions.length,
+                      images: spec.imageAd.imageIds.length,
+                      audiences: spec.imageAd.audiences.length,
+                    })}
                   </li>
                 )}
                 {spec.extensions && (
                   <li>
-                    Assets: {spec.extensions.sitelinks.length} sitelinks, {spec.extensions.callouts.length} callouts, {spec.extensions.promotions.length} promotions,{' '}
-                    {spec.extensions.prices.length} price lists, {spec.extensions.snippets.length} snippets
+                    {t('googleAds.wizard.review.assets', {
+                      sitelinks: spec.extensions.sitelinks.length,
+                      callouts: spec.extensions.callouts.length,
+                      promotions: spec.extensions.promotions.length,
+                      prices: spec.extensions.prices.length,
+                      snippets: spec.extensions.snippets.length,
+                    })}
                   </li>
                 )}
-                <li>Created {spec.status === 'PAUSED' ? 'paused: enable it from the Campaigns tab when ready' : 'enabled: it starts serving once Google approves the ads'}.</li>
+                <li>{t(spec.status === 'PAUSED' ? 'googleAds.wizard.review.createdPaused' : 'googleAds.wizard.review.createdEnabled')}</li>
               </ul>
               {linkBlocked && (
                 <p className="text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4" /> Link Merchant Center on the Products step first.
+                  <AlertTriangle className="w-4 h-4" /> {t('googleAds.wizard.review.linkFirst')}
                 </p>
               )}
               {problems.length > 0 && (
                 <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3">
-                  <p className="font-medium text-red-600 dark:text-red-400 mb-1">Fix these first:</p>
+                  <p className="font-medium text-red-600 dark:text-red-400 mb-1">{t('googleAds.wizard.review.fixFirst')}</p>
                   <ul className="list-disc pl-5 space-y-0.5">
                     {problems.map(p => (
                       <li key={p}>{p}</li>
@@ -454,7 +494,7 @@ export default function CampaignWizard({
 
           {result && !result.ok && (result.problems?.length ?? 0) > 1 && (
             <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm" role="status">
-              <p className="font-medium text-red-600 dark:text-red-400 mb-1">Google also reported:</p>
+              <p className="font-medium text-red-600 dark:text-red-400 mb-1">{t('googleAds.wizard.review.alsoReported')}</p>
               <ul className="list-disc pl-5 space-y-0.5 text-xs break-words">
                 {result.problems!.slice(1, 10).map((p, i) => (
                   <li key={i}>{p.where ? `${p.where}: ${p.message}` : p.message}</li>

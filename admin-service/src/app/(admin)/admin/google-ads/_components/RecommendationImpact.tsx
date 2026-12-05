@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { money } from '@/lib/google-ads/format'
 import type { Economics, MarginImpact } from '@/lib/google-ads/margin-impact'
 
@@ -29,23 +30,26 @@ export function MarginCell({ m, currency }: { m?: MarginImpact | null; currency:
 }
 
 export function StockBadge({ m }: { m?: MarginImpact | null }) {
+  const t = useTranslations('admin.marketing')
   if (!m?.stockConflict) return <span className="text-foreground-muted">-</span>
   return (
     <span title={m.stockConflict} className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-red-500/10 text-red-600 dark:text-red-400 whitespace-normal">
-      Stock conflict: {m.stockConflict}
+      {t('googleAds.impact.stockConflict', { reason: m.stockConflict })}
     </span>
   )
 }
 
 export function MarginBasis({ rows }: { rows: { economics?: Economics }[] }) {
+  const t = useTranslations('admin.marketing')
   const e = rows.find(r => r.economics)?.economics
   if (!e) return null
   return (
     <p className="text-xs text-foreground-muted mt-1">
-      Profit effect = Google&apos;s forecast extra conversions x
-      {e.basis === 'ads_orders' ? ' your average Google Ads order' : e.basis === 'all_orders' ? ' your average order' : ' order value'}
-      {e.marginRate != null ? ` at a ${Math.round(e.marginRate * 100)}% gross margin (from cost prices)` : ' (no margin: cost prices missing)'}, less the extra
-      spend. An estimate, not Google&apos;s number.
+      {t('googleAds.impact.basis', {
+        basis: e.basis === 'ads_orders' ? 'adsOrders' : e.basis === 'all_orders' ? 'allOrders' : 'other',
+        margin: e.marginRate != null ? 'yes' : 'no',
+        percent: e.marginRate != null ? String(Math.round(e.marginRate * 100)) : '',
+      })}
     </p>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 
 // Maps an uploaded report's headers onto our fields: one select per field with a sample value from
@@ -13,6 +14,15 @@ export interface MapperField {
 }
 
 export type ColumnMapping = Record<string, string | null | undefined>
+
+/** Our words for a lib or server field list; a key we do not have keeps the text it came with. */
+export function localizedFields<F extends { key: string; label: string; hint?: string }>(t: ReturnType<typeof useTranslations>, group: string, fields: F[]): F[] {
+  return fields.map(f => {
+    // i18n-keys: admin.marketing.marketplace.fields.*
+    const base = `marketplace.fields.${group}.${f.key}`
+    return { ...f, label: t.has(`${base}.label`) ? t(`${base}.label`) : f.label, ...(f.hint && t.has(`${base}.hint`) ? { hint: t(`${base}.hint`) } : {}) }
+  })
+}
 
 export default function ColumnMapper({
   fields,
@@ -29,7 +39,8 @@ export default function ColumnMapper({
   samples?: Record<string, string>
   disabled?: boolean
 }) {
-  const options = [{ value: '', label: 'Not in this file' }, ...headers.map(h => ({ value: h, label: h }))]
+  const t = useTranslations('admin.marketing')
+  const options = [{ value: '', label: t('marketplace.mapper.notInFile') }, ...headers.map(h => ({ value: h, label: h }))]
   const counts = new Map<string, number>()
   for (const f of fields) {
     const h = value[f.key]
@@ -56,11 +67,11 @@ export default function ColumnMapper({
               options={options}
               disabled={disabled}
               onChange={v => set(f.key, v)}
-              error={missing ? 'Required' : dup ? 'Also mapped to another field' : undefined}
+              error={missing ? t('marketplace.mapper.required') : dup ? t('marketplace.mapper.alsoMapped') : undefined}
             />
             {h && samples[h] != null ? (
               <p className="truncate text-[11px] text-foreground-muted" title={samples[h]}>
-                e.g. {samples[h]}
+                {t('marketplace.mapper.example', { value: samples[h] })}
               </p>
             ) : f.hint ? (
               <p className="text-[11px] text-foreground-muted">{f.hint}</p>

@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { fetchJson } from '@/components/admin/kit/infinite'
@@ -54,16 +56,11 @@ type CouponOption = { id: string; code: string; discount_type: string; discount_
 const LAYOUT_CHOICES = EMAIL_LAYOUT_OPTIONS.filter(l => l.key !== 'custom')
 const fmtBytes = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 
-const CHANNELS: Array<{ key: Tab; label: string; icon: typeof Mail; note: string }> = [
-  { key: 'email', label: 'Email', icon: Mail, note: 'Customers with an email address' },
-  { key: 'sms', label: 'SMS', icon: MessageSquare, note: 'Customers with a phone number' },
-  { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, note: 'Meta-approved templates only' },
-  {
-    key: 'push',
-    label: 'App push',
-    icon: Bell,
-    note: 'Android app installs that allow offers. Quiet hours (00:00–09:00 on the phone) delay it; at most 2 a day per person.',
-  },
+const CHANNELS: Array<{ key: Tab; icon: typeof Mail }> = [
+  { key: 'email', icon: Mail },
+  { key: 'sms', icon: MessageSquare },
+  { key: 'whatsapp', icon: MessageCircle },
+  { key: 'push', icon: Bell },
 ]
 
 // Legacy Mailer drafts → the library templates they were imported as.
@@ -74,30 +71,12 @@ const LEGACY_SLUG: Record<string, string> = {
   review_form_share: 'messaging/review-form-share',
 }
 
-const AUDIENCE_OPTIONS = [
-  { value: 'all', label: 'All customers' },
-  { value: 'order_history', label: 'By recent order history' },
-  { value: 'segment', label: 'By customer segment' },
-  { value: 'tag', label: 'By CRM tag' },
-  { value: 'specific_user', label: 'A specific customer' },
-  { value: 'app_users', label: 'All signed-in app users' },
-  { value: 'app_installs', label: 'All app installs, including signed out' },
-]
+const AUDIENCE_VALUES = ['all', 'order_history', 'segment', 'tag', 'specific_user', 'app_users', 'app_installs']
 
 // Offered only when the store has an app with push on.
 const APP_AUDIENCES = new Set(['app_users', 'app_installs'])
 
-const SEGMENT_OPTIONS = [
-  { value: 'vip', label: 'VIP (₹50k+ lifetime)' },
-  { value: 'loyal', label: 'Loyal (5+ paid, ₹25k+)' },
-  { value: 'repeat', label: 'Repeat buyers (3+ orders)' },
-  { value: 'one_time', label: 'One-time buyers' },
-  { value: 'new', label: 'New (joined in last 30 days)' },
-  { value: 'at_risk', label: 'At risk (90–180 days quiet)' },
-  { value: 'dormant', label: 'Dormant (180+ days quiet)' },
-  { value: 'b2b', label: 'B2B / business' },
-  { value: 'lead', label: 'Leads (no orders yet)' },
-]
+const SEGMENT_VALUES = ['vip', 'loyal', 'repeat', 'one_time', 'new', 'at_risk', 'dormant', 'b2b', 'lead']
 
 // Filled per recipient at send time — never asked for in the form.
 const AUTO = /^(customer_|store_)|^(firstName|current_year|date)$/
@@ -128,15 +107,14 @@ interface Recipient {
   status?: 'cooldown' | 'opted_out'
 }
 
-const STATUS_BADGE: Record<NonNullable<Recipient['status']>, { label: string; title: string }> = {
-  cooldown: { label: 'Push cooldown', title: 'Already had today’s offer pushes; the push is skipped, other channels still go' },
-  opted_out: { label: 'Opted out', title: 'Opted out of marketing; not messaged on any channel' },
-}
 type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'locked'
 
 const DRAFT_STORAGE_KEY = 'mailer_draft_id'
 
 export default function NewMessagePage() {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const [step, setStep] = useState(1)
@@ -439,7 +417,7 @@ export default function NewMessagePage() {
       if (campaign.audience_filter?.segment) setSegment(campaign.audience_filter.segment)
       if (Array.isArray(campaign.audience_filter?.tags)) setSelectedTags(campaign.audience_filter.tags)
       if (campaign.audience_filter?.userId)
-        setSpecificUser({ id: campaign.audience_filter.userId, label: 'Selected customer' })
+        setSpecificUser({ id: campaign.audience_filter.userId, label: t('messaging.new.audience.selectedCustomer') })
       if (campaign.scheduled_at) {
         const d = new Date(campaign.scheduled_at)
         const pad = (n: number) => String(n).padStart(2, '0')
@@ -474,14 +452,14 @@ export default function NewMessagePage() {
   async function discardLockedDraft() {
     if (!draftId) return
     const ok = await showConfirm({
-      title: 'Discard this draft?',
-      message: `${lock.lock?.ownerName ?? 'Another admin'} is editing it. It is deleted for everyone.`,
-      confirmText: 'Discard',
+      title: t('messaging.new.discard.title'),
+      message: t('messaging.new.discard.message', { name: lock.lock?.ownerName ?? t('messaging.new.discard.anotherAdmin') }),
+      confirmText: t('messaging.new.discard.confirm'),
       type: 'danger',
     })
     if (!ok) return
     const res = await fetch(`/api/admin/mailer/${draftId}`, { method: 'DELETE', credentials: 'include' })
-    if (!res.ok) return setError((await res.json().catch(() => ({}))).error || 'Failed to discard the draft')
+    if (!res.ok) return setError((await res.json().catch(() => ({}))).error || t('messaging.new.discard.failed'))
     localStorage.removeItem(DRAFT_STORAGE_KEY)
     router.push(ap('/admin/marketing/messaging'))
   }
@@ -554,13 +532,13 @@ export default function NewMessagePage() {
       setCustomerResults([])
       return
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`/api/admin/customers/search?q=${encodeURIComponent(customerQuery.trim())}`, { credentials: 'include' })
         .then(r => (r.ok ? r.json() : null))
         .then(d => setCustomerResults(d?.results || []))
         .catch(() => {})
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [audienceType, customerQuery])
 
   function toggleChannel(k: Tab) {
@@ -599,7 +577,7 @@ export default function NewMessagePage() {
         body: JSON.stringify({ scenario: scenarioPrompt, subject, variables: ['firstName', ...(couponId ? ['couponCode', 'discountLabel'] : [])], campaign: true }),
       })
       const data = (await res.json()) as { html?: string; error?: string }
-      if (!res.ok || !data.html) return setScenarioError(data.error || 'Generation failed')
+      if (!res.ok || !data.html) return setScenarioError(data.error || t('messaging.new.ai.failed'))
       const h2 = data.html
         .match(/<h2[^>]*>(.*?)<\/h2>/i)?.[1]
         ?.replace(/<[^>]+>/g, '')
@@ -608,9 +586,9 @@ export default function NewMessagePage() {
       setEmailFormat('richtext')
       setEmailBody(data.html)
       if (!subject && h2) setSubject(h2)
-      showToast('Written into the email below — edit it as you like.', 'success')
+      showToast(t('messaging.new.ai.written'), 'success')
     } catch {
-      setScenarioError('Network error')
+      setScenarioError(t('messaging.new.networkError'))
     } finally {
       setScenarioLoading(false)
     }
@@ -640,10 +618,10 @@ export default function NewMessagePage() {
           publish: true,
         }),
       })
-      if (!res.ok) return setError((await res.json().catch(() => ({}))).error || 'Saving the template failed')
-      showToast('Saved to your email templates.', 'success')
+      if (!res.ok) return setError((await res.json().catch(() => ({}))).error || t('messaging.new.templateSaveFailed'))
+      showToast(t('messaging.new.templateSaved'), 'success')
     } catch {
-      setError('Network error')
+      setError(t('messaging.new.networkError'))
     } finally {
       setSavingTemplate(false)
     }
@@ -657,7 +635,7 @@ export default function NewMessagePage() {
       const added: EmailAttachment[] = []
       for (const file of Array.from(files)) {
         if (total + file.size > MAX_ATTACHMENT_BYTES) {
-          setError(`${file.name} would take the attachments over 5 MB`)
+          setError(t('messaging.new.attachments.tooBig', { name: file.name }))
           continue
         }
         const form = new FormData()
@@ -665,7 +643,7 @@ export default function NewMessagePage() {
         const res = await fetch('/api/admin/mailer/attachments', { method: 'POST', body: form, credentials: 'include' })
         const d = await res.json().catch(() => ({}))
         if (!res.ok) {
-          setError(d.error || `Could not attach ${file.name}`)
+          setError(d.error || t('messaging.new.attachments.failed', { name: file.name }))
           continue
         }
         total += d.size
@@ -688,8 +666,8 @@ export default function NewMessagePage() {
         body: JSON.stringify({ channels: { email: payloadChannels.email }, subject: subject || title, coupon_id: couponId || undefined }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) return setError(d.error || 'Test send failed')
-      showToast(`Test sent to ${d.to}`, 'success')
+      if (!res.ok) return setError(d.error || t('messaging.new.testFailed'))
+      showToast(t('messaging.new.testSent', { to: String(d.to) }), 'success')
     } finally {
       setTestSending(false)
     }
@@ -719,7 +697,7 @@ export default function NewMessagePage() {
           credentials: 'include',
           body: JSON.stringify({ ...fields, scheduled_at: scheduledAt || null }),
         })
-        await assertDraftResponse(r, 'Failed to update message')
+        await assertDraftResponse(r, t('messaging.new.errors.update'))
       } else {
         const createRes = await fetch('/api/admin/mailer', {
           method: 'POST',
@@ -727,7 +705,7 @@ export default function NewMessagePage() {
           credentials: 'include',
           body: JSON.stringify(fields),
         })
-        if (!createRes.ok) throw new Error((await createRes.json()).error || 'Failed to create message')
+        if (!createRes.ok) throw new Error((await createRes.json()).error || t('messaging.new.errors.create'))
         id = (await createRes.json()).id
       }
       if (!draftOnly && (sendNow || scheduledAt)) {
@@ -738,7 +716,7 @@ export default function NewMessagePage() {
           credentials: 'include',
           body: JSON.stringify(sendNow ? { dispatchNow: true } : { dispatchNow: false, scheduled_at: scheduledAt }),
         })
-        await assertDraftResponse(sent, 'Failed to send message')
+        await assertDraftResponse(sent, t('messaging.new.errors.send'))
       }
       localStorage.removeItem(DRAFT_STORAGE_KEY)
       // Done editing: close the session so Cancel no longer reverts it.
@@ -753,21 +731,25 @@ export default function NewMessagePage() {
 
   const waProblem =
     channels.whatsapp?.slug && loaded.whatsapp && loaded.whatsapp.approval_status !== 'approved'
-      ? 'This WhatsApp template is not approved by Meta yet — it will not be sent.'
+      ? t('messaging.new.waNotApproved')
       : channels.whatsapp && slots.some(n => !waVars[n]?.trim())
-        ? 'Fill every WhatsApp slot — otherwise WhatsApp is skipped.'
+        ? t('messaging.new.waFillSlots')
         : null
   const previewVars = { firstName: 'Priya', ...vars }
+  const statusBadge: Record<NonNullable<Recipient['status']>, { label: string; title: string }> = {
+    cooldown: { label: t('messaging.new.badge.cooldownLabel'), title: t('messaging.new.badge.cooldownTitle') },
+    opted_out: { label: t('messaging.new.badge.optedOutLabel'), title: t('messaging.new.badge.optedOutTitle') },
+  }
 
   return (
     <MobileEditBlock>
       <div className="p-4 sm:p-6">
         <div className="flex flex-wrap items-end gap-3 mb-6">
           <div className="flex-1 min-w-0 space-y-1.5">
-            <BackLink href={ap('/admin/marketing/messaging')} label="Messaging" />
-            <h1 className="text-2xl font-bold text-foreground">New message</h1>
+            <BackLink href={ap('/admin/marketing/messaging')} label={t('messaging.title')} />
+            <h1 className="text-2xl font-bold text-foreground">{t('messaging.newMessage')}</h1>
             <p className="text-sm text-foreground-muted mt-0.5">
-              Step {step} of 3 · {['Channels & templates', 'Content', 'Audience & schedule'][step - 1]}
+              {t('messaging.new.stepOf', { step, name: t(`messaging.new.stepName.${['channels', 'content', 'audience'][step - 1]}`) })}
             </p>
           </div>
         </div>
@@ -780,7 +762,7 @@ export default function NewMessagePage() {
             <button
               key={s}
               type="button"
-              aria-label={`Step ${s}`}
+              aria-label={t('messaging.new.stepAria', { step: s })}
               disabled={!lock.readOnly}
               onClick={() => setStep(s)}
               className={`h-1.5 flex-1 rounded-full transition-colors ${s <= step ? 'bg-accent-500' : 'bg-border-default'}`}
@@ -792,11 +774,13 @@ export default function NewMessagePage() {
         {step === 1 && (
           <LockedFieldset readOnly={lock.readOnly} className="space-y-4">
             <p className="text-sm text-foreground-secondary">
-              Pick one or more channels and a template for each from your{' '}
-              <Link href={ap('/admin/marketing/messaging-templates')} className="text-accent-500 hover:underline">
-                Templates
-              </Link>{' '}
-              library — or write the email right here.
+              {t.rich('messaging.new.intro', {
+                link: chunks => (
+                  <Link href={ap('/admin/marketing/messaging-templates')} className="text-accent-500 hover:underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
             {CHANNELS.filter(c => shown(c.key)).map(c => {
               const on = isOn(c.key)
@@ -815,19 +799,19 @@ export default function NewMessagePage() {
                     />
                     <Icon className="w-4 h-4 mt-0.5 shrink-0 text-foreground-muted" />
                     <div className="min-w-0">
-                      <p className="font-medium text-sm text-foreground">{c.label}</p>
-                      <p className="text-xs text-foreground-muted mt-0.5">{c.note}</p>
+                      <p className="font-medium text-sm text-foreground">{t(`messaging.channels.${c.key}`)}</p>
+                      <p className="text-xs text-foreground-muted mt-0.5">{t(`messaging.new.channelNote.${c.key}`)}</p>
                     </div>
                   </label>
                   {on && c.key === 'push' && (
-                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">Write the title, text and link in the next step.</p>
+                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">{t('messaging.new.pushNextStep')}</p>
                   )}
                   {on && c.key === 'email' && (
-                    <div className="mt-3 pl-7 flex flex-wrap gap-2" role="radiogroup" aria-label="Email content">
+                    <div className="mt-3 pl-7 flex flex-wrap gap-2" role="radiogroup" aria-label={t('messaging.new.emailContentAria')}>
                       {(
                         [
-                          ['template', 'Use a template', 'One from your library, with its own layout setting'],
-                          ['custom', 'Write it here', 'Design this email now — text or blocks, products, coupon, files'],
+                          ['template', t('messaging.new.useTemplate'), t('messaging.new.useTemplateHint')],
+                          ['custom', t('messaging.new.writeHere'), t('messaging.new.writeHereHint')],
                         ] as const
                       ).map(([m, label, hint]) => (
                         <button
@@ -857,7 +841,7 @@ export default function NewMessagePage() {
                   )}
                   {on && c.key === 'email' && customEmail && (
                     <p className="mt-2 pl-7 text-[11px] text-foreground-muted">
-                      You&apos;ll write it in the next step{canUseAi ? ' — or have AI draft it for you' : ''}.
+                      {t(canUseAi ? 'messaging.new.writeNextStepAi' : 'messaging.new.writeNextStep')}
                     </p>
                   )}
                 </div>
@@ -876,7 +860,7 @@ export default function NewMessagePage() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-violet-500 shrink-0" />
                     <p className="text-sm font-semibold text-violet-700 dark:text-violet-400">
-                      Draft this email with AI
+                      {t('messaging.new.ai.title')}
                     </p>
                   </div>
                   <textarea
@@ -884,7 +868,7 @@ export default function NewMessagePage() {
                     onChange={e => setScenarioPrompt(e.target.value)}
                     rows={2}
                     className={`${inputClass} resize-none`}
-                    placeholder="e.g. 'Diwali sale 20% off power tools, CTA to /products' — written into the email below for you to edit"
+                    placeholder={t('messaging.new.ai.placeholder')}
                   />
                   <div className="flex items-center gap-2">
                     <RequireWrite scope="mailer:write">
@@ -899,14 +883,14 @@ export default function NewMessagePage() {
                         ) : (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
-                        {scenarioLoading ? 'Writing…' : 'Write email'}
+                        {scenarioLoading ? t('messaging.new.ai.writing') : t('messaging.new.ai.write')}
                       </button>
                     </RequireWrite>
                   </div>
                 </div>
               )}
               <div>
-                <label className={labelClass}>Title (internal)</label>
+                <label className={labelClass}>{t('messaging.new.internalTitle')}</label>
                 <AIEnrichButton
                   fieldLabel="Internal title"
                   value={title}
@@ -919,13 +903,13 @@ export default function NewMessagePage() {
                     value={title}
                     onChange={e => setTitle(e.target.value)}
                     className={inputClass}
-                    placeholder="e.g. May review push"
+                    placeholder={t('messaging.new.internalTitlePlaceholder')}
                   />
                 </AIEnrichButton>
               </div>
               {channels.email && (
                 <div>
-                  <label className={labelClass}>Email subject</label>
+                  <label className={labelClass}>{t('messaging.new.emailSubject')}</label>
                   <AIEnrichButton
                     fieldLabel="Email subject"
                     value={subject}
@@ -949,7 +933,9 @@ export default function NewMessagePage() {
                       onChange={e => setSubject(e.target.value)}
                       className={inputClass}
                       placeholder={
-                        !customEmail && loaded.email?.subject ? `Template: ${loaded.email.subject}` : 'Subject line customers will see'
+                        !customEmail && loaded.email?.subject
+                          ? t('messaging.new.templateSubject', { subject: loaded.email.subject })
+                          : t('messaging.new.subjectPlaceholder')
                       }
                     />
                   </AIEnrichButton>
@@ -958,13 +944,13 @@ export default function NewMessagePage() {
 
               {channels.email && (
                 <div>
-                  <label className={labelClass}>Preview text (optional)</label>
+                  <label className={labelClass}>{t('messaging.new.previewText')}</label>
                   <input
                     value={preheader}
                     onChange={e => setPreheader(e.target.value)}
                     maxLength={200}
                     className={inputClass}
-                    placeholder="The line inboxes show after the subject"
+                    placeholder={t('messaging.new.previewTextPlaceholder')}
                   />
                 </div>
               )}
@@ -972,7 +958,7 @@ export default function NewMessagePage() {
               {channels.email && customEmail && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className={labelClass + ' !mb-0'}>Email</label>
+                    <label className={labelClass + ' !mb-0'}>{t('messaging.channels.email')}</label>
                     <div className="flex items-center gap-2">
                       <div className="inline-flex h-control items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
                         {(['blocks', 'richtext'] as const).map(f => (
@@ -987,7 +973,7 @@ export default function NewMessagePage() {
                             }}
                             className={`px-3 h-full rounded-md text-xs font-semibold transition-colors ${emailFormat === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
                           >
-                            {f === 'blocks' ? 'Blocks' : 'Rich text'}
+                            {f === 'blocks' ? t('messaging.new.blocks') : t('messaging.new.richText')}
                           </button>
                         ))}
                       </div>
@@ -998,7 +984,7 @@ export default function NewMessagePage() {
                           disabled={savingTemplate || !hasEmailContent(payloadChannels.email)}
                           className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                         >
-                          {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} Save as template
+                          {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} {t('messaging.new.saveAsTemplate')}
                         </button>
                       </RequireWrite>
                     </div>
@@ -1029,7 +1015,11 @@ export default function NewMessagePage() {
                     </div>
                   )}
                   <p className="text-[11px] text-foreground-muted">
-                    Use {'{firstName}'} for the customer&apos;s name{couponId ? ', {couponCode} and {discountLabel} for the coupon' : ''}. Store details fill in automatically.
+                    {t(couponId ? 'messaging.new.nameCouponHint' : 'messaging.new.nameHint', {
+                      nameToken: '{firstName}',
+                      codeToken: '{couponCode}',
+                      discountToken: '{discountLabel}',
+                    })}
                   </p>
                 </div>
               )}
@@ -1037,22 +1027,27 @@ export default function NewMessagePage() {
               {channels.email && (
                 <div>
                   <AdminSelect
-                    label="Email layout"
+                    label={t('messaging.new.layout.label')}
                     value={emailLayout}
                     onChange={setEmailLayout}
                     options={[
                       ...(!customEmail
-                        ? [{ value: '', label: `Template's own setting (${loaded.email?.layout === 'none' ? 'no layout' : 'store layout'})` }]
+                        ? [{ value: '', label: t(loaded.email?.layout === 'none' ? 'messaging.new.layout.templateNone' : 'messaging.new.layout.templateStore') }]
                         : []),
-                      ...LAYOUT_CHOICES.map(l => ({ value: l.key, label: l.key === 'none' ? 'No layout — just the design' : `Store layout · ${l.label}` })),
+                      ...LAYOUT_CHOICES.map(l => ({
+                        value: l.key,
+                        label: l.key === 'none'
+                          ? t('messaging.new.layout.none')
+                          : t('messaging.new.layout.store', { name: t.has(`messaging.new.layoutName.${l.key}`) ? t(`messaging.new.layoutName.${l.key}`) : l.label }),
+                      })),
                     ]}
                   />
                   <p className="mt-1 text-[11px] text-foreground-muted">
                     {(() => {
                       const key = emailLayout || (!customEmail && loaded.email?.layout === 'none' ? 'none' : 'classic')
                       return key === 'none'
-                        ? 'Sent exactly as designed — pick this when the email already has its own header and footer.'
-                        : 'Your logo header and footer are added around the email.'
+                        ? t('messaging.new.layout.noneHelp')
+                        : t('messaging.new.layout.storeHelp')
                     })()}
                   </p>
                 </div>
@@ -1061,21 +1056,26 @@ export default function NewMessagePage() {
               {coupons && coupons.length > 0 && (
                 <div>
                   <AdminSelect
-                    label="Coupon (optional)"
+                    label={t('messaging.new.coupon.label')}
                     value={couponId}
                     onChange={setCouponId}
                     options={[
-                      { value: '', label: 'No coupon' },
+                      { value: '', label: t('messaging.new.coupon.none') },
                       ...coupons.map(c => ({
                         value: c.id,
-                        label: `${c.code} · ${c.discount_type === 'percentage' ? `${Number(c.discount_value)}% off` : `₹${Number(c.discount_value)} off`}`,
+                        label: t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
+                          code: c.code,
+                          value: Number(c.discount_value),
+                        }),
                       })),
                     ]}
                   />
                   {couponId && (
                     <p className="mt-1 text-[11px] text-foreground-muted">
-                      Every recipient can use it. Place it with {'{couponCode}'} / {'{discountLabel}'}
-                      {customEmail && emailFormat === 'blocks' ? ' or the Coupon block' : ''} — in SMS too.
+                      {t(customEmail && emailFormat === 'blocks' ? 'messaging.new.coupon.helpBlocks' : 'messaging.new.coupon.help', {
+                        codeToken: '{couponCode}',
+                        discountToken: '{discountLabel}',
+                      })}
                     </p>
                   )}
                 </div>
@@ -1083,8 +1083,8 @@ export default function NewMessagePage() {
 
               {fields.includes('formUrl') && (
                 <AdminSelect
-                  label="Review form"
-                  placeholder={reviewForms.length === 0 ? 'No active forms found' : 'Select a form…'}
+                  label={t('messaging.new.reviewForm.label')}
+                  placeholder={reviewForms.length === 0 ? t('messaging.new.reviewForm.none') : t('messaging.new.reviewForm.select')}
                   options={reviewForms.map(f => ({ value: f.id, label: f.title }))}
                   value={vars.formId || ''}
                   onChange={formId => {
@@ -1107,18 +1107,18 @@ export default function NewMessagePage() {
                   // Where the variable sits in each chosen message, so the value reads right in context.
                   const where = [
                     channels.email && usageContext(f, loaded.email?.subject, loaded.email?.body)
-                      ? { ch: 'Email', ctx: usageContext(f, loaded.email?.subject, loaded.email?.body)! }
+                      ? { id: 'email', ch: 'Email', ctx: usageContext(f, loaded.email?.subject, loaded.email?.body)! }
                       : null,
                     channels.sms && usageContext(f, loaded.sms?.body)
-                      ? { ch: 'SMS', ctx: usageContext(f, loaded.sms?.body)! }
+                      ? { id: 'sms', ch: 'SMS', ctx: usageContext(f, loaded.sms?.body)! }
                       : null,
-                  ].filter(Boolean) as Array<{ ch: string; ctx: string }>
+                  ].filter(Boolean) as Array<{ id: 'email' | 'sms'; ch: string; ctx: string }>
                   return (
                     <div key={f}>
                       <label className={labelClass}>{humanize(f)}</label>
                       {where.map(w => (
                         <p key={w.ch} className="-mt-1 mb-1.5 text-[11px] text-foreground-muted">
-                          {w.ch}: “{w.ctx}”
+                          {t('messaging.new.whereValue', { channel: t(`messaging.channels.${w.id}`), context: w.ctx })}
                         </p>
                       ))}
                       <VarInput
@@ -1137,7 +1137,7 @@ export default function NewMessagePage() {
                 })}
               {fields.length > 0 && (
                 <p className="text-[11px] text-foreground-muted">
-                  Shared by email and SMS. The customer&apos;s name and your store details fill in automatically.
+                  {t('messaging.new.sharedVars')}
                 </p>
               )}
 
@@ -1170,9 +1170,9 @@ export default function NewMessagePage() {
                 <div className="space-y-3 rounded-lg border border-border-default p-3">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <label className={labelClass + ' !mb-0'}>Attachments</label>
+                      <label className={labelClass + ' !mb-0'}>{t('messaging.new.attachments.label')}</label>
                       <label className={`inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                        {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Paperclip className="w-3 h-3" />} Attach files
+                        {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Paperclip className="w-3 h-3" />} {t('messaging.new.attachments.attach')}
                         <input
                           type="file"
                           multiple
@@ -1192,24 +1192,24 @@ export default function NewMessagePage() {
                             <Paperclip className="w-3 h-3 shrink-0 text-foreground-muted" />
                             <span className="flex-1 min-w-0 truncate" title={a.name}>{a.name}</span>
                             <span className="shrink-0 text-foreground-muted">{fmtBytes(a.size)}</span>
-                            <button type="button" aria-label={`Remove ${a.name}`} onClick={() => setAttachments(p => p.filter((_, x) => x !== i))} className="text-foreground-muted hover:text-red-500">
+                            <button type="button" aria-label={t('messaging.new.attachments.remove', { name: a.name })} onClick={() => setAttachments(p => p.filter((_, x) => x !== i))} className="text-foreground-muted hover:text-red-500">
                               <X className="w-3.5 h-3.5" />
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-1 text-[11px] text-foreground-muted">PDF, image or office files, 5 MB in total. Large files slow delivery — a link is often better.</p>
+                      <p className="mt-1 text-[11px] text-foreground-muted">{t('messaging.new.attachments.help')}</p>
                     )}
                   </div>
                   <div>
-                    <label className={labelClass}>Reply-to address (optional)</label>
+                    <label className={labelClass}>{t('messaging.new.replyTo')}</label>
                     <input
                       type="email"
                       value={replyTo}
                       onChange={e => setReplyTo(e.target.value)}
                       className={inputClass}
-                      placeholder="Where customers' replies go, e.g. sales@yourstore.com"
+                      placeholder={t('messaging.new.replyToPlaceholder')}
                     />
                   </div>
                   <RequireWrite scope="mailer:write">
@@ -1219,7 +1219,7 @@ export default function NewMessagePage() {
                       disabled={testSending || !hasEmailContent(payloadChannels.email)}
                       className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                     >
-                      {testSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Send a test to me
+                      {testSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} {t('messaging.new.sendTest')}
                     </button>
                   </RequireWrite>
                 </div>
@@ -1235,7 +1235,7 @@ export default function NewMessagePage() {
                       onClick={() => setEditing(editing === k ? null : k)}
                       className={`inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border text-xs font-medium transition-colors ${editing === k ? 'border-accent-500 text-accent-600' : 'border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
                     >
-                      <Pencil className="w-3 h-3" /> Edit {k === 'email' ? 'email' : 'SMS'} template
+                      <Pencil className="w-3 h-3" /> {t(k === 'email' ? 'messaging.new.editEmailTemplate' : 'messaging.new.editSmsTemplate')}
                     </button>
                   ))}
               </div>
@@ -1245,13 +1245,13 @@ export default function NewMessagePage() {
                   channel={editing}
                   slug={channels[editing]!.slug}
                   onCopied={s => pickTemplate(editing, s)}
-                  onMirror={t =>
+                  onMirror={tpl =>
                     setLoaded(p => ({
                       ...p,
                       [editing]: {
                         slug: channels[editing]!.slug,
-                        subject: t.subject ?? null,
-                        body: t.body ?? '',
+                        subject: tpl.subject ?? null,
+                        body: tpl.body ?? '',
                         approval_status: null,
                       },
                     }))
@@ -1270,7 +1270,7 @@ export default function NewMessagePage() {
                     onClick={() => setPreviewTab(k)}
                     className={`px-3 h-control-sm rounded-md text-xs font-medium ${previewTab === k || (!isOn(previewTab) && k === active[0]) ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary'}`}
                   >
-                    {CHANNELS.find(c => c.key === k)!.label}
+                    {t(`messaging.channels.${k}`)}
                   </button>
                 ))}
               </div>
@@ -1281,17 +1281,17 @@ export default function NewMessagePage() {
                 >
                   {previewLoading ? (
                     <div className="flex items-center justify-center h-[520px] text-foreground-muted text-sm gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Rendering…
+                      <Loader2 className="w-4 h-4 animate-spin" /> {t('messaging.new.preview.rendering')}
                     </div>
                   ) : previewHtml ? (
                     <iframe
                       srcDoc={previewHtml}
                       className="w-full h-[600px] bg-surface-elevated"
-                      title="Email preview"
+                      title={t('messaging.new.preview.frame')}
                     />
                   ) : (
                     <div className="flex items-center justify-center h-[520px] text-foreground-muted text-sm">
-                      {customEmail ? 'Write the email to preview it' : 'Pick an email template to preview'}
+                      {customEmail ? t('messaging.new.preview.writeFirst') : t('messaging.new.preview.pickFirst')}
                     </div>
                   )}
                 </div>
@@ -1318,14 +1318,17 @@ export default function NewMessagePage() {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
             <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
               <AdminSelect
-                label="Audience"
-                options={AUDIENCE_OPTIONS.filter(o => pushOn || !APP_AUDIENCES.has(o.value) || o.value === audienceType)}
+                label={t('messaging.columns.audience')}
+                options={AUDIENCE_VALUES.filter(v => pushOn || !APP_AUDIENCES.has(v) || v === audienceType).map(v => ({
+                  value: v,
+                  label: t(`messaging.new.audienceOption.${v}`),
+                }))}
                 value={audienceType}
                 onChange={setAudienceType}
               />
               {audienceType === 'order_history' && (
                 <div>
-                  <label className={labelClass}>Ordered within the last N days</label>
+                  <label className={labelClass}>{t('messaging.new.audience.orderedWithin')}</label>
                   <input
                     type="number"
                     min="1"
@@ -1338,42 +1341,49 @@ export default function NewMessagePage() {
                 </div>
               )}
               {audienceType === 'segment' && (
-                <AdminSelect label="Segment" options={SEGMENT_OPTIONS} value={segment} onChange={setSegment} />
+                <AdminSelect
+                  label={t('messaging.new.audience.segment')}
+                  options={SEGMENT_VALUES.map(v => ({ value: v, label: t(`messaging.new.segmentOption.${v}`) }))}
+                  value={segment}
+                  onChange={setSegment}
+                />
               )}
               {audienceType === 'tag' && (
                 <div>
                   <label className={labelClass}>
-                    CRM tags {selectedTags.length > 0 && `(${selectedTags.length} selected)`}
+                    {selectedTags.length > 0
+                      ? t('messaging.new.audience.tagsSelected', { count: selectedTags.length })
+                      : t('messaging.new.audience.tags')}
                   </label>
                   {tagDefs.length === 0 ? (
                     <p className="text-xs text-foreground-muted">
-                      No customer tags defined yet — add them in Customers → settings.
+                      {t('messaging.new.audience.noTags')}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      {tagDefs.map(t => {
-                        const on = selectedTags.includes(t)
+                      {tagDefs.map(tag => {
+                        const on = selectedTags.includes(tag)
                         return (
                           <button
-                            key={t}
+                            key={tag}
                             type="button"
-                            onClick={() => setSelectedTags(p => (on ? p.filter(x => x !== t) : [...p, t]))}
+                            onClick={() => setSelectedTags(p => (on ? p.filter(x => x !== tag) : [...p, tag]))}
                             className={`px-2.5 h-control-sm rounded-full text-xs font-semibold border transition-colors ${on ? 'bg-accent-500 border-accent-500 text-white' : 'border-border-default text-foreground hover:bg-surface-secondary'}`}
                           >
-                            {t}
+                            {tag}
                           </button>
                         )
                       })}
                     </div>
                   )}
                   <p className="mt-1.5 text-[11px] text-foreground-muted">
-                    Customers carrying any selected tag are included.
+                    {t('messaging.new.audience.tagsHint')}
                   </p>
                 </div>
               )}
               {audienceType === 'specific_user' && (
                 <div>
-                  <label className={labelClass}>Find a customer</label>
+                  <label className={labelClass}>{t('messaging.new.audience.findCustomer')}</label>
                   {specificUser ? (
                     <div className="flex items-center gap-2">
                       <span className="px-3 h-control min-w-0 inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
@@ -1387,7 +1397,7 @@ export default function NewMessagePage() {
                         }}
                         className="shrink-0 text-xs text-accent-500 hover:underline"
                       >
-                        Change
+                        {t('messaging.new.audience.change')}
                       </button>
                     </div>
                   ) : (
@@ -1395,7 +1405,7 @@ export default function NewMessagePage() {
                       <input
                         value={customerQuery}
                         onChange={e => setCustomerQuery(e.target.value)}
-                        placeholder="Name, email or phone"
+                        placeholder={t('messaging.new.audience.findPlaceholder')}
                         className={inputClass}
                       />
                       {customerResults.length > 0 && (
@@ -1421,47 +1431,55 @@ export default function NewMessagePage() {
                 </div>
               )}
               <div>
-                <label className={labelClass}>Schedule (optional — leave blank to send now or save as draft)</label>
+                <label className={labelClass}>{t('messaging.new.schedule.label')}</label>
                 <DateTimePicker
                   value={scheduledAt}
                   onChange={setScheduledAt}
                   className="w-full"
-                  placeholder="Leave blank to send now"
+                  placeholder={t('messaging.new.schedule.placeholder')}
                 />
               </div>
-              <p className="text-xs text-foreground-muted">Customers who opted out of marketing are never messaged.</p>
+              <p className="text-xs text-foreground-muted">{t('messaging.new.optOutNote')}</p>
               {push && (
                 <p className="text-xs text-foreground-muted">
-                  App pushes go to installs that allow offers. A phone in quiet hours (00:00–09:00 its time) gets it when they
-                  end, and nobody gets more than 2 offer pushes a day across messages and campaigns.
+                  {t('messaging.new.pushNote')}
                 </p>
               )}
               {channels.email && withEmail > 0 && (
                 <p className="text-xs text-foreground-muted">
-                  Email goes out at about {sendRate} a second to stay inside your Amazon SES limit — {withEmail.toLocaleString()} emails
-                  take about {withEmail / sendRate < 60 ? `${Math.max(1, Math.ceil(withEmail / sendRate))} seconds` : `${Math.ceil(withEmail / sendRate / 60)} minutes`}.
+                  {t(withEmail / sendRate < 60 ? 'messaging.new.rateSeconds' : 'messaging.new.rateMinutes', {
+                    rate: sendRate,
+                    shown: formatNumber(withEmail),
+                    seconds: Math.max(1, Math.ceil(withEmail / sendRate)),
+                    minutes: Math.ceil(withEmail / sendRate / 60),
+                  })}
                 </p>
               )}
               {scheduledAt && (
                 <p className="text-xs text-foreground-muted">
-                  Sending at{' '}
-                  {new Date(scheduledAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                  {/* the picker's value is a wall-clock time: shown as typed */}
+                  {t('messaging.new.schedule.sendingAt', {
+                    date: formatDate(`${scheduledAt}+05:30`, locale, { dateStyle: 'medium', timeStyle: 'short' }),
+                  })}
                 </p>
               )}
             </LockedFieldset>
 
             <div className="min-w-0 sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
               <div className="flex items-center justify-between gap-3 mb-2">
-                <p className="shrink-0 text-xs font-medium text-foreground-muted uppercase tracking-wide">Recipients</p>
+                <p className="shrink-0 text-xs font-medium text-foreground-muted uppercase tracking-wide">{t('messaging.columns.recipients')}</p>
                 {audienceCount !== null && !audienceLoading && (
                   <span className="min-w-0 text-right text-xs font-semibold text-accent-500">
                     {[
-                      channels.email && `${withEmail.toLocaleString()} email`,
-                      (channels.sms || channels.whatsapp) && `${withPhone.toLocaleString()} with a phone`,
+                      channels.email && t('messaging.new.reach.email', { shown: formatNumber(withEmail) }),
+                      (channels.sms || channels.whatsapp) && t('messaging.new.reach.phone', { shown: formatNumber(withPhone) }),
                       push &&
                         pushReach &&
-                        `${pushReach.devices.toLocaleString()} app devices${pushReach.signedOut ? ` (${pushReach.signedOut.toLocaleString()} signed out)` : ''}`,
-                      optedOut > 0 && `${optedOut.toLocaleString()} opted out (not sent)`,
+                        t(pushReach.signedOut ? 'messaging.new.reach.devicesSignedOut' : 'messaging.new.reach.devices', {
+                          shown: formatNumber(pushReach.devices),
+                          signedOut: formatNumber(pushReach.signedOut),
+                        }),
+                      optedOut > 0 && t('messaging.new.reach.optedOut', { shown: formatNumber(optedOut) }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -1487,7 +1505,7 @@ export default function NewMessagePage() {
                 )}
                 {!audienceLoading && audienceRecipients.length === 0 && audienceCount !== null && (
                   <div className="flex items-center justify-center h-[400px] text-foreground-muted text-sm">
-                    No customers match this filter
+                    {t('messaging.new.recipients.noMatch')}
                   </div>
                 )}
                 {!audienceLoading && audienceRecipients.length > 0 && (
@@ -1503,33 +1521,33 @@ export default function NewMessagePage() {
                           {r.first_name && (
                             <p className="text-sm font-medium text-foreground truncate" title={r.first_name}>{r.first_name}</p>
                           )}
-                          <p className="text-xs text-foreground-muted truncate" title={r.email || r.phone || undefined}>{r.email || r.phone || 'No email or phone'}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={r.email || r.phone || undefined}>{r.email || r.phone || t('messaging.new.recipients.noContact')}</p>
                         </div>
                         {r.status && (
                           <span
-                            title={STATUS_BADGE[r.status].title}
+                            title={statusBadge[r.status].title}
                             className={`shrink-0 ${badgeCls('amber')}`}
                           >
-                            {STATUS_BADGE[r.status].label}
+                            {statusBadge[r.status].label}
                           </span>
                         )}
                         {(channels.sms || channels.whatsapp) && (
                           <span
                             className={`shrink-0 text-[10px] ${r.phone ? 'text-foreground-muted' : 'text-amber-700 dark:text-amber-400'}`}
                           >
-                            {r.phone || 'no phone'}
+                            {r.phone || t('messaging.new.recipients.noPhone')}
                           </span>
                         )}
                       </div>
                     ))}
-                    <Pager className="px-4 pb-3" control={audience.pager} noun="recipients" />
+                    <Pager className="px-4 pb-3" control={audience.pager} noun={t('messaging.new.recipients.noun')} />
                   </div>
                 )}
                 {!audienceLoading && !audienceRecipients.length && audience.error && (
                   <p role="alert" className="flex items-center gap-2 p-4 text-sm text-red-600 dark:text-red-400">
                     {audience.error}
                     <button type="button" onClick={audience.reload} className="control-xs border border-red-500/40 hover:bg-red-500/10">
-                      Retry
+                      {t('messaging.new.retry')}
                     </button>
                   </p>
                 )}
@@ -1542,7 +1560,7 @@ export default function NewMessagePage() {
         <FormFooter
           lock={lock}
           autosave={draftId ? (saveState as AutosaveStatus) : undefined}
-          banner={showRestoreBanner ? 'You have an unsaved message from before.' : undefined}
+          banner={showRestoreBanner ? t('messaging.new.footer.unsaved') : undefined}
           restore={
             showRestoreBanner
               ? () => {
@@ -1554,7 +1572,7 @@ export default function NewMessagePage() {
           secondary={
             showRestoreBanner ? (
               <button type="button" onClick={discardDraft} className="text-xs font-medium text-foreground-muted hover:text-foreground">
-                Dismiss
+                {t('messaging.new.footer.dismiss')}
               </button>
             ) : undefined
           }
@@ -1570,26 +1588,26 @@ export default function NewMessagePage() {
         >
           {step > 1 && (
             <FormButton type="button" variant="secondary" onClick={() => setStep(step - 1)}>
-              Back
+              {tc('actions.back')}
             </FormButton>
           )}
           <RequireWrite scope="mailer:write">
             {step < 3 ? (
               <>
                 <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false, true)} disabled={submitting}>
-                  {submitting ? 'Saving…' : 'Save as Draft'}
+                  {submitting ? t('messaging.new.footer.saving') : t('messaging.new.footer.saveDraft')}
                 </FormButton>
                 <FormButton type="button" onClick={() => setStep(step + 1)} disabled={step === 1 ? !step1Ready : !ready}>
-                  Continue
+                  {tc('actions.continue')}
                 </FormButton>
               </>
             ) : (
               <>
                 <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false)} disabled={submitting}>
-                  {submitting ? '…' : scheduledAt ? 'Schedule' : 'Save as Draft'}
+                  {submitting ? '…' : scheduledAt ? t('messaging.new.footer.schedule') : t('messaging.new.footer.saveDraft')}
                 </FormButton>
                 <FormButton type="button" onClick={() => handleSubmit(true)} disabled={submitting || !!scheduledAt || !ready}>
-                  {submitting ? 'Queuing…' : 'Send now'}
+                  {submitting ? t('messaging.new.footer.queuing') : t('messaging.new.footer.sendNow')}
                 </FormButton>
               </>
             )}

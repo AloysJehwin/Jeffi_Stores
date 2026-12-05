@@ -1,50 +1,55 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection } from '@/components/admin/kit/skeleton'
 import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import type { MerchantTab } from '@/lib/merchant/console-data'
 
 // Loading shapes for the Merchant Center console tabs; server-safe so loading.tsx shares them.
 
-export const MERCHANT_TAB_LABELS = [
-  'Overview',
-  'Products & sync',
-  'Issues',
-  'Performance',
-  'Price competitiveness',
-  'Price insights',
-  'Best sellers',
-  'Promotions',
-  'Shipping & returns',
-  'Account',
-  'Alerts',
-  'Change history',
-  'Job runs',
+export const MERCHANT_TABS: MerchantTab[] = [
+  'overview',
+  'products',
+  'issues',
+  'performance',
+  'competitiveness',
+  'insights',
+  'bestsellers',
+  'promotions',
+  'shipping',
+  'account',
+  'alerts',
+  'changes',
+  'runs',
 ]
 
 export function MerchantTabLoading({ tab }: { tab: string }) {
+  const t = useTranslations('admin.marketing')
+  // i18n-keys: admin.marketing.merchant.cols.*
+  const cols = (...keys: string[]) => keys.map(k => t(`merchant.cols.${k}`))
   switch (tab) {
     case 'issues':
-      return <LoadingSection title="Product issues by type" lines={5} />
+      return <LoadingSection title={t('merchant.issues.title')} lines={5} />
     case 'performance':
-      return <TableSectionLoading title="Products on Google" columns={['Product', 'Free clicks', 'Ad clicks', 'Impr.', 'CTR', 'Conv.', 'Value']} numeric={['Free clicks', 'Ad clicks', 'Impr.', 'CTR', 'Conv.', 'Value']} />
+      return <TableSectionLoading title={t('merchant.performance.title')} columns={cols('product', 'freeClicks', 'adClicks', 'impr', 'ctr', 'conv', 'value')} numeric={cols('freeClicks', 'adClicks', 'impr', 'ctr', 'conv', 'value')} />
     case 'competitiveness':
-      return <TableSectionLoading title="Your price vs the market (benchmark)" columns={['Product', 'Your price', 'Benchmark', 'Gap', 'Clicks 30d']} numeric={['Your price', 'Benchmark', 'Gap', 'Clicks 30d']} />
+      return <TableSectionLoading title={t('merchant.competitiveness.title')} columns={cols('product', 'yourPrice', 'benchmark', 'gap', 'clicks30d')} numeric={cols('yourPrice', 'benchmark', 'gap', 'clicks30d')} />
     case 'insights':
-      return <TableSectionLoading title="Price insights" columns={['Product', 'Price', 'Suggested', 'Clicks', 'Conversions', 'Margin / unit', 'Confidence']} numeric={['Price', 'Suggested', 'Clicks', 'Conversions', 'Margin / unit']} />
+      return <TableSectionLoading title={t('merchant.tabs.insights')} columns={cols('product', 'price', 'suggested', 'clicks', 'conversions', 'marginUnit', 'confidence')} numeric={cols('price', 'suggested', 'clicks', 'conversions', 'marginUnit')} />
     case 'bestsellers':
-      return <TableSectionLoading title="Best sellers in India" columns={['#', 'Prev', 'Product', 'Brand', 'Category', 'Demand', 'You']} numeric={['#', 'Prev']} />
+      return <TableSectionLoading title={t('merchant.bestSellers.title')} columns={['#', ...cols('prev', 'product', 'brand', 'category', 'demand', 'you')]} numeric={['#', ...cols('prev')]} />
     case 'promotions':
-      return <TableSectionLoading title="Promotions" columns={['Promotion', 'Offer', 'Code', 'Starts', 'Ends', 'Status']} />
+      return <TableSectionLoading title={t('merchant.tabs.promotions')} columns={cols('promotion', 'offer', 'code', 'starts', 'ends', 'status')} />
     case 'shipping':
       return (
         <div className="space-y-5">
-          <LoadingSection title="Shipping services" lines={3} />
-          <TableSectionLoading title="Return policies" columns={['Policy', 'Window', 'Return shipping', 'Page']} rows={3} />
+          <LoadingSection title={t('merchant.shipping.title')} lines={3} />
+          <TableSectionLoading title={t('merchant.shipping.returnPolicies')} columns={cols('policy', 'window', 'returnShipping', 'page')} rows={3} />
         </div>
       )
     case 'account':
       return (
         <div className="space-y-5">
-          <LoadingSection title="Account issues" lines={3} />
-          <TableSectionLoading title="Programs" columns={['Program', 'State', 'Still needed']} rows={4} />
+          <LoadingSection title={t('merchant.account.title')} lines={3} />
+          <TableSectionLoading title={t('merchant.account.programs')} columns={cols('program', 'state', 'stillNeeded')} rows={4} />
         </div>
       )
     case 'alerts':
@@ -54,16 +59,17 @@ export function MerchantTabLoading({ tab }: { tab: string }) {
     default:
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Clicks', 'Impressions', 'CTR', 'Free listing clicks', 'Conversions', 'Products approved']} />
-          <LoadingChart title="Clicks by day" />
+          {/* i18n-keys: admin.marketing.merchant.overview.* */}
+          <LoadingKpis labels={['clicks', 'impressions', 'ctr', 'freeListingClicks', 'conversions', 'productsApproved'].map(k => t(`merchant.overview.${k}`))} />
+          <LoadingChart title={t('merchant.overview.clicksByDay')} />
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <LoadingSection title="Account">
+            <LoadingSection title={t('merchant.tabs.account')}>
               <LoadingLines lines={2} />
             </LoadingSection>
-            <LoadingSection title="Last product push">
+            <LoadingSection title={t('merchant.overview.lastPush')}>
               <LoadingLines lines={2} />
             </LoadingSection>
-            <LoadingSection title="Best sellers in India">
+            <LoadingSection title={t('merchant.bestSellers.title')}>
               <LoadingLines lines={4} />
             </LoadingSection>
           </div>

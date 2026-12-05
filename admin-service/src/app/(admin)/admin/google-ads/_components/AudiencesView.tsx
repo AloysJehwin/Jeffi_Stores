@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Loader2, RefreshCw, Target } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -12,15 +14,24 @@ import { Modal, btnGhost, btnPrimary, inputCls } from './wizard/fields'
 import Select from '@/components/ui/Select'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { DATE_TIME, statusText } from './skeletons'
 
 // Audiences tab: Customer Match lists built from the store's own customers.
 
 const PARAM: Record<string, { key: 'days' | 'minOrders' | 'topPercent'; label: string } | null> = {
-  repeat_buyers: { key: 'minOrders', label: 'Min. paid orders' },
-  lapsed: { key: 'days', label: 'No order in (days)' },
-  high_value: { key: 'topPercent', label: 'Top % by spend' },
-  recent_buyers: { key: 'days', label: 'Ordered within (days)' },
+  repeat_buyers: { key: 'minOrders', label: 'minOrders' },
+  lapsed: { key: 'days', label: 'noOrderDays' },
+  high_value: { key: 'topPercent', label: 'topPercent' },
+  recent_buyers: { key: 'days', label: 'orderedWithin' },
   b2b: null,
+}
+
+const SEGMENT_KEY: Record<string, string> = { repeat_buyers: 'repeatBuyers', lapsed: 'lapsed', high_value: 'highValue', recent_buyers: 'recentBuyers', b2b: 'b2b' }
+
+// i18n-keys: admin.marketing.googleAds.audiences.segment.*
+function segmentText(t: ReturnType<typeof useTranslations>, a: AudienceView, field: 'label' | 'description' | 'use') {
+  const key = `googleAds.audiences.segment.${SEGMENT_KEY[a.segment]}.${field}`
+  return t.has(key) ? t(key, a.params) : a[field]
 }
 
 async function post(body: unknown): Promise<{ ok: boolean; data: any }> {
@@ -37,6 +48,7 @@ const matchText = (a: AudienceView) =>
   a.matchRate != null ? `${a.matchRate}%` : a.matchRateRange ? humanize(a.matchRateRange.replace('MATCH_RATE_RANGE_', '')).replace(/ to /, '-') : '-'
 
 export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
+  const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('google_ads')
   const manage = useAdsManage()
   const [d, setD] = useState<AudiencesData>(initial)
@@ -53,7 +65,7 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
     const { ok, data } = await post(body)
     setBusy(null)
     if (data?.data?.audiences) setD(data.data)
-    if (!ok) setMsg({ ok: false, text: data.error || 'Request failed' })
+    if (!ok) setMsg({ ok: false, text: data.error || t('googleAds.manage.requestFailed') })
     else if (done) setMsg({ ok: true, text: done(data) })
   }
 
@@ -63,19 +75,20 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
   return (
     <div className="space-y-5">
       <Section
-        title="Customer Match audiences"
+        title={t('googleAds.sections.audiences')}
         action={
           canWrite && d.termsAcceptedAt ? (
             <IconButton
               icon={RefreshCw}
-              label="Refresh lists now"
+              label={t('googleAds.audiences.refreshNow')}
               busy={busy === 'refresh'}
               onClick={() =>
                 run('refresh', { op: 'refresh' }, data => {
                   const r = data.run
-                  if (r?.status === 'nothing_enabled') return 'Turn on at least one list first.'
-                  const done = (r?.segments ?? []).map((s: any) => `${s.segment.replace(/_/g, ' ')}: +${s.added} / -${s.removed}`).join(', ')
-                  return `Refresh ${r?.status}${done ? `: ${done}` : ''}${r?.error ? ` (${r.error})` : ''}`
+                  if (r?.status === 'nothing_enabled') return t('googleAds.audiences.enableFirst')
+                  const name = (id: string) => (SEGMENT_KEY[id] ? t(`googleAds.audiences.segmentName.${SEGMENT_KEY[id]}`) : id.replace(/_/g, ' '))
+                  const done = (r?.segments ?? []).map((s: any) => `${name(s.segment)}: +${s.added} / -${s.removed}`).join(', ')
+                  return `${t('googleAds.audiences.refreshResult', { status: statusText(t, r?.status, 'statusInline') })}${done ? `: ${done}` : ''}${r?.error ? ` (${r.error})` : ''}`
                 })
               }
             />
@@ -83,35 +96,25 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
         }
       >
         <div className="text-xs text-foreground-muted space-y-1 mb-4">
-          <p>
-            Lists are rebuilt from your orders every day and only the changes are sent to Google (hashed email and phone, through
-            Google&apos;s Data Manager API). Only customers whose most recent order accepted advertising cookies are included: the store
-            has no account-level ad consent, so the latest order&apos;s choice is used. Guests and customers who opted out of marketing are never
-            uploaded.
-          </p>
-          <p>
-            Google shows a list only once it has at least {d.minActiveMembers} active matched members (it used to be 1,000 on Search) and recommends
-            uploading 5,000 or more. Sizes read 0 until then. Customer Match needs a good policy and payment history; targeting a list also needs 90
-            days of Google Ads history and more than USD 50,000 lifetime spend, otherwise lists work for observation and exclusion only.
-            Memberships expire after {d.membershipDays} days.
-          </p>
+          <p>{t('googleAds.audiences.consentNote')}</p>
+          <p>{t('googleAds.audiences.sizeNote', { min: d.minActiveMembers, days: d.membershipDays })}</p>
         </div>
 
         {!d.termsAcceptedAt && (
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm space-y-2 mb-4">
-            <p>Before uploading, confirm the store may share customer data with Google under the Customer Match policy.</p>
+            <p>{t('googleAds.audiences.termsPrompt')}</p>
             {canWrite ? (
               <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} />
-                  I accept Google&apos;s Customer Match terms and my privacy policy discloses sharing with service providers
+                  {t('googleAds.audiences.termsAccept')}
                 </label>
                 <button type="button" className={btnPrimary} disabled={!agree || busy === 'terms'} onClick={() => run('terms', { op: 'terms', accept: true })}>
-                  Accept
+                  {t('googleAds.audiences.accept')}
                 </button>
               </div>
             ) : (
-              <p className="text-foreground-muted">An admin with Google Ads write access can accept them.</p>
+              <p className="text-foreground-muted">{t('googleAds.audiences.termsNoWrite')}</p>
             )}
           </div>
         )}
@@ -121,13 +124,13 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
           <table className="table-stack w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-xs text-foreground-muted text-left">
-                <th className="py-2 px-2 font-medium">List</th>
-                <th className="py-2 px-2 font-medium">On</th>
-                <th className="py-2 px-2 font-medium text-right">In segment</th>
-                <th className="py-2 px-2 font-medium text-right">Uploaded</th>
-                <th className="py-2 px-2 font-medium text-right">Google size (Search / Display)</th>
-                <th className="py-2 px-2 font-medium text-right">Match rate</th>
-                <th className="py-2 px-2 font-medium">Last refresh</th>
+                <th className="py-2 px-2 font-medium">{t('googleAds.columns.list')}</th>
+                <th className="py-2 px-2 font-medium">{t('googleAds.columns.on')}</th>
+                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.inSegment')}</th>
+                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.uploaded')}</th>
+                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.googleSize')}</th>
+                <th className="py-2 px-2 font-medium text-right">{t('googleAds.columns.matchRate')}</th>
+                <th className="py-2 px-2 font-medium">{t('googleAds.columns.lastRefresh')}</th>
                 <th className="py-2 px-2" />
               </tr>
             </thead>
@@ -140,14 +143,14 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
                   canAttach={!!manage && !!a.userList}
                   min={d.minActiveMembers}
                   busy={busy}
-                  onSave={(enabled, params) => run(`s:${a.segment}`, { op: 'settings', segment: a.segment, enabled, params }, () => (enabled ? 'Saved. Refresh to upload.' : 'Saved.'))}
+                  onSave={(enabled, params) => run(`s:${a.segment}`, { op: 'settings', segment: a.segment, enabled, params }, () => (enabled ? t('googleAds.audiences.savedRefresh') : t('googleAds.audiences.saved')))}
                   onAttach={() => setAttach(a)}
                 />
               ))}
             </tbody>
           </table>
         </div>
-        {!anyOn && <p className="text-xs text-foreground-muted mt-2">No list is on yet.</p>}
+        {!anyOn && <p className="text-xs text-foreground-muted mt-2">{t('googleAds.audiences.noneOn')}</p>}
       </Section>
       {attach && <AttachDialog a={attach} campaigns={d.campaigns ?? []} onClose={() => setAttach(null)} />}
     </div>
@@ -171,6 +174,10 @@ function AudienceRow({
   onSave: (enabled: boolean, params: Record<string, number>) => void
   onAttach: () => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const label = segmentText(t, a, 'label')
   const p = PARAM[a.segment]
   const [value, setValue] = useState(p ? String(a.params[p.key] ?? '') : '')
   const small = a.userList && (a.sizeForSearch ?? 0) < min && (a.sizeForDisplay ?? 0) < min
@@ -178,59 +185,57 @@ function AudienceRow({
   return (
     <tr className="border-b border-border-default/60 last:border-0 align-top">
       <td className="py-2 px-2 max-w-sm">
-        <p className="font-medium">{a.label}</p>
-        <p className="text-xs text-foreground-muted">{a.description}</p>
-        <p className="text-xs text-foreground-muted">{a.use}</p>
+        <p className="font-medium">{label}</p>
+        <p className="text-xs text-foreground-muted">{segmentText(t, a, 'description')}</p>
+        <p className="text-xs text-foreground-muted">{segmentText(t, a, 'use')}</p>
         {p && canWrite && (
           <label className="text-xs text-foreground-muted flex items-center gap-2 mt-1">
-            {p.label}
+            {t(`googleAds.audiences.params.${p.label}`)}
             <input className={`${inputCls} !w-24`} type="number" value={value} onChange={e => setValue(e.target.value)} />
           </label>
         )}
-        {!a.available && <p className="text-xs text-foreground-muted mt-1">No approved business accounts yet.</p>}
-        {small && <p className="text-xs text-amber-600 mt-1">Below Google&apos;s {min}-member minimum: not serving yet.</p>}
+        {!a.available && <p className="text-xs text-foreground-muted mt-1">{t('googleAds.audiences.noBusiness')}</p>}
+        {small && <p className="text-xs text-amber-600 mt-1">{t('googleAds.audiences.belowMinimum', { min })}</p>}
         {a.lastError && <p className="text-xs text-red-500 mt-1">{a.lastError}</p>}
       </td>
-      <td data-label="On" className="py-2 px-2">
+      <td data-label={t('googleAds.columns.on')} className="py-2 px-2">
         <input
           type="checkbox"
-          aria-label={`Turn ${a.label} on`}
+          aria-label={t('googleAds.audiences.turnOn', { name: label })}
           checked={a.enabled}
           disabled={!canWrite || busy === `s:${a.segment}` || (!a.available && !a.enabled)}
           onChange={e => onSave(e.target.checked, params)}
         />
         {canWrite && p && String(a.params[p.key] ?? '') !== value && (
           <button type="button" className="block text-xs text-accent-500 mt-1" onClick={() => onSave(a.enabled, params)}>
-            Save
+            {tc('actions.save')}
           </button>
         )}
       </td>
-      <td data-label="In segment" className="py-2 px-2 text-right tabular-nums">{count(a.inSegment)}</td>
-      <td data-label="Uploaded" className="py-2 px-2 text-right tabular-nums">{count(a.members)}</td>
-      <td data-label="Google size (Search / Display)" className="py-2 px-2 text-right tabular-nums">
+      <td data-label={t('googleAds.columns.inSegment')} className="py-2 px-2 text-right tabular-nums">{count(a.inSegment)}</td>
+      <td data-label={t('googleAds.columns.uploaded')} className="py-2 px-2 text-right tabular-nums">{count(a.members)}</td>
+      <td data-label={t('googleAds.columns.googleSize')} className="py-2 px-2 text-right tabular-nums">
         {a.userList ? `${count(a.sizeForSearch)} / ${count(a.sizeForDisplay)}` : '-'}
-        {a.eligibleForSearch === false && <p className="text-[11px] text-foreground-muted">not eligible on Search</p>}
+        {a.eligibleForSearch === false && <p className="text-[11px] text-foreground-muted">{t('googleAds.audiences.notEligibleSearch')}</p>}
       </td>
-      <td data-label="Match rate" className="py-2 px-2 text-right">{matchText(a)}</td>
-      <td data-label="Last refresh" className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
-        {a.lastRefreshAt ? new Date(a.lastRefreshAt).toLocaleString('en-IN') : 'Never'}
-        {a.lastRefreshStatus && <p>{humanize(a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
+      <td data-label={t('googleAds.columns.matchRate')} className="py-2 px-2 text-right">{matchText(a)}</td>
+      <td data-label={t('googleAds.columns.lastRefresh')} className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
+        {a.lastRefreshAt ? formatDate(a.lastRefreshAt, locale, DATE_TIME) : t('googleAds.reports.never')}
+        {a.lastRefreshStatus && <p>{statusText(t, a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
       </td>
-      <td className="py-2 px-2">{canAttach && <IconButton icon={Target} label="Use in a campaign" size="sm" onClick={onAttach} />}</td>
+      <td className="py-2 px-2">{canAttach && <IconButton icon={Target} label={t('googleAds.audiences.useInCampaign')} size="sm" onClick={onAttach} />}</td>
     </tr>
   )
 }
 
-const MODES: Record<string, { value: string; label: string; hint: string }[]> = {
-  search: [
-    { value: 'observation', label: 'Observation', hint: 'Ads still show to everyone; you see how this list performs and can bid on it.' },
-    { value: 'targeting', label: 'Targeting', hint: 'Ads show only to people on this list. Needs full Customer Match access.' },
-    { value: 'exclusion', label: 'Exclusion', hint: 'Never show ads to people on this list (e.g. recent buyers).' },
-  ],
-  pmax: [{ value: 'signal', label: 'Audience signal', hint: 'Tells Google who converts; Performance Max still finds new customers.' }],
+const MODES: Record<string, string[]> = {
+  search: ['observation', 'targeting', 'exclusion'],
+  pmax: ['signal'],
 }
 
 function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: AudiencesData['campaigns']; onClose: () => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const m = useAdsManage()
   const [campaignId, setCampaignId] = useState(campaigns[0]?.campaignId ?? '')
   const campaign = campaigns.find(c => c.campaignId === campaignId)
@@ -241,7 +246,7 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
   const [assetGroupId, setAssetGroupId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const effectiveMode = modes.some(x => x.value === mode) ? mode : modes[0].value
+  const effectiveMode = modes.includes(mode) ? mode : modes[0]
 
   useEffect(() => {
     if (!pmax || !campaignId) return
@@ -249,12 +254,12 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
     fetch(`/api/admin/google-ads/audiences?assetGroups=${campaignId}`, { credentials: 'include' })
       .then(async r => {
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error || 'Could not load asset groups')
+        if (!r.ok) throw new Error(j.error || t('googleAds.audiences.loadGroupsFailed'))
         setGroups(j.assetGroups ?? [])
         setAssetGroupId(j.assetGroups?.[0]?.assetGroupId ?? '')
       })
       .catch(e => setError(e.message))
-  }, [pmax, campaignId])
+  }, [pmax, campaignId, t])
 
   async function apply() {
     if (!m) return
@@ -269,37 +274,37 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
 
   return (
     <Modal
-      title={`Use "${a.label}" in a campaign`}
+      title={t('googleAds.audiences.useTitle', { name: segmentText(t, a, 'label') })}
       onClose={onClose}
       footer={
         <>
           {error && <span className="text-xs text-red-500 mr-auto">{error}</span>}
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={busy || !campaignId || (pmax && !assetGroupId)} onClick={apply}>
-            {busy && <Loader2 className="w-4 h-4 animate-spin" />} Add to campaign
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('googleAds.audiences.addToCampaign')}
           </button>
         </>
       }
     >
       {campaigns.length === 0 ? (
-        <p className="text-sm text-foreground-muted">No Search, Shopping or Performance Max campaigns. Sync Google Ads first.</p>
+        <p className="text-sm text-foreground-muted">{t('googleAds.audiences.noCampaigns')}</p>
       ) : (
         <>
           <label className="text-sm block space-y-1">
-            <span className="text-foreground-muted text-xs">Campaign</span>
+            <span className="text-foreground-muted text-xs">{t('googleAds.columns.campaign')}</span>
             <Select
               className="w-full"
               value={campaignId}
               onChange={setCampaignId}
               options={campaigns.map(c => ({ value: c.campaignId, label: `${c.name} (${humanize(c.channelType)})` }))}
-              aria-label="Campaign"
+              aria-label={t('googleAds.columns.campaign')}
             />
           </label>
           {pmax && (
             <label className="text-sm block space-y-1">
-              <span className="text-foreground-muted text-xs">Asset group</span>
+              <span className="text-foreground-muted text-xs">{t('googleAds.audiences.assetGroup')}</span>
               {groups == null ? (
                 <Sk className="h-control rounded-lg" />
               ) : (
@@ -308,23 +313,23 @@ function AttachDialog({ a, campaigns, onClose }: { a: AudienceView; campaigns: A
                   value={assetGroupId}
                   onChange={setAssetGroupId}
                   options={groups.map(g => ({ value: g.assetGroupId, label: g.name }))}
-                  aria-label="Asset group"
+                  aria-label={t('googleAds.audiences.assetGroup')}
                 />
               )}
             </label>
           )}
           <fieldset className="space-y-2">
             {modes.map(x => (
-              <label key={x.value} className="flex items-start gap-2 text-sm">
-                <input type="radio" name="mode" checked={effectiveMode === x.value} onChange={() => setMode(x.value)} className="mt-1" />
+              <label key={x} className="flex items-start gap-2 text-sm">
+                <input type="radio" name="mode" checked={effectiveMode === x} onChange={() => setMode(x)} className="mt-1" />
                 <span>
-                  <span className="font-medium">{x.label}</span>
-                  <span className="block text-xs text-foreground-muted">{x.hint}</span>
+                  <span className="font-medium">{t(`googleAds.audiences.modes.${x}.label`)}</span>
+                  <span className="block text-xs text-foreground-muted">{t(`googleAds.audiences.modes.${x}.hint`)}</span>
                 </span>
               </label>
             ))}
           </fieldset>
-          <p className="text-xs text-foreground-muted">Google checks the change first; it is logged under Change history.</p>
+          <p className="text-xs text-foreground-muted">{t('googleAds.audiences.checkNote')}</p>
         </>
       )}
     </Modal>

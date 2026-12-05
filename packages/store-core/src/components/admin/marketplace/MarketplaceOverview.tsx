@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Badge, Kpi, KpiGrid, Section, api, count, money, when, type Col } from '@/components/admin/kit/core'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { ErrorState } from '@/components/admin/kit/states'
@@ -15,6 +16,7 @@ const EVENT_TONE: Record<string, 'green' | 'amber' | 'red' | 'muted'> = { done: 
 
 export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   const name = CHANNEL_NAME[channel]
+  const t = useTranslations('admin.marketing')
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -23,28 +25,33 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || 'Could not load the overview')
-  }, [channel])
+    } else setError(r.data.error || t('marketplace.overview.loadFailed'))
+  }, [channel, t])
   useEffect(() => {
     load()
   }, [load])
+
+  // i18n-keys: admin.marketing.marketplace.eventStatus.*
+  // i18n-keys: admin.marketing.marketplace.eventSource.*
+  const word = (group: string, code: string) => (t.has(`marketplace.${group}.${code}`) ? t(`marketplace.${group}.${code}`) : code)
 
   if (error) return <ErrorState body={error} />
   if (!data) return <MarketplaceOverviewLoading />
   const k = data.kpis
   const byFile = channel === 'ajio'
+  const lastAt = data.lastPushAt ? when(data.lastPushAt) : t('marketplace.common.noneYet')
 
   const cols: Col<MarketplaceEventRow>[] = [
-    { key: 'at', label: 'Received', render: e => <span className="text-xs text-foreground-muted">{when(e.received_at)}</span> },
-    { key: 'type', label: 'Event', render: e => <span className="text-foreground">{e.event_type ?? '-'}</span> },
-    { key: 'order', label: 'Order', render: e => e.external_order_id ?? '-' },
+    { key: 'at', label: t('marketplace.overview.received'), render: e => <span className="text-xs text-foreground-muted">{when(e.received_at)}</span> },
+    { key: 'type', label: t('marketplace.overview.event'), render: e => <span className="text-foreground">{e.event_type ?? '-'}</span> },
+    { key: 'order', label: t('marketplace.columns.order'), render: e => e.external_order_id ?? '-' },
     {
       key: 'status',
-      label: 'Status',
+      label: t('marketplace.columns.status'),
       render: e => (
         <span title={e.last_error ?? ''}>
-          <Badge tone={EVENT_TONE[e.status] ?? 'muted'}>{e.status}</Badge>
-          {e.source !== 'push' && <span className="ml-1 text-xs text-foreground-muted">{e.source}</span>}
+          <Badge tone={EVENT_TONE[e.status] ?? 'muted'}>{word('eventStatus', e.status)}</Badge>
+          {e.source !== 'push' && <span className="ml-1 text-xs text-foreground-muted">{word('eventSource', e.source)}</span>}
         </span>
       ),
     },
@@ -53,27 +60,27 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Orders today" value={count(k.ordersToday)} />
-        <Kpi label="Orders, 7 days" value={count(k.orders7d)} sub={`${money(k.sales7d)} sales`} />
-        <Kpi label="Awaiting accept" value={count(k.awaitingAccept)} highlight={k.awaitingAccept > 0} />
-        <Kpi label="Breaching SLA" value={count(k.breachingSla)} highlight={k.breachingSla > 0} sub="Past accept-by or dispatch-by" />
-        <Kpi label="RTD pending" value={count(k.rtdPending)} sub="Accepted, not yet ready to dispatch" />
-        <Kpi label="Returns open" value={count(k.returnsOpen)} />
+        <Kpi label={t('marketplace.overview.ordersToday')} value={count(k.ordersToday)} />
+        <Kpi label={t('marketplace.overview.orders7d')} value={count(k.orders7d)} sub={t('marketplace.overview.salesSub', { amount: money(k.sales7d) })} />
+        <Kpi label={t('marketplace.overview.awaitingAccept')} value={count(k.awaitingAccept)} highlight={k.awaitingAccept > 0} />
+        <Kpi label={t('marketplace.overview.breachingSla')} value={count(k.breachingSla)} highlight={k.breachingSla > 0} sub={t('marketplace.overview.breachingSlaSub')} />
+        <Kpi label={t('marketplace.overview.rtdPending')} value={count(k.rtdPending)} sub={t('marketplace.overview.rtdPendingSub')} />
+        <Kpi label={t('marketplace.overview.returnsOpen')} value={count(k.returnsOpen)} />
       </KpiGrid>
 
       {(k.stockIssues > 0 || data.failedEvents > 0) && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm text-foreground">
-          {k.stockIssues > 0 && <p>{k.stockIssues} order{k.stockIssues === 1 ? '' : 's'} could not move stock (short or SKU not matched).</p>}
-          {data.failedEvents > 0 && <p>{data.failedEvents} pushed event{data.failedEvents === 1 ? '' : 's'} failed to process. See Alerts.</p>}
+          {k.stockIssues > 0 && <p>{t('marketplace.overview.stockIssues', { count: k.stockIssues })}</p>}
+          {data.failedEvents > 0 && <p>{t('marketplace.overview.failedEvents', { count: data.failedEvents })}</p>}
         </div>
       )}
 
-      <Section title={byFile ? 'Recent imports' : 'Recent pushes'}>
+      <Section title={byFile ? t('marketplace.overview.recentImports') : t('marketplace.overview.recentPushes')}>
         <p className="mb-3 text-xs text-foreground-muted">
-          {byFile ? 'Last import' : `Last push from ${name}`}: {data.lastPushAt ? when(data.lastPushAt) : 'none yet'}
-          {data.pendingEvents > 0 && ` · ${data.pendingEvents} waiting to be processed`}
+          {byFile ? t('marketplace.overview.lastImport', { time: lastAt }) : t('marketplace.overview.lastPush', { channel: name, time: lastAt })}
+          {data.pendingEvents > 0 && ` · ${t('marketplace.overview.waiting', { count: data.pendingEvents })}`}
         </p>
-        <Table rows={data.recentEvents} cols={cols} rowKey={e => e.id} empty={`No events from ${name} yet.`} />
+        <Table rows={data.recentEvents} cols={cols} rowKey={e => e.id} empty={t('marketplace.overview.noEvents', { channel: name })} />
       </Section>
     </div>
   )

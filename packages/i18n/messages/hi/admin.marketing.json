@@ -1,0 +1,4148 @@
+{
+  "traffic": {
+    "title": "ट्रैफ़िक",
+    "description": "विज़िटर कहाँ से आते हैं और क्या करते हैं",
+    "live": "लाइव: पिछले 30 मिनट की विज़िट और पिछले एक घंटे के ऑर्डर।",
+    "noSessionsYet": "अभी कोई सेशन नहीं",
+    "emptySessionsOrders": "इस अवधि में अभी कोई ट्रैक किया गया सेशन या ऑनलाइन ऑर्डर नहीं है।",
+    "tabs": {
+      "overview": "सारांश",
+      "acquisition": "विज़िटर कहाँ से आए",
+      "behaviour": "व्यवहार",
+      "funnel": "फ़नल",
+      "products": "प्रोडक्ट",
+      "search": "खोज",
+      "audience": "दर्शक",
+      "realtime": "रीयल-टाइम"
+    },
+    "insights": {
+      "title": "स्टोर ट्रैफ़िक",
+      "subject": "पेज व्यू और सेशन",
+      "unit": "विज़िट",
+      "noun": "पेज व्यू और सेशन",
+      "empty": "इस अवधि में कोई विज़िट नहीं।",
+      "allPages": "सभी पेज",
+      "productPages": "प्रोडक्ट पेज",
+      "byWeekday": "हफ़्ते के दिन के अनुसार विज़िट",
+      "viewsVsSessions": "पेज व्यू बनाम सेशन · साप्ताहिक"
+    },
+    "columns": {
+      "sessions": "सेशन",
+      "views": "व्यू",
+      "orders": "ऑर्डर",
+      "revenue": "आय",
+      "conversion": "कन्वर्ज़न",
+      "channel": "चैनल",
+      "product": "प्रोडक्ट",
+      "cart": "कार्ट",
+      "checkout": "चेकआउट",
+      "ordered": "ऑर्डर किया",
+      "paid": "भुगतान हुआ",
+      "device": "डिवाइस",
+      "source": "स्रोत",
+      "page": "पेज",
+      "entries": "एंट्री",
+      "exits": "एग्ज़िट",
+      "exitRate": "एग्ज़िट दर",
+      "landingPage": "लैंडिंग पेज",
+      "bounce": "बाउंस",
+      "revenueTracked": "आय (ट्रैक की गई)",
+      "newVisitors": "नए विज़िटर",
+      "ordersTracked": "ऑर्डर (ट्रैक किए गए)",
+      "revenuePerSession": "आय / सेशन",
+      "sourceMedium": "स्रोत / माध्यम",
+      "campaign": "कैंपेन",
+      "referrer": "रेफ़रर",
+      "viewers": "देखने वाले",
+      "cartAdds": "कार्ट में जोड़े",
+      "units": "यूनिट",
+      "viewToCart": "व्यू से कार्ट",
+      "cartToOrder": "कार्ट से ऑर्डर",
+      "viewToOrder": "व्यू से ऑर्डर",
+      "term": "शब्द",
+      "searches": "खोजें",
+      "searchers": "खोजने वाले",
+      "avgResults": "औसत नतीजे",
+      "zeroResult": "कोई नतीजा नहीं",
+      "clicked": "क्लिक किया",
+      "lastSearched": "आखिरी बार खोजा",
+      "customer": "ग्राहक",
+      "items": "आइटम",
+      "value": "मूल्य",
+      "lastAdded": "आखिरी बार जोड़ा",
+      "browser": "ब्राउज़र",
+      "operatingSystem": "ऑपरेटिंग सिस्टम",
+      "share": "हिस्सा",
+      "currentPage": "मौजूदा पेज",
+      "pages": "पेज",
+      "lastSeen": "आखिरी बार देखा",
+      "order": "ऑर्डर",
+      "total": "कुल",
+      "status": "स्थिति",
+      "placed": "कब किया"
+    },
+    "sections": {
+      "byChannel": "चैनल के अनुसार",
+      "drillDown": "विस्तार से देखें",
+      "topPages": "टॉप पेज",
+      "landingPages": "लैंडिंग पेज",
+      "viewsByPageType": "पेज के प्रकार के अनुसार व्यू",
+      "sessionDepth": "सेशन की गहराई (प्रति सेशन पेज)",
+      "heatmap": "दिन और घंटे के अनुसार पेज व्यू (IST)",
+      "funnel": "फ़नल",
+      "byDevice": "डिवाइस के अनुसार",
+      "abandonedCarts": "छोड़े गए कार्ट",
+      "opportunities": "अवसर: खूब देखा, कम खरीदा",
+      "promote": "प्रमोट करें: अच्छी बिक्री, कम व्यू",
+      "wishlisted": "सबसे ज़्यादा विशलिस्ट किए गए",
+      "backInStock": "स्टॉक वापसी के इंतज़ार में अनुरोध",
+      "allProducts": "सभी प्रोडक्ट",
+      "topTerms": "सबसे ज़्यादा खोजे गए शब्द",
+      "zeroTerms": "बिना नतीजे वाले शब्द: कैटलॉग की कमी",
+      "noEngagement": "नतीजे दिखे, पर न क्लिक हुआ न खरीदा",
+      "newReturning": "नए बनाम लौटने वाले",
+      "loggedIn": "साइन इन बनाम गेस्ट",
+      "topStates": "टॉप राज्य (ऑर्डर से)",
+      "topCities": "टॉप शहर (ऑर्डर से)",
+      "pageViewsPerMinute": "प्रति मिनट पेज व्यू",
+      "pagesBeingViewed": "अभी देखे जा रहे पेज",
+      "cameFrom": "वे कहाँ से आए",
+      "activeSessions": "सक्रिय सेशन",
+      "ordersLastHour": "पिछले एक घंटे के ऑर्डर",
+      "topSources": "टॉप स्रोत",
+      "topLanding": "टॉप लैंडिंग पेज",
+      "topProducts": "सबसे ज़्यादा देखे गए प्रोडक्ट",
+      "sessionsOrdersByDay": "दिन के अनुसार सेशन और ऑर्डर",
+      "sessionsOrdersByWeek": "हफ़्ते के अनुसार सेशन और ऑर्डर",
+      "paidOrganicByDay": "दिन के अनुसार पेड बनाम ऑर्गेनिक सेशन",
+      "paidOrganicByWeek": "हफ़्ते के अनुसार पेड बनाम ऑर्गेनिक सेशन"
+    },
+    "kpi": {
+      "visitors": "विज़िटर",
+      "pageviews": "पेज व्यू",
+      "pagesPerSession": "पेज / सेशन",
+      "bounceRate": "बाउंस दर",
+      "revenuePerSession": "आय / सेशन",
+      "onlineOrders": "ऑनलाइन ऑर्डर",
+      "attributedOrders": "स्रोत पता वाले ऑर्डर",
+      "paidSessions": "पेड सेशन",
+      "paidRevenue": "पेड चैनल से आय",
+      "channels": "चैनल",
+      "paymentsStarted": "शुरू हुए भुगतान",
+      "abandonedValue": "छोड़े गए कार्ट का मूल्य",
+      "productsViewed": "देखे गए प्रोडक्ट",
+      "productViews": "प्रोडक्ट व्यू",
+      "productOrders": "प्रोडक्ट ऑर्डर",
+      "uniqueSearchers": "अलग-अलग खोजने वाले",
+      "zeroRate": "बिना नतीजे की दर",
+      "searchToPurchase": "खोज से खरीद",
+      "orderValue": "ऑर्डर मूल्य"
+    },
+    "overview": {
+      "empty": "इस अवधि में अभी कोई ट्रैक किया गया सेशन नहीं है। ग्राहक स्टोर देखते हैं तो विज़िट दर्ज होती हैं।",
+      "visitorsSub": "साइन-इन से, वरना IP और डिवाइस से",
+      "bounceSub": "एक पेज वाले सेशन",
+      "onlineOrdersInAll": "कुल {count} ऑनलाइन ऑर्डर",
+      "conversionSub": "जिन सेशन में ऑर्डर हुआ",
+      "noProductViews": "अभी कोई प्रोडक्ट व्यू नहीं",
+      "note": "ट्रैक किए गए ऑर्डर वे हैं जिनका पुष्टि पेज ग्राहक ने उसी सेशन में खोला। आय में इस अवधि का हर वह ऑनलाइन ऑर्डर गिना जाता है जो न रद्द हुआ और न बिना भुगतान के रहा।"
+    },
+    "acquisition": {
+      "paidBadge": "पेड",
+      "noChannelData": "चैनल का कोई डेटा नहीं",
+      "attributedSub": "{share} में क्लिक या UTM टैग है",
+      "paidSessionsSub": "सेशन का {share}",
+      "paidRevenueSub": "आय का {share}",
+      "organicDirect": "ऑर्गेनिक और डायरेक्ट",
+      "paid": "पेड",
+      "utmCampaign": "UTM कैंपेन",
+      "referrerDomain": "रेफ़रर डोमेन",
+      "noCampaigns": "इस अवधि में UTM टैग वाली कोई विज़िट या ऑर्डर नहीं",
+      "noReferrers": "इस अवधि में दूसरी साइटों से कोई विज़िट नहीं",
+      "noData": "कोई डेटा नहीं",
+      "note": "सेशन इस आधार पर समूहित हैं कि विज़िटर कैसे पहुँचे (क्लिक id, UTM टैग, वरना भेजने वाली साइट)। ऑर्डर और आय हर ऑर्डर के 90 दिनों के भीतर के आखिरी विज्ञापन क्लिक या UTM टैग वाली विज़िट से आते हैं, जैसे Sources रिपोर्ट में, इसलिए बिना टैग वाला ऑर्डर Direct गिना जाता है। सोशल पोस्ट में {campaignTag} होता है। रेफ़रर ऑर्डर वे हैं जो उन सेशन में ट्रैक हुए।"
+    },
+    "behaviour": {
+      "empty": "इस अवधि में अभी कोई ट्रैक किया गया पेज व्यू नहीं है।",
+      "notTracked": "ऑर्डर पेज को छोड़कर अकाउंट के पेज ट्रैक नहीं होते।",
+      "onePage": "{bucket} पेज",
+      "manyPages": "{bucket} पेज",
+      "note": "न मिलने वाले (404) पेज ट्रैक नहीं होते: स्टोर का ट्रैकर सिर्फ़ जाने-पहचाने पेज प्रकार दर्ज करता है, इसलिए अभी 404 रिपोर्ट नहीं है।"
+    },
+    "pageTypes": {
+      "home": "होम",
+      "categories": "सभी श्रेणियाँ",
+      "category": "श्रेणी",
+      "product": "प्रोडक्ट",
+      "cart": "कार्ट",
+      "checkout": "चेकआउट",
+      "order_placed": "ऑर्डर पेज",
+      "search": "खोज"
+    },
+    "funnel": {
+      "empty": "इस अवधि में अभी कोई ट्रैक किया गया सेशन नहीं है, इसलिए दिखाने को कोई फ़नल नहीं है।",
+      "sessionsCount": "{count} सेशन",
+      "completedOnline": "{count} ऑनलाइन पूरे हुए",
+      "itemsCount": "{count} आइटम",
+      "dropped": "{count} छोड़ गए ({share})",
+      "noDrop": "कोई गिरावट नहीं",
+      "stepRate": "चरण {step} · पहले {before}",
+      "before": "पहले {count}",
+      "note": "हर चरण में वे सेशन गिने जाते हैं जो उस तक या उसके बाद के किसी चरण तक पहुँचे (Buy now सीधे चेकआउट पर ले जाता है)। \"ऑर्डर किया\" यानी ग्राहक ऑर्डर पुष्टि पेज तक पहुँचा; \"भुगतान हुआ\" यानी ऑर्डर का भुगतान हुआ या उसका COD वसूल हो गया। \"पहले\" उतनी ही लंबी पिछली अवधि है।",
+      "noSessions": "कोई सेशन नहीं",
+      "noAbandoned": "इस अवधि में कोई छोड़ा गया कार्ट नहीं",
+      "abandonedNote": "वे ग्राहक जिनका कार्ट सेव है, जिन्होंने इस अवधि में आइटम जोड़े (बाद के लिए सेव किए गए नहीं), उन्हें एक घंटे से ज़्यादा छोड़ा और तब से ऑर्डर नहीं किया।"
+    },
+    "steps": {
+      "sessions": "सेशन",
+      "product": "प्रोडक्ट देखा",
+      "cart": "कार्ट तक पहुँचे",
+      "checkout": "चेकआउट शुरू किया",
+      "placed": "ऑर्डर किया",
+      "paid": "ऑर्डर का भुगतान हुआ"
+    },
+    "channels": {
+      "direct": "डायरेक्ट",
+      "organic_search": "ऑर्गेनिक खोज",
+      "paid_search": "पेड खोज",
+      "paid_social": "पेड सोशल",
+      "organic_social": "सोशल",
+      "email": "ईमेल / मैसेजिंग",
+      "referral": "रेफ़रल",
+      "marketplace": "मार्केटप्लेस"
+    },
+    "products": {
+      "empty": "इस अवधि में अभी कोई प्रोडक्ट व्यू, कार्ट में जोड़ या ऑर्डर नहीं है।",
+      "ofViews": "व्यू का {share}",
+      "noOpportunities": "ऐसा कोई प्रोडक्ट नहीं जिसके 20+ व्यू हों और 1% से कम ऑर्डर",
+      "viewsOrders": "{views} व्यू · {orders} ऑर्डर",
+      "noPromote": "अभी कोई प्रोडक्ट कम ट्रैफ़िक पर 5%+ कन्वर्ज़न नहीं देता",
+      "rateOfViews": "{views} व्यू का {share}",
+      "noWishlist": "विशलिस्ट में कुछ नहीं",
+      "noRestock": "कोई भी रीस्टॉक का इंतज़ार नहीं कर रहा",
+      "search": "प्रोडक्ट खोजें",
+      "noMatch": "कोई प्रोडक्ट मेल नहीं खाता",
+      "noActivity": "प्रोडक्ट पर कोई गतिविधि नहीं",
+      "note": "ऑर्डर, यूनिट और आय में वे ऑनलाइन ऑर्डर गिने जाते हैं जो न रद्द हुए और न बिना भुगतान के रहे। \"कार्ट में जोड़े\" सर्वर पर सेव कार्ट में जोड़े गए आइटम हैं। विशलिस्ट और स्टॉक वापसी के अनुरोध मौजूदा कुल हैं।"
+    },
+    "search": {
+      "empty": "इस अवधि में अभी स्टोर पर कोई खोज नहीं हुई।",
+      "searchesSub": "{count} खोजें",
+      "purchaseSub": "{searchers} साइन-इन खोजने वालों में से {purchasers}",
+      "allFound": "हर खोज में कुछ न कुछ मिला",
+      "noneUnclicked": "नतीजे वाला कोई शब्द बिना क्लिक नहीं रहा",
+      "note": "क्लिक और खरीद सिर्फ़ साइन-इन खोजने वालों के लिए जोड़े जा सकते हैं: क्लिक यानी खोज के 30 मिनट के भीतर प्रोडक्ट देखना, खरीद यानी एक दिन के भीतर ऑनलाइन ऑर्डर।"
+    },
+    "audience": {
+      "noStates": "इस अवधि में शिपिंग पते वाला कोई ऑनलाइन ऑर्डर नहीं",
+      "note": "डिवाइस, ब्राउज़र और OS हर सेशन के user agent से आते हैं; बॉट डिवाइस में दिखते हैं और ब्राउज़र व OS में नहीं गिने जाते। विज़िटर अपने पहले सेशन पर नया माना जाता है, अगर अवधि से पहले के 90 दिनों में कोई विज़िट न हो (साइन-इन से, वरना IP और डिवाइस से मिलान)। लोकेशन IP से नहीं, ऑर्डर के शिपिंग पतों से आती है।"
+    },
+    "values": {
+      "mobile": "मोबाइल",
+      "tablet": "टैबलेट",
+      "desktop": "डेस्कटॉप",
+      "bot": "बॉट",
+      "new": "नए",
+      "returning": "लौटने वाले",
+      "signedIn": "साइन इन",
+      "guest": "गेस्ट"
+    },
+    "realtime": {
+      "now": "अभी",
+      "minutesAgo": "{minutes} मिनट पहले",
+      "last30": "पिछले 30 मिनट",
+      "lastHour": "पिछला एक घंटा",
+      "noBrowsing": "अभी कोई ब्राउज़ नहीं कर रहा",
+      "noActive": "पिछले 30 मिनट में कोई सक्रिय सेशन नहीं",
+      "noOrders": "पिछले एक घंटे में कोई ऑर्डर नहीं",
+      "footer": "यह टैब खुला रहने पर हर 30 सेकंड में रीफ़्रेश होता है। अपडेट: {time}।"
+    },
+    "shared": {
+      "new": "नया",
+      "points": "{value} अंक",
+      "week": "हफ़्ता {date}",
+      "noActivity": "इस अवधि में कोई गतिविधि नहीं",
+      "noSessions": "इस अवधि में कोई सेशन नहीं",
+      "noViews": "इस अवधि में कोई पेज व्यू नहीं",
+      "heatCell": "{day} {hour}:00 · {views} व्यू",
+      "swipe": "और घंटे देखने के लिए स्वाइप करें →"
+    }
+  },
+  "insights": {
+    "button": "इनसाइट्स",
+    "chartView": "चार्ट व्यू",
+    "mode3d": "3D",
+    "modeGrid": "ग्रिड",
+    "period": "अवधि",
+    "lastWeeks": "पिछले {weeks} हफ़्ते",
+    "unavailable": "इनसाइट्स अभी उपलब्ध नहीं हैं।",
+    "emptyRange": "इस अवधि में कुछ नहीं।",
+    "weekdayRhythm": "हफ़्ते के दिनों का रुझान",
+    "weekly": "साप्ताहिक",
+    "total": "कुल",
+    "weeklyAria": "साप्ताहिक {subject}",
+    "stats": {
+      "weekTotal": "{weeks} हफ़्तों का कुल",
+      "busiestDay": "सबसे व्यस्त दिन",
+      "longestStreak": "सबसे लंबा सिलसिला",
+      "currentStreak": "मौजूदा सिलसिला",
+      "days": "दिन",
+      "weeks": "{count, plural, one {{count} हफ़्ता} other {{count} हफ़्ते}}",
+      "shareOfTotal": "कुल का {share}",
+      "partOfWhole": "{whole} में से {part}",
+      "ofLabel": "{label} में से"
+    }
+  },
+  "enrichment": {
+    "title": "प्रोडक्ट के खाली फ़ील्ड भरता है",
+    "faqs": "FAQ ({count}, तभी जुड़ेंगे जब प्रोडक्ट में कोई न हो)",
+    "fields": {
+      "short_description": "संक्षिप्त विवरण",
+      "usage_instructions": "इस्तेमाल के निर्देश",
+      "care_instructions": "देखभाल के निर्देश",
+      "safety_warnings": "सुरक्षा चेतावनियाँ",
+      "meta_title": "SEO शीर्षक",
+      "meta_description": "SEO विवरण"
+    }
+  },
+  "googleDocs": {
+    "edit": "Google Docs में एडिट करें",
+    "pull": "Google Docs से लाएँ",
+    "openDoc": "डॉक खोलें",
+    "newDoc": "नया डॉक",
+    "importDoc": "Google Doc इंपोर्ट करें",
+    "address": "Google Docs का पता",
+    "paste": "Google Docs लिंक पेस्ट करें",
+    "import": "इंपोर्ट करें",
+    "opened": "लिंक किया गया Google Doc खोला",
+    "created": "Google Doc बनाया गया",
+    "replaceTitle": "यहाँ का टेक्स्ट बदलें?",
+    "replaceMessage": "“{title}” का टेक्स्ट बॉक्स की सामग्री की जगह ले लेगा। बोल्ड और दूसरी स्टाइलिंग नहीं रहेगी: यह फ़ील्ड सादा टेक्स्ट है। इसे रखने के लिए फ़ॉर्म सेव करें।",
+    "replace": "बदलें",
+    "broughtIn": "टेक्स्ट आ गया है। इसे रखने के लिए फ़ॉर्म सेव करें।"
+  },
+  "googleAds": {
+    "tabs": {
+      "overview": "सारांश",
+      "campaigns": "कैंपेन",
+      "adgroups": "ऐड ग्रुप और ऐड",
+      "keywords": "कीवर्ड और सर्च टर्म",
+      "products": "प्रोडक्ट",
+      "locations": "लोकेशन",
+      "recommendations": "सुझाव",
+      "changes": "बदलावों का इतिहास",
+      "conversions": "कन्वर्ज़न",
+      "experiments": "प्रयोग",
+      "audiences": "ऑडियंस",
+      "sync": "सिंक स्थिति",
+      "drafts": "ड्राफ़्ट"
+    },
+    "columns": {
+      "queued": "कतार में डाला",
+      "order": "ऑर्डर",
+      "kind": "प्रकार",
+      "value": "वैल्यू",
+      "click": "क्लिक",
+      "adsConsent": "विज्ञापन सहमति",
+      "status": "स्थिति",
+      "detail": "ब्योरा",
+      "action": "एक्शन",
+      "type": "टाइप",
+      "category": "श्रेणी",
+      "counting": "गिनती",
+      "goal": "लक्ष्य",
+      "when": "कब",
+      "what": "क्या",
+      "result": "नतीजा",
+      "by": "किसने",
+      "campaign": "कैंपेन",
+      "budget": "बजट",
+      "bidStrategy": "बोली रणनीति",
+      "cost": "खर्च",
+      "impr": "इंप्रे.",
+      "clicks": "क्लिक",
+      "ctr": "CTR",
+      "avgCpc": "औसत CPC",
+      "conv": "कन्व.",
+      "convValue": "कन्व. वैल्यू",
+      "roas": "ROAS",
+      "adGroup": "ऐड ग्रुप",
+      "maxCpc": "अधिकतम CPC",
+      "ad": "ऐड",
+      "policy": "पॉलिसी",
+      "searchTerm": "सर्च टर्म",
+      "matchedKeyword": "मिला हुआ कीवर्ड",
+      "keyword": "कीवर्ड",
+      "match": "मैच",
+      "qs": "QS",
+      "item": "आइटम",
+      "stock": "स्टॉक",
+      "price": "कीमत",
+      "unitMargin": "प्रति यूनिट मार्जिन",
+      "location": "लोकेशन",
+      "recommendation": "सुझाव",
+      "extraClicks": "अतिरिक्त क्लिक",
+      "extraConv": "अतिरिक्त कन्व.",
+      "extraCost": "अतिरिक्त खर्च",
+      "profitEffect": "मुनाफ़े पर असर (हमारा)",
+      "fields": "फ़ील्ड",
+      "list": "लिस्ट",
+      "on": "चालू",
+      "inSegment": "सेगमेंट में",
+      "uploaded": "अपलोड हुए",
+      "googleSize": "Google साइज़ (Search / Display)",
+      "matchRate": "मैच दर",
+      "lastRefresh": "आखिरी रिफ़्रेश",
+      "started": "शुरू हुआ",
+      "mode": "मोड",
+      "dates": "तारीखें",
+      "rows": "रो",
+      "errors": "गड़बड़ियाँ"
+    },
+    "status": {
+      "success": "सफल",
+      "partial": "आंशिक",
+      "error": "गड़बड़ी",
+      "disabled": "बंद",
+      "applied": "लागू हुआ",
+      "failed": "विफल",
+      "rejected": "अस्वीकृत",
+      "pending": "लंबित",
+      "uploaded": "अपलोड हुआ",
+      "skipped": "छोड़ा गया"
+    },
+    "statusInline": {
+      "success": "सफल",
+      "partial": "आंशिक",
+      "error": "गड़बड़ी",
+      "needsTerms": "शर्तें स्वीकार करनी हैं",
+      "nothingEnabled": "कुछ भी चालू नहीं",
+      "disabled": "बंद",
+      "skipped": "छोड़ा गया"
+    },
+    "page": {
+      "rangeTo": "से",
+      "via": {
+        "oauth": "Google साइन-इन",
+        "manual": "हाथ से दर्ज किया",
+        "manager": "प्लेटफ़ॉर्म द्वारा मैनेज",
+        "platform": "प्लेटफ़ॉर्म सर्विस अकाउंट"
+      },
+      "errors": {
+        "notConfigured": "इस प्लेटफ़ॉर्म पर Google Ads साइन-इन सेट नहीं है।",
+        "badState": "साइन-इन लिंक की समय-सीमा खत्म हो गई या उसमें छेड़छाड़ हुई। फिर कोशिश करें।",
+        "scopeNotGranted": "Google Ads की अनुमति नहीं मिली। Google की सहमति स्क्रीन पर इसे अनुमति दें।",
+        "accessDenied": "साइन-इन रद्द कर दिया गया।",
+        "missingParams": "Google से कोड के बिना जवाब आया। फिर कोशिश करें।"
+      },
+      "connectFailedReason": "{name} कनेक्ट नहीं हो सका। {reason}",
+      "connectFailedDetail": "{name} कनेक्ट नहीं हो सका: {detail}",
+      "signedInPick": "Google से साइन इन हो गया। अब गियर (ऊपर दाईं ओर) में खाता चुनें।",
+      "loadFailed": "लोड नहीं हो सका",
+      "testFailed": "टेस्ट विफल",
+      "syncFailed": "सिंक विफल",
+      "synced": "Google Ads से पिछले 30 दिन का डेटा सिंक हो गया।",
+      "syncStatus": "सिंक {status}: {errors}",
+      "disconnectFailed": "डिस्कनेक्ट नहीं हो सका",
+      "disconnected": "Google Ads डिस्कनेक्ट हो गया। सिंक की हुई रिपोर्ट रखी गई हैं।",
+      "accountFallback": "खाता",
+      "subtitle": "आपके Google Ads खाते की रिपोर्टिंग और कैंपेन",
+      "accountLine": "{name} {id} · {via}",
+      "accountLineManager": "{name} {id} · मैनेजर {manager} के ज़रिए · {via}",
+      "managerVia": "मैनेजर {manager} के ज़रिए · {via}",
+      "connectionTitle": "Google Ads कनेक्शन",
+      "testConnection": "कनेक्शन जाँचें",
+      "changeAccount": "खाता बदलें",
+      "disconnect": "डिस्कनेक्ट करें",
+      "disconnectConfirm": "Google Ads डिस्कनेक्ट करें? सिंक रुक जाएगा; पहले से सिंक हुई रिपोर्ट रहेंगी।",
+      "connectedToast": "Google Ads कनेक्ट हो गया। पिछले 30 दिन का डेटा लाने के लिए Sync now चलाएँ।",
+      "notConnectedNoWrite": "Google Ads अभी कनेक्ट नहीं है। Google Ads में बदलाव की अनुमति वाला एडमिन इसे कनेक्ट कर सकता है।",
+      "syncNow": "अभी सिंक करें (पिछले 30 दिन)",
+      "days": "{days} दिन",
+      "noData": "अभी तक कोई डेटा सिंक नहीं हुआ। पिछले 30 दिन का डेटा लाने के लिए टैब के पास वाला सिंक बटन दबाएँ।"
+    },
+    "sections": {
+      "alerts": "अलर्ट",
+      "campaigns": "कैंपेन",
+      "adGroups": "ऐड ग्रुप",
+      "ads": "ऐड",
+      "searchTerms": "सर्च टर्म",
+      "keywords": "कीवर्ड",
+      "shoppingItems": "Shopping आइटम",
+      "bestSellersMissing": "ज़्यादा बिकने वाले प्रोडक्ट जो Google नहीं दिखा रहा",
+      "locations": "लोकेशन",
+      "recommendations": "सुझाव",
+      "changesHere": "यहाँ किए गए बदलाव",
+      "changeHistory": "बदलावों का इतिहास (पिछले 14 दिन)",
+      "serverPurchases": "सर्वर से भेजी गई खरीदारी",
+      "conversionActions": "Google Ads में कन्वर्ज़न एक्शन",
+      "importSummary": "Google Ads इंपोर्ट का सारांश",
+      "uploadLog": "अपलोड लॉग",
+      "experiments": "प्रयोग",
+      "newExperiment": "नया प्रयोग",
+      "audiences": "Customer Match ऑडियंस",
+      "syncHistory": "सिंक इतिहास",
+      "ordersFromAds": "Google Ads से आए हमारे ऑर्डर",
+      "trend": "रुझान",
+      "byNetwork": "नेटवर्क के हिसाब से",
+      "byDevice": "डिवाइस के हिसाब से",
+      "accountHealth": "खाते की सेहत"
+    },
+    "kpi": {
+      "outOfStockSpend": "स्टॉक खत्म आइटम पर खर्च",
+      "lossSpend": "घाटे वाले आइटम पर खर्च",
+      "flaggedItems": "फ़्लैग किए गए आइटम",
+      "spend": "खर्च",
+      "impressions": "इंप्रेशन",
+      "clicks": "क्लिक",
+      "ctr": "CTR",
+      "avgCpc": "औसत CPC",
+      "conversions": "कन्वर्ज़न",
+      "convValue": "कन्व. वैल्यू",
+      "roasGoogle": "ROAS (Google)",
+      "costPerConv": "खर्च / कन्व.",
+      "optimizationScore": "ऑप्टिमाइज़ेशन स्कोर",
+      "orders": "ऑर्डर",
+      "netRevenue": "शुद्ध आय",
+      "trueRoas": "असली ROAS",
+      "grossProfit": "सकल मुनाफ़ा",
+      "poas": "POAS",
+      "profitAfterAds": "ऐड खर्च के बाद मुनाफ़ा",
+      "disapprovedAds": "नामंज़ूर ऐड",
+      "adsWithPolicyIssues": "पॉलिसी समस्या वाले ऐड",
+      "lastSync": "आखिरी सिंक"
+    },
+    "drafts": {
+      "heading": "अधूरे कैंपेन",
+      "untitled": "बिना नाम का कैंपेन",
+      "discardMessage": "Google Ads में कुछ भी नहीं बनाया गया है।"
+    },
+    "manage": {
+      "rejected": "Google Ads ने बदलाव अस्वीकार कर दिया",
+      "refreshLater": "{summary}. अगले सिंक पर टेबल अपडेट होगी।",
+      "requestFailed": "अनुरोध विफल"
+    },
+    "impact": {
+      "stockConflict": "स्टॉक से टकराव: {reason}",
+      "basis": "मुनाफ़े पर असर = Google के अनुमानित अतिरिक्त कन्वर्ज़न x {basis, select, adsOrders {आपका औसत Google Ads ऑर्डर} allOrders {आपका औसत ऑर्डर} other {ऑर्डर वैल्यू}} {margin, select, yes {{percent}% सकल मार्जिन पर (लागत कीमतों से)} other {(मार्जिन नहीं: लागत कीमतें मौजूद नहीं)}}, उसमें से अतिरिक्त खर्च घटाकर। यह अनुमान है, Google का आँकड़ा नहीं।"
+    },
+    "reports": {
+      "noData": "इस अवधि में कोई डेटा नहीं",
+      "policyAds": "{count} ऐड में पॉलिसी समस्या",
+      "noPolicy": "कोई पॉलिसी समस्या नहीं",
+      "noClickTracking": "इस स्टोर पर ऑर्डर की क्लिक ट्रैकिंग अभी उपलब्ध नहीं है, इसलिए आपके अपने ऑर्डर से हुई आय नहीं दिखाई जा सकती।",
+      "afterRefunds": "{amount} रिफ़ंड घटाकर",
+      "subTrueRoas": "शुद्ध आय / खर्च",
+      "subGrossProfit": "टैक्स छोड़कर, लागत कीमत घटाकर",
+      "subPoas": "सकल मुनाफ़ा / खर्च",
+      "ordersNote": "इस अवधि के भुगतान वाले, रद्द न हुए ऑर्डर जिनमें Google क्लिक आईडी (gclid, gbraid या wbraid) थी, पूरे हो चुके रिटर्न रिफ़ंड घटाकर। ऊपर Google की अपनी कन्वर्ज़न वैल्यू अलग गिनती कर सकती है (एट्रिब्यूशन विंडो, व्यू-थ्रू)।",
+      "trendAria": "समय के साथ ऐड खर्च, वैल्यू और क्लिक",
+      "accountBudget": "खाते का बजट",
+      "budgetUsed": "{limit} में से {served}",
+      "billing": "बिलिंग",
+      "checkInAds": "Google Ads में देखें",
+      "never": "कभी नहीं",
+      "campaignsCount": "कैंपेन ({count})",
+      "disapprovedBanner": "{count} ऐड नामंज़ूर हैं और नहीं चल रहे। वे नीचे सबसे पहले दिखाए गए हैं।",
+      "adGroupsCount": "ऐड ग्रुप ({count})",
+      "adsCount": "ऐड ({count})",
+      "adMetricsNote": "ऐड के आँकड़े पिछले पूरे सिंक तक के पिछले 30 दिन के हैं।",
+      "searchTermsCount": "सर्च टर्म ({count})",
+      "onlyMissing": "सिर्फ़ वे शब्द जो हम नहीं बेचते ({amount})",
+      "notInCatalogue": "कैटलॉग में नहीं",
+      "catalogueNote": "\"कैटलॉग में नहीं\" का मतलब है कि कोई प्रोडक्ट या श्रेणी का नाम इस शब्द से नहीं मिलता और स्टोर पर इसे खोजने वालों को कुछ नहीं मिला। इन्हें नेगेटिव कीवर्ड बनाने पर विचार करें।",
+      "keywordsCount": "कीवर्ड ({count})",
+      "keywordMetricsNote": "कीवर्ड के आँकड़े पिछले पूरे सिंक तक के पिछले 30 दिन के हैं।",
+      "flags": {
+        "outOfStock": "स्टॉक खत्म",
+        "negativeMargin": "घाटे में बिकता है",
+        "unprofitable": "ऐड खर्च > मार्जिन",
+        "unmatched": "कोई SKU मैच नहीं"
+      },
+      "itemsCount": "Shopping आइटम ({count})",
+      "priceNote": "कीमत और मार्जिन GST के बिना हैं (बिक्री कीमत में से लागत कीमत घटाकर)।",
+      "allGotImpressions": "इस अवधि में हर ज़्यादा बिकने वाले प्रोडक्ट को इंप्रेशन मिले।",
+      "sold": "बिके",
+      "locationsCount": "लोकेशन ({count})",
+      "locationsNote": "ऐड देखते या क्लिक करते समय लोग असल में कहाँ थे।",
+      "recommendationsCount": "सुझाव ({count})",
+      "noRecommendations": "कोई बाकी सुझाव नहीं।",
+      "account": "खाता",
+      "recManage": "हर रो के बटन से लागू करें या हटाएँ।",
+      "recReadOnly": "सिर्फ़ देखने के लिए। इन्हें Google Ads में लागू करें या हटाएँ।",
+      "noChanges": "कोई बदलाव दर्ज नहीं।",
+      "noSyncs": "अभी तक कोई सिंक नहीं।",
+      "modeToday": "आज",
+      "modeFull": "पूरा (30 दिन)",
+      "dateRange": "{from} से {to}",
+      "perDay": "{amount}/दिन"
+    },
+    "alerts": {
+      "rules": {
+        "budgetPacing": "बजट खर्च की रफ़्तार",
+        "spendSpike": "7 दिन के औसत की तुलना में खर्च में उछाल",
+        "cpaRoasTarget": "CPA / ROAS आपके लक्ष्य से बाहर",
+        "zeroConversions": "खर्च हो रहा है पर कोई कन्वर्ज़न नहीं",
+        "trackingStopped": "ट्रैकिंग रुक गई (क्लिक आईडी वाले ऑर्डर नहीं)",
+        "disapprovedAds": "हाल में नामंज़ूर हुए ऐड",
+        "merchantDisapproved": "खर्च वाले Merchant प्रोडक्ट नामंज़ूर",
+        "outOfStockAds": "स्टॉक खत्म आइटम पर ऐड",
+        "accountProblems": "खाते और बिलिंग की समस्याएँ"
+      },
+      "params": {
+        "pacePercent": "रोज़ के बजट का %",
+        "beforeHour": "इस घंटे से पहले (0-23)",
+        "percent": "औसत से % ज़्यादा",
+        "minSpend": "कम से कम खर्च",
+        "maxCpa": "अधिकतम खर्च / कन्वर्ज़न (0 = बंद)",
+        "minRoas": "कम से कम ROAS (0 = बंद)",
+        "days": "दिन",
+        "minClicks": "कम से कम क्लिक",
+        "budgetPercent": "खाते के बजट का इस्तेमाल हुआ %"
+      },
+      "loadFailed": "अलर्ट लोड नहीं हो सके",
+      "checkNow": "अभी अलर्ट जाँचें",
+      "digestNow": "साप्ताहिक सारांश अभी मुझे ईमेल करें",
+      "digestSent": "{count, plural, one {सारांश {count} पते पर भेजा गया।} other {सारांश {count} पतों पर भेजा गया।}}",
+      "settings": "अलर्ट सेटिंग",
+      "noneOpen": "कोई खुला अलर्ट नहीं। हर सिंक के बाद नियम चलते हैं।",
+      "noneOpenDismissed": "कोई खुला अलर्ट नहीं। हर सिंक के बाद नियम चलते हैं; हटाए गए {count} अलर्ट ठीक होने तक शांत रहेंगे।",
+      "since": "{date} से",
+      "dismiss": "अलर्ट हटाएँ",
+      "emailNew": "नए अलर्ट उन एडमिन को ईमेल करें जो Google Ads देख सकते हैं (वे हमेशा घंटी में दिखते हैं)",
+      "weeklyDigest": "साप्ताहिक सारांश ईमेल (सोमवार): खर्च, कन्वर्ज़न, असली ROAS / POAS, सबसे अच्छे और खराब कैंपेन, बेकार सर्च टर्म",
+      "reset": "रीसेट करें"
+    },
+    "audiences": {
+      "params": {
+        "minOrders": "कम से कम भुगतान वाले ऑर्डर",
+        "noOrderDays": "इतने दिन से कोई ऑर्डर नहीं",
+        "topPercent": "खर्च के हिसाब से टॉप %",
+        "orderedWithin": "इतने दिनों के भीतर ऑर्डर"
+      },
+      "segment": {
+        "repeatBuyers": {
+          "label": "बार-बार खरीदने वाले",
+          "description": "{minOrders} या उससे ज़्यादा भुगतान वाले ऑर्डर वाले ग्राहक",
+          "use": "Performance Max के लिए ऑडियंस संकेत; Search पर वफ़ादार खरीदारों पर ज़्यादा बोली के लिए ऑब्ज़र्वेशन।"
+        },
+        "lapsed": {
+          "label": "लंबे समय से न लौटे ग्राहक",
+          "description": "पहले खरीदा, पर पिछले {days} दिन में कोई भुगतान वाला ऑर्डर नहीं",
+          "use": "वापस लाने के लिए: Search पर टारगेट या ऑब्ज़र्व, Performance Max के लिए संकेत।"
+        },
+        "highValue": {
+          "label": "ज़्यादा कीमती ग्राहक",
+          "description": "कुल खर्च के हिसाब से टॉप {topPercent}% ग्राहक",
+          "use": "Performance Max के लिए ऑडियंस संकेत (इन जैसे और लोग ढूँढें)।"
+        },
+        "recentBuyers": {
+          "label": "हाल के खरीदार",
+          "description": "पिछले {days} दिन में भुगतान वाला ऑर्डर",
+          "use": "नए ग्राहक खोजने वाले कैंपेन से बाहर रखें, ताकि अभी-अभी खरीदने वालों के क्लिक पर पैसा न लगे।"
+        },
+        "b2b": {
+          "label": "बिज़नेस खाते",
+          "description": "कम से कम एक भुगतान वाले ऑर्डर वाले मंज़ूर बिज़नेस (B2B) खाते",
+          "use": "बिज़नेस खरीदारों को देखने और उन पर बोली लगाने के लिए Search पर ऑब्ज़र्वेशन।"
+        }
+      },
+      "segmentName": {
+        "repeatBuyers": "बार-बार खरीदने वाले",
+        "lapsed": "न लौटे ग्राहक",
+        "highValue": "कीमती ग्राहक",
+        "recentBuyers": "हाल के खरीदार",
+        "b2b": "B2B"
+      },
+      "enableFirst": "पहले कम से कम एक लिस्ट चालू करें।",
+      "refreshResult": "रिफ़्रेश {status}",
+      "refreshNow": "लिस्ट अभी रिफ़्रेश करें",
+      "consentNote": "लिस्ट हर दिन आपके ऑर्डर से दोबारा बनती हैं और सिर्फ़ बदलाव Google को भेजे जाते हैं (हैश किए हुए ईमेल और फ़ोन, Google के Data Manager API से)। सिर्फ़ वे ग्राहक शामिल हैं जिनके सबसे हाल के ऑर्डर में विज्ञापन कुकीज़ स्वीकार थीं: स्टोर में खाते के स्तर पर विज्ञापन सहमति नहीं है, इसलिए सबसे हाल के ऑर्डर का चुनाव माना जाता है। गेस्ट और मार्केटिंग से बाहर हुए ग्राहक कभी अपलोड नहीं होते।",
+      "sizeNote": "Google कोई लिस्ट तभी दिखाता है जब उसमें कम से कम {min} सक्रिय मैच हुए सदस्य हों (Search पर पहले 1,000 थे) और 5,000 या ज़्यादा अपलोड करने की सलाह देता है। तब तक साइज़ 0 दिखता है। Customer Match के लिए अच्छा पॉलिसी और भुगतान इतिहास चाहिए; लिस्ट को टारगेट करने के लिए 90 दिन का Google Ads इतिहास और USD 50,000 से ज़्यादा कुल खर्च भी चाहिए, वरना लिस्ट सिर्फ़ ऑब्ज़र्वेशन और एक्सक्लूज़न के काम आती हैं। सदस्यता {days} दिन बाद खत्म हो जाती है।",
+      "termsPrompt": "अपलोड से पहले पुष्टि करें कि स्टोर Customer Match पॉलिसी के तहत ग्राहक डेटा Google के साथ साझा कर सकता है।",
+      "termsAccept": "मैं Google की Customer Match शर्तें स्वीकार करता हूँ और मेरी प्राइवेसी पॉलिसी में सेवा देने वालों के साथ डेटा साझा करने की जानकारी है",
+      "accept": "स्वीकार करें",
+      "termsNoWrite": "Google Ads में बदलाव की अनुमति वाला एडमिन इन्हें स्वीकार कर सकता है।",
+      "noneOn": "अभी कोई लिस्ट चालू नहीं है।",
+      "savedRefresh": "सेव हो गया। अपलोड के लिए रिफ़्रेश करें।",
+      "saved": "सेव हो गया।",
+      "noBusiness": "अभी कोई मंज़ूर बिज़नेस खाता नहीं।",
+      "belowMinimum": "Google की {min} सदस्यों की न्यूनतम सीमा से कम: अभी ऐड नहीं चल रहे।",
+      "turnOn": "{name} चालू करें",
+      "notEligibleSearch": "Search पर योग्य नहीं",
+      "useInCampaign": "कैंपेन में इस्तेमाल करें",
+      "modes": {
+        "observation": {
+          "label": "ऑब्ज़र्वेशन",
+          "hint": "ऐड सबको दिखते रहते हैं; आप देख सकते हैं कि यह लिस्ट कैसा करती है और उस पर बोली लगा सकते हैं।"
+        },
+        "targeting": {
+          "label": "टारगेटिंग",
+          "hint": "ऐड सिर्फ़ इस लिस्ट के लोगों को दिखते हैं। पूरा Customer Match एक्सेस चाहिए।"
+        },
+        "exclusion": {
+          "label": "बाहर रखें",
+          "hint": "इस लिस्ट के लोगों को कभी ऐड न दिखाएँ (जैसे हाल के खरीदार)।"
+        },
+        "signal": {
+          "label": "ऑडियंस संकेत",
+          "hint": "Google को बताता है कि कौन खरीदता है; Performance Max नए ग्राहक भी ढूँढता रहता है।"
+        }
+      },
+      "loadGroupsFailed": "एसेट ग्रुप लोड नहीं हो सके",
+      "useTitle": "\"{name}\" को कैंपेन में इस्तेमाल करें",
+      "addToCampaign": "कैंपेन में जोड़ें",
+      "noCampaigns": "कोई Search, Shopping या Performance Max कैंपेन नहीं। पहले Google Ads सिंक करें।",
+      "assetGroup": "एसेट ग्रुप",
+      "checkNote": "Google पहले बदलाव जाँचता है; यह बदलावों के इतिहास में दर्ज होता है।"
+    },
+    "connect": {
+      "notConfiguredTitle": "इस प्लेटफ़ॉर्म पर Google Ads सेट नहीं है",
+      "redirectUriNote": "Google OAuth क्लाइंट का रीडायरेक्ट URI (वही जो Merchant Center इस्तेमाल करता है): <code>{uri}</code>",
+      "orOwn": "या नीचे {tab} में अपने डेवलपर टोकन से कनेक्ट करें।",
+      "listFailed": "खाते सूचीबद्ध नहीं हो सके",
+      "connectFailed": "कनेक्ट नहीं हो सका",
+      "clearFailed": "साइन-इन हटाया नहीं जा सका",
+      "tabs": {
+        "google": "Google से साइन इन करें",
+        "manual": "हाथ से दर्ज करें",
+        "own": "आपके अपने API क्रेडेंशियल",
+        "manager": "प्लेटफ़ॉर्म द्वारा मैनेज",
+        "create": "नया खाता बनाएँ",
+        "platform": "प्लेटफ़ॉर्म सर्विस अकाउंट"
+      },
+      "title": "Google Ads कनेक्ट करें",
+      "intro": "रिपोर्टिंग: आपके स्टोर के ऑर्डर और मार्जिन के साथ खर्च, क्लिक और कन्वर्ज़न। कनेक्ट करने से आपके Google Ads खाते में कुछ नहीं बदलता; Pro और उससे ऊपर के प्लान में आप यहीं से कैंपेन बना और बदल भी सकते हैं।",
+      "googleIntro": "ऐसे Google यूज़र से साइन इन करें जो आपका Google Ads खाता खोल सके। अगर कोई एजेंसी या मैनेजर खाता इसे संभालता है, तो आप उसे उस मैनेजर के अंदर चुन सकते हैं।",
+      "connectWithGoogle": "Google से कनेक्ट करें",
+      "notSetUp": "इस प्लेटफ़ॉर्म पर साइन-इन सेट नहीं है। रीडायरेक्ट URI: <code>{uri}</code>",
+      "signedInChoose": "साइन इन हो गया। रिपोर्टिंग के लिए Google Ads खाता चुनें:",
+      "loadingAccounts": "खाते लोड हो रहे हैं",
+      "noAccounts": "इस साइन-इन से कोई उपयोग लायक Google Ads खाता नहीं मिला। उस Google यूज़र से साइन इन करें जिसके पास आपके Google Ads खाते (या उसके मैनेजर खाते) की पहुँच है।",
+      "unnamed": "बिना नाम का खाता",
+      "testAccount": "टेस्ट खाता",
+      "viaManager": "मैनेजर {name} {id} के ज़रिए",
+      "useThis": "यह खाता इस्तेमाल करें",
+      "skippedCount": "{count} खाते पढ़े नहीं जा सके",
+      "differentAccount": "दूसरे Google खाते से साइन इन करें",
+      "customerId": "कस्टमर आईडी",
+      "managerIdOptional": "मैनेजर आईडी (लॉगिन कस्टमर आईडी, वैकल्पिक)",
+      "managerPlaceholder": "सिर्फ़ तब जब मैनेजर खाता पहुँच देता हो",
+      "refreshTokenPlatform": "OAuth रिफ़्रेश टोकन (adwords स्कोप, प्लेटफ़ॉर्म OAuth क्लाइंट को जारी)",
+      "verifySave": "जाँचें और सेव करें",
+      "ownIntro": "प्लेटफ़ॉर्म की जगह अपना खुद का Google Ads API एक्सेस इस्तेमाल करें:",
+      "ownStep1": "अपने Google Ads मैनेजर खाते में Admin, API Center खोलें और डेवलपर टोकन कॉपी करें (लाइव खातों के लिए Basic access के लिए आवेदन करें)।",
+      "ownStep2": "Google Cloud में Google Ads API चालू करें और {url} को अधिकृत रीडायरेक्ट URI रखकर OAuth क्लाइंट (Web application) बनाएँ।",
+      "ownStep3": "Google OAuth Playground में \"Use your own OAuth credentials\" चुनें, वही क्लाइंट डालें, स्कोप {adwords} को अधिकृत करें (कन्वर्ज़न अपलोड के लिए {datamanager} भी जोड़ें) और कोड के बदले रिफ़्रेश टोकन लें। अगर सहमति स्क्रीन Testing में है तो टोकन 7 दिन बाद खत्म हो जाता है; सिंक जारी रखने के लिए उसे publish करें।",
+      "developerToken": "डेवलपर टोकन",
+      "leaveBlank": "प्लेटफ़ॉर्म टोकन के लिए खाली छोड़ें",
+      "clientId": "OAuth क्लाइंट ID",
+      "clientIdHint": "अंत में {suffix} होता है",
+      "clientSecret": "OAuth क्लाइंट सीक्रेट",
+      "refreshTokenOwn": "रिफ़्रेश टोकन (इसी क्लाइंट को जारी)",
+      "secretsNote": "सीक्रेट एन्क्रिप्ट करके रखे जाते हैं और दोबारा कभी नहीं दिखाए जाते।",
+      "managerIntro": "प्लेटफ़ॉर्म का मैनेजर खाता {id} आपके लिए आपका खाता पढ़ता है। अगर यह अभी लिंक नहीं है, तो हम लिंक अनुरोध भेजते हैं जिसे आप Google Ads में स्वीकार करते हैं (Admin, Access and security, Managers)।",
+      "customerIdPlaceholder": "आपकी कस्टमर आईडी, 123-456-7890",
+      "linkAccount": "खाता लिंक करें",
+      "createProOnly": "अपने स्टोर के लिए Google Ads खाता बनाना Pro प्लान के Google Ads कैंपेन मैनेजमेंट का हिस्सा है।",
+      "platformIntro": "फ़्लैगशिप स्टोर प्लेटफ़ॉर्म के Google सर्विस अकाउंट से (वही जो Merchant Center सिंक इस्तेमाल करता है) बिना साइन-इन के अपना Google Ads खाता पढ़ सकता है:",
+      "platformStep1": "Google Ads में Admin, Access and security, Users खोलें और <code>{email}</code> को Standard (या Read only) एक्सेस के साथ जोड़ें। अगर कोई मैनेजर खाता स्टोर संभालता है तो इसे उसी में जोड़ें।",
+      "platformServiceAccount": "प्लेटफ़ॉर्म सर्विस अकाउंट",
+      "platformStep2Set": "प्लेटफ़ॉर्म ऑपरेटर उस खाते की कस्टमर आईडी (अभी {id}) सेट करता है, और मैनेजर के ज़रिए होने पर मैनेजर खाता आईडी भी।",
+      "platformStep2Unset": "प्लेटफ़ॉर्म ऑपरेटर उस खाते की कस्टमर आईडी (सेट नहीं) सेट करता है, और मैनेजर के ज़रिए होने पर मैनेजर खाता आईडी भी।",
+      "platformNote": "दूसरे विकल्पों से बना कनेक्शन पहले लागू होता है; इस पर लौटने के लिए उसे डिस्कनेक्ट करें।",
+      "billing": {
+        "approved": "बिलिंग सेट है (मासिक इनवॉइस)।",
+        "approvedHeld": "बिलिंग मंज़ूर है; पहला खाता बजट मंज़ूरी का इंतज़ार कर रहा है।",
+        "pending": "बिलिंग सेटअप Google की मंज़ूरी का इंतज़ार कर रहा है।",
+        "cancelled": "बिलिंग सेटअप रद्द कर दिया गया।",
+        "none": "अभी कोई बिलिंग नहीं मिली। कार्ड भुगतान API को नहीं दिखते, इसलिए अगर आपने जोड़ दिया है तो Google Ads में Billing देखें।"
+      },
+      "createFailed": "खाता नहीं बन सका",
+      "billingFailed": "बिलिंग पढ़ी नहीं जा सकी",
+      "created": "{name} {id} बन गया (INR, भारतीय समय), प्लेटफ़ॉर्म खाते द्वारा मैनेज।",
+      "invited": "{email} पर Admin न्योता भेजा गया। Google Ads में खाता खोलने के लिए उस इनबॉक्स से उसे स्वीकार करें।",
+      "inviteFailed": "{email} को न्योता नहीं जा सका: {error}",
+      "addPayment": "ऐड चलने से पहले भुगतान का तरीका जोड़ें",
+      "payStep1": "न्योते वाले Google खाते से Google Ads खोलें और {id} पर जाएँ।",
+      "payStep2": "Billing, फिर Settings में जाएँ और अपना कार्ड या बैंक ब्योरा जोड़ें। पैसे आपके भुगतान तरीके से कटते हैं, Jeffi से नहीं।",
+      "billingLink": "Google Ads में बिलिंग",
+      "checkBilling": "बिलिंग जाँचें",
+      "createIntro": "अभी Google Ads खाता नहीं है? हम प्लेटफ़ॉर्म के मैनेजर खाते {id} के तहत आपके स्टोर के लिए एक खाता बनाते हैं, भारतीय रुपये और भारतीय समय में (बनने के बाद दोनों बदले नहीं जा सकते)। फिर आप Google Ads में अपना भुगतान तरीका जोड़ते हैं।",
+      "accountName": "खाते का नाम",
+      "storeNamePlaceholder": "आपके स्टोर का नाम",
+      "emailLabel": "आपका Google खाता ईमेल (बिलिंग जोड़ने के लिए Admin एक्सेस मिलेगा)",
+      "createButton": "इस स्टोर के लिए Google Ads खाता बनाएँ"
+    },
+    "conversions": {
+      "request": {
+        "processing": "प्रोसेस हो रहा है",
+        "accepted": "स्वीकार",
+        "partlyRejected": "कुछ अस्वीकार",
+        "rejected": "अस्वीकार",
+        "noStatus": "कोई स्थिति नहीं"
+      },
+      "unreachable": "Google Ads तक पहुँचा नहीं जा सका",
+      "requestsFailed": "अपलोड अनुरोध लोड नहीं हो सके",
+      "createdAction": "\"{name}\" बन गया। नया ऐक्शन बनने के लगभग 6 घंटे बाद Google उसमें अपलोड लेता है।",
+      "usingExisting": "मौजूदा \"{name}\" ऐक्शन इस्तेमाल हो रहा है।",
+      "nowUploadTo": "अब ख़रीद \"{name}\" में अपलोड होंगी।",
+      "stopped": "अपलोड रुक गए। ऑर्डर कतार में जुड़ते रहेंगे और ऐक्शन दोबारा तय होने पर भेजे जाएँगे।",
+      "chooseFirst": "कुछ अपलोड नहीं हुआ: पहले कोई कन्वर्ज़न ऐक्शन चुनें।",
+      "uploadResult": "अपलोड {uploaded}, दोबारा कोशिश {retrying}, विफल {failed}, छोड़े {skipped}।",
+      "nowAdsApi": "अब कन्वर्ज़न Google Ads API से अपलोड होंगे।",
+      "nowDataManager": "अब कन्वर्ज़न Data Manager API से अपलोड होंगे।",
+      "checkWarnings": "{message} चेतावनियाँ: {warnings}",
+      "retried": "{count, plural, one {{count} विफल अपलोड अगली बार के लिए फिर कतार में जोड़ा गया।} other {{count} विफल अपलोड अगली बार के लिए फिर कतार में जोड़े गए।}}",
+      "title": "सर्वर-साइड कन्वर्ज़न",
+      "needsUpdate": "कन्वर्ज़न अपलोड के लिए इस स्टोर में डेटाबेस अपडेट चाहिए। वे अगली रिलीज़ के बाद शुरू होंगे।",
+      "checkSetup": "सेटअप जाँचें",
+      "uploadNow": "अभी अपलोड करें",
+      "stopUploading": "अपलोड रोकें",
+      "uploadingTo": "<b>{name}</b> में अपलोड हो रहा है <muted>(आईडी {id}, खाता {account}, {date} को तय)</muted>",
+      "fallbackAction": "कन्वर्ज़न ऐक्शन",
+      "otherAccount": "\"{name}\" खाते {account} के लिए चुना गया था, पर अभी {connected} कनेक्ट है। इस खाते के लिए कोई ऐक्शन चुनें; तब तक अपलोड रुके रहेंगे।",
+      "noAction": "अभी कोई कन्वर्ज़न ऐक्शन नहीं: Google Ads क्लिक से आए ऑर्डर कतार में हैं पर अपलोड नहीं हो रहे।",
+      "createHint": "<b>{name}</b> इम्पोर्ट ऐक्शन बनाएँ (कैटेगरी Purchase, हर ख़रीद गिनी जाए, 90 दिन की क्लिक विंडो, INR) और उसमें अपलोड करें, या नीचे से कोई मौजूदा इम्पोर्ट ऐक्शन चुनें।",
+      "primaryBidding": "प्राइमरी (बोली के लिए इस्तेमाल)",
+      "offByDefault": "डिफ़ॉल्ट रूप से बंद: Google टैग पहले से ख़रीद कन्वर्ज़न भेजता है",
+      "creating": "बनाया जा रहा है...",
+      "createButton": "\"{name}\" बनाएँ",
+      "dedupeTitle": "हर ख़रीद एक ही बार गिनें",
+      "dedupeBody": "Google टैग का ख़रीद कन्वर्ज़न (Site Controls > Google tag & Ads) और यह सर्वर कन्वर्ज़न एक ही ऑर्डर देखते हैं, इसलिए इनमें से सिर्फ़ एक प्राइमरी होना चाहिए; दूसरे को सेकेंडरी करें। हम सर्वर वाले को प्राइमरी रखने की सलाह देते हैं: यह उन ख़रीदारों को भी गिनता है जिनके ब्राउज़र ने टैग रोका और डिलीवर हुए COD ऑर्डर भी, और ऑर्डर रद्द या रिफ़ंड होने पर सुधर जाता है। इसे Google Ads में Goals > Conversions > Summary > ऐक्शन > Goal and action optimization से बदलें।",
+      "queueRules": "Google Ads क्लिक से आया ऑर्डर भुगतान होने पर (COD: डिलीवरी होने पर) कतार में जाता है और क्लिक के कम से कम 6 घंटे बाद, हर 30 मिनट में अपलोड होता है। वैल्यू टैक्स और शिपिंग समेत ऑर्डर का कुल है, वही जो Google टैग बताता है। 90 दिन से पुराने क्लिक छोड़ दिए जाते हैं।",
+      "refundsDataManager": "आंशिक रिफ़ंड और रिटर्न पर, Google के ख़रीद प्रोसेस करने के बाद (ज़्यादा से ज़्यादा एक दिन बाद) वैल्यू दोबारा बताई जाती है। रद्द और पूरे रिफ़ंड वैल्यू को 0 कर देते हैं: Data Manager API कन्वर्ज़न हटा नहीं सकता, इसलिए वह एक बार गिना ही जाता है।",
+      "refundsAdsApi": "ख़रीद के 24 घंटे बाद से, रद्द और पूरे रिफ़ंड वापस लिए जाते हैं और आंशिक रिफ़ंड व रिटर्न की वैल्यू दोबारा बताई जाती है।",
+      "lastRun": "<muted>पिछला रन {date}: </muted>{uploaded} अपलोड, {retrying} दोबारा कोशिश में, {failed} विफल, {skipped} छोड़े",
+      "purchaseValue": "{value} ख़रीद वैल्यू",
+      "waitingOverall": "कुल {n} इंतज़ार में",
+      "failedOverall": "कुल {n} विफल",
+      "skippedSub": "नहीं भेजे, कारण सहित",
+      "processingTitle": "Google प्रोसेसिंग (Data Manager API)",
+      "access": {
+        "manualToken": "अपलोड हाथ से डाले गए रिफ़्रेश टोकन का इस्तेमाल करते हैं, जिसे Data Manager अनुमति चाहिए (स्कोप {scope})। अगर अपलोड में अनुमति की त्रुटि आए तो Google साइन-इन से दोबारा कनेक्ट करें।",
+        "reconnectTitle": "कन्वर्ज़न अपलोड चालू करने के लिए दोबारा कनेक्ट करें",
+        "notAllowedTitle": "कन्वर्ज़न अपलोड की अभी अनुमति नहीं है",
+        "ownBody": "कन्वर्ज़न Data Manager API से Google को जाते हैं, जिसे Google साइन-इन पर एक और अनुमति चाहिए। दोबारा कनेक्ट करें और Google की सहमति स्क्रीन पर उसे अनुमति दें; कनेक्ट खाता वही रहेगा। इस बीच ऑर्डर कतार में जुड़ते रहेंगे।",
+        "managerBody": "प्लेटफ़ॉर्म का मैनेजर कनेक्शन अभी Data Manager अपलोड की अनुमति नहीं देता। प्लेटफ़ॉर्म टीम को Data Manager अनुमति के साथ अपना Google Ads टोकन दोबारा जारी करना होगा। इस बीच ऑर्डर कतार में जुड़ते रहेंगे।",
+        "platformBody": "प्लेटफ़ॉर्म सर्विस अकाउंट अभी Data Manager API इस्तेमाल नहीं कर सकता: उसके Google Cloud प्रोजेक्ट में API चालू करें, वहाँ उसे Service Usage Consumer रोल दें, और इस Google Ads खाते में उसे यूज़र (Standard या Admin) के रूप में जोड़ें। इस बीच ऑर्डर कतार में जुड़ते रहेंगे।",
+        "reconnect": "Google Ads दोबारा कनेक्ट करें",
+        "adminCanReconnect": "Google Ads लिखने की पहुँच वाला एडमिन दोबारा कनेक्ट कर सकता है।"
+      },
+      "dataManagerApi": "Data Manager API (सुझाया गया)",
+      "uploadThrough": "अपलोड का तरीका",
+      "uploadsThrough": "{api} से अपलोड होता है।",
+      "adsApiWarning": "15 जून 2026 से Google, Google Ads API से क्लिक-कन्वर्ज़न अपलोड सिर्फ़ उन डेवलपर टोकन से लेता है जिन्होंने उससे पहले ऑफ़लाइन कन्वर्ज़न अपलोड किए थे; बाकी अस्वीकार होते हैं ({code})। इसे तभी रखें जब प्लेटफ़ॉर्म का टोकन उनमें से हो।",
+      "cols": {
+        "sent": "भेजा गया",
+        "events": "इवेंट",
+        "requestId": "अनुरोध आईडी"
+      },
+      "requestsIntro": "Google हर अपलोड स्वीकार करने के बाद जाँचता है और लगभग 30 मिनट बाद (एक दिन तक) हर ऑर्डर के बजाय हर अपलोड की रिपोर्ट देता है। जब किसी अपलोड का हर इवेंट अस्वीकार होता है तो उसके ऑर्डर यहाँ और लॉग में चिह्नित होते हैं; कुछ अस्वीकार हुए अपलोड के कारण नीचे दिखते हैं।",
+      "noRequests": "Data Manager API से अभी कुछ नहीं भेजा गया।",
+      "purchases": "ख़रीद",
+      "adjustments": "समायोजन",
+      "rejectedReasons": "अस्वीकार: {reasons}",
+      "warningReasons": "चेतावनियाँ: {reasons}",
+      "fieldsIgnored": "अनदेखे फ़ील्ड: {fields}",
+      "statusCheck": "स्थिति जाँच: {error}",
+      "checkedTimes": "{n} बार जाँचा",
+      "verdict": {
+        "confirmed": "Google ने पुष्टि की",
+        "processing": "{date} को भेजा; Google प्रोसेस कर रहा है",
+        "partial": "Google ने इस अपलोड के {total} में से {rejected} इवेंट अस्वीकार किए ({reasons}); कौन से, यह नहीं बताया जाता",
+        "noStatus": "{date} को भेजा; Google ने कोई स्थिति नहीं दी"
+      },
+      "enhancedOn": "एन्हांस्ड कन्वर्ज़न चालू हैं: विज्ञापन कुकी स्वीकार करने वाले ख़रीदारों का ईमेल और फ़ोन हैश (SHA-256) करके भेजा जाता है; बाकी सबके लिए सिर्फ़ क्लिक आईडी (सहमति से इनकार, या कोई विकल्प दर्ज न होने पर खाते का डिफ़ॉल्ट)।",
+      "enhancedOff": "सिर्फ़ क्लिक आईडी भेजी जाती हैं। विज्ञापन कुकी स्वीकार करने वाले ख़रीदारों का हैश किया ईमेल और फ़ोन जोड़ने के लिए Google Ads (Goals > Settings) में लीड के लिए एन्हांस्ड कन्वर्ज़न चालू करें और कस्टमर डेटा शर्तें स्वीकार करें।",
+      "managedIn": "इस खाते के कन्वर्ज़न ऐक्शन {account} में मैनेज होते हैं।",
+      "manyPrimary": "{n} ख़रीद ऐक्शन प्राइमरी हैं ({names}), इसलिए हर बिक्री बोली के लिए {n} बार गिनी जाती है। एक को छोड़कर बाकी सेकेंडरी करें।",
+      "noImportAction": "अभी कोई चालू इम्पोर्ट (UPLOAD_CLICKS) ऐक्शन नहीं; ऊपर एक बनाएँ।",
+      "noActions": "इस खाते में कोई कन्वर्ज़न ऐक्शन नहीं।",
+      "uploadingHere": "यहाँ अपलोड हो रहा",
+      "primary": "प्राइमरी",
+      "secondary": "सेकेंडरी",
+      "uploadHere": "यहाँ अपलोड करें",
+      "noDiagnostics": "Google के पास अभी अपलोड डायग्नोस्टिक्स नहीं हैं। वे इम्पोर्ट के पिछले पूरे दिन को कवर करते हैं।",
+      "diagSummary": "{total} में से {ok} स्वीकार ({rate}), {pending} लंबित। पिछला अपलोड {last}।",
+      "alertShare": "{error}: अपलोड का {percent}",
+      "dailyLine": "{day}: {ok} सफल, {failed} विफल, {pending} लंबित",
+      "kinds": {
+        "purchase": "ख़रीद",
+        "retraction": "वापसी",
+        "restatement": "वैल्यू संशोधन"
+      },
+      "retryAll": "सभी विफल दोबारा आज़माएँ",
+      "all": "सभी",
+      "noun": "अपलोड",
+      "noQueue": "अभी कतार में कुछ नहीं। Google Ads क्लिक से आए ऑर्डर भुगतान होने पर (COD: डिलीवरी होने पर) यहाँ दिखते हैं।",
+      "yes": "हाँ",
+      "no": "नहीं",
+      "uploadedAt": "{date} को अपलोड",
+      "nextTry": "अगली कोशिश {date}",
+      "retry": "दोबारा आज़माएँ"
+    },
+    "experiments": {
+      "strategy": {
+        "maximizeConversions": "कन्वर्ज़न अधिकतम करें",
+        "maximizeConversionValue": "कन्वर्ज़न वैल्यू अधिकतम करें",
+        "manualCpc": "मैनुअल CPC",
+        "maximizeClicks": "क्लिक अधिकतम करें"
+      },
+      "metrics": {
+        "clicks": "क्लिक",
+        "conversions": "कन्वर्ज़न",
+        "impressions": "इंप्रेशन",
+        "cost": "लागत",
+        "value": "कन्वर्ज़न वैल्यू"
+      },
+      "actions": {
+        "end": "समाप्त करें",
+        "promote": "प्रमोट करें",
+        "graduate": "अलग कैंपेन बनाएँ"
+      },
+      "confirm": {
+        "end": "प्रयोग समाप्त करें? ट्रायल चलना बंद होगा; मूल कैंपेन बिना बदलाव चलता रहेगा।",
+        "promote": "ट्रायल को प्रमोट करें? Google उसके बदलाव मूल कैंपेन में कॉपी करके ट्रायल रोक देता है।",
+        "graduate": "ट्रायल को ग्रेजुएट करें? वह नीचे दिए दैनिक बजट के साथ अपना अलग कैंपेन बन जाता है; मूल कैंपेन नहीं बदलता।"
+      },
+      "readFailed": "Google Ads से प्रयोग पढ़े नहीं जा सके",
+      "titleCount": "प्रयोग ({count})",
+      "refresh": "Google Ads से रीफ़्रेश करें",
+      "empty": "अभी कोई प्रयोग नहीं। ट्रायल कैंपेन के ट्रैफ़िक के एक हिस्से पर दूसरी बोली रणनीति चलाकर दोनों की तुलना करता है।",
+      "proOnly": "प्रयोग बनाना और चलाना Pro प्लान के Google Ads कैंपेन मैनेजमेंट का हिस्सा है।",
+      "promotion": "प्रमोशन {status}",
+      "campaignId": "कैंपेन {id}",
+      "trialGets": "ट्रायल को {pct}% ट्रैफ़िक",
+      "until": "{date} तक",
+      "trialStrategy": "ट्रायल: {strategy}",
+      "targetCpaValue": "टारगेट CPA {amount}",
+      "targetRoasValue": "टारगेट ROAS {pct}%",
+      "graduateBudget": "ग्रेजुएट हुए कैंपेन का दैनिक बजट",
+      "cols": {
+        "metric": "मेट्रिक",
+        "base": "मूल",
+        "trial": "ट्रायल",
+        "difference": "अंतर (Google अनुमान)",
+        "significance": "सार्थकता"
+      },
+      "significant": "सार्थक (p {p})",
+      "notYet": "अभी नहीं (p {p})",
+      "noResults": "ट्रायल को ट्रैफ़िक मिलने पर नतीजे दिखते हैं। Google से ताज़ा जानकारी पढ़ने के लिए रीफ़्रेश करें।",
+      "pickCampaign": "कोई कैंपेन चुनें",
+      "nameProblem": "प्रयोग को नाम दें",
+      "shareProblem": "ट्रायल का हिस्सा 1 से 99% होना चाहिए",
+      "rejected": "Google Ads ने प्रयोग अस्वीकार किया",
+      "previewOk": "Google ने प्रयोग स्वीकार किया (अभी कुछ बना नहीं)।",
+      "created": "प्रयोग बनकर तय हो गया। वह अपनी शुरू होने की तारीख से चलेगा।",
+      "intro": "ट्रायल कैंपेन की एक कॉपी है जिसमें दूसरी बोली रणनीति या टारगेट होता है, ट्रैफ़िक और बजट के एक हिस्से पर। दोनों हिस्सों का बजट अलग नहीं हो सकता (वे कैंपेन का बजट साझा करते हैं); ग्रेजुएट करने पर ट्रायल को अपना बजट मिलता है।",
+      "campaignField": "कैंपेन (Search या Display)",
+      "name": "प्रयोग का नाम",
+      "namePlaceholder": "जैसे tROAS 400% टेस्ट",
+      "trialBidStrategy": "ट्रायल की बोली रणनीति",
+      "targetCpaOptional": "टारगेट CPA (वैकल्पिक)",
+      "targetRoasOptional": "टारगेट ROAS % (वैकल्पिक)",
+      "shareField": "ट्रायल का ट्रैफ़िक हिस्सा (%)",
+      "startOptional": "शुरू (वैकल्पिक)",
+      "endOptional": "समाप्ति (वैकल्पिक)",
+      "now": "अभी",
+      "campaignEnd": "कैंपेन की समाप्ति",
+      "noCampaigns": "अभी कोई Search या Display कैंपेन सिंक नहीं हुआ।",
+      "checkWithGoogle": "Google से जाँचें",
+      "createSchedule": "बनाएँ और तय करें"
+    },
+    "manageActions": {
+      "pause": {
+        "campaign": "कैंपेन रोकें",
+        "adGroup": "ऐड ग्रुप रोकें",
+        "ad": "ऐड रोकें",
+        "keyword": "कीवर्ड रोकें"
+      },
+      "enable": {
+        "campaign": "कैंपेन चालू करें",
+        "adGroup": "ऐड ग्रुप चालू करें",
+        "ad": "ऐड चालू करें",
+        "keyword": "कीवर्ड चालू करें"
+      },
+      "remove": {
+        "campaign": "कैंपेन हटाएँ",
+        "adGroup": "ऐड ग्रुप हटाएँ",
+        "ad": "ऐड हटाएँ",
+        "keyword": "कीवर्ड हटाएँ",
+        "negativeKeyword": "नेगेटिव कीवर्ड हटाएँ"
+      },
+      "removeMessage": {
+        "campaign": "Google Ads में कैंपेन \"{name}\" हटाएँ? हटाई गई चीज़ें दोबारा चालू नहीं हो सकतीं।",
+        "adGroup": "Google Ads में ऐड ग्रुप \"{name}\" हटाएँ? हटाई गई चीज़ें दोबारा चालू नहीं हो सकतीं।",
+        "ad": "Google Ads में ऐड \"{name}\" हटाएँ? हटाई गई चीज़ें दोबारा चालू नहीं हो सकतीं।",
+        "keyword": "Google Ads में कीवर्ड \"{name}\" हटाएँ? हटाई गई चीज़ें दोबारा चालू नहीं हो सकतीं।",
+        "negativeKeyword": "Google Ads में नेगेटिव कीवर्ड \"{name}\" हटाएँ? हटाई गई चीज़ें दोबारा चालू नहीं हो सकतीं।"
+      },
+      "dailyBudget": "दैनिक बजट",
+      "newBudgetFor": "\"{name}\" का नया दैनिक बजट ({currency})",
+      "changeBudget": "बजट बदलें",
+      "budgetAboveZero": "शून्य से ज़्यादा बजट डालें",
+      "readFailed": "कैंपेन पढ़ा नहीं जा सका",
+      "sharedStrategy": "यह कैंपेन साझा बोली रणनीति इस्तेमाल करता है। इसके टारगेट Google Ads में बदलें।",
+      "targetRoas": "टारगेट ROAS",
+      "targetCpa": "टारगेट CPA",
+      "targetRoasMessage": "\"{name}\" का टारगेट ROAS प्रतिशत में (400 = हर ₹1 पर ₹4 की बिक्री)। टारगेट हटाने के लिए खाली छोड़ें।",
+      "targetCpaMessage": "\"{name}\" की प्रति कन्वर्ज़न टारगेट लागत ({currency})। टारगेट हटाने के लिए खाली छोड़ें।",
+      "saveTarget": "टारगेट सेव करें",
+      "numberAboveZero": "शून्य से बड़ी संख्या डालें",
+      "changeTarget": "बोली टारगेट बदलें",
+      "addAssets": "एसेट जोड़ें",
+      "maxCpcMessage": "\"{name}\" की डिफ़ॉल्ट अधिकतम प्रति क्लिक लागत ({currency})। मैनुअल बोली में इस्तेमाल होती है।",
+      "setMaxCpc": "अधिकतम CPC तय करें",
+      "bidAboveZero": "शून्य से ज़्यादा बोली डालें",
+      "addExact": "एग्ज़ैक्ट कीवर्ड के रूप में जोड़ें",
+      "addKeyword": "कीवर्ड जोड़ें",
+      "addExactMessage": "\"{term}\" को एग्ज़ैक्ट मैच कीवर्ड के रूप में उसी ऐड ग्रुप में जोड़ें जहाँ से यह आया?",
+      "addAsNegative": "नेगेटिव कीवर्ड के रूप में जोड़ें",
+      "addNegativeKeyword": "नेगेटिव कीवर्ड जोड़ें",
+      "negativeMessage": "इस कैंपेन में \"{term}\" पर ऐड दिखाना बंद करें (एग्ज़ैक्ट मैच नेगेटिव)?",
+      "addNegative": "नेगेटिव जोड़ें",
+      "applyRec": "सुझाव लागू करें",
+      "applyMessage": "\"{type}\" को अभी Google Ads में लागू करें?",
+      "apply": "लागू करें",
+      "dismissRec": "सुझाव खारिज करें",
+      "dismissMessage": "\"{type}\" खारिज करें? Google इसे सुझाना बंद कर देगा।",
+      "dismiss": "खारिज करें",
+      "addAssetsTo": "\"{name}\" में एसेट जोड़ें",
+      "addCount": "{count, plural, one {{count} एसेट जोड़ें} other {{count} एसेट जोड़ें}}",
+      "noChanges": "इस कंसोल से अभी कोई बदलाव नहीं हुआ।",
+      "noun": "बदलाव"
+    },
+    "wizard": {
+      "fields": {
+        "charCount": "{max} में से {count} अक्षर",
+        "listLimits": "({filled}/{maxItems}, कम से कम {min}, हर एक में अधिकतम {max} अक्षर)",
+        "itemAria": "{label} {number}",
+        "removeItemAria": "{label} {number} हटाएँ",
+        "addItem": "{label} जोड़ें",
+        "writeWithAi": "AI से लिखें",
+        "removeChipAria": "{label} हटाएँ"
+      },
+      "presets": {
+        "title": "ecom का प्रचार करें",
+        "intro": "ecom साइट के लिए सर्च कैंपेन, जिनमें कीवर्ड, नेगेटिव कीवर्ड और ऐड कॉपी पहले से भरी हैं। इन्हें जाँच लें, फिर Google से जाँच करवाकर बनाएँ।",
+        "summary": "₹{budget}/दिन · {keywords} कीवर्ड · भारत",
+        "items": {
+          "ecomStore": {
+            "label": "आपके कारोबार के लिए ऑनलाइन स्टोर",
+            "blurb": "ऑनलाइन स्टोर शुरू करना चाहने वालों के लिए सर्च ऐड। क्लिक करने पर ecom का होम पेज खुलता है।"
+          },
+          "ecomShowcase": {
+            "label": "मुफ़्त बिज़नेस वेबसाइट (Showcase)",
+            "blurb": "वेबसाइट चाहने वाले छोटे कारोबारों के लिए सर्च ऐड। क्लिक करने पर प्राइसिंग पेज खुलता है, जहाँ Showcase मिलता है।"
+          }
+        }
+      },
+      "aiImage": {
+        "label": "AI इमेज"
+      },
+      "basics": {
+        "types": {
+          "search": {
+            "label": "सर्च",
+            "hint": "आपके चुने कीवर्ड के लिए Google सर्च पर टेक्स्ट ऐड।"
+          },
+          "shopping": {
+            "label": "Standard Shopping",
+            "hint": "आपकी Merchant Center फ़ीड से प्रोडक्ट लिस्टिंग।"
+          },
+          "performanceMax": {
+            "label": "Performance Max",
+            "hint": "Search, Shopping, YouTube, Display और Gmail पर आपके प्रोडक्ट।"
+          },
+          "demandGen": {
+            "label": "Demand Gen",
+            "hint": "YouTube, Discover, Gmail और Display पर आपके कैटलॉग से इमेज ऐड।"
+          },
+          "display": {
+            "label": "डिस्प्ले",
+            "hint": "Google Display Network की वेबसाइटों और ऐप पर रिस्पॉन्सिव इमेज ऐड।"
+          }
+        },
+        "video": {
+          "title": "वीडियो (YouTube)",
+          "hint": "Google का API वीडियो कैंपेन नहीं बना सकता। इसे Google Ads में बनाएँ; फिर यह यहाँ कैंपेन और रिपोर्ट में दिखेगा।",
+          "link": "Google Ads में बनाएँ"
+        },
+        "campaignName": "कैंपेन का नाम",
+        "campaignNamePlaceholder": "जैसे Power tools - Search",
+        "dailyBudget": "दैनिक बजट (₹)",
+        "budgetHintRevenue": "पिछले 30 दिन: {orders} ऑर्डर से {revenue} की आय ({daily}/दिन)। सुझाव: {suggested}/दिन, यानी रोज़ की आय का लगभग 10%।",
+        "budgetHintNoOrders": "पिछले 30 दिनों में कोई भुगतान वाला ऑर्डर नहीं। शुरुआती बजट का सुझाव: {suggested}/दिन।",
+        "budgetHintDemandGen": "Demand Gen के लिए कम से कम {amount}/दिन चाहिए।",
+        "bidStrategy": "बोली रणनीति",
+        "strategies": {
+          "maximizeConversions": "कन्वर्ज़न अधिकतम करें",
+          "maximizeConversionValue": "कन्वर्ज़न वैल्यू अधिकतम करें",
+          "manualCpc": "मैन्युअल CPC",
+          "maximizeClicks": "क्लिक अधिकतम करें"
+        },
+        "targetCpa": "लक्ष्य CPA (₹, वैकल्पिक)",
+        "targetCpaHint": "हर कन्वर्ज़न पर औसत लागत का लक्ष्य। खाली छोड़ें तो Google कन्वर्ज़न अधिकतम करेगा।",
+        "targetRoas": "लक्ष्य ROAS (%, वैकल्पिक)",
+        "targetRoasHint": "खर्च हुए हर रुपये पर कन्वर्ज़न वैल्यू, जैसे 400% = हर ₹1 पर ₹4 की बिक्री।",
+        "defaultCpc": "डिफ़ॉल्ट अधिकतम CPC (₹)",
+        "defaultCpcHint": "जिन ऐड ग्रुप / प्रोडक्ट ग्रुप की अपनी बोली नहीं है, उन सब पर लागू होती है।",
+        "startDate": "शुरू होने की तारीख़ (वैकल्पिक)",
+        "startPlaceholder": "आज",
+        "endDate": "समाप्ति तारीख़ (वैकल्पिक)",
+        "endPlaceholder": "कोई समाप्ति तारीख़ नहीं",
+        "statusLabel": "बनने पर स्थिति",
+        "statusPaused": "रुका हुआ (पहले Google Ads में जाँचें)",
+        "statusEnabled": "चालू (ऐड दिखने लगेंगे)"
+      },
+      "targeting": {
+        "statesFailed": "शिपिंग वाले राज्य नहीं खोजे जा सके",
+        "searchFailed": "लोकेशन खोज विफल रही",
+        "locations": "लोकेशन (इन जगहों के लोग)",
+        "allIndia": "पूरा भारत",
+        "shipStates": "जिन राज्यों में हम भेजते हैं ({count})",
+        "chooseLocation": "कम से कम एक लोकेशन चुनें।",
+        "lookingUp": "आपके शिपिंग वाले राज्य खोजे जा रहे हैं...",
+        "notFound": "Google में नहीं मिले: {names}",
+        "searchPlaceholder": "राज्य या शहर जोड़ें, जैसे Kerala, Pune",
+        "searchAria": "लोकेशन खोजें",
+        "searching": "खोज रहे हैं...",
+        "searchLanguageNote": "Google सर्च ऐड को आपके ऐड टेक्स्ट और लैंडिंग पेज की भाषा के आधार पर लोगों से मिलाता है, इसलिए भाषा की कोई सेटिंग नहीं है।",
+        "languages": "भाषाएँ",
+        "languageNames": {
+          "english": "अंग्रेज़ी",
+          "hindi": "हिन्दी",
+          "bengali": "बंगाली",
+          "gujarati": "गुजराती",
+          "kannada": "कन्नड़",
+          "malayalam": "मलयालम",
+          "marathi": "मराठी",
+          "punjabi": "पंजाबी",
+          "tamil": "तमिल",
+          "telugu": "तेलुगु",
+          "urdu": "उर्दू"
+        },
+        "scheduleToggle": "ऐड सिर्फ़ तय समय पर दिखाएँ",
+        "days": {
+          "monday": "सोम",
+          "tuesday": "मंगल",
+          "wednesday": "बुध",
+          "thursday": "गुरु",
+          "friday": "शुक्र",
+          "saturday": "शनि",
+          "sunday": "रवि"
+        },
+        "from": "कब से",
+        "until": "कब तक",
+        "networks": "नेटवर्क",
+        "searchPartners": "Google के सर्च पार्टनर",
+        "displayNetwork": "Display Network (वेबसाइटों पर भी टेक्स्ट ऐड दिखाएँ)",
+        "deviceAdjustments": "डिवाइस के हिसाब से बोली में बदलाव (%, वैकल्पिक; -100 से उस डिवाइस पर ऐड बंद)",
+        "devices": {
+          "mobile": "मोबाइल",
+          "desktop": "डेस्कटॉप",
+          "tablet": "टैबलेट"
+        }
+      },
+      "copy": {
+        "aiDropped": "{count, plural, one {{count} AI लाइन बहुत लंबी या दोहराई हुई थी, इसलिए छोड़ दी गई।} other {{count} AI लाइनें बहुत लंबी या दोहराई हुई थीं, इसलिए छोड़ दी गईं।}}",
+        "aiFailed": "AI इसे नहीं लिख सका",
+        "landingPage": "लैंडिंग पेज",
+        "headline": "हेडलाइन",
+        "longHeadline": "लंबी हेडलाइन",
+        "description": "विवरण",
+        "businessName": "कारोबार का नाम",
+        "logoNote": "लोगो: Site Controls वाला आपका स्टोर लोगो, चौकोर आकार में फ़िट किया गया।",
+        "filterImages": "प्रोडक्ट के नाम से छाँटें"
+      },
+      "ads": {
+        "match": {
+          "exact": "सटीक",
+          "phrase": "वाक्यांश",
+          "broad": "व्यापक"
+        },
+        "suggestFailed": "कीवर्ड सुझाए नहीं जा सके",
+        "competition": {
+          "low": "कम",
+          "medium": "मध्यम",
+          "high": "ज़्यादा"
+        },
+        "keywords": "कीवर्ड ({count})",
+        "keywordsPlaceholder": "हर लाइन में एक कीवर्ड\nमैच टाइप बदलने के लिए [exact] या \"phrase\" लिखें",
+        "keywordsAria": "जोड़ने वाले कीवर्ड",
+        "suggest": "कीवर्ड सुझाएँ",
+        "ideasFromCatalogue": "आपके कैटलॉग से। {match, select, exact {सटीक} phrase {वाक्यांश} other {व्यापक}} मैच के रूप में जोड़ने के लिए क्लिक करें।",
+        "ideasFromBoth": "आपके कैटलॉग और Keyword Planner से। {match, select, exact {सटीक} phrase {वाक्यांश} other {व्यापक}} मैच के रूप में जोड़ने के लिए क्लिक करें।",
+        "columns": {
+          "idea": "कीवर्ड आइडिया",
+          "searches": "खोज/महीना",
+          "competition": "प्रतिस्पर्धा",
+          "topBid": "पेज के ऊपर की बोली"
+        },
+        "ideasUnavailable": "Keyword Planner के आइडिया उपलब्ध नहीं हैं: {error}",
+        "aiAdFailed": "AI यह ऐड नहीं लिख सका",
+        "adGroupName": "ऐड ग्रुप का नाम",
+        "adGroupPlaceholder": "जैसे Cordless drills",
+        "category": "श्रेणी (लैंडिंग पेज और कीवर्ड आइडिया इसी से तय होते हैं)",
+        "wholeStore": "पूरा स्टोर",
+        "removeAdGroupAria": "ऐड ग्रुप {number} हटाएँ",
+        "maxCpc": "अधिकतम CPC (₹)",
+        "maxCpcHint": "खाली छोड़ने पर डिफ़ॉल्ट अधिकतम CPC लगेगा।",
+        "adGroupNegatives": "इस ऐड ग्रुप के नेगेटिव कीवर्ड (हर लाइन में एक)",
+        "displayPath": "डिस्प्ले पाथ {number} (वैकल्पिक)",
+        "addAdGroup": "ऐड ग्रुप जोड़ें",
+        "campaignNegatives": "पूरे कैंपेन के नेगेटिव कीवर्ड (हर लाइन में एक)",
+        "campaignNegativesHint": "ऐसी खोजें जिनके लिए आप कभी पैसे नहीं देना चाहते, जैसे free, second hand, repair।"
+      },
+      "merchant": {
+        "readFailed": "Merchant Center लिंक पढ़ा नहीं जा सका",
+        "linkFailed": "Merchant Center लिंक नहीं हो सका",
+        "checking": "Merchant Center लिंक जाँचा जा रहा है...",
+        "connectFirst": "पहले इस स्टोर के लिए Google Merchant Center कनेक्ट करें (Integrations), ताकि आपके प्रोडक्ट का विज्ञापन हो सके।",
+        "linked": "Merchant Center {id} लिंक है।",
+        "notLinked": "Merchant Center {id} इस Google Ads खाते से लिंक नहीं है।",
+        "notLinkedPending": "Merchant Center {id} इस Google Ads खाते से लिंक नहीं है (एक लिंक अनुरोध लंबित है)।",
+        "link": "लिंक करें"
+      },
+      "products": {
+        "label": "किन प्रोडक्ट का विज्ञापन करें",
+        "dimensions": {
+          "all": "फ़ीड के सभी प्रोडक्ट",
+          "category": "श्रेणियाँ",
+          "brand": "ब्रांड",
+          "margin": "मार्जिन बैंड (कस्टम लेबल 0)",
+          "velocity": "सबसे ज़्यादा / धीमे बिकने वाले (कस्टम लेबल 1)",
+          "stock": "स्टॉक की स्थिति (कस्टम लेबल 2)"
+        },
+        "onlyTicked": "सिर्फ़ टिक किए गए समूहों का विज्ञापन होगा; बाकी सब बाहर रहेंगे।",
+        "labelsNote": "लेबल आपकी Merchant फ़ीड से आते हैं, इसलिए अगर इस अपडेट के बाद Merchant सिंक नहीं चलाया है तो पहले चलाएँ।",
+        "nothing": "चुनने के लिए कुछ नहीं है।"
+      },
+      "assetGroup": {
+        "name": "एसेट ग्रुप का नाम",
+        "finalUrl": "फ़ाइनल URL",
+        "feedOnly": "सिर्फ़ प्रोडक्ट फ़ीड: Google आपके Merchant Center प्रोडक्ट से ऐड बनाता है",
+        "ownAssets": "अपनी हेडलाइन, विवरण और इमेज जोड़ें (YouTube, Display और Gmail तक भी पहुँचता है)",
+        "shortDescription": "कम से कम एक विवरण {max} अक्षरों या उससे छोटा होना चाहिए।",
+        "needsLogo": "अपने एसेट इस्तेमाल करने के लिए लोगो ज़रूरी है। Site Controls में स्टोर लोगो जोड़ें, या सिर्फ़ प्रोडक्ट फ़ीड इस्तेमाल करें।",
+        "images": "प्रोडक्ट इमेज ({count}/5): हर एक को सफ़ेद पृष्ठभूमि पर 1.91:1 और 1:1 इमेज में फ़िट किया जाता है"
+      },
+      "imageAd": {
+        "channels": {
+          "all": "सभी चैनल: YouTube, Discover, Gmail और Display (सुझाया गया)",
+          "owned": "सिर्फ़ Google के अपने चैनल: YouTube, Discover, Gmail, Maps"
+        },
+        "adGroupName": "ऐड ग्रुप का नाम (वैकल्पिक)",
+        "buttonText": "बटन का टेक्स्ट",
+        "automated": "ऑटोमैटिक (Google चुनेगा)",
+        "logoRequired": "Demand Gen ऐड के लिए लोगो ज़रूरी है। Site Controls में स्टोर लोगो जोड़ें।",
+        "logoMissing": "स्टोर लोगो नहीं है: ऐड बिना लोगो के चलेगा। बेहतर प्लेसमेंट के लिए Site Controls में लोगो जोड़ें।",
+        "images": "प्रोडक्ट इमेज ({count}/{max}): हर एक को सफ़ेद पृष्ठभूमि पर 1.91:1 और 1:1 में फ़िट किया जाता है",
+        "imagesPortrait": "प्रोडक्ट इमेज ({count}/{max}): हर एक को सफ़ेद पृष्ठभूमि पर 1.91:1, 1:1 और 4:5 पोर्ट्रेट में फ़िट किया जाता है",
+        "whereShown": "ऐड कहाँ दिखें",
+        "audiences": "ऑडियंस (वैकल्पिक; न चुनने पर Google खुद खरीदने की संभावना वाले लोग खोजता है)",
+        "loadingAudiences": "ऑडियंस लोड हो रही हैं...",
+        "audiencesFailed": "ऑडियंस पढ़ी नहीं जा सकीं: {error}",
+        "noAudiences": "इस Google Ads खाते में अभी कोई ऑडियंस नहीं है।"
+      },
+      "extensions": {
+        "loadFailed": "सुझाव लोड नहीं हो सके",
+        "selected": "({count} चुने गए)",
+        "sitelinks": "प्रमुख श्रेणियों के साइटलिंक",
+        "aiDescriptions": "AI से विवरण लिखें",
+        "sitelinkTextAria": "साइटलिंक {number} का टेक्स्ट",
+        "descriptionLine1": "विवरण की पंक्ति 1 (वैकल्पिक)",
+        "descriptionLine2": "विवरण की पंक्ति 2",
+        "noCategories": "लिंक करने के लिए कोई श्रेणी नहीं है।",
+        "callouts": "स्टोर की नीतियों से कॉलआउट",
+        "aiMore": "AI से और सुझाव लें",
+        "useCalloutAria": "कॉलआउट {number} इस्तेमाल करें",
+        "calloutAria": "कॉलआउट {number}",
+        "promotions": "कूपन और बैंक ऑफ़र से प्रमोशन",
+        "offer": {
+          "plain": "{discount} की छूट",
+          "code": "कोड {code} से {discount} की छूट",
+          "until": "{date} तक {discount} की छूट",
+          "codeUntil": "{date} तक कोड {code} से {discount} की छूट"
+        },
+        "promotionAria": "प्रमोशन {number} का आइटम",
+        "promotionPlaceholder": "किस चीज़ पर ऑफ़र है",
+        "noPromotions": "अभी प्रचार करने के लिए कुछ नहीं है।",
+        "prices": "सबसे ज़्यादा बिकने वालों की मूल्य सूची",
+        "items": "{count} आइटम",
+        "priceHeaderAria": "मूल्य आइटम {number} का शीर्षक",
+        "priceDescriptionAria": "मूल्य आइटम {number} का विवरण",
+        "priceAria": "मूल्य आइटम {number} की कीमत",
+        "noPrices": "मूल्य सूची के लिए हाल में काफ़ी बेस्ट सेलर नहीं हैं।",
+        "snippets": "स्ट्रक्चर्ड स्निपेट",
+        "noSnippets": "कम से कम 3 ब्रांड या श्रेणियाँ चाहिए।",
+        "building": "आपके स्टोर के डेटा से सुझाव तैयार हो रहे हैं..."
+      },
+      "newCampaign": "नया कैंपेन",
+      "title": "नया Google Ads कैंपेन",
+      "titleDraft": "नया Google Ads कैंपेन (ड्राफ़्ट)",
+      "titleDraftNamed": "नया Google Ads कैंपेन · {name} (ड्राफ़्ट)",
+      "loading": "आपके स्टोर का डेटा लोड हो रहा है",
+      "draftSaved": "ड्राफ़्ट सेव हो गया: यह ड्राफ़्ट टैब पर है",
+      "draftDiscarded": "कैंपेन ड्राफ़्ट हटा दिया गया",
+      "assetsUnused": "साइटलिंक, कॉलआउट, प्रमोशन और मूल्य सूचियाँ Search, Shopping और Performance Max में इस्तेमाल होती हैं; इस तरह के कैंपेन में ये नहीं लगतीं।",
+      "assetsIntro": "आपके स्टोर से सुझाए गए। जो न चाहिए उसका टिक हटा दें; टेक्स्ट अपनी मर्ज़ी से बदलें।",
+      "errors": {
+        "saveDraft": "कैंपेन ड्राफ़्ट सेव नहीं हो सका",
+        "loadData": "स्टोर का डेटा लोड नहीं हो सका",
+        "openDraft": "कैंपेन ड्राफ़्ट नहीं खुल सका",
+        "discardDraft": "ड्राफ़्ट हटाया नहीं जा सका",
+        "readAccount": "खाता पढ़ा नहीं जा सका",
+        "rejected": "Google Ads ने कैंपेन अस्वीकार कर दिया"
+      },
+      "result": {
+        "accepted": "Google ने कैंपेन स्वीकार कर लिया ({total} बदलाव जाँचे गए, अभी कुछ नहीं बना)।",
+        "acceptedFollowUps": "Google ने कैंपेन स्वीकार कर लिया ({total} बदलाव जाँचे गए, अभी कुछ नहीं बना)। बनने के तुरंत बाद लागू होंगे: {followUps}।",
+        "created": "कैंपेन {id} बन गया। यह कैंपेन टैब में दिखेगा।",
+        "createdPaused": "कैंपेन {id} बन गया (रुका हुआ)। यह कैंपेन टैब में दिखेगा।"
+      },
+      "steps": {
+        "campaign": "कैंपेन",
+        "targeting": "टार्गेटिंग",
+        "ads": "ऐड",
+        "assets": "एसेट",
+        "review": "समीक्षा",
+        "adsKeywords": "ऐड और कीवर्ड",
+        "products": "प्रोडक्ट",
+        "ad": "ऐड",
+        "productsAssets": "प्रोडक्ट और एसेट"
+      },
+      "footer": {
+        "discardConfirm": "यह ड्राफ़्ट हटाएँ?",
+        "discard": "ड्राफ़्ट हटाएँ",
+        "saveAsDraft": "ड्राफ़्ट के रूप में सेव करें",
+        "check": "Google से जाँचें",
+        "create": "कैंपेन बनाएँ",
+        "done": "हो गया"
+      },
+      "review": {
+        "headline": "<b>{name}</b> · {type} · ₹{budget}/दिन · {strategy}",
+        "unnamed": "बिना नाम का कैंपेन",
+        "type": "{type, select, SEARCH {सर्च} SHOPPING {शॉपिंग} PERFORMANCE_MAX {Performance Max} DEMAND_GEN {Demand Gen} other {डिस्प्ले}}",
+        "strategy": "{strategy, select, MAXIMIZE_CONVERSIONS {कन्वर्ज़न अधिकतम करें} MAXIMIZE_CONVERSION_VALUE {कन्वर्ज़न वैल्यू अधिकतम करें} MANUAL_CPC {मैन्युअल CPC} other {क्लिक अधिकतम करें}}",
+        "targetCpa": "(लक्ष्य CPA ₹{amount})",
+        "targetRoas": "(लक्ष्य ROAS {percent}%)",
+        "locations": "लोकेशन: {names}",
+        "none": "कोई नहीं",
+        "adGroups": "{groups} ऐड ग्रुप, {keywords} कीवर्ड",
+        "productsAll": "प्रोडक्ट: सभी",
+        "productGroups": "प्रोडक्ट: {count} {dimension, select, brand {ब्रांड} margin {मार्जिन} velocity {बिक्री रफ़्तार} stock {स्टॉक} other {श्रेणी}} समूह",
+        "ad": "ऐड: {headlines} हेडलाइन, {descriptions} विवरण, {images} प्रोडक्ट इमेज",
+        "adWithAudiences": "ऐड: {headlines} हेडलाइन, {descriptions} विवरण, {images} प्रोडक्ट इमेज, {audiences} ऑडियंस",
+        "assets": "एसेट: {sitelinks} साइटलिंक, {callouts} कॉलआउट, {promotions} प्रमोशन, {prices} मूल्य सूचियाँ, {snippets} स्निपेट",
+        "createdPaused": "कैंपेन रुका हुआ बनेगा: तैयार होने पर कैंपेन टैब से चालू करें।",
+        "createdEnabled": "कैंपेन चालू स्थिति में बनेगा: Google के ऐड मंज़ूर करते ही दिखने लगेगा।",
+        "linkFirst": "पहले प्रोडक्ट वाले चरण में Merchant Center लिंक करें।",
+        "fixFirst": "पहले इन्हें ठीक करें:",
+        "alsoReported": "Google ने ये भी बताया:",
+        "demandGenLogo": "Demand Gen ऐड के लिए लोगो ज़रूरी है: Site Controls में स्टोर लोगो जोड़ें",
+        "assetLogo": "Site Controls में स्टोर लोगो जोड़ें, या सिर्फ़ प्रोडक्ट फ़ीड इस्तेमाल करें"
+      }
+    }
+  },
+  "socialPosts": {
+    "page": {
+      "title": "सोशल",
+      "description": "Facebook, Instagram, Business Profile, YouTube, Pinterest, LinkedIn और X पर पोस्ट प्लान करें, पब्लिश करें और उनका असर देखें"
+    },
+    "tabs": {
+      "calendar": "कैलेंडर",
+      "compose": "नई पोस्ट",
+      "approvals": "मंज़ूरी",
+      "inbox": "इनबॉक्स",
+      "insights": "इनसाइट्स",
+      "catalog": "कैटलॉग",
+      "creators": "क्रिएटर्स",
+      "accounts": "अकाउंट",
+      "library": "लाइब्रेरी",
+      "alerts": "अलर्ट और इतिहास"
+    },
+    "weekdays": {
+      "mon": "सोम",
+      "tue": "मंगल",
+      "wed": "बुध",
+      "thu": "गुरु",
+      "fri": "शुक्र",
+      "sat": "शनि",
+      "sun": "रवि"
+    },
+    "insights": {
+      "posts": "पोस्ट",
+      "impressions": "इम्प्रेशन",
+      "reach": "पहुँच",
+      "engagement": "एंगेजमेंट",
+      "clicks": "क्लिक",
+      "orders": "ऑर्डर",
+      "revenue": "कमाई",
+      "byNetwork": "नेटवर्क के अनुसार",
+      "network": "नेटवर्क",
+      "topPosts": "सबसे अच्छी पोस्ट",
+      "post": "पोस्ट",
+      "loadFailed": "इनसाइट्स लोड नहीं हो सके",
+      "refreshFailed": "रिफ़्रेश नहीं हो सका",
+      "refreshedWithProblems": "रिफ़्रेश हुआ, पर कुछ दिक्कतें रहीं: {errors}",
+      "refreshed": "आँकड़े और इनबॉक्स रिफ़्रेश हो गए।",
+      "days": "{count} दिन",
+      "refreshing": "रिफ़्रेश हो रहा है...",
+      "refreshNow": "अभी रिफ़्रेश करें",
+      "engagementSub": "लाइक, कमेंट, शेयर, सेव",
+      "ordersSub": "{count} ऑर्डर",
+      "attribution": "ऑर्डर और कमाई आपके अपने उन ऑर्डर से ली जाती है जिनका UTM campaign social_ के साथ पोस्ट (या उसके नेटवर्क समूह) का है, इसलिए कई नेटवर्क पर भेजी गई पोस्ट एक ही बार गिनी जाती है।",
+      "noContent": "इस अवधि में कुछ पोस्ट नहीं हुआ।",
+      "view": "देखें"
+    },
+    "signIn": {
+      "theAccount": "अकाउंट",
+      "account": "अकाउंट",
+      "connected": "{name} कनेक्ट हो गया।",
+      "connectedChoose": "{name} कनेक्ट हो गया। चुनें कि कहाँ पोस्ट करना है।",
+      "failed": "{name} कनेक्ट नहीं हो सका।",
+      "failedReason": "{name} कनेक्ट नहीं हो सका। {reason}",
+      "failedDetail": "{name} कनेक्ट नहीं हो सका: {error}",
+      "errors": {
+        "not_configured": "इस प्लेटफ़ॉर्म पर इस नेटवर्क के लिए साइन-इन सेट नहीं है।",
+        "invalid_app_id": "प्लेटफ़ॉर्म का Meta ऐप सही से सेट नहीं है, इसलिए Facebook उसे अस्वीकार करता है। अपना Meta ऐप जोड़ें या सपोर्ट से संपर्क करें।",
+        "bad_state": "साइन-इन लिंक की समय-सीमा खत्म हो गई। फिर कोशिश करें।"
+      }
+    },
+    "alerts": {
+      "daysBeforeExpiry": "समाप्ति से पहले के दिन",
+      "hours": "घंटे"
+    },
+    "calendar": {
+      "loadFailed": "पोस्ट लोड नहीं हो सकीं",
+      "previousMonth": "पिछला महीना",
+      "nextMonth": "अगला महीना",
+      "today": "आज",
+      "month": "महीना",
+      "list": "सूची",
+      "noPosts": "इस महीने कोई पोस्ट नहीं।",
+      "nothingThatDay": "उस दिन कुछ शेड्यूल नहीं है।",
+      "more": "+{count} और",
+      "newPostOn": "{date} को नई पोस्ट",
+      "captionFromProduct": "कैप्शन प्रोडक्ट से लिया जाएगा"
+    },
+    "status": {
+      "draft": "ड्राफ़्ट",
+      "pending": "लंबित",
+      "publishing": "पब्लिश हो रही है",
+      "posted": "पोस्ट हो गई",
+      "failed": "विफल",
+      "cancelled": "रद्द",
+      "approved": "मंज़ूर",
+      "rejected": "अस्वीकृत"
+    },
+    "metrics": {
+      "impressions": "{count} इम्प्रेशन",
+      "reach": "{count} पहुँच",
+      "likes": "{count} लाइक",
+      "comments": "{count} कमेंट",
+      "shares": "{count} शेयर",
+      "saves": "{count} सेव",
+      "clicks": "{count} क्लिक",
+      "views": "{count} व्यू"
+    },
+    "post": {
+      "posted": "पोस्ट हो गई",
+      "queuedAgain": "फिर कतार में डाली गई",
+      "scheduled": "शेड्यूल हो गई",
+      "reconnectToDelete": "Instagram पोस्ट हटाने की अनुमति के लिए ‘अकाउंट’ में Facebook फिर से कनेक्ट करें",
+      "deleteFailed": "Instagram से हटाया नहीं जा सका",
+      "deletedFromInstagram": "Instagram से हटा दी गई",
+      "viewPost": "पोस्ट देखें",
+      "deleteFromInstagram": "Instagram से हटाएँ",
+      "schedule": "शेड्यूल करें",
+      "postNow": "अभी पोस्ट करें",
+      "retry": "फिर कोशिश करें",
+      "confirmDeleteLabel": "Instagram से हटाने की पुष्टि करें",
+      "confirmDeleteBody": "इससे पोस्ट अपने लाइक और कमेंट के साथ Instagram से हट जाएगी। रिकॉर्ड के लिए यह सोशल पोस्ट में बनी रहेगी। इसे वापस नहीं लाया जा सकता।",
+      "keepPost": "पोस्ट रहने दें",
+      "deleting": "हटाया जा रहा है...",
+      "retryAt": "{attempt}वीं कोशिश {time} पर",
+      "saveFailed": "सेव नहीं हो सका",
+      "caption": "कैप्शन",
+      "hashtags": "हैशटैग",
+      "title": "शीर्षक",
+      "link": "लिंक",
+      "linkPlaceholder": "खाली रहने पर प्रोडक्ट पेज",
+      "imageUrl": "इमेज URL",
+      "videoUrl": "वीडियो URL",
+      "scheduledFor": "शेड्यूल समय",
+      "approvalBadge": {
+        "pending": "मंज़ूरी बाकी",
+        "approved": "मंज़ूरी मिल गई",
+        "rejected": "मंज़ूरी अस्वीकृत"
+      }
+    },
+    "approvals": {
+      "title": "मंज़ूरी के इंतज़ार में",
+      "titleCount": "मंज़ूरी के इंतज़ार में ({count})",
+      "empty": "मंज़ूरी के लिए कुछ बाकी नहीं है।",
+      "note": "इन पर फ़ैसला वही करेगा जिसके पास मंज़ूरी का अधिकार है।",
+      "noteCanEdit": "इन पर फ़ैसला वही करेगा जिसके पास मंज़ूरी का अधिकार है। आप अब भी इन्हें बदल सकते हैं।",
+      "approved": "मंज़ूर हो गई",
+      "rejected": "अस्वीकार कर दी गई",
+      "approving": "मंज़ूर किया जा रहा है...",
+      "rejecting": "अस्वीकार किया जा रहा है...",
+      "approve": "मंज़ूर करें",
+      "approveAll": "सभी {count} मंज़ूर करें",
+      "reject": "अस्वीकार करें"
+    },
+    "inbox": {
+      "stars": "5 में से {count} स्टार",
+      "loadFailed": "इनबॉक्स लोड नहीं हो सका",
+      "replyFailed": "जवाब नहीं भेजा जा सका",
+      "replySent": "जवाब भेज दिया गया",
+      "title": "कमेंट और रिव्यू",
+      "needsReply": "जवाब बाकी",
+      "all": "सभी",
+      "allReplied": "सबका जवाब दिया जा चुका है।",
+      "empty": "अभी तक कोई कमेंट या रिव्यू नहीं आया।",
+      "kind": {
+        "comment": "कमेंट",
+        "review": "रिव्यू"
+      },
+      "someone": "कोई",
+      "onPost": "पोस्ट: {caption}",
+      "replied": "{time} को जवाब दिया",
+      "repliedBy": "{name} ने {time} को जवाब दिया",
+      "repliedText": "{time} को जवाब दिया: {text}",
+      "repliedByText": "{name} ने {time} को जवाब दिया: {text}",
+      "writeReply": "जवाब लिखें",
+      "sending": "भेजा जा रहा है...",
+      "sendReply": "जवाब भेजें",
+      "reply": "जवाब दें"
+    },
+    "messages": {
+      "title": "Instagram मैसेज",
+      "loadFailed": "मैसेज लोड नहीं हो सके",
+      "openFailed": "बातचीत नहीं खुल सकी",
+      "sendFailed": "मैसेज नहीं भेजा जा सका",
+      "sent": "मैसेज भेज दिया गया",
+      "notConnected": "अपने Direct मैसेज यहाँ देखने के लिए ‘अकाउंट’ में Instagram कनेक्ट करें।",
+      "reconnect": "Instagram मैसेज की अनुमति के लिए ‘अकाउंट’ में Facebook फिर से कनेक्ट करें",
+      "empty": "अभी तक कोई Instagram बातचीत नहीं।",
+      "windowClosed": "जवाब देने का समय खत्म",
+      "attachment": "अटैचमेंट",
+      "outsideWindow": "यह बातचीत Instagram के 24 घंटे के मैसेजिंग समय से बाहर है। ग्राहक के दोबारा लिखने पर आप जवाब दे सकते हैं।",
+      "write": "मैसेज लिखें",
+      "send": "मैसेज भेजें"
+    },
+    "library": {
+      "deleteFailed": "हटाया नहीं जा सका",
+      "templates": {
+        "title": "कैप्शन टेम्पलेट",
+        "new": "नया टेम्पलेट",
+        "deleteTitle": "यह टेम्पलेट हटाएँ?",
+        "deleteMessage": "कैप्शन टेम्पलेट \"{name}\" हटा दिया जाएगा।",
+        "placeholders": "प्लेसहोल्डर: <code>{tokens}</code> प्रोडक्ट से भरे जाते हैं।",
+        "empty": "अभी कोई टेम्पलेट नहीं।",
+        "noun": "टेम्पलेट",
+        "name": "नाम",
+        "captionPlaceholder": "नया आया: {nameToken}, अब {priceToken} में। {urlToken}"
+      },
+      "rules": {
+        "title": "ऑटो-पोस्ट नियम",
+        "new": "नया नियम",
+        "deleteTitle": "यह नियम हटाएँ?",
+        "deleteMessage": "\"{trigger}\" ऑटो-पोस्ट नियम हटा दिया जाएगा।",
+        "intro": "नए प्रोडक्ट, दोबारा स्टॉक में आए सामान और कीमत घटने की पोस्ट अपने आप होती हैं। नियम जोड़ने के बाद पहली बार सिर्फ़ मौजूदा कैटलॉग दर्ज होता है और कुछ पोस्ट नहीं होता, ताकि पुराने प्रोडक्ट की भरमार न हो।",
+        "empty": "अभी कोई नियम नहीं।",
+        "trigger": {
+          "new_product": "नया प्रोडक्ट",
+          "back_in_stock": "फिर स्टॉक में",
+          "price_drop": "कीमत घटी"
+        },
+        "atLeastOff": "कम से कम {percent}% छूट",
+        "usesTemplate": "टेम्पलेट {name}",
+        "needsApproval": "मंज़ूरी चाहिए",
+        "on": "चालू",
+        "off": "बंद",
+        "onBadge": "चालू",
+        "offBadge": "बंद",
+        "when": "कब",
+        "template": "टेम्पलेट",
+        "generatedCaption": "अपने आप बना कैप्शन",
+        "minDrop": "कम से कम गिरावट (%)",
+        "networks": "नेटवर्क",
+        "waitForApproval": "मंज़ूरी का इंतज़ार करें",
+        "enabled": "चालू है"
+      }
+    },
+    "accounts": {
+      "title": "जुड़े हुए अकाउंट",
+      "disconnectFailed": "डिस्कनेक्ट नहीं हो सका",
+      "disconnected": "डिस्कनेक्ट हो गया",
+      "status": {
+        "connected": "कनेक्टेड",
+        "pending": "लंबित",
+        "not_connected": "कनेक्ट नहीं",
+        "expired": "समय-सीमा खत्म",
+        "revoked": "रद्द की गई अनुमति"
+      },
+      "manual": "मैन्युअल",
+      "manualOwnApp": "मैन्युअल, अपना ऐप",
+      "expires": "{time} को खत्म होगा",
+      "features": {
+        "insights": "इनसाइट्स",
+        "inbox": "इनबॉक्स",
+        "replies": "जवाब"
+      },
+      "metaNote": "पेज के ऊपर वाले Facebook और Instagram बटन से कनेक्ट करें या बदलें।",
+      "chooseWhere": "चुनें कहाँ पोस्ट करें",
+      "enterCredentials": "क्रेडेंशियल डालें",
+      "connect": "कनेक्ट करें",
+      "reconnect": "फिर कनेक्ट करें",
+      "disconnect": "डिस्कनेक्ट करें",
+      "notSetUp": "इस प्लेटफ़ॉर्म पर अभी {name} साइन-इन सेट नहीं है। नीचे आप अपना ऐप जोड़ सकते हैं।",
+      "redirectUri": "{name} में रजिस्टर करने के लिए Redirect URI: <code>{uri}</code>",
+      "ownCredentials": "आप अपने {name} ऐप के क्रेडेंशियल डालकर अब भी कनेक्ट कर सकते हैं।",
+      "googleClient": "आपका अपना Google OAuth क्लाइंट (Business Profile और YouTube)",
+      "connectedToast": "{name} कनेक्ट हो गया",
+      "enterNetworkCredentials": "{name} के क्रेडेंशियल डालें",
+      "accessToken": "एक्सेस टोकन",
+      "refreshToken": "रिफ़्रेश टोकन (वैकल्पिक)",
+      "clientId": "आपके ऐप का Client ID",
+      "clientIdOptional": "आपके ऐप का Client ID (वैकल्पिक)",
+      "clientSecret": "आपके ऐप का Client Secret",
+      "clientSecretOptional": "आपके ऐप का Client Secret (वैकल्पिक)",
+      "clientHintConfigured": "अगर टोकन प्लेटफ़ॉर्म ऐप को नहीं, किसी और ऐप को जारी हुआ है, तो उसका Client ID और Secret जोड़ें; तब रिफ़्रेश आपके ऐप से होगा।",
+      "clientHintRequired": "जिस ऐप ने टोकन जारी किया, उसके Client ID और Secret के बिना उसे रिफ़्रेश नहीं किया जा सकता: एक्सेस टोकन की समय-सीमा खत्म होगी और उसे दोबारा डालना होगा।",
+      "displayName": "दिखने वाला नाम (वैकल्पिक)",
+      "pairBroken": "Client ID और Client Secret दोनों डालें, या दोनों खाली रखें।",
+      "targetId": "लक्ष्य ID",
+      "loadFailed": "लोड नहीं हो सका",
+      "whereToPost": "{name} की पोस्ट कहाँ जाएँ?",
+      "noTargets": "इस साइन-इन में पोस्ट करने के लिए कुछ नहीं है। किसी दूसरे अकाउंट से साइन इन करें।",
+      "target": "कहाँ पोस्ट करें",
+      "useThis": "इसे इस्तेमाल करें",
+      "enterId": "इसकी जगह ID डालें",
+      "enterFieldInstead": "इसकी जगह {field} डालें",
+      "useThisId": "यह ID इस्तेमाल करें"
+    },
+    "catalog": {
+      "loadFailed": "कैटलॉग लोड नहीं हो सका",
+      "requestFailed": "अनुरोध विफल रहा",
+      "removeTitle": "यह आइटम हटाएँ?",
+      "removeMessage": "\"{name}\" कैटलॉग से हटा दिया जाएगा।",
+      "removed": "आइटम कैटलॉग से हटा दिया गया।",
+      "productsFailed": "प्रोडक्ट लोड नहीं हो सके",
+      "loading": "कैटलॉग लोड हो रहा है...",
+      "title": "कैटलॉग",
+      "reconnect": "कैटलॉग की पहुँच के लिए ‘अकाउंट’ में Facebook फिर से कनेक्ट करें।",
+      "connect": "अपना Meta कैटलॉग संभालने के लिए ‘अकाउंट’ में Facebook कनेक्ट करें।",
+      "metaTitle": "Meta कैटलॉग",
+      "selected": "कैटलॉग चुन लिया गया।",
+      "choose": "कोई कैटलॉग चुनें",
+      "none": "कोई कैटलॉग नहीं मिला",
+      "productsInCatalog": "कैटलॉग में प्रोडक्ट",
+      "pushTitle": "प्रोडक्ट भेजें",
+      "activeSent": "चालू प्रोडक्ट कैटलॉग में भेज दिए गए।",
+      "pushAll": "सभी चालू प्रोडक्ट भेजें",
+      "hideList": "प्रोडक्ट सूची छिपाएँ",
+      "chooseProducts": "प्रोडक्ट चुनें",
+      "selectedSent": "{count} प्रोडक्ट कैटलॉग में भेजे गए।",
+      "pushSelected": "चुने हुए {count} भेजें",
+      "noActive": "कोई चालू प्रोडक्ट नहीं।",
+      "items": "आइटम",
+      "empty": "इस कैटलॉग में अभी कोई आइटम नहीं",
+      "retailerId": "Retailer ID",
+      "name": "नाम",
+      "price": "कीमत",
+      "availability": "उपलब्धता",
+      "removeItem": "{id} हटाएँ"
+    },
+    "creators": {
+      "connect": "यह हिस्सा इस्तेमाल करने के लिए ‘अकाउंट’ में {name} कनेक्ट करें।",
+      "reconnect": "{scopes} की अनुमति के लिए ‘अकाउंट’ में Facebook फिर से कनेक्ट करें।",
+      "loadFailed": "क्रिएटर्स लोड नहीं हो सके",
+      "revokeTitle": "अनुमति वापस लें?",
+      "revokeMessage": "{who} की पार्टनरशिप विज्ञापन अनुमति वापस ले ली जाएगी।",
+      "revoke": "अनुमति वापस लें",
+      "removeTitle": "इस क्रिएटर को हटाएँ?",
+      "removeMessage": "{who} को आपके मंज़ूर क्रिएटर्स से हटा दिया जाएगा।",
+      "loading": "क्रिएटर्स लोड हो रहे हैं...",
+      "creator": "क्रिएटर",
+      "posted": "पोस्ट की तारीख",
+      "partnershipAds": "पार्टनरशिप विज्ञापन",
+      "status": "स्थिति",
+      "intro": "वे क्रिएटर्स जो आपके ब्रांड को पेड पार्टनर के रूप में टैग करते हैं, और वे अनुमतियाँ जिनसे आप उनकी पोस्ट को पार्टनरशिप विज्ञापन के रूप में चला सकते हैं।",
+      "igApproved": "Instagram के मंज़ूर क्रिएटर्स",
+      "igUsername": "Instagram यूज़रनेम",
+      "addCreator": "क्रिएटर जोड़ें",
+      "noApproved": "अभी कोई मंज़ूर क्रिएटर नहीं। किसी क्रिएटर का Instagram यूज़रनेम जोड़ें ताकि वे पेड पार्टनरशिप पोस्ट में आपके ब्रांड को टैग कर सकें।",
+      "igPosts": "Instagram पार्टनरशिप पोस्ट",
+      "noIgPosts": "अभी किसी क्रिएटर पोस्ट ने आपके ब्रांड को टैग नहीं किया है। कोई मंज़ूर क्रिएटर पेड पार्टनरशिप पोस्ट प्रकाशित करेगा तो वह यहाँ दिखेगी।",
+      "igPermissions": "Instagram पार्टनरशिप विज्ञापन अनुमतियाँ",
+      "creatorIgUsername": "क्रिएटर का Instagram यूज़रनेम",
+      "requestPermission": "अनुमति माँगें",
+      "noIgPermissions": "अभी कोई पार्टनरशिप विज्ञापन अनुमति नहीं। किसी क्रिएटर की पोस्ट को विज्ञापन के रूप में चलाने के लिए उनसे अनुमति माँगें।",
+      "fbPosts": "Facebook पार्टनरशिप पोस्ट",
+      "noFbPosts": "अभी किसी क्रिएटर पोस्ट ने आपके Page को स्पॉन्सर के रूप में टैग नहीं किया है।",
+      "fbPermissions": "Facebook पार्टनरशिप विज्ञापन अनुमतियाँ",
+      "creatorFbPageId": "क्रिएटर की Facebook Page ID",
+      "noFbPermissions": "अभी कोई पार्टनरशिप विज्ञापन अनुमति नहीं। किसी क्रिएटर की पोस्ट को विज्ञापन के रूप में चलाने के लिए उनके Page से अनुमति माँगें।"
+    },
+    "productTags": {
+      "checkFailed": "प्रोडक्ट टैगिंग जाँची नहीं जा सकी",
+      "searchFailed": "प्रोडक्ट खोज विफल रही",
+      "unavailable": "इस अकाउंट के लिए प्रोडक्ट टैगिंग उपलब्ध नहीं है।",
+      "searchPlaceholder": "शॉप में नाम या SKU से खोजें...",
+      "searchLabel": "शॉप के प्रोडक्ट खोजें",
+      "tagged": "टैग किया",
+      "tag": "टैग करें",
+      "noneFound": "इस कैटलॉग में कोई प्रोडक्ट नहीं मिला।",
+      "placeHint": "नीचे कोई टैग चुनें, फिर उसे रखने के लिए इमेज पर क्लिक करें।",
+      "remove": "{name} हटाएँ",
+      "loadFailed": "प्रोडक्ट टैग लोड नहीं हो सके",
+      "none": "कोई प्रोडक्ट टैग नहीं।"
+    },
+    "composer": {
+      "suggestFailed": "सुझाव नहीं मिल सका",
+      "problems": {
+        "noNetwork": "कम से कम एक नेटवर्क चुनें",
+        "noContent": "कैप्शन लिखें या कोई प्रोडक्ट चुनें",
+        "needsImage": "{name} के लिए इमेज ज़रूरी है",
+        "needsVideo": "{name} के लिए वीडियो URL ज़रूरी है",
+        "noTime": "तारीख और समय चुनें",
+        "sentence": "{text}।"
+      },
+      "createFailed": "पोस्ट नहीं बन सकी",
+      "result": {
+        "saved": "{count, plural, one {{count} पोस्ट सहेजी गई।} other {{count} पोस्ट सहेजी गईं।}}",
+        "savedWaiting": "{count, plural, one {{count} पोस्ट सहेजी गई; प्रकाशित होने से पहले मंज़ूरी का इंतज़ार रहेगा।} other {{count} पोस्ट सहेजी गईं; प्रकाशित होने से पहले मंज़ूरी का इंतज़ार रहेगा।}}",
+        "queued": "{count, plural, one {{count} पोस्ट कतार में लगाई गई।} other {{count} पोस्ट कतार में लगाई गईं।}}",
+        "queuedWaiting": "{count, plural, one {{count} पोस्ट कतार में लगाई गई; प्रकाशित होने से पहले मंज़ूरी का इंतज़ार रहेगा।} other {{count} पोस्ट कतार में लगाई गईं; प्रकाशित होने से पहले मंज़ूरी का इंतज़ार रहेगा।}}"
+      },
+      "readOnly": "आप पोस्ट देख सकते हैं, पर बना नहीं सकते।",
+      "needsApprover": "आपकी बनाई पोस्ट प्रकाशित होने से पहले मंज़ूरी का अधिकार रखने वाले व्यक्ति का इंतज़ार करती हैं।",
+      "networks": "नेटवर्क",
+      "content": "कंटेंट",
+      "product": "प्रोडक्ट (वैकल्पिक)",
+      "productSearch": "नाम या SKU से खोजें...",
+      "fillFromTemplate": "टेम्पलेट से कैप्शन भरें",
+      "noTemplates": "अभी कोई टेम्पलेट नहीं (लाइब्रेरी टैब)",
+      "price": "₹{price}",
+      "useAllImages": "सभी {count} इमेज इस्तेमाल करें (carousel)",
+      "adCard": {
+        "label": "ऐड कार्ड पोस्ट करें",
+        "generating": "ऐड कार्ड बन रहा है...",
+        "on": "प्रोडक्ट लिस्ट से बना 1080x1920 कार्ड, जिसमें कीमत, छूट बैज और प्रोडक्ट लिंक पहले से छपे होते हैं।",
+        "off": "इसकी जगह प्रोडक्ट की मूल फ़ोटो पोस्ट होंगी।"
+      },
+      "titleLabel": "शीर्षक (YouTube, Pinterest)",
+      "captionBlank": "प्रोडक्ट से अपने आप बनवाने के लिए खाली छोड़ें",
+      "captionWrite": "पोस्ट लिखें",
+      "suggesting": "सुझाव आ रहे हैं...",
+      "suggest": "हैशटैग सुझाएँ",
+      "addAll": "सभी जोड़ें",
+      "limit": {
+        "hashtags": "{used}/{max} हैशटैग",
+        "title": "शीर्षक {used}/{max}",
+        "shortened": "छोटा कर दिया जाएगा"
+      },
+      "urlOrUpload": "https://... या अपलोड करें",
+      "videoUrl": "वीडियो URL (Reels, YouTube)",
+      "linkBlank": "खाली होने पर प्रोडक्ट पेज",
+      "tagProducts": "प्रोडक्ट टैग करें (Instagram)",
+      "when": "कब",
+      "asap": "जितनी जल्दी हो सके",
+      "atTime": "तय समय पर",
+      "pickTime": "तारीख और समय चुनें",
+      "askApproval": "प्रकाशित होने से पहले मंज़ूरी माँगें",
+      "queuing": "कतार में लग रही है...",
+      "post": "पोस्ट करें",
+      "saveDraft": "ड्राफ़्ट के रूप में सहेजें"
+    }
+  },
+  "messaging": {
+    "title": "मैसेजिंग",
+    "newMessage": "नया मैसेज",
+    "noun": "मैसेज",
+    "searchPlaceholder": "शीर्षक या विषय से खोजें...",
+    "description": "अपने ग्राहकों को {channels} मैसेज भेजें",
+    "emailWord": "ईमेल",
+    "tabs": {
+      "overview": "ओवरव्यू",
+      "messages": "मैसेज",
+      "drafts": "ड्राफ़्ट"
+    },
+    "channels": {
+      "email": "ईमेल",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "push": "ऐप पुश"
+    },
+    "channelSummary": {
+      "push": "ऐप पुश: {title}",
+      "item": "{channel}: {template}",
+      "writtenHere": "यहीं लिखा गया",
+      "none": "कोई चैनल नहीं"
+    },
+    "template": {
+      "review_form_share": "रिव्यू फ़ॉर्म शेयर",
+      "promotion": "प्रमोशन",
+      "event": "इवेंट",
+      "announcement": "घोषणा",
+      "custom": "कस्टम"
+    },
+    "columns": {
+      "title": "शीर्षक",
+      "template": "टेम्पलेट",
+      "audience": "ऑडियंस",
+      "recipients": "प्राप्तकर्ता",
+      "status": "स्थिति",
+      "date": "तारीख",
+      "actions": "कार्रवाइयां",
+      "channel": "चैनल",
+      "channels": "चैनल",
+      "total": "कुल",
+      "sent": "भेजे गए",
+      "delivered": "डिलीवर हुए",
+      "failed": "विफल",
+      "spend": "खर्च",
+      "messages": "मैसेज",
+      "created": "बनाया गया",
+      "recipient": "प्राप्तकर्ता",
+      "sentAt": "भेजने का समय",
+      "detail": "विवरण"
+    },
+    "migration": {
+      "title": "डेटाबेस माइग्रेशन ज़रूरी है",
+      "body": "<code>email_campaigns</code> टेबल अभी मौजूद नहीं है। यह नीचे दी गई स्कीमा फ़ाइल में परिभाषित है और स्कीमा पाइपलाइन इसे बनाती है:"
+    },
+    "status": {
+      "draft": "ड्राफ़्ट",
+      "scheduled": "शेड्यूल",
+      "sending": "भेजा जा रहा है",
+      "sent": "भेजा गया",
+      "failed": "विफल"
+    },
+    "audienceCode": {
+      "all": "सभी",
+      "order_history": "ऑर्डर इतिहास",
+      "segment": "सेगमेंट",
+      "tag": "टैग",
+      "specific_user": "खास ग्राहक",
+      "app_users": "ऐप यूज़र",
+      "app_installs": "ऐप इंस्टॉल",
+      "customer_type": "ग्राहक प्रकार"
+    },
+    "table": {
+      "scheduledAt": "{date} के लिए शेड्यूल",
+      "empty": "अभी तक कोई कैंपेन नहीं।",
+      "createFirst": "अपना पहला कैंपेन बनाएं।"
+    },
+    "mobile": {
+      "sendError": "यह मैसेज नहीं भेजा जा सका",
+      "deleteError": "यह मैसेज नहीं हटाया जा सका",
+      "deleteTitle": "कैंपेन हटाएं",
+      "deleteMessage": "कैंपेन \"{title}\" हटाएं? इसे पहले जैसा नहीं किया जा सकता।",
+      "resumeDraft": "ड्राफ़्ट जारी रखें",
+      "viewCampaign": "कैंपेन देखें",
+      "dispatchNow": "अभी भेजें",
+      "deleteCampaign": "कैंपेन हटाएं",
+      "open": "{title} खोलें",
+      "recipients": "{count} प्राप्तकर्ता"
+    },
+    "insights": {
+      "title": "भेजे गए मैसेज",
+      "subject": "भेजे गए मैसेज",
+      "unit": "मैसेज",
+      "noun": "मैसेज",
+      "empty": "इस अवधि में कोई मैसेज नहीं।",
+      "emailBroadcasts": "ईमेल ब्रॉडकास्ट",
+      "failureRate": "विफलता दर",
+      "byWeekday": "सप्ताह के दिन के हिसाब से मैसेज",
+      "vsFailures": "मैसेज बनाम विफलताएं · साप्ताहिक"
+    },
+    "overview": {
+      "filtered": "फ़िल्टर लगा है: सिर्फ़ मेल खाते ब्रॉडकास्ट गिने जाते हैं; ऑटोमेटेड WhatsApp और SMS शामिल नहीं हैं।",
+      "broadcasts": "{shown} ब्रॉडकास्ट",
+      "smsCount": "SMS {shown}",
+      "ofMessages": "मैसेज का {rate}",
+      "marketingCap": "मार्केटिंग सीमा (63049)",
+      "heldByMeta": "Meta ने रोक दिए",
+      "pricedSends": "{shown} कीमत वाले सेंड",
+      "noPrices": "अभी प्रोवाइडर की कीमतें नहीं",
+      "byChannel": "चैनल के हिसाब से मैसेज",
+      "byChannelAria": "समय के साथ चैनल के हिसाब से मैसेज",
+      "failureReasons": "विफलता के कारण",
+      "noFailures": "इस अवधि में कोई विफल मैसेज नहीं।",
+      "byChannelStatus": "चैनल और स्थिति के हिसाब से",
+      "noMessages": "इस अवधि में कोई मैसेज नहीं।",
+      "broadcastsSent": "भेजे गए ब्रॉडकास्ट",
+      "allMessages": "सभी मैसेज",
+      "noBroadcasts": "इस अवधि में कोई ब्रॉडकास्ट नहीं भेजा गया।",
+      "capped": "({count} सीमा)",
+      "templatesUsed": "इस्तेमाल हुए टेम्पलेट (WhatsApp और SMS)",
+      "noTemplates": "इस अवधि में कोई WhatsApp या SMS नहीं भेजा गया।",
+      "scheduled": "{shown} शेड्यूल",
+      "scheduledNext": "{shown} शेड्यूल (अगला {when})",
+      "drafts": "{shown} ड्राफ़्ट"
+    },
+    "view": {
+      "deliveries": "डिलीवरी",
+      "skipReason": {
+        "frequency_cap": "रोज़ की पुश सीमा पूरी हो गई",
+        "quiet_hours": "शांत घंटे खत्म होने का इंतज़ार",
+        "opted_out": "ऑफ़र बंद कर दिए हैं",
+        "push_disabled": "Site Controls में मार्केटिंग पुश बंद है",
+        "device_disabled": "ऐप अनइंस्टॉल हो गया",
+        "device_removed": "डिवाइस हटाया गया",
+        "device_signed_out": "ऐप से साइन आउट किया",
+        "device_signed_in": "उसके बाद साइन इन किया"
+      },
+      "logStatus": {
+        "sent": "भेजा गया",
+        "delivered": "डिलीवर हुआ",
+        "failed": "विफल",
+        "skipped": "छोड़ा गया",
+        "deferred": "टाला गया",
+        "queued": "कतार में",
+        "sending": "भेजा जा रहा है"
+      },
+      "pushHint": "भेजे गए, विफल और छोड़े गए की गिनती ऐप इंस्टॉल की है। ओपन और ऑर्डर की गिनती साइन-इन ग्राहकों की है (पुश या इनबॉक्स पर टैप, और उसके 24 घंटे के भीतर ऑर्डर); साइन-आउट इंस्टॉल पर हुए टैप किसी से जोड़े नहीं जा सकते।",
+      "pushNotReady": "इस सर्वर पर ऐप पुश सेट अप नहीं है, इसलिए हर पुश विफल होता है। Firebase सर्विस अकाउंट JSON (ऐप की google-services.json वाले प्रोजेक्ट का) प्रोडक्शन सीक्रेट्स में FCM_SERVICE_ACCOUNT_JSON के रूप में जोड़ें, फिर रोल आउट करें।",
+      "signedOutInstalls": "{shown} साइन-आउट इंस्टॉल",
+      "skipped": "छोड़े गए",
+      "overLimit": "{shown} रोज़ की सीमा से ऊपर",
+      "waiting": "इंतज़ार में",
+      "waitingSub": "शांत घंटे या कतार में",
+      "opened": "खोले गए",
+      "converted": "कन्वर्ट हुए",
+      "convertedSub": "खोलने के 24 घंटे के भीतर ऑर्डर",
+      "templateData": "टेम्पलेट डेटा",
+      "deliveryLog": "डिलीवरी लॉग",
+      "sentCount": "{count} भेजे गए",
+      "failedCount": "{count} विफल",
+      "skippedCount": "{count} छोड़े गए",
+      "signedOutInstall": "साइन-आउट इंस्टॉल",
+      "quietHoursSends": "शांत घंटे — {when} को भेजा जाएगा"
+    },
+    "new": {
+      "loadingAria": "नया मैसेज लोड हो रहा है",
+      "stepOf": "चरण {step}/3 · {name}",
+      "stepName": {
+        "channels": "चैनल और टेम्पलेट",
+        "content": "सामग्री",
+        "audience": "ऑडियंस और शेड्यूल"
+      },
+      "stepAria": "चरण {step}",
+      "intro": "एक या ज़्यादा चैनल चुनें और हर एक के लिए अपनी <link>टेम्पलेट</link> लाइब्रेरी से टेम्पलेट लें — या ईमेल यहीं लिखें।",
+      "channelNote": {
+        "email": "ईमेल पते वाले ग्राहक",
+        "sms": "फ़ोन नंबर वाले ग्राहक",
+        "whatsapp": "सिर्फ़ Meta से मंज़ूर टेम्पलेट",
+        "push": "ऑफ़र की अनुमति देने वाले Android ऐप इंस्टॉल। शांत घंटों (फ़ोन पर 00:00–09:00) में यह देर से पहुँचता है; हर व्यक्ति को दिन में ज़्यादा से ज़्यादा 2।"
+      },
+      "pushNextStep": "अगले चरण में शीर्षक, टेक्स्ट और लिंक लिखें।",
+      "emailContentAria": "ईमेल सामग्री",
+      "useTemplate": "टेम्पलेट इस्तेमाल करें",
+      "useTemplateHint": "आपकी लाइब्रेरी से एक, अपनी लेआउट सेटिंग के साथ",
+      "writeHere": "यहीं लिखें",
+      "writeHereHint": "यह ईमेल अभी डिज़ाइन करें — टेक्स्ट या ब्लॉक, प्रोडक्ट, कूपन, फ़ाइलें",
+      "writeNextStep": "आप इसे अगले चरण में लिखेंगे।",
+      "writeNextStepAi": "आप इसे अगले चरण में लिखेंगे — या AI से ड्राफ़्ट बनवाएं।",
+      "ai": {
+        "title": "AI से यह ईमेल ड्राफ़्ट करें",
+        "placeholder": "जैसे 'पावर टूल्स पर 20% छूट वाली दिवाली सेल, CTA /products पर' — नीचे के ईमेल में लिखा जाएगा ताकि आप बदल सकें",
+        "writing": "लिख रहे हैं…",
+        "write": "ईमेल लिखें",
+        "written": "नीचे के ईमेल में लिख दिया गया — जैसे चाहें बदलें।",
+        "failed": "जनरेट नहीं हो सका"
+      },
+      "networkError": "नेटवर्क त्रुटि",
+      "internalTitle": "शीर्षक (आंतरिक)",
+      "internalTitlePlaceholder": "जैसे मई रिव्यू अभियान",
+      "emailSubject": "ईमेल का विषय",
+      "templateSubject": "टेम्पलेट: {subject}",
+      "subjectPlaceholder": "ग्राहकों को दिखने वाला विषय",
+      "previewText": "प्रीव्यू टेक्स्ट (वैकल्पिक)",
+      "previewTextPlaceholder": "इनबॉक्स में विषय के बाद दिखने वाली पंक्ति",
+      "blocks": "ब्लॉक",
+      "richText": "रिच टेक्स्ट",
+      "saveAsTemplate": "टेम्पलेट के रूप में सेव करें",
+      "templateSaveFailed": "टेम्पलेट सेव नहीं हो सका",
+      "templateSaved": "आपके ईमेल टेम्पलेट में सेव हो गया।",
+      "nameHint": "ग्राहक के नाम के लिए {nameToken} लिखें। स्टोर की जानकारी अपने-आप भर जाती है।",
+      "nameCouponHint": "ग्राहक के नाम के लिए {nameToken}, कूपन के लिए {codeToken} और {discountToken} लिखें। स्टोर की जानकारी अपने-आप भर जाती है।",
+      "layout": {
+        "label": "ईमेल लेआउट",
+        "templateNone": "टेम्पलेट की अपनी सेटिंग (कोई लेआउट नहीं)",
+        "templateStore": "टेम्पलेट की अपनी सेटिंग (स्टोर लेआउट)",
+        "none": "कोई लेआउट नहीं — सिर्फ़ डिज़ाइन",
+        "store": "स्टोर लेआउट · {name}",
+        "noneHelp": "जैसा डिज़ाइन किया वैसा ही भेजा जाएगा — जब ईमेल में पहले से अपना हेडर और फ़ुटर हो तो इसे चुनें।",
+        "storeHelp": "ईमेल के साथ आपका लोगो हेडर और फ़ुटर जोड़े जाते हैं।"
+      },
+      "layoutName": {
+        "classic": "क्लासिक",
+        "bold": "बोल्ड",
+        "minimal": "मिनिमल",
+        "promo": "प्रोमो / सेल",
+        "festive": "त्योहारी",
+        "fresh": "फ़्रेश"
+      },
+      "coupon": {
+        "label": "कूपन (वैकल्पिक)",
+        "none": "कोई कूपन नहीं",
+        "percentOff": "{code} · {value}% छूट",
+        "amountOff": "{code} · ₹{value} छूट",
+        "help": "हर प्राप्तकर्ता इसे इस्तेमाल कर सकता है। इसे {codeToken} / {discountToken} से जोड़ें — SMS में भी।",
+        "helpBlocks": "हर प्राप्तकर्ता इसे इस्तेमाल कर सकता है। इसे {codeToken} / {discountToken} या कूपन ब्लॉक से जोड़ें — SMS में भी।"
+      },
+      "reviewForm": {
+        "label": "रिव्यू फ़ॉर्म",
+        "none": "कोई सक्रिय फ़ॉर्म नहीं मिला",
+        "select": "फ़ॉर्म चुनें…"
+      },
+      "whereValue": "{channel}: “{context}”",
+      "sharedVars": "ईमेल और SMS दोनों में इस्तेमाल होता है। ग्राहक का नाम और आपके स्टोर की जानकारी अपने-आप भर जाती है।",
+      "waNotApproved": "यह WhatsApp टेम्पलेट अभी Meta से मंज़ूर नहीं है — यह नहीं भेजा जाएगा।",
+      "waFillSlots": "हर WhatsApp स्लॉट भरें — वरना WhatsApp छोड़ दिया जाएगा।",
+      "attachments": {
+        "label": "अटैचमेंट",
+        "attach": "फ़ाइलें जोड़ें",
+        "remove": "{name} हटाएं",
+        "help": "PDF, इमेज या ऑफ़िस फ़ाइलें, कुल 5 MB तक। बड़ी फ़ाइलें डिलीवरी धीमी करती हैं — लिंक अक्सर बेहतर होता है।",
+        "tooBig": "{name} जोड़ने पर अटैचमेंट 5 MB से ज़्यादा हो जाएंगे",
+        "failed": "{name} नहीं जोड़ा जा सका"
+      },
+      "replyTo": "जवाब पाने का पता (वैकल्पिक)",
+      "replyToPlaceholder": "ग्राहकों के जवाब कहाँ जाएं, जैसे sales@yourstore.com",
+      "sendTest": "मुझे टेस्ट भेजें",
+      "testFailed": "टेस्ट भेजना विफल रहा",
+      "testSent": "टेस्ट {to} को भेजा गया",
+      "editEmailTemplate": "ईमेल टेम्पलेट बदलें",
+      "editSmsTemplate": "SMS टेम्पलेट बदलें",
+      "preview": {
+        "rendering": "रेंडर हो रहा है…",
+        "frame": "ईमेल प्रीव्यू",
+        "writeFirst": "प्रीव्यू के लिए ईमेल लिखें",
+        "pickFirst": "प्रीव्यू के लिए ईमेल टेम्पलेट चुनें"
+      },
+      "audience": {
+        "orderedWithin": "पिछले N दिनों में ऑर्डर किया",
+        "segment": "सेगमेंट",
+        "tags": "CRM टैग",
+        "tagsSelected": "CRM टैग ({count} चुने गए)",
+        "noTags": "अभी कोई ग्राहक टैग नहीं है — Customers → settings में जोड़ें।",
+        "tagsHint": "चुने गए किसी भी टैग वाले ग्राहक शामिल होंगे।",
+        "findCustomer": "ग्राहक खोजें",
+        "change": "बदलें",
+        "findPlaceholder": "नाम, ईमेल या फ़ोन",
+        "selectedCustomer": "चुना गया ग्राहक"
+      },
+      "audienceOption": {
+        "all": "सभी ग्राहक",
+        "order_history": "हाल के ऑर्डर इतिहास के हिसाब से",
+        "segment": "ग्राहक सेगमेंट के हिसाब से",
+        "tag": "CRM टैग के हिसाब से",
+        "specific_user": "एक खास ग्राहक",
+        "app_users": "ऐप में साइन-इन सभी यूज़र",
+        "app_installs": "सभी ऐप इंस्टॉल, साइन-आउट वाले भी"
+      },
+      "segmentOption": {
+        "vip": "VIP (कुल ₹50k+ खरीद)",
+        "loyal": "वफ़ादार (5+ पेड, ₹25k+)",
+        "repeat": "बार-बार खरीदने वाले (3+ ऑर्डर)",
+        "one_time": "एक बार खरीदने वाले",
+        "new": "नए (पिछले 30 दिनों में जुड़े)",
+        "at_risk": "खोने का खतरा (90–180 दिन से निष्क्रिय)",
+        "dormant": "निष्क्रिय (180+ दिन से)",
+        "b2b": "B2B / बिज़नेस",
+        "lead": "लीड (अभी कोई ऑर्डर नहीं)"
+      },
+      "schedule": {
+        "label": "शेड्यूल (वैकल्पिक — अभी भेजने या ड्राफ़्ट सेव करने के लिए खाली छोड़ें)",
+        "placeholder": "अभी भेजने के लिए खाली छोड़ें",
+        "sendingAt": "{date} को भेजा जाएगा"
+      },
+      "optOutNote": "जिन ग्राहकों ने मार्केटिंग बंद की है उन्हें कभी मैसेज नहीं भेजा जाता।",
+      "pushNote": "ऐप पुश ऑफ़र की अनुमति देने वाले इंस्टॉल पर जाते हैं। शांत घंटों (अपने समय के 00:00–09:00) वाले फ़ोन को यह घंटे खत्म होने पर मिलता है, और मैसेज व कैंपेन मिलाकर किसी को दिन में 2 से ज़्यादा ऑफ़र पुश नहीं मिलते।",
+      "rateSeconds": "आपकी Amazon SES सीमा के भीतर रहने के लिए ईमेल लगभग {rate} प्रति सेकंड भेजे जाते हैं — {shown} ईमेल में लगभग {seconds} सेकंड लगेंगे।",
+      "rateMinutes": "आपकी Amazon SES सीमा के भीतर रहने के लिए ईमेल लगभग {rate} प्रति सेकंड भेजे जाते हैं — {shown} ईमेल में लगभग {minutes} मिनट लगेंगे।",
+      "reach": {
+        "email": "{shown} ईमेल",
+        "phone": "{shown} फ़ोन वाले",
+        "devices": "{shown} ऐप डिवाइस",
+        "devicesSignedOut": "{shown} ऐप डिवाइस ({signedOut} साइन-आउट)",
+        "optedOut": "{shown} ऑप्ट-आउट (नहीं भेजा गया)"
+      },
+      "recipients": {
+        "noMatch": "इस फ़िल्टर से कोई ग्राहक नहीं मिलता",
+        "noContact": "ईमेल या फ़ोन नहीं",
+        "noPhone": "फ़ोन नहीं",
+        "noun": "प्राप्तकर्ता"
+      },
+      "badge": {
+        "cooldownLabel": "पुश कूलडाउन",
+        "cooldownTitle": "आज के ऑफ़र पुश पहले ही मिल चुके हैं; पुश छोड़ा जाएगा, बाकी चैनल भेजे जाएंगे",
+        "optedOutLabel": "ऑप्ट-आउट",
+        "optedOutTitle": "मार्केटिंग से ऑप्ट-आउट किया है; किसी भी चैनल पर मैसेज नहीं जाएगा"
+      },
+      "footer": {
+        "unsaved": "आपका पहले का एक बिना सेव किया मैसेज है।",
+        "dismiss": "हटाएं",
+        "saving": "सेव हो रहा है…",
+        "saveDraft": "ड्राफ़्ट के रूप में सेव करें",
+        "schedule": "शेड्यूल करें",
+        "queuing": "कतार में लग रहा है…",
+        "sendNow": "अभी भेजें"
+      },
+      "discard": {
+        "title": "यह ड्राफ़्ट हटाएं?",
+        "message": "{name} इसे बदल रहे हैं। यह सबके लिए हट जाएगा।",
+        "anotherAdmin": "कोई दूसरा एडमिन",
+        "confirm": "हटाएं",
+        "failed": "ड्राफ़्ट हटाया नहीं जा सका"
+      },
+      "errors": {
+        "update": "मैसेज अपडेट नहीं हो सका",
+        "create": "मैसेज बनाया नहीं जा सका",
+        "send": "मैसेज भेजा नहीं जा सका"
+      },
+      "retry": "फिर कोशिश करें"
+    }
+  },
+  "messagingTemplates": {
+    "title": "टेम्पलेट",
+    "description": "मानक {channels} संदेश हर स्टोर के साथ आते हैं और अप-टू-डेट रहते हैं। किसी को बदलने के लिए अपनी कॉपी बनाएं, या अपना खुद का टेम्पलेट जोड़ें।",
+    "emailWord": "ईमेल",
+    "counts": "{yours} आपके · {standard} मानक",
+    "newTemplate": "नया टेम्पलेट",
+    "filterPlaceholder": "नाम, slug या श्रेणी से फ़िल्टर करें",
+    "noMatch": "कोई टेम्पलेट नहीं मिला",
+    "tryFilter": "कोई दूसरा फ़िल्टर आज़माएं।",
+    "createOne": "“नया टेम्पलेट” से एक बनाएं।",
+    "uncategorised": "बिना श्रेणी",
+    "standard": "मानक",
+    "yours": "आपका",
+    "noun": "टेम्पलेट",
+    "selectTitle": "एक टेम्पलेट चुनें",
+    "selectHint": "मानक टेम्पलेट प्लेटफ़ॉर्म संभालता है और वे अपने-आप अपडेट होते हैं। किसी को बदलने के लिए अपनी कॉपी बनाएं।",
+    "slug": "Slug",
+    "slugPlaceholder": "जैसे order/confirmed",
+    "slugHint": "स्थायी कुंजी जिससे स्टोर का कोड भेजता है। छोटे अक्षर लिखें, समूह के लिए / इस्तेमाल करें।",
+    "apiNote": "API से भेजे जाने वाले संदेश इस टेम्पलेट की Messaging-API कॉपी (ecom console → Messaging) इस्तेमाल करते हैं, इसलिए यहाँ स्टोर कॉपी में बदलाव से वे नहीं बदलते।",
+    "standardBanner": "मानक टेम्पलेट · प्लेटफ़ॉर्म संभालता है। यह अपने-आप अपडेट होता है।",
+    "makeCopy": "मेरी अपनी कॉपी बनाएं",
+    "toast": {
+      "published": "टेम्पलेट पब्लिश हो गया।",
+      "draftSaved": "ड्राफ़्ट सेव हो गया।",
+      "standardRefused": "मानक टेम्पलेट प्लेटफ़ॉर्म संभालता है। इसे बदलने के लिए अपनी कॉपी बनाएं।",
+      "saveFailed": "सेव नहीं हो सका: {reason}"
+    },
+    "page": {
+      "order": "ऑर्डर पेज",
+      "customer": "ग्राहक पेज"
+    },
+    "scenario": {
+      "delay_processing": "प्रोसेसिंग में देरी",
+      "quality_check": "क्वालिटी जाँच के लिए रुका",
+      "out_of_stock": "आइटम उपलब्ध नहीं",
+      "address_confirm": "पता पक्का करें",
+      "payment_reminder": "भुगतान रिमाइंडर",
+      "delay_shipping": "शिपिंग में देरी",
+      "delivery_attempt_failed": "डिलीवरी की कोशिश नाकाम",
+      "delivered_checkin": "डिलीवरी के बाद हालचाल",
+      "refund_update": "रिफ़ंड अपडेट"
+    }
+  },
+  "marketplace": {
+    "logistics": {
+      "marketplace": "मार्केटप्लेस कूरियर",
+      "self": "खुद भेजें",
+      "fba": "Amazon द्वारा पूरा"
+    },
+    "marketStatus": {
+      "created": "नया",
+      "accepted": "स्वीकार किया",
+      "packed": "पैक हो गया",
+      "ready_to_dispatch": "डिस्पैच के लिए तैयार",
+      "shipped": "भेज दिया",
+      "delivered": "डिलीवर हो गया",
+      "cancelled": "रद्द",
+      "rejected": "अस्वीकार",
+      "returned": "वापस आया"
+    },
+    "returnStatus": {
+      "initiated": "शुरू हुआ",
+      "in_transit": "रास्ते में",
+      "received": "मिल गया",
+      "qc_passed": "QC पास",
+      "qc_failed": "QC फेल",
+      "closed": "बंद",
+      "cancelled": "रद्द"
+    },
+    "countdown": {
+      "minutes": "{minutes} मि",
+      "hours": "{hours} घं {minutes} मि",
+      "days": "{days} दिन {hours} घं",
+      "overdue": "{time} की देरी",
+      "left": "{time} बाकी"
+    },
+    "common": {
+      "requestFailed": "अनुरोध विफल रहा",
+      "noneYet": "अभी कुछ नहीं",
+      "chooseFile": "फ़ाइल चुनें",
+      "fileRows": "{file} · {rows} पंक्तियां",
+      "working": "हो रहा है…",
+      "readReportFailed": "रिपोर्ट पढ़ी नहीं जा सकी",
+      "importFailed": "इंपोर्ट नहीं हो सका",
+      "checking": "जांच रहे हैं…",
+      "checkMapping": "मैपिंग जांचें",
+      "couldNotSave": "सेव नहीं हो सका",
+      "refresh": "रीफ़्रेश करें",
+      "saving": "सेव हो रहा है…",
+      "loadFailed": "लोड नहीं हो सका",
+      "mode": "मोड",
+      "pushUrl": "पुश URL",
+      "copyPushUrl": "पुश URL कॉपी करें"
+    },
+    "channelOrders": {
+      "createTestOrder": "टेस्ट ऑर्डर बनाएं",
+      "created": "{channel} का टेस्ट ऑर्डर बन गया।",
+      "createdWithId": "{channel} का टेस्ट ऑर्डर बन गया: {id}।",
+      "createFailed": "टेस्ट ऑर्डर नहीं बन सका"
+    },
+    "mapper": {
+      "notInFile": "इस फ़ाइल में नहीं",
+      "required": "ज़रूरी",
+      "alsoMapped": "यह कॉलम किसी और फ़ील्ड से भी जुड़ा है",
+      "example": "जैसे {value}"
+    },
+    "columns": {
+      "order": "ऑर्डर",
+      "status": "स्थिति"
+    },
+    "overview": {
+      "loadFailed": "ओवरव्यू लोड नहीं हो सका",
+      "received": "मिला",
+      "event": "घटना",
+      "ordersToday": "आज के ऑर्डर",
+      "orders7d": "ऑर्डर, 7 दिन",
+      "salesSub": "{amount} की बिक्री",
+      "awaitingAccept": "स्वीकार बाकी",
+      "breachingSla": "SLA पार हो रहा",
+      "breachingSlaSub": "स्वीकार या डिस्पैच की समय-सीमा निकल चुकी",
+      "rtdPending": "RTD बाकी",
+      "rtdPendingSub": "स्वीकार हुए, अभी डिस्पैच के लिए तैयार नहीं",
+      "returnsOpen": "खुले रिटर्न",
+      "stockIssues": "{count, plural, one {{count} ऑर्डर का स्टॉक नहीं घट सका (स्टॉक कम या SKU मेल नहीं खाया)।} other {{count} ऑर्डर का स्टॉक नहीं घट सका (स्टॉक कम या SKU मेल नहीं खाया)।}}",
+      "failedEvents": "{count, plural, one {{count} पुश की गई घटना प्रोसेस नहीं हो सकी। अलर्ट देखें।} other {{count} पुश की गई घटनाएं प्रोसेस नहीं हो सकीं। अलर्ट देखें।}}",
+      "recentImports": "हाल के इंपोर्ट",
+      "recentPushes": "हाल के पुश",
+      "lastImport": "आखिरी इंपोर्ट: {time}",
+      "lastPush": "{channel} से आखिरी पुश: {time}",
+      "waiting": "{count} प्रोसेस होने बाकी",
+      "noEvents": "{channel} से अभी कोई घटना नहीं आई।"
+    },
+    "eventStatus": {
+      "done": "पूरा",
+      "pending": "बाकी",
+      "failed": "विफल",
+      "ignored": "अनदेखा"
+    },
+    "eventSource": {
+      "mock": "मॉक",
+      "poll": "पोल",
+      "manual": "मैनुअल"
+    },
+    "stockFile": {
+      "title": "AJIO पर स्टॉक अपडेट करें",
+      "intro": "AJIO का कोई स्टॉक API नहीं है। AJIO Seller Central से इन्वेंटरी फ़ाइल डाउनलोड करें, उसे यहां चुनें, फिर भरी हुई कॉपी वहां अपलोड करें। सिर्फ़ उन्हीं पंक्तियों में बदलाव होता है जिनका SKU मैप की हुई लिस्टिंग है।",
+      "needsAccess": "फ़ाइल भरने के लिए AJIO में लिखने की अनुमति चाहिए।",
+      "inputLabel": "AJIO इन्वेंटरी फ़ाइल",
+      "readFailed": "फ़ाइल पढ़ी नहीं जा सकी",
+      "fillFailed": "फ़ाइल भरी नहीं जा सकी",
+      "filled": "{count} पंक्ति(यां) भरीं",
+      "unchanged": "{count} बिना बदलाव छोड़ीं (मैप की हुई लिस्टिंग नहीं)",
+      "noDiscount": "{count} में छूट नहीं (MRP या कीमत नहीं)",
+      "done": "{summary}। डाउनलोड हुई कॉपी AJIO Seller Central पर अपलोड करें।",
+      "download": "भरी हुई फ़ाइल डाउनलोड करें"
+    },
+    "fields": {
+      "ajioStock": {
+        "sku": {
+          "label": "SKU कॉलम",
+          "hint": "इसमें वह SKU है जो आपने लिस्टिंग टैब पर मैप किया"
+        },
+        "quantity": {
+          "label": "इन्वेंटरी कॉलम",
+          "hint": "इसमें आपका स्टॉक भरता है, खुले ऑर्डर और बफ़र घटाकर"
+        },
+        "discount": {
+          "label": "छूट % कॉलम",
+          "hint": "वैकल्पिक। इसमें MRP पर वह प्रतिशत छूट आती है जिससे आपकी कीमत बनती है"
+        },
+        "mrp": {
+          "label": "MRP कॉलम",
+          "hint": "छूट के लिए ज़रूरी"
+        }
+      },
+      "ajioReports": {
+        "order_id": {
+          "label": "ऑर्डर नंबर"
+        },
+        "line_id": {
+          "label": "ऑर्डर लाइन id"
+        },
+        "sku": {
+          "label": "सेलर SKU"
+        },
+        "quantity": {
+          "label": "मात्रा"
+        },
+        "price": {
+          "label": "प्रति यूनिट बिक्री कीमत"
+        },
+        "status": {
+          "label": "स्थिति"
+        },
+        "order_date": {
+          "label": "ऑर्डर तारीख"
+        },
+        "dispatch_by": {
+          "label": "इस तारीख तक डिस्पैच"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "size": {
+          "label": "साइज़"
+        },
+        "colour": {
+          "label": "रंग"
+        },
+        "title": {
+          "label": "प्रोडक्ट का नाम"
+        },
+        "city": {
+          "label": "डिलीवरी शहर"
+        },
+        "state": {
+          "label": "डिलीवरी राज्य"
+        },
+        "pincode": {
+          "label": "डिलीवरी PIN"
+        },
+        "shipment_id": {
+          "label": "शिपमेंट id"
+        },
+        "awb": {
+          "label": "AWB नंबर"
+        },
+        "courier": {
+          "label": "कूरियर"
+        },
+        "ship_date": {
+          "label": "शिपमेंट तारीख"
+        },
+        "return_id": {
+          "label": "रिटर्न id"
+        },
+        "return_type": {
+          "label": "रिटर्न का प्रकार"
+        },
+        "return_status": {
+          "label": "रिटर्न की स्थिति"
+        },
+        "reason": {
+          "label": "रिटर्न का कारण"
+        },
+        "return_date": {
+          "label": "रिटर्न तारीख"
+        },
+        "po_number": {
+          "label": "PO नंबर"
+        },
+        "po_date": {
+          "label": "PO तारीख"
+        },
+        "po_amount": {
+          "label": "PO राशि"
+        },
+        "invoice_no": {
+          "label": "AJIO का B2B इनवॉइस नंबर"
+        },
+        "invoice_date": {
+          "label": "AJIO के B2B इनवॉइस की तारीख"
+        }
+      },
+      "connect": {
+        "myntra": {
+          "merchant_id": {
+            "label": "Merchant ID",
+            "placeholder": "API एक्सेस के लिए Myntra देता है"
+          },
+          "secret_key": {
+            "label": "Secret Key"
+          },
+          "warehouse_ids": {
+            "label": "स्टोर (वेयरहाउस) कोड",
+            "placeholder": "कॉमा से अलग; पहले में स्टॉक रहता है"
+          },
+          "fulfilment_model": {
+            "label": "इंटीग्रेशन मॉडल",
+            "options": {
+              "ppmp": "PPMP: ऑर्डर पैक करने के लिए तैयार आते हैं",
+              "omni": "Omni: हर ऑर्डर स्वीकार या अस्वीकार करें"
+            }
+          },
+          "processing_days": {
+            "label": "डिस्पैच में लगने वाले दिन",
+            "placeholder": "स्टॉक के साथ भेजा जाता है; खाली हो तो 1"
+          },
+          "partner_email": {
+            "label": "पार्टनर ईमेल",
+            "placeholder": "आपका Myntra पार्टनर लॉगिन ईमेल; लिस्टिंग शीट अपलोड करने के लिए ज़रूरी"
+          }
+        },
+        "ajio": {
+          "pob_id": {
+            "label": "POB ID",
+            "placeholder": "DV… (AJIO ने आपके ड्रॉपशिप अकाउंट को जो ID दिया)"
+          }
+        },
+        "flipkart": {
+          "app_id": {
+            "label": "Application ID",
+            "placeholder": "Seller Hub › Manage Profile › Developer Access"
+          },
+          "app_secret": {
+            "label": "Application Secret"
+          },
+          "location_id": {
+            "label": "Location ID",
+            "placeholder": "LOC…"
+          }
+        }
+      },
+      "template": {
+        "marketplace_sku": {
+          "label": "SKU (मैप किया हुआ, या आपका)"
+        },
+        "our_sku": {
+          "label": "आपका SKU"
+        },
+        "style_id": {
+          "label": "Style ID"
+        },
+        "name": {
+          "label": "प्रोडक्ट का नाम"
+        },
+        "brand": {
+          "label": "ब्रांड"
+        },
+        "category": {
+          "label": "कैटेगरी"
+        },
+        "description": {
+          "label": "विवरण"
+        },
+        "short_description": {
+          "label": "संक्षिप्त विवरण"
+        },
+        "size": {
+          "label": "साइज़"
+        },
+        "colour": {
+          "label": "रंग"
+        },
+        "variant_name": {
+          "label": "वेरिएंट का नाम"
+        },
+        "sub_variant_name": {
+          "label": "सब-वेरिएंट का नाम"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "price": {
+          "label": "बिक्री कीमत"
+        },
+        "hsn": {
+          "label": "HSN कोड"
+        },
+        "gst_rate": {
+          "label": "GST %"
+        },
+        "gtin": {
+          "label": "EAN / GTIN"
+        },
+        "material": {
+          "label": "सामग्री"
+        },
+        "quantity": {
+          "label": "स्टॉक"
+        },
+        "weight_grams": {
+          "label": "वज़न (g)"
+        },
+        "length_cm": {
+          "label": "लंबाई (cm)"
+        },
+        "breadth_cm": {
+          "label": "चौड़ाई (cm)"
+        },
+        "height_cm": {
+          "label": "ऊंचाई (cm)"
+        },
+        "country_of_origin": {
+          "label": "मूल देश"
+        },
+        "manufacturer_details": {
+          "label": "निर्माता का नाम और पता"
+        },
+        "packer_details": {
+          "label": "पैकर का नाम और पता"
+        },
+        "importer_details": {
+          "label": "आयातक का नाम और पता"
+        },
+        "consumer_care": {
+          "label": "कस्टमर केयर"
+        },
+        "net_quantity": {
+          "label": "शुद्ध मात्रा"
+        },
+        "model_number": {
+          "label": "मॉडल नंबर"
+        },
+        "mpn": {
+          "label": "पार्ट नंबर (MPN)"
+        },
+        "pack_size": {
+          "label": "पैक साइज़"
+        },
+        "in_the_box": {
+          "label": "सेल्स पैकेज (बॉक्स में)"
+        },
+        "warranty": {
+          "label": "वारंटी का सारांश"
+        },
+        "care_instructions": {
+          "label": "देखभाल / धुलाई निर्देश"
+        },
+        "safety_warnings": {
+          "label": "सुरक्षा चेतावनी"
+        },
+        "gender": {
+          "label": "जेंडर"
+        },
+        "return_window_days": {
+          "label": "रिटर्न अवधि (दिन)"
+        }
+      },
+      "settlement": {
+        "settlement_ref": {
+          "label": "सेटलमेंट / UTR रेफ़रेंस",
+          "hint": "न होने पर पंक्तियां सेटलमेंट तारीख के हिसाब से समूहित होती हैं"
+        },
+        "order_id": {
+          "label": "ऑर्डर ID"
+        },
+        "line_id": {
+          "label": "ऑर्डर लाइन ID"
+        },
+        "settled_on": {
+          "label": "सेटलमेंट तारीख"
+        },
+        "line_type": {
+          "label": "लेन-देन का प्रकार"
+        },
+        "description": {
+          "label": "विवरण"
+        },
+        "gross": {
+          "label": "बिक्री राशि"
+        },
+        "commission": {
+          "label": "कमीशन"
+        },
+        "fees": {
+          "label": "शुल्क (लॉजिस्टिक्स, फ़िक्स्ड, गेटवे)"
+        },
+        "tax_withheld": {
+          "label": "TCS / TDS"
+        },
+        "net": {
+          "label": "शुद्ध सेटल राशि",
+          "hint": "खाली होने पर बिक्री में से कमीशन, शुल्क और टैक्स घटाकर निकाली जाती है"
+        }
+      },
+      "ads": {
+        "date": {
+          "label": "तारीख",
+          "hint": "बिना तारीख कॉलम वाली रिपोर्ट के लिए इसे छोड़ दें; फिर आप उसकी अवधि चुनेंगे।"
+        },
+        "campaign_name": {
+          "label": "कैंपेन का नाम"
+        },
+        "campaign_id": {
+          "label": "कैंपेन ID"
+        },
+        "ad_group": {
+          "label": "विज्ञापन समूह"
+        },
+        "sku": {
+          "label": "सेलर SKU",
+          "hint": "प्रोडक्ट रिपोर्ट के लिए SKU या style ID मैप करें।"
+        },
+        "style_id": {
+          "label": "Style ID / प्रोडक्ट कोड"
+        },
+        "product_name": {
+          "label": "प्रोडक्ट का नाम"
+        },
+        "impressions": {
+          "label": "इंप्रेशन"
+        },
+        "clicks": {
+          "label": "क्लिक"
+        },
+        "spend": {
+          "label": "खर्च"
+        },
+        "orders": {
+          "label": "ऑर्डर"
+        },
+        "units": {
+          "label": "बिकी यूनिट"
+        },
+        "sales": {
+          "label": "विज्ञापन बिक्री / आय"
+        }
+      }
+    },
+    "ajioReports": {
+      "title": "AJIO रिपोर्ट इंपोर्ट करें",
+      "intro": "AJIO Seller Central से रिपोर्ट डाउनलोड करके यहां अपलोड करें। पहले ऑर्डर रिपोर्ट इंपोर्ट करें: शिपमेंट और रिटर्न रिपोर्ट सिर्फ़ पहले से इंपोर्ट हुए ऑर्डर अपडेट करती हैं। पहले ही भेजे जा चुके ऑर्डर को इंपोर्ट करने पर उसकी यूनिट स्टॉक से घट जाती हैं। अगर ऑर्डर रिपोर्ट में AJIO का B2B इनवॉइस नंबर है, तो उसे मैप करें: आपकी GST रिपोर्ट में यही लगता है।",
+      "needsAccess": "इंपोर्ट करने के लिए AJIO में लिखने की अनुमति चाहिए।",
+      "report": "रिपोर्ट",
+      "fileLabel": "AJIO रिपोर्ट फ़ाइल",
+      "kinds": {
+        "orders": {
+          "label": "ऑर्डर रिपोर्ट",
+          "hint": "नए ऑर्डर और उनकी स्थिति"
+        },
+        "shipments": {
+          "label": "शिपमेंट रिपोर्ट",
+          "hint": "इंपोर्ट हुए ऑर्डर का AWB, कूरियर और शिपमेंट तारीख"
+        },
+        "returns": {
+          "label": "रिटर्न (RTV) रिपोर्ट",
+          "hint": "इंपोर्ट हुए ऑर्डर के रिटर्न और RTO"
+        }
+      },
+      "summary": {
+        "sentence": "{parts}।",
+        "imported": "{count} इंपोर्ट हुए",
+        "unchanged": "{count} बिना बदलाव",
+        "pending": "{count} अभी प्रोसेस हो रहे",
+        "failed": "{count} विफल",
+        "skipped": "{count} पंक्ति(यां) छोड़ीं"
+      },
+      "willSkip": "{count} पंक्ति(यां) छोड़ी जाएंगी।",
+      "importRecords": "{count} रिकॉर्ड इंपोर्ट करें"
+    },
+    "inventory": {
+      "cols": {
+        "listing": "लिस्टिंग",
+        "ourStock": "हमारा स्टॉक",
+        "reserved": "रिज़र्व",
+        "pushed": "भेजा / भेजना बाकी",
+        "lastPush": "पिछला पुश",
+        "price": "कीमत",
+        "toUpload": "अपलोड के लिए"
+      },
+      "failed": "विफल",
+      "never": "कभी नहीं",
+      "priceDrift": "{listed} पर लिस्ट है, आपकी कीमत {ours} है। इसे पोर्टल पर बदलें।",
+      "loadFailed": "स्टॉक लोड नहीं हो सका",
+      "pushFailed": "स्टॉक भेजा नहीं जा सका",
+      "pushedDone": "{changed} बदलाव भेजे गए।",
+      "pushedPartial": "{changed} बदलाव भेजे गए; {failed} विफल रहे।",
+      "bufferRange": "बफ़र 0 से 1000 तक की पूर्ण संख्या होती है।",
+      "bufferSetFile": "{channel} बफ़र {buffer} पर सेट हुआ। यह अगली फ़ाइल से लागू होगा।",
+      "bufferSetPush": "{channel} बफ़र {buffer} पर सेट हुआ। यह अगले पुश से लागू होगा।",
+      "kpi": {
+        "withStock": "स्टॉक वाली लिस्टिंग",
+        "mapped": "मैप की गई लिस्टिंग",
+        "warehouse": "वेयरहाउस {warehouse}",
+        "noWarehouse": "कोई वेयरहाउस सेट नहीं",
+        "waiting": "भेजने की प्रतीक्षा में",
+        "lastPushed": "पिछली बार भेजा {time}",
+        "notPushed": "अभी नहीं भेजा गया",
+        "pushErrors": "पुश त्रुटियां",
+        "priceDiffers": "कीमत अलग है",
+        "priceDiffersSub": "लिस्ट की कीमत आपकी कीमत नहीं है"
+      },
+      "title": "मार्केटप्लेस पर स्टॉक",
+      "pushNow": "स्टॉक अभी भेजें",
+      "howFile": "हर मैप की गई लिस्टिंग को उसका स्टॉक मिलता है, जिसमें से अभी स्टॉक से न घटाए गए ऑर्डर की यूनिट और बफ़र घटा दिए जाते हैं। आउट-ऑफ़-स्टॉक या छिपे प्रोडक्ट 0 के रूप में जाते हैं।",
+      "howPush": "हर 10 मिनट पर, और ऑर्डर स्वीकार या रद्द होते ही, {channel} को हर मैप की गई लिस्टिंग का स्टॉक भेजा जाता है, जिसमें से अभी स्टॉक से न घटाए गए ऑर्डर की यूनिट और बफ़र घटा दिए जाते हैं। सिर्फ़ वही लिस्टिंग भेजी जाती हैं जिनकी संख्या बदली है। आउट-ऑफ़-स्टॉक या छिपे प्रोडक्ट 0 के रूप में जाते हैं।",
+      "addWarehouse": "कनेक्शन सेटिंग (ऊपर दाईं ओर गियर) में अपना {channel} वेयरहाउस ID जोड़ें; इसके बिना स्टॉक नहीं भेजा जा सकता।",
+      "empty": "अभी कोई मैप की गई लिस्टिंग नहीं। लिस्टिंग टैब पर अपने प्रोडक्ट {channel} SKU से मैप करें।",
+      "bufferTitle": "सुरक्षा बफ़र",
+      "unitsHeld": "रोकी गई यूनिट",
+      "saveBuffer": "बफ़र सेव करें",
+      "bufferHint": "हर लिस्टिंग से रोकी जाती हैं, ताकि आपके स्टोर या किसी दूसरे मार्केटप्लेस पर हुई बिक्री से यहां ओवरसेल न हो।",
+      "lastRun": "पिछला रन {time}: {status}",
+      "runStatus": {
+        "running": "चल रहा है",
+        "success": "सफल",
+        "partial": "आंशिक",
+        "error": "त्रुटि"
+      },
+      "runCount": {
+        "changed": "{count} बदले",
+        "deferred": "{count} टाले गए",
+        "pushed": "{count} भेजे",
+        "failed": "{count} विफल"
+      }
+    },
+    "tabs": {
+      "overview": "अवलोकन",
+      "import": "रिपोर्ट इंपोर्ट करें",
+      "orders": "ऑर्डर",
+      "returns": "रिटर्न",
+      "listings": "लिस्टिंग",
+      "brands": "ब्रांड",
+      "inventory": "इन्वेंटरी",
+      "settlements": "सेटलमेंट",
+      "alerts": "अलर्ट",
+      "changes": "बदलाव",
+      "runs": "रन"
+    },
+    "info": {
+      "myntra": {
+        "description": "Seller API के ज़रिए ऑर्डर, रिटर्न, पैकिंग, स्टॉक, पेआउट और लिस्टिंग शीट",
+        "loadingDescription": "Myntra से आए ऑर्डर, लिस्टिंग, स्टॉक, रिटर्न और सेटलमेंट"
+      },
+      "ajio": {
+        "description": "AJIO रिपोर्ट से ऑर्डर और रिटर्न, स्टॉक फ़ाइल, लिस्टिंग और सेटलमेंट"
+      },
+      "flipkart": {
+        "description": "Flipkart शिपमेंट, लेबल और डिस्पैच, लिस्टिंग, स्टॉक, रिटर्न और सेटलमेंट"
+      }
+    },
+    "console": {
+      "connected": "{channel} कनेक्ट हो गया।",
+      "signIn": {
+        "locationRequired": "पहले Location ID डालें।",
+        "notConfigured": "साइन-इन सेट नहीं है: पार्टनर ऐप सेव करें या अपने प्लेटफ़ॉर्म से करवाएं।",
+        "badState": "वह साइन-इन लिंक एक्सपायर हो गया। फिर कोशिश करें।",
+        "missingParams": "साइन-इन पूरा नहीं हुआ। फिर कोशिश करें।"
+      },
+      "connectionTitle": "{channel} कनेक्शन",
+      "connect": "{channel} कनेक्ट करें",
+      "connectFirst": "पहले {channel} कनेक्ट करें",
+      "enterDetails": "गियर (ऊपर दाईं ओर) में अपनी {channel} सेलर जानकारी डालें।",
+      "connectButton": "कनेक्ट करें",
+      "nothingHere": "अभी यहां कुछ नहीं",
+      "coming": {
+        "listings": "{channel} लिस्टिंग मैपिंग यहां दिखेंगी।",
+        "inventory": "{channel} को भेजा गया स्टॉक यहां दिखेगा।",
+        "settlements": "इंपोर्ट होने के बाद {channel} सेटलमेंट रिपोर्ट यहां दिखेंगी।"
+      },
+      "connection": "कनेक्शन",
+      "lastEvent": "पिछला इवेंट",
+      "noEventYet": "अभी कोई नहीं",
+      "howArrive": "ऑर्डर कैसे आते हैं",
+      "ajioArrival": "AJIO का कोई सेलर API नहीं है। AJIO Seller Central से डाउनलोड की गई रिपोर्ट इंपोर्ट करें, और वहीं स्वीकार, पैक और डिस्पैच करें।",
+      "noOrders": "अभी कोई ऑर्डर नहीं आया। पुश टोकन और उसे {channel} में रजिस्टर करने के चरणों के लिए गियर खोलें।"
+    },
+    "mode": {
+      "mock": "मॉक",
+      "sandbox": "सैंडबॉक्स",
+      "live": "लाइव"
+    },
+    "modeHint": {
+      "mock": "फ़्लो आज़माने के लिए नकली ऑर्डर; कुछ नहीं भेजा जाता",
+      "sandbox": "मार्केटप्लेस का टेस्ट एनवायरनमेंट",
+      "live": "असली ऑर्डर, स्टॉक और लिस्टिंग"
+    },
+    "fileModeHint": {
+      "mock": "फ़्लो आज़माने के लिए नकली ऑर्डर",
+      "live": "AJIO रिपोर्ट से असली ऑर्डर; स्टॉक फ़ाइल के रूप में जाता है"
+    },
+    "connect": {
+      "myntraSandbox": "Myntra कोई टेस्ट एनवायरनमेंट नहीं देता; सिर्फ़ तब जब उसने आपको टेस्ट पता दिया हो",
+      "accepted": "{channel} ने यह जानकारी स्वीकार कर ली।",
+      "rejected": "{channel} ने यह जानकारी स्वीकार नहीं की।",
+      "updated": "{channel} कनेक्शन अपडेट हुआ।",
+      "tokenGenerated": "नया पुश टोकन बन गया। इसे अपने अकाउंट मैनेजर को भेजें; पुराना 24 घंटे तक काम करेगा।",
+      "testOrderNumber": "टेस्ट ऑर्डर {number} मिल गया।",
+      "testOrderReceived": "टेस्ट ऑर्डर मिल गया।",
+      "disconnected": "{channel} डिस्कनेक्ट हो गया। इंपोर्ट किए ऑर्डर और लिस्टिंग बनी रहेंगी।",
+      "savedSecret": "सेव है। रखने के लिए खाली छोड़ें।",
+      "lastEventAt": "पिछला इवेंट: {time}",
+      "refreshStatus": "स्थिति रीफ़्रेश करें",
+      "sending": "भेज रहे हैं...",
+      "sendTestOrder": "टेस्ट ऑर्डर भेजें",
+      "myntraIssues": "Myntra आपके सेलर अकाउंट के लिए API एक्सेस चालू करने के बाद ये जारी करता है: अपने अकाउंट मैनेजर से पूछें, या <link>Myntra के इंटीग्रेशन पोर्टल</link> पर रजिस्टर करें। आपका Partner Portal पासवर्ड यहां काम नहीं करता।",
+      "signInAgain": "फिर साइन इन करें",
+      "signInFlipkart": "Flipkart से साइन इन करें",
+      "signedIn": "Flipkart से साइन इन हो चुका है।",
+      "signInHint": "अपनी Location ID डालें, फिर Flipkart पर एक्सेस मंज़ूर करें।",
+      "selfAccess": "इसके बजाय सेल्फ़-एक्सेस ऐप इस्तेमाल करें",
+      "selfAccessNote": "Flipkart सेल्फ़-एक्सेस की सिर्फ़ सेलर के अपने सॉफ़्टवेयर के लिए देता है, और उन्हें किसी दूसरी सर्विस के साथ साझा करने वाले अकाउंट बंद कर सकता है।",
+      "testing": "टेस्ट हो रहा है...",
+      "test": "टेस्ट करें",
+      "saveAndConnect": "सेव करके कनेक्ट करें",
+      "disconnect": "डिस्कनेक्ट करें",
+      "ajio": {
+        "title": "AJIO कैसे जुड़ता है",
+        "intro": "AJIO सेलर को कोई API नहीं देता, इसलिए AJIO को न कुछ भेजा जाता है न वहां से लाया जाता है। आप AJIO Seller Central की फ़ाइलों से काम करते हैं।",
+        "reports": "Seller Central से ऑर्डर, शिपमेंट और रिटर्न रिपोर्ट डाउनलोड करें और उन्हें रिपोर्ट इंपोर्ट करें में इंपोर्ट करें।",
+        "dispatch": "Seller Central पर पैक और डिस्पैच करें, और हर चरण यहां दर्ज करें ताकि स्टॉक और ऑर्डर की स्थिति सही रहे।",
+        "inventory": "इन्वेंटरी में, AJIO की इन्वेंटरी फ़ाइल में अपना स्टॉक भरें और उसे Seller Central पर अपलोड करें।",
+        "settlements": "सेटलमेंट में, पेमेंट रिपोर्ट इंपोर्ट करें।"
+      },
+      "notifications": "ऑर्डर सूचनाएं (वैकल्पिक)",
+      "orderPush": "ऑर्डर पुश",
+      "myntraBaseUrl": "Myntra जिस बेस URL को कॉल करता है",
+      "pushToken": "पुश टोकन",
+      "copyPushToken": "पुश टोकन कॉपी करें",
+      "copyOnce": "अभी कॉपी करें। यह दोबारा नहीं दिखेगा।",
+      "tokenSetOn": "{time} को सेट हुआ। नया देखने के लिए रोटेट करें।",
+      "tokenSet": "सेट है। नया देखने के लिए रोटेट करें।",
+      "tokenNotSet": "अभी सेट नहीं है।",
+      "previousToken": "पिछला टोकन {time} तक काम करता रहेगा।",
+      "rotating": "रोटेट हो रहा है...",
+      "rotate": "टोकन रोटेट करें",
+      "generate": "टोकन बनाएं",
+      "flipkartPolling": "शिपमेंट और रिटर्न हर 10 मिनट पर लाए जाते हैं। तुरंत अपडेट के लिए, ऑर्डर सूचनाओं में शामिल होने के लिए Seller Hub टिकट बनाएं (Flipkart VAPT और NDA सर्टिफ़िकेट मांगता है) और उन्हें ऊपर दिया URL दें। Flipkart हर सूचना को ऐप के सीक्रेट से साइन करता है।",
+      "steps": {
+        "copy": "पुश URL और पुश टोकन कॉपी करें।",
+        "myntra": "Myntra से कहें कि URL को आपके सिस्टम के बेस URL के रूप में रजिस्टर करे, और टोकन को उसके भेजे जाने वाले <code>access_token</code> हेडर के रूप में रखे। फिर ऑर्डर, रद्दीकरण, शिपिंग अपडेट और रिटर्न यहां आएंगे।",
+        "send": "दोनों अपने {channel} अकाउंट मैनेजर को भेजें और ऑर्डर पुश के लिए रजिस्टर करने को कहें।",
+        "live": "रजिस्टर होने के बाद, नए {channel} ऑर्डर अपने आप यहां आएंगे।",
+        "tryTest": "फ़्लो आज़माने के लिए टेस्ट ऑर्डर भेजें; उसके आने पर नीचे पिछले इवेंट का समय अपडेट होगा।",
+        "switchLive": "टेस्ट सफल होने के बाद मोड को लाइव करें।"
+      }
+    },
+    "queue": {
+      "anyChannel": "मार्केटप्लेस",
+      "loadFailed": "ऑर्डर लोड नहीं हो सके",
+      "unknownError": "अज्ञात त्रुटि",
+      "buckets": {
+        "new": "नए",
+        "to_pack": "पैक करने के लिए",
+        "rtd": "डिस्पैच के लिए तैयार",
+        "shipped": "भेजे गए",
+        "closed": "रद्द / वापस"
+      },
+      "reasons": {
+        "outOfStock": "स्टॉक खत्म",
+        "priceError": "कीमत या लिस्टिंग में गलती",
+        "damaged": "सामान खराब है",
+        "cannotDispatch": "समय पर डिस्पैच नहीं हो सकता",
+        "other": "अन्य"
+      },
+      "done": {
+        "accept": {
+          "order": "ऑर्डर {id} स्वीकार किया।",
+          "orders": "{count} ऑर्डर स्वीकार किए।",
+          "partial": "{done} स्वीकार किए; {failed} विफल: {error}"
+        },
+        "reject": {
+          "order": "ऑर्डर {id} अस्वीकार किया।",
+          "orders": "{count} ऑर्डर अस्वीकार किए।",
+          "partial": "{done} अस्वीकार किए; {failed} विफल: {error}"
+        },
+        "pack": {
+          "order": "ऑर्डर {id} पैक हुआ।",
+          "orders": "{count} ऑर्डर पैक हुए।",
+          "partial": "{done} पैक हुए; {failed} विफल: {error}"
+        },
+        "ready_to_dispatch": {
+          "order": "ऑर्डर {id} डिस्पैच के लिए तैयार मार्क हुआ।",
+          "orders": "{count} ऑर्डर डिस्पैच के लिए तैयार मार्क हुए।",
+          "partial": "{done} डिस्पैच के लिए तैयार मार्क हुए; {failed} विफल: {error}"
+        },
+        "ship": {
+          "order": "ऑर्डर {id} भेजा गया मार्क हुआ।",
+          "orders": "{count} ऑर्डर भेजे गए मार्क हुए।",
+          "partial": "{done} भेजे गए मार्क हुए; {failed} विफल: {error}"
+        },
+        "mark_delivered": {
+          "order": "ऑर्डर {id} डिलीवर हुआ मार्क हुआ।",
+          "orders": "{count} ऑर्डर डिलीवर हुए मार्क हुए।",
+          "partial": "{done} डिलीवर हुए मार्क हुए; {failed} विफल: {error}"
+        }
+      },
+      "manifestMax": "एक मैनिफ़ेस्ट में अधिकतम {max} पैकेट आते हैं; {selected} चुने गए हैं।",
+      "manifestCreated": "मैनिफ़ेस्ट {id} {count, plural, one {{count} पैकेट} other {{count} पैकेट}} के लिए बना।",
+      "manifestFailed": "मैनिफ़ेस्ट नहीं बन सका",
+      "docFailed": {
+        "label": "लेबल नहीं मिल सका",
+        "invoice": "इनवॉइस नहीं मिल सका",
+        "manifest": "मैनिफ़ेस्ट नहीं मिल सका"
+      },
+      "actions": {
+        "accept": "स्वीकार करें",
+        "pack": "पैक मार्क करें",
+        "readyToDispatch": "डिस्पैच के लिए तैयार",
+        "deliver": "डिलीवर मार्क करें",
+        "openToPack": "पैक करने के लिए ऑर्डर खोलें",
+        "openToPickup": "पिकअप बुक करने के लिए ऑर्डर खोलें",
+        "openToShip": "ट्रैकिंग के साथ भेजने के लिए ऑर्डर खोलें",
+        "reject": "अस्वीकार करें",
+        "label": "लेबल डाउनलोड करें",
+        "invoice": "इनवॉइस डाउनलोड करें",
+        "manifest": "मैनिफ़ेस्ट डाउनलोड करें",
+        "createManifest": "मैनिफ़ेस्ट बनाएं (अधिकतम {max})"
+      },
+      "units": "{count, plural, one {{count} यूनिट} other {{count} यूनिट}}",
+      "shortStock": "स्टॉक कम",
+      "unmatched": "SKU मेल नहीं खाया",
+      "packet": "पैकेट {id}",
+      "manifest": "मैनिफ़ेस्ट {id}",
+      "cols": {
+        "acceptBy": "स्वीकार करने की समय-सीमा",
+        "dispatchBy": "डिस्पैच की समय-सीमा",
+        "channel": "चैनल",
+        "items": "आइटम",
+        "amount": "राशि",
+        "packet": "पैकेट / ट्रैकिंग"
+      },
+      "stages": "{channel} ऑर्डर के चरण",
+      "ajioByFile": "AJIO का कोई सेलर API नहीं है: हर चरण AJIO Seller Central पर करें, फिर यहां दर्ज करें।",
+      "flipkartManifest": "Flipkart मैनिफ़ेस्ट में आपकी लोकेशन पर हैंडओवर का इंतज़ार कर रही हर शिपमेंट शामिल होती है। पैकेट और मैनिफ़ेस्ट Flipkart के कूरियर को दें।",
+      "flipkartPack": "पहले पैक करें: फिर Flipkart लेबल और इनवॉइस बनाता है, जिसमें 30 मिनट तक लग सकते हैं। दोनों डाउनलोड करें, फिर डिस्पैच के लिए तैयार मार्क करें।",
+      "noun": "ऑर्डर",
+      "searchPlaceholder": "ऑर्डर, पैकेट या ट्रैकिंग",
+      "searchLabel": "ऑर्डर खोजें",
+      "emptyNew": "कोई नया {channel} ऑर्डर नहीं",
+      "emptyOther": "यहां कुछ नहीं",
+      "emptyAll": "हर कनेक्टेड मार्केटप्लेस के ऑर्डर यहां दिखते हैं।",
+      "emptyFile": "रिपोर्ट इंपोर्ट करें में AJIO की ऑर्डर रिपोर्ट इंपोर्ट करें; नए ऑर्डर यहां दिखेंगे।",
+      "emptyPush": "{channel} के भेजे ऑर्डर स्वीकार करने के लिए यहां दिखते हैं।",
+      "reject": {
+        "titleOne": "{channel} ऑर्डर {id} अस्वीकार करें",
+        "titleMany": "{count} {channel} ऑर्डर अस्वीकार करें",
+        "byFile": "{count, plural, one {AJIO Seller Central पर भी रद्द करें: यह सिर्फ़ रिकॉर्ड करता है। ऑर्डर यहां रद्द होगा और उसके लिए रोका गया स्टॉक वापस आएगा।} other {AJIO Seller Central पर भी रद्द करें: यह सिर्फ़ रिकॉर्ड करता है। ऑर्डर यहां रद्द होंगे और उनके लिए रोका गया स्टॉक वापस आएगा।}}",
+        "pushed": "{count, plural, one {{channel} ऑर्डर रद्द करता है और उसके लिए रोका गया स्टॉक वापस आता है।} other {{channel} ऑर्डर रद्द करता है और उनके लिए रोका गया स्टॉक वापस आता है।}}",
+        "rejecting": "अस्वीकार हो रहा है...",
+        "reason": "कारण",
+        "reasonRequired": "कारण (ज़रूरी)",
+        "details": "विवरण (वैकल्पिक)"
+      }
+    },
+    "listings": {
+      "allUnits": "सभी यूनिट",
+      "status": {
+        "unmapped": "मैप नहीं",
+        "mapped": "मैप",
+        "submitted": "सबमिट",
+        "live": "लाइव",
+        "rejected": "अस्वीकृत",
+        "inactive": "निष्क्रिय"
+      },
+      "taskStatus": {
+        "pending": "लंबित",
+        "processing": "प्रोसेस हो रहा",
+        "done": "पूरा",
+        "partial": "आंशिक",
+        "failed": "विफल"
+      },
+      "change": {
+        "new": "नया",
+        "update": "अपडेट",
+        "same": "वही"
+      },
+      "loadFailed": "लिस्टिंग लोड नहीं हो सकीं",
+      "saved": "{count} मैपिंग सेव हुईं।",
+      "title": "लिस्टिंग ({count})",
+      "uploadReport": "SKU रिपोर्ट अपलोड करें",
+      "fillTemplate": "लिस्टिंग टेम्पलेट भरें",
+      "buildPack": "इमेज पैक बनाएं",
+      "submitTo": "{channel} को सबमिट करें",
+      "saveChanges": "बदलाव सेव करें",
+      "counts": "{live} लाइव · {mapped} मैप · {submitted} सबमिट · {rejected} अस्वीकृत · {unmapped} मैप नहीं।",
+      "howTo": "हर यूनिट को हाथ से उसके {channel} SKU से मैप करें, या पोर्टल से SKU रिपोर्ट अपलोड करें। टेम्पलेट भरने या इमेज पैक बनाने के लिए यूनिट चुनें।",
+      "howToSubmit": "हर यूनिट को हाथ से उसके {channel} SKU से मैप करें, या पोर्टल से SKU रिपोर्ट अपलोड करें। टेम्पलेट भरने, इमेज पैक बनाने या सबमिट करने के लिए यूनिट चुनें।",
+      "search": "नाम या SKU खोजें",
+      "noMatch": "कोई यूनिट मेल नहीं खाती।",
+      "noProducts": "अभी बेचने लायक कोई प्रोडक्ट नहीं।",
+      "selectAll": "सभी {count} चुनें",
+      "selected": "· {count} चुने गए",
+      "showMore": "और दिखाएं ({count} बाकी)",
+      "submissions": "सबमिशन",
+      "tasks": {
+        "batch": "बैच",
+        "units": "यूनिट"
+      },
+      "sheet": {
+        "send": "भरी हुई शीट {channel} को भेजें",
+        "title": "शीट {channel} को भेजें",
+        "confirm": "शीट भेजें",
+        "body": "{file} जैसी है वैसी ही रिव्यू के लिए {channel} को जाएगी। भरा हुआ कैटेगरी टेम्पलेट भेजें: हर फ़ाइल में एक कैटेगरी, अधिकतम 5,000 पंक्तियां और 5 MB।",
+        "failed": "शीट अपलोड नहीं हो सकी",
+        "sent": "शीट {channel} को भेज दी गई; {count} यूनिट रिव्यू की प्रतीक्षा में।"
+      },
+      "pack": {
+        "title": "{channel} इमेज पैक",
+        "confirm": "पैक बनाएं",
+        "failed": "पैक नहीं बन सका",
+        "ready": "{count} फ़ोटो तैयार।",
+        "readyPartial": "{count} फ़ोटो तैयार; {failed} पढ़ी नहीं जा सकीं।",
+        "body": "चुनी गई {count} यूनिट की फ़ोटो, हर स्टाइल का एक फ़ोल्डर (साइज़ एक ही फ़ोटो साझा करते हैं), हर एक में अधिकतम {max} और हर पैक में {perPack}।",
+        "noteMyntra": "हर फ़ोटो को कम से कम 1080x1440 के सफ़ेद 3:4 कैनवास पर रखा जाता है और 500 KB से 1 MB के बीच JPEG के रूप में सेव किया जाता है।",
+        "note": "हर फ़ोटो को इस तरह स्केल किया जाता है कि उसका छोटा किनारा कम से कम 1000 px हो, और अपलोड किया जाता है; zip में image-urls.csv लिस्टिंग शीट के लिए पब्लिक लिंक देता है।"
+      },
+      "submit": {
+        "failed": "सबमिट नहीं हो सका",
+        "done": "{count} लिस्टिंग {batches} बैच में सबमिट हुईं।",
+        "donePartial": "{count} लिस्टिंग {batches} बैच में सबमिट हुईं; {skipped} छोड़ी गईं।",
+        "body": "चुनी गई {count} यूनिट {channel} को भेजता है। नतीजे कुछ मिनटों में आते हैं और हर पंक्ति पर दिखते हैं; बिना मैपिंग वाली यूनिट आपके SKU से सबमिट होती हैं।"
+      },
+      "row": {
+        "select": "{name} चुनें",
+        "photos": "{count, plural, one {{count} फ़ोटो} other {{count} फ़ोटो}}",
+        "noPhotos": "कोई फ़ोटो नहीं",
+        "sku": "{channel} SKU",
+        "skuFor": "{product} का {channel} SKU",
+        "styleId": "Style ID",
+        "styleIdFor": "{product} का Style ID",
+        "priceDrift": "{listed} पर लिस्ट है, आपकी कीमत {ours} है",
+        "price": "कीमत"
+      },
+      "reportFields": {
+        "seller_sku": "आपका SKU (सेलर SKU)",
+        "marketplace_sku": "मार्केटप्लेस SKU",
+        "style_id": "Style ID",
+        "listed_price": "बिक्री कीमत",
+        "listed_mrp": "MRP"
+      },
+      "report": {
+        "title": "{channel} SKU रिपोर्ट",
+        "map": "{count} यूनिट मैप करें",
+        "mapped": "रिपोर्ट से {count} यूनिट मैप हुईं।",
+        "summary": "{added} नई · {updated} बदली · {same} बिना बदलाव · {unmatched} आपके कैटलॉग में नहीं",
+        "style": "(style {id})",
+        "notMatched": "मेल नहीं खाए: {list}"
+      },
+      "template": {
+        "chooseFirst": "पहले खाली टेम्पलेट चुनें।",
+        "readFailed": "टेम्पलेट पढ़ा नहीं जा सका",
+        "fillFailed": "टेम्पलेट भरा नहीं जा सका",
+        "filled": "{count} पंक्तियां भरी गईं।",
+        "blanks": "इनमें कुछ सेल खाली रहे: {columns}।",
+        "imageUrl": "इमेज {n} URL",
+        "leaveBlank": "खाली छोड़ें",
+        "catalogue": "कैटलॉग",
+        "attributes": "एट्रिब्यूट",
+        "fixed": "तय मान…",
+        "other": "अन्य",
+        "title": "{channel} लिस्टिंग टेम्पलेट भरें",
+        "description": "{count} यूनिट चुनी गईं, हर एक की एक पंक्ति। खाली कैटेगरी टेम्पलेट ठीक वैसा ही अपलोड करें जैसा पोर्टल ने दिया था।",
+        "download": "भरा टेम्पलेट डाउनलोड करें",
+        "reading": "पढ़ रहे हैं…",
+        "read": "कॉलम पढ़ें",
+        "category": "{channel} कैटेगरी",
+        "categoryExample": "जैसे Tshirts",
+        "categoryHint": "कॉलम मैपिंग इसी नाम से सेव होती है।",
+        "blankFile": "खाली टेम्पलेट (.xlsx)",
+        "sheet": "शीट",
+        "headerRow": "हेडर पंक्ति",
+        "row": "पंक्ति {row}",
+        "firstDataRow": "पहली डेटा पंक्ति",
+        "usingSaved": "{category} के लिए {date} को सेव की गई मैपिंग इस्तेमाल हो रही है।",
+        "value": "मान"
+      }
+    },
+    "settlements": {
+      "cols": {
+        "settled": "सेटल",
+        "reference": "रेफ़रेंस",
+        "sales": "बिक्री",
+        "charges": "कमीशन + शुल्क",
+        "tax": "TCS / TDS",
+        "refunds": "रिफ़ंड",
+        "matched": "मिलान",
+        "marketplaceOrder": "मार्केटप्लेस ऑर्डर",
+        "value": "मूल्य",
+        "delivered": "डिलीवर",
+        "row": "पंक्ति",
+        "type": "प्रकार",
+        "sale": "बिक्री",
+        "lineCharges": "शुल्क",
+        "net": "शुद्ध"
+      },
+      "lineType": {
+        "sale": "बिक्री",
+        "refund": "रिफ़ंड",
+        "fee": "शुल्क",
+        "commission": "कमीशन",
+        "tax": "टैक्स",
+        "adjustment": "समायोजन",
+        "other": "अन्य"
+      },
+      "matchedTitle": "{lines} में से {matched} लाइन ऑर्डर से मिलीं",
+      "days": "{count} दिन",
+      "loadFailed": "सेटलमेंट लोड नहीं हो सके",
+      "pullFlipkart": "Flipkart से लाएं",
+      "importReport": "सेटलमेंट रिपोर्ट इम्पोर्ट करें",
+      "kpi": {
+        "toBank": "बैंक में सेटल",
+        "payouts": "इस अवधि में {count} पेआउट",
+        "ofSales": "बिक्री का {percent}%",
+        "claim": "अपने GST और इनकम टैक्स में क्लेम करें",
+        "receivable": "प्राप्य",
+        "overdue": "{count} ऑर्डर {days}+ दिनों से बिना सेटलमेंट",
+        "unsettled": "{count} डिलीवर हुए ऑर्डर अभी सेटल नहीं"
+      },
+      "payouts": "पेआउट",
+      "noPayouts": "इस अवधि में {channel} का कोई पेआउट नहीं। {channel} सेलर पोर्टल से सेटलमेंट रिपोर्ट इम्पोर्ट करें।",
+      "note": "{channel} सेलर पोर्टल से पेमेंट / सेटलमेंट रिपोर्ट डाउनलोड करके यहां इम्पोर्ट करें। वही पेआउट दोबारा इम्पोर्ट करने पर वह बदल जाता है, इसलिए ओवरलैप होने वाली रिपोर्ट सुरक्षित हैं।",
+      "noteMyntra": "फ़ॉरवर्ड (बिक्री) और रिवर्स (रिटर्न) दोनों सेटल्ड रिपोर्ट इम्पोर्ट करें।",
+      "noteFlipkart": "या Flipkart के आपके खाते में इसे चालू करने के बाद, Flipkart के Reports API से उन्हें लाएं।",
+      "noteMapping": "आपके पिछले इम्पोर्ट की कॉलम मैपिंग दोबारा इस्तेमाल होती है।",
+      "unsettledTitle": "डिलीवर, पर सेटल नहीं ({count})",
+      "allSettled": "हर डिलीवर हुए ऑर्डर की सेटलमेंट लाइन मौजूद है।",
+      "oldest": "सबसे पुरानी बिना सेटल डिलीवरी: {date}।",
+      "importTitle": "{channel} सेटलमेंट रिपोर्ट इम्पोर्ट करें",
+      "imported": "{payouts} पेआउट में {lines} लाइन इम्पोर्ट हुईं; {matched} ऑर्डर से मिलीं।",
+      "importCount": "{count} पेआउट इम्पोर्ट करें",
+      "matchHint": "रिपोर्ट के कॉलम हमारे कॉलम से मिलाएं। राशियां कई कॉलम से आ सकती हैं; बाकी को पहले वाले के नीचे जोड़ें।",
+      "removeColumn": "{column} हटाएं",
+      "addColumn": "कॉलम जोड़ें",
+      "checkToSee": "इससे बनने वाले पेआउट देखने के लिए मैपिंग जांचें।",
+      "total": "{count} पेआउट, {amount} सेटल",
+      "payoutLine": "{lines} लाइन · {sales} बिक्री · {charges} शुल्क · <b>{net}</b>",
+      "skipped": "{count} पंक्तियां छोड़ी गईं: {errors}",
+      "rowError": "पंक्ति {row}: {message}",
+      "unsettled": "डिलीवर, पर सेटल नहीं"
+    },
+    "returns": {
+      "actions": {
+        "approve": "मंज़ूर करें",
+        "reject": "अस्वीकार करें",
+        "pickup": "पिकअप दर्ज करें",
+        "pass": "मिला / QC ठीक",
+        "fail": "QC विफल"
+      },
+      "prompts": {
+        "approve": {
+          "title": "रिटर्न मंज़ूर करें",
+          "message": "मार्केटप्लेस को बताया जाएगा कि आप इसे स्वीकार करते हैं। टिप्पणी ज़रूरी है।"
+        },
+        "reject": {
+          "title": "रिटर्न अस्वीकार करें",
+          "message": "खरीदार आइटम रखता है और ऑर्डर फिर से डिलीवर दिखता है। आज की तारीख टेक्नीशियन की विज़िट तारीख के रूप में भेजी जाती है। कारण बताएं (ज़रूरी)।"
+        },
+        "pickup": {
+          "message": "मार्केटप्लेस को बताया जाएगा कि आपने आज आइटम ले लिया। नोट जोड़ें (वैकल्पिक)।"
+        },
+        "qcPass": {
+          "title": "मिला और QC ठीक",
+          "message": "आइटम वापस आ गया है और बेचने योग्य है; उसका स्टॉक बहाल होगा। नोट जोड़ें (वैकल्पिक)।",
+          "confirm": "QC ठीक दर्ज करें"
+        },
+        "qcFail": {
+          "message": "स्टॉक बहाल नहीं होगा। बताएं क्या गड़बड़ थी (वैकल्पिक)।",
+          "confirm": "QC विफल दर्ज करें"
+        }
+      },
+      "claims": {
+        "amazon": "यह सिर्फ़ यहां दर्ज होता है; कोई भी क्लेम Seller Central में करें।",
+        "myntra": "यह सिर्फ़ यहां दर्ज होता है; कोई भी क्लेम Myntra Partner Portal पर करें।"
+      },
+      "note": "नोट",
+      "loadFailed": "रिटर्न लोड नहीं हो सके",
+      "badges": {
+        "approved": "मंज़ूर",
+        "restocked": "स्टॉक बहाल",
+        "notRestocked": "स्टॉक बहाल नहीं",
+        "customer": "ग्राहक"
+      },
+      "cols": {
+        "return": "रिटर्न",
+        "type": "प्रकार",
+        "reason": "कारण",
+        "refund": "रिफ़ंड",
+        "stock": "स्टॉक",
+        "updated": "अपडेट"
+      },
+      "noun": "रिटर्न",
+      "open": "खुले",
+      "all": "सभी",
+      "noOpen": "कोई खुला रिटर्न नहीं",
+      "noneYet": "अभी कोई रिटर्न नहीं",
+      "emptyBody": "{channel} के रिटर्न और RTO यहां तब दिखते हैं जब {channel} उन्हें रिपोर्ट करता है।"
+    },
+    "adsConsole": {
+      "cols": {
+        "spend": "खर्च",
+        "adSales": "विज्ञापन बिक्री",
+        "sales": "बिक्री",
+        "clicks": "क्लिक",
+        "orders": "ऑर्डर",
+        "units": "यूनिट",
+        "campaign": "कैंपेन",
+        "adGroups": "विज्ञापन समूह",
+        "product": "प्रोडक्ट",
+        "stock": "स्टॉक",
+        "profit": "विज्ञापन के बाद मुनाफ़ा",
+        "row": "पंक्ति",
+        "date": "तारीख",
+        "impr": "इंप्रेशन",
+        "rows": "पंक्तियां"
+      },
+      "myntraPortal": "Myntra Ads कंसोल",
+      "openPortal": "<open>खोलें</open> {portal}",
+      "description": "आपकी इम्पोर्ट की गई रिपोर्ट से खर्च, बिक्री, कैंपेन और प्रोडक्ट",
+      "tabs": {
+        "overview": "सारांश",
+        "campaigns": "कैंपेन",
+        "products": "प्रोडक्ट",
+        "import": "इम्पोर्ट",
+        "alerts": "अलर्ट"
+      },
+      "alertParams": {
+        "maxAcos": "अधिकतम ACoS %",
+        "minSpend": "न्यूनतम खर्च",
+        "days": "दिन"
+      },
+      "emptyTitle": "{portal} से रिपोर्ट इम्पोर्ट करें",
+      "emptyBody": "विज्ञापन के लिए कोई API नहीं है, इसलिए आंकड़े वहां से डाउनलोड की गई विज्ञापन रिपोर्ट (CSV या Excel) से आते हैं। वही रिपोर्ट दोबारा इम्पोर्ट करने पर वह बदल जाती है।",
+      "importReport": "रिपोर्ट इम्पोर्ट करें",
+      "acosSub": "खर्च / विज्ञापन बिक्री",
+      "clicksOf": "{impressions} में से {clicks} क्लिक",
+      "unitsSub": "{count} यूनिट",
+      "byDay": "दिन के हिसाब से",
+      "chartLabel": "दिन के हिसाब से {channel} का खर्च और बिक्री",
+      "noRows": "इस अवधि में रिपोर्ट की कोई पंक्ति नहीं।",
+      "coverage": "रिपोर्ट {from} से {to} तक की हैं।",
+      "lastImport": "आखिरी इम्पोर्ट {time}: {file} ({from} से {to})।",
+      "reportFallback": "रिपोर्ट",
+      "noCampaignRows": "इस अवधि में कोई कैंपेन पंक्ति नहीं। कैंपेन रिपोर्ट इम्पोर्ट करें।",
+      "advertised": "विज्ञापित प्रोडक्ट",
+      "noProductRows": "इस अवधि में कोई प्रोडक्ट पंक्ति नहीं। प्रोडक्ट रिपोर्ट इम्पोर्ट करें (SKU या style ID के साथ)।",
+      "notMatched": "कैटलॉग से मेल नहीं",
+      "noCost": "लागत कीमत नहीं",
+      "profitNote": "विज्ञापन के बाद मुनाफ़ा: GST रहित विज्ञापन बिक्री, में से हर बिकी यूनिट की कैटलॉग लागत कीमत और खर्च घटाकर।",
+      "importFailed": "इम्पोर्ट विफल रहा",
+      "imported": "{rows} पंक्तियां इम्पोर्ट हुईं ({from} से {to})।",
+      "importedReplacing": "{rows} पंक्तियां इम्पोर्ट हुईं ({from} से {to}), पहले की {replaced} पंक्तियां बदली गईं।",
+      "startOver": "फिर से शुरू करें",
+      "howTo": "{portal} से कैंपेन या प्रोडक्ट (SKU / style) रिपोर्ट CSV या Excel में डाउनलोड करें, फिर यहां अपलोड करें। कॉलम एक बार मिलाने पड़ते हैं; अगली फ़ाइल के लिए मैपिंग याद रहती है। किसी अवधि को दोबारा इम्पोर्ट करने पर वह बदल जाती है, इसलिए कुछ भी दो बार नहीं गिना जाता।",
+      "ajioNote": "AJIO कोई रिपोर्ट फ़ॉर्मेट नहीं बताता, इसलिए इम्पोर्ट से पहले कॉलम मिलान जांच लें।",
+      "chooseFile": "फ़ाइल चुनें",
+      "productReport": "प्रोडक्ट रिपोर्ट",
+      "campaignReport": "कैंपेन रिपोर्ट",
+      "reading": "पढ़ रहे हैं...",
+      "sheetInfo": "शीट {sheet}, हेडर पंक्ति {row} में।",
+      "mappedSaved": "कॉलम आपके पिछले इम्पोर्ट से मिलाए गए।",
+      "mappedSuggested": "कॉलम अपने आप मिलाए गए; नीचे जांच लें।",
+      "periodReplace": "बदलने की अवधि (रिपोर्ट में छूटे दिन साफ़ करने के लिए इसे बढ़ाएं)",
+      "periodPick": "इस रिपोर्ट में तारीख कॉलम नहीं है। यह जिस अवधि की है उसे चुनें:",
+      "from": "से",
+      "to": "तक",
+      "toWord": "से",
+      "totalSkipped": "{count} कुल-योग पंक्तियां छोड़ी गईं",
+      "replaces": "बदलेगा",
+      "range": "{from} से {to}",
+      "rowsThere": "अभी वहां {count} पंक्तियां",
+      "noneThere": "वहां अभी कुछ इम्पोर्ट नहीं",
+      "noRowsToImport": "इम्पोर्ट करने के लिए कोई पंक्ति नहीं।",
+      "showingFirst": "{total} में से पहली {shown} पंक्तियां दिख रही हैं।",
+      "rowProblems": "{count, plural, one {{shown} पंक्ति में समस्या है} other {{shown} पंक्तियों में समस्याएं हैं}}",
+      "rowError": "पंक्ति {line}: {message}",
+      "leaveOut": "बाकी पंक्तियां इम्पोर्ट करें और इन्हें छोड़ दें",
+      "importing": "इम्पोर्ट हो रहा है...",
+      "importRows": "{count, plural, one {{shown} पंक्ति इम्पोर्ट करें} other {{shown} पंक्तियां इम्पोर्ट करें}}",
+      "needsAccess": "आप इम्पोर्ट इतिहास देख सकते हैं; इम्पोर्ट करने के लिए {channel} की लिखने की अनुमति चाहिए।",
+      "historyTitle": "इम्पोर्ट इतिहास",
+      "nothingImported": "अभी कुछ इम्पोर्ट नहीं हुआ।",
+      "history": {
+        "imported": "इम्पोर्ट",
+        "file": "फ़ाइल",
+        "kind": "प्रकार",
+        "period": "अवधि",
+        "rows": "पंक्तियां",
+        "replaced": "बदली गईं",
+        "spend": "खर्च",
+        "by": "किसने"
+      }
+    },
+    "brandCols": {
+      "brand": "ब्रांड",
+      "products": "प्रोडक्ट",
+      "set": "सेट किया"
+    }
+  },
+  "amazon": {
+    "tabs": {
+      "overview": "सारांश",
+      "sales": "बिक्री और भुगतान",
+      "orders": "ऑर्डर और स्टॉक",
+      "returns": "रिटर्न",
+      "listings": "लिस्टिंग और पुश",
+      "suppressed": "छिपाई गई",
+      "buybox": "Buy Box और कीमत",
+      "fees": "शुल्क और मार्जिन",
+      "repricer": "रीप्राइसर",
+      "alerts": "अलर्ट",
+      "changes": "बदलावों का इतिहास",
+      "runs": "जॉब रन"
+    },
+    "cols": {
+      "sku": "SKU",
+      "title": "शीर्षक",
+      "product": "प्रोडक्ट",
+      "asin": "ASIN",
+      "amazonState": "Amazon पर स्थिति",
+      "issues": "समस्याएँ",
+      "buybox": "Buy Box",
+      "yourPrice": "आपकी कीमत",
+      "buyboxPrice": "Buy Box कीमत",
+      "lowest": "सबसे कम",
+      "offers": "ऑफ़र",
+      "marginNowAtBuybox": "मार्जिन अभी / Buy Box पर",
+      "price": "कीमत",
+      "referral": "रेफ़रल",
+      "closing": "क्लोज़िंग",
+      "shippingFba": "शिपिंग / FBA",
+      "fees": "शुल्क",
+      "gstOnFees": "शुल्क पर GST",
+      "cost": "लागत",
+      "margin": "मार्जिन",
+      "now": "अभी",
+      "suggested": "सुझाया गया",
+      "floor": "न्यूनतम सीमा",
+      "why": "क्यों",
+      "auto": "ऑटो",
+      "strategy": "रणनीति",
+      "min": "न्यूनतम",
+      "max": "अधिकतम",
+      "minMargin": "न्यूनतम मार्जिन",
+      "applies": "कब लागू होता है",
+      "placed": "ऑर्डर का समय",
+      "amazonOrder": "Amazon ऑर्डर",
+      "ourOrder": "हमारा ऑर्डर",
+      "amazonStatus": "Amazon स्टेटस",
+      "fulfilledBy": "कौन भेजता है",
+      "total": "कुल",
+      "items": "आइटम",
+      "stock": "स्टॉक",
+      "yourStock": "आपका स्टॉक",
+      "heldForAmazon": "Amazon के लिए रखा",
+      "sentToAmazon": "Amazon को भेजा",
+      "amazonShows": "Amazon पर दिख रहा",
+      "sent": "कब भेजा",
+      "sales": "बिक्री",
+      "units": "यूनिट",
+      "sessions": "सेशन",
+      "unitSessionPct": "यूनिट सेशन %",
+      "buyboxPct": "Buy Box %",
+      "period": "अवधि",
+      "paid": "भुगतान तारीख",
+      "refunds": "रिफ़ंड",
+      "tcsTds": "TCS / TDS",
+      "payout": "पेआउट",
+      "status": "स्थिति",
+      "topIssue": "मुख्य समस्या",
+      "started": "शुरू",
+      "closed": "बंद",
+      "state": "स्थिति",
+      "transfer": "ट्रांसफ़र",
+      "broughtForward": "पिछला बकाया",
+      "amount": "राशि",
+      "posted": "पोस्ट किया",
+      "other": "अन्य",
+      "net": "शुद्ध",
+      "fulfillable": "पूरा करने योग्य",
+      "inboundWorking": "इनबाउंड: तैयारी में",
+      "shipped": "भेजा गया",
+      "receiving": "प्राप्त हो रहा",
+      "reserved": "आरक्षित",
+      "unfulfillable": "पूरा न हो सकने वाले"
+    },
+    "overview": {
+      "listings": "लिस्टिंग",
+      "suppressed": "छिपाई गई",
+      "buyboxWon": "Buy Box जीता",
+      "buyboxLost": "Buy Box हारा",
+      "avgMargin": "औसत मार्जिन / यूनिट",
+      "sellingAtLoss": "घाटे में बिक रहे",
+      "lastPushTitle": "पिछला लिस्टिंग पुश",
+      "buyboxDataTitle": "Buy Box डेटा",
+      "buyable": "{count} खरीदने योग्य",
+      "pricedSkus": "कीमत वाले {priced} SKU में से {won}",
+      "skusWithCost": "लागत मूल्य वाले {count} SKU",
+      "pushedAt": "{count} पुश किए गए, {time}",
+      "noPush": "अभी तक कोई पुश नहीं",
+      "refreshedNote": "{time} पर रीफ्रेश हुआ। यह हर घंटे रीफ्रेश होता है; उसके तुरंत बाद रीप्राइसर चलता है।"
+    },
+    "orders": {
+      "kpiOrders": "Amazon ऑर्डर, 30 दिन",
+      "kpiSales": "Amazon बिक्री, 30 दिन",
+      "kpiAttention": "ध्यान देना ज़रूरी",
+      "settingsTitle": "सेटिंग",
+      "ordersTitle": "Amazon ऑर्डर",
+      "stockTitle": "Amazon पर स्टॉक",
+      "loadFailed": "लोड नहीं हो सका",
+      "done": "हो गया ({status})।",
+      "saved": "सेव हो गया।",
+      "attentionSub": "स्टॉक कम या SKU मेल नहीं खाया",
+      "importHelp": "हर 15 मिनट में Amazon ऑर्डर को ऑर्डर में इम्पोर्ट करें। जो ऑर्डर आप खुद भेजते हैं, वे Amazon की पुष्टि पर स्टॉक लेते हैं और रद्द होने पर लौटा देते हैं; Amazon द्वारा पूरे किए जाने वाले (FBA) ऑर्डर आपके स्टॉक को कभी नहीं छूते।",
+      "stockHelp": "Amazon का स्टॉक अपने स्टॉक के बराबर रखें (स्टॉक ट्रैक करने वाले उत्पादों के लिए), हर 15 मिनट में, केवल बदलाव होने पर।",
+      "buffer": "सेफ़्टी बफ़र",
+      "bufferHelp": "प्रति SKU Amazon से रोकी गई यूनिट",
+      "pushDisabled": "इस एनवायरनमेंट में Amazon पर पुश बंद है, इसलिए स्टॉक की गणना होती है पर भेजा नहीं जाता।",
+      "saveSettings": "सेटिंग सेव करें",
+      "importNow": "ऑर्डर अभी इम्पोर्ट करें",
+      "pushNow": "स्टॉक अभी पुश करें",
+      "fulfilTitle": "Amazon ऑर्डर पूरे करें",
+      "ordersEmpty": "अभी तक कोई Amazon ऑर्डर इम्पोर्ट नहीं हुआ।",
+      "you": "आप",
+      "noMatch": "(कोई मेल नहीं)",
+      "stockEmpty": "अभी कुछ ट्रैक नहीं हो रहा। स्टॉक पुश चालू करें; केवल वे उत्पाद शामिल होते हैं जिनका स्टॉक ट्रैक होता है और जिन्हें आप खुद भेजते हैं।"
+    },
+    "sales": {
+      "orderedSales": "ऑर्डर की गई बिक्री",
+      "conversion": "कन्वर्ज़न",
+      "estProfit": "अनुमानित मुनाफ़ा, 30 दिन",
+      "linesWithoutCost": "बिना लागत वाली लाइनें",
+      "byDayTitle": "दिन के हिसाब से बिक्री और ट्रैफ़िक",
+      "byProductTitle": "प्रोडक्ट के हिसाब से (child ASIN)",
+      "settlementsTitle": "सेटलमेंट (पेआउट)",
+      "last45": "पिछले 45 दिन, Amazon की रिपोर्ट",
+      "unitsPerSession": "प्रति सेशन यूनिट",
+      "profitSub": "GST रहित बिक्री {revenue} − लागत {cost} − फ़ीस {fees}",
+      "linesSub": "कुल {total} ऑर्डर लाइन में से; सही लाभ के लिए लागत मूल्य जोड़ें",
+      "chartLabel": "दिन के हिसाब से Amazon बिक्री और सेशन",
+      "noReport": "अभी कोई रिपोर्ट नहीं। माँगने के कुछ मिनट बाद Amazon इसे बनाता है; रिपोर्ट हर 6 घंटे में रीफ्रेश होती हैं।",
+      "noBreakdown": "अभी उत्पाद के हिसाब से विवरण नहीं।",
+      "noSettlements": "अभी कोई सेटलमेंट नहीं। Amazon हर पेआउट के लिए एक बनाता है।",
+      "periodRange": "{start} से {end}"
+    },
+    "suppressed": {
+      "title": "छिपाई गई लिस्टिंग",
+      "note": "वे लिस्टिंग जिन्हें Amazon सर्च में नहीं दिखा रहा, या जिनमें कोई गड़बड़ी है। अपने कैटलॉग में समस्या ठीक करें, फिर Listings से दोबारा पुश करें।",
+      "empty": "कोई सप्रेस की गई लिस्टिंग नहीं।",
+      "none": "कोई नहीं"
+    },
+    "buybox": {
+      "title": "Buy Box और मुकाबले के ऑफ़र",
+      "empty": "अभी तक ऑफ़र का डेटा नहीं है। Buy Box रीफ्रेश करें (ऊपर दाईं ओर); इसके लिए ASIN वाली लिस्टिंग चाहिए।",
+      "yours": "आपका",
+      "lost": "हाथ से गया",
+      "match": "Buy Box के बराबर करें",
+      "changePrice": "कीमत बदलें"
+    },
+    "fees": {
+      "title": "प्रति यूनिट शुल्क और मार्जिन",
+      "note": "मौजूदा कीमत पर Amazon की फ़ीस का अनुमान। मार्जिन = GST के बिना कीमत − Amazon फ़ीस − आपका लागत मूल्य। Amazon फ़ीस पर GST (18%) अलग से दिखाया गया है; GST-पंजीकृत विक्रेता इसे इनपुट क्रेडिट के रूप में वापस ले सकते हैं।",
+      "empty": "अभी तक फ़ीस का कोई अनुमान नहीं। फ़ीस रीफ्रेश करें (ऊपर दाईं ओर)।",
+      "noCost": "लागत मूल्य नहीं"
+    },
+    "repricer": {
+      "suggestedTitle": "कीमत बदलने के सुझाव",
+      "rulesTitle": "नियम",
+      "removeTitle": "यह नियम हटाएँ?",
+      "removeSku": "{sku} का प्राइसिंग नियम हटा दिया जाएगा।",
+      "removeDefault": "सभी SKU का डिफ़ॉल्ट नियम हटा दिया जाएगा।",
+      "saveFailed": "नियम सेव नहीं हो सका",
+      "suggestedNote": "आपके नियमों और ताज़ा Buy Box के आधार पर। कीमत कभी फ़्लोर से नीचे नहीं जाती: आपकी न्यूनतम कीमत, और वह सबसे कम कीमत जिस पर Amazon फ़ीस और लागत के बाद भी आपका न्यूनतम मार्जिन बना रहे।",
+      "suggestedEmpty": "बदलने को कुछ नहीं: या तो Buy Box आपके पास है, या कोई नियम नहीं है, या अभी Buy Box का डेटा नहीं है।",
+      "autoBadge": "ऑटो",
+      "apply": "लागू करें",
+      "rulesEmpty": "अभी कोई नियम नहीं। हर लिस्टिंग पर लागू होने वाला डिफ़ॉल्ट नियम जोड़ें (SKU खाली छोड़ें)।",
+      "allSkus": "सभी SKU",
+      "beatBuyboxBy": "Buy Box से {amount} कम",
+      "appliesAuto": "अपने-आप, हर घंटे",
+      "appliesManual": "जब आप लागू करें पर क्लिक करें",
+      "removeRule": "नियम हटाएँ",
+      "formSku": "SKU (खाली = सभी)",
+      "formBeatBy": "कितने ₹ कम",
+      "formMinPrice": "न्यूनतम कीमत",
+      "formMaxPrice": "अधिकतम कीमत",
+      "formMinMargin": "न्यूनतम मार्जिन %",
+      "formAutoApply": "अपने-आप लागू करें",
+      "saveRule": "नियम सेव करें"
+    },
+    "page": {
+      "description": "आपकी Amazon.in लिस्टिंग की सेहत, Buy Box, शुल्क और मार्जिन, और रीप्राइसिंग"
+    },
+    "console": {
+      "loadFailed": "लोड नहीं हो सका",
+      "refreshFailed": "रीफ़्रेश नहीं हो सका",
+      "refreshedWithProblems": "रीफ़्रेश हुआ, पर कुछ समस्याएँ रहीं: {problems}",
+      "refreshed": {
+        "status": "लिस्टिंग स्थिति रीफ़्रेश हो गई।",
+        "offers": "Buy Box और ऑफ़र रीफ़्रेश हो गए।",
+        "fees": "शुल्क के अनुमान रीफ़्रेश हो गए।",
+        "reports": "रिपोर्ट इकट्ठा हो गईं; अभी मंगाई गई रिपोर्ट अगली बार आएँगी।"
+      },
+      "notConnected": "Amazon जुड़ा नहीं है। अपना Amazon Seller अकाउंट जोड़ने के लिए गियर आइकन (ऊपर दाईं ओर) इस्तेमाल करें, फिर यहाँ लौटें।",
+      "refreshStatus": "लिस्टिंग स्थिति रीफ़्रेश करें",
+      "refreshOffers": "Buy Box और ऑफ़र रीफ़्रेश करें",
+      "refreshFees": "शुल्क के अनुमान रीफ़्रेश करें",
+      "collectReports": "रिपोर्ट, सेटलमेंट और रिटर्न इकट्ठा करें"
+    },
+    "alertParams": {
+      "minOffers": "न्यूनतम ऑफ़र",
+      "minMarginPct": "मार्जिन %",
+      "hours": "घंटे",
+      "units": "यूनिट"
+    },
+    "runs": {
+      "pricing": "Buy Box और रीप्राइसर",
+      "fees": "शुल्क के अनुमान",
+      "orders": "ऑर्डर इंपोर्ट",
+      "stock": "स्टॉक पुश",
+      "reports": "रिपोर्ट और फ़ाइनेंस"
+    },
+    "runStatus": {
+      "success": "सफल",
+      "partial": "आंशिक",
+      "error": "त्रुटि",
+      "running": "चल रहा है"
+    },
+    "strategy": {
+      "matchBuybox": "Buy Box के बराबर रखें",
+      "beatBuybox": "Buy Box से कम रखें",
+      "hold": "मेरी कीमत वही रखें"
+    },
+    "stockState": {
+      "deducted": "घटाया गया",
+      "restored": "लौटाया गया",
+      "short": "कम पड़ा",
+      "unmatched": "मेल नहीं",
+      "none": "कोई नहीं"
+    },
+    "listings": {
+      "lastPushErrors": "पिछले पुश में {reasons} कारण(ओं) से {errors} त्रुटि(याँ) आईं।",
+      "status": {
+        "approved": "स्वीकृत",
+        "disapproved": "अस्वीकृत",
+        "pending": "लंबित",
+        "unknown": "अज्ञात"
+      },
+      "filters": {
+        "section": "लिस्टिंग",
+        "status": "स्थिति",
+        "issues": "समस्याएँ हैं",
+        "asin": "ASIN है",
+        "parent": "किसी पैरेंट का वेरिएशन",
+        "price": "कीमत",
+        "synced": "सिंक की तारीख",
+        "options": {
+          "approved": "स्वीकृत",
+          "pending": "लंबित",
+          "disapproved": "ब्लॉक",
+          "unknown": "अज्ञात",
+          "true": "हाँ",
+          "false": "नहीं"
+        }
+      },
+      "searchPlaceholder": "SKU या शीर्षक खोजें…",
+      "noun": "लिस्टिंग",
+      "refreshFailed": "रीफ्रेश विफल रहा",
+      "refreshFailedDot": "रीफ्रेश विफल रहा।",
+      "refreshed": "Amazon से रीफ्रेश हो गया।",
+      "alreadyRunning": "एक सिंक पहले से चल रहा है।",
+      "syncFailed": "सिंक विफल रहा।",
+      "syncFinishedErrors": "सिंक {count} त्रुटि(यों) के साथ पूरा हुआ।",
+      "pushedItems": "{count} आइटम Amazon पर पुश किए गए।",
+      "syncedAt": "सिंक किया: {date}",
+      "notRefreshed": "अभी तक रीफ्रेश नहीं हुआ",
+      "pushing": "पुश हो रहा है…",
+      "syncNow": "अभी सिंक करें (Amazon पर पुश)",
+      "refreshing": "रीफ्रेश हो रहा है…",
+      "refreshFromAmazon": "Amazon से रीफ्रेश करें",
+      "running": "एक सिंक चल रहा है। पूरा होने पर यह अपडेट होगा।",
+      "totalListings": "कुल लिस्टिंग",
+      "approved": "स्वीकृत",
+      "pending": "लंबित",
+      "blocked": "ब्लॉक",
+      "noMatch": "कोई आइटम मेल नहीं खाता।",
+      "noData": "अभी कोई डेटा नहीं। \"Amazon से रीफ्रेश करें\" पर क्लिक करें।"
+    },
+    "finance": {
+      "title": "खुला बैलेंस और ट्रांसफ़र",
+      "openBalance": "खुला बैलेंस",
+      "openPeriods": "{count, plural, one {{count} खुली पेआउट अवधि} other {{count} खुली पेआउट अवधियाँ}}",
+      "noOpenPeriod": "कोई खुली पेआउट अवधि नहीं",
+      "lastTransfer": "पिछला ट्रांसफ़र",
+      "statusUnknown": "स्थिति अज्ञात",
+      "noneYet": "अभी कोई नहीं",
+      "noPeriods": "अभी कोई पेआउट अवधि नहीं। रिपोर्ट इकट्ठा करें (ऊपर दाईं ओर)।",
+      "feesTitle": "प्रति ऑर्डर फ़ीस",
+      "feesNote": "हाल के ऑर्डर के लिए Amazon ने जो पोस्ट किया है; दिखने में 48 घंटे लग सकते हैं। शुल्क ऋणात्मक होते हैं। स्थगित राशियाँ अभी आपको जारी नहीं हुई हैं।",
+      "noTransactions": "अभी कोई लेन-देन नहीं। रिपोर्ट इकट्ठा करें (ऊपर दाईं ओर)।",
+      "released": "जारी",
+      "partlyDeferred": "आंशिक रूप से स्थगित",
+      "deferred": "स्थगित"
+    },
+    "fba": {
+      "title": "FBA इन्वेंटरी",
+      "loadFailed": "FBA इन्वेंटरी लोड नहीं हो सकी",
+      "note": "Amazon के गोदामों की यूनिट, केवल जानकारी के लिए: ये आपका स्टॉक कभी नहीं बदलतीं। अपडेट: {time}।",
+      "empty": "कोई FBA स्टॉक नहीं मिला। यह हर 6 घंटे में, या रिपोर्ट इकट्ठा करने पर (ऊपर दाईं ओर) पढ़ा जाता है।"
+    }
+  },
+  "amazonAds": {
+    "page": {
+      "description": "Sponsored Products: खर्च, ACoS और TACoS, कैंपेन, कीवर्ड, सर्च टर्म और उत्पाद",
+      "loadFailed": "लोड नहीं हो सका",
+      "failedToLoad": "लोड नहीं हो सका",
+      "syncFailed": "सिंक विफल रहा",
+      "synced": "कैंपेन सिंक हो गए। रिपोर्ट अभी माँगी गई हैं और अगले सिंक के साथ आएँगी (Amazon उन्हें कुछ मिनटों में बनाता है)।",
+      "syncedWithProblems": "समस्याओं के साथ सिंक हुआ: {problems}",
+      "syncNow": "अभी सिंक करें"
+    },
+    "tabs": {
+      "overview": "सारांश",
+      "campaigns": "कैंपेन",
+      "keywords": "कीवर्ड",
+      "searchterms": "सर्च टर्म",
+      "products": "उत्पाद",
+      "alerts": "अलर्ट",
+      "changes": "बदलाव का इतिहास",
+      "runs": "जॉब रन"
+    },
+    "cols": {
+      "spend": "खर्च",
+      "sales": "बिक्री",
+      "acos": "ACoS",
+      "tacos": "TACoS",
+      "roas": "ROAS",
+      "clicks": "क्लिक",
+      "cpc": "CPC",
+      "orders": "ऑर्डर",
+      "campaign": "कैंपेन",
+      "state": "स्थिति",
+      "targeting": "टारगेटिंग",
+      "dailyBudget": "दैनिक बजट",
+      "keyword": "कीवर्ड",
+      "match": "मैच",
+      "campaignAdGroup": "कैंपेन / ऐड ग्रुप",
+      "bid": "बोली",
+      "searchTerm": "सर्च टर्म",
+      "product": "उत्पाद",
+      "stock": "स्टॉक",
+      "units": "यूनिट",
+      "profitAfterAds": "विज्ञापन के बाद लाभ"
+    },
+    "alertParams": {
+      "maxAcos": "अधिकतम ACoS %",
+      "minSpend": "न्यूनतम खर्च",
+      "days": "दिन",
+      "minClicks": "न्यूनतम क्लिक",
+      "hours": "घंटे"
+    },
+    "errors": {
+      "notConfigured": "Amazon Ads साइन-इन सेट अप नहीं है। अपना ऐप जोड़ें, या सपोर्ट से संपर्क करें।",
+      "badState": "साइन-इन लिंक की समय-सीमा खत्म हो गई। फिर से कोशिश करें।",
+      "missingParams": "Amazon बिना कोड के लौटा। फिर से कोशिश करें।",
+      "failed": "{name} कनेक्ट नहीं हो सका।",
+      "failedReason": "{name} कनेक्ट नहीं हो सका। {reason}",
+      "failedDetail": "{name} कनेक्ट नहीं हो सका: {error}"
+    },
+    "connect": {
+      "signedIn": "Amazon से साइन इन हो गया। गियर (ऊपर दाईं ओर) में विज्ञापन प्रोफ़ाइल चुनें।",
+      "gearTitle": "Amazon Ads कनेक्शन",
+      "viaManual": "हाथ से दर्ज किया",
+      "viaSignIn": "Amazon साइन-इन",
+      "connectFailed": "कनेक्ट नहीं हो सका",
+      "disconnected": "Amazon Ads डिस्कनेक्ट हो गया। सिंक किया डेटा रखा गया है।",
+      "profileOwnApp": "प्रोफ़ाइल {id} · {via} · अपना ऐप {clientId}",
+      "profilePlatformApp": "प्रोफ़ाइल {id} · {via} · प्लेटफ़ॉर्म ऐप",
+      "disconnect": "डिस्कनेक्ट करें",
+      "chooseProfile": "इस स्टोर के लिए विज्ञापन प्रोफ़ाइल चुनें:",
+      "noProfiles": "इस Amazon साइन-इन में कोई विज्ञापन प्रोफ़ाइल नहीं है। उस खाते से साइन इन करें जो आपके Sponsored Products चलाता है।",
+      "connected": "Amazon Ads कनेक्ट हो गया। कैंपेन लाने के लिए अभी सिंक करें का उपयोग करें।",
+      "startOver": "फिर से शुरू करें",
+      "signInDifferent": "किसी दूसरे Amazon खाते से साइन इन करें",
+      "withAmazon": "Amazon से कनेक्ट करें",
+      "notSetUp": "इस प्लेटफ़ॉर्म पर साइन-इन सेट अप नहीं है। नीचे अपना ऐप दर्ज करें; उसका रीडायरेक्ट URI <code>{uri}</code> है।",
+      "byHandOwnApp": "या हाथ से दर्ज करें (आपका अपना Amazon Ads API ऐप)",
+      "byHand": "या हाथ से दर्ज करें",
+      "clientId": "ऐप Client ID",
+      "clientIdOptional": "ऐप Client ID (वैकल्पिक, आपका अपना ऐप)",
+      "clientSecret": "ऐप Client Secret",
+      "clientSecretOptional": "ऐप Client Secret (वैकल्पिक)",
+      "refreshToken": "Refresh token (उसी ऐप को जारी)",
+      "profileId": "प्रोफ़ाइल id (वैकल्पिक, या प्रोफ़ाइल लोड करें)",
+      "connect": "कनेक्ट करें",
+      "loadProfiles": "प्रोफ़ाइल लोड करें",
+      "readOnly": "Amazon Ads अभी कनेक्ट नहीं है। Amazon Ads लिखने की अनुमति वाला एडमिन इसे कनेक्ट कर सकता है।"
+    },
+    "overview": {
+      "adSales": "विज्ञापन बिक्री",
+      "byDay": "दिन के हिसाब से",
+      "acosSub": "खर्च / विज्ञापन बिक्री",
+      "tacosNeedsReport": "Amazon बिक्री रिपोर्ट चाहिए",
+      "tacosOf": "कुल Amazon बिक्री {total} का",
+      "ordersSub": "{clicks} क्लिक, CPC {cpc}",
+      "chartLabel": "दिन के हिसाब से Amazon Ads खर्च और बिक्री",
+      "noReport": "अभी कोई रिपोर्ट डेटा नहीं। रिपोर्ट माँगे जाने के बाद वाले सिंक के साथ आती हैं।"
+    },
+    "campaigns": {
+      "empty": "कोई कैंपेन नहीं। पहले सिंक करें।"
+    },
+    "actions": {
+      "pause": "रोकें",
+      "enable": "चालू करें"
+    },
+    "keywords": {
+      "empty": "कोई कीवर्ड नहीं। पहले सिंक करें।",
+      "negative": "नेगेटिव"
+    },
+    "searchTerms": {
+      "note": "खरीदारों ने क्या टाइप किया। {harvest}+ ऑर्डर वाले टर्म जो अभी सटीक कीवर्ड नहीं हैं, कीवर्ड के रूप में जोड़े जा सकते हैं; {waste}+ क्लिक और बिना ऑर्डर वाले टर्म नेगेटिव के रूप में जोड़े जा सकते हैं।",
+      "empty": "इस अवधि में कोई सर्च टर्म नहीं।",
+      "exact": "सटीक कीवर्ड",
+      "addExact": "सटीक के रूप में जोड़ें",
+      "addNegative": "नेगेटिव जोड़ें"
+    },
+    "products": {
+      "title": "विज्ञापित उत्पाद",
+      "empty": "इस अवधि में उत्पाद का कोई डेटा नहीं।",
+      "noCost": "लागत मूल्य नहीं"
+    },
+    "edit": {
+      "changeBudget": "बजट बदलें",
+      "changeBid": "बोली बदलें",
+      "budget": "बजट",
+      "bid": "बोली",
+      "preview": "प्रीव्यू"
+    }
+  },
+  "metaAds": {
+    "page": {
+      "description": "Facebook और Instagram विज्ञापन: खर्च, खरीदारी, आपके ऑर्डर से असली ROAS, और Conversions API",
+      "loadFailed": "लोड नहीं हो सका",
+      "failedToLoad": "लोड नहीं हो सका",
+      "sentPurchases": "{count} खरीदारी Meta को भेजी गईं।",
+      "synced": "Meta से पिछले 30 दिन सिंक हो गए।",
+      "problems": "समस्याओं के साथ पूरा हुआ: {problems}",
+      "newAd": "नया विज्ञापन",
+      "syncNow": "अभी सिंक करें",
+      "sendPurchases": "खरीदारी अभी Meta को भेजें",
+      "adCreated": "विज्ञापन बन गया (रुका हुआ)। तैयार होने पर विज्ञापन टैब से चालू करें।"
+    },
+    "tabs": {
+      "overview": "सारांश",
+      "campaigns": "कैंपेन",
+      "adsets": "ऐड सेट",
+      "ads": "विज्ञापन",
+      "breakdowns": "ऑडियंस और प्लेसमेंट",
+      "capi": "Conversions API",
+      "brands": "कैटलॉग ब्रांड",
+      "alerts": "अलर्ट",
+      "changes": "बदलाव का इतिहास",
+      "runs": "जॉब रन"
+    },
+    "alertParams": {
+      "minRoas": "न्यूनतम ROAS",
+      "minSpend": "न्यूनतम खर्च",
+      "days": "दिन"
+    },
+    "errors": {
+      "notConfigured": "Facebook साइन-इन सेट अप नहीं है। गियर में अपना Meta ऐप जोड़ें, या सपोर्ट से संपर्क करें।",
+      "badState": "साइन-इन लिंक की समय-सीमा खत्म हो गई। फिर से कोशिश करें।",
+      "invalidAppId": "प्लेटफ़ॉर्म का Meta ऐप सही ढंग से सेट अप नहीं है, इसलिए Facebook उसे अस्वीकार करता है। गियर में अपना Meta ऐप जोड़ें, या सपोर्ट से संपर्क करें।",
+      "failed": "{name} कनेक्ट नहीं हो सका।",
+      "failedReason": "{name} कनेक्ट नहीं हो सका। {reason}",
+      "failedDetail": "{name} कनेक्ट नहीं हो सका: {error}"
+    },
+    "connect": {
+      "signedIn": "Facebook से साइन इन हो गया। गियर (ऊपर दाईं ओर) में विज्ञापन खाता चुनें।",
+      "gearTitle": "Meta Ads कनेक्शन",
+      "systemToken": "सिस्टम यूज़र टोकन",
+      "viaSignIn": "Facebook साइन-इन",
+      "signInValidUntil": "साइन-इन {date} तक मान्य",
+      "connectFailed": "कनेक्ट नहीं हो सका",
+      "disconnected": "Meta Ads डिस्कनेक्ट हो गया। सिंक किया डेटा रखा गया है।",
+      "systemTokenByHand": "सिस्टम यूज़र टोकन, हाथ से दर्ज",
+      "validUntil": "{date} तक मान्य",
+      "pixel": "पिक्सेल {pixel}",
+      "pixelNotSet": "पिक्सेल सेट नहीं",
+      "disconnect": "डिस्कनेक्ट करें",
+      "chooseAccount": "इस स्टोर के लिए विज्ञापन खाता चुनें:",
+      "noAccounts": "इस Facebook यूज़र के पास कोई विज्ञापन खाता नहीं है।",
+      "connected": "Meta Ads कनेक्ट हो गया। पिछले 30 दिन लाने के लिए अभी सिंक करें का उपयोग करें।",
+      "startOver": "फिर से शुरू करें",
+      "signInDifferent": "किसी दूसरे Facebook यूज़र से साइन इन करें",
+      "withFacebook": "Facebook से कनेक्ट करें",
+      "notSetUp": "इस प्लेटफ़ॉर्म पर साइन-इन सेट अप नहीं है। अपना Meta ऐप (नीचे) इस रीडायरेक्ट URI के साथ इस्तेमाल करें: <code>{uri}</code>। सिस्टम यूज़र टोकन इसके बिना भी काम करता है।",
+      "tokenLabel": "या सिस्टम यूज़र एक्सेस टोकन (Business Settings, कभी खत्म नहीं होता)",
+      "accountId": "विज्ञापन खाता id",
+      "connect": "कनेक्ट करें",
+      "readOnly": "Meta Ads अभी कनेक्ट नहीं है। Meta Ads लिखने की अनुमति वाला एडमिन इसे कनेक्ट कर सकता है।"
+    },
+    "cols": {
+      "spend": "खर्च",
+      "purchases": "खरीदारी",
+      "value": "मूल्य",
+      "roas": "ROAS",
+      "costPerPurchase": "लागत / खरीदारी",
+      "linkClicks": "लिंक क्लिक",
+      "ctr": "CTR",
+      "name": "नाम",
+      "status": "स्थिति",
+      "dailyBudget": "दैनिक बजट",
+      "brand": "ब्रांड",
+      "products": "उत्पाद",
+      "set": "सेट",
+      "when": "कब",
+      "order": "ऑर्डर",
+      "matchedOn": "किससे मिलान"
+    },
+    "overview": {
+      "purchasesMeta": "खरीदारी (Meta)",
+      "roasMeta": "ROAS (Meta)",
+      "trueRoas": "असली ROAS",
+      "reach": "पहुँच",
+      "byDay": "दिन के हिसाब से",
+      "purchaseValue": "खरीदारी मूल्य",
+      "trueRoasSub": "{orders} ऑर्डर, Meta से आपके स्टोर में {revenue}",
+      "impressionsSub": "{impressions} इंप्रेशन",
+      "cpcSub": "CPC {cpc}",
+      "chartLabel": "दिन के हिसाब से Meta खर्च और खरीदारी मूल्य",
+      "noData": "अभी कोई डेटा नहीं। अभी सिंक करें (ऊपर दाईं ओर)।",
+      "trueRoasNote": "असली ROAS आपके वे ऑर्डर गिनता है जो Meta से आए (Meta क्लिक id या facebook/instagram UTM source), इसलिए यह Meta के एट्रिब्यूशन पर निर्भर नहीं है।"
+    },
+    "list": {
+      "empty": "अभी कुछ सिंक नहीं हुआ।"
+    },
+    "actions": {
+      "pause": "रोकें",
+      "activate": "चालू करें",
+      "changeImage": "तस्वीर बदलें"
+    },
+    "breakdowns": {
+      "title": "{breakdown} (पिछले 30 दिन)",
+      "ageGender": "उम्र और लिंग",
+      "placement": "प्लेसमेंट",
+      "region": "क्षेत्र",
+      "empty": "अभी कोई डेटा नहीं।"
+    },
+    "brands": {
+      "title": "ब्रांड अप्रूवल"
+    },
+    "runs": {
+      "sync": "खाता सिंक",
+      "capi": "Conversions API"
+    },
+    "capi": {
+      "sent30": "भेजे गए, 30 दिन",
+      "failed": "विफल",
+      "notSent": "नहीं भेजे गए",
+      "notSentSub": "खरीदार ने विज्ञापन कुकी मना की, या मिलान के लिए कुछ नहीं",
+      "withContact": "ईमेल या फ़ोन के साथ",
+      "betterMatching": "Meta में बेहतर मिलान",
+      "withClickId": "Meta क्लिक id के साथ",
+      "lastSent": "आखिरी बार भेजा",
+      "setup": "सेटअप",
+      "setupNote": "हर भुगतान वाला ऑर्डर (कैश ऑन डिलीवरी डिलीवर होने पर) 15 मिनट के भीतर Meta को Purchase के रूप में भेजा जाता है, ऑर्डर id को इवेंट id के रूप में। ईमेल और फ़ोन हैश करके तभी भेजे जाते हैं जब खरीदार ने विज्ञापन कुकी स्वीकार की हो।",
+      "pixelId": "पिक्सेल (डेटासेट) id",
+      "tokenSet": "Conversions API टोकन (सेट है; वही रखने के लिए खाली छोड़ें)",
+      "tokenOptional": "Conversions API टोकन (वैकल्पिक)",
+      "saved": "सेव हो गया।",
+      "saveFailed": "सेव नहीं हो सका",
+      "pixelValue": "पिक्सेल: {pixel}",
+      "notSet": "सेट नहीं",
+      "recent": "हाल के इवेंट",
+      "empty": "अभी कुछ नहीं भेजा गया।",
+      "status": {
+        "sent": "भेजा गया",
+        "failed": "विफल",
+        "skipped": "छोड़ा गया"
+      }
+    },
+    "budget": {
+      "change": "दैनिक बजट बदलें",
+      "new": "नया दैनिक बजट",
+      "preview": "प्रीव्यू"
+    },
+    "dialog": {
+      "mayBeCutOff": "(अधिकतम {max}; कट सकता है)",
+      "searchPlaceholder": "कैटलॉग में नाम या SKU से खोजें",
+      "product": "उत्पाद",
+      "productPhotos": "उत्पाद की तस्वीरें",
+      "upload": "अपलोड करें",
+      "gallery": "गैलरी",
+      "chosenImage": "चुनी हुई तस्वीर",
+      "loadAdSetsFailed": "ऐड सेट लोड नहीं हो सके",
+      "connectPage": "पहले Social में एक Facebook Page कनेक्ट करें; Meta विज्ञापन किसी Page से चलते हैं।",
+      "runsFrom": "{page} Page से चलता है। विज्ञापन रुका हुआ बनता है।",
+      "runsFromInstagram": "{page} Page और उसके Instagram खाते से चलता है। विज्ञापन रुका हुआ बनता है।",
+      "adSet": "ऐड सेट",
+      "noAdSets": "अभी कोई ऐड सेट सिंक नहीं हुआ",
+      "chooseAdSet": "ऐड सेट चुनें",
+      "productFills": "उत्पाद (लिंक, हेडलाइन और टेक्स्ट भरता है)",
+      "adName": "विज्ञापन का नाम",
+      "linkWithUtm": "लिंक (UTM टैग जोड़े जाते हैं)",
+      "link": "लिंक",
+      "primaryText": "मुख्य टेक्स्ट",
+      "headline": "हेडलाइन",
+      "descriptionOptional": "विवरण (वैकल्पिक)",
+      "description": "विवरण",
+      "button": "बटन",
+      "imageHint": "तस्वीर (वर्गाकार 1:1 या लैंडस्केप 1.91:1)",
+      "createAd": "विज्ञापन बनाएँ",
+      "changeImageTitle": "\"{name}\" की तस्वीर बदलें",
+      "changeImageNote": "टेक्स्ट, लिंक और बटन वैसे ही रहते हैं; Meta विज्ञापन की फिर समीक्षा करता है।",
+      "productPhotosOptional": "उत्पाद की तस्वीरें (वैकल्पिक)"
+    },
+    "cta": {
+      "shopNow": "अभी खरीदें",
+      "learnMore": "और जानें",
+      "buyNow": "अभी खरीदें",
+      "orderNow": "अभी ऑर्डर करें",
+      "getOffer": "ऑफ़र पाएँ",
+      "signUp": "साइन अप करें",
+      "subscribe": "सब्सक्राइब करें",
+      "contactUs": "हमसे संपर्क करें"
+    }
+  },
+  "merchant": {
+    "page": {
+      "account": "खाता {id}",
+      "description": "Google पर आपके उत्पादों की मुफ़्त लिस्टिंग, Shopping विज्ञापन, कीमतें और खाते की स्थिति"
+    },
+    "tabs": {
+      "overview": "सारांश",
+      "products": "उत्पाद और सिंक",
+      "issues": "समस्याएँ",
+      "performance": "प्रदर्शन",
+      "competitiveness": "कीमत प्रतिस्पर्धा",
+      "insights": "कीमत इनसाइट",
+      "bestsellers": "सबसे ज़्यादा बिकने वाले",
+      "promotions": "प्रमोशन",
+      "shipping": "शिपिंग और रिटर्न",
+      "account": "खाता",
+      "alerts": "अलर्ट",
+      "changes": "बदलाव का इतिहास",
+      "runs": "जॉब रन"
+    },
+    "console": {
+      "failedToLoad": "लोड नहीं हो सका",
+      "refreshFailed": "रिफ़्रेश विफल",
+      "statusRefreshed": "Google से {total} उत्पादों की स्थिति रिफ़्रेश की गई।",
+      "refreshed": "Google से रिपोर्ट और खाते की सेटिंग रिफ़्रेश की गईं।",
+      "problems": "समस्याओं के साथ रिफ़्रेश हुआ: {problems}",
+      "notConnected": "Google Merchant Center कनेक्ट नहीं है। Google से कनेक्ट करने या सर्विस अकाउंट दर्ज करने के लिए गियर आइकन (ऊपर दाईं ओर) का उपयोग करें, फिर यहाँ लौटें।",
+      "refreshStatus": "Google से उत्पाद की स्थिति रिफ़्रेश करें",
+      "refreshReports": "Google से रिपोर्ट और खाता रिफ़्रेश करें"
+    },
+    "alertParams": {
+      "percent": "% सीमा",
+      "minProducts": "न्यूनतम उत्पाद",
+      "minClicks": "न्यूनतम क्लिक",
+      "days": "दिन"
+    },
+    "runs": {
+      "reports": "रिपोर्ट और खाता"
+    },
+    "cols": {
+      "product": "उत्पाद",
+      "freeClicks": "मुफ़्त क्लिक",
+      "adClicks": "विज्ञापन क्लिक",
+      "impr": "इंप्रे.",
+      "ctr": "CTR",
+      "conv": "कन्व.",
+      "value": "मूल्य",
+      "yourPrice": "आपकी कीमत",
+      "benchmark": "बेंचमार्क",
+      "gap": "अंतर",
+      "clicks30d": "क्लिक 30 दिन",
+      "price": "कीमत",
+      "suggested": "सुझाई गई",
+      "clicks": "क्लिक",
+      "conversions": "कन्वर्ज़न",
+      "marginUnit": "मार्जिन / इकाई",
+      "confidence": "भरोसा",
+      "prev": "पिछला",
+      "brand": "ब्रांड",
+      "category": "श्रेणी",
+      "demand": "माँग",
+      "you": "आप",
+      "promotion": "प्रमोशन",
+      "offer": "ऑफ़र",
+      "code": "कोड",
+      "starts": "शुरू",
+      "ends": "समाप्त",
+      "status": "स्थिति",
+      "policy": "पॉलिसी",
+      "window": "समय-सीमा",
+      "returnShipping": "रिटर्न शिपिंग",
+      "page": "पेज",
+      "program": "प्रोग्राम",
+      "state": "स्थिति",
+      "stillNeeded": "अभी भी ज़रूरी",
+      "offerId": "ऑफ़र ID",
+      "title": "शीर्षक",
+      "topIssue": "मुख्य समस्या"
+    },
+    "overview": {
+      "clicks": "क्लिक",
+      "impressions": "इंप्रेशन",
+      "ctr": "CTR",
+      "freeListingClicks": "मुफ़्त लिस्टिंग क्लिक",
+      "shoppingAdClicks": "Shopping विज्ञापन क्लिक",
+      "fromShoppingAds": "Shopping विज्ञापनों से {count}",
+      "conversions": "कन्वर्ज़न",
+      "productsApproved": "स्वीकृत उत्पाद",
+      "disapprovedPending": "{disapproved} अस्वीकृत, {pending} लंबित",
+      "refreshStatus": "स्थिति रिफ़्रेश करें",
+      "clicksByDay": "दिन के हिसाब से क्लिक",
+      "chartLabel": "दिन के हिसाब से Merchant क्लिक",
+      "noPerformance": "अभी प्रदर्शन का कोई डेटा नहीं। रिपोर्ट रिफ़्रेश करें (ऊपर दाईं ओर)।",
+      "accountIssues": "{count} खाता समस्या(एँ)",
+      "noAccountIssues": "खाते में कोई समस्या नहीं",
+      "statusRefreshed": "स्थिति रिफ़्रेश हुई {date}",
+      "lastPush": "आखिरी उत्पाद पुश",
+      "pushed": "{count} भेजे गए, {date}",
+      "noPush": "अभी तक कोई पुश नहीं",
+      "inStock": "{count} आप बेचते हैं और स्टॉक में हैं",
+      "notListed": "{count} आपके पास हैं पर Google नहीं दिखाता",
+      "outOfStock": "{count} आपने लिस्ट किए हैं पर स्टॉक में नहीं",
+      "notCarried": "{count} आपके पास नहीं हैं"
+    },
+    "pushStatus": {
+      "success": "सफल",
+      "running": "चल रहा है",
+      "error": "त्रुटि"
+    },
+    "performance": {
+      "title": "Google पर उत्पाद",
+      "empty": "इस अवधि में कोई क्लिक या इंप्रेशन नहीं।"
+    },
+    "issues": {
+      "title": "प्रकार के हिसाब से उत्पाद समस्याएँ",
+      "empty": "पिछले स्थिति रिफ़्रेश में कोई उत्पाद समस्या नहीं।",
+      "issue": "समस्या",
+      "products": "{count} उत्पाद",
+      "googleHelp": "Google सहायता",
+      "clickProduct": "Google का स्पष्टीकरण और सुधार के लिंक देखने के लिए किसी उत्पाद पर क्लिक करें:",
+      "loadFailed": "लोड नहीं हो सका",
+      "noIssuesNow": "{offerId}: अब कोई समस्या नहीं"
+    },
+    "competitiveness": {
+      "title": "आपकी कीमत बनाम बाज़ार (बेंचमार्क)",
+      "empty": "Google के पास अभी आपके उत्पादों के लिए कोई कीमत बेंचमार्क नहीं है (उसे उसी उत्पाद के दूसरे विक्रेता चाहिए)। दोबारा जाँचने के लिए रिपोर्ट रिफ़्रेश करें।"
+    },
+    "insights": {
+      "note": "Google की सुझाई कीमत और उसे अपनाने पर अनुमानित बदलाव। मार्जिन आपकी लागत कीमत और उत्पाद के GST से निकलता है; कीमत लागू करने पर वह आपके स्टोर पर बदलती है और उत्पाद फिर से भेजा जाता है।",
+      "empty": "अभी कोई कीमत इनसाइट नहीं। आपके उत्पादों पर पर्याप्त ट्रैफ़िक होने पर Google इन्हें दिखाता है।",
+      "useSuggested": "सुझाई गई लगाएँ",
+      "changePrice": "कीमत बदलें"
+    },
+    "bestSellers": {
+      "title": "भारत में सबसे ज़्यादा बिकने वाले",
+      "titleWeek": "भारत में सबसे ज़्यादा बिकने वाले ({date} का सप्ताह)",
+      "filter": "बेस्ट सेलर फ़िल्टर करें",
+      "all": "सभी",
+      "empty": "कोई बेस्ट-सेलर डेटा नहीं। Google इसे Market insights में शामिल खातों को देता है; दोबारा जाँचने के लिए रिपोर्ट रिफ़्रेश करें।",
+      "new": "नया",
+      "status": {
+        "inStock": "बिक रहा है",
+        "outOfStock": "स्टॉक खत्म",
+        "notListed": "उपलब्ध है, दिख नहीं रहा",
+        "notCarried": "आपके पास नहीं"
+      }
+    },
+    "account": {
+      "title": "खाते की समस्याएँ",
+      "empty": "Google ने खाते की कोई समस्या नहीं बताई।",
+      "howToFix": "कैसे ठीक करें",
+      "programs": "प्रोग्राम",
+      "loadPrograms": "अपने प्रोग्राम लोड करने के लिए रिपोर्ट रिफ़्रेश करें।",
+      "help": "सहायता",
+      "refreshed": "रिफ़्रेश किया {date}"
+    },
+    "promotions": {
+      "new": "नया प्रमोशन",
+      "programState": "इस खाते पर प्रमोशन {state} हैं; Merchant Center में प्रोग्राम चालू होने तक Google इन्हें नहीं दिखाएगा।",
+      "empty": "अभी कोई प्रमोशन नहीं।",
+      "percentOff": "{percent}% छूट",
+      "amountOff": "{amount} छूट",
+      "endNow": "अभी खत्म करें"
+    },
+    "promotionForm": {
+      "title": "Google पर दिखने वाला शीर्षक (अधिकतम 60)",
+      "titlePlaceholder": "सभी पावर टूल पर 10% छूट",
+      "discount": "छूट",
+      "percentOff": "प्रतिशत छूट",
+      "amountOff": "राशि छूट (₹)",
+      "value": "मूल्य",
+      "code": "कोड (कोड न चाहिए तो खाली छोड़ें)",
+      "minimumOrder": "न्यूनतम ऑर्डर (₹, वैकल्पिक)",
+      "runsFor": "कितने दिन चलेगा",
+      "preview": "प्रीव्यू"
+    },
+    "shipping": {
+      "title": "शिपिंग सेवाएँ",
+      "complexRates": "कुछ सेवाएँ Merchant Center में बनी रेट टेबल इस्तेमाल करती हैं। यहाँ सेव करने पर वे टेबल बनी रहती हैं और केवल डिलीवरी समय व चालू/बंद बदलते हैं।",
+      "empty": "Google पर कोई शिपिंग सेवा नहीं। नीचे जोड़ें या Merchant Center में सेट करें।",
+      "service": "सेवा",
+      "flatRate": "फ़्लैट रेट ₹",
+      "days": {
+        "minHandlingDays": "न्यूनतम हैंडलिंग दिन",
+        "maxHandlingDays": "अधिकतम हैंडलिंग दिन",
+        "minTransitDays": "न्यूनतम ट्रांज़िट दिन",
+        "maxTransitDays": "अधिकतम ट्रांज़िट दिन"
+      },
+      "on": "चालू",
+      "addService": "सेवा जोड़ें",
+      "previewChanges": "बदलाव प्रीव्यू करें",
+      "returnPolicies": "रिटर्न पॉलिसी",
+      "noPolicy": "Google पर कोई रिटर्न पॉलिसी नहीं। जोड़ने पर खरीदार रिटर्न की जानकारी देखते हैं।",
+      "daysWindow": "{days} दिन",
+      "free": "मुफ़्त",
+      "open": "खोलें",
+      "deletePolicy": "पॉलिसी हटाएँ",
+      "label": "लेबल",
+      "daysToReturn": "रिटर्न के दिन",
+      "returnsUrl": "रिटर्न पेज URL",
+      "freeReturns": "मुफ़्त रिटर्न",
+      "previewPolicy": "पॉलिसी प्रीव्यू करें"
+    },
+    "products": {
+      "status": {
+        "approved": "स्वीकृत",
+        "disapproved": "अस्वीकृत",
+        "pending": "लंबित",
+        "unknown": "अज्ञात"
+      },
+      "all": "सभी",
+      "lastPushErrors": "आखिरी पुश में {errors} त्रुटि(याँ) थीं, {reasons} कारण(ों) से।",
+      "syncedAt": "सिंक किया {date}",
+      "notRefreshed": "अभी रिफ़्रेश नहीं हुआ",
+      "syncing": "सिंक हो रहा है…",
+      "syncNow": "अभी सिंक करें (Google को भेजें)",
+      "refreshing": "रिफ़्रेश हो रहा है…",
+      "refreshFromGoogle": "Google से रिफ़्रेश करें",
+      "running": "सिंक चल रहा है। पूरा होने पर यह अपडेट होगा।",
+      "totalInFeed": "फ़ीड में कुल",
+      "approved": "स्वीकृत",
+      "disapproved": "अस्वीकृत",
+      "searchPlaceholder": "SKU या शीर्षक खोजें…",
+      "noMatch": "कोई आइटम मेल नहीं खाता।",
+      "noData": "अभी कोई डेटा नहीं। \"Google से रिफ़्रेश करें\" पर क्लिक करें।",
+      "refreshed": "Google Merchant Center से रिफ़्रेश हो गया।",
+      "refreshFailed": "रिफ़्रेश विफल।",
+      "alreadyRunning": "एक सिंक पहले से चल रहा है।",
+      "syncFailed": "सिंक विफल।",
+      "syncFinishedErrors": "सिंक {count} त्रुटि(यों) के साथ पूरा हुआ।",
+      "pushedItems": "{count} आइटम Google को भेजे गए।"
+    }
+  }
+}

@@ -1,12 +1,13 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Download, Upload } from 'lucide-react'
 import { Banner, Section, btnGhost, btnPrimary, count } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { AjioFileMapping } from '@/lib/marketplace/ajio-stock-file'
-import ColumnMapper, { type MapperField } from './ColumnMapper'
+import ColumnMapper, { localizedFields, type MapperField } from './ColumnMapper'
 import { download, postForm } from './files'
 
 const ENDPOINT = '/api/admin/ajio/stock/file'
@@ -22,6 +23,7 @@ interface Preview {
 /** Fills the AJIO inventory file with our stock; the seller uploads the copy on Seller Central. */
 export default function AjioStockFile() {
   const canWrite = useCanWrite('ajio')
+  const t = useTranslations('admin.marketing')
   const toast = useActionToast()
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -41,7 +43,7 @@ export default function AjioStockFile() {
     setBusy(true)
     const r = await postForm<Preview>(ENDPOINT, form)
     setBusy(false)
-    if (!r.ok) return setError(r.data.error || 'Could not read the file')
+    if (!r.ok) return setError(r.data.error || t('marketplace.stockFile.readFailed'))
     setPreview(r.data)
     setMapping(r.data.mapping)
   }
@@ -53,38 +55,36 @@ export default function AjioStockFile() {
     form.set('mapping', JSON.stringify(mapping))
     form.set('fill', '1')
     setBusy(true)
-    const r = await download(ENDPOINT, { body: form })
+    const r = await download(ENDPOINT, { body: form, failed: t('marketplace.common.requestFailed') })
     setBusy(false)
-    if (!r.ok) return toast.error(r.error || 'Could not fill the file')
+    if (!r.ok) return toast.error(r.error || t('marketplace.stockFile.fillFailed'))
     const n = (h: string) => Number(r.headers?.get(h) ?? 0)
     const text = [
-      `Filled ${count(n('x-ajio-filled'))} row(s)`,
-      n('x-ajio-unmatched') ? `${count(n('x-ajio-unmatched'))} left unchanged (no mapped listing)` : null,
-      n('x-ajio-no-discount') ? `${count(n('x-ajio-no-discount'))} without a discount (no MRP or price)` : null,
+      t('marketplace.stockFile.filled', { count: count(n('x-ajio-filled')) }),
+      n('x-ajio-unmatched') ? t('marketplace.stockFile.unchanged', { count: count(n('x-ajio-unmatched')) }) : null,
+      n('x-ajio-no-discount') ? t('marketplace.stockFile.noDiscount', { count: count(n('x-ajio-no-discount')) }) : null,
     ]
       .filter(Boolean)
       .join(', ')
-    setDone(`${text}. Upload the downloaded copy on AJIO Seller Central.`)
+    setDone(t('marketplace.stockFile.done', { summary: text }))
   }
 
   return (
-    <Section title="Update stock on AJIO">
+    <Section title={t('marketplace.stockFile.title')}>
       <div className="space-y-3">
-        <p className="text-xs text-foreground-muted">
-          AJIO has no stock API. Download the inventory file from AJIO Seller Central, choose it here, then upload the filled copy there. Only rows whose SKU is a mapped listing change.
-        </p>
+        <p className="text-xs text-foreground-muted">{t('marketplace.stockFile.intro')}</p>
         {!canWrite ? (
-          <p className="text-sm text-foreground-muted">Filling the file needs AJIO write access.</p>
+          <p className="text-sm text-foreground-muted">{t('marketplace.stockFile.needsAccess')}</p>
         ) : (
           <>
             <button type="button" className={btnGhost} disabled={busy} onClick={() => input.current?.click()}>
-              <Upload className="h-4 w-4" /> Choose file
+              <Upload className="h-4 w-4" /> {t('marketplace.common.chooseFile')}
             </button>
             <input
               ref={input}
               type="file"
               accept=".xlsx"
-              aria-label="AJIO inventory file"
+              aria-label={t('marketplace.stockFile.inputLabel')}
               className="hidden"
               onChange={e => {
                 const f = e.target.files?.[0]
@@ -98,12 +98,10 @@ export default function AjioStockFile() {
         {done && <Banner ok>{done}</Banner>}
         {file && preview && (
           <div className="space-y-3">
-            <p className="text-sm text-foreground">
-              {file.name} · {count(preview.rows)} rows
-            </p>
-            <ColumnMapper fields={preview.fields} headers={preview.headers} value={mapping} onChange={setMapping} samples={preview.samples} disabled={busy} />
+            <p className="text-sm text-foreground">{t('marketplace.common.fileRows', { file: file.name, rows: count(preview.rows) })}</p>
+            <ColumnMapper fields={localizedFields(t, 'ajioStock', preview.fields)} headers={preview.headers} value={mapping} onChange={setMapping} samples={preview.samples} disabled={busy} />
             <button type="button" className={btnPrimary} disabled={busy || !mapping.sku || !(mapping.quantity || mapping.discount)} onClick={fill}>
-              <Download className="h-4 w-4" /> {busy ? 'Working…' : 'Download filled file'}
+              <Download className="h-4 w-4" /> {busy ? t('marketplace.common.working') : t('marketplace.stockFile.download')}
             </button>
           </div>
         )}

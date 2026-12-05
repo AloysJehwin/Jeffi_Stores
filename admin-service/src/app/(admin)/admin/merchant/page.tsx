@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import MerchantConsole from './_components/MerchantConsole'
 import { PageHeader } from '@/components/admin/kit/layout'
 import AdminIntegrationsPopup from '@/components/admin/AdminIntegrationsPopup'
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export default async function MerchantPage() {
+  const t = await getTranslations('admin.marketing')
   // Stores and the flagship connect through the same gear; the flagship's creds sit under the platform id.
   const owner = await credentialOwnerId()
   const integrations = await listIntegrationCredentials(owner)
@@ -19,8 +21,9 @@ export default async function MerchantPage() {
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader
+        // i18n-ignore
         title="Google Merchant Center"
-        description={connected ? `Account ${merchantId}` : 'Free listings, Shopping ads, prices and account health for your products on Google'}
+        description={connected ? t('merchant.page.account', { id: String(merchantId) }) : t('merchant.page.description')}
         actions={
           <AdminIntegrationsPopup
             scope="merchant"

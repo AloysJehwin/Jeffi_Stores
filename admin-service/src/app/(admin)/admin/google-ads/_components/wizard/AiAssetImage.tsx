@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
@@ -11,6 +12,7 @@ type WizardImage = WizardBootstrap['images'][number]
 // added to that product's images so the campaign spec still references product_images ids,
 // which is why it also needs products:write.
 export function AiAssetImage({ images, selected, onAdd }: { images: WizardImage[]; selected: string[]; onAdd: (img: WizardImage) => void }) {
+  const t = useTranslations('admin.marketing')
   const canEditProducts = useCanWrite('products')
   const base = images.find(i => i.id === selected[0]) ?? images[0]
   if (!canEditProducts || !base?.productId) return null
@@ -18,7 +20,7 @@ export function AiAssetImage({ images, selected, onAdd }: { images: WizardImage[
     <AiMediaButton
       feature="ads_image"
       compact
-      label="AI image"
+      label={t('googleAds.wizard.aiImage.label')}
       sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
       defaultPrompt={`${base.productName} in a bright lifestyle setting, ad photo, no text`}
       referenceImageUrl={base.url}

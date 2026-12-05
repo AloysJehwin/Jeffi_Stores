@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
@@ -35,6 +36,8 @@ interface Product {
 }
 
 export default function Catalog() {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
   const confirm = useConfirm()
@@ -49,8 +52,8 @@ export default function Catalog() {
     if (r.ok) {
       setD(r.data)
       setError(null)
-    } else setError(r.data.error || 'Could not load the catalog')
-  }, [])
+    } else setError(r.data.error || t('socialPosts.catalog.loadFailed'))
+  }, [t])
 
   useEffect(() => {
     load()
@@ -60,21 +63,21 @@ export default function Catalog() {
     setBusy(true)
     const r = await api('/api/admin/social/catalog', { method: 'POST', json })
     setBusy(false)
-    toast.result({ ok: r.ok, text: r.ok ? ok : r.data.error || 'Request failed' })
+    toast.result({ ok: r.ok, text: r.ok ? ok : r.data.error || t('socialPosts.catalog.requestFailed') })
     if (r.ok) await load()
     return r.ok
   }
 
   async function removeItem({ retailerId, name }: Item) {
-    if (!(await confirm({ title: 'Remove this item?', message: `"${name ?? retailerId}" is removed from the catalog.`, confirmLabel: 'Remove', variant: 'danger' }))) return
-    await post({ action: 'delete', retailerId }, 'Item removed from the catalog.')
+    if (!(await confirm({ title: t('socialPosts.catalog.removeTitle'), message: t('socialPosts.catalog.removeMessage', { name: name ?? retailerId }), confirmLabel: tc('actions.remove'), variant: 'danger' }))) return
+    await post({ action: 'delete', retailerId }, t('socialPosts.catalog.removed'))
   }
 
   async function openPicker() {
     if (products) return setProducts(null)
     const r = await api<{ products: Product[] }>('/api/admin/social/catalog?products=1')
     if (r.ok) setProducts(r.data.products)
-    else toast.result({ ok: false, text: r.data.error || 'Could not load products' })
+    else toast.result({ ok: false, text: r.data.error || t('socialPosts.catalog.productsFailed') })
   }
 
   const toggle = (id: string) =>
@@ -85,14 +88,12 @@ export default function Catalog() {
     })
 
   if (error) return <p className="text-sm text-red-500">{error}</p>
-  if (!d) return <p className="text-sm text-foreground-muted">Loading catalog...</p>
+  if (!d) return <p className="text-sm text-foreground-muted">{t('socialPosts.catalog.loading')}</p>
   if (d.state !== 'ready') {
     return (
-      <Section title="Catalog">
+      <Section title={t('socialPosts.catalog.title')}>
         <p className="text-sm text-foreground-muted">
-          {d.state === 'reconnect'
-            ? 'Reconnect Facebook in Accounts to allow catalog access.'
-            : 'Connect Facebook in Accounts to manage your Meta catalog.'}
+          {d.state === 'reconnect' ? t('socialPosts.catalog.reconnect') : t('socialPosts.catalog.connect')}
         </p>
       </Section>
     )
@@ -100,17 +101,17 @@ export default function Catalog() {
 
   return (
     <div className="space-y-4">
-      <Section title="Meta catalog">
+      <Section title={t('socialPosts.catalog.metaTitle')}>
         <div className="flex items-center gap-3 flex-wrap">
           <select
-            aria-label="Catalog"
+            aria-label={t('socialPosts.catalog.title')}
             // inputCls has py-2; a select needs it off to stay one control high
             className={`${inputCls} h-control !py-0 max-w-xs`}
             value={d.selected?.id ?? ''}
             disabled={!canWrite || busy}
-            onChange={e => e.target.value && post({ action: 'select', catalogId: e.target.value }, 'Catalog selected.')}
+            onChange={e => e.target.value && post({ action: 'select', catalogId: e.target.value }, t('socialPosts.catalog.selected'))}
           >
-            <option value="">{d.catalogs.length ? 'Choose a catalog' : 'No catalogs found'}</option>
+            <option value="">{d.catalogs.length ? t('socialPosts.catalog.choose') : t('socialPosts.catalog.none')}</option>
             {d.catalogs.map(c => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -124,33 +125,33 @@ export default function Catalog() {
       {d.selected && (
         <>
           <KpiGrid>
-            <Kpi label="Catalog" value={d.summary?.name ?? d.selected.name} />
-            <Kpi label="Products in catalog" value={count(d.summary?.productCount ?? 0)} />
+            <Kpi label={t('socialPosts.catalog.title')} value={d.summary?.name ?? d.selected.name} />
+            <Kpi label={t('socialPosts.catalog.productsInCatalog')} value={count(d.summary?.productCount ?? 0)} />
           </KpiGrid>
 
           {canWrite && (
-            <Section title="Push products">
+            <Section title={t('socialPosts.catalog.pushTitle')}>
               <div className="flex items-center gap-2 flex-wrap">
-                <button type="button" className={btnPrimary} disabled={busy} onClick={() => post({ action: 'sync' }, 'Active products sent to the catalog.')}>
-                  <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> Push all active products
+                <button type="button" className={btnPrimary} disabled={busy} onClick={() => post({ action: 'sync' }, t('socialPosts.catalog.activeSent'))}>
+                  <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> {t('socialPosts.catalog.pushAll')}
                 </button>
                 <button type="button" className={btnGhost} onClick={openPicker}>
-                  {products ? 'Hide product list' : 'Choose products'}
+                  {products ? t('socialPosts.catalog.hideList') : t('socialPosts.catalog.chooseProducts')}
                 </button>
                 {products && (
                   <button
                     type="button"
                     className={btnGhost}
                     disabled={busy || picked.size === 0}
-                    onClick={() => post({ action: 'sync', productIds: [...picked] }, `${picked.size} product(s) sent to the catalog.`)}
+                    onClick={() => post({ action: 'sync', productIds: [...picked] }, t('socialPosts.catalog.selectedSent', { count: picked.size }))}
                   >
-                    Push {picked.size} selected
+                    {t('socialPosts.catalog.pushSelected', { count: picked.size })}
                   </button>
                 )}
               </div>
               {products && (
                 <ul className="mt-3 max-h-64 overflow-auto divide-y divide-border-default rounded-lg border border-border-default">
-                  {products.length === 0 && <li className="p-3 text-sm text-foreground-muted">No active products.</li>}
+                  {products.length === 0 && <li className="p-3 text-sm text-foreground-muted">{t('socialPosts.catalog.noActive')}</li>}
                   {products.map(p => (
                     <li key={p.id}>
                       <label className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer">
@@ -165,9 +166,9 @@ export default function Catalog() {
             </Section>
           )}
 
-          <Section title="Items">
+          <Section title={t('socialPosts.catalog.items')}>
             {d.items.length === 0 ? (
-              <Empty msg="No items in this catalog yet" />
+              <Empty msg={t('socialPosts.catalog.empty')} />
             ) : (
               <Table
                 rows={d.items}
@@ -178,10 +179,10 @@ export default function Catalog() {
                     label: '',
                     render: r => (r.imageUrl ? <img src={r.imageUrl} alt="" className="h-10 w-10 rounded object-cover" /> : null),
                   },
-                  { key: 'id', label: 'Retailer ID', render: r => r.retailerId, sort: r => r.retailerId },
-                  { key: 'name', label: 'Name', render: r => r.name ?? '-', sort: r => r.name ?? '' },
-                  { key: 'price', label: 'Price', num: true, render: r => r.price ?? '-' },
-                  { key: 'av', label: 'Availability', render: r => r.availability ?? '-', sort: r => r.availability ?? '' },
+                  { key: 'id', label: t('socialPosts.catalog.retailerId'), render: r => r.retailerId, sort: r => r.retailerId },
+                  { key: 'name', label: t('socialPosts.catalog.name'), render: r => r.name ?? '-', sort: r => r.name ?? '' },
+                  { key: 'price', label: t('socialPosts.catalog.price'), num: true, render: r => r.price ?? '-' },
+                  { key: 'av', label: t('socialPosts.catalog.availability'), render: r => r.availability ?? '-', sort: r => r.availability ?? '' },
                   {
                     key: 'rm',
                     label: '',
@@ -192,7 +193,7 @@ export default function Catalog() {
                             icon={Trash2}
                             size="sm"
                             variant="danger"
-                            label={`Remove ${r.retailerId}`}
+                            label={t('socialPosts.catalog.removeItem', { id: r.retailerId })}
                             disabled={busy}
                             onClick={() => removeItem(r)}
                           />
