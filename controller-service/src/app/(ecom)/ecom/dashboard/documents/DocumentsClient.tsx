@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Layers, Palette } from 'lucide-react'
 import DesignsPanel from './DesignsPanel'
 import BulkDocuments, { type Seller } from './BulkDocuments'
@@ -42,6 +42,7 @@ export default function DocumentsClient(props: { seller: Seller | null; prices: 
 // i18n-keys: controller.ecom.documents.columns.*, controller.ecom.documents.typeNames.*
 function DocumentList() {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { items: docs, page, hasNext, go } = useCursorPages<Doc>('/api/ecom/svc/documents/documents')
   const headers = DOCUMENT_COLUMNS.map(c => (c ? t(`documents.columns.${c}`) : ''))
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
@@ -54,7 +55,7 @@ function DocumentList() {
         </EmptyState>
       ) : (
         <div className="-m-6 overflow-x-auto"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{headers.map((h, i) => <th key={DOCUMENT_COLUMNS[i]} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-border-default">{docs.map(d => <tr key={d.id}><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at)}</td><td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td><td className="px-6 py-2.5 font-mono text-xs">{d.number}</td><td className="px-6 py-2.5 text-xs">{d.template}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.totals.total)}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.price_inr)}</td><td className="px-6 py-2.5 text-right text-xs space-x-3"><a href={d.view_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">{t('documents.view')}</a><a href={d.pdf_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">PDF</a></td></tr>)}</tbody></table></div>
+          <tbody className="divide-y divide-border-default">{docs.map(d => <tr key={d.id}><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(d.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{typeName(d.type)}</td><td className="px-6 py-2.5 font-mono text-xs">{d.number}</td><td className="px-6 py-2.5 text-xs">{d.template}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.totals.total)}</td><td className="px-6 py-2.5 tabular-nums">{fmt(d.price_inr)}</td><td className="px-6 py-2.5 text-right text-xs space-x-3"><a href={d.view_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">{t('documents.view')}</a><a href={d.pdf_url} target="_blank" rel="noreferrer" className="org-brown font-semibold hover:underline">PDF</a></td></tr>)}</tbody></table></div>
       )}
     </Card>
     <Pager page={page} hasNext={hasNext} onPage={go} />
