@@ -1,9 +1,11 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useTheme } from '@/contexts/ThemeContext'
 
 export default function ThemeToggle({ variant = 'header' }: { variant?: 'header' | 'admin' }) {
   const { resolvedTheme, toggleTheme, mounted } = useTheme()
+  const t = useTranslations('common')
   const isDark = mounted && resolvedTheme === 'dark'
 
   const baseClasses =
@@ -17,7 +19,7 @@ export default function ThemeToggle({ variant = 'header' }: { variant?: 'header'
     <button
       onClick={toggleTheme}
       className={`${baseClasses} ${variantClasses}`}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? t('theme.toLight') : t('theme.toDark')}
     >
       {isDark ? (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">

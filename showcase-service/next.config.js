@@ -1,4 +1,4 @@
-const { baseConfig } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n } = require('../packages/store-core/next.base')
 
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -25,4 +25,4 @@ const config = baseConfig({
 // Every path on a Showcase host is this app's (site-{slug}.<root>), so it serves /_next/ itself: no asset prefix.
 delete config.assetPrefix
 
-module.exports = config
+module.exports = withI18n(config)

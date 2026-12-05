@@ -306,7 +306,8 @@ CREATE TABLE IF NOT EXISTS public.owners (
     phone_verified_at timestamp with time zone,
     email_verified_at timestamp with time zone,
     created_at    timestamp with time zone NOT NULL DEFAULT now(),
-    updated_at    timestamp with time zone NOT NULL DEFAULT now()
+    updated_at    timestamp with time zone NOT NULL DEFAULT now(),
+    preferred_locale character varying(10)       -- UI and email language; NULL = never chose
 );
 
 --

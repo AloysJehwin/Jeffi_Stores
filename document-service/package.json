@@ -22,6 +22,7 @@
     "@jeffi/bulk": "*",
     "@jeffi/draft-locks": "*",
     "@jeffi/gst": "*",
+    "@jeffi/i18n": "*",
     "@jeffi/list-filters": "*",
     "@jeffi/mail-shell": "*",
     "@jeffi/pricing": "*",

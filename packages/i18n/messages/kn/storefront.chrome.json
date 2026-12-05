@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "ಮುಖಪುಟ",
+    "products": "ಉತ್ಪನ್ನಗಳು",
+    "categories": "ವರ್ಗಗಳು",
+    "about": "ನಮ್ಮ ಬಗ್ಗೆ",
+    "support": "ಬೆಂಬಲ",
+    "contact": "ಸಂಪರ್ಕಿಸಿ",
+    "policies": "ನೀತಿಗಳು",
+    "privacy": "ಗೌಪ್ಯತೆ"
+  },
+  "columns": {
+    "shop": "ಶಾಪಿಂಗ್",
+    "help": "ಸಹಾಯ",
+    "policies": "ನೀತಿಗಳು"
+  },
+  "header": {
+    "wishlist": "ವಿಶ್‌ಲಿಸ್ಟ್",
+    "wishlistCount": "{count, plural, one {ವಿಶ್‌ಲಿಸ್ಟ್, {count} ವಸ್ತು} other {ವಿಶ್‌ಲಿಸ್ಟ್, {count} ವಸ್ತುಗಳು}}",
+    "openMenu": "ಮೆನು ತೆರೆಯಿರಿ",
+    "openMenuInCart": "ಮೆನು ತೆರೆಯಿರಿ, ಕಾರ್ಟ್‌ನಲ್ಲಿ {count}"
+  },
+  "cart": {
+    "label": "ಕಾರ್ಟ್",
+    "labelCount": "{count, plural, one {ಕಾರ್ಟ್, {count} ವಸ್ತು} other {ಕಾರ್ಟ್, {count} ವಸ್ತುಗಳು}}"
+  },
+  "menu": {
+    "title": "ಮೆನು",
+    "close": "ಮೆನು ಮುಚ್ಚಿ",
+    "main": "ಮುಖ್ಯ",
+    "byCategory": "ವರ್ಗದ ಪ್ರಕಾರ ಖರೀದಿಸಿ",
+    "allCategories": "ಎಲ್ಲಾ ವರ್ಗಗಳು"
+  },
+  "account": {
+    "login": "ಲಾಗಿನ್",
+    "signUp": "ಸೈನ್ ಅಪ್",
+    "menu": "ಖಾತೆ ಮೆನು",
+    "account": "ನನ್ನ ಖಾತೆ",
+    "orders": "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",
+    "logout": "ಲಾಗ್ ಔಟ್"
+  },
+  "footer": {
+    "links": "ಲಿಂಕ್‌ಗಳು",
+    "rights": "© {year} {name}. ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
+    "cookieSettings": "ಕುಕೀ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+  }
+}

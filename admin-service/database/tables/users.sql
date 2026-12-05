@@ -72,7 +72,8 @@ CREATE TABLE public.admins (
     idle_timeout_minutes integer,
     support_language character varying(10) DEFAULT 'en'::character varying NOT NULL,
     mobile character varying(16),
-    mobile_verified_at timestamp with time zone
+    mobile_verified_at timestamp with time zone,
+    preferred_locale character varying(10)
 );
 
 

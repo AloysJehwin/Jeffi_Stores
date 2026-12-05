@@ -1,6 +1,6 @@
-const { baseConfig } = require('../packages/store-core/next.base')
+const { baseConfig, withI18n } = require('../packages/store-core/next.base')
 
-module.exports = {
+module.exports = withI18n({
   ...baseConfig({ app: 'admin' }),
   outputFileTracingIncludes: {
     '/api/admin/orders/[id]/shipping-label': ['../node_modules/pdfkit/js/data/**/*'],
@@ -15,4 +15,4 @@ module.exports = {
       '../node_modules/pdfjs-dist/cmaps/**/*',
     ],
   },
-}
+})

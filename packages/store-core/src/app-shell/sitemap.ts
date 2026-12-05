@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { queryMany } from '@/lib/shared/db'
 import { getStorePolicies } from '@/lib/legals/store-policies'
+import { localizeSitemap } from '@/lib/i18n/alternates'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { siteOrigin } from './site-origin'
 
 type Row = { slug: string; updated_at: Date | null }
@@ -21,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(lastModified ? { lastModified } : {}),
   })
 
-  return [
+  const entries: MetadataRoute.Sitemap = [
     page('/', 1),
     page('/products', 0.9),
     page('/categories', 0.8),
@@ -36,4 +38,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...brands.map(b => page(`/brands/${b.slug}`, 0.6, b.updated_at)),
     ...products.map(p => page(`/products/${p.slug}`, 0.7, p.updated_at)),
   ]
+  return localizeSitemap(entries, origin, await getStoreLocales())
 }

@@ -246,6 +246,7 @@ function existing() {
   run('component-test', moved(/\.tsx$/), 'node', ['scripts/check-component-tests.mjs'], 'a component needs a test (see output)')
   run('route-test', moved(/route\.tsx?$/), 'node', ['scripts/check-route-tests.mjs'], 'a route needs a test (see output)')
   run('ai-routing', source, 'node', ['scripts/check-ai-routing.mjs'], 'AI calls go through the gateway (see output)')
+  run('i18n', f => source(f) || f.path.startsWith('packages/i18n/'), 'node', ['scripts/i18n-check.mjs'], 'a translation catalog or key is wrong: npm run i18n:check')
   if (fs.existsSync(path.join(ROOT, 'node_modules/.bin/tsx'))) {
     run('cli-manifest', f => ADMIN_ROUTE.test(f.path), 'npm', ['run', '--silent', 'cli:check'], 'run: npm run cli:manifest')
   }

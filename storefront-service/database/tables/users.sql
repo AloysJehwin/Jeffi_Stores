@@ -64,5 +64,6 @@ CREATE TABLE public.users (
     phone_verified boolean DEFAULT false NOT NULL,
     phone_verified_at timestamp with time zone,
     date_of_birth date,
-    deleted_at timestamp with time zone
+    deleted_at timestamp with time zone,
+    preferred_locale character varying(10)
 );

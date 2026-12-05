@@ -6,6 +6,7 @@ import AdminSidebarNav from '@/components/admin/AdminSidebarNav'
 import AdminMobileNav from '@/components/admin/AdminMobileNav'
 import { PageIconLinks } from '@/components/admin/kit/page-icon'
 import ThemeToggle from '@/components/ThemeToggle'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
@@ -63,7 +64,12 @@ export default function ControllerShell({
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
           <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
-              <AdminMobileNav navLinks={links} username={displayName} role={role} />
+              <AdminMobileNav
+                navLinks={links}
+                username={displayName}
+                role={role}
+                footer={<LanguageSwitcher tone="bar" showLabel className="flex min-h-[44px] justify-between px-4" />}
+              />
               <span className="font-bold text-white text-sm truncate max-w-[9rem]">Jeffi Controller</span>
             </div>
             <div className="hidden lg:flex items-center gap-2">
@@ -90,6 +96,7 @@ export default function ControllerShell({
                   <p className="text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
                 </Link>
               </div>
+              <LanguageSwitcher tone="bar" className="hidden sm:inline-flex" />
               <ThemeToggle variant="admin" />
               {logoutForm}
             </div>
