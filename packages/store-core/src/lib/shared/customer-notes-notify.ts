@@ -2,19 +2,16 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { adminMailFrom, currentBrandNameAsync, currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { ownerAdminEmails, listNotesSince, type CustomerNote } from '@/lib/shared/customer-notes'
 import { mailShell } from '@/lib/shared/mail-template'
+import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleString('en-IN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+const NOTE_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+
+function fmtDate(iso: string, m: Mail): string {
+  return m.locale === 'en' ? new Date(iso).toLocaleString('en-IN', NOTE_DATE) : m.f.date(iso, NOTE_DATE)
 }
 
 const EXTRA_CSS = `
@@ -23,6 +20,7 @@ const EXTRA_CSS = `
 `
 
 function shell(
+  m: Mail,
   brand: string,
   title: string,
   intro: string,
@@ -30,50 +28,64 @@ function shell(
   cta: { href: string; label: string } | null
 ): string {
   return mailShell({
+    ...m.frame,
     brand,
-    kicker: 'Customer Notes',
+    kicker: m.t('kicker'),
     title,
     content: `
             <p>${esc(intro)}</p>
             ${content}
             ${cta ? `<div class="cta"><a href="${cta.href}" class="button" style="color:#ffffff;">${esc(cta.label)}</a></div>` : ''}
-            <p>Open the customer in the admin panel to reply, share the note with the customer, or turn it into a task.</p>`,
-    footerLines: ['This is an automated notification from the admin panel.'],
+            <p>${m.t('openHint')}</p>`,
+    footerLines: [m.t('automated')],
     extraCss: EXTRA_CSS,
   })
 }
 
-function noteCard(n: CustomerNote & { customerName?: string }, adminBase: string): string {
+function noteCard(m: Mail, n: CustomerNote & { customerName?: string }, adminBase: string): string {
   const photos = n.attachments.filter(a => a.kind === 'image')
   const audio = n.attachments.filter(a => a.kind === 'audio')
   const rows: string[] = []
+  const row = (key: string, value: string, attr = '') =>
+    rows.push(`<div class="info-row"><span class="info-label">${m.t(key)}</span><span${attr}>${value}</span></div>`)
   if (n.customerName)
-    rows.push(
-      `<div class="info-row"><span class="info-label">Customer:</span><span><a href="${adminBase}/customers/${n.userId}" style="color:#2563eb;">${esc(n.customerName)}</a></span></div>`
-    )
-  if (n.orderNumber)
-    rows.push(`<div class="info-row"><span class="info-label">Order:</span><span>${esc(n.orderNumber)}</span></div>`)
-  if (n.adminUsername)
-    rows.push(
-      `<div class="info-row"><span class="info-label">Added by:</span><span>${esc(n.adminUsername)}</span></div>`
-    )
-  rows.push(
-    `<div class="info-row"><span class="info-label">Source:</span><span>${n.source === 'staff_form' ? 'Staff form' : 'Admin panel'}</span></div>`
-  )
-  rows.push(`<div class="info-row"><span class="info-label">Added:</span><span>${fmtDate(n.createdAt)}</span></div>`)
-  if (n.sharedWithCustomer)
-    rows.push(
-      `<div class="info-row"><span class="info-label">Visibility:</span><span style="color:#28a745;font-weight:bold;">Shared with customer</span></div>`
-    )
+    row('customer', `<a href="${adminBase}/customers/${n.userId}" style="color:#2563eb;">${esc(n.customerName)}</a>`)
+  if (n.orderNumber) row('order', esc(n.orderNumber))
+  if (n.adminUsername) row('addedBy', esc(n.adminUsername))
+  row('source', m.t(n.source === 'staff_form' ? 'sourceStaffForm' : 'sourceAdminPanel'))
+  row('added', fmtDate(n.createdAt, m))
+  if (n.sharedWithCustomer) row('visibility', m.t('shared'), ' style="color:#28a745;font-weight:bold;"')
   return `
             <div class="card">
               ${n.title ? `<h3 style="margin-top: 0;">${esc(n.title)}</h3>` : ''}
               ${rows.join('\n')}
               ${n.tags.length ? `<div style="margin-top: 14px;">${n.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
-              ${n.body ? `<div class="warning"><strong>Note:</strong><p style="margin: 10px 0 0 0; white-space: pre-wrap;">${esc(n.body)}</p></div>` : ''}
+              ${n.body ? `<div class="warning"><strong>${m.t('note')}</strong><p style="margin: 10px 0 0 0; white-space: pre-wrap;">${esc(n.body)}</p></div>` : ''}
               ${photos.length ? `<div style="margin-top: 14px;">${photos.map(p => `<a href="${p.url}"><img class="thumb" src="${p.thumbnailUrl || p.url}" width="96" height="96" alt=""></a>`).join('')}</div>` : ''}
-              ${audio.length ? `<p style="margin-top: 10px; font-size: 13px;">${audio.map(a => `<a href="${a.url}" style="color:#2563eb;">Voice memo${a.durationSeconds ? ` (${a.durationSeconds}s)` : ''}</a>`).join(' &middot; ')}</p>` : ''}
+              ${audio.length ? `<p style="margin-top: 10px; font-size: 13px;">${audio.map(a => `<a href="${a.url}" style="color:#2563eb;">${a.durationSeconds ? m.t('voiceMemoTimed', { seconds: a.durationSeconds }) : m.t('voiceMemo')}</a>`).join(' &middot; ')}</p>` : ''}
             </div>`
+}
+
+type NoteMail = { subject: string; html: string }
+
+/** One send per owner, written in that owner's language. Best-effort per address. */
+async function sendToOwners(
+  recipients: { email: string }[],
+  write: (m: Mail) => NoteMail,
+  meta: { templateName: string; entityType: string | null; entityId: string | null }
+): Promise<void> {
+  const groups = await staffByLocale(recipients.map(r => r.email).join(','))
+  await Promise.all(
+    groups.map(async ({ to, lang }) => {
+      const m = await writeMail('email.notes', lang)
+      const mail = write(m)
+      await Promise.all(
+        to.split(', ').map(address =>
+          sendAuditedMail({ from: adminMailFrom(), to: address, ...mail, kind: 'admin_notification', ...meta, locale: m.locale }).catch(() => {})
+        )
+      )
+    })
+  )
 }
 
 /** Tell the store owner(s) a staff member captured a note (best-effort, never throws). */
@@ -86,27 +98,20 @@ export async function notifyOwnersOfNote(
     if (recipients.length === 0) return
     const brand = await currentBrandNameAsync()
     const adminBase = await currentAdminBaseUrlAsync()
-    const subject = `New customer note${note.title ? ` - ${note.title}` : ''} - ${brand}`
-    const html = shell(
-      brand,
-      'New Customer Note',
-      `${actor.name || actor.email} added a note from the staff form`,
-      noteCard(note, adminBase),
-      { href: `${adminBase}/customers/${note.userId}`, label: 'Open Customer' }
-    )
-    await Promise.all(
-      recipients.map(r =>
-        sendAuditedMail({
-          from: adminMailFrom(),
-          to: r.email,
-          subject,
-          html,
-          kind: 'admin_notification',
-          templateName: 'customer_note_created',
-          entityType: 'customer_note',
-          entityId: note.id,
-        }).catch(() => {})
-      )
+    await sendToOwners(
+      recipients,
+      m => ({
+        subject: note.title ? m.t('newSubjectTitled', { title: note.title, brand }) : m.t('newSubject', { brand }),
+        html: shell(
+          m,
+          brand,
+          m.t('newTitle'),
+          m.t('newIntro', { name: actor.name || actor.email }),
+          noteCard(m, note, adminBase),
+          { href: `${adminBase}/customers/${note.userId}`, label: m.t('openCustomer') }
+        ),
+      }),
+      { templateName: 'customer_note_created', entityType: 'customer_note', entityId: note.id }
     )
   } catch {
     /* notification is best-effort */
@@ -122,27 +127,21 @@ export async function sendNotesDigest(hours = 24): Promise<number> {
   if (recipients.length === 0) return 0
   const brand = await currentBrandNameAsync()
   const adminBase = await currentAdminBaseUrlAsync()
-  const count = `${notes.length} customer note${notes.length === 1 ? '' : 's'}`
-  const html = shell(
-    brand,
-    'Customer Notes Digest',
-    `${count} added in the last ${hours} hours`,
-    notes.map(n => noteCard(n, adminBase)).join('\n'),
-    { href: `${adminBase}/customers`, label: 'Open Customers' }
-  )
-  await Promise.all(
-    recipients.map(r =>
-      sendAuditedMail({
-        from: adminMailFrom(),
-        to: r.email,
-        subject: `${count} added today - ${brand}`,
-        html,
-        kind: 'admin_notification',
-        templateName: 'customer_notes_digest',
-        entityType: null,
-        entityId: null,
-      }).catch(() => {})
-    )
+  const count = notes.length
+  await sendToOwners(
+    recipients,
+    m => ({
+      subject: m.t('digestSubject', { count, brand }),
+      html: shell(
+        m,
+        brand,
+        m.t('digestTitle'),
+        m.t('digestIntro', { count, hours }),
+        notes.map(n => noteCard(m, n, adminBase)).join('\n'),
+        { href: `${adminBase}/customers`, label: m.t('openCustomers') }
+      ),
+    }),
+    { templateName: 'customer_notes_digest', entityType: null, entityId: null }
   )
   return notes.length
 }

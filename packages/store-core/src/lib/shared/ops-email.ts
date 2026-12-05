@@ -3,7 +3,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantPlan } from '@/lib/auth/plan-gate'
 import { currentAdminBaseUrlAsync, currentBrandNameAsync } from '@/lib/catalog/brand'
-import { collectBriefingData, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
+import { collectBriefingData, narrate, renderBriefingEmail, type BriefingData, type BriefingWords } from '@/lib/shared/daily-briefing'
 import { buildOpsAttachments, wantedDocs, type OpsAttachments } from '@/lib/shared/ops-email-attachments'
 import { OPS_EMAIL_KEY, readOpsEmail, sectionAvailable, sectionOn, type OpsEmailConfig } from '@/lib/shared/ops-email-config'
 
@@ -37,6 +37,8 @@ export interface BuiltOpsEmail {
   narration: string
   attachments: OpsAttachments['attachments']
   note: string
+  /** The same briefing in a recipient's language. The AI headline stays as written. */
+  render(words: BriefingWords): { subject: string; html: string }
 }
 
 export async function buildOpsEmail(
@@ -58,8 +60,10 @@ export async function buildOpsEmail(
   let built: OpsAttachments = { attachments: [], note: '' }
   if (opts.attachments === 'summary') built = { attachments: [], note: attachmentSummary(cfg, ctx.planHas, ids.length) }
   else if (opts.attachments) built = await buildOpsAttachments(cfg, ids, ctx.planHas, `${adminUrl}/packing-slips`)
-  const { subject, html } = renderBriefingEmail(data, narration, { cfg, brand, adminUrl, attachmentNote: built.note })
-  return { subject, html, data, narration, attachments: built.attachments, note: built.note }
+  const render = (words?: BriefingWords) =>
+    renderBriefingEmail(data, narration, { cfg, brand, adminUrl, attachmentNote: (words && built.noteIn?.(words.t)) || built.note, words })
+  const { subject, html } = render()
+  return { subject, html, data, narration, attachments: built.attachments, note: built.note, render }
 }
 
 const DOC_NAMES = { invoice: 'invoices', packing_slip: 'packing slips', label: 'shipping labels' } as const

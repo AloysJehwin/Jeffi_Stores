@@ -5,6 +5,7 @@ import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
 import type { CampaignKind } from '@/lib/shared/marketing'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { mailShell } from '@/lib/shared/mail-template'
+import { mailFor } from '@/lib/email/recipient'
 import { askAboutOrder } from '@/lib/replies/ask'
 import type { AgentAction, ActionResult } from './shared'
 import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
@@ -78,7 +79,7 @@ export async function sendProductAnnouncement(action: AgentAction): Promise<Acti
   let recipients: { email: string; name: string }[] = []
   if (audience === 'test_only') {
     if (!testEmail) return { result: null, error: 'testEmail missing' }
-    recipients = [{ email: testEmail, name: 'there' }]
+    recipients = [{ email: testEmail, name: '' }]
   } else if (audience === 'all_opted_in') {
     recipients = (await queryMany(
       `SELECT email, COALESCE(NULLIF(TRIM(first_name || ' ' || COALESCE(last_name,'')), ''), email) AS name
@@ -159,18 +160,18 @@ export async function sendMailerBroadcast(action: AgentAction): Promise<ActionRe
     fromName: string
   }
   if (!subject || !body) return { result: null, error: 'subject and body required' }
-  let recipients: { email: string; name: string }[] = []
+  let recipients: { email: string; name: string; preferred_locale?: string | null }[] = []
   if (audience === 'test_only') {
     if (!testEmail) return { result: null, error: 'testEmail missing' }
     recipients = [{ email: testEmail, name: 'there' }]
   } else if (audience === 'all_opted_in') {
-    recipients = await queryMany<{ email: string; name: string }>(
-      `SELECT email, COALESCE(NULLIF(TRIM(first_name || ' ' || COALESCE(last_name,'')), ''), email) AS name
+    recipients = await queryMany<{ email: string; name: string; preferred_locale: string | null }>(
+      `SELECT email, preferred_locale, COALESCE(NULLIF(TRIM(first_name || ' ' || COALESCE(last_name,'')), ''), email) AS name
          FROM users WHERE is_guest = false AND email IS NOT NULL AND marketing_opt_out IS NOT TRUE`
     )
   } else if (audience === 'recent_buyers') {
-    recipients = await queryMany<{ email: string; name: string }>(
-      `SELECT DISTINCT u.email, COALESCE(NULLIF(TRIM(u.first_name || ' ' || COALESCE(u.last_name,'')), ''), u.email) AS name
+    recipients = await queryMany<{ email: string; name: string; preferred_locale: string | null }>(
+      `SELECT DISTINCT u.email, u.preferred_locale, COALESCE(NULLIF(TRIM(u.first_name || ' ' || COALESCE(u.last_name,'')), ''), u.email) AS name
          FROM users u JOIN orders o ON o.user_id = u.id
         WHERE u.is_guest = false AND u.email IS NOT NULL AND u.marketing_opt_out IS NOT TRUE
           AND o.created_at > NOW() - INTERVAL '90 days'`
@@ -187,6 +188,10 @@ export async function sendMailerBroadcast(action: AgentAction): Promise<ActionRe
   for (const r of recipients) {
     try {
       const personalised = body.replace(/\{firstName\}/g, r.name.split(' ')[0] || 'there')
+      // The body stays as written; the words around it follow the recipient.
+      const m = await mailFor('email.assistant', audience === 'test_only'
+        ? { kind: 'staff', email: r.email }
+        : { kind: 'customer', email: r.email, preferred: r.preferred_locale ?? null })
       await sendAuditedMail({
         kind: 'agent_action',
         from: fromHeader,
@@ -194,7 +199,8 @@ export async function sendMailerBroadcast(action: AgentAction): Promise<ActionRe
         subject,
         html: isFullDocument
           ? personalised
-          : mailShell({ brand: brandName, kicker: `Message from ${brandName}`, content: personalised }),
+          : mailShell({ ...m.frame, brand: brandName, kicker: m.t('kicker', { brand: brandName }), content: personalised }),
+        locale: m.locale,
         text: personalised
           .replace(/<[^>]+>/g, '')
           .replace(/\s+/g, ' ')

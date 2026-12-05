@@ -459,7 +459,9 @@ describe('sendCampaignEmail', () => {
       expect.any(String),
       '<tracked>rendered</tracked>',
       'https://shop.example.in',
-      undefined
+      undefined,
+      undefined,
+      'en'
     )
     const html = mockSendAuditedMail.mock.calls[0][0].html as string
     expect(html).not.toContain('{store_name}')

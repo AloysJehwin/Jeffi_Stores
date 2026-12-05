@@ -7,6 +7,7 @@ import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { broadcastScenario, hasEmailContent } from '@/lib/messaging/broadcast-shared'
 import { loadAttachments, loadBroadcastCoupon, loadBroadcastTemplate, renderBroadcastEmail } from '@/lib/messaging/broadcast-email'
+import { mailFor } from '@/lib/email/recipient'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,9 +35,10 @@ export async function POST(request: NextRequest) {
   const registered = await resolveTemplateVariables({
     recipient: { email: admin.email, first_name: admin.first_name ?? null, last_name: admin.last_name ?? null },
   })
+  const m = await mailFor('email.marketing', { kind: 'staff', email: admin.email })
   const r = renderBroadcastEmail({
-    email, template, registered, baseUrl: await storeBaseUrlAsync(), fallbackSubject: String(body.subject || 'Message'),
-    scenario: broadcastScenario(admin.first_name, coupon, email.vars), unsubscribeUrl: '#',
+    email, template, registered, baseUrl: await storeBaseUrlAsync(), fallbackSubject: String(body.subject || m.t('fallbackSubject')),
+    scenario: broadcastScenario(admin.first_name, coupon, email.vars), unsubscribeUrl: '#', words: { t: m.t, lang: m.locale },
   })
   try {
     await sendAuditedMail({
@@ -46,6 +48,7 @@ export async function POST(request: NextRequest) {
       html: r.html,
       kind: 'campaign_test',
       templateName: template?.slug ?? 'messaging/custom',
+      locale: m.locale,
       ...(email.reply_to ? { replyTo: email.reply_to } : {}),
       ...(attachments.length ? { attachments } : {}),
     })

@@ -1,4 +1,5 @@
 import { getS3Url } from '@jeffi/tenancy'
+import type { Translate } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { renderBlocks } from '@/lib/templates/blocks'
 import { renderTemplate } from '@/lib/templates/variables'
@@ -33,19 +34,21 @@ export function renderBroadcastEmail(p: {
   fallbackSubject: string
   /** Real sends carry the recipient's unsubscribe link; previews pass '#'. */
   unsubscribeUrl?: string | null
+  /** The recipient's language for the footer (email.marketing). Left out: English. */
+  words?: { t: Translate; lang: string }
 }): { subject: string; preheader: string; html: string; layout: string } {
   const { email, template, scenario, registered } = p
   const custom = isCustomEmail(email)
   const subject = renderCampaignTemplate(email.subject || (custom ? '' : template?.subject) || p.fallbackSubject, scenario, registered, false)
   const preheader = renderCampaignTemplate(email.preheader || (custom ? '' : template?.preheader) || '', scenario, registered, false)
-  const footer = p.unsubscribeUrl ? unsubscribeFooter(p.unsubscribeUrl, registered.store_name) : ''
+  const footer = p.unsubscribeUrl ? unsubscribeFooter(p.unsubscribeUrl, registered.store_name, p.words?.t) : ''
   const layout = emailLayoutKey(email, template?.layout)
   let body = renderCampaignTemplate(bodySource(email, template), scenario, registered, true)
   // A full designed document inside the store layout would nest one email inside another: keep its styles and body only.
   if (layout !== 'none' && /^\s*(<!doctype|<html)/i.test(body)) body = innerDocument(body)
   // A full designed document keeps its own <body>: the footer goes inside it.
   body = /<\/body>/i.test(body) ? body.replace(/<\/body>/i, `${footer}</body>`) : body + footer
-  const html = renderTemplate(baseLayout(subject, body, p.baseUrl, layout, preheader || undefined), registered, { escape: true })
+  const html = renderTemplate(baseLayout(subject, body, p.baseUrl, layout, preheader || undefined, p.words?.lang), registered, { escape: true })
   return { subject, preheader, html, layout }
 }
 

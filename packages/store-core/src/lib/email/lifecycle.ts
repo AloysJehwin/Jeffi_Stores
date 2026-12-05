@@ -169,7 +169,8 @@ export async function sendOrderDelayNotification(args: {
   const orderPage = await orderUrlByNumber(orderNumber)
   const orderLink = orderPage ? await m.url(orderPage) : orderPage
   const days = { count: delayDays, days: f.number(delayDays), number: orderNumber }
-  const greeting = t('greeting', { name: customerName ?? '' })
+  // The assistant passes 'there' for a customer with no name.
+  const greeting = customerName && customerName !== 'there' ? t('greeting', { name: customerName }) : t('greetingNoName')
   const subject = t('subject', { brand, number: orderNumber })
   const html = mailShell({
     brand,

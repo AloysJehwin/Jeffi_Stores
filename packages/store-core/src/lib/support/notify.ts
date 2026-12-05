@@ -44,7 +44,8 @@ export async function notifyCustomerIfAway(
   )
   if (!claimed) return false
 
-  const name = [s.first_name, s.last_name].filter(Boolean).join(' ').trim() || 'there'
+  // Empty when unknown: the mail greets without a name, in the customer's language.
+  const name = [s.first_name, s.last_name].filter(Boolean).join(' ').trim()
   const chatPath = s.business ? '/business/support' : '/support'
   if (s.email) {
     await sendSupportReplyEmail({

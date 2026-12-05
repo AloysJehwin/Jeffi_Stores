@@ -151,10 +151,14 @@ async function sendOne(c: Claimed, p: { id: string; name: string; slug: string }
       if (!ok) {
         // Asked for by the customer, so it also goes when the campaign path declines (no account, opted out, sent before).
         const brand = await currentBrandNameAsync().catch(() => '')
+        const { mailFor } = await import('@/lib/email/recipient')
+        const m = await mailFor('email.stockAlert', { kind: 'customer', userId: user?.id, email: c.email })
+        const values = { product: esc(label), brand: esc(brand), strong: (chunks: string) => `<strong>${chunks}</strong>` }
         await sendAuditedMail({
           to: c.email,
-          subject: `${label} is back in stock`,
-          html: `<p>Good news: <strong>${esc(label)}</strong> is back in stock${brand ? ` at ${esc(brand)}` : ''}.</p><p><a href="${esc(link)}">View it now</a></p>`,
+          subject: m.t('subject', { product: label }),
+          html: `<p>${m.t.markup(brand ? 'bodyAt' : 'body', values)}</p><p><a href="${esc(await m.url(link))}">${m.t('view')}</a></p>`,
+          locale: m.locale,
           kind: 'automation',
           templateName: 'restock',
           entityType: 'products',

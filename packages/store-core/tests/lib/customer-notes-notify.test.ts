@@ -5,6 +5,7 @@ const mockOwnerAdminEmails = vi.fn()
 const mockListNotesSince = vi.fn()
 
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: (...a: unknown[]) => mockSendAuditedMail(...a) }))
+vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(async () => null), queryMany: vi.fn(async () => []) }))
 vi.mock('@/lib/catalog/brand', () => ({
   adminMailFrom: () => '"Jeffi Stores" <admin@jeffistores.in>',
   currentBrandNameAsync: async () => 'Jeffi Stores',

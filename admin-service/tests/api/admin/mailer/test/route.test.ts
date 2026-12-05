@@ -6,6 +6,7 @@ vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: vi.fn(), campaignMailFromAsync: vi.fn() }))
 vi.mock('@/lib/templates/variables', () => ({ resolveTemplateVariables: vi.fn() }))
 vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(async () => null), queryMany: vi.fn(async () => []) }))
 vi.mock('@/lib/messaging/broadcast-shared', () => ({ broadcastScenario: vi.fn(() => ({})), hasEmailContent: vi.fn() }))
 vi.mock('@/lib/messaging/broadcast-email', () => ({
   loadAttachments: vi.fn(),
@@ -74,7 +75,7 @@ describe('POST mailer/test', () => {
   it('sends the rendered test mail to the admin only', async () => {
     const res = await POST(req(good))
     expect(await res.json()).toEqual({ ok: true, to: 'me@x.in' })
-    expect(sendAuditedMail).toHaveBeenCalledWith({ from: 'Shop <hi@shop.in>', to: 'me@x.in', subject: '[Test] Rendered', html: '<p>hi</p>', kind: 'campaign_test', templateName: 'promo', replyTo: 'r@x.in' })
+    expect(sendAuditedMail).toHaveBeenCalledWith({ from: 'Shop <hi@shop.in>', to: 'me@x.in', subject: '[Test] Rendered', html: '<p>hi</p>', kind: 'campaign_test', templateName: 'promo', locale: 'en', replyTo: 'r@x.in' })
   })
 
   it('includes attachments and falls back to the custom template name', async () => {

@@ -7,6 +7,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { briefingFromAsync } from '@/lib/shared/daily-briefing'
 import { parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { buildOpsEmail, loadOpsEmail } from '@/lib/shared/ops-email'
+import { mailFor } from '@/lib/email/recipient'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 180
@@ -31,14 +32,17 @@ export async function POST(request: NextRequest) {
 
   const { planHas } = await loadOpsEmail()
   const mail = await buildOpsEmail({ cfg: parsed.value, planHas }, { ai: planHas('agent:read'), attachments: true })
+  const m = await mailFor('email.briefing', { kind: 'staff', email: me.email })
+  const { subject, html } = m.locale === 'en' ? mail : mail.render(m)
   try {
     await sendAuditedMail({
       from: await briefingFromAsync(),
       to: me.email,
-      subject: `[Test] ${mail.subject}`,
-      html: mail.html,
+      subject: `[Test] ${subject}`,
+      html,
       attachments: mail.attachments,
       kind: 'daily_briefing',
+      locale: m.locale,
     })
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Could not send the test' }, { status: 502 })

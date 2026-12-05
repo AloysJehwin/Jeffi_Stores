@@ -6,6 +6,7 @@ import { listAlerts } from './alerts'
 import { SETTING, adsConsoleUrl, adsRecipients, flag, readSetting } from './notify'
 import { dateInZone } from './sync'
 import type { DateRange } from './queries'
+import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 
 // Weekly Google Ads digest: the last 7 complete days against the 7 before, with revenue and
 // profit from our own orders, best and worst campaigns, search terms that cost money without a
@@ -138,50 +139,64 @@ function delta(cur: number | null, prev: number | null, lowerIsBetter = false): 
   return ` <span style="color:${good ? '#16a34a' : '#dc2626'};font-size:12px;">${pct > 0 ? '+' : ''}${pct}%</span>`
 }
 
-export function renderDigest(d: DigestData, brand: string, url: string): { subject: string; html: string } {
+// i18n-keys: email.ads.digest.*
+/** Without words the digest reads in English. */
+export function renderDigest(d: DigestData, brand: string, url: string, words?: Pick<Mail, 't' | 'frame'>): { subject: string; html: string } {
+  const say = (key: string, english: string, values?: Record<string, string>) => (words ? words.t(`digest.${key}`, values) : english)
   const c = d.currency
   const cur = d.current
   const pre = d.prior
-  const subject = `Google Ads week ${d.range.from} to ${d.range.to}: ${fmt(cur.cost, c)} spent${d.attribution ? `, true ROAS ${x(cur.returns.trueRoas)}` : ''}`
+  const week = { from: d.range.from, to: d.range.to, cost: fmt(cur.cost, c), roas: x(cur.returns.trueRoas) }
+  const subject = d.attribution
+    ? say('subjectRoas', `Google Ads week ${week.from} to ${week.to}: ${week.cost} spent, true ROAS ${week.roas}`, week)
+    : say('subject', `Google Ads week ${week.from} to ${week.to}: ${week.cost} spent`, week)
   const kpi = (label: string, value: string, change = '') => `<tr><td class="info-label">${label}</td><td style="text-align:right;">${value}${change}</td></tr>`
+  const none = say('none', 'None this week.')
   const campaignRows = (list: DigestCampaign[]) =>
     list.length
       ? list.map(r => `<tr><td>${escapeHtml(r.name)}</td><td style="text-align:right;">${fmt(r.cost, c)}</td><td style="text-align:right;">${r.conversions.toFixed(1)}</td><td style="text-align:right;">${x(r.roas)}</td></tr>`).join('')
-      : '<tr><td colspan="4" class="muted">None this week.</td></tr>'
-  const head = '<tr><th>Campaign</th><th style="text-align:right;">Spend</th><th style="text-align:right;">Conv.</th><th style="text-align:right;">ROAS</th></tr>'
+      : `<tr><td colspan="4" class="muted">${none}</td></tr>`
+  const right = (label: string) => `<th style="text-align:right;">${label}</th>`
+  const spend = say('spend', 'Spend')
+  const clicks = say('clicks', 'Clicks')
+  const revenue = say('revenue', 'Revenue from our orders')
+  const trueRoas = say('trueRoas', 'True ROAS')
+  const head = `<tr><th>${say('campaign', 'Campaign')}</th>${right(spend)}${right(say('conv', 'Conv.'))}${right('ROAS')}</tr>`
+  const compared = { from: d.range.from, to: d.range.to, previousFrom: d.previous.from, previousTo: d.previous.to }
   const content = `
-    <p class="muted">${d.range.from} to ${d.range.to}, compared with ${d.previous.from} to ${d.previous.to}.</p>
+    <p class="muted">${say('compared', `${compared.from} to ${compared.to}, compared with ${compared.previousFrom} to ${compared.previousTo}.`, compared)}</p>
     <table class="rows">
-      ${kpi('Spend', fmt(cur.cost, c), delta(cur.cost, pre.cost, true))}
-      ${kpi('Clicks', cur.clicks.toLocaleString('en-IN'), delta(cur.clicks, pre.clicks))}
-      ${kpi('Conversions (Google)', cur.conversions.toFixed(1), delta(cur.conversions, pre.conversions))}
+      ${kpi(spend, fmt(cur.cost, c), delta(cur.cost, pre.cost, true))}
+      ${kpi(clicks, cur.clicks.toLocaleString('en-IN'), delta(cur.clicks, pre.clicks))}
+      ${kpi(say('conversions', 'Conversions (Google)'), cur.conversions.toFixed(1), delta(cur.conversions, pre.conversions))}
       ${
         d.attribution
-          ? `${kpi('Orders from Google Ads', String(cur.orders), delta(cur.orders, pre.orders))}
-      ${kpi('Revenue from our orders', fmt(cur.returns.netRevenue, c), delta(cur.returns.netRevenue, pre.returns.netRevenue))}
-      ${kpi('True ROAS', x(cur.returns.trueRoas), delta(cur.returns.trueRoas, pre.returns.trueRoas))}
+          ? `${kpi(say('orders', 'Orders from Google Ads'), String(cur.orders), delta(cur.orders, pre.orders))}
+      ${kpi(revenue, fmt(cur.returns.netRevenue, c), delta(cur.returns.netRevenue, pre.returns.netRevenue))}
+      ${kpi(trueRoas, x(cur.returns.trueRoas), delta(cur.returns.trueRoas, pre.returns.trueRoas))}
       ${kpi('POAS', x(cur.returns.poas), delta(cur.returns.poas, pre.returns.poas))}
-      ${kpi('Profit after ads', fmt(cur.returns.profitAfterAds, c), delta(cur.returns.profitAfterAds, pre.returns.profitAfterAds))}`
-          : kpi('Revenue from our orders', 'click tracking not available on this store')
+      ${kpi(say('profit', 'Profit after ads'), fmt(cur.returns.profitAfterAds, c), delta(cur.returns.profitAfterAds, pre.returns.profitAfterAds))}`
+          : kpi(revenue, say('noTracking', 'click tracking not available on this store'))
       }
     </table>
-    <h3>Best campaigns</h3>
+    <h3>${say('best', 'Best campaigns')}</h3>
     <table class="rows">${head}${campaignRows(d.top)}</table>
-    <h3>Worst campaigns</h3>
+    <h3>${say('worst', 'Worst campaigns')}</h3>
     <table class="rows">${head}${campaignRows(d.worst)}</table>
-    <h3>Search terms that cost money without a conversion</h3>
+    <h3>${say('wasted', 'Search terms that cost money without a conversion')}</h3>
     ${
       d.wasted.length
-        ? `<table class="rows"><tr><th>Search term</th><th style="text-align:right;">Spend</th><th style="text-align:right;">Clicks</th></tr>${d.wasted
+        ? `<table class="rows"><tr><th>${say('searchTerm', 'Search term')}</th>${right(spend)}${right(clicks)}</tr>${d.wasted
             .map(w => `<tr><td>${escapeHtml(w.term)}</td><td style="text-align:right;">${fmt(w.cost, c)}</td><td style="text-align:right;">${w.clicks}</td></tr>`)
-            .join('')}</table><p class="muted">Candidates for negative keywords (Keywords &amp; search terms tab).</p>`
-        : '<p class="muted">None this week.</p>'
+            .join('')}</table><p class="muted">${words ? escapeHtml(words.t('digest.negatives')) : 'Candidates for negative keywords (Keywords &amp; search terms tab).'}</p>`
+        : `<p class="muted">${none}</p>`
     }
-    <h3>Open alerts</h3>
-    ${d.alerts.length ? `<ul>${d.alerts.slice(0, 10).map(a => `<li>${escapeHtml(a.title)}</li>`).join('')}</ul>` : '<p class="muted">No open alerts.</p>'}
-    <div class="cta"><a class="button" href="${escapeHtml(url)}">Open Google Ads</a></div>
-    <p class="muted">True ROAS and POAS use your own paid orders that came from a Google Ads click, less refunds and cost prices. Turn this email off under Google Ads &gt; Overview &gt; Alerts.</p>`
-  return { subject, html: mailShell({ brand, kicker: 'Weekly Google Ads digest', title: 'Your week in Google Ads', documentTitle: subject, content }) }
+    <h3>${say('openAlerts', 'Open alerts')}</h3>
+    ${d.alerts.length ? `<ul>${d.alerts.slice(0, 10).map(a => `<li>${escapeHtml(a.title)}</li>`).join('')}</ul>` : `<p class="muted">${say('noAlerts', 'No open alerts.')}</p>`}
+    <div class="cta"><a class="button" href="${escapeHtml(url)}">${say('open', 'Open Google Ads')}</a></div>
+    <p class="muted">${words ? escapeHtml(words.t('digest.method')) : 'True ROAS and POAS use your own paid orders that came from a Google Ads click, less refunds and cost prices. Turn this email off under Google Ads &gt; Overview &gt; Alerts.'}</p>`
+  const html = mailShell({ ...words?.frame, brand, kicker: say('kicker', 'Weekly Google Ads digest'), title: say('title', 'Your week in Google Ads'), documentTitle: subject, content })
+  return { subject, html }
 }
 
 export interface DigestSendResult {
@@ -214,17 +229,22 @@ export async function sendWeeklyDigest(opts: { to?: string[]; force?: boolean; n
   if (scheduled && !(await claimPeriod(data.range.from))) return { status: 'skipped', reason: 'already_sent', sent: 0, failed: 0 }
   const { currentBrandNameAsync } = await import('@/lib/catalog/brand')
   const { briefingFromAsync } = await import('@/lib/shared/daily-briefing')
-  const { subject, html } = renderDigest(data, await currentBrandNameAsync(), await adsConsoleUrl('overview'))
+  const brand = await currentBrandNameAsync()
+  const url = await adsConsoleUrl('overview')
   const from = await briefingFromAsync()
   let sent = 0
   let failed = 0
-  for (const to of recipients) {
-    try {
-      await sendAuditedMail({ from, to, subject, html, kind: 'google_ads_digest', metadata: { from: data.range.from, to: data.range.to } })
-      sent++
-    } catch (e) {
-      console.error('[google-ads] digest email failed', e)
-      failed++
+  for (const group of await staffByLocale(recipients.join(','))) {
+    const words = group.lang.locale === 'en' ? undefined : await writeMail('email.ads', group.lang)
+    const { subject, html } = renderDigest(data, brand, url, words)
+    for (const to of group.to.split(', ')) {
+      try {
+        await sendAuditedMail({ from, to, subject, html, kind: 'google_ads_digest', locale: group.lang.locale, metadata: { from: data.range.from, to: data.range.to } })
+        sent++
+      } catch (e) {
+        console.error('[google-ads] digest email failed', e)
+        failed++
+      }
     }
   }
   return { status: 'sent', sent, failed }

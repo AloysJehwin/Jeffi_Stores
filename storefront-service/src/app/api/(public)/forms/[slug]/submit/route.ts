@@ -6,6 +6,7 @@ import nodemailer from 'nodemailer'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { currentBrandNameAsync, customerMailFromAsync, storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
+import { mailFor } from '@/lib/email/recipient'
 
 interface CustomField {
   id: string
@@ -42,25 +43,29 @@ async function couponEmail(coupon: Coupon, email: string) {
   // This store's own site (the tenant's, on a tenant form), not a static platform URL.
   const storeBase = await storeBaseUrlAsync()
   const storeHost = new URL(storeBase).host
-  const discountText =
-    coupon.discount_type === 'percentage' ? `${coupon.discount_value}% off` : `₹${coupon.discount_value} off`
-  const validLine = coupon.valid_until
-    ? `<p class="muted" style="margin:8px 0 0;">Valid until ${new Date(coupon.valid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>`
+  const m = await mailFor('email.forms', { kind: 'customer', email })
+  const discount = coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`
+  const longDate: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
+  const until = coupon.valid_until ? new Date(coupon.valid_until) : null
+  const validLine = until
+    ? `<p class="muted" style="margin:8px 0 0;">${m.t('validUntil', { date: m.locale === 'en' ? until.toLocaleDateString('en-IN', longDate) : m.f.date(until, longDate) })}</p>`
     : ''
+  const shopUrl = await m.url(`${storeBase}/products`)
   const html = mailShell({
     brand,
-    kicker: 'Your reward coupon',
-    title: 'Thank you for your Google review!',
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title'),
     content: `
-      <p>Hi there,</p>
-      <p>Here&apos;s your reward coupon. Use it on your next order at ${brand}:</p>
+      <p>${m.t('greeting')}</p>
+      <p>${m.t('intro', { brand })}</p>
       <div class="coupon">
-        <p class="muted" style="margin:0 0 4px;">${discountText} on your next order</p>
+        <p class="muted" style="margin:0 0 4px;">${m.t('discountLine', { discount })}</p>
         <p class="coupon-code">${coupon.code}</p>
         ${coupon.description ? `<p style="font-size:13px;color:#555;margin:8px 0 0;">${coupon.description}</p>` : ''}
         ${validLine}
       </div>
-      <div class="cta"><a href="${storeBase}/products" class="button">Shop Now at ${brand}</a></div>
+      <div class="cta"><a href="${shopUrl}" class="button">${m.t('shop', { brand })}</a></div>
     `,
     footerLines: [
       `&copy; ${new Date().getFullYear()} ${brand} &bull; <a href="${storeBase}" style="color:#666;">${storeHost}</a>`,
@@ -70,7 +75,7 @@ async function couponEmail(coupon: Coupon, email: string) {
       .coupon-code { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #2563eb; margin: 0; }
     `,
   })
-  return { subject: `Your reward coupon from ${brand} — ${coupon.code}`, html }
+  return { subject: m.t('subject', { brand, code: coupon.code }), html, locale: m.locale }
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -168,9 +173,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (coupon) {
     try {
-      const { subject, html } = await couponEmail(coupon, email)
+      const { subject, html, locale } = await couponEmail(coupon, email)
       const from = await customerMailFromAsync()
-      await sendAuditedMail({ from, to: email, subject, html, kind: 'form_submission' })
+      await sendAuditedMail({ from, to: email, subject, html, kind: 'form_submission', locale })
     } catch (err) {
       console.error('[route]', err)
     }
