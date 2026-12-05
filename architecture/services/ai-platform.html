@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI platform · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html" aria-current="page">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>AI platform</h1>
+<p class="lede">One gateway for every AI call the platform makes: text, vision, embeddings, images, video, speech and OCR. It picks the provider, falls back when one fails, queues work so it is never lost, caches answers, and reports what each call cost. The apps charge that cost to the store's wallet. The gateway is a Node service in TypeScript.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<div class="callout"><strong>The rule.</strong> Every AI call goes through the gateway, and every call is charged to a wallet at store pricing. App code has no direct path to a model: store-core's AI client is the only way in, and when the gateway or every provider fails, the call fails. Provider keys live only in the platform's secret stores. The one exception is the <a href="../services/voice.html">voice service</a>, which calls Claude and its speech providers directly for live calls and reports its usage back.</div>
+<div class="grid">
+<div class="card"><h3>Gateway</h3><p><code>ai-platform/gateway</code>: providers, order and fallback, the durable queue, the cache, pricing.</p></div>
+<div class="card"><h3>SDK</h3><p><code>ai-platform/sdk</code>: what apps import. It talks HTTP to the gateway and waits for the result, so callers stay simple.</p></div>
+<div class="card"><h3>App billing</h3><p>In <code>packages/store-core/src/lib/ai/</code>: hold the price on the wallet before a call, true it up after, and log the usage.</p></div>
+<div class="card"><h3>OCR sidecar</h3><p><code>ai-platform/paddleocr</code>: a small PaddleOCR service for reading documents, used for business verification.</p></div>
+</div>
+<p>Who calls it: every app pod, the flagship's and each store's. The admin assistant, site and Showcase builds, product copy and images, campaigns, workflows and the controller's own tools all reach it through store-core's AI client.</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<dl class="kv">
+<dt>Deployment</dt><dd><code>jeffi-stores-ai-gateway-service</code> in namespace <code>jeffi</code>, with its own service account <code>ai-gateway</code>.</dd>
+<dt>Address</dt><dd>In-cluster only, Service <code>ai-gateway</code> on port 8080. A network policy lets the stores' pods call it too.</dd>
+<dt>Replicas</dt><dd>An autoscaler from 2 to 3 pods, on CPU and memory. Never below 2, so one restarting pod never stops the queue draining.</dd>
+<dt>Resources</dt><dd>Requests 200m CPU and 256 MiB. Limits 1 CPU and 512 MiB.</dd>
+<dt>Probes</dt><dd><code>/healthz</code> for startup, readiness and liveness. <code>/readyz</code> is the full dependency check, kept out of the probes so a provider outage never takes every replica out together.</dd>
+<dt>Queue store</dt><dd><code>ai-redis</code>: one Redis pod with append-only persistence on a 2 GiB volume, 192 MB of memory and no eviction, so queued jobs are never dropped.</dd>
+<dt>Self-hosted models</dt><dd>A GPU machine outside the cluster, reached over a private network, serves Ollama, Stable Diffusion and PaddleOCR. To the gateway it is just one provider, <code>razer</code>. If it goes down, the gateway loses that provider, not its service.</dd>
+</dl>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Route</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>POST /v1/chat</code>, <code>/v1/chat/stream</code></td><td>Text, with tools, streamed or not.</td></tr>
+<tr><td><code>POST /v1/vision</code></td><td>Read an image: OCR first, then a vision model.</td></tr>
+<tr><td><code>POST /v1/embed</code></td><td>Embeddings, from one fixed provider so vectors never mix.</td></tr>
+<tr><td><code>POST /v1/images/generate</code>, <code>/v1/images/stock</code></td><td>Generate images, or search free stock photo libraries.</td></tr>
+<tr><td><code>POST /v1/video/generate</code>, <code>GET /v1/jobs/{id}</code></td><td>Start a video job and poll it.</td></tr>
+<tr><td><code>POST /v1/audio/transcribe</code>, <code>/v1/audio/speak</code></td><td>Speech to text and text to speech.</td></tr>
+<tr><td><code>POST /v1/ocr</code></td><td>Read a document with PaddleOCR only, so the same file always reads the same.</td></tr>
+<tr><td><code>GET /v1/files/{id}</code></td><td>Generated files, kept for an hour. Apps copy them to their own bucket.</td></tr>
+<tr><td><code>GET /v1/providers</code>, <code>/healthz</code>, <code>/readyz</code></td><td>Provider status and models, health.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>queue.ts</code>, <code>job-waiters.ts</code></td><td>The durable queue (BullMQ on Redis). Every chat, embed and vision call is queued before any model work. The HTTP handler waits for the job, so the caller still gets one answer.</td></tr>
+<tr><td><code>cache/</code></td><td>Two caches: exact match in Redis, checked first, then a semantic match in Postgres with pgvector (<code>ai_cache</code>). Agent, tool and SQL calls skip the semantic cache.</td></tr>
+<tr><td><code>providers/</code></td><td>anthropic, azure, google, replicate, sarvam, ollama, sd-webui, paddleocr, pexels and pixabay.</td></tr>
+<tr><td><code>razer-health.ts</code></td><td>Probes the self-hosted backends and opens a circuit breaker after repeated failures, so routing skips them until they recover.</td></tr>
+<tr><td><code>pricing.ts</code>, <code>fx.ts</code></td><td>The platform's cost for each call, and the live USD to INR rate, refreshed every six hours.</td></tr>
+<tr><td><code>video-jobs.ts</code>, <code>files.ts</code>, <code>stock.ts</code>, <code>audio.ts</code>, <code>embed.ts</code></td><td>Video job state, generated files, stock photos, audio and embeddings.</td></tr>
+<tr><td><code>auth.ts</code></td><td>The bearer token check.</td></tr>
+</tbody>
+</table>
+
+<h3>Providers and order</h3>
+<table>
+<thead><tr><th>Capability</th><th>Order as configured</th></tr></thead>
+<tbody>
+<tr><td>Text and vision</td><td>Anthropic Claude, then the self-hosted Ollama models, then Azure OpenAI (<code>AI_TEXT_PROVIDERS</code>).</td></tr>
+<tr><td>Embeddings</td><td>One provider (<code>AI_EMBED_PROVIDER</code>), self-hosted by default. No fallback, because vectors from two models cannot be mixed.</td></tr>
+<tr><td>Images</td><td>Self-hosted Stable Diffusion, Google, Replicate, Azure (<code>AI_IMAGE_PROVIDERS</code>).</td></tr>
+<tr><td>Video</td><td>Google, Replicate, Azure (<code>AI_VIDEO_PROVIDERS</code>).</td></tr>
+<tr><td>Speech to text, text to speech</td><td>Sarvam, then Azure (<code>AI_STT_PROVIDERS</code>, <code>AI_TTS_PROVIDERS</code>).</td></tr>
+<tr><td>Stock photos</td><td>Pexels, then Pixabay (<code>AI_STOCK_PROVIDERS</code>).</td></tr>
+</tbody>
+</table>
+<p>A provider with no credentials is skipped. A failing one falls through to the next, and the answer names the provider that replied. A request may pin a model per provider.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>The <code>ai-platform</code> folder has no <code>database/</code> folder. The tables it and the apps use are owned elsewhere:</p>
+<table>
+<thead><tr><th>Table</th><th>Owner and set</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>ai_cache</code></td><td>admin-service, platform only</td><td>The gateway's semantic cache (pgvector).</td></tr>
+<tr><td><code>ai_prompt_presets</code></td><td>admin-service, platform only</td><td>Saved prompts.</td></tr>
+<tr><td><code>ai_usage</code></td><td>admin-service, tenant set</td><td>One row per AI call, in the store's own database or the platform's.</td></tr>
+<tr><td><code>ai_price_list</code></td><td>controller, control plane</td><td>Cost per unit for each provider and model, and the price the store pays.</td></tr>
+<tr><td><code>ai_wallet_holds</code></td><td>controller, control plane</td><td>Holds for paid generations.</td></tr>
+<tr><td><code>ai_provider_identities</code></td><td>controller, control plane</td><td>Anthropic federation identities.</td></tr>
+<tr><td><code>tenant_wallets</code>, <code>wallet_ledger</code></td><td>controller, control plane</td><td>The wallets AI cost is charged to.</td></tr>
+</tbody>
+</table>
+<p>Redis holds the queue, the exact-match cache, video job state and stock search hits.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<ul>
+<li><strong>Apps to gateway.</strong> HTTP to the in-cluster address with <code>Authorization: Bearer</code> and <code>AI_GATEWAY_TOKEN</code>. The apps and the gateway read the same value, so they always agree. The gateway accepts a comma-separated list, so the token can be rotated without downtime.</li>
+<li><strong>Gateway to Claude.</strong> Anthropic workload identity federation, not an API key. The gateway presents its own projected Kubernetes service-account token (<code>ANTHROPIC_IDENTITY_TOKEN_FILE</code>). The manifest notes that the cluster's issuer must be registered with Anthropic first; until then Claude requests fail at the exchange and text falls through to the next provider.</li>
+<li><strong>Gateway to other providers.</strong> Keys from the gateway's own Secret, <code>ai-gateway</code>, written from the cloud secret store.</li>
+</ul>
+<p><span class="tag">Anthropic Claude</span> <span class="tag">Azure OpenAI</span> <span class="tag">Azure AI Speech</span> <span class="tag">Google Gemini and Veo</span> <span class="tag">Replicate</span> <span class="tag">Sarvam</span> <span class="tag">Pexels</span> <span class="tag">Pixabay</span> <span class="tag">Self-hosted Ollama, Stable Diffusion, PaddleOCR</span></p>
+
+<h3>Credits and metering</h3>
+<p>A store's credits are its wallet balance: top-ups and any welcome credit. AI is charged from it like messages and documents.</p>
+<ul>
+<li><strong>Price.</strong> A call costs the platform what the gateway reports it paid (<code>usage.costInr</code>), or the price list's cost when no cost is reported. The store pays that cost times the AI margin set on the controller's Pricing page.</li>
+<li><strong>Images and video.</strong> Pre-authorised on the wallet before the call, then settled with the gateway's reported usage. If the balance is too low, the call fails before any provider is called.</li>
+<li><strong>Text, vision, embeddings and speech.</strong> Checked for balance before, and charged after the call.</li>
+<li><strong>Charged once.</strong> Every debit is keyed on the usage row (<code>ai:</code> plus its id), so a retry never charges twice. Cache hits cost nothing.</li>
+<li><strong>Paid generations</strong>, such as a site's builds after its free first one, hold their cap on the wallet first. The run works within a cost budget and records its cost on the hold as it goes. At the end the hold is trued up to the real cost times the margin, never above the cap. If the process dies, the controller's <code>ai_hold_sweep</code> cron settles the hold.</li>
+<li><strong>Platform-funded work.</strong> A new store's first site build is paid by the platform, capped by <code>SITE_BUILD_BUDGET_INR</code>.</li>
+<li><strong>Everyone pays.</strong> The flagship is billed like any store. Its wallet is unlimited, so it never blocks, but every charge is still recorded.</li>
+</ul>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  APP["App pod: storefront, admin, business, controller"] --> AC["store-core AI client and billing"]
+  AC -->|preauthorize or balance check| W[("Wallet")]
+  AC -->|Bearer token| G["AI gateway"]
+  G --> Q[("ai-redis: queue and KV cache")]
+  G --> SC[("ai_cache: semantic cache")]
+  G --> AN["Claude"]
+  G --> AZ["Azure OpenAI and Speech"]
+  G --> GO["Google"]
+  G --> RP["Replicate"]
+  G --> SV["Sarvam"]
+  G --> RZ["Self-hosted GPU box"]
+  G -->|usage and costInr| AC
+  AC -->|settle| W
+  AC --> U[("ai_usage")]
+</pre>
+<figcaption>The app holds or checks the wallet, the gateway does the work and reports the cost, and the app settles.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: a product image</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Store admin service
+  participant B as store-core AI billing
+  participant W as Wallet
+  participant G as AI gateway
+  participant P as Image provider
+  participant S3 as Store bucket
+  A->>B: Generate an image
+  B->>W: Preauthorize the estimated price
+  alt balance too low
+    B-->>A: AiWalletError, no provider called
+  else held
+    B->>G: POST /v1/images/generate with the gateway token
+    G->>G: Exact-match cache check
+    G->>P: First configured provider in order
+    P-->>G: Image
+    G-->>B: Temporary file URL and usage with costInr
+    B->>S3: Copy the file to the store's bucket
+    B->>W: Settle to cost times margin
+    B->>B: Write the ai_usage row
+    B-->>A: Image URL in the store's bucket
+  end
+</pre>
+<figcaption>If a provider fails, the gateway tries the next one in order. Text calls go through the durable queue the same way.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. Keys come from the <code>ai-gateway</code> Secret, built from <code>jeffi/ai-gateway/production</code> plus <code>AI_GATEWAY_TOKEN</code> from <code>jeffi/production</code>. Without the Secret the pods still start, and every keyed provider reports itself unconfigured.</p>
+<dl class="kv">
+<dt>Service</dt><dd><code>PORT</code>, <code>AI_GATEWAY_TOKEN</code>, <code>AI_PUBLIC_URL</code>, <code>REDIS_URL</code>, <code>AI_CACHE_PG_URL</code>, <code>RAG_PG_URL</code>, <code>SHUTDOWN_GRACE_MS</code></dd>
+<dt>Queue and files</dt><dd><code>AI_JOB_ATTEMPTS</code>, <code>AI_WORKER_CONCURRENCY</code>, <code>AI_JOB_WAIT_TIMEOUT_MS</code>, <code>AI_FILES_TTL_SECONDS</code>, <code>AI_IMAGE_CACHE_TTL_SECONDS</code>, <code>AI_VIDEO_TTL_SECONDS</code>, <code>AI_VIDEO_POLL_MS</code></dd>
+<dt>Order</dt><dd><code>AI_TEXT_PROVIDERS</code>, <code>AI_EMBED_PROVIDER</code>, <code>AI_IMAGE_PROVIDERS</code>, <code>AI_VIDEO_PROVIDERS</code>, <code>AI_STT_PROVIDERS</code>, <code>AI_TTS_PROVIDERS</code>, <code>AI_STOCK_PROVIDERS</code></dd>
+<dt>Pricing</dt><dd><code>AI_PRICES_JSON</code>, <code>AI_USD_INR</code> (fallback only)</dd>
+<dt>Anthropic</dt><dd><code>ANTHROPIC_IDENTITY_TOKEN_FILE</code>, <code>ANTHROPIC_ORGANIZATION_ID</code>, <code>AI_ANTHROPIC_MODELS</code>, <code>ANTHROPIC_API_KEY</code> (fallback only)</dd>
+<dt>Azure</dt><dd><code>AZURE_OPENAI_ENDPOINT</code>, <code>AZURE_OPENAI_API_KEY</code>, <code>AZURE_OPENAI_API_VERSION</code>, the <code>AZURE_OPENAI_*_DEPLOYMENT</code> names, <code>AZURE_SPEECH_KEY</code>, <code>AZURE_SPEECH_REGION</code></dd>
+<dt>Others</dt><dd><code>GOOGLE_AI_API_KEY</code>, <code>REPLICATE_API_TOKEN</code>, <code>SARVAM_API_KEY</code>, <code>PEXELS_API_KEY</code>, <code>PIXABAY_API_KEY</code></dd>
+<dt>Self-hosted</dt><dd><code>OLLAMA_BASE_URLS</code>, the <code>OLLAMA_*_MODEL</code> names, <code>SD_WEBUI_URL</code>, <code>PADDLE_OCR_URL</code>, <code>RAZER_BREAKER_FAILURES</code>, <code>RAZER_PROBE_INTERVAL_MS</code></dd>
+<dt>Apps</dt><dd><code>AI_GATEWAY_URL</code>, <code>AI_GATEWAY_TOKEN</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Never lost.</strong> Work is queued in Redis with append-only persistence before any model runs. If a gateway pod restarts, another replica drains the queue. When retries run out, the job goes to a dead-letter set and the caller gets a clean error, never a hang.</li>
+<li><strong>Fallback.</strong> A failing provider falls through to the next. Embeddings are the exception: they answer 503 or 502 rather than mix vectors from two models.</li>
+<li><strong>Circuit breaker.</strong> After repeated failed probes of the self-hosted image or OCR backend, routing skips it until a probe succeeds again.</li>
+<li><strong>Scaling.</strong> The autoscaler runs 2 to 3 pods. A disruption budget keeps the queue draining during node maintenance.</li>
+<li><strong>Exchange rate.</strong> If no rate source answers, the last rate stands, then <code>AI_USD_INR</code>.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-platform">ai-platform/</a> and its <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/README.md">README</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/server.ts">ai-platform/gateway/src/server.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/queue.ts">ai-platform/gateway/src/queue.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/ai-platform/gateway/src/providers">ai-platform/gateway/src/providers/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/ai-platform/gateway/src/pricing.ts">ai-platform/gateway/src/pricing.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/shared/ai-client.ts">packages/store-core/src/lib/shared/ai-client.ts</a>, the only way app code reaches a model</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/ai/billing.ts">packages/store-core/src/lib/ai/billing.ts</a> and <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/ai/paid-generation.ts">paid-generation.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-ai-gateway-service.yaml">deploy/k8s/platform/48-ai-gateway-service.yaml</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

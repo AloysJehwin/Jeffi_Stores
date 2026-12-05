@@ -1,0 +1,199 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html" aria-current="page">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>Voice service</h1>
+<p class="lede">Places and runs real-time AI phone calls for the Outreach program. Each call is a live pipeline: speech to text, Claude, and text to speech, streamed over the phone line. The controller decides who to call and what the agent says; this service runs the call. It is written in Python with Pipecat and FastAPI.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p>Outreach calls shop owners who might want an online store. The controller owns the program: contact lists, the calling window, suppression, the agent's persona and script, the tools the agent can use, and the WhatsApp follow-up. The voice service owns the call itself.</p>
+<div class="grid">
+<div class="card"><h3>Dial</h3><p>Asks the telephony provider to ring the number, and follows the provider's status callbacks.</p></div>
+<div class="card"><h3>Converse</h3><p>One Pipecat pipeline per call: streaming speech to text, turn-taking, Claude with tools, and streaming text to speech.</p></div>
+<div class="card"><h3>Report</h3><p>Sends ringing, answered, transcript and activity events to the controller, then exactly one terminal event with usage.</p></div>
+<div class="card"><h3>Record</h3><p>Records both sides only after the greeting, which announces the recording, has played. The MP3 goes to S3.</p></div>
+</div>
+<p>Only the controller calls it. Nothing about what the agent says is hard-coded here, apart from a short filler ("one moment") and a failure apology, both in the call's language.</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<dl class="kv">
+<dt>Deployment</dt><dd>One Deployment for the platform, in namespace <code>jeffi</code>, on core nodes. No per-store copies.</dd>
+<dt>Replicas</dt><dd>1, set in the manifest since 2026-12-04, when the providers and the service's Secret were in place.</dd>
+<dt>Port</dt><dd>8080</dd>
+<dt>Concurrent calls</dt><dd><code>MAX_CONCURRENT_CALLS</code> is 4 in the manifest. A call over the limit is refused with 429.</dd>
+<dt>Resources</dt><dd>App: requests 250m CPU and 512 MiB, limits 2 CPU and 1536 MiB. Sidecar: requests 10m CPU and 32 MiB.</dd>
+<dt>Probes</dt><dd><code>/readyz</code> for startup and readiness. It stays 503 until the call path and the voice activity and turn models are loaded, so the first call after a deploy does not greet late. <code>/healthz</code> for liveness.</dd>
+<dt>Public host</dt><dd><code>voice.jeffistores.in</code>, for the providers' status callbacks and the media WebSockets.</dd>
+<dt>Sidecar</dt><dd><code>wif-minter</code>, which signs a one-hour identity token for Claude and renews it every 30 minutes (see below).</dd>
+</dl>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Route</th><th>Caller</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>POST /calls</code></td><td>Controller</td><td>Start a call: call id, number, caller id, language. The same call id again returns the same call.</td></tr>
+<tr><td><code>POST /calls/{callId}/hangup</code></td><td>Controller</td><td>End a live call, or stop a ringing one.</td></tr>
+<tr><td><code>POST /telephony/{provider}/status/{callId}</code></td><td>Exotel or Twilio</td><td>Call status callbacks.</td></tr>
+<tr><td><code>WS /ws/exotel</code>, <code>WS /ws/twilio/{callId}/{token}</code></td><td>Exotel or Twilio</td><td>The call's audio, both ways.</td></tr>
+<tr><td><code>GET /healthz</code>, <code>GET /readyz</code></td><td>Kubernetes</td><td>Health and readiness.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>app.py</code>, <code>calls.py</code></td><td>Routes, the call registry, the concurrency limit, terminal events and usage reports.</td></tr>
+<tr><td><code>pipeline.py</code>, <code>conversation.py</code></td><td>The Pipecat pipeline and the call's behaviour: greeting, barge-in, fillers, silence, limits, failure.</td></tr>
+<tr><td><code>speech.py</code></td><td>Picks the speech to text and text to speech engines per call, with fallback to the other engine.</td></tr>
+<tr><td><code>llm_client.py</code></td><td>The Claude client, built with workload identity credentials.</td></tr>
+<tr><td><code>tools.py</code>, <code>controller.py</code></td><td>The agent's tools, which are calls to the controller, and the controller client.</td></tr>
+<tr><td><code>transports/</code></td><td>Exotel and Twilio.</td></tr>
+<tr><td><code>voicemail.py</code></td><td>Voicemail and phone-menu detection in the first seconds after answer.</td></tr>
+<tr><td><code>recording.py</code></td><td>The recording gate and MP3 upload.</td></tr>
+<tr><td><code>provider_config.py</code>, <code>config.py</code>, <code>secret_store.py</code></td><td>Settings from the controller, env fallbacks, and secrets from AWS Secrets Manager or Azure Key Vault.</td></tr>
+</tbody>
+</table>
+
+<h3>How a call behaves</h3>
+<ul>
+<li><strong>Greeting first.</strong> The greeting plays soon after the audio stream opens and cannot be interrupted, because it carries the recording notice.</li>
+<li><strong>Turn-taking.</strong> Silero voice activity detection starts the caller's turn and lets them interrupt. A semantic end-of-turn model (Smart Turn v3) decides when they have finished a sentence.</li>
+<li><strong>Tools.</strong> The agent calls tools on the controller. If the controller fails or times out, Claude is told the tool did not work, so it never claims false success.</li>
+<li><strong>Voicemail.</strong> A beep, a long monologue, or voicemail or phone-menu phrases in the first seconds end the call at once. No message is left.</li>
+<li><strong>Failure.</strong> If speech to text, Claude or text to speech breaks, the agent apologises in the call's language and ends the call with one <code>error</code> event that says what broke.</li>
+<li><strong>Limits.</strong> A ring timeout, a session maximum duration, and a hard time limit at the provider (<code>VOICE_MAX_CALL_S</code>).</li>
+</ul>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>None. The voice service has no <code>database/</code> folder and no database connection. It keeps in-flight call ids in a local folder (<code>VOICE_STATE_DIR</code>, an emptyDir in Kubernetes) only to report them after a restart.</p>
+<p>The program's data lives in the controller's platform-only tables: <code>outreach_lists</code>, <code>outreach_contacts</code>, <code>outreach_calls</code>, <code>outreach_messages</code>, <code>outreach_events</code>, <code>outreach_suppressions</code> and the agent tables. Recordings are stored in S3 under <code>outreach/recordings/{callId}.mp3</code>. With no bucket set, nothing is recorded.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<table>
+<thead><tr><th>Direction</th><th>Call</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Controller to voice</td><td><code>POST /calls</code>, <code>POST /calls/{id}/hangup</code></td><td>Service token. 503 lists any missing setting or credential.</td></tr>
+<tr><td>Voice to controller</td><td><code>GET /api/internal/outreach/voice-config</code></td><td>Provider settings, no credentials. Cached for 60 seconds in memory.</td></tr>
+<tr><td>Voice to controller</td><td><code>GET /api/internal/outreach/calls/{id}/session</code></td><td>Persona, script, greeting, language and tools, fetched while the phone rings.</td></tr>
+<tr><td>Voice to controller</td><td><code>POST …/calls/{id}/tools/{tool}</code></td><td>Runs a tool. The answer may give words to say verbatim, ask to end the call, or ask for a call back in another language.</td></tr>
+<tr><td>Voice to controller</td><td><code>POST …/calls/{id}/events</code></td><td>Call events and the terminal event.</td></tr>
+</tbody>
+</table>
+<p><strong>Auth</strong> both ways is the repo's HMAC service token (<code>SERVICE_AUTH_SECRET</code>). Outbound tokens carry the service name <code>voice</code>, the platform tenant, <code>internal: true</code> and the call id.</p>
+
+<h3>Providers</h3>
+<table>
+<thead><tr><th>Part</th><th>Provider</th></tr></thead>
+<tbody>
+<tr><td>Telephony</td><td>Exotel in production. Twilio for test calls only, and it rings only allowlisted test numbers.</td></tr>
+<tr><td>Speech to text</td><td>Sarvam (saaras, streaming) by default, or Azure AI Speech.</td></tr>
+<tr><td>Language model</td><td>Claude (Haiku), streaming, with tools and a cached system prompt.</td></tr>
+<tr><td>Text to speech</td><td>Sarvam (bulbul, streaming) by default, or Azure AI Speech, with a voice per language.</td></tr>
+<tr><td>Storage</td><td>Amazon S3, for recordings.</td></tr>
+</tbody>
+</table>
+<p><span class="tag">Exotel</span> <span class="tag">Twilio</span> <span class="tag">Sarvam</span> <span class="tag">Azure AI Speech</span> <span class="tag">Anthropic Claude</span> <span class="tag">Amazon S3</span></p>
+
+<h3>Claude without a key</h3>
+<p>Calls reach Claude through Anthropic workload identity federation, not an API key. The cluster's own service-account tokens are not trusted by the existing federation rules. So the <code>wif-minter</code> sidecar signs the pod's own identity token, and the app reads it from <code>ANTHROPIC_IDENTITY_TOKEN_FILE</code>. An API key is used only when no identity is set up.</p>
+
+<h3>The exception to the gateway rule</h3>
+<p>Every other AI call in the platform goes through the <a href="../services/ai-platform.html">AI gateway</a>. The voice service calls Claude and its speech providers directly, because a live call cannot wait on a queue. It still reports what each call used: Claude tokens, speech-to-text seconds and text-to-speech characters, with the terminal event. The controller prices that usage at cost from <code>ai_price_list</code> and logs it to <code>ai_usage</code> as <code>outreach_call</code> (<code>controller-service/src/lib/outreach/call-usage.ts</code>). Telephony is costed separately.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  CR["CronJob outreach-calls, every 2 min"] --> C["Controller: Outreach"]
+  C -->|POST /calls| V["Voice service"]
+  V -->|session, tools, events| C
+  V --> EX["Exotel"]
+  EX -->|audio WebSocket and status| V
+  V --> STT["Sarvam or Azure STT"]
+  V --> LLM["Claude"]
+  V --> TTS["Sarvam or Azure TTS"]
+  V --> S3[("S3: recordings")]
+  C --> WA["WhatsApp follow-up via messaging"]
+</pre>
+<figcaption>The controller drives the program; the voice service runs each call.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: an Outreach call</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant C as Controller
+  participant V as Voice service
+  participant E as Exotel
+  participant S as Sarvam
+  participant L as Claude
+  C->>V: POST /calls with call id, number, language
+  V->>C: GET voice-config, cached 60 s
+  V->>E: Place the call
+  V-->>C: providerCallId
+  V->>C: GET the call session while it rings
+  E->>V: Status answered, audio WebSocket opens
+  V->>C: Event answered
+  V->>S: Speak the greeting
+  loop each turn
+    E->>V: Caller audio
+    V->>S: Streaming speech to text
+    V->>L: Transcript and tools
+    L-->>V: Reply, maybe a tool call
+    V->>C: Tool call, if any
+    V->>S: Streaming text to speech
+    V->>E: Agent audio
+    V->>C: Event transcript
+  end
+  E->>V: Status completed
+  V->>C: Terminal event ended with transcript, recording key and usage
+</pre>
+<figcaption>The terminal event waits for both the provider's final status and the pipeline. If one never arrives, it goes out 30 seconds later with what is known.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. Non-secret settings come from the controller's voice-config; credentials come only from the service's own Secret, <code>voice-service</code>.</p>
+<dl class="kv">
+<dt>Service</dt><dd><code>SERVICE_AUTH_SECRET</code>, <code>CONTROLLER_URL</code>, <code>PUBLIC_BASE_URL</code>, <code>MAX_CONCURRENT_CALLS</code>, <code>VOICE_STATE_DIR</code>, <code>VOICE_DRAIN_S</code>, <code>VOICE_WS_KEY</code>, <code>LOG_LEVEL</code></dd>
+<dt>Telephony</dt><dd><code>TELEPHONY_PROVIDER</code>, <code>EXOTEL_API_KEY</code>, <code>EXOTEL_API_TOKEN</code>, <code>EXOTEL_SID</code>, <code>EXOTEL_SUBDOMAIN</code>, <code>EXOTEL_APP_ID</code>, <code>EXOTEL_CALLER_ID</code>, <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_VOICE_FROM</code>, <code>TEST_NUMBERS</code></dd>
+<dt>Speech</dt><dd><code>SARVAM_API_KEY</code>, <code>AZURE_SPEECH_KEY</code>, <code>AZURE_SPEECH_REGION</code>, <code>VOICE_STT_PROVIDER</code>, <code>VOICE_TTS_PROVIDER</code>, <code>VOICE_STT_MODEL</code>, <code>VOICE_TTS_MODEL</code></dd>
+<dt>Claude</dt><dd><code>ANTHROPIC_IDENTITY_TOKEN_FILE</code>, <code>ANTHROPIC_ORGANIZATION_ID</code>, <code>ANTHROPIC_WORKSPACE_ID</code>, <code>ANTHROPIC_SERVICE_ACCOUNT_ID</code>, <code>ANTHROPIC_FEDERATION_RULE_ID</code>, <code>ANTHROPIC_API_KEY</code> (fallback only), <code>VOICE_LLM_MODEL</code></dd>
+<dt>Recordings</dt><dd><code>S3_BUCKET</code>, <code>S3_KEY_PREFIX</code>, <code>AWS_REGION</code></dd>
+<dt>Secrets</dt><dd><code>SM_SECRET_ID</code>, <code>SECRETS_BACKEND</code> (<code>aws</code> or <code>keyvault</code>), <code>AZURE_KEY_VAULT_NAME</code></dd>
+<dt>Tuning</dt><dd><code>VOICE_VAD_START_S</code>, <code>VOICE_TURN_SILENCE_S</code>, <code>VOICE_TURN_MAX_WAIT_S</code>, <code>VOICE_FILLER_AFTER_S</code>, <code>VOICE_DEAD_AIR_S</code>, <code>VOICE_LLM_FIRST_TOKEN_S</code>, <code>VOICE_MAX_CALL_S</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Bounded load.</strong> One pod takes up to <code>MAX_CONCURRENT_CALLS</code> calls. More calls need more replicas, set in the manifest and released.</li>
+<li><strong>Safe restarts.</strong> On shutdown, readiness turns 503 and new calls are refused. Live calls get <code>VOICE_DRAIN_S</code> seconds to finish; any left are ended and reported as <code>error</code> with reason <code>restart</code>. After a crash, the next process reports the calls it finds in its state folder.</li>
+<li><strong>Engine fallback.</strong> If the chosen speech engine has no credentials or cannot start, the other one is used and the call goes on.</li>
+<li><strong>Not configured.</strong> With a setting or credential missing, <code>/calls</code> refuses with 503 and names what is missing.</li>
+<li><strong>Privacy in logs.</strong> Logs are JSON lines with phone numbers masked. Transcripts appear only at debug level.</li>
+<li><strong>Compliance.</strong> The controller enforces the calling window, Do Not Disturb lists, the suppression list and attempt limits. This service adds no message on voicemail and an opt-out tool.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/voice-service">voice-service/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/voice-service/README.md">voice-service/README.md</a>, the full contract</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/voice-service/src/voice_service/app.py">voice-service/src/voice_service/app.py</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/voice-service/src/voice_service/pipeline.py">voice-service/src/voice_service/pipeline.py</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/voice-service/src/voice_service/llm_client.py">voice-service/src/voice_service/llm_client.py</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/controller-service/src/lib/outreach">controller-service/src/lib/outreach/</a>, the program</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/outreach/voice-client.ts">controller-service/src/lib/outreach/voice-client.ts</a>, the controller side of the link</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-voice-service.yaml">deploy/k8s/platform/48-voice-service.yaml</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>
