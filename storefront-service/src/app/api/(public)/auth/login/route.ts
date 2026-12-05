@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { queryOne, query } from '@/lib/shared/db'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
@@ -6,6 +7,7 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
+import { authMessage } from '@storefront/lib/auth-messages'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -26,12 +28,13 @@ async function recordFailedLogin(req: NextRequest, email: string, reason: string
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const body = await request.json()
     const { email, otp, policiesAccepted, channel } = body
 
     if (!email || !otp) {
-      return NextResponse.json({ error: 'Email and OTP are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.emailOtpRequired') }, { status: 400 })
     }
 
     const otpVerification = await verifyOTP(email, otp)
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
         email.toLowerCase(),
       ])
       await recordFailedLogin(request, email, 'invalid_otp', existingUser?.id ?? null)
-      return NextResponse.json({ error: otpVerification.message }, { status: 400 })
+      return NextResponse.json({ error: authMessage(otpVerification.message, t) }, { status: 400 })
     }
 
     const user = await queryOne("SELECT * FROM users WHERE email = $1 AND user_type != 'business'", [
@@ -53,7 +56,7 @@ export async function POST(request: NextRequest) {
       ])
       if (bizUser) {
         return NextResponse.json(
-          { error: 'This email is registered as a business account. Please use the business portal to sign in.' },
+          { error: t('errors.businessAccount') },
           { status: 403 }
         )
       }
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
 
     if (!user.is_active) {
       await recordFailedLogin(request, email, 'inactive_account', user.id)
-      return NextResponse.json({ error: 'Account is inactive' }, { status: 403 })
+      return NextResponse.json({ error: t('errors.accountInactive') }, { status: 403 })
     }
 
     if (policiesAccepted === true && user.policies_accepted_version !== POLICY_VERSION) {
@@ -134,6 +137,6 @@ export async function POST(request: NextRequest) {
     res.cookies.set('session_id', user.id, cookieOpts)
     return res
   } catch (err: any) {
-    return NextResponse.json({ error: 'Login failed', detail: err?.message }, { status: 500 })
+    return NextResponse.json({ error: t('errors.loginFailed'), detail: err?.message }, { status: 500 })
   }
 }

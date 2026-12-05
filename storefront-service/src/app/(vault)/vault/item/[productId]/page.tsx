@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { ChevronRight, Clock, Infinity as InfinityIcon, Layers, Repeat } from 'lucide-react'
 import { requireVaultSession } from '@/lib/vault/request-guard'
 import {
@@ -9,7 +11,8 @@ import {
   type OwnedFile,
 } from '@/lib/vault/entitled-files'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
-import { KIND_LABEL, accessLabel, primaryKind } from '@/lib/vault/library-filter'
+import { primaryKind } from '@/lib/vault/library-filter'
+import { accessText } from '@/components/vault/access-text'
 import ContentGuard from '@/components/vault/ContentGuard'
 import ItemViewer, { type ViewerFile } from '@/components/vault/ItemViewer'
 
@@ -20,8 +23,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export default async function VaultItemPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params
   const session = await requireVaultSession()
+  const t = await getTranslations('account')
   if (!session) {
-    return <Shell><p className="text-neutral-400">Please sign in to open this item.</p></Shell>
+    return <Shell><p className="text-neutral-400">{t('vault.page.signInItem')}</p></Shell>
   }
 
   const valid = UUID_RE.test(productId)
@@ -33,12 +37,12 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
       <Shell>
         <Breadcrumb />
         <div className="rounded-2xl border border-white/[0.06] px-6 py-16 text-center">
-          <p className="font-medium text-neutral-200">Item unavailable</p>
+          <p className="font-medium text-neutral-200">{t('vault.page.unavailable')}</p>
           <p className="mt-1 text-sm text-neutral-500">
-            You don&apos;t have access to this item, or it has no readable files yet.
+            {t('vault.page.noAccess')}
           </p>
           <Link href="/library" className="mt-5 inline-block rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12]">
-            Back to library
+            {t('vault.page.back')}
           </Link>
         </div>
       </Shell>
@@ -61,6 +65,7 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
   const watermark = { buyer, store, reference, timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') }
   const expires = ent.access_expires_at ? new Date(ent.access_expires_at).toISOString() : null
   const kind = primaryKind(files.map(f => f.kind))
+  const locale = await getLocale()
 
   return (
     <Shell>
@@ -68,19 +73,19 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
       <header className="mb-5">
         <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{ent.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          <Pill>{KIND_LABEL[kind]}</Pill>
+          <Pill>{t(`vault.kind.${kind}`)}</Pill>
           <Pill>
             <Layers className="h-3.5 w-3.5" aria-hidden />
-            {files.length} {files.length === 1 ? 'file' : 'files'}
+            {t('vault.fileCount', { count: files.length })}
           </Pill>
           <Pill tone={expires ? 'amber' : 'neutral'}>
             {expires ? <Clock className="h-3.5 w-3.5" aria-hidden /> : <InfinityIcon className="h-3.5 w-3.5" aria-hidden />}
-            {accessLabel(expires)}
+            {accessText(t, locale, expires)}
           </Pill>
           {ent.source === 'subscription' ? (
             <Pill tone="indigo">
               <Repeat className="h-3.5 w-3.5" aria-hidden />
-              Subscription
+              {t('vault.subscription')}
             </Pill>
           ) : null}
         </div>
@@ -97,12 +102,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Breadcrumb({ title }: { title?: string }) {
+  const t = useTranslations('account')
   return (
-    <nav aria-label="Breadcrumb" className="mb-4">
+    <nav aria-label={t('vault.page.breadcrumb')} className="mb-4">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-neutral-500">
         <li>
           <Link href="/library" className="rounded hover:text-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
-            Library
+            {t('vault.shell.library')}
           </Link>
         </li>
         {title ? (

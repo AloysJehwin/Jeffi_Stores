@@ -2,8 +2,11 @@
 
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { splitLocalePrefix } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -12,7 +15,8 @@ import { Suspense } from 'react'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import OAuthEmailField from '@/components/auth/OAuthEmailField'
-import { SOCIAL_LABEL, isSocialProvider, oauthErrorMessage } from '@/lib/auth/social/types'
+import { SOCIAL_LABEL, isSocialProvider } from '@/lib/auth/social/types'
+import { useSignInErrorText } from '@/components/auth/useSignInErrorText'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import DatePicker from '@/components/ui/DatePicker'
@@ -29,10 +33,10 @@ export default function SignupClient({ embedded = false, bare = false }: { embed
 
 type Channel = 'email' | 'sms' | 'whatsapp'
 
-const ALL_CHANNEL_OPTIONS: { id: Channel; label: string; icon: React.ReactNode }[] = [
+// `label` holds brand names only; the email option is translated.
+const ALL_CHANNEL_OPTIONS: { id: Channel; label?: string; icon: React.ReactNode }[] = [
   {
     id: 'email',
-    label: 'Email',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path
@@ -74,6 +78,9 @@ const ALL_CHANNEL_OPTIONS: { id: Channel; label: string; icon: React.ReactNode }
 /** `embedded`: inside a Site Builder page (beside a picture), so it does not fill the screen itself. `bare`: inside an
  *  AI design, whose own section carries the page's heading, so the card drops its "Create Account". */
 function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
+  const t = useTranslations('auth')
+  const errorText = useSignInErrorText()
+  const localize = useLocalizedHref()
   const router = useRouter()
   const searchParams = useSearchParams()
   const fromLogin = searchParams.get('from') === 'login'
@@ -96,7 +103,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const channelOptions = ALL_CHANNEL_OPTIONS.filter(
     o => o.id === 'email' || (o.id === 'sms' && smsEnabled) || (o.id === 'whatsapp' && whatsappEnabled)
   )
-  const redirectTo = ['/login', '/signup'].some(p => rawRedirectTo.startsWith(p)) ? '/' : rawRedirectTo
+  // A return URL may already carry a language prefix.
+  const redirectTo = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirectTo).pathname.startsWith(p)) ? '/' : rawRedirectTo
 
   const { signup, googleLoginWithAccessToken, googleSignupComplete, logout, refreshUser } = useAuth()
   const { refreshCart } = useCart()
@@ -117,7 +125,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
-  const [error, setError] = useState(oauthErrorMessage(searchParams.get('oauth_error')))
+  const [error, setError] = useState(errorText.oauth(searchParams.get('oauth_error')))
   const [policyAccepted, setPolicyAccepted] = useState(false)
   const [phoneRequiresPolicy, setPhoneRequiresPolicy] = useState(false)
   const [phoneRequiresDob, setPhoneRequiresDob] = useState(false)
@@ -145,7 +153,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         const pending = d?.pending
         const provider: unknown = pending?.provider
         if (!pending || pending.portal !== 'store' || !isSocialProvider(provider)) {
-          setError('Your sign-up session expired. Please try again.')
+          setError(t('signup.sessionExpired'))
           return
         }
         setEmail(pending.profile?.email || '')
@@ -154,7 +162,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         setOauthPending({ label: SOCIAL_LABEL[provider], needsEmail: !!pending.needsEmail })
         setGoogleMode(true)
       })
-      .catch(() => setError('Your sign-up session expired. Please try again.'))
+      .catch(() => setError(t('signup.sessionExpired')))
   }, [oauthParam])
 
   useEffect(() => {
@@ -164,7 +172,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     try {
       const raw = sessionStorage.getItem('google_signup')
       if (!raw) {
-        setError('Google sign-up session expired. Please try again.')
+        setError(t('signup.googleSessionExpired'))
         setGoogleMode(false)
         return
       }
@@ -175,7 +183,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setLastName(profile.lastName || '')
       setGoogleMode(true)
     } catch {
-      setError('Google sign-up session expired. Please try again.')
+      setError(t('signup.googleSessionExpired'))
       setGoogleMode(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,8 +191,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
   useEffect(() => {
     if (resendCooldown <= 0) return
-    const t = setTimeout(() => setResendCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setResendCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
   }, [resendCooldown])
 
   async function handleGoogleResult(accessToken: string) {
@@ -226,7 +234,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     via.current = 'google'
     setGoogleLoading(true)
     handleGoogleResult(accessToken)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Google sign-in failed'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('social.googleFailed')))
       .finally(() => setGoogleLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -242,15 +250,15 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     setError('')
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError('Google sign-in is not configured')
+      setError(t('social.googleNotConfigured'))
       return
     }
     via.current = 'google'
     setGoogleLoading(true)
-    const result = await openGoogleOAuthPopup({ clientId, returnTo: '/signup' })
+    const result = await openGoogleOAuthPopup({ clientId, returnTo: localize('/signup') })
     if (!result.accessToken) {
       if (result.error && result.error !== 'popup_closed') {
-        setError(result.error)
+        setError(errorText.popup(result.error))
       }
       setGoogleLoading(false)
       return
@@ -258,7 +266,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     try {
       await handleGoogleResult(result.accessToken)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('signup.errorGeneric'))
     } finally {
       setGoogleLoading(false)
     }
@@ -268,23 +276,23 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     e.preventDefault()
     setError('')
     if (!firstName.trim()) {
-      setError('First name is required')
+      setError(t('signup.firstNameRequired'))
       return
     }
     if (phone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('phone.invalidPhone'))
       return
     }
     if (!isValidDob(dob)) {
-      setError('Enter a valid date of birth')
+      setError(t('phone.invalidDob'))
       return
     }
     if (!policyAccepted) {
-      setError('Please accept the Privacy Policy and Terms & Conditions')
+      setError(t('phone.acceptRequired'))
       return
     }
     if (oauthPending?.needsEmail && !oauthEmailVerified) {
-      setError('Verify your email address to continue')
+      setError(t('signup.verifyEmailFirst'))
       return
     }
     via.current = 'form'
@@ -304,7 +312,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           }),
         })
         const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(data.error || 'Failed to create account')
+        if (!res.ok) throw new Error(data.error || t('signup.createFailed'))
         await refreshUser()
       } else {
         await googleSignupComplete({
@@ -323,7 +331,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setPhoneRequiresDob(false)
       setShowPhoneVerify(true)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('signup.errorGeneric'))
     } finally {
       setIsLoading(false)
     }
@@ -334,15 +342,15 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     e.preventDefault()
     setError('')
     if (!firstName.trim()) {
-      setError('First name is required')
+      setError(t('signup.firstNameRequired'))
       return
     }
     if (phone.length > 0 && phone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('phone.invalidPhone'))
       return
     }
     if (!isValidDob(dob)) {
-      setError('Enter a valid date of birth')
+      setError(t('phone.invalidDob'))
       return
     }
     via.current = 'form'
@@ -360,14 +368,14 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         if (response.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
           setStep('otp')
-          throw new Error(data.error || 'Please wait before requesting another OTP')
+          throw new Error(data.error || t('login.waitOtp'))
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || t('phone.sendFailed'))
       }
       setStep('otp')
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('signup.errorGeneric'))
     } finally {
       setIsLoading(false)
     }
@@ -388,7 +396,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         body: JSON.stringify({ email, otp: otpValue }),
       })
       const verifyData = await verifyResponse.json()
-      if (!verifyResponse.ok) throw new Error(verifyData.error || 'Invalid OTP')
+      if (!verifyResponse.ok) throw new Error(verifyData.error || t('signup.invalidOtp'))
 
       // OTP verified — create account
       await signup({
@@ -402,7 +410,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       await refreshCart()
       go(redirectTo)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('signup.errorGeneric'))
       setOtp('')
       submittedOtpRef.current = ''
       setTimeout(() => otpInputRef.current?.focus(), 0)
@@ -444,13 +452,13 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         if (response.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
         }
-        throw new Error(data.error || 'Failed to resend OTP')
+        throw new Error(data.error || t('login.resendFailed'))
       }
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
-      showToast('OTP sent successfully!', 'success')
+      showToast(t('signup.otpSent'), 'success')
       setTimeout(() => otpInputRef.current?.focus(), 0)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('signup.errorGeneric'))
     } finally {
       setIsLoading(false)
     }
@@ -467,28 +475,23 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         <div className="ui-card bg-surface-elevated rounded-lg shadow-lg p-4 sm:p-6 lg:p-8">
           {!bare && (
             <div className="text-center mb-8">
-              <h2 className="ui-heading text-3xl font-bold text-foreground">Create Account</h2>
-              <p className="mt-2 text-sm text-foreground-secondary">Join {config.identity.name} for exclusive deals</p>
+              <h2 className="ui-heading text-3xl font-bold text-foreground">{t('signup.title')}</h2>
+              <p className="mt-2 text-sm text-foreground-secondary">{t('signup.subtitle', { name: config.identity.name })}</p>
             </div>
           )}
 
           {invitedBy && (
             <div className="mb-6 rounded-lg border border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-950/20 p-3 text-center text-sm text-accent-700 dark:text-accent-300">
-              {invitedBy} invited you to {config.identity.name}.
+              {t('signup.invitedBy', { inviter: invitedBy, name: config.identity.name })}
             </div>
           )}
 
           {googleMode && step === 'details' && (
             <div className="mb-6 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
               <p className="text-sm text-blue-800 dark:text-blue-300">
-                {oauthPending?.needsEmail ? (
-                  <>{oauthPending.label} did not share a verified email address. Add your email, </>
-                ) : (
-                  <>
-                    No account found for <strong>{email}</strong>. Confirm your details and add{' '}
-                  </>
-                )}
-                a mobile number and date of birth to finish signing up.
+                {oauthPending?.needsEmail
+                  ? t('signup.noVerifiedEmail', { provider: oauthPending.label })
+                  : t.rich('signup.noAccountSocial', { email, b: chunks => <strong>{chunks}</strong> })}
               </p>
             </div>
           )}
@@ -496,7 +499,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           {fromLogin && !googleMode && step === 'details' && (
             <div className="mb-6 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
               <p className="text-sm text-blue-800 dark:text-blue-300">
-                No account found for <strong>{prefillEmail}</strong>. Create one to continue.
+                {t.rich('signup.noAccountFromLogin', { email: prefillEmail, b: chunks => <strong>{chunks}</strong> })}
               </p>
             </div>
           )}
@@ -513,7 +516,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               portal="store"
               redirect={redirectTo !== '/' ? redirectTo : undefined}
               verb="Sign up with"
-              busyLabel="Signing up…"
+              busyLabel={t('social.signingUp')}
               onGooglePlatform={handleGoogleButtonClick}
               googleBusy={googleBusy}
             >
@@ -522,7 +525,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   <div className="w-full border-t border-border-default" />
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-surface-elevated text-foreground-muted">or sign up with email</span>
+                  <span className="px-3 bg-surface-elevated text-foreground-muted">{t('signup.divider')}</span>
                 </div>
               </div>
             </SocialSignInButtons>
@@ -534,7 +537,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="firstName" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    First Name *
+                    {t('signup.firstName')}
                   </label>
                   <input
                     id="firstName"
@@ -543,13 +546,13 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                    placeholder="John"
+                    placeholder={t('signup.firstNameExample')}
                     autoFocus
                   />
                 </div>
                 <div>
                   <label htmlFor="lastName" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    Last Name
+                    {t('signup.lastName')}
                   </label>
                   <input
                     id="lastName"
@@ -557,14 +560,14 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                    placeholder="Doe"
+                    placeholder={t('signup.lastNameExample')}
                   />
                 </div>
               </div>
 
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Email Address *
+                  {t('oauthEmail.label')}
                 </label>
                 <input
                   id="email"
@@ -573,13 +576,14 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  // i18n-ignore: an example address
                   placeholder="your@email.com"
                 />
               </div>
 
               <div>
                 <label htmlFor="phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Mobile Number *
+                  {t('phone.mobileLabel')}
                 </label>
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
@@ -598,31 +602,32 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   />
                 </div>
                 {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
                 )}
               </div>
 
               <div>
                 <label htmlFor="dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Date of Birth *
+                  {t('phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
+                  // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid date of birth</p>
+                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
                 )}
               </div>
 
               {/* OTP channel selector */}
               <div>
                 <p className="text-sm font-medium text-foreground-secondary mb-2">
-                  How would you like to receive your OTP?
+                  {t('signup.channelQuestion')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {channelOptions.map(opt => {
@@ -643,7 +648,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                         }`}
                       >
                         <span className="shrink-0">{opt.icon}</span>
-                        <span>{opt.label}</span>
+                        <span>{opt.label ?? t('login.channelEmail')}</span>
                       </button>
                     )
                   })}
@@ -658,10 +663,10 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 {formBusy ? (
                   <>
                     <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Sending OTP...
+                    {t('login.sendingOtp')}
                   </>
                 ) : (
-                  'Send Verification Code'
+                  t('signup.sendCode')
                 )}
               </button>
             </form>
@@ -672,7 +677,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="g-firstName" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    First Name *
+                    {t('signup.firstName')}
                   </label>
                   <input
                     id="g-firstName"
@@ -681,12 +686,12 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                    placeholder="John"
+                    placeholder={t('signup.firstNameExample')}
                   />
                 </div>
                 <div>
                   <label htmlFor="g-lastName" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    Last Name
+                    {t('signup.lastName')}
                   </label>
                   <input
                     id="g-lastName"
@@ -694,7 +699,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                    placeholder="Doe"
+                    placeholder={t('signup.lastNameExample')}
                   />
                 </div>
               </div>
@@ -709,7 +714,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               ) : (
                 <div>
                   <label htmlFor="g-email" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    Email Address
+                    {t('signup.emailReadonly')}
                   </label>
                   <input
                     id="g-email"
@@ -724,7 +729,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <div>
                 <label htmlFor="g-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Mobile Number *
+                  {t('phone.mobileLabel')}
                 </label>
                 <div className="flex">
                   <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
@@ -743,24 +748,25 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   />
                 </div>
                 {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
                 )}
               </div>
 
               <div>
                 <label htmlFor="g-dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Date of Birth *
+                  {t('phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
+                  // i18n-ignore: a date format
                   placeholder="dd/mm/yyyy"
                   className="w-full"
                   triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid date of birth</p>
+                  <p className="mt-1 text-xs text-red-500">{t('phone.invalidDob')}</p>
                 )}
               </div>
 
@@ -772,25 +778,28 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                 />
                 <span>
-                  I agree to the{' '}
-                  <a
-                    href="/legal/privacy-policy"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Privacy Policy
-                  </a>{' '}
-                  and{' '}
-                  <a
-                    href="/legal/terms-and-conditions"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Terms &amp; Conditions
-                  </a>
-                  .
+                  {t.rich('phone.agree', {
+                    privacy: chunks => (
+                      <a
+                        href={localize('/legal/privacy-policy')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                    terms: chunks => (
+                      <a
+                        href={localize('/legal/terms-and-conditions')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </span>
               </label>
 
@@ -802,10 +811,10 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 {formBusy ? (
                   <>
                     <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Creating Account...
+                    {t('signup.creating')}
                   </>
                 ) : (
-                  'Continue'
+                  t('login.continue')
                 )}
               </button>
             </form>
@@ -816,12 +825,12 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             <form onSubmit={handleVerifyOTP} className="space-y-6">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
                 <p className="text-sm text-blue-800 dark:text-blue-300">
-                  We&apos;ve sent a 6-digit verification code to <strong>{otpDestination}</strong>
+                  {t.rich('login.sentCode', { destination: otpDestination, b: chunks => <strong>{chunks}</strong> })}
                 </p>
               </div>
               <div>
                 <label htmlFor="otp" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Verification Code
+                  {t('login.codeLabel')}
                 </label>
                 <input
                   id="otp"
@@ -849,7 +858,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   disabled={formBusy || resendCooldown > 0}
                   className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                  {resendCooldown > 0 ? t('login.resendIn', { seconds: resendCooldown }) : t('login.resendCode')}
                 </button>
                 <button
                   type="button"
@@ -860,7 +869,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   }}
                   className="text-foreground-secondary hover:text-foreground"
                 >
-                  Change details
+                  {t('signup.changeDetails')}
                 </button>
               </div>
               <label className="flex items-start gap-2 text-sm text-foreground-secondary cursor-pointer">
@@ -871,25 +880,28 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                 />
                 <span>
-                  I agree to the{' '}
-                  <a
-                    href="/legal/privacy-policy"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Privacy Policy
-                  </a>{' '}
-                  and{' '}
-                  <a
-                    href="/legal/terms-and-conditions"
-                    target="_blank"
-                    rel="noopener"
-                    className="text-accent-500 hover:underline font-medium"
-                  >
-                    Terms &amp; Conditions
-                  </a>
-                  .
+                  {t.rich('phone.agree', {
+                    privacy: chunks => (
+                      <a
+                        href={localize('/legal/privacy-policy')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                    terms: chunks => (
+                      <a
+                        href={localize('/legal/terms-and-conditions')}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-accent-500 hover:underline font-medium"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </span>
               </label>
               <button
@@ -900,20 +912,23 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 {formBusy ? (
                   <>
                     <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Creating Account...
+                    {t('signup.creating')}
                   </>
                 ) : (
-                  'Verify & Create Account'
+                  t('signup.verifyCreate')
                 )}
               </button>
             </form>
           )}
 
           <div className="mt-6 text-center text-sm text-foreground-secondary">
-            Already have an account?{' '}
-            <Link href="/login" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
-              Login here
-            </Link>
+            {t.rich('signup.haveAccount', {
+              link: chunks => (
+                <LocaleLink href="/login" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
+                  {chunks}
+                </LocaleLink>
+              ),
+            })}
           </div>
         </div>
       </div>
@@ -926,9 +941,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           abandonOnCancel={googleMode}
           title={
             googleMode
-              ? 'Verify your mobile number'
+              ? t('signup.verifyMobileTitle')
               : phoneRequiresPolicy || phoneRequiresDob
-                ? 'Almost there'
+                ? t('login.almostThere')
                 : undefined
           }
           onVerified={() => {

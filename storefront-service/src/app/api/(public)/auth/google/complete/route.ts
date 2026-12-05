@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -18,28 +19,29 @@ if (!process.env.JWT_SECRET) {
 
 // The Google token is re-verified here; the client's email is never trusted.
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const { idToken, accessToken, firstName, lastName, phone, dateOfBirth } = await request.json()
 
     const payload = await verifyGoogleCredential(idToken, accessToken)
-    if (!payload) return NextResponse.json({ error: 'Invalid Google token' }, { status: 401 })
+    if (!payload) return NextResponse.json({ error: t('errors.invalidGoogleToken') }, { status: 401 })
 
     const email = payload.email.toLowerCase()
     const googleId = payload.sub
 
     if (!firstName || !String(firstName).trim()) {
-      return NextResponse.json({ error: 'First name is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.firstNameRequired') }, { status: 400 })
     }
 
     const digits = String(phone || '').replace(/\D/g, '')
     const cleanedPhone = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
     if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
     }
 
     const normalizedDob = normalizeDob(dateOfBirth)
     if (!normalizedDob) {
-      return NextResponse.json({ error: 'Enter a valid date of birth' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
     const existing = await queryOne<any>(
@@ -47,7 +49,7 @@ export async function POST(request: NextRequest) {
       [googleId, email]
     )
     if (existing) {
-      return NextResponse.json({ error: 'An account with this email already exists. Please sign in.' }, { status: 409 })
+      return NextResponse.json({ error: t('errors.accountExists') }, { status: 409 })
     }
 
     let user
@@ -62,14 +64,14 @@ export async function POST(request: NextRequest) {
     } catch (err: any) {
       if (err?.code === '23505') {
         return NextResponse.json(
-          { error: 'This email or mobile number is already in use by another account.' },
+          { error: t('errors.emailOrMobileInUse') },
           { status: 409 }
         )
       }
       throw err
     }
 
-    if (!user) return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
+    if (!user) return NextResponse.json({ error: t('errors.createFailed') }, { status: 500 })
 
     logActivity({
       userId: user.id,
@@ -142,6 +144,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (err: any) {
-    return NextResponse.json({ error: 'Failed to create account', detail: err?.message }, { status: 500 })
+    return NextResponse.json({ error: t('errors.createFailed'), detail: err?.message }, { status: 500 })
   }
 }

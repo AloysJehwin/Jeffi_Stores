@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { verifyOTP } from '@/lib/auth/otp'
+import { authMessage } from '@storefront/lib/auth-messages'
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const body = await request.json()
     const { email, otp } = body
 
     if (!email || !otp) {
-      return NextResponse.json({ error: 'Email and OTP are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.emailOtpRequired') }, { status: 400 })
     }
 
     // Verify OTP using Redis
     const result = await verifyOTP(email, otp)
 
     if (!result.valid) {
-      return NextResponse.json({ error: result.message }, { status: 400 })
+      return NextResponse.json({ error: authMessage(result.message, t) }, { status: 400 })
     }
 
     return NextResponse.json({
@@ -23,6 +26,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('OTP verification error:', error)
-    return NextResponse.json({ error: 'Failed to verify OTP' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.verifyFailed') }, { status: 500 })
   }
 }

@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Clock, File, Film, Headphones, Infinity as InfinityIcon, Repeat, SearchX, Store } from 'lucide-react'
 import { useVaultSearch } from './VaultShell'
+import { accessText } from './access-text'
 import {
-  KIND_LABEL,
-  accessLabel,
   facetCounts,
   filterLibrary,
   primaryKind,
@@ -25,6 +25,7 @@ export default function LibraryGrid({
   storeUrl: string
   initialQuery?: string
 }) {
+  const t = useTranslations('account')
   const { query, setQuery } = useVaultSearch()
   const [category, setCategory] = useState<string | null>(null)
   const [brand, setBrand] = useState<string | null>(null)
@@ -49,11 +50,13 @@ export default function LibraryGrid({
     <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Your library</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{t('vault.grid.title')}</h1>
           <p className="mt-1 text-sm text-neutral-400">
             {items.length === 0
-              ? 'Digital purchases appear here.'
-              : `${items.length} ${items.length === 1 ? 'item' : 'items'}${filtering ? ` · ${visible.length} shown` : ''}`}
+              ? t('vault.grid.emptyHint')
+              : filtering
+                ? t('vault.grid.countShown', { count: items.length, shown: visible.length })
+                : t('vault.grid.count', { count: items.length })}
           </p>
         </div>
       </div>
@@ -64,7 +67,8 @@ export default function LibraryGrid({
         <>
           {categories.length > 0 && (
             <ChipRow
-              label="Filter by category"
+              label={t('vault.grid.filterCategory')}
+              allLabel={t('vault.grid.all')}
               allCount={items.length}
               options={categories}
               value={category}
@@ -75,15 +79,15 @@ export default function LibraryGrid({
             />
           )}
           {brands.length > 1 && (
-            <ChipRow label="Filter by brand" allLabel="All brands" options={brands} value={brand} onChange={setBrand} subtle />
+            <ChipRow label={t('vault.grid.filterBrand')} allLabel={t('vault.grid.allBrands')} options={brands} value={brand} onChange={setBrand} subtle />
           )}
           <div className="mb-4" />
 
           {visible.length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-16 text-center">
               <SearchX className="h-8 w-8 text-neutral-500" aria-hidden />
-              <p className="mt-3 font-medium text-neutral-200">No matches</p>
-              <p className="mt-1 text-sm text-neutral-500">Nothing in your library matches the current search or filter.</p>
+              <p className="mt-3 font-medium text-neutral-200">{t('vault.grid.noMatches')}</p>
+              <p className="mt-1 text-sm text-neutral-500">{t('vault.grid.noMatchesHint')}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -93,7 +97,7 @@ export default function LibraryGrid({
                 }}
                 className="mt-5 rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
-                Clear filters
+                {t('vault.grid.clearFilters')}
               </button>
             </div>
           ) : (
@@ -110,6 +114,8 @@ export default function LibraryGrid({
 }
 
 function LibraryCard({ item }: { item: LibraryItem }) {
+  const t = useTranslations('account')
+  const locale = useLocale()
   const kind = primaryKind(item.kinds)
   const Icon = KIND_ICON[kind]
   const wide = kind === 'video'
@@ -139,12 +145,12 @@ function LibraryCard({ item }: { item: LibraryItem }) {
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-black/65 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
               <Icon className="h-3 w-3" aria-hidden />
-              {KIND_LABEL[kind]}
+              {t(`vault.kind.${kind}`)}
             </span>
             {item.source === 'subscription' ? (
               <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/85 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
                 <Repeat className="h-3 w-3" aria-hidden />
-                Subscription
+                {t('vault.subscription')}
               </span>
             ) : null}
           </div>
@@ -158,8 +164,8 @@ function LibraryCard({ item }: { item: LibraryItem }) {
           <p className="line-clamp-2 text-sm font-medium leading-snug text-neutral-100 group-hover:text-white">{item.title}</p>
           <p className={`mt-1.5 flex items-center gap-1 text-xs ${lifetime ? 'text-neutral-500' : 'text-amber-300/90'}`}>
             {lifetime ? <InfinityIcon className="h-3.5 w-3.5" aria-hidden /> : <Clock className="h-3.5 w-3.5" aria-hidden />}
-            {accessLabel(item.access_expires_at)}
-            {item.file_count > 1 ? <span className="text-neutral-500"> · {item.file_count} files</span> : null}
+            {accessText(t, locale, item.access_expires_at)}
+            {item.file_count > 1 ? <span className="text-neutral-500"> · {t('vault.fileCount', { count: item.file_count })}</span> : null}
           </p>
         </div>
       </Link>
@@ -169,7 +175,7 @@ function LibraryCard({ item }: { item: LibraryItem }) {
 
 function ChipRow({
   label,
-  allLabel = 'All',
+  allLabel,
   allCount,
   options,
   value,
@@ -177,7 +183,7 @@ function ChipRow({
   subtle = false,
 }: {
   label: string
-  allLabel?: string
+  allLabel: string
   allCount?: number
   options: { value: string; count: number }[]
   value: string | null
@@ -210,21 +216,22 @@ function ChipRow({
 }
 
 function EmptyState({ storeUrl }: { storeUrl: string }) {
+  const t = useTranslations('account')
   return (
     <div className="flex flex-col items-center rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-transparent px-6 py-20 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 ring-1 ring-indigo-400/20">
         <BookOpen className="h-7 w-7 text-indigo-300" aria-hidden />
       </div>
-      <h2 className="mt-5 text-lg font-semibold text-white">No purchases yet</h2>
+      <h2 className="mt-5 text-lg font-semibold text-white">{t('vault.grid.noPurchases')}</h2>
       <p className="mt-1 max-w-sm text-sm text-neutral-400">
-        Videos, audio, books and other digital products you buy show up here, ready to open.
+        {t('vault.grid.noPurchasesHint')}
       </p>
       <a
         href={storeUrl}
         className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         <Store className="h-4 w-4" aria-hidden />
-        Browse the store
+        {t('vault.grid.browse')}
       </a>
     </div>
   )

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
 import { sendOTPEmail } from '@/lib/email'
 import { sendOTPSMS } from '@/lib/shared/sms'
@@ -14,6 +15,7 @@ function normalizeIndianPhone(raw: string): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const body = await request.json()
     const { identifier, isSignup, userType, phone, channel } = body
@@ -36,7 +38,7 @@ export async function POST(request: NextRequest) {
         )
         if (!byPhone) {
           return NextResponse.json(
-            { error: 'No account found with this mobile number. Please sign up first.', userNotFound: true },
+            { error: t('errors.noAccountMobile'), userNotFound: true },
             { status: 404 }
           )
         }
@@ -48,23 +50,23 @@ export async function POST(request: NextRequest) {
     }
 
     if (!email) {
-      return NextResponse.json({ error: 'Email or mobile number is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.identifierRequired') }, { status: 400 })
     }
 
     if (['sms', 'whatsapp'].includes(resolvedChannel) && !deliveryPhone) {
-      return NextResponse.json({ error: 'Phone number is required for SMS/WhatsApp OTP' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.phoneRequired') }, { status: 400 })
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
-      return NextResponse.json({ error: 'Invalid email format' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.invalidEmailFormat') }, { status: 400 })
     }
 
     const rateLimit = await checkSendOtpRateLimit(email)
     if (!rateLimit.allowed) {
       return NextResponse.json(
         {
-          error: `Please wait ${rateLimit.retryAfter}s before requesting another OTP.`,
+          error: t('errors.waitForOtp', { seconds: rateLimit.retryAfter }),
           retryAfter: rateLimit.retryAfter,
         },
         { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfter) } }
@@ -82,7 +84,7 @@ export async function POST(request: NextRequest) {
       )
 
       if (existingUser) {
-        return NextResponse.json({ error: 'Email already registered', userExists: true }, { status: 400 })
+        return NextResponse.json({ error: t('errors.emailRegistered'), userExists: true }, { status: 400 })
       }
       requiresPolicyAcceptance = true
     } else {
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
 
       if (!existingUser) {
         return NextResponse.json(
-          { error: 'No account found with this email. Please sign up first.', userNotFound: true },
+          { error: t('errors.noAccountEmail'), userNotFound: true },
           { status: 404 }
         )
       }
@@ -120,10 +122,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (!sendResult.success) {
-      return NextResponse.json(
-        { error: `Failed to send OTP via ${resolvedChannel}. Please try again.` },
-        { status: 500 }
-      )
+      const failure =
+        resolvedChannel === 'sms'
+          ? t('errors.sendFailedSms')
+          : resolvedChannel === 'whatsapp'
+            ? t('errors.sendFailedWhatsapp')
+            : t('errors.sendFailedEmail')
+      return NextResponse.json({ error: failure }, { status: 500 })
     }
 
     await recordSendOtp(email)
@@ -137,6 +142,6 @@ export async function POST(request: NextRequest) {
       policyVersion: POLICY_VERSION,
     })
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.sendFailed') }, { status: 500 })
   }
 }

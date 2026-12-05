@@ -761,5 +761,95 @@
     "accept": "Accept and continue",
     "footerBusiness": "Business portal · Acceptance required to continue.",
     "footerCustomer": "Customer storefront · Acceptance required to continue."
+  },
+  "vault": {
+    "shell": {
+      "badge": "Vault",
+      "library": "Library",
+      "closeSearch": "Close search",
+      "searchLibrary": "Search library",
+      "searchPlaceholder": "Search your library",
+      "account": "Account",
+      "notSignedIn": "Not signed in",
+      "backToStore": "Back to store",
+      "myOrders": "My orders",
+      "signingOut": "Signing out…",
+      "signOut": "Sign out",
+      "accountMenu": "Account menu",
+      "closeMenu": "Close menu",
+      "storeFallback": "Store"
+    },
+    "grid": {
+      "title": "Your library",
+      "emptyHint": "Digital purchases appear here.",
+      "count": "{count, plural, one {{count} item} other {{count} items}}",
+      "countShown": "{count, plural, one {{count} item} other {{count} items}} · {shown} shown",
+      "filterCategory": "Filter by category",
+      "all": "All",
+      "filterBrand": "Filter by brand",
+      "allBrands": "All brands",
+      "noMatches": "No matches",
+      "noMatchesHint": "Nothing in your library matches the current search or filter.",
+      "clearFilters": "Clear filters",
+      "noPurchases": "No purchases yet",
+      "noPurchasesHint": "Videos, audio, books and other digital products you buy show up here, ready to open.",
+      "browse": "Browse the store"
+    },
+    "kind": {
+      "video": "Video",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "other": "File"
+    },
+    "subscription": "Subscription",
+    "fileCount": "{count, plural, one {{count} file} other {{count} files}}",
+    "access": {
+      "lifetime": "Lifetime access",
+      "expired": "Access expired",
+      "until": "Access until {date}"
+    },
+    "guard": {
+      "hidden": "Content hidden",
+      "idle": "Hidden while inactive — move the pointer, tap or press a key to continue.",
+      "away": "Return to this window to keep viewing.",
+      "capture": "Release the keys to keep viewing.",
+      "exitFullscreen": "Exit fullscreen",
+      "fullscreen": "Fullscreen",
+      "printDisabled": "Printing is disabled for protected content.",
+      "notice": "Watermarked with your identity. Browsers can't fully block screenshots or screen recording, so content hides when you look away or go idle. Sharing it breaks its licence."
+    },
+    "viewer": {
+      "files": "Files",
+      "streamingOnly": "Streaming only — download isn't available for this file.",
+      "imageError": "Could not load image.",
+      "openOutside": "This file type opens outside the browser — use the download below.",
+      "noPreview": "This file type cannot be previewed and downloads are not enabled.",
+      "preparing": "Preparing…",
+      "download": "Download",
+      "fileError": "Could not load this file.",
+      "loading": "Loading…",
+      "loadingDoc": "Loading document…",
+      "renderError": "Could not render this document."
+    },
+    "meta": {
+      "title": "Vault",
+      "description": "Your purchased digital library"
+    },
+    "page": {
+      "signInLibrary": "Please sign in to view your library.",
+      "signInItem": "Please sign in to open this item.",
+      "unavailable": "Item unavailable",
+      "noAccess": "You don't have access to this item, or it has no readable files yet.",
+      "back": "Back to library",
+      "breadcrumb": "Breadcrumb"
+    },
+    "skeleton": {
+      "loadingLibrary": "Loading library",
+      "loadingItem": "Loading item"
+    },
+    "callback": {
+      "title": "Link expired",
+      "body": "This sign-in link has expired or was already used. <link>Try again</link>."
+    }
   }
 }
