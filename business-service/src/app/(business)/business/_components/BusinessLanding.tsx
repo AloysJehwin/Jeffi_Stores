@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { useTranslations } from 'next-intl'
 import { verifyBusinessToken } from '@/lib/auth/jwt'
 import { bp } from '@/lib/shared/business-path'
 import BusinessPublicHeader from '@/components/business/PublicHeader'
@@ -24,6 +25,7 @@ export async function getBusinessAuthState(): Promise<BusinessAuthState> {
 
 /** The /business landing, shown while the store has no business homepage. */
 export default function BusinessLanding({ host, authState }: { host: string; authState: BusinessAuthState }) {
+  const t = useTranslations('business.landing')
   return (
     <div className="bg-surface min-h-screen">
       <BusinessPublicHeader authState={authState} />
@@ -56,32 +58,33 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
                   />
                 </svg>
-                For Procurement Teams
+                {t('eyebrow')}
               </span>
 
               <h1 className="font-black text-white leading-[0.95] tracking-tight text-[clamp(2rem,5vw,4rem)]">
-                Industrial supplies
-                <br />
-                <span className="text-accent-400">at business prices</span>
+                {t.rich('heroTitle', {
+                  br: () => <br />,
+                  accent: chunks => <span className="text-accent-400">{chunks}</span>,
+                })}
               </h1>
 
               <p className="text-white/60 text-xs sm:text-sm leading-relaxed max-w-[260px] sm:max-w-xs">
-                Tiered discounts, GST-compliant invoicing, custom quotes, and a dedicated buying experience.
+                {t('heroBody')}
               </p>
 
               <div className="flex flex-col gap-2">
                 {[
                   {
                     icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
-                    label: 'Tiered bulk pricing',
+                    label: t('bullets.pricing'),
                   },
                   {
                     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-                    label: 'GST-compliant invoices',
+                    label: t('bullets.invoices'),
                   },
                   {
                     icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-                    label: '24h RFQ turnaround',
+                    label: t('bullets.rfq'),
                   },
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-2.5">
@@ -104,7 +107,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   href={bp('/business/signup', host)}
                   className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
                 >
-                  Register Your Business
+                  {t('registerBusiness')}
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
@@ -113,11 +116,11 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   href={bp('/business/signin', host)}
                   className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
                 >
-                  Sign In
+                  {t('signIn')}
                 </Link>
               </div>
 
-              <p className="text-white/40 text-[10px]">Approval typically takes 1 business day.</p>
+              <p className="text-white/40 text-[10px]">{t('approvalTime')}</p>
             </div>
           </div>
         </div>
@@ -125,32 +128,32 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
         <section id="advantages" className="py-16 sm:py-20 border-b border-border-default">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">Why register as a business</h2>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">{t('advantages.title')}</h2>
               <p className="text-foreground-secondary">
-                A separate portal designed for repeat procurement, GST workflows, and bulk negotiations.
+                {t('advantages.subtitle')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {[
                 {
-                  title: 'Tiered bulk pricing',
-                  body: 'Approved buyers see category-level discounts on every product, applied automatically at checkout.',
+                  title: t('bullets.pricing'),
+                  body: t('advantages.pricingBody'),
                   icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
                 },
                 {
-                  title: 'Custom RFQs',
-                  body: 'Request a quote on any cart, negotiate prices in-thread with our team, and convert directly into an order.',
+                  title: t('advantages.rfqTitle'),
+                  body: t('advantages.rfqBody'),
                   icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
                 },
                 {
-                  title: 'GST-compliant invoices',
-                  body: 'Every invoice is generated with your GSTIN, HSN codes, and proper tax breakdown. Download anytime.',
+                  title: t('bullets.invoices'),
+                  body: t('advantages.invoicesBody'),
                   icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
                 },
                 {
-                  title: 'Dedicated support',
-                  body: 'Priority response on order issues, returns, and bulk dispatch. WhatsApp + email, no IVR.',
+                  title: t('advantages.supportTitle'),
+                  body: t('advantages.supportBody'),
                   icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z',
                 },
               ].map(f => (
@@ -174,40 +177,25 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
         <section id="how-it-works" className="py-16 sm:py-20 border-b border-border-default bg-surface-secondary">
           <div className="container mx-auto px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">How it works</h2>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">{t('steps.title')}</h2>
               <p className="text-foreground-secondary">
-                From sign-up to your first delivery — typically within a week.
+                {t('steps.subtitle')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
               {[
-                { n: '1', t: 'Register', b: 'Sign up with your business email, GSTIN, and shipping address.' },
-                {
-                  n: '2',
-                  t: 'Get verified',
-                  b: 'Our team verifies your details and applies category-level discounts.',
-                },
-                {
-                  n: '3',
-                  t: 'Browse or RFQ',
-                  b: 'Add products to cart at business prices, or request a custom quote.',
-                },
-                {
-                  n: '4',
-                  t: 'Order &amp; track',
-                  b: 'Pay or use approved credit. Track Delhivery delivery in real time.',
-                },
+                { n: '1', title: t('steps.registerTitle'), body: t('steps.registerBody') },
+                { n: '2', title: t('steps.verifyTitle'), body: t('steps.verifyBody') },
+                { n: '3', title: t('steps.browseTitle'), body: t('steps.browseBody') },
+                { n: '4', title: t('steps.orderTitle'), body: t('steps.orderBody') },
               ].map(step => (
                 <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6">
                   <div className="w-10 h-10 rounded-full bg-accent-500 text-white font-extrabold flex items-center justify-center mb-3">
                     {step.n}
                   </div>
-                  <h3 className="text-base font-bold text-foreground mb-1.5">{step.t}</h3>
-                  <p
-                    className="text-sm text-foreground-secondary leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: step.b }}
-                  />
+                  <h3 className="text-base font-bold text-foreground mb-1.5">{step.title}</h3>
+                  <p className="text-sm text-foreground-secondary leading-relaxed">{step.body}</p>
                 </div>
               ))}
             </div>
@@ -217,25 +205,25 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
         <section id="faq" className="py-16 sm:py-20 border-b border-border-default">
           <div className="container mx-auto px-4 sm:px-6 max-w-3xl">
             <div className="text-center mb-10">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">Frequently asked</h2>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">{t('faq.title')}</h2>
             </div>
             <div className="space-y-3">
               {[
                 {
-                  q: 'How long does approval take?',
-                  a: 'Typically 1 business day after we receive your GSTIN and verify the business address. You will get an email when your account is approved.',
+                  q: t('faq.approvalQ'),
+                  a: t('faq.approvalA'),
                 },
                 {
-                  q: 'Do I have to use credit?',
-                  a: 'No. You can pay by Razorpay, UPI, or bank transfer per order. Net-30 credit is available on request once your account has a few completed orders.',
+                  q: t('faq.creditQ'),
+                  a: t('faq.creditA'),
                 },
                 {
-                  q: 'Can I get bulk pricing without registering?',
-                  a: 'Catalog prices are available to everyone, but tiered category discounts and the RFQ flow are only available to approved business accounts.',
+                  q: t('faq.pricingQ'),
+                  a: t('faq.pricingA'),
                 },
                 {
-                  q: 'Is the catalog the same as the consumer storefront?',
-                  a: 'Yes — same SKUs, same stock. The business portal layers on category discounts, GSTIN invoicing, and the quote-request workflow.',
+                  q: t('faq.catalogQ'),
+                  a: t('faq.catalogA'),
                 },
               ].map(item => (
                 <details key={item.q} className="group bg-surface-elevated rounded-xl border border-border-default p-4">
@@ -271,16 +259,16 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] via-[#0d0d0d]/90 to-[#0d0d0d]/60" />
             </div>
             <div className="relative z-10 container mx-auto px-4 sm:px-6">
-              <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">Ready to start procuring?</h2>
+              <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">{t('cta.title')}</h2>
               <p className="text-white/60 mb-8 max-w-xl mx-auto text-sm">
-                Register in minutes. Approval is fast, and you only see business prices once verified.
+                {t('cta.body')}
               </p>
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={bp('/business/signup', host)}
                   className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
                 >
-                  Register Your Business
+                  {t('registerBusiness')}
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
@@ -289,7 +277,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   href={bp('/business/signin', host)}
                   className="px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
                 >
-                  Sign In
+                  {t('signIn')}
                 </Link>
               </div>
             </div>

@@ -3,19 +3,23 @@
 import { Suspense, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup, consumeGoogleRedirect, type GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import OAuthEmailField from '@/components/auth/OAuthEmailField'
-import { isSocialProvider, oauthErrorMessage } from '@/lib/auth/social/types'
+import { isSocialProvider, OAUTH_ERRORS } from '@/lib/auth/social/types'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { bp } from '@/lib/shared/business-path'
 import DatePicker from '@/components/ui/DatePicker'
-import AuthSplitShell, { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { isValidDob } from '@/lib/shared/format'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+
+// AUTH_POINTS.business, translated.
+const POINTS = ['rates', 'rfq', 'support', 'history'] as const
 
 export default function BusinessSignUpWrapper() {
   return (
@@ -26,6 +30,9 @@ export default function BusinessSignUpWrapper() {
 }
 
 function BusinessSignUpPage() {
+  const t = useTranslations('business.signup')
+  // The sign-in page's wording where both screens say the same thing.
+  const ts = useTranslations('business.signin')
   const router = useRouter()
   const searchParams = useSearchParams()
   const config = useStoreConfig()
@@ -39,7 +46,11 @@ function BusinessSignUpPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
-  const [error, setError] = useState(oauthErrorMessage(searchParams.get('oauth_error')))
+  // i18n-keys: business.signin.oauth.*
+  const [error, setError] = useState(() => {
+    const code = searchParams.get('oauth_error')
+    return code ? ts(`oauth.${Object.prototype.hasOwnProperty.call(OAUTH_ERRORS, code) ? code : 'failed'}`) : ''
+  })
   const [policyAccepted, setPolicyAccepted] = useState(false)
   const otpInputRef = useRef<HTMLInputElement>(null)
   const submittedOtpRef = useRef<string>('')
@@ -74,7 +85,7 @@ function BusinessSignUpPage() {
       .then(d => {
         const pending = d?.pending
         if (!pending || pending.portal !== 'business') {
-          setError('Your sign-up session expired. Please try again.')
+          setError(t('errors.sessionExpired'))
           return
         }
         setEmail(pending.profile?.email || '')
@@ -84,8 +95,8 @@ function BusinessSignUpPage() {
         setIsGoogleFlow(true)
         setStep('details')
       })
-      .catch(() => setError('Your sign-up session expired. Please try again.'))
-  }, [oauthParam])
+      .catch(() => setError(t('errors.sessionExpired')))
+  }, [oauthParam, t])
 
   // Not removed here: Strict Mode runs this effect twice in dev. Cleared once the account is created.
   useEffect(() => {
@@ -94,7 +105,7 @@ function BusinessSignUpPage() {
     try {
       const raw = sessionStorage.getItem('business_google_signup')
       if (!raw) {
-        setError('Google sign-up session expired. Please try again.')
+        setError(t('errors.googleSessionExpired'))
         setIsGoogleFlow(false)
         return
       }
@@ -106,7 +117,7 @@ function BusinessSignUpPage() {
       setIsGoogleFlow(true)
       setStep('details')
     } catch {
-      setError('Google sign-up session expired. Please try again.')
+      setError(t('errors.googleSessionExpired'))
       setIsGoogleFlow(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,8 +136,8 @@ function BusinessSignUpPage() {
 
   useEffect(() => {
     if (resendCooldown <= 0) return
-    const t = setTimeout(() => setResendCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setResendCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
   }, [resendCooldown])
 
   const handlePinChange = (val: string) => {
@@ -186,13 +197,13 @@ function BusinessSignUpPage() {
         if (res.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
           setStep('otp')
-          throw new Error(data.error || 'Please wait before requesting another OTP')
+          throw new Error(data.error || ts('errors.waitOtp'))
         }
         if (data.userExists) {
           router.push(`${bp('/business/signin')}?email=${encodeURIComponent(email)}`)
           return
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || ts('errors.sendOtp'))
       }
       setStep('otp')
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30)
@@ -218,7 +229,7 @@ function BusinessSignUpPage() {
         body: JSON.stringify({ email, otp: otpValue }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Invalid OTP')
+      if (!res.ok) throw new Error(data.error || t('errors.invalidOtp'))
       setStep('details')
     } catch (err: any) {
       setError(err.message)
@@ -257,7 +268,7 @@ function BusinessSignUpPage() {
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 429 && typeof data.retryAfter === 'number') setResendCooldown(data.retryAfter)
-        throw new Error(data.error || 'Failed to resend OTP')
+        throw new Error(data.error || ts('errors.resendOtp'))
       }
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
       setTimeout(() => otpInputRef.current?.focus(), 0)
@@ -279,7 +290,7 @@ function BusinessSignUpPage() {
     setError('')
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError('Google sign-in is not configured')
+      setError(ts('errors.googleNotConfigured'))
       return
     }
     via.current = 'google'
@@ -298,7 +309,7 @@ function BusinessSignUpPage() {
         body: JSON.stringify({ accessToken: result.accessToken }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Google sign-in failed')
+      if (!res.ok) throw new Error(data.error || ts('errors.google'))
       if (data.newUser) {
         try {
           sessionStorage.setItem(
@@ -330,39 +341,39 @@ function BusinessSignUpPage() {
     e.preventDefault()
     setError('')
     if (pinCode.length !== 6) {
-      setError('Enter a valid 6-digit PIN code')
+      setError(t('errors.pinCode'))
       return
     }
     if (!city.trim() || !addrState.trim()) {
-      setError('PIN code lookup failed — enter city and state manually')
+      setError(t('errors.pinLookup'))
       return
     }
     if (!companyName.trim()) {
-      setError('Company name is required')
+      setError(t('errors.companyName'))
       return
     }
     if (!gstNumber.trim()) {
-      setError('GST number is required')
+      setError(t('errors.gstNumber'))
       return
     }
     if (!industry.trim()) {
-      setError('Please select an industry')
+      setError(t('errors.industry'))
       return
     }
     if (!firstName.trim()) {
-      setError('First name is required')
+      setError(t('errors.firstName'))
       return
     }
     if (phone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(ts('errors.mobile'))
       return
     }
     if (!isValidDob(dob)) {
-      setError('Enter a valid date of birth')
+      setError(t('errors.dob'))
       return
     }
     if (oauthPending?.needsEmail && !oauthEmailVerified) {
-      setError('Verify your email address to continue')
+      setError(t('errors.verifyEmail'))
       return
     }
     const businessAddress = buildBusinessAddress()
@@ -392,7 +403,7 @@ function BusinessSignUpPage() {
             router.push(`${bp('/business/signin')}?email=${encodeURIComponent(email)}&notice=already_registered`)
             return
           }
-          throw new Error(data.error || 'Signup failed')
+          throw new Error(data.error || t('errors.signup'))
         }
         try {
           sessionStorage.removeItem('business_google_signup')
@@ -424,7 +435,7 @@ function BusinessSignUpPage() {
           router.push(`${bp('/business/signin')}?email=${encodeURIComponent(email)}&notice=already_registered`)
           return
         }
-        throw new Error(data.error || 'Signup failed')
+        throw new Error(data.error || t('errors.signup'))
       }
       go(bp('/business/pending'))
     } catch (err: any) {
@@ -434,19 +445,20 @@ function BusinessSignUpPage() {
     }
   }
 
+  // Values are saved as they are; only the labels are translated.
   const industries = [
-    'Manufacturing',
-    'Construction',
-    'Solar & Renewable Energy',
-    'Electronics & Electrical',
-    'Retail & Distribution',
-    'Engineering & Fabrication',
-    'Agriculture',
-    'Education',
-    'Government',
-    'Healthcare',
-    'IT & Technology',
-    'Other',
+    { value: 'Manufacturing', label: t('industries.manufacturing') },
+    { value: 'Construction', label: t('industries.construction') },
+    { value: 'Solar & Renewable Energy', label: t('industries.solar') },
+    { value: 'Electronics & Electrical', label: t('industries.electronics') },
+    { value: 'Retail & Distribution', label: t('industries.retail') },
+    { value: 'Engineering & Fabrication', label: t('industries.engineering') },
+    { value: 'Agriculture', label: t('industries.agriculture') },
+    { value: 'Education', label: t('industries.education') },
+    { value: 'Government', label: t('industries.government') },
+    { value: 'Healthcare', label: t('industries.healthcare') },
+    { value: 'IT & Technology', label: t('industries.it') },
+    { value: 'Other', label: t('industries.other') },
   ]
 
   const inputCls =
@@ -460,21 +472,21 @@ function BusinessSignUpPage() {
       <AuthSplitShell
         brandName={config.identity.name}
         logoUrl={config.identity.logoUrl}
-        headline="Become a business partner"
-        sub="Apply once for trade pricing, bulk quotes and GST invoicing in your company's name."
-        points={AUTH_POINTS.business}
-        footnote="Applications are reviewed within 24–48 hours."
+        headline={t('shell.headline')}
+        sub={t('shell.sub')}
+        points={POINTS.map(point => ts(`points.${point}`))}
+        footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
           <>
           <span className="hidden sm:inline-flex items-center text-sm text-foreground-secondary bg-surface/90 backdrop-blur px-3 py-2 rounded-lg border border-border-default">
-            Already have an account?
+            {t('corner.prompt')}
           </span>
           <Link
             href={bp('/business/signin')}
             className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
           >
-            Sign in
+            {t('corner.action')}
           </Link>
           </>
         }
@@ -484,15 +496,13 @@ function BusinessSignUpPage() {
                 href="/"
                 className="text-sm text-foreground-muted hover:text-foreground mb-6 flex items-center gap-1"
               >
-                ← Back to store
+                {ts('backToStore')}
               </Link>
               <h1 className="ui-heading text-3xl font-bold text-foreground">
-                {step === 'details' ? 'Business Details' : 'Business Sign Up'}
+                {step === 'details' ? t('details.title') : t('title')}
               </h1>
               <p className="text-sm text-foreground-secondary mt-2">
-                {step === 'details'
-                  ? 'Tell us about your business — our team will review your application.'
-                  : 'Create a business partner account to access exclusive pricing.'}
+                {step === 'details' ? t('details.intro') : t('intro')}
               </p>
             </div>
 
@@ -507,7 +517,7 @@ function BusinessSignUpPage() {
               <>
                 <SocialSignInButtons
                   portal="business"
-                  busyLabel="Please wait…"
+                  busyLabel={t('pleaseWait')}
                   onGooglePlatform={() => handleGoogleSignUp()}
                   googleBusy={googleBusy}
                   className="mb-5"
@@ -517,19 +527,20 @@ function BusinessSignUpPage() {
                       <div className="w-full border-t border-border-default" />
                     </div>
                     <div className="relative flex justify-center text-xs">
-                      <span className="px-3 bg-surface text-foreground-muted">or continue with email</span>
+                      <span className="px-3 bg-surface text-foreground-muted">{ts('orEmail')}</span>
                     </div>
                   </div>
                 </SocialSignInButtons>
                 <form onSubmit={handleSendOTP} className="space-y-5">
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1.5">Business Email</label>
+                    <label className="block text-sm font-medium text-foreground-secondary mb-1.5">{ts('email.label')}</label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      // i18n-ignore: example address
                       placeholder="you@company.com"
                     />
                   </div>
@@ -541,21 +552,24 @@ function BusinessSignUpPage() {
                     {formBusy ? (
                       <>
                         <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                        Sending…
+                        {ts('email.sending')}
                       </>
                     ) : (
-                      'Send Verification Code'
+                      t('sendCode')
                     )}
                   </button>
                 </form>
                 <p className="mt-6 text-sm text-center text-foreground-secondary">
-                  Already have an account?{' '}
-                  <Link
-                    href={bp('/business/signin')}
-                    className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
-                  >
-                    Sign in
-                  </Link>
+                  {t.rich('haveAccount', {
+                    link: chunks => (
+                      <Link
+                        href={bp('/business/signin')}
+                        className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
               </>
             )}
@@ -565,12 +579,12 @@ function BusinessSignUpPage() {
               <form onSubmit={handleOTPSubmit} className="space-y-5">
                 <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                   <p className="text-sm text-blue-800 dark:text-blue-300">
-                    We&apos;ve sent a 6-digit code to <strong>{email}</strong>
+                    {ts.rich('otp.sentEmail', { email, b: chunks => <strong>{chunks}</strong> })}
                   </p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                    Verification Code
+                    {ts('otp.code')}
                   </label>
                   <input
                     type="text"
@@ -597,7 +611,7 @@ function BusinessSignUpPage() {
                     disabled={formBusy || resendCooldown > 0}
                     className="text-accent-600 dark:text-accent-400 font-medium disabled:opacity-50"
                   >
-                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                    {resendCooldown > 0 ? ts('otp.resendIn', { seconds: resendCooldown }) : ts('otp.resend')}
                   </button>
                   <button
                     type="button"
@@ -608,7 +622,7 @@ function BusinessSignUpPage() {
                     }}
                     className="text-foreground-secondary hover:text-foreground"
                   >
-                    Change Email
+                    {t('changeEmail')}
                   </button>
                 </div>
                 <label className="flex items-start gap-2 text-sm text-foreground-secondary cursor-pointer">
@@ -619,25 +633,18 @@ function BusinessSignUpPage() {
                     className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                   />
                   <span>
-                    I agree to the{' '}
-                    <a
-                      href="/legal/privacy-policy"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Privacy Policy
-                    </a>{' '}
-                    and{' '}
-                    <a
-                      href="/legal/terms-and-conditions"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Terms &amp; Conditions
-                    </a>
-                    .
+                    {ts.rich('agree', {
+                      privacy: chunks => (
+                        <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+                          {chunks}
+                        </a>
+                      ),
+                      terms: chunks => (
+                        <a href="/legal/terms-and-conditions" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+                          {chunks}
+                        </a>
+                      ),
+                    })}
                   </span>
                 </label>
                 <button
@@ -648,10 +655,10 @@ function BusinessSignUpPage() {
                   {formBusy ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                      Verifying…
+                      {t('verifying')}
                     </>
                   ) : (
-                    'Verify Email'
+                    t('verifyEmail')
                   )}
                 </button>
               </form>
@@ -671,7 +678,7 @@ function BusinessSignUpPage() {
                 )}
                 {isGoogleFlow && !oauthPending?.needsEmail && (
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Email</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{ts('channels.email')}</label>
                     <input
                       type="email"
                       value={email}
@@ -684,29 +691,29 @@ function BusinessSignUpPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">First Name *</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.firstName')}</label>
                     <input
                       type="text"
                       required
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
                       className={inputCls}
-                      placeholder="First"
+                      placeholder={t('details.firstPlaceholder')}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Last Name</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.lastName')}</label>
                     <input
                       type="text"
                       value={lastName}
                       onChange={e => setLastName(e.target.value)}
                       className={inputCls}
-                      placeholder="Last"
+                      placeholder={t('details.lastPlaceholder')}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">Mobile Number *</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.mobile')}</label>
                   <div className="flex">
                     <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm">
                       +91
@@ -723,33 +730,33 @@ function BusinessSignUpPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">Date of Birth *</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.dob')}</label>
                   <DatePicker
                     value={dob}
                     onChange={setDob}
                     max={new Date().toISOString().slice(0, 10)}
-                    placeholder="dd/mm/yyyy"
+                    placeholder={t('details.dobPlaceholder')}
                     className="w-full"
                   />
                   {dob.length > 0 && !isValidDob(dob) && (
-                    <p className="mt-1 text-xs text-red-500">Enter a valid date of birth</p>
+                    <p className="mt-1 text-xs text-red-500">{t('errors.dob')}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">Company Name *</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.companyName')}</label>
                   <input
                     type="text"
                     required
                     value={companyName}
                     onChange={e => setCompanyName(e.target.value)}
                     className={inputCls}
-                    placeholder="Your Company Pvt. Ltd."
+                    placeholder={t('details.companyPlaceholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">GST Number *</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.gstNumber')}</label>
                   <input
                     type="text"
                     required
@@ -757,13 +764,14 @@ function BusinessSignUpPage() {
                     onChange={e => setGstNumber(e.target.value.toUpperCase())}
                     maxLength={15}
                     className={`${inputCls} font-mono tracking-wider`}
+                    // i18n-ignore: example GSTIN
                     placeholder="22AAAAA0000A1Z5"
                   />
                 </div>
 
                 {/* Structured address */}
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">PIN Code *</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.pinCode')}</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -772,7 +780,7 @@ function BusinessSignUpPage() {
                       value={pinCode}
                       onChange={e => handlePinChange(e.target.value)}
                       className={`${inputCls} pr-8`}
-                      placeholder="6-digit PIN"
+                      placeholder={t('details.pinPlaceholder')}
                     />
                     {pinLookupState === 'loading' && (
                       <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
@@ -802,19 +810,19 @@ function BusinessSignUpPage() {
                   </div>
                   {pinLookupState === 'error' && (
                     <p className="mt-1 text-xs text-red-500">
-                      PIN code not found — enter city and state below manually.
+                      {t('details.pinNotFound')}
                     </p>
                   )}
                 </div>
 
                 {(pinLookupState === 'found' || pinLookupState === 'error') && (
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Locality / Area</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.locality')}</label>
                     {localities.length > 0 ? (
                       <AdminSelect
                         value={locality}
                         onChange={setLocality}
-                        placeholder="Select locality…"
+                        placeholder={t('details.selectLocality')}
                         options={localities.map(l => ({ value: l, label: l }))}
                         sm
                       />
@@ -824,7 +832,7 @@ function BusinessSignUpPage() {
                         value={locality}
                         onChange={e => setLocality(e.target.value)}
                         className={inputCls}
-                        placeholder="Locality / area name"
+                        placeholder={t('details.localityPlaceholder')}
                       />
                     )}
                   </div>
@@ -832,20 +840,20 @@ function BusinessSignUpPage() {
 
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                    Landmark <span className="text-foreground-muted">(optional)</span>
+                    {t('details.landmark')} <span className="text-foreground-muted">{t('details.optional')}</span>
                   </label>
                   <input
                     type="text"
                     value={landmark}
                     onChange={e => setLandmark(e.target.value)}
                     className={inputCls}
-                    placeholder="Near post office, opposite temple…"
+                    placeholder={t('details.landmarkPlaceholder')}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">City *</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.city')}</label>
                     <input
                       type="text"
                       required
@@ -853,11 +861,11 @@ function BusinessSignUpPage() {
                       onChange={e => setCity(e.target.value)}
                       readOnly={pinLookupState === 'found'}
                       className={`${inputCls} ${pinLookupState === 'found' ? 'bg-surface-secondary text-foreground-secondary' : ''}`}
-                      placeholder="City"
+                      placeholder={t('details.cityPlaceholder')}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">State *</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.state')}</label>
                     <input
                       type="text"
                       required
@@ -865,19 +873,19 @@ function BusinessSignUpPage() {
                       onChange={e => setAddrState(e.target.value)}
                       readOnly={pinLookupState === 'found'}
                       className={`${inputCls} ${pinLookupState === 'found' ? 'bg-surface-secondary text-foreground-secondary' : ''}`}
-                      placeholder="State"
+                      placeholder={t('details.statePlaceholder')}
                     />
                   </div>
                 </div>
 
                 <div>
                   <AdminSelect
-                    label="Industry *"
+                    label={t('details.industry')}
                     required
                     value={industry}
                     onChange={setIndustry}
-                    placeholder="Select industry…"
-                    options={industries.map(i => ({ value: i, label: i }))}
+                    placeholder={t('details.selectIndustry')}
+                    options={industries}
                     sm
                   />
                 </div>
@@ -890,15 +898,15 @@ function BusinessSignUpPage() {
                   {formBusy ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                      Submitting…
+                      {t('details.submitting')}
                     </>
                   ) : (
-                    'Submit Application'
+                    t('details.submit')
                   )}
                 </button>
 
                 <p className="text-xs text-foreground-muted text-center">
-                  Your application will be reviewed by our team within 24–48 hours.
+                  {t('details.reviewNote')}
                 </p>
               </form>
             )}
@@ -908,7 +916,7 @@ function BusinessSignUpPage() {
         <PhoneVerifyModal
           initialPhone={phone}
           abandonOnCancel
-          title="Verify your mobile number"
+          title={t('verifyPhone')}
           onVerified={() => {
             setShowPhoneVerify(false)
             go(bp('/business/pending'))

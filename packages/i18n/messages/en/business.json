@@ -1,1 +1,623 @@
-{}
+{
+  "catalog": {
+    "title": "Product Catalog",
+    "comingSoon": "Catalog coming soon — your negotiated prices will appear here."
+  },
+  "nav": {
+    "home": "Home",
+    "products": "Products",
+    "categories": "Categories",
+    "about": "About Us",
+    "support": "Support",
+    "portal": "Business",
+    "logoAlt": "{name} Logo",
+    "account": "Account",
+    "profile": "My Profile",
+    "orders": "My Orders",
+    "quotes": "My Quotes",
+    "signOut": "Sign Out",
+    "openMenu": "Open menu",
+    "cart": "Cart",
+    "continueToPortal": "Continue to Portal",
+    "approvalPending": "Approval Pending",
+    "signIn": "Sign In",
+    "register": "Register",
+    "whyBusiness": "Why Business",
+    "howItWorks": "How it Works",
+    "faq": "FAQ",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
+  },
+  "product": {
+    "share": "Share product",
+    "shareText": "Check out {name}",
+    "linkCopied": "Link copied to clipboard!",
+    "businessOffer": "Business offer",
+    "extrasTitle": "Videos, 3D & more",
+    "documentsTitle": "Documents & downloads",
+    "variantFallback": "Variant",
+    "subVariantFallback": "Sub-Variant",
+    "delivery": {
+      "freeTitle": "Free Delivery",
+      "freeSub": "On orders above ₹{amount}",
+      "returnsTitle": "Easy Returns",
+      "nonReturnableTitle": "Non-Returnable",
+      "returnsSub": "{days}-day return policy",
+      "nonReturnableSub": "This product cannot be returned",
+      "replacementTitle": "Free Replacement",
+      "nonReplaceableTitle": "Non-Replaceable",
+      "replacementSub": "{days}-day guarantee",
+      "nonReplaceableSub": "This product cannot be replaced",
+      "genuineTitle": "100% Genuine",
+      "genuineSub": "Verified authentic products"
+    },
+    "payment": {
+      "secure": "Secure Payment",
+      "upi": "UPI",
+      "cards": "Cards",
+      "netBanking": "Net Banking",
+      "wallets": "Wallets",
+      "cashOnDelivery": "Cash on Delivery"
+    },
+    "buyBy": "Buy by",
+    "mode": {
+      "unit": "By Piece",
+      "weight": "weight",
+      "length": "length"
+    },
+    "selectType": "Select {type}",
+    "selectWeight": "Select Weight",
+    "selectLength": "Select Length",
+    "optionOutOfStock": "{name} (Out of Stock)",
+    "showFewer": "Show fewer",
+    "showAll": "{count, plural, one {Show all {count} option} other {Show all {count} options}}",
+    "total": "Total",
+    "percentOff": "{percent}% off",
+    "youSave": "You save Rs. {amount}",
+    "discountBreakdown": "({mrp}% MRP discount + {business}% business discount)",
+    "inclusiveTaxes": "Inclusive of all taxes",
+    "inclusiveTaxesGst": "Inclusive of all taxes ({percent}% GST)",
+    "quantity": "Quantity",
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock",
+    "cod": "COD",
+    "deliverBy": "Deliver by <b>{date}</b>",
+    "change": "Change",
+    "minimumOrder": "Minimum order: {count} {unit}",
+    "needsOption": "Select an option to see the subscription price.",
+    "needsType": "Select a {type} to see the subscription price.",
+    "needsSubVariant": "Select a sub-variant to see the subscription price.",
+    "buyNow": "Buy Now",
+    "processing": "Processing...",
+    "addToCart": "Add to Cart",
+    "adding": "Adding...",
+    "maxInCart": "Max quantity already in cart",
+    "pickType": "Please select a {type}",
+    "pickSubVariant": "Please select a sub-variant",
+    "added": "Item added to cart!",
+    "addFailed": "Failed to add to cart",
+    "checkoutFailed": "Failed to start checkout",
+    "unreachable": "Could not reach the server. Please try again.",
+    "page": {
+      "notFound": "Product Not Found",
+      "metaDescription": "Buy {name} at {store}",
+      "featuresTitle": "Features & Use Cases",
+      "keyFeatures": "Key Features",
+      "useCases": "Use Cases",
+      "whoUses": "Who Uses It",
+      "application": "Application",
+      "description": "Product Description",
+      "related": "Related Products"
+    }
+  },
+  "quoteButton": {
+    "trigger": "Request Quote",
+    "title": "Request a Quote",
+    "itemsHint": "{count, plural, one {{count} item · click each to set target price} other {{count} items · click each to set target price}}",
+    "current": "Current",
+    "yourTarget": "Your Target",
+    "discount": "Discount",
+    "percentOff": "{percent}% off",
+    "maxDiscount": "Maximum discount is {percent}% — minimum target price is ₹{amount}",
+    "saving": "Potential saving of ₹{amount} per {unit} if approved",
+    "unit": "unit",
+    "atOrAbove": "Target price is at or above current price",
+    "submitFailed": "Failed to submit quote request",
+    "submitted": "Quote request {number} submitted! Our team will get back to you.",
+    "inStock": "In Stock",
+    "outOfStock": "Out of Stock",
+    "targetSet": "Target price set",
+    "variant": "Variant",
+    "selectVariant": "Select a variant",
+    "sizeOption": "Size / Option",
+    "selectOption": "Select an option",
+    "currentPrice": "Current Price",
+    "businessDiscount": "✦ Includes your {percent}% business discount",
+    "quantity": "Quantity",
+    "pieces": "= {count} pcs",
+    "targetPrice": "Target Price",
+    "targetPriceHint": "— optional, enter one",
+    "perUnit": "₹ per {unit}",
+    "example": "e.g. {amount}",
+    "percentDiscount": "% discount",
+    "itemNotes": "Item Notes",
+    "itemNotesHint": "— grade, brand, specs, etc.",
+    "itemNotesPlaceholder": "e.g. Grade 10.9, stainless, specific tolerance…",
+    "previousItem": "← Previous item",
+    "nextItem": "Next item →",
+    "additionalNotes": "Additional Notes",
+    "additionalNotesHint": "— delivery, urgency, project context",
+    "additionalPlaceholder": "Any other requirements or context for this quote…",
+    "overLimit": "Target price exceeds the {percent}% discount limit — please adjust before submitting.",
+    "submitting": "Submitting…",
+    "submit": "Submit Quote",
+    "submitMany": "{count, plural, one {Submit Quote ({count} item)} other {Submit Quote ({count} items)}}"
+  },
+  "home": {
+    "metaTitle": "For Businesses — {name}",
+    "metaDescription": "Bulk pricing, GST-compliant invoices, RFQ flow, and dedicated support for procurement teams."
+  },
+  "landing": {
+    "eyebrow": "For Procurement Teams",
+    "heroTitle": "Industrial supplies<br></br><accent>at business prices</accent>",
+    "heroBody": "Tiered discounts, GST-compliant invoicing, custom quotes, and a dedicated buying experience.",
+    "bullets": {
+      "pricing": "Tiered bulk pricing",
+      "invoices": "GST-compliant invoices",
+      "rfq": "24h RFQ turnaround"
+    },
+    "registerBusiness": "Register Your Business",
+    "signIn": "Sign In",
+    "approvalTime": "Approval typically takes 1 business day.",
+    "advantages": {
+      "title": "Why register as a business",
+      "subtitle": "A separate portal designed for repeat procurement, GST workflows, and bulk negotiations.",
+      "pricingBody": "Approved buyers see category-level discounts on every product, applied automatically at checkout.",
+      "rfqTitle": "Custom RFQs",
+      "rfqBody": "Request a quote on any cart, negotiate prices in-thread with our team, and convert directly into an order.",
+      "invoicesBody": "Every invoice is generated with your GSTIN, HSN codes, and proper tax breakdown. Download anytime.",
+      "supportTitle": "Dedicated support",
+      "supportBody": "Priority response on order issues, returns, and bulk dispatch. WhatsApp + email, no IVR."
+    },
+    "steps": {
+      "title": "How it works",
+      "subtitle": "From sign-up to your first delivery — typically within a week.",
+      "registerTitle": "Register",
+      "registerBody": "Sign up with your business email, GSTIN, and shipping address.",
+      "verifyTitle": "Get verified",
+      "verifyBody": "Our team verifies your details and applies category-level discounts.",
+      "browseTitle": "Browse or RFQ",
+      "browseBody": "Add products to cart at business prices, or request a custom quote.",
+      "orderTitle": "Order &amp; track",
+      "orderBody": "Pay or use approved credit. Track Delhivery delivery in real time."
+    },
+    "faq": {
+      "title": "Frequently asked",
+      "approvalQ": "How long does approval take?",
+      "approvalA": "Typically 1 business day after we receive your GSTIN and verify the business address. You will get an email when your account is approved.",
+      "creditQ": "Do I have to use credit?",
+      "creditA": "No. You can pay by Razorpay, UPI, or bank transfer per order. Net-30 credit is available on request once your account has a few completed orders.",
+      "pricingQ": "Can I get bulk pricing without registering?",
+      "pricingA": "Catalog prices are available to everyone, but tiered category discounts and the RFQ flow are only available to approved business accounts.",
+      "catalogQ": "Is the catalog the same as the consumer storefront?",
+      "catalogA": "Yes — same SKUs, same stock. The business portal layers on category discounts, GSTIN invoicing, and the quote-request workflow."
+    },
+    "cta": {
+      "title": "Ready to start procuring?",
+      "body": "Register in minutes. Approval is fast, and you only see business prices once verified."
+    }
+  },
+  "cart": {
+    "title": "Shopping Cart",
+    "empty": {
+      "title": "Your cart is empty",
+      "body": "Start shopping to add items to your cart",
+      "browse": "Browse Products"
+    },
+    "noItems": {
+      "title": "Your cart is empty.",
+      "hint": "Move an item from below or <link>browse products</link>."
+    },
+    "errors": {
+      "startCheckout": "Failed to start checkout",
+      "unreachable": "Could not reach the server. Please try again.",
+      "updateQuantity": "Failed to update quantity",
+      "remove": "Failed to remove item",
+      "invalidCoupon": "Invalid coupon",
+      "applyCoupon": "Failed to apply coupon",
+      "save": "Failed to save",
+      "move": "Failed to move"
+    },
+    "toast": {
+      "removed": "Item removed from cart",
+      "saved": "Saved for later",
+      "moved": "Moved to cart",
+      "couponApplied": "Coupon \"{code}\" applied — saving ₹{amount}"
+    },
+    "confirmRemove": {
+      "title": "Remove from Cart",
+      "message": "Are you sure you want to remove this item from your cart?"
+    },
+    "item": {
+      "regular": "Regular:",
+      "businessPrice": "Business price:",
+      "extraOff": "✦ {percent}% extra off",
+      "percentOff": "{percent}% off",
+      "digitalQty": "Qty 1 · Digital",
+      "loading": "Loading",
+      "decrease": "Decrease quantity for {name}",
+      "increase": "Increase quantity for {name}",
+      "saveAria": "Save {name} for later",
+      "save": "Save for later",
+      "removeAria": "Remove {name} from cart",
+      "subtotal": "Subtotal:",
+      "moveToCart": "Move to cart"
+    },
+    "saved": {
+      "title": "Saved for later"
+    },
+    "summary": {
+      "title": "Order Summary",
+      "applied": "{code} applied",
+      "couponPlaceholder": "Coupon code",
+      "apply": "Apply",
+      "subtotal": "Subtotal ({count} items)",
+      "inclGst": "Incl. GST",
+      "coupon": "Coupon ({code})",
+      "total": "Total",
+      "youSave": "You save ₹{amount} with this coupon",
+      "taxNote": "Price inclusive of all taxes",
+      "starting": "Starting…",
+      "proceed": "Proceed to Checkout",
+      "login": "Login to Checkout",
+      "newCustomer": "New customer? <link>Create an account</link>",
+      "continueShopping": "Continue Shopping",
+      "requestQuote": "Request Quote for Cart"
+    }
+  },
+  "checkout": {
+    "title": "Place Order",
+    "confirming": {
+      "title": "Confirming your payment…",
+      "body": "Your payment was received. We're confirming your order — please don't close this page.",
+      "retry": "Retry confirmation"
+    },
+    "toast": {
+      "paymentConfirmed": "Payment confirmed!",
+      "paymentSuccessful": "Payment successful!",
+      "paymentCancelled": "Payment cancelled — your cart is still here.",
+      "previousCancelled": "Previous order cancelled. You can now place a new order."
+    },
+    "errors": {
+      "notConfirmed": "Could not confirm payment. Check My Orders or contact support.",
+      "gateway": "Failed to load payment gateway. Please try manual payment.",
+      "verification": "Payment verification failed",
+      "verificationSupport": "Payment verification failed. Please contact support.",
+      "receivedUnconfirmed": "Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: {paymentId}",
+      "initiate": "Failed to initiate payment",
+      "startPayment": "Failed to start payment",
+      "paymentFailed": "Payment failed. Please try again.",
+      "cancelOrder": "Failed to cancel order",
+      "selectAddress": "Please select a delivery address",
+      "notServiceable": "This pincode is not serviceable for delivery. Please use a different address.",
+      "createOrder": "Failed to create order"
+    },
+    "previous": {
+      "goTo": "Go to Order #{number}",
+      "cancelling": "Cancelling...",
+      "cancel": "Cancel Previous Order"
+    },
+    "items": {
+      "title": "Order Items",
+      "percentOff": "{percent}% off",
+      "inclGst": "incl. ₹{amount} GST @ {percent}%"
+    },
+    "address": {
+      "title": "Delivery Address",
+      "change": "Change",
+      "landmark": "Landmark: {landmark}",
+      "phone": "Phone: {phone}"
+    },
+    "notes": {
+      "title": "Order Notes (Optional)",
+      "placeholder": "Any special instructions or requests..."
+    },
+    "payment": {
+      "title": "Payment Method",
+      "manualTitle": "Request Manual Payment",
+      "manualDescription": "Our team will contact you for payment details",
+      "confirmTitle": "Order Confirmation",
+      "confirmBody": "Our team will contact you shortly to confirm your order and provide payment details."
+    },
+    "trust": {
+      "secure": "Secure Checkout",
+      "ssl": "256-bit SSL encryption",
+      "returns": "Easy Returns",
+      "returnPolicy": "7-day return policy",
+      "genuine": "Genuine Products",
+      "authentic": "100% authentic items",
+      "support": "24×7 Support",
+      "alwaysHelp": "Always here to help"
+    },
+    "summary": {
+      "title": "Order Summary",
+      "subtotal": "Subtotal",
+      "subtotalItems": "Subtotal ({count} items)",
+      "inclGst": "Incl. GST",
+      "coupon": "Coupon ({code})",
+      "businessDiscount": "Business Discount",
+      "delivery": "Delivery",
+      "free": "Free",
+      "total": "Total",
+      "taxNote": "Price inclusive of all taxes",
+      "contact": "Contact Us",
+      "placing": "Placing Order...",
+      "processing": "Processing...",
+      "pay": "Pay ₹{amount}",
+      "placeOrder": "Place Order",
+      "backToReview": "← Back to Review"
+    }
+  },
+  "signin": {
+    "shell": {
+      "headline": "Your exclusive B2B partner portal",
+      "sub": "Access custom pricing, request quotes on bulk orders, and manage your business purchases, all in one place.",
+      "footnote": "Business accounts are reviewed before trade pricing is unlocked."
+    },
+    "points": {
+      "rates": "Custom discount rates on your categories",
+      "rfq": "Request for Quote (RFQ) on any product",
+      "support": "Dedicated support for bulk orders",
+      "history": "Full order history and GST invoices"
+    },
+    "oauth": {
+      "cancelled": "Sign-in was cancelled.",
+      "not_available": "That sign-in method is not available on this store.",
+      "expired": "The sign-in took too long or was started in another browser. Please try again.",
+      "provider": "We could not complete the sign-in with that provider. Please try again.",
+      "inactive": "This account is inactive. Please contact support.",
+      "failed": "Sign-in failed. Please try again."
+    },
+    "corner": {
+      "prompt": "New business partner?",
+      "action": "Sign up"
+    },
+    "backToStore": "← Back to store",
+    "title": "Business Sign In",
+    "intro": "Access your {store} business partner account",
+    "alreadyRegistered": "You already have a business account. Please sign in below.",
+    "orEmail": "or continue with email",
+    "email": {
+      "label": "Business Email",
+      "sendVia": "Send OTP via",
+      "sending": "Sending…"
+    },
+    "channels": {
+      "email": "Email",
+      "whatsapp": "Business WhatsApp"
+    },
+    "mobile": {
+      "label": "Mobile Number",
+      "placeholder": "10-digit mobile number"
+    },
+    "otp": {
+      "sentEmail": "We've sent a 6-digit code to <b>{email}</b>",
+      "sentSms": "We've sent a 6-digit code via SMS to <b>+91 ••••• {last4}</b>",
+      "sentWhatsapp": "We've sent a 6-digit code via Business WhatsApp to <b>+91 ••••• {last4}</b>",
+      "code": "Verification Code",
+      "resendIn": "Resend in {seconds}s",
+      "resend": "Resend Code",
+      "changeChannel": "Change Channel",
+      "changeEmail": "Change email",
+      "signingIn": "Signing in…",
+      "submit": "Sign In"
+    },
+    "agree": "I agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
+    "footer": "New business partner? <link>Apply for access</link>",
+    "phoneModal": {
+      "titlePolicies": "Almost there",
+      "title": "One last step",
+      "bodyPolicies": "Please enter your mobile number and accept our policies to complete sign-in.",
+      "body": "Please enter your mobile number to complete sign-in.",
+      "saving": "Saving…"
+    },
+    "errors": {
+      "google": "Google sign-in failed",
+      "mobile": "Enter a valid 10-digit mobile number",
+      "waitOtp": "Please wait before requesting another OTP",
+      "sendOtp": "Failed to send OTP",
+      "login": "Login failed",
+      "notApproved": "Your business account application was not approved. Please contact support.",
+      "resendOtp": "Failed to resend OTP",
+      "googleNotConfigured": "Google sign-in is not configured",
+      "acceptPolicies": "Please accept the Privacy Policy and Terms & Conditions",
+      "savePhone": "Failed to save phone number"
+    }
+  },
+  "signup": {
+    "shell": {
+      "headline": "Become a business partner",
+      "sub": "Apply once for trade pricing, bulk quotes and GST invoicing in your company's name.",
+      "footnote": "Applications are reviewed within 24–48 hours."
+    },
+    "corner": {
+      "prompt": "Already have an account?",
+      "action": "Sign in"
+    },
+    "title": "Business Sign Up",
+    "intro": "Create a business partner account to access exclusive pricing.",
+    "pleaseWait": "Please wait…",
+    "sendCode": "Send Verification Code",
+    "haveAccount": "Already have an account? <link>Sign in</link>",
+    "changeEmail": "Change Email",
+    "verifying": "Verifying…",
+    "verifyEmail": "Verify Email",
+    "verifyPhone": "Verify your mobile number",
+    "errors": {
+      "sessionExpired": "Your sign-up session expired. Please try again.",
+      "googleSessionExpired": "Google sign-up session expired. Please try again.",
+      "invalidOtp": "Invalid OTP",
+      "pinCode": "Enter a valid 6-digit PIN code",
+      "pinLookup": "PIN code lookup failed — enter city and state manually",
+      "companyName": "Company name is required",
+      "gstNumber": "GST number is required",
+      "industry": "Please select an industry",
+      "firstName": "First name is required",
+      "dob": "Enter a valid date of birth",
+      "verifyEmail": "Verify your email address to continue",
+      "signup": "Signup failed"
+    },
+    "industries": {
+      "manufacturing": "Manufacturing",
+      "construction": "Construction",
+      "solar": "Solar & Renewable Energy",
+      "electronics": "Electronics & Electrical",
+      "retail": "Retail & Distribution",
+      "engineering": "Engineering & Fabrication",
+      "agriculture": "Agriculture",
+      "education": "Education",
+      "government": "Government",
+      "healthcare": "Healthcare",
+      "it": "IT & Technology",
+      "other": "Other"
+    },
+    "details": {
+      "title": "Business Details",
+      "intro": "Tell us about your business — our team will review your application.",
+      "firstName": "First Name *",
+      "firstPlaceholder": "First",
+      "lastName": "Last Name",
+      "lastPlaceholder": "Last",
+      "mobile": "Mobile Number *",
+      "dob": "Date of Birth *",
+      "dobPlaceholder": "dd/mm/yyyy",
+      "companyName": "Company Name *",
+      "companyPlaceholder": "Your Company Pvt. Ltd.",
+      "gstNumber": "GST Number *",
+      "pinCode": "PIN Code *",
+      "pinPlaceholder": "6-digit PIN",
+      "pinNotFound": "PIN code not found — enter city and state below manually.",
+      "locality": "Locality / Area",
+      "selectLocality": "Select locality…",
+      "localityPlaceholder": "Locality / area name",
+      "landmark": "Landmark",
+      "optional": "(optional)",
+      "landmarkPlaceholder": "Near post office, opposite temple…",
+      "city": "City *",
+      "cityPlaceholder": "City",
+      "state": "State *",
+      "statePlaceholder": "State",
+      "industry": "Industry *",
+      "selectIndustry": "Select industry…",
+      "submitting": "Submitting…",
+      "submit": "Submit Application",
+      "reviewNote": "Your application will be reviewed by our team within 24–48 hours."
+    }
+  },
+  "pending": {
+    "title": "Application Under Review",
+    "body": "Thank you for applying to the <name>{store}</name> Business Partner program. Our team is reviewing your application and will get back to you within <b>24–48 hours</b>.",
+    "next": "What happens next?",
+    "steps": {
+      "review": "Our team reviews your business details and GST number.",
+      "email": "Once approved, you'll receive an email notification.",
+      "signIn": "Sign back in to access exclusive business pricing and quote tools."
+    },
+    "browse": "Browse Products",
+    "signInAgain": "Sign In Again"
+  },
+  "about": {
+    "title": "About {store}",
+    "subtitle": "Your trusted partner for quality products and services",
+    "whoWeAre": "Who We Are",
+    "intro": "{store} is your trusted partner, offering a wide selection of quality products. We guarantee high availability of quality components for all your needs.",
+    "experience": "With years of experience, we've built a reputation for reliability, quality, and exceptional customer service. Our mission is to keep your operations running smoothly with the right tools and products.",
+    "availability": "We ensure high availability of quality products and components. Count on us for reliable products and expert service to keep your operations seamless!",
+    "whyUs": "Why Choose Us",
+    "quality": {
+      "title": "Quality Products",
+      "body": "We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more."
+    },
+    "support": {
+      "title": "24/7 Support",
+      "body": "Get round-the-clock assistance with our 24/7 support--always here when you need us!"
+    },
+    "range": {
+      "title": "Wide Range",
+      "body": "From bolts and nuts to power tools and belts, we have everything you need in one place."
+    },
+    "team": {
+      "title": "Expert Team",
+      "body": "Our knowledgeable staff is ready to help you find exactly what you need."
+    },
+    "offer": "What We Offer",
+    "categoryCount": "{count, plural, one {{count} Categories} other {{count} Categories}}",
+    "offerNote": "Premium products from the brands you trust",
+    "viewCategories": "View All Categories",
+    "ctaTitle": "Ready to Get Started?",
+    "ctaBody": "Contact us today for all your product and service needs.",
+    "contact": "Contact Us",
+    "browse": "Browse Products"
+  },
+  "support": {
+    "metaDescription": "Get help with your orders, payments, and more.",
+    "eyebrow": "Help & Support",
+    "title": "How can we help?",
+    "subtitle": "Chat with our support bot or reach us directly.",
+    "contactUs": "Contact Us",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "hours": "Business Hours",
+    "quickLinks": "Quick Links",
+    "links": {
+      "account": "My Account",
+      "products": "Browse Products",
+      "categories": "All Categories"
+    },
+    "legalTitle": "Legal & Policies",
+    "policies": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions",
+      "returns": "Return & Refund Policy",
+      "shipping": "Shipping Policy",
+      "cancellation": "Cancellation Policy",
+      "warranty": "Warranty Policy",
+      "grievance": "Grievance Redressal"
+    },
+    "chatEyebrow": "Support Chat",
+    "chatTitle": "Chat with us",
+    "signInTitle": "Sign in to use Support Chat",
+    "metaTitle": "Support | {store} Business",
+    "weekdays": "Mon – Fri",
+    "saturday": "Saturday",
+    "sunday": "Sunday",
+    "weekdayHours": "9 AM – 7 PM",
+    "saturdayHours": "9 AM – 6 PM",
+    "closed": "Closed",
+    "signInBody": "Log in to chat with our support team and get help with your orders and account."
+  },
+  "categories": {
+    "title": "All Categories",
+    "subtitle": "Browse our complete range of product categories",
+    "productCount": "{count, plural, one {{count} product} other {{count} products}}",
+    "subcategoriesLabel": "Subcategories:",
+    "more": "+{count} more",
+    "browseProducts": "Browse Products",
+    "subcategories": "Subcategories",
+    "productsHeading": "Products ({total})",
+    "pageOf": "Page {page} of {totalPages}",
+    "noun": "products",
+    "emptyTitle": "No Products Yet",
+    "emptyBody": "We're working on adding products to this category. Check back soon!",
+    "browseAll": "Browse All Products"
+  },
+  "products": {
+    "title": "All Products",
+    "subtitle": "Browse our complete range of products",
+    "recentlyViewed": "Recently viewed",
+    "emptyTitle": "No Products Found",
+    "emptyBody": "We couldn't find any products matching your filters. Try adjusting your search criteria.",
+    "viewAll": "View All Products"
+  }
+}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -9,6 +10,8 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 type AuthState = 'guest' | 'pending' | 'approved' | 'rejected'
 
 export default function BusinessPublicHeader({ authState = 'guest' }: { authState?: AuthState }) {
+  const t = useTranslations('business.nav')
+  const tc = useTranslations('common')
   const [mobileOpen, setMobileOpen] = useState(false)
   const { identity } = useStoreConfig()
 
@@ -28,7 +31,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/products')}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
-          Continue to Portal
+          {t('continueToPortal')}
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>
@@ -41,7 +44,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/pending')}
           className="inline-flex items-center px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
         >
-          Approval Pending
+          {t('approvalPending')}
         </Link>
       )
     }
@@ -51,13 +54,13 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/signin')}
           className="inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-foreground-secondary hover:text-foreground transition-colors"
         >
-          Sign In
+          {t('signIn')}
         </Link>
         <Link
           href={bp('/business/signup')}
           className="inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
-          Register
+          {t('register')}
         </Link>
       </>
     )
@@ -72,7 +75,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/products')}
           className="flex items-center justify-center gap-1.5 w-full px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-base font-semibold transition-colors"
         >
-          Continue to Portal
+          {t('continueToPortal')}
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>
@@ -86,7 +89,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/pending')}
           className="flex items-center justify-center w-full px-4 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-base font-semibold transition-colors"
         >
-          Approval Pending
+          {t('approvalPending')}
         </Link>
       )
     }
@@ -97,14 +100,14 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
           href={bp('/business/signin')}
           className="flex items-center justify-center px-4 py-3 rounded-lg border border-border-default text-foreground text-sm font-semibold hover:bg-surface-secondary transition-colors"
         >
-          Sign In
+          {t('signIn')}
         </Link>
         <Link
           onClick={close}
           href={bp('/business/signup')}
           className="flex items-center justify-center px-4 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
-          Register
+          {t('register')}
         </Link>
       </div>
     )
@@ -123,7 +126,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               {identity.logoUrl && (
                 <img
                   src={identity.logoUrl}
-                  alt={`${identity.name} Logo`}
+                  alt={t('logoAlt', { name: identity.name })}
                   className="h-8 sm:h-10 lg:h-12 w-auto shrink-0"
                 />
               )}
@@ -131,7 +134,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
                 <div className="text-base sm:text-lg lg:text-xl font-bold text-secondary-500 dark:text-primary-400 truncate leading-tight">
                   {identity.name}
                 </div>
-                <div className="text-[10px] sm:text-xs text-accent-500 font-semibold leading-tight">Business</div>
+                <div className="text-[10px] sm:text-xs text-accent-500 font-semibold leading-tight">{t('portal')}</div>
               </div>
             </div>
           </Link>
@@ -141,16 +144,16 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
               href="#advantages"
               className="text-foreground-secondary hover:text-accent-500 font-medium transition-colors"
             >
-              Why Business
+              {t('whyBusiness')}
             </a>
             <a
               href="#how-it-works"
               className="text-foreground-secondary hover:text-accent-500 font-medium transition-colors"
             >
-              How it Works
+              {t('howItWorks')}
             </a>
             <a href="#faq" className="text-foreground-secondary hover:text-accent-500 font-medium transition-colors">
-              FAQ
+              {t('faq')}
             </a>
           </nav>
 
@@ -163,7 +166,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
             type="button"
             onClick={() => setMobileOpen(o => !o)}
             className="lg:hidden -mr-1 p-2 rounded-lg text-foreground-secondary hover:bg-surface-secondary active:scale-95 transition-all"
-            aria-label="Menu"
+            aria-label={t('menu')}
             aria-expanded={mobileOpen}
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -189,20 +192,20 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
             <div className="flex items-center justify-between p-4 border-b border-border-default">
               <Link href={bp('/business')} className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
                 {identity.logoUrl && (
-                  <img src={identity.logoUrl} alt={`${identity.name} Logo`} className="h-10 w-auto" />
+                  <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-10 w-auto" />
                 )}
                 <div>
                   <div className="font-bold text-secondary-500 dark:text-primary-400 leading-tight">
                     {identity.name}
                   </div>
-                  <div className="text-xs text-accent-500 font-semibold leading-tight">Business</div>
+                  <div className="text-xs text-accent-500 font-semibold leading-tight">{t('portal')}</div>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="p-2 text-foreground-muted hover:text-foreground rounded-lg"
-                aria-label="Close menu"
+                aria-label={t('closeMenu')}
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -216,21 +219,21 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
                 href="#advantages"
                 className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
-                Why Business
+                {t('whyBusiness')}
               </a>
               <a
                 onClick={() => setMobileOpen(false)}
                 href="#how-it-works"
                 className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
-                How it Works
+                {t('howItWorks')}
               </a>
               <a
                 onClick={() => setMobileOpen(false)}
                 href="#faq"
                 className="px-4 py-3 rounded-lg text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
               >
-                FAQ
+                {t('faq')}
               </a>
             </nav>
 
@@ -240,7 +243,7 @@ export default function BusinessPublicHeader({ authState = 'guest' }: { authStat
 
             <div className="mt-auto p-4 border-t border-border-default">
               <div className="flex items-center justify-between px-4">
-                <span className="text-sm text-foreground-muted">Theme</span>
+                <span className="text-sm text-foreground-muted">{tc('theme.label')}</span>
                 <ThemeToggle />
               </div>
             </div>

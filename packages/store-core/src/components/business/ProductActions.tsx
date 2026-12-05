@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
@@ -102,8 +104,11 @@ interface ProductActionsProps {
   subscriptionIntervals?: string[] | null
 }
 
-const MODE_LABELS: Record<string, string> = {
-  unit: 'By Piece',
+// i18n-keys: business.product.mode.*
+const MODE_KEYS: Record<string, string> = {
+  unit: 'mode.unit',
+  weight: 'mode.weight',
+  length: 'mode.length',
 }
 
 function UnitLabel({ label }: { label: string | null | undefined }) {
@@ -159,6 +164,8 @@ export default function ProductActions({
   isSubscription = false,
   subscriptionIntervals = null,
 }: ProductActionsProps) {
+  const t = useTranslations('business.product')
+  const locale = useLocale()
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const router = useRouter()
@@ -512,13 +519,14 @@ export default function ProductActions({
 
   const handleAddToCart = async () => {
     if (addBlocked) {
-      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? 'Max quantity already in cart', 'error')
+      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? t('maxInCart'), 'error')
       return
     }
     setIsAddingToCart(true)
     try {
       if (selectedVariant?.sub_variants && selectedVariant.sub_variants.length > 0 && !selectedSubVariantId) {
-        showToast(`Please select a ${selectedVariant.sub_variant_type || 'sub-variant'}`, 'error')
+        const type = selectedVariant.sub_variant_type
+        showToast(type ? t('pickType', { type }) : t('pickSubVariant'), 'error')
         return
       }
       await addToCart(
@@ -529,9 +537,9 @@ export default function ProductActions({
         effectiveUnitKey,
         selectedSubVariantId || undefined
       )
-      showToast('Item added to cart!', 'success')
+      showToast(t('added'), 'success')
     } catch (error: any) {
-      showToast(error.message || 'Failed to add to cart', 'error')
+      showToast(error.message || t('addFailed'), 'error')
     } finally {
       setIsAddingToCart(false)
     }
@@ -540,7 +548,8 @@ export default function ProductActions({
   const handleBuyNow = async () => {
     setIsBuyingNow(true)
     if (selectedVariant?.sub_variants && selectedVariant.sub_variants.length > 0 && !selectedSubVariantId) {
-      showToast(`Please select a ${selectedVariant.sub_variant_type || 'sub-variant'}`, 'error')
+      const type = selectedVariant.sub_variant_type
+      showToast(type ? t('pickType', { type }) : t('pickSubVariant'), 'error')
       setIsBuyingNow(false)
       return
     }
@@ -560,13 +569,13 @@ export default function ProductActions({
       })
       const data = await res.json()
       if (!res.ok || !data.intent) {
-        showToast(data?.error || 'Failed to start checkout', 'error')
+        showToast(data?.error || t('checkoutFailed'), 'error')
         setIsBuyingNow(false)
         return
       }
       router.push(bp(`/business/checkout/review?intent=${encodeURIComponent(data.intent)}`))
     } catch {
-      showToast('Could not reach the server. Please try again.', 'error')
+      showToast(t('unreachable'), 'error')
       setIsBuyingNow(false)
     }
   }
@@ -577,7 +586,7 @@ export default function ProductActions({
         <div className="space-y-3">
           {hasMultipleModes && (
             <div>
-              <label className="block text-sm font-medium text-foreground-secondary mb-2">Buy by</label>
+              <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('buyBy')}</label>
               <div className="flex flex-wrap gap-2">
                 {pricingTypes.map(pt => (
                   <button
@@ -590,7 +599,7 @@ export default function ProductActions({
                         : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
                     }`}
                   >
-                    {MODE_LABELS[pt] || pt}
+                    {MODE_KEYS[pt] ? t(MODE_KEYS[pt]) : pt}
                   </button>
                 ))}
               </div>
@@ -599,11 +608,13 @@ export default function ProductActions({
 
           <div>
             <label className="block text-sm font-medium text-foreground-secondary mb-2">
-              {hasMultipleModes
-                ? selectedMode === 'unit'
-                  ? `Select ${variants.find(v => v.variant_type)?.variant_type || variantType || 'Variant'}`
-                  : `Select ${selectedMode === 'weight' ? 'Weight' : 'Length'}`
-                : `Select ${variants.find(v => v.variant_type)?.variant_type || variantType || 'Variant'}`}
+              {hasMultipleModes && selectedMode !== 'unit'
+                ? selectedMode === 'weight'
+                  ? t('selectWeight')
+                  : t('selectLength')
+                : t('selectType', {
+                    type: variants.find(v => v.variant_type)?.variant_type || variantType || t('variantFallback'),
+                  })}
             </label>
             {(() => {
               const selectedHiddenIndex = modeVariants.findIndex(v => v.id === selectedVariantId)
@@ -627,8 +638,9 @@ export default function ProductActions({
                               : 'bg-surface-secondary text-foreground-muted border-dashed border-border-default hover:border-accent-400'
                         }`}
                       >
-                        {variant.variant_name}
-                        {variant.stock_status === 'Out of Stock' && ' (Out of Stock)'}
+                        {variant.stock_status === 'Out of Stock'
+                          ? t('optionOutOfStock', { name: variant.variant_name })
+                          : variant.variant_name}
                       </button>
                     ))}
                   </div>
@@ -638,7 +650,7 @@ export default function ProductActions({
                       onClick={() => setShowAllVariants(s => !s)}
                       className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
                     >
-                      {showAllVariants ? 'Show fewer' : `Show all ${modeVariants.length} options`}
+                      {showAllVariants ? t('showFewer') : t('showAll', { count: modeVariants.length })}
                       <svg
                         className={`w-4 h-4 transition-transform ${showAllVariants ? 'rotate-180' : ''}`}
                         fill="none"
@@ -658,7 +670,7 @@ export default function ProductActions({
           {selectedVariant?.sub_variants && selectedVariant.sub_variants.length > 0 && (
             <div>
               <label className="block text-sm font-medium text-foreground-secondary mb-2">
-                Select {selectedVariant.sub_variant_type || 'Sub-Variant'}
+                {t('selectType', { type: selectedVariant.sub_variant_type || t('subVariantFallback') })}
               </label>
               {(() => {
                 const subs = selectedVariant.sub_variants!
@@ -682,8 +694,9 @@ export default function ProductActions({
                                 : 'bg-surface-secondary text-foreground-muted border-dashed border-border-default hover:border-accent-400'
                           }`}
                         >
-                          {sv.sub_variant_name}
-                          {sv.stock_status === 'Out of Stock' && ' (Out of Stock)'}
+                          {sv.stock_status === 'Out of Stock'
+                            ? t('optionOutOfStock', { name: sv.sub_variant_name })
+                            : sv.sub_variant_name}
                         </button>
                       ))}
                     </div>
@@ -693,7 +706,7 @@ export default function ProductActions({
                         onClick={() => setShowAllSubVariants(s => !s)}
                         className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
                       >
-                        {showAllSubVariants ? 'Show fewer' : `Show all ${subs.length} options`}
+                        {showAllSubVariants ? t('showFewer') : t('showAll', { count: subs.length })}
                         <svg
                           className={`w-4 h-4 transition-transform ${showAllSubVariants ? 'rotate-180' : ''}`}
                           fill="none"
@@ -756,7 +769,7 @@ export default function ProductActions({
                 )}
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    Total ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
@@ -770,18 +783,16 @@ export default function ProductActions({
                 {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-                      {mrpDiscount}% off
+                      {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      You save Rs.&nbsp;
-                      {((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      ({Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100)}% MRP discount +{' '}
-                      {businessDiscountPct}% business discount)
+                      {t('discountBreakdown', {
+                        mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                        business: businessDiscountPct,
+                      })}
                     </span>
                   </div>
                 )}
@@ -826,7 +837,7 @@ export default function ProductActions({
                 )}
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    Total ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel ?? 'pc'} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
@@ -840,14 +851,10 @@ export default function ProductActions({
                 {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-                      {mrpDiscount}% off
+                      {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      You save Rs.&nbsp;
-                      {((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </span>
                   </div>
                 )}
@@ -858,7 +865,7 @@ export default function ProductActions({
             )}
             {gstEnabled && (
               <p className="text-xs text-foreground-muted">
-                Inclusive of all taxes{gstPercentage ? ` (${gstPercentage}% GST)` : ''}
+                {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
           </div>
@@ -866,7 +873,7 @@ export default function ProductActions({
           <div>
             <div className="flex items-center justify-between gap-4 mb-2">
               <label className="text-sm font-medium text-foreground-secondary">
-                Quantity
+                {t('quantity')}
                 {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
                   <>
                     {' '}
@@ -891,11 +898,11 @@ export default function ProductActions({
                           clipRule="evenodd"
                         />
                       </svg>
-                      <span className="text-green-700 dark:text-green-400 font-semibold">In Stock</span>
+                      <span className="text-green-700 dark:text-green-400 font-semibold">{t('inStock')}</span>
                     </div>
                     {isCodAllowed && (
                       <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
-                        COD
+                        {t('cod')}
                       </span>
                     )}
                   </div>
@@ -903,10 +910,10 @@ export default function ProductActions({
                 {edd && effectiveStock > 0 && (
                   <div className="relative">
                     <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                      Deliver by{' '}
-                      <span className="font-medium text-foreground">
-                        {new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                      </span>
+                      {t.rich('deliverBy', {
+                        date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
+                        b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                      })}
                       {user && selectedPin && (
                         <>
                           {' '}
@@ -917,7 +924,7 @@ export default function ProductActions({
                               onClick={() => setShowAddressPicker(v => !v)}
                               className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
-                              Change
+                              {t('change')}
                             </button>
                           )}
                         </>
@@ -951,7 +958,7 @@ export default function ProductActions({
                         clipRule="evenodd"
                       />
                     </svg>
-                    <span className="text-red-700 dark:text-red-400 font-semibold">Out of Stock</span>
+                    <span className="text-red-700 dark:text-red-400 font-semibold">{t('outOfStock')}</span>
                   </div>
                 )}
               </div>
@@ -976,7 +983,7 @@ export default function ProductActions({
             {!subscribing && !digital && (
               <>
                 <InCartQtyHint cap={cartCap} unitLabel={effectiveUnitLabel} adding={quantity} />
-                {moqUnits > 1 && <p className="mt-1 text-xs text-foreground-muted">Minimum order: {moqUnits} {effectiveUnitLabel ?? 'pcs'}</p>}
+                {moqUnits > 1 && <p className="mt-1 text-xs text-foreground-muted">{t('minimumOrder', { count: moqUnits, unit: effectiveUnitLabel ?? 'pcs' })}</p>}
               </>
             )}
           </div>
@@ -1024,7 +1031,7 @@ export default function ProductActions({
                 )}
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    Total ({quantity} <UnitLabel label={effectiveUnitLabel} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
@@ -1038,18 +1045,16 @@ export default function ProductActions({
                 {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-                      {mrpDiscount}% off
+                      {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      You save Rs.&nbsp;
-                      {((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      ({Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100)}% MRP discount +{' '}
-                      {businessDiscountPct}% business discount)
+                      {t('discountBreakdown', {
+                        mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                        business: businessDiscountPct,
+                      })}
                     </span>
                   </div>
                 )}
@@ -1092,7 +1097,7 @@ export default function ProductActions({
                 )}
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-sm text-foreground-secondary">
-                    Total ({quantity} <UnitLabel label={effectiveUnitLabel} />
+                    {t('total')} ({quantity} <UnitLabel label={effectiveUnitLabel} />
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
@@ -1106,14 +1111,10 @@ export default function ProductActions({
                 {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-                      {mrpDiscount}% off
+                      {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      You save Rs.&nbsp;
-                      {((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </span>
                   </div>
                 )}
@@ -1121,7 +1122,7 @@ export default function ProductActions({
             )}
             {gstEnabled && (
               <p className="text-xs text-foreground-muted">
-                Inclusive of all taxes{gstPercentage ? ` (${gstPercentage}% GST)` : ''}
+                {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
           </div>
@@ -1129,7 +1130,7 @@ export default function ProductActions({
           <div>
             <div className="flex items-center justify-between gap-4 mb-2">
               <label className="text-sm font-medium text-foreground-secondary">
-                Quantity
+                {t('quantity')}
                 {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
                   <>
                     {' '}
@@ -1154,11 +1155,11 @@ export default function ProductActions({
                           clipRule="evenodd"
                         />
                       </svg>
-                      <span className="text-green-700 dark:text-green-400 font-semibold">In Stock</span>
+                      <span className="text-green-700 dark:text-green-400 font-semibold">{t('inStock')}</span>
                     </div>
                     {isCodAllowed && (
                       <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
-                        COD
+                        {t('cod')}
                       </span>
                     )}
                   </div>
@@ -1166,10 +1167,10 @@ export default function ProductActions({
                 {edd && effectiveStock > 0 && (
                   <div className="relative">
                     <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                      Deliver by{' '}
-                      <span className="font-medium text-foreground">
-                        {new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                      </span>
+                      {t.rich('deliverBy', {
+                        date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
+                        b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                      })}
                       {user && selectedPin && (
                         <>
                           {' '}
@@ -1180,7 +1181,7 @@ export default function ProductActions({
                               onClick={() => setShowAddressPicker(v => !v)}
                               className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
-                              Change
+                              {t('change')}
                             </button>
                           )}
                         </>
@@ -1214,7 +1215,7 @@ export default function ProductActions({
                         clipRule="evenodd"
                       />
                     </svg>
-                    <span className="text-red-700 dark:text-red-400 font-semibold">Out of Stock</span>
+                    <span className="text-red-700 dark:text-red-400 font-semibold">{t('outOfStock')}</span>
                   </div>
                 )}
               </div>
@@ -1239,7 +1240,7 @@ export default function ProductActions({
             {!subscribing && !digital && (
               <>
                 <InCartQtyHint cap={cartCap} unitLabel={effectiveUnitLabel} adding={quantity} />
-                {moqUnits > 1 && <p className="mt-1 text-xs text-foreground-muted">Minimum order: {moqUnits} {effectiveUnitLabel ?? 'pcs'}</p>}
+                {moqUnits > 1 && <p className="mt-1 text-xs text-foreground-muted">{t('minimumOrder', { count: moqUnits, unit: effectiveUnitLabel ?? 'pcs' })}</p>}
               </>
             )}
           </div>
@@ -1259,9 +1260,11 @@ export default function ProductActions({
         disabled={!is_active}
         needsChoice={
           hasVariants && !selectedVariant
-            ? 'Select an option to see the subscription price.'
+            ? t('needsOption')
             : !!selectedVariant?.sub_variants?.length && !selectedSubVariantId
-              ? `Select a ${selectedVariant.sub_variant_type || 'sub-variant'} to see the subscription price.`
+              ? selectedVariant.sub_variant_type
+                ? t('needsType', { type: selectedVariant.sub_variant_type })
+                : t('needsSubVariant')
               : null
         }
       />
@@ -1276,14 +1279,14 @@ export default function ProductActions({
             {isBuyingNow ? (
               <>
                 <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                Processing...
+                {t('processing')}
               </>
             ) : (
               <>
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                Buy Now
+                {t('buyNow')}
               </>
             )}
           </button>
@@ -1297,7 +1300,7 @@ export default function ProductActions({
               {isAddingToCart ? (
                 <>
                   <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                  Adding...
+                  {t('adding')}
                 </>
               ) : (
                 <>
@@ -1309,7 +1312,7 @@ export default function ProductActions({
                       d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
                     />
                   </svg>
-                  {cartCap.full ? 'Max quantity already in cart' : 'Add to Cart'}
+                  {cartCap.full ? t('maxInCart') : t('addToCart')}
                 </>
               )}
             </button>
