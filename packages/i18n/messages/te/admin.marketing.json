@@ -3911,5 +3911,238 @@
       "subscribe": "సబ్‌స్క్రైబ్ చేయండి",
       "contactUs": "మమ్మల్ని సంప్రదించండి"
     }
+  },
+  "merchant": {
+    "page": {
+      "account": "ఖాతా {id}",
+      "description": "Google లో మీ ఉత్పత్తుల ఉచిత లిస్టింగ్‌లు, Shopping యాడ్స్, ధరలు, ఖాతా స్థితి"
+    },
+    "tabs": {
+      "overview": "అవలోకనం",
+      "products": "ఉత్పత్తులు & సింక్",
+      "issues": "సమస్యలు",
+      "performance": "పనితీరు",
+      "competitiveness": "ధర పోటీతత్వం",
+      "insights": "ధర ఇన్‌సైట్‌లు",
+      "bestsellers": "బెస్ట్ సెల్లర్లు",
+      "promotions": "ప్రమోషన్‌లు",
+      "shipping": "షిప్పింగ్ & రిటర్న్‌లు",
+      "account": "ఖాతా",
+      "alerts": "అలర్ట్‌లు",
+      "changes": "మార్పుల చరిత్ర",
+      "runs": "జాబ్ రన్‌లు"
+    },
+    "console": {
+      "failedToLoad": "లోడ్ విఫలమైంది",
+      "refreshFailed": "రిఫ్రెష్ విఫలమైంది",
+      "statusRefreshed": "Google నుండి {total} ఉత్పత్తుల స్థితి రిఫ్రెష్ అయింది.",
+      "refreshed": "Google నుండి రిపోర్ట్‌లు, ఖాతా సెట్టింగ్‌లు రిఫ్రెష్ అయ్యాయి.",
+      "problems": "సమస్యలతో రిఫ్రెష్ అయింది: {problems}",
+      "notConnected": "Google Merchant Center కనెక్ట్ కాలేదు. Google తో కనెక్ట్ చేయడానికి లేదా సర్వీస్ అకౌంట్ నమోదు చేయడానికి గేర్ ఐకాన్ (పైన కుడివైపు) వాడి, తర్వాత ఇక్కడికి తిరిగి రండి.",
+      "refreshStatus": "Google నుండి ఉత్పత్తి స్థితిని రిఫ్రెష్ చేయండి",
+      "refreshReports": "Google నుండి రిపోర్ట్‌లు, ఖాతాను రిఫ్రెష్ చేయండి"
+    },
+    "alertParams": {
+      "percent": "% పరిమితి",
+      "minProducts": "కనీస ఉత్పత్తులు",
+      "minClicks": "కనీస క్లిక్‌లు",
+      "days": "రోజులు"
+    },
+    "runs": {
+      "reports": "రిపోర్ట్‌లు, ఖాతా"
+    },
+    "cols": {
+      "product": "ఉత్పత్తి",
+      "freeClicks": "ఉచిత క్లిక్‌లు",
+      "adClicks": "యాడ్ క్లిక్‌లు",
+      "impr": "ఇంప్రె.",
+      "ctr": "CTR",
+      "conv": "కన్వ.",
+      "value": "విలువ",
+      "yourPrice": "మీ ధర",
+      "benchmark": "బెంచ్‌మార్క్",
+      "gap": "తేడా",
+      "clicks30d": "క్లిక్‌లు 30 రో.",
+      "price": "ధర",
+      "suggested": "సూచించినది",
+      "clicks": "క్లిక్‌లు",
+      "conversions": "కన్వర్షన్‌లు",
+      "marginUnit": "మార్జిన్ / యూనిట్",
+      "confidence": "విశ్వాస స్థాయి",
+      "prev": "మునుపటి",
+      "brand": "బ్రాండ్",
+      "category": "వర్గం",
+      "demand": "డిమాండ్",
+      "you": "మీరు",
+      "promotion": "ప్రమోషన్",
+      "offer": "ఆఫర్",
+      "code": "కోడ్",
+      "starts": "ప్రారంభం",
+      "ends": "ముగింపు",
+      "status": "స్థితి",
+      "policy": "పాలసీ",
+      "window": "గడువు",
+      "returnShipping": "రిటర్న్ షిప్పింగ్",
+      "page": "పేజీ",
+      "program": "ప్రోగ్రామ్",
+      "state": "స్థితి",
+      "stillNeeded": "ఇంకా అవసరం",
+      "offerId": "ఆఫర్ ID",
+      "title": "శీర్షిక",
+      "topIssue": "ప్రధాన సమస్య"
+    },
+    "overview": {
+      "clicks": "క్లిక్‌లు",
+      "impressions": "ఇంప్రెషన్‌లు",
+      "ctr": "CTR",
+      "freeListingClicks": "ఉచిత లిస్టింగ్ క్లిక్‌లు",
+      "shoppingAdClicks": "Shopping యాడ్ క్లిక్‌లు",
+      "fromShoppingAds": "Shopping యాడ్స్ నుండి {count}",
+      "conversions": "కన్వర్షన్‌లు",
+      "productsApproved": "ఆమోదించిన ఉత్పత్తులు",
+      "disapprovedPending": "{disapproved} తిరస్కరించినవి, {pending} పెండింగ్",
+      "refreshStatus": "స్థితిని రిఫ్రెష్ చేయండి",
+      "clicksByDay": "రోజువారీ క్లిక్‌లు",
+      "chartLabel": "రోజువారీ Merchant క్లిక్‌లు",
+      "noPerformance": "ఇంకా పనితీరు డేటా లేదు. రిపోర్ట్‌లను రిఫ్రెష్ చేయండి (పైన కుడివైపు).",
+      "accountIssues": "{count} ఖాతా సమస్య(లు)",
+      "noAccountIssues": "ఖాతా సమస్యలు లేవు",
+      "statusRefreshed": "స్థితి రిఫ్రెష్ అయింది {date}",
+      "lastPush": "చివరి ఉత్పత్తి పుష్",
+      "pushed": "{count} పంపబడ్డాయి, {date}",
+      "noPush": "ఇంకా పుష్ లేదు",
+      "inStock": "{count} మీరు అమ్ముతున్నారు, స్టాక్‌లో ఉన్నాయి",
+      "notListed": "{count} మీ దగ్గర ఉన్నాయి కానీ Google చూపించడం లేదు",
+      "outOfStock": "{count} మీరు లిస్ట్ చేశారు కానీ స్టాక్ లేదు",
+      "notCarried": "{count} మీ దగ్గర లేవు"
+    },
+    "pushStatus": {
+      "success": "విజయవంతం",
+      "running": "నడుస్తోంది",
+      "error": "లోపం"
+    },
+    "performance": {
+      "title": "Google లో ఉత్పత్తులు",
+      "empty": "ఈ వ్యవధిలో క్లిక్‌లు లేదా ఇంప్రెషన్‌లు లేవు."
+    },
+    "issues": {
+      "title": "రకం వారీగా ఉత్పత్తి సమస్యలు",
+      "empty": "చివరి స్థితి రిఫ్రెష్‌లో ఉత్పత్తి సమస్యలు లేవు.",
+      "issue": "సమస్య",
+      "products": "{count} ఉత్పత్తి(లు)",
+      "googleHelp": "Google సహాయం",
+      "clickProduct": "Google వివరణ, సరిచేసే లింక్‌ల కోసం ఒక ఉత్పత్తిపై క్లిక్ చేయండి:",
+      "loadFailed": "లోడ్ చేయలేకపోయాం",
+      "noIssuesNow": "{offerId}: ఇప్పుడు సమస్యలు లేవు"
+    },
+    "competitiveness": {
+      "title": "మీ ధర vs మార్కెట్ (బెంచ్‌మార్క్)",
+      "empty": "మీ ఉత్పత్తులకు Google దగ్గర ఇంకా ధర బెంచ్‌మార్క్‌లు లేవు (అదే ఉత్పత్తిని అమ్మే ఇతర విక్రేతలు అవసరం). మళ్లీ చూడటానికి రిపోర్ట్‌లను రిఫ్రెష్ చేయండి."
+    },
+    "insights": {
+      "note": "Google సూచించిన ధర, దాన్ని వాడితే అది అంచనా వేసే మార్పు. మార్జిన్ మీ కొనుగోలు ధరను, ఉత్పత్తి GST ని ఉపయోగిస్తుంది; ధరను వర్తింపజేస్తే మీ స్టోర్‌లో అది మారి, ఉత్పత్తి మళ్లీ పంపబడుతుంది.",
+      "empty": "ఇంకా ధర ఇన్‌సైట్‌లు లేవు. మీ ఉత్పత్తులకు తగినంత ట్రాఫిక్ వచ్చాక Google చూపిస్తుంది.",
+      "useSuggested": "సూచించినది వాడండి",
+      "changePrice": "ధర మార్చండి"
+    },
+    "bestSellers": {
+      "title": "భారత్‌లో బెస్ట్ సెల్లర్లు",
+      "titleWeek": "భారత్‌లో బెస్ట్ సెల్లర్లు ({date} వారం)",
+      "filter": "బెస్ట్ సెల్లర్లను ఫిల్టర్ చేయండి",
+      "all": "అన్నీ",
+      "empty": "బెస్ట్-సెల్లర్ డేటా లేదు. Market insights లో చేరిన ఖాతాలకు Google దీన్ని ఇస్తుంది; మళ్లీ చూడటానికి రిపోర్ట్‌లను రిఫ్రెష్ చేయండి.",
+      "new": "కొత్తది",
+      "status": {
+        "inStock": "అమ్ముతున్నారు",
+        "outOfStock": "స్టాక్ లేదు",
+        "notListed": "ఉంది, కానీ కనిపించడం లేదు",
+        "notCarried": "మీ దగ్గర లేదు"
+      }
+    },
+    "account": {
+      "title": "ఖాతా సమస్యలు",
+      "empty": "Google ఏ ఖాతా సమస్యలూ చెప్పలేదు.",
+      "howToFix": "ఎలా సరిచేయాలి",
+      "programs": "ప్రోగ్రామ్‌లు",
+      "loadPrograms": "మీ ప్రోగ్రామ్‌లను లోడ్ చేయడానికి రిపోర్ట్‌లను రిఫ్రెష్ చేయండి.",
+      "help": "సహాయం",
+      "refreshed": "రిఫ్రెష్ అయింది {date}"
+    },
+    "promotions": {
+      "new": "కొత్త ప్రమోషన్",
+      "programState": "ఈ ఖాతాలో ప్రమోషన్‌లు {state} స్థితిలో ఉన్నాయి; Merchant Center లో ప్రోగ్రామ్ ఆన్ చేసే వరకు Google వాటిని చూపదు.",
+      "empty": "ఇంకా ప్రమోషన్‌లు లేవు.",
+      "percentOff": "{percent}% తగ్గింపు",
+      "amountOff": "{amount} తగ్గింపు",
+      "endNow": "ఇప్పుడే ముగించండి"
+    },
+    "promotionForm": {
+      "title": "Google లో కనిపించే శీర్షిక (గరిష్ఠం 60)",
+      "titlePlaceholder": "అన్ని పవర్ టూల్స్‌పై 10% తగ్గింపు",
+      "discount": "తగ్గింపు",
+      "percentOff": "శాతం తగ్గింపు",
+      "amountOff": "మొత్తం తగ్గింపు (₹)",
+      "value": "విలువ",
+      "code": "కోడ్ (కోడ్ వద్దంటే ఖాళీగా ఉంచండి)",
+      "minimumOrder": "కనీస ఆర్డర్ (₹, ఐచ్ఛికం)",
+      "runsFor": "నడిచే కాలం (రోజులు)",
+      "preview": "ప్రివ్యూ"
+    },
+    "shipping": {
+      "title": "షిప్పింగ్ సేవలు",
+      "complexRates": "కొన్ని సేవలు Merchant Center లో పెట్టిన రేట్ టేబుళ్లను వాడతాయి. ఇక్కడ సేవ్ చేస్తే ఆ టేబుళ్లు అలాగే ఉంటాయి, డెలివరీ సమయాలు, ఆన్/ఆఫ్ మాత్రమే మారతాయి.",
+      "empty": "Google లో షిప్పింగ్ సేవలు లేవు. కింద ఒకటి చేర్చండి లేదా Merchant Center లో సెట్ చేయండి.",
+      "service": "సేవ",
+      "flatRate": "ఫ్లాట్ రేట్ ₹",
+      "days": {
+        "minHandlingDays": "కనీస హ్యాండ్లింగ్ రోజులు",
+        "maxHandlingDays": "గరిష్ఠ హ్యాండ్లింగ్ రోజులు",
+        "minTransitDays": "కనీస ట్రాన్సిట్ రోజులు",
+        "maxTransitDays": "గరిష్ఠ ట్రాన్సిట్ రోజులు"
+      },
+      "on": "ఆన్",
+      "addService": "సేవ చేర్చండి",
+      "previewChanges": "మార్పుల ప్రివ్యూ",
+      "returnPolicies": "రిటర్న్ పాలసీలు",
+      "noPolicy": "Google లో రిటర్న్ పాలసీ లేదు. చేర్చితే కొనుగోలుదారులకు రిటర్న్ వివరాలు కనిపిస్తాయి.",
+      "daysWindow": "{days} రోజులు",
+      "free": "ఉచితం",
+      "open": "తెరవండి",
+      "deletePolicy": "పాలసీ తొలగించండి",
+      "label": "లేబుల్",
+      "daysToReturn": "రిటర్న్ చేసే రోజులు",
+      "returnsUrl": "రిటర్న్‌ల పేజీ URL",
+      "freeReturns": "ఉచిత రిటర్న్‌లు",
+      "previewPolicy": "పాలసీ ప్రివ్యూ"
+    },
+    "products": {
+      "status": {
+        "approved": "ఆమోదించబడింది",
+        "disapproved": "తిరస్కరించబడింది",
+        "pending": "పెండింగ్",
+        "unknown": "తెలియదు"
+      },
+      "all": "అన్నీ",
+      "lastPushErrors": "చివరి పుష్‌లో {reasons} కారణం(ల) వల్ల {errors} లోపం(లు) ఉన్నాయి.",
+      "syncedAt": "సింక్ అయింది {date}",
+      "notRefreshed": "ఇంకా రిఫ్రెష్ కాలేదు",
+      "syncing": "సింక్ అవుతోంది…",
+      "syncNow": "ఇప్పుడు సింక్ చేయండి (Google కు పంపండి)",
+      "refreshing": "రిఫ్రెష్ అవుతోంది…",
+      "refreshFromGoogle": "Google నుండి రిఫ్రెష్ చేయండి",
+      "running": "సింక్ నడుస్తోంది. పూర్తయ్యాక ఇది అప్‌డేట్ అవుతుంది.",
+      "totalInFeed": "ఫీడ్‌లో మొత్తం",
+      "approved": "ఆమోదించినవి",
+      "disapproved": "తిరస్కరించినవి",
+      "searchPlaceholder": "SKU లేదా శీర్షిక వెతకండి…",
+      "noMatch": "సరిపోలే ఐటమ్‌లు లేవు.",
+      "noData": "ఇంకా డేటా లేదు. \"Google నుండి రిఫ్రెష్ చేయండి\" పై క్లిక్ చేయండి.",
+      "refreshed": "Google Merchant Center నుండి రిఫ్రెష్ అయింది.",
+      "refreshFailed": "రిఫ్రెష్ విఫలమైంది.",
+      "alreadyRunning": "ఇప్పటికే ఒక సింక్ నడుస్తోంది.",
+      "syncFailed": "సింక్ విఫలమైంది.",
+      "syncFinishedErrors": "సింక్ {count} లోపం(ల)తో ముగిసింది.",
+      "pushedItems": "{count} ఐటమ్‌లు Google కు పంపబడ్డాయి."
+    }
   }
 }

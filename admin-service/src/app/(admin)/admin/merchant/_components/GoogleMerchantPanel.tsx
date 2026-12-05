@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
@@ -32,20 +34,24 @@ interface SyncStatus {
 }
 
 const STATUS_POLL_MS = 5000
+const DATE_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+
+type T = ReturnType<typeof useTranslations>
 
 function SyncErrors({ errors }: { errors: MerchantSyncError[] }) {
+  const t = useTranslations('admin.marketing')
   const groups = groupSyncErrors(errors)
   return (
     <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 space-y-2">
       <p className="text-xs font-semibold text-red-600 dark:text-red-400">
-        Last push had {countSyncErrorItems(errors).toLocaleString()} error(s) across {groups.length} reason(s).
+        {t('merchant.products.lastPushErrors', { errors: formatNumber(countSyncErrorItems(errors)), reasons: String(groups.length) })}
       </p>
       <ul className="space-y-1.5">
         {groups.map(g => (
           <li key={g.reason} className="text-xs text-red-600 dark:text-red-400">
             <details>
               <summary className="cursor-pointer">
-                <span className="font-semibold">{g.count.toLocaleString()}</span> {g.reason}
+                <span className="font-semibold">{formatNumber(g.count)}</span> {g.reason}
               </summary>
               <p className="mt-1 font-mono text-[11px] text-foreground-secondary break-words">
                 {g.skus.join(', ')}
@@ -61,25 +67,31 @@ function SyncErrors({ errors }: { errors: MerchantSyncError[] }) {
 
 const PAGE_SIZE = 50
 
-const ITEM_STATUS: StatusMap = {
-  approved: { label: 'approved', tone: 'green' },
-  disapproved: { label: 'disapproved', tone: 'red' },
-  pending: { label: 'pending', tone: 'amber' },
-}
+const itemStatus = (t: T): StatusMap => ({
+  approved: { label: t('merchant.products.status.approved'), tone: 'green' },
+  disapproved: { label: t('merchant.products.status.disapproved'), tone: 'red' },
+  pending: { label: t('merchant.products.status.pending'), tone: 'amber' },
+  unknown: { label: t('merchant.products.status.unknown'), tone: 'muted' },
+})
 
-const ITEM_COLS: DataCol<Row>[] = [
-  { key: 'offer', label: 'Offer ID', sortParam: 'offer', render: r => <span className="font-mono text-xs">{r.offer_id}</span> },
-  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
-  { key: 'status', label: 'Status', sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={ITEM_STATUS} /> },
+const itemCols = (t: T, statuses: StatusMap): DataCol<Row>[] => [
+  { key: 'offer', label: t('merchant.cols.offerId'), sortParam: 'offer', render: r => <span className="font-mono text-xs">{r.offer_id}</span> },
+  { key: 'title', label: t('merchant.cols.title'), sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
+  { key: 'status', label: t('merchant.cols.status'), sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} /> },
   {
     key: 'issue',
-    label: 'Top issue',
+    label: t('merchant.cols.topIssue'),
     sortParam: 'issue',
     render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.item_issues?.[0]?.description}>{r.item_issues?.[0]?.description || (r.status === 'approved' ? '-' : '')}</span>,
   },
 ]
 
 export default function GoogleMerchantPanel() {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const statuses = useMemo(() => itemStatus(t), [t])
+  const cols = useMemo(() => itemCols(t, statuses), [t, statuses])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [search, setSearch] = useState('')
   const [applied, setApplied] = useState('')
@@ -126,8 +138,8 @@ export default function GoogleMerchantPanel() {
 
   useEffect(() => {
     if (!syncRunning || syncing) return
-    const t = setInterval(loadSyncStatus, STATUS_POLL_MS)
-    return () => clearInterval(t)
+    const timer = setInterval(loadSyncStatus, STATUS_POLL_MS)
+    return () => clearInterval(timer)
   }, [syncRunning, syncing, loadSyncStatus])
 
   const refresh = async () => {
@@ -140,14 +152,14 @@ export default function GoogleMerchantPanel() {
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Refresh failed', 'error')
+        showToast(data.error || t('merchant.console.refreshFailed'), 'error')
         return
       }
       setSummary(data.summary)
       list.reload()
-      showToast('Refreshed from Google Merchant Center.', 'success')
+      showToast(t('merchant.products.refreshed'), 'success')
     } catch {
-      showToast('Refresh failed.', 'error')
+      showToast(t('merchant.products.refreshFailed'), 'error')
     } finally {
       setRefreshing(false)
     }
@@ -169,11 +181,11 @@ export default function GoogleMerchantPanel() {
       const data = await res.json().catch(() => ({}))
       if (res.status === 409) {
         setSyncRunning(true)
-        showToast(data.error || 'A sync is already running.', 'warning')
+        showToast(data.error || t('merchant.products.alreadyRunning'), 'warning')
         return
       }
       if (!res.ok) {
-        showToast(data.error || 'Sync failed.', 'error')
+        showToast(data.error || t('merchant.products.syncFailed'), 'error')
         return
       }
       setSyncStatus({
@@ -184,12 +196,12 @@ export default function GoogleMerchantPanel() {
       })
       setSyncRunning(false)
       if (data.errors?.length) {
-        showToast(`Sync finished with ${countSyncErrorItems(data.errors).toLocaleString()} error(s).`, 'warning')
+        showToast(t('merchant.products.syncFinishedErrors', { count: formatNumber(countSyncErrorItems(data.errors)) }), 'warning')
       } else {
-        showToast(`Pushed ${data.synced ?? 0} items to Google.`, 'success')
+        showToast(t('merchant.products.pushedItems', { count: String(data.synced ?? 0) }), 'success')
       }
     } catch {
-      showToast('Sync failed.', 'error')
+      showToast(t('merchant.products.syncFailed'), 'error')
     } finally {
       setSyncing(false)
     }
@@ -207,10 +219,10 @@ export default function GoogleMerchantPanel() {
         <div className="flex items-center gap-2">
           {summary?.last_refreshed_at ? (
             <span className="text-xs text-foreground-muted">
-              Synced {new Date(summary.last_refreshed_at).toLocaleString()}
+              {t('merchant.products.syncedAt', { date: formatDate(summary.last_refreshed_at, locale, DATE_TIME) })}
             </span>
           ) : (
-            <span className="text-xs text-foreground-muted">Not refreshed yet</span>
+            <span className="text-xs text-foreground-muted">{t('merchant.products.notRefreshed')}</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -221,14 +233,14 @@ export default function GoogleMerchantPanel() {
               disabled={syncing || syncRunning}
               className={btnGhost}
             >
-              {syncing || syncRunning ? 'Syncing…' : 'Sync now (push to Google)'}
+              {syncing || syncRunning ? t('merchant.products.syncing') : t('merchant.products.syncNow')}
             </button>
             <button
               onClick={refresh}
               disabled={refreshing}
               className={btnPrimary}
             >
-              {refreshing ? 'Refreshing…' : 'Refresh from Google'}
+              {refreshing ? t('merchant.products.refreshing') : t('merchant.products.refreshFromGoogle')}
             </button>
           </RequireWrite>
         </div>
@@ -236,7 +248,7 @@ export default function GoogleMerchantPanel() {
 
       <div className="p-4 space-y-4">
         {syncRunning && !syncing ? (
-          <p className="text-xs text-foreground-muted">A sync is running. This updates when it finishes.</p>
+          <p className="text-xs text-foreground-muted">{t('merchant.products.running')}</p>
         ) : null}
         {syncStatus?.status === 'error' && syncStatus.errors?.length ? <SyncErrors errors={syncStatus.errors} /> : null}
 
@@ -250,13 +262,13 @@ export default function GoogleMerchantPanel() {
         />
 
         {list.loading && !summary ? (
-          <LoadingKpis labels={['Total in feed', 'Approved', 'Pending', 'Disapproved']} />
+          <LoadingKpis labels={[t('merchant.products.totalInFeed'), t('merchant.products.approved'), tc('status.pending'), t('merchant.products.disapproved')]} />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Kpi label="Total in feed" value={count(summary?.total ?? 0)} />
-            <Kpi label="Approved" value={count(summary?.approved ?? 0)} />
-            <Kpi label="Pending" value={count(summary?.pending ?? 0)} />
-            <Kpi label="Disapproved" value={count(summary?.disapproved ?? 0)} />
+            <Kpi label={t('merchant.products.totalInFeed')} value={count(summary?.total ?? 0)} />
+            <Kpi label={t('merchant.products.approved')} value={count(summary?.approved ?? 0)} />
+            <Kpi label={tc('status.pending')} value={count(summary?.pending ?? 0)} />
+            <Kpi label={t('merchant.products.disapproved')} value={count(summary?.disapproved ?? 0)} />
           </div>
         )}
 
@@ -269,11 +281,11 @@ export default function GoogleMerchantPanel() {
               onKeyDown={e => {
                 if (e.key === 'Enter') doSearch()
               }}
-              placeholder="Search SKU or title…"
+              placeholder={t('merchant.products.searchPlaceholder')}
               className={`${fieldInputCls} !w-64 min-w-0 max-w-full`}
             />
             <button onClick={doSearch} className={btn}>
-              Search
+              {tc('actions.search')}
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -283,7 +295,7 @@ export default function GoogleMerchantPanel() {
                 onClick={() => changeStatus(st)}
                 className={`control-sm text-xs border transition-colors ${statusFilter === st ? 'bg-accent-500 text-white border-accent-500' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
               >
-                {st}
+                {st === 'all' ? t('merchant.products.all') : statuses[st].label}
               </button>
             ))}
           </div>
@@ -292,14 +304,14 @@ export default function GoogleMerchantPanel() {
         <DataTable
           rows={list.rows}
           infinite={list}
-          cols={ITEM_COLS}
+          cols={cols}
           rowKey={r => r.offer_id}
-          empty={summary?.last_refreshed_at ? 'No items match.' : 'No data yet. Click "Refresh from Google".'}
+          empty={summary?.last_refreshed_at ? t('merchant.products.noMatch') : t('merchant.products.noData')}
           mobileCard={r => (
             <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 font-mono text-xs text-foreground truncate" title={r.offer_id}>{r.offer_id}</span>
-                <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={ITEM_STATUS} />
+                <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />
               </div>
               <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
               {r.item_issues?.[0]?.description && <p className="text-xs text-foreground-muted">{r.item_issues[0].description}</p>}

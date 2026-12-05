@@ -3911,5 +3911,238 @@
       "subscribe": "সাবস্ক্রাইব করুন",
       "contactUs": "আমাদের সঙ্গে যোগাযোগ করুন"
     }
+  },
+  "merchant": {
+    "page": {
+      "account": "অ্যাকাউন্ট {id}",
+      "description": "Google-এ আপনার পণ্যের ফ্রি লিস্টিং, Shopping বিজ্ঞাপন, দাম ও অ্যাকাউন্টের অবস্থা"
+    },
+    "tabs": {
+      "overview": "সারসংক্ষেপ",
+      "products": "পণ্য ও সিঙ্ক",
+      "issues": "সমস্যা",
+      "performance": "পারফরম্যান্স",
+      "competitiveness": "দামের প্রতিযোগিতা",
+      "insights": "দাম সংক্রান্ত ইনসাইট",
+      "bestsellers": "বেস্ট সেলার",
+      "promotions": "প্রমোশন",
+      "shipping": "শিপিং ও রিটার্ন",
+      "account": "অ্যাকাউন্ট",
+      "alerts": "অ্যালার্ট",
+      "changes": "পরিবর্তনের ইতিহাস",
+      "runs": "জব রান"
+    },
+    "console": {
+      "failedToLoad": "লোড ব্যর্থ হয়েছে",
+      "refreshFailed": "রিফ্রেশ ব্যর্থ",
+      "statusRefreshed": "Google থেকে {total}টি পণ্যের অবস্থা রিফ্রেশ হয়েছে।",
+      "refreshed": "Google থেকে রিপোর্ট ও অ্যাকাউন্ট সেটিংস রিফ্রেশ হয়েছে।",
+      "problems": "সমস্যা সহ রিফ্রেশ হয়েছে: {problems}",
+      "notConnected": "Google Merchant Center কানেক্ট করা নেই। Google-এর সঙ্গে কানেক্ট করতে বা সার্ভিস অ্যাকাউন্ট দিতে গিয়ার আইকন (উপরে ডানদিকে) ব্যবহার করুন, তারপর এখানে ফিরে আসুন।",
+      "refreshStatus": "Google থেকে পণ্যের অবস্থা রিফ্রেশ করুন",
+      "refreshReports": "Google থেকে রিপোর্ট ও অ্যাকাউন্ট রিফ্রেশ করুন"
+    },
+    "alertParams": {
+      "percent": "% সীমা",
+      "minProducts": "ন্যূনতম পণ্য",
+      "minClicks": "ন্যূনতম ক্লিক",
+      "days": "দিন"
+    },
+    "runs": {
+      "reports": "রিপোর্ট ও অ্যাকাউন্ট"
+    },
+    "cols": {
+      "product": "পণ্য",
+      "freeClicks": "ফ্রি ক্লিক",
+      "adClicks": "বিজ্ঞাপন ক্লিক",
+      "impr": "ইম্প্রে.",
+      "ctr": "CTR",
+      "conv": "কনভ.",
+      "value": "মূল্য",
+      "yourPrice": "আপনার দাম",
+      "benchmark": "বেঞ্চমার্ক",
+      "gap": "ফারাক",
+      "clicks30d": "ক্লিক 30 দিন",
+      "price": "দাম",
+      "suggested": "প্রস্তাবিত",
+      "clicks": "ক্লিক",
+      "conversions": "কনভার্সন",
+      "marginUnit": "মার্জিন / ইউনিট",
+      "confidence": "আস্থা",
+      "prev": "আগের",
+      "brand": "ব্র্যান্ড",
+      "category": "বিভাগ",
+      "demand": "চাহিদা",
+      "you": "আপনি",
+      "promotion": "প্রমোশন",
+      "offer": "অফার",
+      "code": "কোড",
+      "starts": "শুরু",
+      "ends": "শেষ",
+      "status": "অবস্থা",
+      "policy": "নীতি",
+      "window": "সময়সীমা",
+      "returnShipping": "রিটার্ন শিপিং",
+      "page": "পেজ",
+      "program": "প্রোগ্রাম",
+      "state": "অবস্থা",
+      "stillNeeded": "এখনও দরকার",
+      "offerId": "অফার ID",
+      "title": "শিরোনাম",
+      "topIssue": "প্রধান সমস্যা"
+    },
+    "overview": {
+      "clicks": "ক্লিক",
+      "impressions": "ইম্প্রেশন",
+      "ctr": "CTR",
+      "freeListingClicks": "ফ্রি লিস্টিং ক্লিক",
+      "shoppingAdClicks": "Shopping বিজ্ঞাপন ক্লিক",
+      "fromShoppingAds": "Shopping বিজ্ঞাপন থেকে {count}",
+      "conversions": "কনভার্সন",
+      "productsApproved": "অনুমোদিত পণ্য",
+      "disapprovedPending": "{disapproved}টি প্রত্যাখ্যাত, {pending}টি অপেক্ষমাণ",
+      "refreshStatus": "অবস্থা রিফ্রেশ করুন",
+      "clicksByDay": "দিনভিত্তিক ক্লিক",
+      "chartLabel": "দিনভিত্তিক Merchant ক্লিক",
+      "noPerformance": "এখনও পারফরম্যান্স ডেটা নেই। রিপোর্ট রিফ্রেশ করুন (উপরে ডানদিকে)।",
+      "accountIssues": "{count}টি অ্যাকাউন্ট সমস্যা",
+      "noAccountIssues": "অ্যাকাউন্টে কোনও সমস্যা নেই",
+      "statusRefreshed": "অবস্থা রিফ্রেশ হয়েছে {date}",
+      "lastPush": "শেষ পণ্য পুশ",
+      "pushed": "{count}টি পাঠানো হয়েছে, {date}",
+      "noPush": "এখনও কোনও পুশ হয়নি",
+      "inStock": "{count}টি আপনি বিক্রি করেন এবং স্টকে আছে",
+      "notListed": "{count}টি আপনার কাছে আছে কিন্তু Google দেখায় না",
+      "outOfStock": "{count}টি আপনি তালিকাভুক্ত করেছেন কিন্তু স্টক নেই",
+      "notCarried": "{count}টি আপনার কাছে নেই"
+    },
+    "pushStatus": {
+      "success": "সফল",
+      "running": "চলছে",
+      "error": "ত্রুটি"
+    },
+    "performance": {
+      "title": "Google-এ পণ্য",
+      "empty": "এই সময়সীমায় কোনও ক্লিক বা ইম্প্রেশন নেই।"
+    },
+    "issues": {
+      "title": "ধরন অনুযায়ী পণ্যের সমস্যা",
+      "empty": "শেষ অবস্থা রিফ্রেশে পণ্যের কোনও সমস্যা নেই।",
+      "issue": "সমস্যা",
+      "products": "{count}টি পণ্য",
+      "googleHelp": "Google সহায়তা",
+      "clickProduct": "Google-এর ব্যাখ্যা ও ঠিক করার লিঙ্কের জন্য একটি পণ্যে ক্লিক করুন:",
+      "loadFailed": "লোড করা যায়নি",
+      "noIssuesNow": "{offerId}: এখন কোনও সমস্যা নেই"
+    },
+    "competitiveness": {
+      "title": "আপনার দাম বনাম বাজার (বেঞ্চমার্ক)",
+      "empty": "আপনার পণ্যের জন্য Google-এর কাছে এখনও দামের বেঞ্চমার্ক নেই (একই পণ্যের অন্য বিক্রেতা দরকার)। আবার দেখতে রিপোর্ট রিফ্রেশ করুন।"
+    },
+    "insights": {
+      "note": "Google-এর প্রস্তাবিত দাম এবং সেটি ব্যবহার করলে যে পরিবর্তন তারা অনুমান করে। মার্জিনে আপনার ক্রয়মূল্য ও পণ্যের GST ধরা হয়; দাম প্রয়োগ করলে আপনার স্টোরে তা বদলায় এবং পণ্যটি আবার পাঠানো হয়।",
+      "empty": "এখনও দাম সংক্রান্ত ইনসাইট নেই। আপনার পণ্যে যথেষ্ট ট্রাফিক হলে Google সেগুলি দেখায়।",
+      "useSuggested": "প্রস্তাবিতটি নিন",
+      "changePrice": "দাম বদলান"
+    },
+    "bestSellers": {
+      "title": "ভারতে বেস্ট সেলার",
+      "titleWeek": "ভারতে বেস্ট সেলার ({date}-এর সপ্তাহ)",
+      "filter": "বেস্ট সেলার ফিল্টার করুন",
+      "all": "সব",
+      "empty": "বেস্ট-সেলার ডেটা নেই। Market insights-এ নথিভুক্ত অ্যাকাউন্টকে Google এটি দেয়; আবার দেখতে রিপোর্ট রিফ্রেশ করুন।",
+      "new": "নতুন",
+      "status": {
+        "inStock": "বিক্রি হচ্ছে",
+        "outOfStock": "স্টক নেই",
+        "notListed": "আছে, দেখাচ্ছে না",
+        "notCarried": "আপনার কাছে নেই"
+      }
+    },
+    "account": {
+      "title": "অ্যাকাউন্টের সমস্যা",
+      "empty": "Google কোনও অ্যাকাউন্ট সমস্যা জানায়নি।",
+      "howToFix": "কীভাবে ঠিক করবেন",
+      "programs": "প্রোগ্রাম",
+      "loadPrograms": "আপনার প্রোগ্রাম লোড করতে রিপোর্ট রিফ্রেশ করুন।",
+      "help": "সহায়তা",
+      "refreshed": "রিফ্রেশ হয়েছে {date}"
+    },
+    "promotions": {
+      "new": "নতুন প্রমোশন",
+      "programState": "এই অ্যাকাউন্টে প্রমোশন {state} অবস্থায় আছে; Merchant Center-এ প্রোগ্রাম চালু না হওয়া পর্যন্ত Google সেগুলি দেখাবে না।",
+      "empty": "এখনও কোনও প্রমোশন নেই।",
+      "percentOff": "{percent}% ছাড়",
+      "amountOff": "{amount} ছাড়",
+      "endNow": "এখনই শেষ করুন"
+    },
+    "promotionForm": {
+      "title": "Google-এ দেখানো শিরোনাম (সর্বোচ্চ 60)",
+      "titlePlaceholder": "সব পাওয়ার টুলে 10% ছাড়",
+      "discount": "ছাড়",
+      "percentOff": "শতাংশ ছাড়",
+      "amountOff": "টাকার ছাড় (₹)",
+      "value": "মান",
+      "code": "কোড (কোড না চাইলে ফাঁকা রাখুন)",
+      "minimumOrder": "ন্যূনতম অর্ডার (₹, ঐচ্ছিক)",
+      "runsFor": "কত দিন চলবে",
+      "preview": "প্রিভিউ"
+    },
+    "shipping": {
+      "title": "শিপিং পরিষেবা",
+      "complexRates": "কিছু পরিষেবা Merchant Center-এ ঠিক করা রেট টেবিল ব্যবহার করে। এখানে সেভ করলে সেই টেবিল থাকে, শুধু ডেলিভারির সময় ও চালু/বন্ধ বদলায়।",
+      "empty": "Google-এ কোনও শিপিং পরিষেবা নেই। নিচে একটি যোগ করুন বা Merchant Center-এ সেট করুন।",
+      "service": "পরিষেবা",
+      "flatRate": "ফ্ল্যাট রেট ₹",
+      "days": {
+        "minHandlingDays": "ন্যূনতম হ্যান্ডলিং দিন",
+        "maxHandlingDays": "সর্বোচ্চ হ্যান্ডলিং দিন",
+        "minTransitDays": "ন্যূনতম ট্রানজিট দিন",
+        "maxTransitDays": "সর্বোচ্চ ট্রানজিট দিন"
+      },
+      "on": "চালু",
+      "addService": "পরিষেবা যোগ করুন",
+      "previewChanges": "পরিবর্তন প্রিভিউ করুন",
+      "returnPolicies": "রিটার্ন নীতি",
+      "noPolicy": "Google-এ কোনও রিটার্ন নীতি নেই। যোগ করলে ক্রেতারা রিটার্নের বিবরণ দেখবেন।",
+      "daysWindow": "{days} দিন",
+      "free": "ফ্রি",
+      "open": "খুলুন",
+      "deletePolicy": "নীতি মুছুন",
+      "label": "লেবেল",
+      "daysToReturn": "ফেরতের দিন",
+      "returnsUrl": "রিটার্ন পেজ URL",
+      "freeReturns": "ফ্রি রিটার্ন",
+      "previewPolicy": "নীতি প্রিভিউ করুন"
+    },
+    "products": {
+      "status": {
+        "approved": "অনুমোদিত",
+        "disapproved": "প্রত্যাখ্যাত",
+        "pending": "অপেক্ষমাণ",
+        "unknown": "অজানা"
+      },
+      "all": "সব",
+      "lastPushErrors": "শেষ পুশে {reasons}টি কারণে {errors}টি ত্রুটি ছিল।",
+      "syncedAt": "সিঙ্ক হয়েছে {date}",
+      "notRefreshed": "এখনও রিফ্রেশ হয়নি",
+      "syncing": "সিঙ্ক হচ্ছে…",
+      "syncNow": "এখনই সিঙ্ক করুন (Google-এ পাঠান)",
+      "refreshing": "রিফ্রেশ হচ্ছে…",
+      "refreshFromGoogle": "Google থেকে রিফ্রেশ করুন",
+      "running": "সিঙ্ক চলছে। শেষ হলে এটি আপডেট হবে।",
+      "totalInFeed": "ফিডে মোট",
+      "approved": "অনুমোদিত",
+      "disapproved": "প্রত্যাখ্যাত",
+      "searchPlaceholder": "SKU বা শিরোনাম খুঁজুন…",
+      "noMatch": "কোনও আইটেম মেলেনি।",
+      "noData": "এখনও কোনও ডেটা নেই। \"Google থেকে রিফ্রেশ করুন\"-এ ক্লিক করুন।",
+      "refreshed": "Google Merchant Center থেকে রিফ্রেশ হয়েছে।",
+      "refreshFailed": "রিফ্রেশ ব্যর্থ।",
+      "alreadyRunning": "একটি সিঙ্ক ইতিমধ্যে চলছে।",
+      "syncFailed": "সিঙ্ক ব্যর্থ।",
+      "syncFinishedErrors": "সিঙ্ক {count}টি ত্রুটি সহ শেষ হয়েছে।",
+      "pushedItems": "{count}টি আইটেম Google-এ পাঠানো হয়েছে।"
+    }
   }
 }

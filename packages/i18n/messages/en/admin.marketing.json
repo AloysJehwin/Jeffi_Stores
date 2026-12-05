@@ -3911,5 +3911,238 @@
       "subscribe": "Subscribe",
       "contactUs": "Contact us"
     }
+  },
+  "merchant": {
+    "page": {
+      "account": "Account {id}",
+      "description": "Free listings, Shopping ads, prices and account health for your products on Google"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "products": "Products & sync",
+      "issues": "Issues",
+      "performance": "Performance",
+      "competitiveness": "Price competitiveness",
+      "insights": "Price insights",
+      "bestsellers": "Best sellers",
+      "promotions": "Promotions",
+      "shipping": "Shipping & returns",
+      "account": "Account",
+      "alerts": "Alerts",
+      "changes": "Change history",
+      "runs": "Job runs"
+    },
+    "console": {
+      "failedToLoad": "Failed to load",
+      "refreshFailed": "Refresh failed",
+      "statusRefreshed": "Refreshed the status of {total} products from Google.",
+      "refreshed": "Refreshed reports and account settings from Google.",
+      "problems": "Refreshed with problems: {problems}",
+      "notConnected": "Google Merchant Center is not connected. Use the gear icon (top right) to connect with Google or enter a service account, then come back here.",
+      "refreshStatus": "Refresh product status from Google",
+      "refreshReports": "Refresh reports and account from Google"
+    },
+    "alertParams": {
+      "percent": "% threshold",
+      "minProducts": "minimum products",
+      "minClicks": "minimum clicks",
+      "days": "days"
+    },
+    "runs": {
+      "reports": "Reports and account"
+    },
+    "cols": {
+      "product": "Product",
+      "freeClicks": "Free clicks",
+      "adClicks": "Ad clicks",
+      "impr": "Impr.",
+      "ctr": "CTR",
+      "conv": "Conv.",
+      "value": "Value",
+      "yourPrice": "Your price",
+      "benchmark": "Benchmark",
+      "gap": "Gap",
+      "clicks30d": "Clicks 30d",
+      "price": "Price",
+      "suggested": "Suggested",
+      "clicks": "Clicks",
+      "conversions": "Conversions",
+      "marginUnit": "Margin / unit",
+      "confidence": "Confidence",
+      "prev": "Prev",
+      "brand": "Brand",
+      "category": "Category",
+      "demand": "Demand",
+      "you": "You",
+      "promotion": "Promotion",
+      "offer": "Offer",
+      "code": "Code",
+      "starts": "Starts",
+      "ends": "Ends",
+      "status": "Status",
+      "policy": "Policy",
+      "window": "Window",
+      "returnShipping": "Return shipping",
+      "page": "Page",
+      "program": "Program",
+      "state": "State",
+      "stillNeeded": "Still needed",
+      "offerId": "Offer ID",
+      "title": "Title",
+      "topIssue": "Top issue"
+    },
+    "overview": {
+      "clicks": "Clicks",
+      "impressions": "Impressions",
+      "ctr": "CTR",
+      "freeListingClicks": "Free listing clicks",
+      "shoppingAdClicks": "Shopping ad clicks",
+      "fromShoppingAds": "{count} from Shopping ads",
+      "conversions": "Conversions",
+      "productsApproved": "Products approved",
+      "disapprovedPending": "{disapproved} disapproved, {pending} pending",
+      "refreshStatus": "Refresh the status",
+      "clicksByDay": "Clicks by day",
+      "chartLabel": "Merchant clicks by day",
+      "noPerformance": "No performance data yet. Refresh reports (top right).",
+      "accountIssues": "{count} account issue(s)",
+      "noAccountIssues": "No account issues",
+      "statusRefreshed": "Status refreshed {date}",
+      "lastPush": "Last product push",
+      "pushed": "{count} pushed, {date}",
+      "noPush": "No push yet",
+      "inStock": "{count} you sell and have in stock",
+      "notListed": "{count} you carry but Google does not show",
+      "outOfStock": "{count} you list but are out of stock",
+      "notCarried": "{count} you do not carry"
+    },
+    "pushStatus": {
+      "success": "success",
+      "running": "running",
+      "error": "error"
+    },
+    "performance": {
+      "title": "Products on Google",
+      "empty": "No clicks or impressions in this range."
+    },
+    "issues": {
+      "title": "Product issues by type",
+      "empty": "No product issues in the last status refresh.",
+      "issue": "issue",
+      "products": "{count} product(s)",
+      "googleHelp": "Google help",
+      "clickProduct": "Click a product for Google's explanation and fix links:",
+      "loadFailed": "Could not load",
+      "noIssuesNow": "{offerId}: no issues now"
+    },
+    "competitiveness": {
+      "title": "Your price vs the market (benchmark)",
+      "empty": "Google has no price benchmarks for your products yet (it needs other sellers of the same product). Refresh reports to check again."
+    },
+    "insights": {
+      "note": "Google's suggested price and the change it predicts if you used it. Margin uses your cost price and the product's GST; applying a price changes it on your store and re-sends the product.",
+      "empty": "No price insights yet. Google shows them once your products have enough traffic.",
+      "useSuggested": "Use suggested",
+      "changePrice": "Change price"
+    },
+    "bestSellers": {
+      "title": "Best sellers in India",
+      "titleWeek": "Best sellers in India (week of {date})",
+      "filter": "Filter best sellers",
+      "all": "All",
+      "empty": "No best-seller data. Google shares it with accounts enrolled in Market insights; refresh reports to check again.",
+      "new": "new",
+      "status": {
+        "inStock": "Selling",
+        "outOfStock": "Out of stock",
+        "notListed": "Carried, not showing",
+        "notCarried": "Not carried"
+      }
+    },
+    "account": {
+      "title": "Account issues",
+      "empty": "No account issues reported by Google.",
+      "howToFix": "How to fix",
+      "programs": "Programs",
+      "loadPrograms": "Refresh reports to load your programs.",
+      "help": "Help",
+      "refreshed": "Refreshed {date}"
+    },
+    "promotions": {
+      "new": "New promotion",
+      "programState": "Promotions are {state} on this account; Google will not show them until the program is enabled in Merchant Center.",
+      "empty": "No promotions yet.",
+      "percentOff": "{percent}% off",
+      "amountOff": "{amount} off",
+      "endNow": "End now"
+    },
+    "promotionForm": {
+      "title": "Title shown on Google (max 60)",
+      "titlePlaceholder": "10% off all power tools",
+      "discount": "Discount",
+      "percentOff": "Percent off",
+      "amountOff": "Amount off (₹)",
+      "value": "Value",
+      "code": "Code (blank for no code)",
+      "minimumOrder": "Minimum order (₹, optional)",
+      "runsFor": "Runs for (days)",
+      "preview": "Preview"
+    },
+    "shipping": {
+      "title": "Shipping services",
+      "complexRates": "Some services use rate tables set in Merchant Center. Saving here keeps those tables and only changes delivery times and on/off.",
+      "empty": "No shipping services on Google. Add one below or set them in Merchant Center.",
+      "service": "Service",
+      "flatRate": "Flat rate ₹",
+      "days": {
+        "minHandlingDays": "min handling days",
+        "maxHandlingDays": "max handling days",
+        "minTransitDays": "min transit days",
+        "maxTransitDays": "max transit days"
+      },
+      "on": "On",
+      "addService": "Add service",
+      "previewChanges": "Preview changes",
+      "returnPolicies": "Return policies",
+      "noPolicy": "No return policy on Google. Shoppers see return details when you add one.",
+      "daysWindow": "{days} days",
+      "free": "Free",
+      "open": "Open",
+      "deletePolicy": "Delete policy",
+      "label": "Label",
+      "daysToReturn": "Days to return",
+      "returnsUrl": "Returns page URL",
+      "freeReturns": "Free returns",
+      "previewPolicy": "Preview policy"
+    },
+    "products": {
+      "status": {
+        "approved": "approved",
+        "disapproved": "disapproved",
+        "pending": "pending",
+        "unknown": "Unknown"
+      },
+      "all": "all",
+      "lastPushErrors": "Last push had {errors} error(s) across {reasons} reason(s).",
+      "syncedAt": "Synced {date}",
+      "notRefreshed": "Not refreshed yet",
+      "syncing": "Syncing…",
+      "syncNow": "Sync now (push to Google)",
+      "refreshing": "Refreshing…",
+      "refreshFromGoogle": "Refresh from Google",
+      "running": "A sync is running. This updates when it finishes.",
+      "totalInFeed": "Total in feed",
+      "approved": "Approved",
+      "disapproved": "Disapproved",
+      "searchPlaceholder": "Search SKU or title…",
+      "noMatch": "No items match.",
+      "noData": "No data yet. Click \"Refresh from Google\".",
+      "refreshed": "Refreshed from Google Merchant Center.",
+      "refreshFailed": "Refresh failed.",
+      "alreadyRunning": "A sync is already running.",
+      "syncFailed": "Sync failed.",
+      "syncFinishedErrors": "Sync finished with {count} error(s).",
+      "pushedItems": "Pushed {count} items to Google."
+    }
   }
 }
