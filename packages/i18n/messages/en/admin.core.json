@@ -1681,6 +1681,892 @@
       "blockBuilder": "Block builder"
     }
   },
+  "images": {
+    "chooseFromGallery": "Choose from Gallery",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "moveImageLeft": "Move image left",
+    "moveImageRight": "Move image right",
+    "gallery": {
+      "reorderHint": "Drag a tile to reorder. The starred image shows first on the product page.",
+      "main": "Main",
+      "alreadyMain": "Already the main image",
+      "setMain": "Set as main image",
+      "removeImage": "Remove image",
+      "dropEmpty": "Drop images here, or click to browse",
+      "dropMore": "Drop or click",
+      "used": "{used} of {max} used"
+    },
+    "upload": {
+      "title": "Product Images",
+      "description": "Select up to {count} images. They will be uploaded when you create the product.",
+      "select": "Select Images",
+      "limit": "You can only upload up to {count} images",
+      "tooLarge": "{name} is too large (max 5MB per image)",
+      "slotsLeft": "Only {count} slot(s) remaining. Added first {count} image(s).",
+      "reorderHint": "<wide>Drag</wide><narrow>Use ◀ ▶</narrow> to reorder · First image is shown first on the product page",
+      "primary": "Primary",
+      "setPrimary": "Set Primary",
+      "empty": "No images selected yet"
+    }
+  },
+  "siteBuilder": {
+    "title": "Site Builder",
+    "description": "Every customer page, laid out per device from blocks. Changes are saved as a draft and go live when you publish.",
+    "tabs": {
+      "site": "Site builder",
+      "block": "Block builder",
+      "live": "Live",
+      "aria": "Builders"
+    },
+    "redesignTitle": "Redesign my whole site with AI",
+    "liveSite": "You are looking at the live site",
+    "openDrafts": "Open drafts",
+    "adminTheme": {
+      "pageLabel": "Use the store theme in the admin panel",
+      "hintLive": "On: the admin takes the colours and fonts you publish here. Off: the admin keeps its own look.",
+      "hintNotLive": "Takes effect while the Site builder is live. Off: the admin keeps its own look.",
+      "label": "Use this theme in the admin panel too",
+      "hint": "Off: the admin keeps its own look.",
+      "saveFailed": "Could not save",
+      "on": "Admin panel now uses this theme",
+      "off": "Admin panel back to its own look"
+    },
+    "aiBuild": {
+      "doneTitle": "Your AI-built site",
+      "done": "The AI built your first site in the {style} style: {pages} pages. Change anything in a draft below, or ask the AI to rewrite a page or a block.",
+      "doneWithPictures": "The AI built your first site in the {style} style: {pages} pages and {pictures} pictures. Change anything in a draft below, or ask the AI to rewrite a page or a block.",
+      "running": "The AI is building your first site: {step}…",
+      "working": "working",
+      "failed": "The AI could not finish your first site. Build one below with “Redesign my whole site with AI”, or start from a template."
+    },
+    "customersSeeBlocks": "Customers see the Block builder. Publishing here saves your Site builder pages; they reach customers when you make Site builder live.",
+    "switch": {
+      "failed": "Could not switch",
+      "site": {
+        "title": "Make site builder live?",
+        "message": "Customers see the pages from the site builder from now on. The other builder keeps its work, and you can switch back any time.",
+        "done": "Site builder is live",
+        "button": "Make site builder live"
+      },
+      "homepage": {
+        "title": "Make block builder live?",
+        "message": "Customers see the pages from the block builder from now on. The other builder keeps its work, and you can switch back any time.",
+        "done": "Block builder is live",
+        "button": "Make block builder live"
+      },
+      "makeLive": "Make live",
+      "setupTitle": "Build your site from blocks",
+      "setupBody": "Lay out every page for desktop, phone browsers and the app separately, edit blocks in a live preview, start from templates, set your own colours and fonts, and let AI build or correct pages. Setting it up copies your current homepage layouts in; customers keep seeing the Block builder until you make Site builder live.",
+      "setupReady": "Site Builder is ready to edit",
+      "settingUp": "Setting up…",
+      "setup": "Set up Site Builder"
+    },
+    "loading": {
+      "preview": "Loading the preview…",
+      "blocks": "Loading blocks",
+      "panel": "Loading",
+      "editor": "Opening the editor…"
+    },
+    "row": {
+      "dragToMove": "Drag to move {label}",
+      "dragHint": "Drag to move (or focus and use Space, then the arrow keys)",
+      "hidden": "Hidden",
+      "core": "Core",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "show": "Show",
+      "hide": "Hide",
+      "duplicate": "Duplicate",
+      "dropHere": "Drop “{label}” here",
+      "betweenTitle": "Between products",
+      "betweenEmpty": "Drag a section here, or select Products and add one, to show it between the products."
+    },
+    "fieldLabels": {
+      "heading": "Heading",
+      "subheading": "Subheading",
+      "eyebrow": "Eyebrow",
+      "buttonLabel": "Button label",
+      "buttonLink": "Button link",
+      "settings": "Settings",
+      "links": "Links",
+      "columnTitle": "Column title",
+      "note": "Note",
+      "message": "Message",
+      "linkOptional": "Link (optional)",
+      "colour": "Colour",
+      "text": "Text",
+      "alignment": "Alignment",
+      "width": "Width",
+      "image": "Image",
+      "imageSide": "Image side",
+      "imageShape": "Image shape",
+      "phoneImage": "Phone image (optional)",
+      "height": "Height",
+      "textContrast": "Text contrast",
+      "textAlignment": "Text alignment",
+      "questions": "Questions",
+      "question": "Question",
+      "answer": "Answer",
+      "privateName": "Name (only you see it)",
+      "noteOptional": "Note (optional)",
+      "showEmail": "Show email",
+      "showPhone": "Show phone",
+      "showAddress": "Show address",
+      "showHours": "Show opening hours",
+      "sidePicture": "Side picture (optional)",
+      "sideHeading": "Side heading",
+      "sideText": "Side text",
+      "pictureSide": "Picture side"
+    },
+    "fieldOptions": {
+      "dark": "Dark",
+      "brandColour": "Brand colour",
+      "accentColour": "Accent colour",
+      "left": "Left",
+      "centre": "Centre",
+      "right": "Right",
+      "narrow": "Narrow (easy to read)",
+      "wide": "Wide",
+      "short": "Short",
+      "medium": "Medium",
+      "tall": "Tall",
+      "darken": "Darken the image",
+      "lighten": "Lighten the image",
+      "none": "None"
+    },
+    "fields": {
+      "docTitle": "{block}: {field}",
+      "page": "Page"
+    },
+    "links": {
+      "label": "Label",
+      "href": "/path or https://",
+      "remove": "Remove link",
+      "add": "Add link"
+    },
+    "inspector": {
+      "shownHere": "Shown on this layout",
+      "showFrom": "Show from",
+      "rightAway": "Right away",
+      "until": "Until",
+      "noEnd": "No end"
+    },
+    "slides": {
+      "heading": "Slides on this layout",
+      "numbered": "Slide {number}",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "badge": "Badge",
+      "imageDesktop": "Image URL (desktop)",
+      "imagePhone": "Image URL (phones)",
+      "optional": "Optional",
+      "shown": "Shown",
+      "add": "Add slide"
+    },
+    "blocks": {
+      "nav_links": {
+        "name": "Menu links",
+        "description": "The links in the header (the first three always show; more appear on wide screens) and the phone menu."
+      },
+      "footer_column": {
+        "name": "Footer column",
+        "description": "A titled column of links in the footer."
+      },
+      "footer_note": {
+        "name": "Footer note",
+        "description": "Replaces the copyright line at the bottom of the footer."
+      },
+      "announcement": {
+        "name": "Announcement",
+        "description": "A slim bar under the header on every page. Several take turns."
+      },
+      "rich_text": {
+        "name": "Text",
+        "description": "A heading and paragraphs. Leave an empty line between paragraphs."
+      },
+      "image_text": {
+        "name": "Image with text",
+        "description": "A picture beside a heading, text and an optional button. Stacks on phones."
+      },
+      "image_banner": {
+        "name": "Image banner",
+        "description": "A full-width picture with an optional heading and button; a separate picture for phones if you like."
+      },
+      "faq": {
+        "name": "Questions and answers",
+        "description": "Questions that open to show their answers."
+      },
+      "composed": {
+        "name": "Custom block",
+        "description": "A block the AI built for you from your products, categories, reviews and offers. Ask the AI to change it."
+      },
+      "contact_details": {
+        "name": "Contact details",
+        "description": "Your email, phone, address and opening hours from Site Controls, so they stay in one place."
+      },
+      "product_main": {
+        "name": "Product details",
+        "description": "The product's photos, price, options, add to cart, specifications, reviews and related products. It stays on the page; add blocks above or below it."
+      },
+      "login_main": {
+        "name": "Sign-in form",
+        "description": "The sign-in form (email, phone, Google). Add a side picture with a welcome, or blocks above and below."
+      },
+      "signup_main": {
+        "name": "Sign-up form",
+        "description": "The account sign-up form. Add a side picture with the reasons to join, or blocks above and below."
+      },
+      "account_main": {
+        "name": "Account overview",
+        "description": "The customer's account home: orders, rewards, addresses and profile. Add blocks above or below it."
+      },
+      "listing_main": {
+        "name": "Products",
+        "description": "The filters and product grid. Sections inside it show between the products; blocks before or after it show above or below the grid."
+      },
+      "cart_main": {
+        "name": "Cart",
+        "description": "The cart itself: items, coupons, totals and checkout. It stays on the page; add blocks above or below it."
+      },
+      "checkout_main": {
+        "name": "Checkout",
+        "description": "The checkout: address, delivery, payment and the order summary. The payment flow never changes; add blocks above or below it."
+      },
+      "legal_main": {
+        "name": "Policy text",
+        "description": "The list of policies on /legal, and each policy with its sections and PDF download. Add blocks above or below it."
+      },
+      "search_main": {
+        "name": "Search results",
+        "description": "The filters and the products matching the search. Add blocks above or below it."
+      },
+      "track_main": {
+        "name": "Order tracking",
+        "description": "The customer's order: its items, status, tracking and actions. Add blocks above or below it."
+      },
+      "catalog_main": {
+        "name": "Trade catalogue",
+        "description": "The business catalogue with negotiated prices. Add blocks above or below it."
+      },
+      "quotes_main": {
+        "name": "Quotes",
+        "description": "The business customer's quote requests and quotations. Add blocks above or below it."
+      },
+      "orders_main": {
+        "name": "Orders",
+        "description": "The business customer's orders. Add blocks above or below it."
+      },
+      "categories_main": {
+        "name": "All categories",
+        "description": "Every category with its subcategories and product counts. Add blocks above or below it."
+      },
+      "brands_main": {
+        "name": "All brands",
+        "description": "Every brand with its logo and product count. Add blocks above or below it."
+      },
+      "wishlist_main": {
+        "name": "Wishlist",
+        "description": "The shopper's saved products with move to cart and remove. Add blocks above or below it."
+      },
+      "compare_main": {
+        "name": "Compare",
+        "description": "The products being compared side by side. Add blocks above or below it."
+      },
+      "not_found_main": {
+        "name": "Page not found",
+        "description": "The not-found message with a search box and popular links. Add blocks above or below it."
+      },
+      "code_section": {
+        "name": "Code section",
+        "description": "A section the AI wrote as code, wired to your products. Ask the AI to change it."
+      }
+    },
+    "wordsLinksPictures": "Words, links and pictures",
+    "aiChangeFailed": "The AI could not make that change",
+    "composed": {
+      "empty": "This block is empty. Ask the AI on the AI tab to build it.",
+      "heading": "Heading {level}",
+      "text": "Text",
+      "button": "Button",
+      "link": "Link",
+      "badge": "Badge",
+      "imageUrl": "Image URL",
+      "countdownEnds": "Countdown ends (date and time)",
+      "scrollingText": "Scrolling text (one per line)",
+      "liveTitle": "Live from your store",
+      "liveNote": "These update as your catalogue changes. To change what they show, ask the AI.",
+      "saving": "Saving…",
+      "save": "Save to my blocks",
+      "saved": "Saved to My blocks (Add → My blocks)",
+      "saveFailed": "Could not save the block",
+      "data": {
+        "products": "Products: {filter}, {sort}, up to {limit}",
+        "inCategory": "in {name}",
+        "byBrand": "by {name}",
+        "matching": "matching \"{search}\"",
+        "onSale": "on sale",
+        "picked": "{count} picked",
+        "all": "all",
+        "categories": "Categories: {filter}, up to {limit}",
+        "under": "under {name}",
+        "topLevel": "top level",
+        "brands": "Brands: {filter}, up to {limit}",
+        "featured": "featured",
+        "reviews": "Reviews: {rating}★ and up, up to {limit}",
+        "reviewsFor": "Reviews: {rating}★ and up for {product}, up to {limit}",
+        "offers": "Live offers, up to {limit}"
+      },
+      "sort": {
+        "featured": "featured",
+        "new": "new",
+        "best_sellers": "best sellers",
+        "price_asc": "price asc",
+        "price_desc": "price desc",
+        "discount": "discount"
+      }
+    },
+    "code": {
+      "ideas": {
+        "shorterHeading": "Make the heading shorter",
+        "pictureLeft": "Put the picture on the left",
+        "darkerBackground": "Use a darker background"
+      },
+      "changeFailed": "Could not make that change",
+      "changed": "{summary}. Undo reverts it.",
+      "changedFallback": "Changed",
+      "readOnly": "You can see this section in the preview; changing it needs edit access to settings.",
+      "askTitle": "Ask the AI to change this section",
+      "pointedAt": "Pointed at: “{pointed}”",
+      "placeholder": "e.g. Put the picture on the left and make the heading shorter",
+      "changing": "Changing…",
+      "change": "Change this section",
+      "creditsNote": "Uses your AI credits. Undo brings the section back."
+    },
+    "ai": {
+      "ideas": {
+        "page": {
+          "festive": "A festive sale homepage with offers up top",
+          "premium": "Calm and premium: big imagery, few blocks",
+          "bestSellers": "Lead with best sellers and reviews"
+        },
+        "block": {
+          "punchier": "Make the heading shorter and punchier",
+          "festive": "Rewrite for a festive sale",
+          "carousel": "Switch to a carousel of 8 products"
+        },
+        "newBlock": {
+          "categoryTiles": "Shop by category tiles with a short intro",
+          "bestSellers": "Best sellers beside a big heading and a button",
+          "reviewsCountdown": "Three reviews and a countdown to our sale"
+        }
+      },
+      "buildBlockFailed": "The AI could not build that block",
+      "done": "Done",
+      "reverts": "{summary} Undo reverts it.",
+      "redo": {
+        "title": "Design this page again with AI",
+        "designing": "Designing…",
+        "button": "Design again",
+        "running": "The AI is planning and writing this page afresh: a few minutes. You can work on other pages meanwhile; changes to this one are replaced when it lands.",
+        "otherRunning": "The AI is designing {page} again; one page at a time.",
+        "done": "Designed again. Undo brings the old page back.",
+        "doneWithMessage": "Designed again. {message} Undo brings the old page back.",
+        "failed": "The AI could not design this page again.",
+        "idle": "The AI Site Studio plans this page afresh and writes every section in your site’s style, with your own products. Charged to your AI wallet like other AI changes; Undo brings the old page back."
+      },
+      "check": {
+        "title": "Check this page",
+        "fix": "Fix {count}",
+        "checking": "Checking…",
+        "again": "Check again",
+        "run": "Check",
+        "intro": "Finds empty blocks, missing pictures, text too long for phones, hard-to-read colours and repeats.",
+        "clean": "Nothing to fix on this page.",
+        "needsYou": "{message} (needs you)",
+        "failed": "The check did not run; try again",
+        "fixed": "Fixed {count} issue(s)",
+        "fixedNote": "Fixed {count} issue(s). Undo reverts the page."
+      },
+      "target": "Target: {name}",
+      "targetPage": "Target: the whole page",
+      "arrowTitle": "Arrow tool: click a part of the preview to target it",
+      "arrowOn": "Arrow on",
+      "arrowOff": "Arrow off",
+      "arrowHint": "Turn the arrow on and click a block in the preview to correct just that part.",
+      "promptBlock": "What should change in {name}?",
+      "promptPage": "Describe the page you want",
+      "correcting": "Correcting…",
+      "correct": "Correct {name}",
+      "newBlockTitle": "The AI builds a new block from your products, categories, reviews and offers",
+      "building": "Building…",
+      "newBlock": "Make a new block",
+      "buildPage": "Build the whole page"
+    },
+    "builtIn": {
+      "builtin": {
+        "classicStore": {
+          "name": "Classic store",
+          "description": "Hero banner, categories, product rows, brands and reasons to buy. A safe start for any catalogue."
+        },
+        "minimalShowcase": {
+          "name": "Minimal showcase",
+          "description": "One bold animated hero, a few categories and new arrivals, then your story. Lets the products breathe."
+        },
+        "dealsFirst": {
+          "name": "Deals first",
+          "description": "Offers up top: offer slider, countdown deal, deal of the day and best sellers. For sale-driven stores."
+        },
+        "ourStory": {
+          "name": "Our story",
+          "description": "A banner, your story, how you make things and what customers say. For About or a brand page."
+        },
+        "contactFaq": {
+          "name": "Contact and FAQ",
+          "description": "Ways to reach you, opening hours and the questions customers ask most."
+        },
+        "productReassure": {
+          "name": "Product page: reassure and upsell",
+          "description": "The product, then delivery and returns promises, common questions and best sellers."
+        },
+        "cartUpsell": {
+          "name": "Cart with suggestions",
+          "description": "The cart, then deals worth adding and your store promises."
+        },
+        "checkoutReassure": {
+          "name": "Checkout with reassurance",
+          "description": "Your store promises above the checkout and the usual payment questions below it. The payment flow is unchanged."
+        },
+        "trackHelp": {
+          "name": "Order tracking with help",
+          "description": "The order and its tracking, then delivery questions and products to add to the next order."
+        },
+        "authWelcome": {
+          "name": "Sign in with a welcome",
+          "description": "The form beside a welcome panel with the reasons to have an account. Add your own picture."
+        },
+        "accountOffers": {
+          "name": "Account with offers",
+          "description": "The account overview, then offers for members and help."
+        },
+        "landing": {
+          "name": "Landing page",
+          "description": "A campaign banner, two highlights, featured products and questions. For a sale, launch or collection."
+        }
+      },
+      "pack": {
+        "heritageLuxury": {
+          "name": "Heritage Luxury",
+          "description": "Deep maroon and antique gold, serif type, generous space and few, large blocks. For couture, handloom and fine craft."
+        },
+        "warmFestive": {
+          "name": "Warm Festive",
+          "description": "Saffron and magenta, celebratory and generous: offers up top, a countdown and best sellers. For festive and gifting seasons."
+        },
+        "craftEarthy": {
+          "name": "Craft Earthy",
+          "description": "Terracotta and leaf green, calm and natural, with the maker story up front. For handmade, organic and sustainable stores."
+        },
+        "minimalModern": {
+          "name": "Minimal Modern",
+          "description": "Black, white and one blue accent, clean sans-serif and lots of space. Lets the products do the talking."
+        },
+        "boldPlayful": {
+          "name": "Bold Playful",
+          "description": "Hot pink and amber, chunky type, rounded everything, stories and swipeable rows. For youthful brands and gifting."
+        },
+        "bazaarDense": {
+          "name": "Bazaar Dense",
+          "description": "Amber and green, compact and packed with deals, brands and categories. For large catalogues and value shoppers."
+        },
+        "techMono": {
+          "name": "Tech Mono",
+          "description": "Slate and electric green, geometric type and a spotlight product. For electronics, gadgets and tools."
+        },
+        "b2bPro": {
+          "name": "B2B Pro",
+          "description": "Navy and teal, compact and functional: reorder, quotes, trade offers and account details first. For the business portal."
+        }
+      }
+    },
+    "uiStyles": {
+      "minimalist": {
+        "name": "Minimalist",
+        "blurb": "White space, thin lines, one accent"
+      },
+      "brutalist": {
+        "name": "Brutalist",
+        "blurb": "Raw, thick borders, monospace"
+      },
+      "editorial": {
+        "name": "Editorial",
+        "blurb": "Magazine serif, big pictures"
+      },
+      "luxury": {
+        "name": "Luxury",
+        "blurb": "Refined serif, quiet and dark"
+      },
+      "playful": {
+        "name": "Playful",
+        "blurb": "Rounded, bright, tilted labels"
+      },
+      "poster": {
+        "name": "Bold poster",
+        "blurb": "Huge uppercase type, colour blocks"
+      },
+      "crafted": {
+        "name": "Warm & crafted",
+        "blurb": "Tinted bands, story-led"
+      },
+      "bazaar": {
+        "name": "Bazaar",
+        "blurb": "Packed, deals and badges"
+      },
+      "soft": {
+        "name": "Soft & friendly",
+        "blurb": "Rounded cards, gentle shadows"
+      },
+      "glass": {
+        "name": "Glass",
+        "blurb": "Frosted panels over soft colour"
+      }
+    },
+    "library": {
+      "categories": {
+        "structure": "Layout",
+        "content": "Content",
+        "commerce": "Products and offers",
+        "interactive": "Interactive",
+        "page": "Page",
+        "business": "Business"
+      },
+      "entryTitle": "Click to add after the selected block, or drag it into the list",
+      "search": "Search blocks",
+      "mine": "My blocks",
+      "savedBlock": "Saved custom block",
+      "deleteSaved": "Delete {name}",
+      "onPage": "Already on the page",
+      "notInPlan": "Not in your plan"
+    },
+    "theme": {
+      "font": "{name} ({kind})",
+      "fontKinds": {
+        "sans": "sans",
+        "serif": "serif",
+        "display": "display"
+      },
+      "darkTone": "Dark tone",
+      "brandColour": "Brand colour",
+      "accentColour": "Accent colour",
+      "headingFont": "Heading font",
+      "bodyFont": "Body font",
+      "corners": "Corners",
+      "buttons": "Buttons",
+      "spacing": "Spacing",
+      "radius": {
+        "none": "Square",
+        "sm": "Slightly rounded",
+        "md": "Rounded",
+        "lg": "Very rounded",
+        "full": "Soft"
+      },
+      "button": {
+        "solid": "Solid",
+        "outline": "Outline",
+        "pill": "Pill"
+      },
+      "density": {
+        "compact": "Compact",
+        "comfortable": "Comfortable",
+        "airy": "Airy"
+      },
+      "otherPages": "Account, order, sign-in and policy pages",
+      "asBuilt": "As built",
+      "styleFields": {
+        "buttonShape": "Button shape",
+        "cardStyle": "Cards",
+        "inputStyle": "Form fields",
+        "headingCase": "Headings (heading font)",
+        "headingTracking": "Heading letter spacing",
+        "shadow": "Shadows"
+      },
+      "styleOptions": {
+        "buttonShape": {
+          "square": "Square",
+          "rounded": "Rounded (follows corners)",
+          "pill": "Pill"
+        },
+        "cardStyle": {
+          "flat": "Flat (tinted, no border)",
+          "outlined": "Outlined",
+          "shadow": "Shadow"
+        },
+        "inputStyle": {
+          "outlined": "Outlined",
+          "filled": "Filled",
+          "underline": "Underline"
+        },
+        "headingCase": {
+          "normal": "Normal case",
+          "upper": "Capitals"
+        },
+        "headingTracking": {
+          "tight": "Tight",
+          "normal": "Normal",
+          "wide": "Wide"
+        },
+        "shadow": {
+          "none": "None",
+          "soft": "Soft",
+          "strong": "Strong"
+        }
+      },
+      "appliesNote": "Applies to the storefront and the business storefront once published."
+    },
+    "templates": {
+      "readyMade": "Ready-made themes",
+      "themeMeta": "{blurb} · {pages} pages",
+      "applyPalette": "Apply {name} to the whole site",
+      "paletteHint": "Pick a palette: its pages and colours go into this draft, to review and publish.",
+      "loading": "Loading templates",
+      "wholeSite": "Whole-site styles",
+      "fonts": "Fonts: {display} / {body}",
+      "applySite": "Apply to the whole site ({count} pages)",
+      "forPage": "For this page",
+      "none": "No templates for this page yet.",
+      "yours": "Yours",
+      "builtInTag": "Built in",
+      "use": "Use on this layout",
+      "saveTitle": "Save this layout as a template",
+      "namePlaceholder": "Template name",
+      "save": "Save template"
+    },
+    "redesign": {
+      "unavailable": "AI site generation isn’t available right now.",
+      "alreadyRunning": "A redesign is already running",
+      "startFailed": "The AI could not start; try again shortly",
+      "carryingOn": "Carrying on with the remaining pages",
+      "readingStore": "Reading your store",
+      "intro": "The AI Site Studio designs every page again (home, listings, product, cart, checkout, the account pages, header and footer) and your product card, in one style, with your own products and photos. It all goes into a new draft: nothing changes for customers until you publish it.",
+      "unavailableNote": "<b>AI site generation isn’t available right now.</b> You can carry on and build your pages by hand below.",
+      "checkAgain": "Check again",
+      "working": "Working",
+      "runningNote": "Every page takes a minute or two, so the whole site takes a while. You can leave this page; the build carries on and shows here when you come back.",
+      "readyStyled": "Your {style} redesign is ready: {built} of {total} pages designed.",
+      "ready": "Your redesign is ready: {built} of {total} pages designed.",
+      "stopped": "The build stopped before it finished. {built} of {total} pages are in the draft.",
+      "failed": "The AI could not finish.",
+      "notDesigned": "Not designed: {pages}. They keep their current design; open the draft and use “Design this page again” on any of them.",
+      "resumeFree": "Carrying on is free: what is left of your free generation.",
+      "openDraft": "Open the draft",
+      "starting": "Starting…",
+      "designRemaining": "{count, plural, one {Design the {count} remaining page} other {Design the {count} remaining pages}}",
+      "startNew": "Start a new redesign",
+      "design": "Design",
+      "keepDesign": "Keep my design",
+      "namedAfresh": "{name}, laid out afresh",
+      "themeAfresh": "Your theme, laid out afresh",
+      "reference": "A site you like (optional; the AI takes its colours, type and feel, never its words)",
+      "colours": "Colours",
+      "keepColours": "Keep my colours",
+      "fromSite": "From the site I like",
+      "newColours": "New colours",
+      "start": "Redesign my site",
+      "progress": "{built} of {total} pages",
+      "free": "Free: your store’s first full AI generation.",
+      "noCharge": "No charge: the whole hold went back to your AI wallet.",
+      "charged": "Charged ₹{amount} to your AI wallet; the rest of the ₹{cap} hold went back.",
+      "quote": "About ₹{low}–₹{high} from your AI wallet, at most ₹{cap}: what the AI uses, never more. The ₹{cap} is held while it works and what it doesn’t use goes back. Balance ₹{balance}.",
+      "short": "Add ₹{amount} to your AI wallet to start. <link>Top up</link>, then <again>check again</again>."
+    },
+    "editor": {
+      "saveDraftFailed": "Could not save the draft",
+      "savePhoneFailed": "Could not save the phone layout",
+      "classic": "Classic editor",
+      "convertFailed": "Could not convert this section",
+      "aiNote": "Billed to your AI wallet.",
+      "aiFailed": "The AI could not do that",
+      "picture": "Picture",
+      "desktopOnly": {
+        "title": "Build your site on a computer",
+        "message": "The site builder needs a larger screen. Your live store stays as it is."
+      },
+      "surfaces": {
+        "web": "Desktop web",
+        "web_mobile": "Phone web",
+        "app": "App"
+      },
+      "pages": {
+        "home": "Home",
+        "products": "All products",
+        "category": "Category pages",
+        "brand": "Brand pages",
+        "categories": "All categories",
+        "brands": "All brands",
+        "about": "About",
+        "contact": "Contact",
+        "support": "Support",
+        "returns": "Returns",
+        "product": "Product page (every product)",
+        "cart": "Cart",
+        "checkout": "Checkout",
+        "search": "Search results",
+        "login": "Sign in",
+        "signup": "Sign up",
+        "account": "Account home",
+        "track": "Order tracking (every order)",
+        "wishlist": "Wishlist",
+        "compare": "Compare",
+        "legal": "Legal pages (every policy)",
+        "not_found": "Page not found",
+        "catalog": "Catalogue",
+        "quotes": "Quotes",
+        "orders": "Orders",
+        "header": "Header (every page)",
+        "footer": "Footer (every page)",
+        "announcement": "Announcement bar (every page)",
+        "card": "Product card (every product tile)"
+      },
+      "groups": {
+        "shop": "Shop",
+        "checkoutAccount": "Checkout & account",
+        "info": "Info pages",
+        "everyPage": "Every page"
+      },
+      "needs": {
+        "product": "Add a product to preview the product page. Changes to this page still save to the draft and go live when you publish.",
+        "category": "Add a category to preview the category page. Changes to this page still save to the draft and go live when you publish.",
+        "brand": "Add a brand to preview the brand page. Changes to this page still save to the draft and go live when you publish.",
+        "search": "Add a product to preview the search results. Changes to this page still save to the draft and go live when you publish.",
+        "track": "Place an order to preview order tracking. Changes to this page still save to the draft and go live when you publish."
+      },
+      "preview": {
+        "chrome": "The header, footer and announcement bar show on every page. Edit them here; they appear on the store once you publish.",
+        "pickPage": "Pick or create a page to preview it.",
+        "none": "This page has no preview here. Changes to it still save to the draft and go live when you publish.",
+        "business": "Business portal pages need a business sign-in, so the preview shows the sign-in page unless you are signed in there as a business customer. Your blocks are saved either way.",
+        "signIn": "If you are signed in to the store in this browser, its sign-in pages send you on, so the preview may show another page. Open the store in a private window to see them as a new visitor would.",
+        "arrowOn": "Arrow on: click a block in the preview to select it",
+        "arrowOff": "Arrow off: the preview works like the live site",
+        "select": "Select",
+        "browse": "Browse",
+        "frameTitle": "Site preview"
+      },
+      "appPages": "The app lays out Home, All products, Category and Brand pages; the other pages are the web layouts.",
+      "addressTooShort": "Give the page a web address of at least two letters, like \"our-story\"",
+      "redesign": {
+        "title": "Design this page again?",
+        "message": "You changed this page by hand. A new design replaces those changes (Undo brings them back).",
+        "confirm": "Design again",
+        "keepTitle": "Keep your words?",
+        "keepMessage": "The new design can reuse the words you wrote on this page, or start from fresh copy.",
+        "keep": "Keep my words",
+        "fresh": "Start fresh",
+        "startFailed": "The AI could not start; try again shortly",
+        "failed": "The AI could not design this page again.",
+        "skipped": "{count} section(s) could not be written; the page has the rest."
+      },
+      "link": {
+        "title": "Use this layout on {other} too?",
+        "message": "{other} becomes a copy of this {surface} layout, and your changes then apply to both. Nothing is live until you publish.",
+        "confirm": "Use on both",
+        "onTitle": "Your edits apply to {web} and {phone}. Turn off to change {surface} on its own.",
+        "offTitle": "{surface} is edited on its own. Turn on to use this layout on {other} too.",
+        "sameOnPhone": "Same on phone",
+        "sameOnDesktop": "Same on desktop"
+      },
+      "onlySections": "Only sections can go between the products",
+      "copy": {
+        "placeholder": "Copy layout from…",
+        "none": "{surface} has no layout for this page yet",
+        "title": "Replace the {surface} layout?",
+        "message": "It becomes a copy of {from}. Other layouts are not changed, and nothing is live until you publish.",
+        "messageLinked": "It becomes a copy of {from} (and so does {sibling}, which shares this layout). Other layouts are not changed, and nothing is live until you publish.",
+        "confirm": "Replace"
+      },
+      "template": {
+        "useTitle": "Use \"{name}\"?",
+        "useMessage": "The {surface} layout of this page is replaced with the template. Undo brings it back; nothing is live until you publish.",
+        "use": "Use template",
+        "applied": "Applied \"{name}\" to this layout. Undo brings the old one back.",
+        "saved": "Saved \"{name}\" to your templates",
+        "saveFailed": "Could not save the template",
+        "deleteTitle": "Delete this saved item?",
+        "deleteMessage": "\"{name}\" is removed."
+      },
+      "pack": {
+        "title": "Apply \"{name}\" to the whole site?",
+        "message": "Its theme and {count} page layouts (desktop and phone) replace those pages in this draft. Products, categories and brands fill from your catalogue; review the copy, add your pictures, then publish.",
+        "confirm": "Apply style",
+        "applying": "Applying {name}",
+        "writing": "Writing {count} pages… this takes up to a minute",
+        "loading": "Loading the pages…",
+        "failed": "Could not apply the style",
+        "applied": "Applied {name} to {count} layouts. Review, then publish."
+      },
+      "themeSaveFailed": "Could not save the theme",
+      "draft": {
+        "note": "Changes go into a draft and reach customers only when you publish.",
+        "new": "New draft",
+        "untitled": "Untitled draft",
+        "starting": "Starting a draft",
+        "creating": "Creating the draft…",
+        "startFailed": "Could not start a draft",
+        "delete": "Delete draft",
+        "deleteTitle": "Delete this draft?",
+        "deleteMessage": "Its changes are lost; the live site is not affected.",
+        "deleting": "Deleting the draft",
+        "removing": "Removing its changes…"
+      },
+      "publish": {
+        "button": "Publish",
+        "stillSaving": "Still saving your last change; publish in a moment.",
+        "title": "Publish this draft?",
+        "messageLive": "Every page and theme change in it goes live for customers now.",
+        "messageSaved": "Its pages and theme are saved as Site Builder’s published version. Customers keep seeing the Block builder until you make Site Builder live.",
+        "working": "Publishing",
+        "step": "Publishing pages and theme…",
+        "failed": "Publish failed",
+        "done": "Published",
+        "doneWithConflicts": "Published. {count} block(s) were also changed by someone else; your version was kept."
+      },
+      "audiences": {
+        "store": "Store",
+        "business": "Business"
+      },
+      "businessPortal": "Business portal",
+      "customPages": "Custom pages",
+      "newPage": "+ New page…",
+      "create": "Create",
+      "visual": {
+        "button": "Visual editor",
+        "opening": "Opening the visual editor…",
+        "layoutNote": "The desktop layout; phones share it while Same on phone is on.",
+        "backTitle": "Back to the visual editor: click and type on the page itself. It edits the desktop layout, which phones share when Same on phone is on."
+      },
+      "history": {
+        "undo": "Undo",
+        "redo": "Redo",
+        "saving": "Saving…",
+        "saved": "Saved to draft",
+        "notSaved": "Not saved"
+      },
+      "blocks": {
+        "heading": "Blocks · {layout}",
+        "desktopAndPhone": "Desktop and phone",
+        "empty": "No blocks on this layout yet. Add one (or drag it in from Add), copy another layout or start from a template."
+      },
+      "panels": {
+        "block": "Block",
+        "ai": "AI",
+        "add": "Add",
+        "templates": "Templates",
+        "theme": "Theme"
+      },
+      "selectBlock": "Select a block in the list or click it in the preview.",
+      "loadingTheme": "Loading the theme"
+    }
+  },
   "settings": {
     "tabs": {
       "account": "Account",

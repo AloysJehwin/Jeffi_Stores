@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // Loading states for the Site Builder editor: server-safe, shaped like what they stand in for.
@@ -27,7 +28,9 @@ export function BusyOverlay({ work }: { work: { title: string; step: string } | 
 }
 
 /** A storefront page's shape: header bar, hero, a row of product tiles. Shown over the preview until it loads. */
-export function PreviewSkeleton({ step = 'Loading the preview…', className = '' }: { step?: string; className?: string }) {
+export function PreviewSkeleton({ step: given, className = '' }: { step?: string; className?: string }) {
+  const t = useTranslations('admin.core')
+  const step = given ?? t('siteBuilder.loading.preview')
   return (
     <div role="status" aria-busy="true" aria-label={step} className={`flex flex-col gap-4 bg-surface p-4 ${className}`}>
       <div className="flex items-center gap-3">
@@ -58,8 +61,9 @@ const rowW = ['w-2/3', 'w-1/2', 'w-3/4', 'w-3/5', 'w-1/2', 'w-2/3']
 
 /** The block list while a page's layout loads: switch, name and drag handle per row. */
 export function BlockListSkeleton({ rows = 6 }: { rows?: number }) {
+  const t = useTranslations('admin.core')
   return (
-    <div role="status" aria-busy="true" aria-label="Loading blocks" className="space-y-1">
+    <div role="status" aria-busy="true" aria-label={t('siteBuilder.loading.blocks')} className="space-y-1">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 py-2">
           <Sk className="h-4 w-4 shrink-0" />
@@ -72,9 +76,10 @@ export function BlockListSkeleton({ rows = 6 }: { rows?: number }) {
 }
 
 /** A side panel's cards (templates, theme fields) while they load. */
-export function PanelSkeleton({ cards = 3, label = 'Loading' }: { cards?: number; label?: string }) {
+export function PanelSkeleton({ cards = 3, label }: { cards?: number; label?: string }) {
+  const t = useTranslations('admin.core')
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="space-y-2">
+    <div role="status" aria-busy="true" aria-label={label ?? t('siteBuilder.loading.panel')} className="space-y-2">
       {Array.from({ length: cards }).map((_, i) => (
         <div key={i} className="space-y-2 rounded-lg border border-border-default p-3">
           <Sk className="h-4 w-1/2" />
@@ -87,7 +92,9 @@ export function PanelSkeleton({ cards = 3, label = 'Loading' }: { cards?: number
 }
 
 /** The editor (toolbar and three columns) while it opens a draft or the visual editor. */
-export function EditorSkeleton({ label = 'Opening the editor…' }: { label?: string }) {
+export function EditorSkeleton({ label: given }: { label?: string }) {
+  const t = useTranslations('admin.core')
+  const label = given ?? t('siteBuilder.loading.editor')
   return (
     <div role="status" aria-busy="true" aria-label={label} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">

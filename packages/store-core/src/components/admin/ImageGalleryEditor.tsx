@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Star, X, GripVertical } from 'lucide-react'
 
 export interface EditorImage {
@@ -49,6 +50,7 @@ export default function ImageGalleryEditor({
   onOpenGallery,
   extraActions,
 }: Props) {
+  const t = useTranslations('admin.core')
   const dragIndex = useRef<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
   const [fileOver, setFileOver] = useState(false)
@@ -77,7 +79,7 @@ export default function ImageGalleryEditor({
     <div className="space-y-2">
       {images.length > 1 && (
         <p className="text-xs text-foreground-muted">
-          Drag a tile to reorder. The starred image shows first on the product page.
+          {t('images.gallery.reorderHint')}
         </p>
       )}
 
@@ -136,7 +138,7 @@ export default function ImageGalleryEditor({
               </span>
               {img.is_primary && (
                 <span className="absolute top-1 left-1 flex items-center gap-0.5 bg-accent-500 text-white rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none pointer-events-none">
-                  <Star className="w-2.5 h-2.5 fill-current" /> Main
+                  <Star className="w-2.5 h-2.5 fill-current" /> {t('images.gallery.main')}
                 </span>
               )}
 
@@ -148,8 +150,8 @@ export default function ImageGalleryEditor({
                     onClick={() => !img.is_primary && onSetPrimary(img.id)}
                     disabled={img.is_primary}
                     className="text-yellow-300 hover:text-yellow-100 disabled:opacity-40 disabled:cursor-default leading-none"
-                    title={img.is_primary ? 'Already the main image' : 'Set as main image'}
-                    aria-label={img.is_primary ? 'Already the main image' : 'Set as main image'}
+                    title={img.is_primary ? t('images.gallery.alreadyMain') : t('images.gallery.setMain')}
+                    aria-label={img.is_primary ? t('images.gallery.alreadyMain') : t('images.gallery.setMain')}
                   >
                     <Star className={`w-4 h-4 ${img.is_primary ? 'fill-current' : ''}`} />
                   </button>
@@ -158,8 +160,8 @@ export default function ImageGalleryEditor({
                     onClick={() => onDelete(img.id)}
                     disabled={!!deleting[img.id]}
                     className="text-red-300 hover:text-red-100 disabled:opacity-50 leading-none"
-                    title="Remove image"
-                    aria-label="Remove image"
+                    title={t('images.gallery.removeImage')}
+                    aria-label={t('images.gallery.removeImage')}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -171,8 +173,8 @@ export default function ImageGalleryEditor({
                       onClick={() => idx > 0 && onReorder(idx, idx - 1)}
                       disabled={idx === 0}
                       className="w-5 h-5 flex items-center justify-center rounded bg-black/60 text-white text-xs leading-none disabled:opacity-30"
-                      title="Move left"
-                      aria-label="Move image left"
+                      title={t('images.moveLeft')}
+                      aria-label={t('images.moveImageLeft')}
                     >
                       ◀
                     </button>
@@ -181,8 +183,8 @@ export default function ImageGalleryEditor({
                       onClick={() => idx < images.length - 1 && onReorder(idx, idx + 1)}
                       disabled={idx === images.length - 1}
                       className="w-5 h-5 flex items-center justify-center rounded bg-black/60 text-white text-xs leading-none disabled:opacity-30"
-                      title="Move right"
-                      aria-label="Move image right"
+                      title={t('images.moveRight')}
+                      aria-label={t('images.moveImageRight')}
                     >
                       ▶
                     </button>
@@ -236,7 +238,7 @@ export default function ImageGalleryEditor({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
                 <span className={`${isEmpty ? 'text-xs' : 'text-[10px]'} text-foreground-muted leading-none`}>
-                  {isEmpty ? 'Drop images here, or click to browse' : 'Drop or click'}
+                  {isEmpty ? t('images.gallery.dropEmpty') : t('images.gallery.dropMore')}
                 </span>
               </>
             )}
@@ -251,12 +253,12 @@ export default function ImageGalleryEditor({
             onClick={onOpenGallery}
             className="px-2.5 h-control-sm whitespace-nowrap bg-surface-secondary hover:bg-surface-elevated border border-border-default text-foreground-secondary rounded-lg text-xs font-semibold transition-colors"
           >
-            Choose from Gallery
+            {t('images.chooseFromGallery')}
           </button>
         )}
         {slotsLeft > 0 && extraActions}
         <span className="text-[11px] text-foreground-muted">
-          {used} of {maxImages} used
+          {t('images.gallery.used', { used, max: maxImages })}
         </span>
       </div>
 
