@@ -13,16 +13,16 @@ export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
     if (!admin) {
-      const t = await getTranslations('admin.core')
-      return NextResponse.json({ error: t('api.common.unauthorized') }, { status: 401 })
+      const tApi = await getTranslations('admin.core')
+      return NextResponse.json({ error: tApi('api.common.unauthorized') }, { status: 401 })
     }
 
     const body = await request.json()
     const { scopeKey, scopeLabel, pagePath } = body
 
     if (!scopeKey || !pagePath) {
-      const t = await getTranslations('admin.core')
-      return NextResponse.json({ error: t('api.accessRequest.missingFields') }, { status: 400 })
+      const tApi = await getTranslations('admin.core')
+      return NextResponse.json({ error: tApi('api.accessRequest.missingFields') }, { status: 400 })
     }
 
     const superAdmins = await queryMany<{ email: string; first_name: string | null }>(
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true })
   } catch (err: any) {
-    const t = await getTranslations('admin.core')
-    return NextResponse.json({ error: err?.message || t('api.common.serverError') }, { status: 500 })
+    const tApi = await getTranslations('admin.core')
+    return NextResponse.json({ error: err?.message || tApi('api.common.serverError') }, { status: 500 })
   }
 }
