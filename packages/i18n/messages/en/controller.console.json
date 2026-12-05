@@ -1,1 +1,151 @@
-{}
+{
+  "roles": {
+    "administrator": "Administrator",
+    "manager": "Manager",
+    "developer": "Developer",
+    "finance": "Finance",
+    "support": "Support",
+    "viewer": "Viewer"
+  },
+  "roleDescriptions": {
+    "administrator": "Everything, including approving cloud access. Bootstrap owners are administrators.",
+    "manager": "Everything except approving cloud access; manages the roles below.",
+    "developer": "Infrastructure and instances, read only. Dev credentials for local work.",
+    "finance": "Billing and pricing.",
+    "support": "The owner support tool; stores read only.",
+    "viewer": "Read only."
+  },
+  "areas": {
+    "overview": "Overview",
+    "tenants": "Stores and approvals",
+    "billing": "Billing",
+    "pricing": "Pricing and domains",
+    "numbers": "Numbers",
+    "templates": "Templates",
+    "providers": "Providers",
+    "outreach": "Workflows",
+    "support": "Support",
+    "infrastructure": "Instances and clouds",
+    "audit": "Audit",
+    "team": "Team & access",
+    "devcreds": "Dev credentials",
+    "platform": "Other platform APIs"
+  },
+  "nav": {
+    "overview": "Overview",
+    "tenants": "Stores",
+    "approvals": "Approvals",
+    "storeStatus": "Store status",
+    "support": "Support",
+    "googleAds": "Google Ads accounts",
+    "billing": "Billing",
+    "pricing": "Pricing",
+    "domains": "Domains",
+    "workflows": "Workflows",
+    "templates": "Templates",
+    "numbers": "Numbers",
+    "providers": "Providers",
+    "providersCentral": "Central providers",
+    "platformApps": "Platform apps",
+    "instances": "Instances",
+    "infrastructure": "Clouds & nodes",
+    "team": "Team & access",
+    "teamDevCredentials": "Dev credentials",
+    "audit": "Audit",
+    "settings": "Settings"
+  },
+  "navGroups": {
+    "stores": "Stores",
+    "billingPricing": "Billing & pricing",
+    "workflowsMessaging": "Workflows & messaging",
+    "providers": "Providers",
+    "infrastructure": "Infrastructure",
+    "teamAccess": "Team & access",
+    "account": "Account"
+  },
+  "shell": {
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "logOut": "Log out",
+    "logout": "Logout",
+    "stepUpHint": "Add one in Settings."
+  },
+  "searchActions": {
+    "inviteMember": "Invite a team member",
+    "approvals": "Open approvals",
+    "editPricing": "Edit pricing",
+    "requestAccess": "Request cloud access",
+    "supportInbox": "Open the support inbox",
+    "newCanned": "New canned reply",
+    "provisioning": "Check provisioning jobs",
+    "addPasskey": "Add a passkey",
+    "signOutOthers": "Sign out other sessions"
+  },
+  "searchTabs": {
+    "tenants": {
+      "overview": "Overview",
+      "list": "All stores"
+    },
+    "storeStatus": {
+      "overview": "Overview",
+      "list": "All stores"
+    },
+    "billing": {
+      "overview": "Overview",
+      "list": "All billing"
+    },
+    "instances": {
+      "overview": "Overview",
+      "list": "All instances"
+    },
+    "pricing": {
+      "server": "Server",
+      "ai": "AI",
+      "messaging": "SMS & WhatsApp add-on",
+      "messagePricing": "Message prices"
+    },
+    "providers": {
+      "platform": "Platform default",
+      "overrides": "Store overrides"
+    },
+    "workflows": {
+      "workflows": "Workflows",
+      "executions": "Executions",
+      "lists": "Lists",
+      "skills": "Agents",
+      "contacts": "Contacts",
+      "suppressions": "Suppressions"
+    },
+    "support": {
+      "inbox": "Inbox",
+      "canned": "Canned replies"
+    },
+    "infrastructure": {
+      "clouds": "Clouds",
+      "nodes": "Clusters & nodes",
+      "stores": "Stores",
+      "provisioning": "Provisioning",
+      "capacity": "Capacity"
+    },
+    "team": {
+      "members": "Members",
+      "grants": "Cloud access",
+      "roles": "Roles",
+      "connectors": "Connectors"
+    },
+    "settings": {
+      "profile": "Profile",
+      "security": "Security",
+      "sessions": "Sessions",
+      "preferences": "Preferences"
+    }
+  },
+  "navGroupShort": {
+    "stores": "Str",
+    "billingPricing": "Bill",
+    "workflowsMessaging": "Flow",
+    "providers": "Prov",
+    "infrastructure": "Infra",
+    "teamAccess": "Team"
+  }
+}

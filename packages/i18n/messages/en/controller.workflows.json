@@ -1,1 +1,1969 @@
-{}
+{
+  "nodes": {
+    "triggerManual": {
+      "label": "Start manually",
+      "description": "Runs for the rows you start it with (typed in a test, or rows, a CSV or a list in an execution). Declare the inputs it takes; they arrive as '{{input.<name>}}'."
+    },
+    "triggerList": {
+      "label": "New contact on a list",
+      "description": "Runs once for every contact on the list, and for each new one as the list syncs.",
+      "fields": {
+        "mapping": {
+          "label": "Columns",
+          "help": "Input name and list column pairs; empty uses the same names."
+        }
+      }
+    },
+    "triggerEvent": {
+      "label": "Store event",
+      "description": "Runs when an event happens: a store event such as a delivered order, or a platform event such as a trial ending or a low wallet (checked every 10 minutes). Each gives the run fixed input fields.",
+      "fields": {
+        "event": {
+          "options": {
+            "orderDelivered": "Order delivered",
+            "orderPlacedCod": "COD order placed",
+            "checkoutAbandoned": "Checkout abandoned",
+            "paymentFailed": "Payment failed",
+            "reviewMissing": "No review after delivery",
+            "trialEnding": "Trial ending soon",
+            "walletLow": "Wallet balance low",
+            "kybPending": "Verification pending",
+            "kybRejected": "Verification rejected",
+            "setupStalled": "Setup stalled",
+            "storeInactive": "Store inactive",
+            "whatsappUnlinked": "WhatsApp not linked"
+          }
+        },
+        "days": {
+          "help": "Store owner events only: how many days ahead or how long the condition lasts first; the default is shown when you pick the event."
+        }
+      }
+    },
+    "triggerWebhook": {
+      "label": "Webhook",
+      "description": "Runs when your system (n8n, Zapier, a form) POSTs JSON to the workflow URL with its secret. The body is checked against the inputs below and arrives as '{{input.<name>}}'; a phone in it makes the run about that number, else the run has no subject.",
+      "fields": {
+        "phonePath": {
+          "label": "Phone in the body",
+          "help": "Overrides the subject: where the phone is in the body, e.g. customer.phone. Empty: the subject input, else a phone key in the body."
+        },
+        "responseMode": {
+          "label": "Answer the caller",
+          "help": "\"When finished\" waits up to 25 s for the run to end or reach a Respond to webhook step, then answers 202 with the run id.",
+          "options": {
+            "immediately": "Immediately (with the run id)",
+            "whenFinished": "When the run finishes or responds"
+          }
+        },
+        "secretName": {
+          "label": "Signature secret",
+          "help": "Optional: the name of a platform secret (WORKFLOW_SECRET_'<'NAME'>'). The caller signs the raw body with HMAC-SHA256 and sends the hex in the signature header."
+        },
+        "signatureHeader": {
+          "label": "Signature header",
+          "help": "Default x-signature; a sha256= prefix is accepted."
+        }
+      }
+    },
+    "triggerSchedule": {
+      "label": "Schedule",
+      "description": "Runs on the clock: every few minutes or hours, daily or weekly at a time, or by a cron expression. The run has no contact. After downtime it runs once, not once per missed slot.",
+      "fields": {
+        "days": {
+          "label": "On",
+          "help": "Weekly only."
+        },
+        "mode": {
+          "label": "Repeat",
+          "options": {
+            "interval": "Every N minutes or hours",
+            "daily": "Daily at a time",
+            "weekly": "Weekly at a time",
+            "cron": "Cron expression"
+          }
+        },
+        "every": {
+          "label": "Every",
+          "help": "Interval only: how many minutes or hours."
+        },
+        "unit": {
+          "help": "Interval only.",
+          "options": {
+            "minutes": "Minutes",
+            "hours": "Hours"
+          }
+        },
+        "time": {
+          "label": "At (HH:MM)",
+          "help": "Daily and weekly: the time of day in the time zone below."
+        },
+        "cron": {
+          "label": "Cron expression",
+          "help": "Cron only: minute hour day-of-month month day-of-week, e.g. 30 9 * * 1-5."
+        },
+        "tz": {
+          "label": "Time zone",
+          "help": "An IANA zone; India time by default."
+        }
+      },
+      "outputs": {
+        "scheduledFor": "The time it was due (ISO).",
+        "firedAt": "When the worker started it (ISO).",
+        "timezone": "The schedule's time zone."
+      }
+    },
+    "triggerMessage": {
+      "label": "Message received",
+      "description": "Runs when a contact sends a WhatsApp message, with an optional keyword or pattern. A run of that contact that is waiting for the reply takes it first; this starts only when none does.",
+      "fields": {
+        "match": {
+          "label": "Message",
+          "options": {
+            "any": "Any message",
+            "contains": "Contains a keyword",
+            "startsWith": "Starts with a keyword",
+            "regex": "Matches a pattern"
+          }
+        },
+        "from": {
+          "label": "Who sent it",
+          "options": {
+            "any": "Anyone",
+            "lead": "A lead",
+            "shopper": "A shopper",
+            "owner": "A store owner"
+          }
+        },
+        "pattern": {
+          "label": "Keyword or pattern",
+          "help": "Contains / starts with: words separated by commas, any one matches, case ignored. Regex: a regular expression."
+        }
+      },
+      "outputs": {
+        "text": "The message text.",
+        "buttonId": "The button the contact pressed, if any."
+      }
+    },
+    "whatsappTemplate": {
+      "label": "Send WhatsApp template",
+      "description": "Sends an approved template. Works outside the 24-hour window; promotional ones need consent.",
+      "fields": {
+        "template": {
+          "label": "Template"
+        },
+        "buttonUrl": {
+          "label": "Button link",
+          "help": "Only for a template with a link button: the page it opens, e.g. '{{input.payment_url}}'. The template needs it, or the send fails."
+        }
+      },
+      "outputs": {
+        "ok": "Whether the send worked.",
+        "sent": "True when it was sent (false when held back)."
+      }
+    },
+    "whatsappText": {
+      "label": "Send WhatsApp text",
+      "description": "Sends free text. Only inside the 24-hour window after the recipient last wrote.",
+      "outputs": {
+        "ok": "Whether the send worked."
+      }
+    },
+    "smsTemplate": {
+      "label": "Send SMS",
+      "description": "Sends a DLT-registered SMS template.",
+      "fields": {
+        "template": {
+          "label": "SMS template"
+        }
+      },
+      "outputs": {
+        "ok": "Whether the send worked."
+      }
+    },
+    "linkSend": {
+      "label": "Send site link",
+      "description": "Sends the recipient's Showcase preview, live or claim link on WhatsApp.",
+      "fields": {
+        "link": {
+          "label": "Link",
+          "options": {
+            "preview": "Preview link",
+            "live": "Live site link",
+            "claim": "Claim link"
+          }
+        }
+      }
+    },
+    "whatsappMedia": {
+      "label": "Send WhatsApp media",
+      "description": "Sends an image or a document from a link, with a caption. Only inside the 24-hour window after the recipient last wrote.",
+      "fields": {
+        "mediaKind": {
+          "label": "Type",
+          "options": {
+            "image": "Image",
+            "document": "Document"
+          }
+        },
+        "url": {
+          "label": "Link (https)"
+        },
+        "caption": {
+          "label": "Caption"
+        },
+        "filename": {
+          "label": "File name",
+          "help": "For documents, like menu.pdf."
+        }
+      }
+    },
+    "whatsappButtons": {
+      "label": "WhatsApp buttons",
+      "description": "Asks a question with up to 3 reply buttons and waits for the tap. One exit per button, plus \"timeout\". Inside the 24-hour window.",
+      "fields": {
+        "body": {
+          "label": "Question"
+        },
+        "buttons": {
+          "label": "Buttons",
+          "help": "One to three, up to 20 characters each."
+        }
+      }
+    },
+    "emailSend": {
+      "label": "Send email",
+      "description": "Sends a plain email through the platform’s mail sender. Nothing is sent while mail is switched off.",
+      "outputs": {
+        "messageId": "The mail id.",
+        "ok": "Whether the send worked.",
+        "sent": "True when a mail went out."
+      },
+      "fields": {
+        "to": {
+          "label": "To",
+          "help": "An email address or an expression such as '{{input.email}}'"
+        },
+        "body": {
+          "label": "Message"
+        },
+        "subject": {
+          "label": "Subject"
+        }
+      }
+    },
+    "messageSend": {
+      "label": "Send message (best channel)",
+      "description": "Tries the channels in order and stops at the first that goes out. A channel with nothing to send (no SMS template, no email, no phone) is skipped.",
+      "fields": {
+        "variables": {
+          "help": "The '{{1}}', '{{2}}'… values of the WhatsApp and SMS templates, keyed 1, 2…"
+        },
+        "subject": {
+          "label": "Email subject"
+        },
+        "order": {
+          "label": "Try in this order",
+          "options": {
+            "whatsappSmsEmail": "whatsapp → sms → email",
+            "whatsappEmail": "whatsapp → email",
+            "whatsappSms": "whatsapp → sms",
+            "smsEmail": "sms → email",
+            "emailWhatsapp": "email → whatsapp",
+            "whatsapp": "whatsapp",
+            "sms": "sms",
+            "email": "email"
+          }
+        },
+        "email": {
+          "label": "Email address",
+          "help": "An address or '{{input.email}}'. Empty skips email."
+        },
+        "waTemplate": {
+          "label": "WhatsApp template",
+          "help": "Set: WhatsApp sends this approved template (works outside the 24-hour window). Empty: WhatsApp sends the text."
+        },
+        "smsTemplate": {
+          "label": "SMS template",
+          "help": "SMS needs a DLT template. Empty skips SMS."
+        },
+        "text": {
+          "help": "The WhatsApp text and the email body."
+        }
+      },
+      "outputs": {
+        "ok": "Whether a channel sent.",
+        "channel": "The channel that went out: whatsapp, sms or email.",
+        "tried": "Each channel that did not go out: '{ channel, error }'."
+      }
+    },
+    "callPlace": {
+      "label": "Phone call",
+      "description": "Calls a phone number with an AI agent and passes it what you know (inside the calling window; DND and attempt limits apply), then waits for the call to end.",
+      "fields": {
+        "inputs": {
+          "label": "Agent inputs",
+          "help": "Values for the agent's declared inputs."
+        },
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)"
+        },
+        "language": {
+          "help": "e.g. '{{input.language}}'; empty: the agent decides."
+        },
+        "instruction": {
+          "label": "Instruction",
+          "help": "Added to the agent's prompt for this call."
+        }
+      },
+      "outputs": {
+        "callId": "The call; after a switch of language, the ring-back.",
+        "answered": "True when the contact picked up.",
+        "status": "completed, no_answer, busy, voicemail or failed.",
+        "outcome": "What the agent recorded (interested, callback and so on).",
+        "duration": "Seconds connected.",
+        "transcript": "Turns as '{role: agent|caller, text, offsetS, interrupted}'; phone numbers masked.",
+        "transcriptText": "The same turns as \"Agent: …\" and \"Caller: …\" lines.",
+        "transcriptTruncated": "True when only the latest turns of a long call are kept.",
+        "summary": "The call summary, when there is one.",
+        "hangupBy": "caller, agent, system or operator.",
+        "endReason": "Why the call ended.",
+        "error": "The error of a failed call.",
+        "hasRecording": "True when a recording was stored."
+      }
+    },
+    "waitReply": {
+      "label": "Wait for WhatsApp reply",
+      "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",
+      "outputs": {
+        "text": "The reply text."
+      }
+    },
+    "waitEvent": {
+      "label": "Wait for event",
+      "description": "Parks the run until an event for this contact arrives, or the time runs out.",
+      "fields": {
+        "event": {
+          "options": {
+            "whatsappReply": "WhatsApp reply",
+            "callEnded": "Call ended",
+            "siteReady": "Showcase site ready",
+            "sitePublished": "Showcase site published",
+            "agentFinished": "AI agent finished",
+            "webhook": "Webhook received",
+            "workflowFinished": "Another workflow finished",
+            "approvalDecided": "Approval decided",
+            "custom": "Custom event (by name)"
+          }
+        },
+        "name": {
+          "label": "Custom event name",
+          "help": "Only for a custom event: it must match the name an Emit event node uses."
+        }
+      },
+      "outputs": {
+        "Field": "The event data, key by key."
+      }
+    },
+    "delay": {
+      "label": "Delay",
+      "description": "Waits a fixed time. With \"calling hours only\" it lands inside the calling window.",
+      "fields": {
+        "minutes": {
+          "label": "Minutes"
+        },
+        "callingHoursOnly": {
+          "label": "Calling hours only"
+        }
+      }
+    },
+    "waitAny": {
+      "label": "Wait for the first of several",
+      "description": "Parks the run until any one of the events you pick arrives for this contact. One exit per event, plus \"timeout\".",
+      "fields": {
+        "name": {
+          "label": "Custom event name",
+          "help": "Only if you pick \"Custom event\": the name an Emit event node uses."
+        },
+        "events": {
+          "label": "Events",
+          "options": {
+            "whatsappReply": "WhatsApp reply",
+            "callEnded": "Call ended",
+            "siteReady": "Showcase site ready",
+            "sitePublished": "Showcase site published",
+            "agentFinished": "AI agent finished",
+            "webhook": "Webhook received",
+            "custom": "Custom event (by name)"
+          }
+        }
+      }
+    },
+    "logicIf": {
+      "label": "If",
+      "description": "Compares a value from the run and branches.",
+      "fields": {
+        "value": {
+          "help": "For example '{{nodes.reply.text}}' or '{{contact.city}}'."
+        },
+        "op": {
+          "label": "Is",
+          "options": {
+            "equals": "equal to",
+            "notEquals": "not equal to",
+            "contains": "containing",
+            "empty": "empty",
+            "notEmpty": "not empty",
+            "gt": "greater than",
+            "lt": "less than"
+          }
+        },
+        "compare": {
+          "label": "Compare with"
+        }
+      },
+      "outputs": {
+        "value": "The value that was tested.",
+        "result": "True when the condition held."
+      }
+    },
+    "logicSwitch": {
+      "label": "Switch",
+      "description": "Routes by a value: one exit per case, plus \"default\".",
+      "outputs": {
+        "value": "The value that was matched."
+      },
+      "fields": {
+        "cases": {
+          "label": "Cases"
+        }
+      }
+    },
+    "set": {
+      "label": "Set values",
+      "description": "Stores values on the run as '{{vars.<name>}}'."
+    },
+    "end": {
+      "label": "End",
+      "description": "Finishes the run with an outcome."
+    },
+    "flowSubworkflow": {
+      "label": "Run workflow",
+      "description": "Starts another active workflow, for the number this run is about or with no subject, and, if you choose, waits until that run finishes. A workflow that returns a value gives it as '{{nodes.<id>.output.result}}'.",
+      "fields": {
+        "inputs": {
+          "label": "Inputs",
+          "help": "What the chosen workflow asks for, if it starts with \"Called by another workflow\"; the required ones must be filled in."
+        },
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)"
+        },
+        "subject": {
+          "label": "Run it for",
+          "options": {
+            "same": "the same number",
+            "none": "no subject"
+          }
+        },
+        "workflowId": {
+          "label": "Workflow"
+        },
+        "wait": {
+          "label": "Wait until it finishes"
+        }
+      },
+      "outputs": {
+        "status": "The child run status.",
+        "result": "What the child returned.",
+        "runId": "The child run."
+      }
+    },
+    "flowSplit": {
+      "label": "Split A/B",
+      "description": "Sends a share of runs out of \"a\" and the rest out of \"b\". The same number always takes the same side.",
+      "fields": {
+        "percent": {
+          "label": "Percent to \"a\"",
+          "help": "0 to 100."
+        },
+        "salt": {
+          "label": "Test name",
+          "help": "Runs split differently under another name. Leave empty to use this node."
+        }
+      },
+      "outputs": {
+        "side": "The side it took.",
+        "percent": "The share sent to the first exit."
+      }
+    },
+    "flowWaitUntil": {
+      "label": "Wait until",
+      "description": "Holds the run until a time of day (India time) or a date.",
+      "fields": {
+        "time": {
+          "label": "Time of day (IST)",
+          "help": "24-hour HH:MM, like 09:30. Used for \"time of day\"."
+        },
+        "mode": {
+          "options": {
+            "timeOfDay": "the next time of day (IST)",
+            "date": "a date and time"
+          }
+        },
+        "date": {
+          "label": "Date and time",
+          "help": "Used for \"a date and time\"; '{{vars.when}}' works too."
+        }
+      }
+    },
+    "flowStop": {
+      "label": "Stop with error",
+      "description": "Ends the run as failed with a reason you can read in the run view."
+    },
+    "flowLoop": {
+      "label": "For each",
+      "description": "Runs the steps after \"item\" once for each entry of a list, then goes on from \"done\". Connect the last step back into this node.",
+      "fields": {
+        "items": {
+          "help": "A JSON array like '{{trigger.data.items}}', or values separated by commas. Each turn sees '{{vars.item}}' and '{{vars.index}}'."
+        },
+        "max": {
+          "label": "At most",
+          "help": "1 to 50 entries. A run takes at most 200 steps in all."
+        }
+      },
+      "outputs": {
+        "item": "The current item.",
+        "index": "Its position, from 0.",
+        "count": "How many items there are.",
+        "done": "True after the last item."
+      }
+    },
+    "flowDedupe": {
+      "label": "Once per contact",
+      "description": "Lets a contact through the first time inside a window and sends repeats out of \"repeat\". It reads this workflow’s earlier runs, so nothing else is stored.",
+      "fields": {
+        "window": {
+          "label": "Window (days)",
+          "help": "0 means ever: a contact is only ever \"first\" once."
+        },
+        "key": {
+          "help": "Empty counts the whole workflow. Use '{{trigger.data.order}}' to allow once per order."
+        }
+      },
+      "outputs": {
+        "first": "True the first time the key is seen.",
+        "key": "The key."
+      }
+    },
+    "flowBusinessHours": {
+      "label": "Wait for business hours",
+      "description": "Passes straight through inside your business hours (India time) and otherwise holds the run until they open.",
+      "fields": {
+        "start": {
+          "label": "Opens (IST)",
+          "help": "24-hour HH:MM, like 09:30."
+        },
+        "end": {
+          "label": "Closes (IST)",
+          "help": "24-hour HH:MM, later than the opening time."
+        }
+      }
+    },
+    "eventEmit": {
+      "label": "Emit event",
+      "description": "Raises a custom event for this contact. Another run of the same contact waiting on that name (Wait for event or Wait for the first of several) continues from it.",
+      "fields": {
+        "name": {
+          "label": "Event name",
+          "help": "Letters, numbers, dots, dashes and underscores, like helpdesk.closed."
+        },
+        "data": {
+          "label": "Data",
+          "help": "Values the waiting run can read as '{{nodes.<id>.<name>}}'."
+        }
+      }
+    },
+    "flowParallel": {
+      "label": "Do at once",
+      "description": "Starts every connected exit as its own branch. Each branch must end at the Merge that closes this step (or at an End), and no connection may cross from one branch to another.",
+      "fields": {
+        "branches": {
+          "label": "Branches",
+          "help": "Two to five names; each is an exit. Connect every exit."
+        }
+      },
+      "outputs": {
+        "branches": "The exits that were started."
+      }
+    },
+    "flowMerge": {
+      "label": "Merge",
+      "description": "Closes a \"Do at once\" step: waits for all of its branches, for the first one, or for a number of them. The others are cancelled and any wait they hold is closed.",
+      "fields": {
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)",
+          "help": "Counted from when the branches started. 0 waits for ever. On time out the run leaves by \"timeout\" with what has arrived."
+        },
+        "mode": {
+          "options": {
+            "all": "all branches",
+            "first": "the first branch",
+            "n": "a number of branches"
+          }
+        },
+        "count": {
+          "help": "Used for \"a number of branches\"."
+        }
+      },
+      "outputs": {
+        "branchesExit": "The last output of each branch that arrived, by exit name."
+      }
+    },
+    "dataLookup": {
+      "label": "Look up record",
+      "description": "Reads the contact, a store customer, an order or a product. Orders must belong to the contact.",
+      "fields": {
+        "kind": {
+          "label": "Look up",
+          "options": {
+            "contact": "Contact",
+            "customer": "Store customer",
+            "order": "Order",
+            "product": "Product"
+          }
+        },
+        "ref": {
+          "label": "Id, number or phone",
+          "help": "Empty looks up the contact (or the customer on the contact’s phone). An order takes its number; a product its id or slug."
+        }
+      },
+      "outputs": {
+        "found": "Whether a record was found.",
+        "kind": "What was looked up.",
+        "record": "The record (its fields depend on the kind)."
+      }
+    },
+    "dataTransform": {
+      "label": "Transform data",
+      "description": "Sets several run values from templates, or from a JSON answer with paths like $.items.0.name.",
+      "fields": {
+        "source": {
+          "label": "JSON source",
+          "help": "For example '{{nodes.call_api.body}}'. Needed only for $.paths."
+        },
+        "values": {
+          "help": "Name on the left; on the right a '{{template}}' or a $.path into the source. They become '{{vars.<name>}}'."
+        }
+      },
+      "outputs": {
+        "Name": "One key per value you set; also '{{vars.<name>}}'."
+      }
+    },
+    "dataDate": {
+      "label": "Date and time",
+      "description": "Adds or subtracts a time from a date, or formats it.",
+      "fields": {
+        "unit": {
+          "options": {
+            "minutes": "minutes",
+            "hours": "hours",
+            "days": "days"
+          }
+        },
+        "name": {
+          "help": "A name to keep the result under as '{{vars.<name>}}'."
+        },
+        "op": {
+          "label": "Do",
+          "options": {
+            "add": "Add",
+            "subtract": "Subtract",
+            "format": "Only format"
+          }
+        },
+        "base": {
+          "label": "Date",
+          "help": "Empty means now."
+        },
+        "amount": {
+          "label": "Amount"
+        },
+        "format": {
+          "label": "Format",
+          "options": {
+            "iso": "ISO (2026-12-02T10:00:00Z)",
+            "dateIst": "Date, IST (2 Dec 2026)",
+            "datetimeIst": "Date and time, IST",
+            "timeIst": "Time, IST",
+            "epoch": "Unix seconds"
+          }
+        }
+      },
+      "outputs": {
+        "iso": "The result as an ISO time.",
+        "formatted": "The result in the chosen format.",
+        "epoch": "The result in seconds since 1970."
+      }
+    },
+    "listAdd": {
+      "label": "Move to list",
+      "description": "Puts the contact on another outreach list (a contact is on one list, so this moves it). The list must be in the same program."
+    },
+    "dataMath": {
+      "label": "Math",
+      "description": "Works out a sum with + - * / % and brackets. Numbers and '{{vars}}' only; anything else is an error.",
+      "outputs": {
+        "ok": "False when the sum could not be worked out.",
+        "result": "The result."
+      },
+      "fields": {
+        "expression": {
+          "label": "Expression",
+          "help": "For example ('{{vars.total}}' - '{{vars.discount}}') * 1.18."
+        },
+        "decimals": {
+          "label": "Round to (decimals)",
+          "help": "Empty keeps every decimal."
+        }
+      }
+    },
+    "dataRandom": {
+      "label": "Random",
+      "description": "Picks one of your values, or a whole number in a range, at random.",
+      "fields": {
+        "mode": {
+          "label": "Pick",
+          "options": {
+            "pick": "one of my values",
+            "integer": "a whole number in a range"
+          }
+        },
+        "max": {
+          "label": "To",
+          "help": "For a range, included."
+        },
+        "values": {
+          "help": "For \"one of my values\"."
+        },
+        "min": {
+          "label": "From",
+          "help": "For a range, included."
+        }
+      },
+      "outputs": {
+        "value": "The picked value."
+      }
+    },
+    "dataJson": {
+      "label": "JSON",
+      "description": "Turns a JSON text into run values, or turns a run value into JSON text.",
+      "fields": {
+        "mode": {
+          "label": "Do",
+          "options": {
+            "parse": "Parse a JSON text",
+            "stringify": "Stringify a run value"
+          }
+        },
+        "name": {
+          "help": "Keeps the whole result under '{{vars.<name>}}'. For \"stringify\" the default is '<'value'>'_json."
+        },
+        "source": {
+          "label": "JSON text",
+          "help": "For \"parse\", like '{{nodes.call_api.body}}'. A JSON object becomes one value per key unless you give a name."
+        },
+        "variable": {
+          "label": "Run value",
+          "help": "For \"stringify\": the name of a value, like order or order.items."
+        }
+      },
+      "outputs": {
+        "ok": "False when the text was not JSON.",
+        "value": "The parsed value.",
+        "json": "The parsed or built JSON."
+      }
+    },
+    "dataValidate": {
+      "label": "Check fields",
+      "description": "Checks a phone, an email and required values. Valid takes the first exit, anything wrong the second.",
+      "fields": {
+        "email": {
+          "label": "Email",
+          "help": "For example '{{input.email}}'. Checked and lower-cased when set."
+        },
+        "phone": {
+          "label": "Phone",
+          "help": "For example '{{input.phone}}'. Checked and turned into +91XXXXXXXXXX when set."
+        },
+        "required": {
+          "label": "Required values",
+          "help": "A name on the left, a '{{template}}' on the right; each must come out non-empty."
+        }
+      },
+      "outputs": {
+        "valid": "True when every check passed.",
+        "errors": "Each failed check: '{ field, error }'.",
+        "phone": "The phone as +91XXXXXXXXXX, empty when not set or not valid.",
+        "email": "The email in lower case, empty when not set or not valid."
+      }
+    },
+    "listFilter": {
+      "label": "Filter list",
+      "description": "Keeps the items whose fields meet your conditions.",
+      "fields": {
+        "conditions": {
+          "help": "The field is a path into each item, like total or customer.city."
+        }
+      },
+      "outputs": {
+        "removed": "How many items were dropped."
+      }
+    },
+    "listSort": {
+      "label": "Sort list",
+      "description": "Orders a list by one field.",
+      "fields": {
+        "order": {
+          "label": "Order",
+          "options": {
+            "asc": "lowest first",
+            "desc": "highest first"
+          }
+        },
+        "field": {
+          "label": "Sort by",
+          "help": "A path into each item. Empty sorts the values themselves."
+        },
+        "as": {
+          "label": "Compare as",
+          "options": {
+            "auto": "numbers when they are numbers",
+            "number": "numbers",
+            "text": "text"
+          }
+        }
+      }
+    },
+    "listLimit": {
+      "label": "Limit list",
+      "description": "Keeps the first or last items of a list.",
+      "fields": {
+        "from": {
+          "label": "Keep the",
+          "options": {
+            "first": "first items",
+            "last": "last items"
+          }
+        },
+        "skip": {
+          "label": "Skip first",
+          "help": "Items to leave out before taking \"how many\"."
+        }
+      }
+    },
+    "listDedupe": {
+      "label": "Remove duplicates",
+      "description": "Keeps one item for each distinct value of the chosen fields.",
+      "outputs": {
+        "removed": "How many duplicates were dropped."
+      },
+      "fields": {
+        "fields": {
+          "label": "Compare fields",
+          "help": "Paths into each item. Empty compares whole items."
+        },
+        "keep": {
+          "label": "Keep the",
+          "options": {
+            "first": "first of each",
+            "last": "last of each"
+          }
+        }
+      }
+    },
+    "listAggregate": {
+      "label": "Summarise list",
+      "description": "Counts items and totals a number field, overall or grouped by a field. Gives count, sum, min, max and average.",
+      "outputs": {
+        "count": "How many rows.",
+        "items": "One row per group: key, count, and sum, min, max, average when a number field is set.",
+        "stats": "The overall row when there is no grouping."
+      },
+      "fields": {
+        "field": {
+          "label": "Number field",
+          "help": "A path into each item to total, like total. Empty only counts."
+        },
+        "groupBy": {
+          "label": "Group by",
+          "help": "A path into each item. Empty gives one overall row."
+        }
+      }
+    },
+    "listSplitOut": {
+      "label": "Split out list",
+      "description": "Turns a field that holds a list (an order’s lines, a reply’s options) into the list itself.",
+      "fields": {
+        "source": {
+          "label": "Value",
+          "help": "An object, or a list of objects, like '{{= nodes.order.record }}'."
+        },
+        "field": {
+          "label": "Field with the list",
+          "help": "A path, like lines or items.0.options. A list of objects is flattened."
+        }
+      }
+    },
+    "listMerge": {
+      "label": "Merge lists",
+      "description": "Joins two lists: one after the other, matched by a key, or side by side by position.",
+      "fields": {
+        "mode": {
+          "label": "Merge by",
+          "options": {
+            "append": "appending the second after the first",
+            "inner": "key: only items in both",
+            "left": "key: every first item, plus matches",
+            "position": "position: first with first, second with second"
+          }
+        },
+        "a": {
+          "label": "First list",
+          "help": "A list, like '{{= nodes.a.items }}'."
+        },
+        "b": {
+          "label": "Second list"
+        },
+        "keyA": {
+          "label": "Key in first list",
+          "help": "A path. Needed for the key modes."
+        },
+        "keyB": {
+          "label": "Key in second list",
+          "help": "Empty uses the same path as the first."
+        }
+      }
+    },
+    "listCompare": {
+      "label": "Compare lists",
+      "description": "Finds what was added, removed or changed between an earlier list and a current one, matching items by a key.",
+      "fields": {
+        "key": {
+          "help": "A path that identifies an item, like id or sku."
+        },
+        "before": {
+          "label": "Earlier list"
+        },
+        "after": {
+          "label": "Current list"
+        }
+      },
+      "outputs": {
+        "removed": "Items only in the earlier list.",
+        "added": "Items only in the current list.",
+        "changed": "Items in both that differ: '{ key, before, after }'.",
+        "changes": "How many were added, removed or changed."
+      }
+    },
+    "listFind": {
+      "label": "Find in list",
+      "description": "Takes \"found\" with the first item that meets your conditions, or \"not_found\".",
+      "outputs": {
+        "item": "The first matching item.",
+        "index": "Its place in the list, from 0."
+      }
+    },
+    "flowForEachRun": {
+      "label": "Run workflow for each",
+      "description": "Starts one run of another workflow for each item of a list, a number of runs a minute, and can wait until they all finish. Each run reads the item as its trigger data.",
+      "fields": {
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)",
+          "help": "Only when waiting."
+        },
+        "workflowId": {
+          "label": "Workflow to run"
+        },
+        "wait": {
+          "label": "Wait for all to finish"
+        },
+        "items": {
+          "help": "A list, like '{{= nodes.orders.items }}'. Up to 10,000 items."
+        },
+        "phoneField": {
+          "label": "Phone field",
+          "help": "The path in each item that holds the phone number, like customer.phone. Empty starts runs with no contact."
+        },
+        "perMinute": {
+          "label": "Runs a minute",
+          "help": "1 to 600. The rest start on the following minutes."
+        }
+      },
+      "outputs": {
+        "total": "Items in the list.",
+        "started": "Runs started.",
+        "completed": "Runs that completed (when waiting).",
+        "failed": "Runs that failed or were cancelled (when waiting).",
+        "results": "What each finished run returned, in item order (when waiting; runs without a result are left out)."
+      }
+    },
+    "aiAgent": {
+      "label": "AI agent",
+      "description": "Hands the contact to an agent (its skill and tools) until it sets an outcome or hands off. The agent's own skill decides whether it calls or writes on WhatsApp.",
+      "fields": {
+        "inputs": {
+          "label": "Agent inputs",
+          "help": "The agent's declared inputs by name; the phone, name and language fill themselves, other inputs fall back to '{{input.<name>}}'."
+        },
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)"
+        },
+        "instruction": {
+          "label": "Goal for this step",
+          "help": "Added to the agent's prompt."
+        }
+      }
+    },
+    "aiClassify": {
+      "label": "Classify reply",
+      "description": "Sorts a text (usually the last reply) into one of your labels; one exit per label, plus \"other\".",
+      "fields": {
+        "text": {
+          "label": "Text"
+        },
+        "labels": {
+          "label": "Labels"
+        }
+      },
+      "outputs": {
+        "label": "The chosen label, or other."
+      }
+    },
+    "aiRespond": {
+      "label": "AI reply",
+      "description": "Writes a WhatsApp reply from your instruction and the conversation so far, and sends it.",
+      "fields": {
+        "skillId": {
+          "label": "Voice and facts from agent"
+        },
+        "instruction": {
+          "label": "What to say"
+        }
+      }
+    },
+    "agentRouter": {
+      "label": "Route to agent",
+      "description": "A supervisor: reads a text and picks the agent whose title and description fit it best. One exit per agent, plus \"none\".",
+      "fields": {
+        "text": {
+          "label": "Text to route"
+        },
+        "instruction": {
+          "help": "Optional: rules for the supervisor, like \"refund requests always go to billing\"."
+        },
+        "agents": {
+          "label": "Agents to choose from"
+        }
+      }
+    },
+    "agentTeam": {
+      "label": "Agent team",
+      "description": "Gives the same contact and inputs to several agents (one job each) and waits until all have finished, or the time runs out.",
+      "fields": {
+        "inputs": {
+          "label": "Agent inputs",
+          "help": "Each agent’s declared inputs by name; the phone, name and language fill themselves."
+        },
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)"
+        },
+        "context": {
+          "label": "What the agents know"
+        },
+        "instruction": {
+          "label": "Instruction",
+          "help": "Added to each agent's prompt."
+        },
+        "agents": {
+          "label": "Agents"
+        }
+      }
+    },
+    "aiExtract": {
+      "label": "Extract fields",
+      "description": "Pulls named facts out of a text (a name, an order number, a date) into '{{vars.<field>}}'.",
+      "outputs": {
+        "ok": "False when nothing could be read.",
+        "fields": "The extracted values by name."
+      },
+      "fields": {
+        "text": {
+          "label": "Text"
+        },
+        "instruction": {
+          "label": "Hints"
+        },
+        "fields": {
+          "label": "Fields to extract",
+          "help": "Short names like order_number or city."
+        },
+        "schema": {
+          "help": "A JSON schema the answer must match (type, required, properties, items, enum). The answer is checked, asked again once if it does not fit, and takes \"invalid\" if it still does not. It is then '{{nodes.<id>.data}}'."
+        }
+      }
+    },
+    "aiSummarize": {
+      "label": "Summarize",
+      "description": "Shortens a text. The result is '{{nodes.<id>.summary}}'.",
+      "outputs": {
+        "ok": "False when no summary came back.",
+        "summary": "The summary."
+      },
+      "fields": {
+        "text": {
+          "label": "Text"
+        },
+        "style": {
+          "label": "Style",
+          "options": {
+            "short": "One or two sentences",
+            "bullets": "Bullet points",
+            "detailed": "A short paragraph"
+          }
+        }
+      }
+    },
+    "aiTranslate": {
+      "label": "Translate",
+      "description": "Translates a text. The result is '{{nodes.<id>.text}}'.",
+      "outputs": {
+        "text": "The translated text.",
+        "ok": "False when no translation came back.",
+        "language": "The language it was translated to."
+      },
+      "fields": {
+        "text": {
+          "label": "Text"
+        },
+        "language": {
+          "label": "Translate into"
+        }
+      }
+    },
+    "aiSentiment": {
+      "label": "Sentiment",
+      "description": "Reads the mood of a text. If the AI cannot be reached it takes \"neutral\", never a guess.",
+      "fields": {
+        "text": {
+          "label": "Text"
+        }
+      },
+      "outputs": {
+        "sentiment": "positive, neutral or negative."
+      }
+    },
+    "aiGenerate": {
+      "label": "Write text",
+      "description": "Writes a message or a piece of text from your prompt. The result is '{{nodes.<id>.text}}'; it is not sent.",
+      "outputs": {
+        "text": "The generated text.",
+        "ok": "False when nothing came back."
+      },
+      "fields": {
+        "context": {
+          "label": "Facts to use",
+          "help": "Text the writer may draw on, for example '{{nodes.summary.summary}}'."
+        },
+        "schema": {
+          "help": "To get structured data instead of free text: a JSON schema the answer must match. It is checked, asked again once if it does not fit, and takes \"invalid\" if it still does not. The result is '{{nodes.<id>.data}}'."
+        },
+        "prompt": {
+          "label": "What to write"
+        },
+        "maxChars": {
+          "label": "Up to (characters)"
+        }
+      }
+    },
+    "aiToolAgent": {
+      "label": "AI agent with tools",
+      "description": "Answers a message with an AI that may call your callable workflows (\"Called by another workflow\") as tools, each described by its declared inputs, and can remember the conversation. The answer is '{{nodes.<id>.text}}'; it is not sent.",
+      "fields": {
+        "instruction": {
+          "label": "Role and rules",
+          "help": "Who the agent is and what it may do, like \"You are the support agent of a store. Look up the order before answering.\""
+        },
+        "message": {
+          "label": "Message to answer"
+        },
+        "tools": {
+          "label": "Workflows it may call",
+          "help": "Published workflows that start with \"Called by another workflow\". At most 8."
+        },
+        "maxToolCalls": {
+          "label": "Most tool calls"
+        },
+        "remember": {
+          "label": "Remember the conversation",
+          "help": "Keeps a summary and the latest messages per contact, in the database."
+        },
+        "rememberTurns": {
+          "label": "Latest messages to keep",
+          "help": "Older messages are folded into the summary."
+        },
+        "memoryKey": {
+          "label": "Memory name",
+          "help": "Optional: separate memories per topic."
+        },
+        "subjectKey": {
+          "help": "For a run with no contact: the value to remember by, like an email address."
+        }
+      }
+    },
+    "aiScore": {
+      "label": "Score",
+      "description": "Scores a text from 0 to 100 against your rubric and sorts it into hot, warm or cold. If the AI cannot be reached it takes \"error\", never a guess.",
+      "outputs": {
+        "ok": "False when it could not be scored.",
+        "score": "The score.",
+        "band": "The band the score fell in.",
+        "reason": "Why, in a sentence."
+      },
+      "fields": {
+        "text": {
+          "label": "Text to score"
+        },
+        "name": {
+          "help": "Keeps the score as '{{vars.<name>}}'."
+        },
+        "rubric": {
+          "label": "Rubric",
+          "help": "What makes a high score, in plain words."
+        },
+        "hot": {
+          "label": "Hot from",
+          "help": "A score at or above this is hot."
+        },
+        "warm": {
+          "label": "Warm from",
+          "help": "At or above this (and below hot) is warm; the rest is cold."
+        }
+      }
+    },
+    "aiDecide": {
+      "label": "Decide yes or no",
+      "description": "Answers a yes/no question about a text. When the AI is unsure or cannot be reached it takes \"unsure\".",
+      "fields": {
+        "text": {
+          "label": "Text to read"
+        },
+        "question": {
+          "help": "For example: Is the customer asking for a refund?"
+        }
+      },
+      "outputs": {
+        "answer": "yes, no or unsure."
+      }
+    },
+    "aiAnswer": {
+      "label": "Answer a question",
+      "description": "Answers a customer’s question from the store’s details and matching products, only from those facts. \"unsure\" when they do not cover it or the AI is not sure.",
+      "fields": {
+        "instruction": {
+          "label": "Style",
+          "help": "Optional: tone or rules, like \"short, friendly, in the customer’s language\"."
+        },
+        "minConfidence": {
+          "label": "Answer only when at least this sure",
+          "help": "0 to 100."
+        }
+      },
+      "outputs": {
+        "answered": "Whether it found an answer.",
+        "answer": "The answer.",
+        "confidence": "How sure it is, 0 to 1."
+      }
+    },
+    "aiModerate": {
+      "label": "Check a message",
+      "description": "Sorts a message into safe, abusive or spam. If the AI cannot be reached it takes \"safe\".",
+      "fields": {
+        "text": {
+          "label": "Text",
+          "help": "The message to check, usually the customer’s last reply."
+        }
+      },
+      "outputs": {
+        "verdict": "safe or flagged."
+      }
+    },
+    "memoryRead": {
+      "label": "Read memory",
+      "description": "Reads what was remembered about this contact (a rolling summary and the latest messages). The result is '{{nodes.<id>.text}}', '{{nodes.<id>.summary}}' and '{{nodes.<id>.turns}}'.",
+      "fields": {
+        "key": {
+          "label": "Memory name"
+        },
+        "turns": {
+          "label": "Latest messages to read"
+        }
+      }
+    },
+    "memoryWrite": {
+      "label": "Write memory",
+      "description": "Adds a message to what is remembered about this contact. Past the limit the oldest messages are folded into the summary.",
+      "fields": {
+        "key": {
+          "label": "Memory name"
+        },
+        "role": {
+          "label": "Said by",
+          "options": {
+            "user": "The customer",
+            "assistant": "The assistant"
+          }
+        },
+        "keepTurns": {
+          "label": "Keep the latest messages",
+          "help": "Older ones are folded into the summary."
+        },
+        "clear": {
+          "label": "Forget everything instead"
+        }
+      }
+    },
+    "notifyStaff": {
+      "label": "Notify staff",
+      "description": "Puts a notification in the team’s bell, with a link to the run.",
+      "fields": {
+        "message": {
+          "label": "Details"
+        },
+        "severity": {
+          "label": "Importance",
+          "options": {
+            "info": "Info",
+            "warning": "Warning",
+            "critical": "Critical"
+          }
+        }
+      }
+    },
+    "humanApproval": {
+      "label": "Ask for approval",
+      "description": "Parks the run until staff approve or reject it from the run view, or the time runs out.",
+      "outputs": {
+        "status": "pending, approved, rejected or timeout.",
+        "decidedBy": "Who decided."
+      },
+      "fields": {
+        "title": {
+          "label": "What needs approval"
+        },
+        "details": {
+          "label": "Details for the approver",
+          "help": "Templates work: '{{nodes.order.status}}', '{{vars.reason}}'."
+        },
+        "approvals": {
+          "label": "Approvals needed",
+          "help": "Any rejection ends it at once."
+        }
+      }
+    },
+    "humanTask": {
+      "label": "Assign a task",
+      "description": "Puts a task in the team’s bell and parks the run until a staff member marks it done in the run view, or the time runs out.",
+      "outputs": {
+        "status": "pending, done or timeout.",
+        "doneBy": "Who finished it."
+      },
+      "fields": {
+        "title": {
+          "label": "What needs doing"
+        },
+        "details": {
+          "label": "Details",
+          "help": "Templates work: '{{nodes.last_reply.text}}'."
+        },
+        "assignee": {
+          "label": "For",
+          "help": "A name or team, shown in the notification. Anyone on staff can mark it done."
+        }
+      }
+    },
+    "storeOrder": {
+      "label": "Look up order",
+      "description": "Reads an order’s status by number. The order must belong to the contact’s phone.",
+      "outputs": {
+        "Field": "The order fields (number, status, total) when found.",
+        "found": "Whether the order was found."
+      }
+    },
+    "storePaymentLink": {
+      "label": "Send payment link",
+      "description": "Texts the customer a secure payment link for their unpaid order. The same checks, limits and test mode as the Send payment link tool."
+    },
+    "storeReviewRequest": {
+      "label": "Ask for a review",
+      "description": "Sends the customer a personal link to review a product from their delivered order, on WhatsApp.",
+      "fields": {
+        "product": {
+          "label": "Product id",
+          "help": "Empty picks the first product they have not reviewed."
+        }
+      }
+    },
+    "storeTrackShipment": {
+      "label": "Track shipment",
+      "description": "Reads the courier status and expected delivery of an order. Only an order that belongs to the contact’s phone.",
+      "fields": {
+        "name": {
+          "help": "Keeps the tracking details as '{{vars.<name>}}'."
+        },
+        "order": {
+          "help": "Empty uses the run’s own order."
+        }
+      }
+    },
+    "storeProductSearch": {
+      "label": "Search products",
+      "description": "Searches the store catalog. \"found\" when something matches, \"none\" when nothing does.",
+      "fields": {
+        "name": {
+          "help": "Keeps the matches as '{{vars.<name>}}'."
+        },
+        "query": {
+          "label": "Search for"
+        },
+        "limit": {
+          "label": "Up to (products)",
+          "help": "1 to 8."
+        }
+      }
+    },
+    "storeProductLink": {
+      "label": "Send product link",
+      "description": "Sends the link to a product page on WhatsApp. Only inside the 24-hour window after the contact last wrote.",
+      "fields": {
+        "product": {
+          "label": "Product id or slug",
+          "help": "From a product search, like '{{vars.found.products.0.id}}'."
+        }
+      }
+    },
+    "storeCheckoutLink": {
+      "label": "Send checkout link",
+      "description": "Sends the customer a link back to their cart or checkout, on WhatsApp or SMS.",
+      "fields": {
+        "via": {
+          "label": "Send on",
+          "help": "WhatsApp needs the customer’s consent; SMS uses the cart template.",
+          "options": {
+            "whatsapp": "WhatsApp",
+            "sms": "SMS"
+          }
+        }
+      }
+    },
+    "storeCodConfirm": {
+      "label": "Record COD answer",
+      "description": "Writes on the order whether the customer confirmed or refused their cash-on-delivery order. It never cancels or ships anything.",
+      "fields": {
+        "confirmed": {
+          "label": "The customer",
+          "options": {
+            "yes": "confirmed the order",
+            "no": "refused the order"
+          }
+        },
+        "note": {
+          "label": "Note",
+          "help": "Their reason in their own words, like '{{nodes.last_reply.text}}'."
+        }
+      }
+    },
+    "supportTicket": {
+      "label": "Open support ticket",
+      "description": "Opens a support ticket for your team with a summary, so a person follows up.",
+      "fields": {
+        "summary": {
+          "label": "Summary",
+          "help": "What the customer said and needs, so the team can pick it up. An open ticket for the same customer is reused."
+        },
+        "priority": {
+          "label": "Priority",
+          "options": {
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High",
+            "urgent": "Urgent"
+          }
+        }
+      }
+    },
+    "showcaseBuild": {
+      "label": "Build Showcase site",
+      "description": "Starts the Showcase preview from the business details you give (else what is known about the number), and waits until it is ready.",
+      "fields": {
+        "timeoutMinutes": {
+          "label": "Give up after (minutes)"
+        },
+        "language": {
+          "help": "e.g. '{{input.language}}'; empty: English."
+        },
+        "businessName": {
+          "label": "Business name"
+        },
+        "whatTheyDo": {
+          "label": "What they do"
+        },
+        "city": {
+          "label": "City"
+        },
+        "address": {
+          "label": "Address"
+        },
+        "hours": {
+          "label": "Hours"
+        },
+        "highlights": {
+          "label": "Highlights",
+          "help": "One per line."
+        }
+      }
+    },
+    "showcasePublish": {
+      "label": "Publish Showcase site",
+      "description": "Takes the contact's Showcase site live and sends the live and claim links on WhatsApp. If the design is still running it goes live when it ends."
+    },
+    "contactTag": {
+      "label": "Tag contact",
+      "description": "Adds or removes tags on the contact’s record.",
+      "fields": {
+        "mode": {
+          "label": "Do",
+          "options": {
+            "add": "Add the tags",
+            "remove": "Remove the tags"
+          }
+        },
+        "tags": {
+          "label": "Tags"
+        }
+      }
+    },
+    "contactNote": {
+      "label": "Add note",
+      "description": "Keeps a short note on the contact’s record for your team.",
+      "fields": {
+        "text": {
+          "label": "Note"
+        }
+      }
+    },
+    "contactUpdate": {
+      "label": "Update contact",
+      "description": "Corrects the name, language, category or city, or adds a note.",
+      "fields": {
+        "fields": {
+          "label": "Fields"
+        }
+      }
+    },
+    "contactHandoff": {
+      "label": "Hand to a person",
+      "description": "Stops automation for this contact and flags them for your team."
+    },
+    "contactOptout": {
+      "label": "Opt out",
+      "description": "Adds the contact to do-not-contact and ends the run."
+    },
+    "contactConsent": {
+      "label": "Record WhatsApp opt-in",
+      "description": "Saves a WhatsApp opt-in the person gave you elsewhere, such as a ticked box on your form, with what they agreed to and where, so WhatsApp may reach them. Only a clear yes from the run’s data counts; it never lifts an opt-out and never replaces an earlier opt-in.",
+      "fields": {
+        "to": {
+          "label": "Phone"
+        },
+        "source": {
+          "label": "Where",
+          "help": "Where they agreed, e.g. Website signup form."
+        },
+        "consent": {
+          "label": "Their answer",
+          "help": "From the run’s data, e.g. '{{input.whatsapp_opt_in}}'. Only true, yes, on or 1 counts as a yes."
+        },
+        "wording": {
+          "label": "What they agreed to",
+          "help": "The exact text next to the box, naming your business and WhatsApp. Kept with the opt-in."
+        },
+        "proof": {
+          "label": "Reference",
+          "help": "Optional: the form submission id or page, kept with the opt-in."
+        }
+      },
+      "outputs": {
+        "reason": "Why not: not_given, opted_out or store_customer.",
+        "consented": "True when they have opted in (now or before).",
+        "recorded": "True when this node saved the opt-in.",
+        "already": "True when they had opted in before."
+      }
+    },
+    "contactCheck": {
+      "label": "Can we reach them?",
+      "description": "Checks the contact: opted out, suppressed, handed to a person, outreach off for this number, and for the channel you pick, consent, DND and the calling window. The reason is in the output.",
+      "outputs": {
+        "ok": "True when the channel may be used.",
+        "reason": "The first reason it is blocked.",
+        "blocked": "True when it is blocked."
+      },
+      "fields": {
+        "channel": {
+          "label": "For",
+          "help": "WhatsApp also needs consent; SMS and calls are held back by DND; a call needs the calling window.",
+          "options": {
+            "any": "any contact",
+            "whatsapp": "a WhatsApp message",
+            "sms": "an SMS",
+            "call": "a phone call"
+          }
+        }
+      }
+    },
+    "tool": {
+      "label": "Run a tool",
+      "description": "Runs any outreach tool (order lookup, review link, support ticket…) with the arguments you give.",
+      "fields": {
+        "tool": {
+          "label": "Tool"
+        },
+        "args": {
+          "label": "Arguments"
+        }
+      }
+    },
+    "httpRequest": {
+      "label": "HTTP request",
+      "description": "Calls an https URL (n8n, Zapier, your API) with the run as JSON; the JSON answer is kept as this node’s output.",
+      "outputs": {
+        "ok": "True for a 2xx answer.",
+        "status": "The HTTP status.",
+        "error": "http_'<'status'>' or the failure, on the error exit.",
+        "body": "The parsed answer (JSON or text)."
+      },
+      "fields": {
+        "url": {
+          "label": "URL (https)"
+        },
+        "body": {
+          "label": "Extra body fields"
+        },
+        "method": {
+          "label": "Method",
+          "options": {
+            "POST": "POST",
+            "GET": "GET"
+          }
+        },
+        "headers": {
+          "help": "Values may use '{{secrets.NAME}}': WORKFLOW_SECRET_NAME in the platform secrets."
+        },
+        "connectionId": {
+          "label": "Connection",
+          "help": "Optional. A connection from Settings → Connections; it adds the auth when the request is sent."
+        },
+        "sendInDryRun": {
+          "label": "Send in dry runs",
+          "help": "A dry run sends GET requests only; turn this on for a POST that changes nothing."
+        }
+      }
+    },
+    "slackMessage": {
+      "label": "Slack message",
+      "description": "Posts a message to a Slack channel through an incoming webhook.",
+      "fields": {
+        "webhook": {
+          "help": "hooks.slack.com only. Use a platform secret: '{{secrets.NAME}}' reads WORKFLOW_SECRET_NAME."
+        }
+      }
+    },
+    "discordMessage": {
+      "label": "Discord message",
+      "description": "Posts a message to a Discord channel through a webhook.",
+      "fields": {
+        "text": {
+          "help": "Discord keeps the first 2000 characters."
+        },
+        "webhook": {
+          "help": "discord.com/api/webhooks only. Use a platform secret: '{{secrets.NAME}}' reads WORKFLOW_SECRET_NAME."
+        }
+      }
+    },
+    "teamsMessage": {
+      "label": "Microsoft Teams message",
+      "description": "Posts a message to a Teams channel through a workflow or connector webhook.",
+      "fields": {
+        "webhook": {
+          "help": "*.webhook.office.com or *.logic.azure.com (Power Automate) only. Use a platform secret: '{{secrets.NAME}}' reads WORKFLOW_SECRET_NAME."
+        }
+      }
+    },
+    "telegramMessage": {
+      "label": "Telegram message",
+      "description": "Sends a message from your Telegram bot to a chat or channel.",
+      "fields": {
+        "botToken": {
+          "label": "Bot token",
+          "help": "From @BotFather. Use a platform secret: '{{secrets.NAME}}' reads WORKFLOW_SECRET_NAME."
+        },
+        "chatId": {
+          "label": "Chat ID",
+          "help": "A chat number like -1001234567890, or @channelname."
+        }
+      }
+    },
+    "sheetsAppend": {
+      "label": "Google Sheets: add row",
+      "description": "Adds one row to a Google Sheet, one value per column in the order listed. Share the sheet with the service account’s email.",
+      "fields": {
+        "values": {
+          "label": "Row values",
+          "help": "Column name to value; added left to right in this order. A value starting with = is kept as text."
+        },
+        "credentials": {
+          "label": "Service-account key",
+          "help": "The key’s JSON. Use a platform secret: '{{secrets.NAME}}' reads WORKFLOW_SECRET_NAME."
+        },
+        "spreadsheetId": {
+          "label": "Spreadsheet ID",
+          "help": "The long part of the sheet’s URL, between /d/ and /edit."
+        },
+        "sheet": {
+          "label": "Sheet (tab) name"
+        }
+      }
+    },
+    "triggerWorkflow": {
+      "label": "Called by another workflow",
+      "description": "Runs when another workflow uses \"Run workflow\" on this one. Declare the inputs it takes; they arrive as '{{trigger.data.<name>}}'.",
+      "fields": {
+        "inputs": {
+          "label": "Inputs",
+          "help": "The caller fills these in and cannot start the workflow without the required ones."
+        }
+      }
+    },
+    "triggerError": {
+      "label": "On workflow error",
+      "description": "Runs when another workflow fails. Set it as a workflow's error workflow, or as the platform default in the workflow settings.",
+      "outputs": {
+        "error": "The error text",
+        "failedRun": "The failed run: '{ id, url }'",
+        "workflow": "The workflow that failed: '{ id, name }'",
+        "node": "The node it stopped at: '{ id, type, label }'",
+        "lastSteps": "Its last few steps: ['{ nodeId, type, status, port, error }']"
+      }
+    },
+    "workflowReturn": {
+      "label": "Return",
+      "description": "Ends a callable workflow and hands a result back to the workflow that called it, as '{{nodes.<id>.output.result}}'.",
+      "fields": {
+        "fields": {
+          "label": "Result",
+          "help": "Name and '{{template}}' pairs, for example channel = '{{nodes.send.output.channel}}'."
+        },
+        "outcome": {
+          "help": "Shown on the run; the caller reads it as '{{nodes.<id>.output.outcome}}'."
+        }
+      }
+    },
+    "waitWebhook": {
+      "label": "Wait for a webhook call",
+      "description": "Parks the run until an outside system POSTs to a single-use resume URL, or the time runs out. The URL is '{{nodes.<id>.resumeUrl}}' once the run is waiting (shown on the run page); the call's body is the output.",
+      "outputs": {
+        "body": "The JSON body of the call (or its text). Its top-level fields are also readable directly.",
+        "headers": "A few headers of the call (content type, user agent, request id).",
+        "resumeUrl": "While waiting: the URL to call.",
+        "token": "While waiting: the random token in that URL."
+      }
+    },
+    "webhookRespond": {
+      "label": "Respond to webhook",
+      "description": "Answers the caller of a webhook trigger that is set to answer \"when the run finishes or responds\": status, headers and body. The run goes on afterwards.",
+      "fields": {
+        "body": {
+          "label": "Body",
+          "help": "JSON or text; '{{templates}}' allowed."
+        },
+        "headers": {
+          "help": "Name and value pairs; cookies and length headers are ignored."
+        },
+        "status": {
+          "label": "Status code"
+        }
+      },
+      "outputs": {
+        "status": "The status sent.",
+        "body": "The body sent."
+      }
+    },
+    "runMeta": {
+      "label": "Save run data",
+      "description": "Saves up to 20 searchable key-value pairs on the run (n8n's custom execution data). They show as columns in the runs list and can be filtered as meta.'<'key'>'='<'value'>'. A later node overwrites the same key.",
+      "fields": {
+        "values": {
+          "help": "Key and value; values may use '{{templates}}' and are cut at 200 characters."
+        }
+      },
+      "outputs": {
+        "saved": "How many pairs were saved.",
+        "dropped": "Pairs left out: a bad key or more than the limit."
+      }
+    }
+  },
+  "nodeFields": {
+    "inputs": {
+      "label": "Workflow inputs"
+    },
+    "listId": {
+      "label": "List"
+    },
+    "event": {
+      "label": "Event"
+    },
+    "days": {
+      "label": "Days",
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "mode": {
+      "label": "Wait for"
+    },
+    "unit": {
+      "label": "Unit"
+    },
+    "match": {
+      "label": "Keep when",
+      "options": {
+        "any": "any condition is true",
+        "all": "all conditions are true"
+      }
+    },
+    "from": {
+      "label": "Send from",
+      "help": "Auto: store owners get the platform number, everyone else the store number.",
+      "options": {
+        "auto": "Auto",
+        "platform": "Platform number",
+        "store": "Store number"
+      }
+    },
+    "to": {
+      "label": "To (phone)",
+      "help": "Empty: the number the run is about."
+    },
+    "variables": {
+      "label": "Variables",
+      "help": "The template’s '{{1}}', '{{2}}'… values, keyed 1, 2…; '{{input.business_name}}' and the like work. The few templates the system fills itself (details_needed, order and cart messages) ignore them."
+    },
+    "text": {
+      "label": "Message"
+    },
+    "timeoutMinutes": {
+      "label": "Time out after (minutes)"
+    },
+    "order": {
+      "label": "Order number"
+    },
+    "skillId": {
+      "label": "Agent"
+    },
+    "context": {
+      "label": "What the agent knows",
+      "help": "Name → value or expression. Empty: every workflow input."
+    },
+    "language": {
+      "label": "Language"
+    },
+    "instruction": {
+      "label": "How to decide"
+    },
+    "name": {
+      "label": "Save as",
+      "help": "The result becomes '{{vars.<name>}}'."
+    },
+    "value": {
+      "label": "Value"
+    },
+    "values": {
+      "label": "Values"
+    },
+    "outcome": {
+      "label": "Outcome"
+    },
+    "workflowId": {
+      "help": "It must be published and active."
+    },
+    "reason": {
+      "label": "Reason"
+    },
+    "items": {
+      "label": "List",
+      "help": "A list, like '{{= nodes.lookup.items }}'. A JSON array in text works too. Up to 10,000 items."
+    },
+    "key": {
+      "label": "Key",
+      "help": "Optional: keep separate memories per topic, like \"support\"."
+    },
+    "count": {
+      "label": "How many"
+    },
+    "conditions": {
+      "label": "Conditions"
+    },
+    "skipAiInDryRun": {
+      "label": "Skip AI in dry runs",
+      "help": "In a dry run, return the pinned output (or a stub) instead of calling the AI."
+    },
+    "schema": {
+      "label": "Output schema (JSON, optional)"
+    },
+    "subjectKey": {
+      "label": "Remember by (runs with no contact)",
+      "help": "For a run with no contact: the value to remember by, like an email address. Ignored when the run has a contact."
+    },
+    "question": {
+      "label": "Question"
+    },
+    "title": {
+      "label": "Title"
+    },
+    "headers": {
+      "label": "Headers"
+    },
+    "webhook": {
+      "label": "Webhook URL"
+    }
+  },
+  "nodeOutputs": {
+    "messageId": "The provider message id.",
+    "hasMedia": "True when it carried media.",
+    "ok": "True when the app accepted it.",
+    "sent": "True when it was sent.",
+    "mode": "sent, or why it was held.",
+    "status": "The HTTP status the app answered with.",
+    "error": "The failure (missing_secret:NAME, http_'<'status'>'…), on the error exit.",
+    "timedOut": "True on the timeout exit.",
+    "count": "How many items it has.",
+    "items": "The resulting list.",
+    "data": "The answer, checked against the output schema when one is set.",
+    "note": "The note they left."
+  }
+}
