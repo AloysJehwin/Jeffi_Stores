@@ -18,8 +18,14 @@ export interface TelemetryConfig {
 
 export const DEFAULT_SAMPLE_RATIO = 0.1
 
+const trimSlashes = (s: string): string => {
+  let end = s.length
+  while (end > 0 && s[end - 1] === '/') end--
+  return s.slice(0, end)
+}
+
 const signalUrl = (specific: string | undefined, base: string | undefined, path: string): string | null =>
-  specific?.trim() || (base?.trim() ? `${base.trim().replace(/\/+$/, '')}${path}` : null)
+  specific?.trim() || (base?.trim() ? `${trimSlashes(base.trim())}${path}` : null)
 
 export function parseResourceAttributes(raw: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}

@@ -55,9 +55,11 @@ test('fails on extra keys, changed placeholders and unknown locales', () => {
 })
 
 test('finds keys code asks for', () => {
-  const source = `const t = useTranslations('storefront.chrome')
-    t('cart.label'); t(\`nav.\${key}\`); t('cart.gone')
-    return <button aria-label="Hard coded">Plain words</button>`
+  const source = [
+    "const t = useTranslations('storefront.chrome')",
+    "    t('cart.label'); t(`nav.${key}`); t('cart.gone')",
+    '    return <button aria-label="Hard coded">Plain words</button>',
+  ].join('\n')
   const scan = scanSources([{ path: 'a.tsx', text: source }])
   assert.deepEqual(scan.used.map(u => u.key), ['storefront.chrome.cart.label', 'storefront.chrome.cart.gone'])
   assert.ok(scan.prefixes.has('storefront.chrome.nav'))

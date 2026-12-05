@@ -5,8 +5,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796473845.1048539,
-    "ast_hash": "d0a50012fe2bc07af7ae5f0a5012fd24",
+    "mtime": 1796493510.9965796,
+    "ast_hash": "c2abeba105e1e4e1ff3af0abc0dc046f",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -15,8 +15,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1796473585.3532052,
-    "ast_hash": "d3e84e6f462e3d8129c34fb34f2ae7b3",
+    "mtime": 1796493511.0044122,
+    "ast_hash": "e330202666adf3d5f4db65ead185da05",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -3225,8 +3225,8 @@
     "semantic_hash": ""
   },
   "mobile-service/client/package.json": {
-    "mtime": 1796477044.6414974,
-    "ast_hash": "7c392564778021276ee0546cb0178efa",
+    "mtime": 1796493510.9974117,
+    "ast_hash": "ff4f44caa01c6ea1a32a36a88ad54179",
     "semantic_hash": ""
   },
   "mobile-service/client/src/api/account.ts": {
@@ -4870,8 +4870,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/DelhiveryTracking.tsx": {
-    "mtime": 1796491853.4380264,
-    "ast_hash": "ba79f7bf9ff7b8fdb67af255678ebc9b",
+    "mtime": 1796493712.3393245,
+    "ast_hash": "0181009528a402f65443b696673c95dc",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/NumberInputWheelGuard.tsx": {
@@ -25455,8 +25455,8 @@
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/account/(home)/page.tsx": {
-    "mtime": 1796491853.461997,
-    "ast_hash": "04ba28e6ee905497f32fdc52bfdb498b",
+    "mtime": 1796493712.3375907,
+    "ast_hash": "2a994d596666bb7165b8b65185e0a966",
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/account/subscriptions/loading.tsx": {
@@ -27975,8 +27975,8 @@
     "semantic_hash": ""
   },
   "storefront-service/src/app/(storefront)/account/(home)/AccountClient.tsx": {
-    "mtime": 1796480679.549445,
-    "ast_hash": "5d72c4ee242746340477dc2d2f2393f2",
+    "mtime": 1796493712.338706,
+    "ast_hash": "8a297b1cf83534bad114d71d79107c4b",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/site/listing.ts": {
@@ -29885,8 +29885,8 @@
     "semantic_hash": ""
   },
   ".github/audit-allowlist.json": {
-    "mtime": 1796357586.1048448,
-    "ast_hash": "e94e1016755abbfd31d4e3de21e485fd",
+    "mtime": 1796493510.9981618,
+    "ast_hash": "75da448ace1553427fa5cf74954755be",
     "semantic_hash": ""
   },
   "admin-service/src/app/(admin)/admin/flipkart-ads/loading.tsx": {
@@ -36725,8 +36725,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/AiSiteBuilder.test.tsx": {
-    "mtime": 1795508481.7597919,
-    "ast_hash": "475983326a6af6534c22ca72ff5076c0",
+    "mtime": 1796493447.4301705,
+    "ast_hash": "6b7cbbc00614b07f4ac94d3cc7b0aeaa",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-site-builder/BlockInspector.test.tsx": {
@@ -52880,8 +52880,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/i18n/LanguageSwitcher.test.tsx": {
-    "mtime": 1796443598.6942673,
-    "ast_hash": "2ffbfd51055a43337dc491b2605ac394",
+    "mtime": 1796493859.050926,
+    "ast_hash": "ceb553cfee13e3de52312d679135e0be",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/i18n/LocaleLink.test.tsx": {
@@ -52915,8 +52915,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/i18n/LanguageSwitcher.tsx": {
-    "mtime": 1796443598.7586143,
-    "ast_hash": "e81040369b12451c38e183797858ba09",
+    "mtime": 1796493712.3398986,
+    "ast_hash": "078ab77a161c479b4a156b830915a743",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/i18n/LocaleLink.tsx": {
@@ -53245,8 +53245,8 @@
     "semantic_hash": ""
   },
   "packages/telemetry/src/config.ts": {
-    "mtime": 1796443436.5486596,
-    "ast_hash": "b6cbe971dd422db3ccf5808413f0eefe",
+    "mtime": 1796493712.3402915,
+    "ast_hash": "4fa2e9dc06712ee038d332fc9cbb5add",
     "semantic_hash": ""
   },
   "packages/telemetry/src/context.ts": {
@@ -53410,8 +53410,8 @@
     "semantic_hash": ""
   },
   "scripts/i18n-check.test.mjs": {
-    "mtime": 1796443598.9235094,
-    "ast_hash": "543a225a73e8735f3a1f22a02f485cfe",
+    "mtime": 1796493712.3405972,
+    "ast_hash": "c4431cec9f33d70f967e94a0fbebe0f8",
     "semantic_hash": ""
   },
   "scripts/i18n-translate.mjs": {

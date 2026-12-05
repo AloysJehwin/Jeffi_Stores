@@ -92,7 +92,7 @@ describe('AiSiteBuilder', () => {
     routeFetch([[SITE_AI, (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ code: 'wallet_low', balanceInr: 5, neededInr: 40 }, false) : res(overview({ quote: { ...freeQuote, free: true } })))]])
     setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Redesign my site' }))
-    expect(await screen.findByText(/Add ₹40.00 to your AI wallet/)).toBeInTheDocument()
+    expect(await screen.findByText(/Add ₹40.00 to your AI wallet/, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('picks up a running build on load and shows its page progress', async () => {

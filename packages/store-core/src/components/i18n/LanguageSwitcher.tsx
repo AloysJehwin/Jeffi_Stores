@@ -42,7 +42,10 @@ export default function LanguageSwitcher({
     await saveLocaleAction(next).catch(() => null)
     const { pathname, search, hash } = window.location
     // A full load: <html lang dir> and every message change with the language.
-    if (prefixed) window.location.assign(localizeHref(pathname + search + hash, next, defaultLocale))
+    if (prefixed) {
+      const path = localizeHref(pathname + search + hash, next, defaultLocale).replace(/^\/+/, '/')
+      window.location.assign(`${window.location.origin}${path.startsWith('/') ? path : '/'}`)
+    }
     else window.location.reload()
   }
 

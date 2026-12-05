@@ -813,8 +813,10 @@ function RepriceCharge({
             `HTTP ${res.status} — ${
               text
                 .slice(0, 120)
-                .replace(/<[^>]*>/g, '')
-                .replace(/[<>]/g, '')
+                .split('<')
+                .map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part))
+                .join('')
+                .replace(/>/g, '')
                 .trim() || t('tracking.admin.noBody')
             }`
         )

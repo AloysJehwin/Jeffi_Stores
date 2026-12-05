@@ -927,7 +927,9 @@ export default function AccountClient() {
                 onWheel={handleCropWheel}
               >
                 <img
-                  src={cropSrc}
+                  ref={el => {
+                    if (el && cropSrc.startsWith('blob:') && el.src !== cropSrc) el.src = cropSrc
+                  }}
                   alt={t('home.crop.previewAlt')}
                   draggable={false}
                   style={

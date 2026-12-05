@@ -6,6 +6,13 @@
       "package": "zod",
       "reason": "Only @a2ui/react and @a2ui/web_core 0.17.0 pull zod 3.25.76, to validate the admin agent's A2UI surfaces; the fix is zod 4.6.6 and there is no fixed 3.x. Drop this when @a2ui moves to zod 4.",
       "review_by": "2027-01-04"
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "project": ".",
+      "package": "glob",
+      "reason": "Only exceljs's zip libraries (archiver-utils, and rimraf via fstream) pull glob 7.2.3, for their own file lists; none passes an absolute ignore pattern under a path with braces. The fix is glob 14.0.6, whose promise API they can't use. Drop this when exceljs moves off archiver 5 / unzipper.",
+      "review_by": "2027-01-04"
     }
   ]
 }

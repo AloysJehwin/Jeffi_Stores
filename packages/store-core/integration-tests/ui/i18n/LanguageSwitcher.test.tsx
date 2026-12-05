@@ -40,7 +40,9 @@ describe('LanguageSwitcher', () => {
     await waitFor(() => expect(assign).toHaveBeenCalled())
     expect(m.save).toHaveBeenCalledWith('ta')
     expect(document.cookie).toContain('jeffi_locale=ta')
-    expect(String(assign.mock.calls[0][0]).startsWith('/ta')).toBe(true)
+    const target = new URL(String(assign.mock.calls[0][0]))
+    expect(target.origin).toBe(window.location.origin)
+    expect(target.pathname.startsWith('/ta')).toBe(true)
   })
 
   it('reloads where URLs carry no language, even if saving fails', async () => {
