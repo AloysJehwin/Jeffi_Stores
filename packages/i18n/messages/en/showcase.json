@@ -1,1 +1,80 @@
-{}
+{
+  "notFound": {
+    "metaTitle": "Site not found",
+    "title": "There is no site here",
+    "body": "Check the address, or the business may not have published its site yet.",
+    "cta": "Make a site for your business with Jeffi"
+  },
+  "leadNotice": {
+    "sent": "Thanks, your message was sent. We will get back to you soon.",
+    "failed": "Your message could not be sent. {reason}",
+    "why": {
+      "name": "Please enter your name.",
+      "phone": "Please check the phone number.",
+      "email": "Please check the email address.",
+      "message": "Please shorten your message to 2000 characters.",
+      "contact": "Please add a phone number or an email so we can reply.",
+      "limit": "Too many messages were sent from here. Please try again later.",
+      "other": "Please check the form and try again."
+    }
+  },
+  "paused": {
+    "note": "This site is taking a short break. Please check back soon.",
+    "owner": "Is this your site? <link>Bring it back from your Jeffi dashboard</link>."
+  },
+  "preview": {
+    "metaTitle": "Preview",
+    "expiredTitle": "This preview link has expired",
+    "expiredBody": "Ask for a new link, or check back once the site is published.",
+    "buildingTitle": "Your site is being built",
+    "buildingBody": "Keep this page open: it shows your site as soon as the first version is ready.",
+    "live": "Your site is live",
+    "goLive": "Go to your live site",
+    "closesIn": "This preview closes in {time}",
+    "draft": "Preview of your site. It updates here as changes are made."
+  },
+  "seo": {
+    "inPlace": "{what} in {place}",
+    "previewTitle": "{name} (preview)",
+    "previewDescription": "Your new website, made while we talked."
+  },
+  "leads": {
+    "tooLong": "That message is too long.",
+    "notAllowed": "Not allowed.",
+    "closed": "This site is not taking enquiries.",
+    "empty": "Please fill in the form.",
+    "check": "Please check the form.",
+    "longName": "Please shorten your name.",
+    "contact": "Please add a phone number or an email so they can reply.",
+    "limit": "Too many messages. Please try again later.",
+    "failed": "Your message could not be sent. Please try again.",
+    "name": "Please enter your name.",
+    "phone": "Please check the phone number.",
+    "email": "Please check the email address.",
+    "message": "Please shorten your message to 2000 characters."
+  },
+  "leadEmail": {
+    "visitor": "A visitor",
+    "subject": "New enquiry from {name} · {business}",
+    "preheader": "{name} contacted {business} through {host}.",
+    "title": "You have a new enquiry",
+    "intro": "{name} contacted {business} through your site <strong>{host}</strong>.",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "message": "Message",
+    "received": "Received",
+    "cta": "Open your enquiries",
+    "reply": {
+      "only": "Reply to this email to answer {name}.",
+      "orBoth": "Reply to this email to answer {name}, or call or WhatsApp them.",
+      "orCall": "Reply to this email to answer {name}, or call them.",
+      "orWhatsapp": "Reply to this email to answer {name}, or WhatsApp them."
+    },
+    "noEmail": {
+      "useBoth": "{name} left no email: call or WhatsApp them on {phone}.",
+      "useCall": "{name} left no email: call them on {phone}.",
+      "useWhatsapp": "{name} left no email: WhatsApp them on {phone}."
+    }
+  }
+}

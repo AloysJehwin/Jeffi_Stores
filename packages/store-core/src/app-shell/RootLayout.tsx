@@ -28,6 +28,7 @@ import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { storeAlternates } from '@/lib/i18n/alternates'
+import { scriptFontCss } from './script-fonts'
 import { PATH_HEADER } from '@jeffi/i18n'
 
 export async function generateMetadata() {
@@ -221,6 +222,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     chrome: siteChrome,
   }
   const { locale, dir } = await requestLocale()
+  const fontCss = scriptFontCss(locale)
   return (
     // Vault: dark html/body so iOS/macOS overscroll bounce never reveals the light store surface.
     <html
@@ -246,6 +248,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript() }} />}
         {siteTheme && <link rel="stylesheet" href={googleFontsHref(siteTheme)} />}
         {siteThemeCss && <style id="site-theme" dangerouslySetInnerHTML={{ __html: siteThemeCss }} />}
+        {fontCss && <style id="script-font" dangerouslySetInnerHTML={{ __html: fontCss }} />}
         {siteCardStyles}
       </head>
       <body

@@ -11,11 +11,11 @@ import { LocaleRoutingProvider, type LocaleRoutingValue } from './LocaleRouting'
 export default async function IntlProvider({ children, namespaces = [] }: { children: ReactNode; namespaces?: string[] }) {
   const app = intlApp()
   const [locale, messages] = await Promise.all([getLocale(), getMessages()])
-  // The storefront offers the store's languages in prefixed URLs; staff pages offer every language.
+  // The storefront offers the store's languages in prefixed URLs; the other apps offer every language.
   const offer: Pick<LocaleRoutingValue, 'defaultLocale' | 'enabled' | 'prefixed'> =
     app === 'storefront'
       ? { ...(await getStoreLocales()), prefixed: true }
-      : { defaultLocale: DEFAULT_LOCALE, enabled: app === 'showcase' ? [DEFAULT_LOCALE] : LOCALES, prefixed: false }
+      : { defaultLocale: DEFAULT_LOCALE, enabled: LOCALES, prefixed: false }
   return (
     <NextIntlClientProvider
       locale={locale}

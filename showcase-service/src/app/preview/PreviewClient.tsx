@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { SHOWCASE_OWNER_HOME } from '@/lib/showcase/host'
 import type { PreviewState } from '@showcase/lib/preview'
 
@@ -33,6 +34,7 @@ function flash(ids: string[]) {
 }
 
 export default function PreviewClient({ token, state: rendered }: { token: string; state: PreviewState }) {
+  const t = useTranslations('showcase')
   const router = useRouter()
   const [state, setState] = useState(rendered)
   const [now, setNow] = useState(() => Date.now())
@@ -88,15 +90,15 @@ export default function PreviewClient({ token, state: rendered }: { token: strin
       <style>{`[${MARK}]{outline:3px solid #10b981;outline-offset:-3px;transition:outline-color .4s}`}</style>
       {state.live ? (
         <div role="status" aria-live="polite" className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-emerald-700 px-4 py-3 text-center text-sm text-white shadow-md">
-          <span className="font-semibold">Your site is live</span>
+          <span className="font-semibold">{t('preview.live')}</span>
           <Link href={SHOWCASE_OWNER_HOME} prefetch={false} className="rounded-full bg-white px-4 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-50">
-            Go to your live site
+            {t('preview.goLive')}
           </Link>
-          <span className="tabular-nums text-white/85">This preview closes in {countdown(left)}</span>
+          <span className="tabular-nums text-white/85">{t('preview.closesIn', { time: countdown(left) })}</span>
         </div>
       ) : (
         <div role="status" className="sticky top-0 z-[60] bg-neutral-900 px-4 py-2 text-center text-xs text-white/90">
-          Preview of your site. It updates here as changes are made.
+          {t('preview.draft')}
         </div>
       )}
     </>
