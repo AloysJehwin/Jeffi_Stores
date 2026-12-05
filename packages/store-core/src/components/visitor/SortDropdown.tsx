@@ -1,15 +1,20 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 // Deep import: the package index pulls zod into the client bundle.
 import { PRODUCT_SORTS, productSortKey } from '@jeffi/api-contracts/src/product-sort'
+import { useSortLabel } from './listing/sort-labels'
 
 const SORT_OPTIONS = PRODUCT_SORTS.map(o => ({ value: o.id, label: o.label }))
 
 export default function SortDropdown({ basePath = '/products' }: { basePath?: string }) {
-  const router = useRouter()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations('storefront.listing')
+  const sortLabel = useSortLabel()
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const [isPending, startTransition] = useTransition()
@@ -95,7 +100,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
 
   return (
     <div className="flex items-center gap-2">
-      <label className="text-sm text-foreground-secondary whitespace-nowrap">Sort by:</label>
+      <label className="text-sm text-foreground-secondary whitespace-nowrap">{t('sort.label')}</label>
       <div ref={containerRef} className="relative">
         <button
           type="button"
@@ -115,7 +120,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-gray-400'}
           `}
         >
-          <span className="text-foreground flex-1">{selectedOption.label}</span>
+          <span className="text-foreground flex-1">{sortLabel(selectedOption.value, selectedOption.label)}</span>
           <svg
             className={`w-4 h-4 text-foreground-muted shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
             fill="none"
@@ -146,7 +151,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
                       ${option.value === currentValue ? 'font-medium text-accent-600 dark:text-accent-400' : ''}
                     `}
                   >
-                    <span>{option.label}</span>
+                    <span>{sortLabel(option.value, option.label)}</span>
                     {option.value === currentValue && (
                       <svg
                         className="w-4 h-4 text-accent-500 shrink-0"

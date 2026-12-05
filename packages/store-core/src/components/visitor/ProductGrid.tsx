@@ -1,8 +1,11 @@
 'use client'
 
 import { useState, Fragment } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatMoney, formatNumber } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import ProductCard from './ProductCard'
 import SortDropdown from './SortDropdown'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -12,7 +15,7 @@ import { ServerPagedItems, type LoadPage, type PagedNode } from '@/components/ad
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 // Deep import: the package index pulls zod into the client bundle.
-import { PRODUCT_TABLE_COLUMNS, nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
+import { nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 
 interface ProductItem {
@@ -115,21 +118,22 @@ function resolve(product: ProductItem, gstEnabled: boolean) {
 }
 
 function StockBadge({ effectiveStock, stockStatus }: { effectiveStock: number; stockStatus: string }) {
+  const t = useTranslations('storefront.listing')
   if (effectiveStock === 0 || stockStatus === 'Out of Stock')
     return (
       <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">
-        Out of Stock
+        {t('outOfStock')}
       </span>
     )
   if (stockStatus === 'Low Stock')
     return (
       <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
-        Low Stock
+        {t('lowStock')}
       </span>
     )
   return (
     <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
-      In Stock
+      {t('inStock')}
     </span>
   )
 }
@@ -147,6 +151,7 @@ function CategoryBannerRow({
   productBase: string
   categoryBase: string
 }) {
+  const t = useTranslations('storefront.listing')
   const visible = banners.slice(0, 4)
   if (visible.length === 0) return null
   // Each slot shows a different window of products per category (4 per slot)
@@ -156,14 +161,14 @@ function CategoryBannerRow({
       <div className="bg-surface-elevated rounded-2xl border border-border-default overflow-hidden p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">Shop by Category</p>
-            <h3 className="text-lg font-black text-foreground tracking-tight">Top Categories</h3>
+            <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">{t('shopByCategory')}</p>
+            <h3 className="text-lg font-black text-foreground tracking-tight">{t('topCategories')}</h3>
           </div>
           <Link
             href={categoryBase}
             className="flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors"
           >
-            All categories
+            {t('allCategoriesLink')}
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
@@ -186,7 +191,7 @@ function CategoryBannerRow({
                   href={`${categoryBase}/${cat.slug}`}
                   className="text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 shrink-0"
                 >
-                  See all
+                  {t('seeAll')}
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-1 p-2 pt-0">
@@ -222,7 +227,7 @@ function CategoryBannerRow({
                         )}
                       </div>
                       <p className="text-[10px] font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-                      <p className="text-[10px] font-bold text-accent-500">₹{price.toLocaleString('en-IN')}</p>
+                      <p className="text-[10px] font-bold text-accent-500">₹{formatNumber(price)}</p>
                     </Link>
                   )
                 })}
@@ -246,13 +251,14 @@ function TableRow({
   stripe: boolean
   productBase: string
 }) {
+  const localize = useLocalizedHref()
   const { displayPrice, effectiveStock, mrp, mrpDiscount } = resolve(product, gstEnabled)
   const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
   const specs = [product.grade, product.material, product.finish].filter(Boolean) as string[]
 
   return (
     <a
-      href={`${productBase}/${product.slug}`}
+      href={localize(`${productBase}/${product.slug}`)}
       className={`flex items-center gap-3 px-4 py-3 hover:bg-accent-50 dark:hover:bg-accent-900/10 transition-colors border-b border-border-default last:border-0 group ${stripe ? 'bg-surface-secondary/30' : ''}`}
     >
       <div className="w-10 h-10 shrink-0 rounded-lg bg-surface-secondary border border-border-default overflow-hidden">
@@ -294,11 +300,11 @@ function TableRow({
       </div>
       <div className="shrink-0 text-right min-w-[80px]">
         <span className="text-sm font-bold text-foreground">
-          ₹{displayPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {formatMoney(displayPrice)}
         </span>
         {mrp && mrp > displayPrice && (
           <div className="text-[10px] text-foreground-muted line-through">
-            ₹{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {formatMoney(mrp)}
           </div>
         )}
       </div>
@@ -342,8 +348,9 @@ export default function ProductGrid({
   controls = true,
 }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
-  const router = useRouter()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations('storefront.listing')
   const isBusiness = portal === 'business'
   const productBase = isBusiness ? bp('/business/products') : '/products'
   const categoryBase = isBusiness ? bp('/business/categories') : '/categories'
@@ -373,8 +380,8 @@ export default function ProductGrid({
     const qs = params.toString()
     router.replace(basePath + (qs ? `?${qs}` : ''), { scroll: false })
   }
+  // i18n-keys: storefront.listing.table.*
   const columnHead = (key: ProductTableColumn['key']) => {
-    const col = PRODUCT_TABLE_COLUMNS.find(c => c.key === key)!
     const state = tableSortState(key, sortParam, dirParam)
     const Arrow = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown
     return (
@@ -384,7 +391,7 @@ export default function ProductGrid({
         aria-sort={state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none'}
         className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${state ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted hover:text-foreground'}`}
       >
-        {col.label}
+        {t(`table.${key}`)}
         <Arrow className={`w-3 h-3 ${state ? '' : 'opacity-30'}`} />
       </button>
     )
@@ -395,7 +402,7 @@ export default function ProductGrid({
     ? (() => {
         const map = new Map<string, { slug: string; items: ProductItem[] }>()
         for (const p of products) {
-          const key = p.categories?.name ?? 'Other'
+          const key = p.categories?.name ?? t('otherGroup')
           if (!map.has(key)) map.set(key, { slug: p.categories?.slug ?? '', items: [] })
           map.get(key)!.items.push(p)
         }
@@ -433,15 +440,15 @@ export default function ProductGrid({
             <rect x="1" y="9" width="6" height="6" rx="1" />
             <rect x="9" y="9" width="6" height="6" rx="1" />
           </svg>
-          <span className="sm:hidden">Group</span>
-          <span className="hidden sm:inline">Group by Category</span>
+          <span className="sm:hidden">{t('group')}</span>
+          <span className="hidden sm:inline">{t('groupByCategory')}</span>
         </button>
         <div className={`shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden`}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
-            title="Grid view"
-            aria-label="Grid view"
+            title={t('gridView')}
+            aria-label={t('gridView')}
             aria-pressed={viewMode === 'grid'}
             className={`px-3 lg:px-2.5 h-full transition-colors ${viewMode === 'grid' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
@@ -459,8 +466,8 @@ export default function ProductGrid({
           <button
             type="button"
             onClick={() => setViewMode('table')}
-            title="Table view"
-            aria-label="Table view"
+            title={t('tableView')}
+            aria-label={t('tableView')}
             aria-pressed={viewMode === 'table'}
             className={`px-3 lg:px-2.5 h-full border-l border-border-default transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
@@ -510,7 +517,7 @@ export default function ProductGrid({
           loadPage={loadPage}
           page={page}
           total={total}
-          noun="products"
+          noun={t('productsNoun')}
           wrap="div"
           wrapClassName={gridClassName}
         />
@@ -528,7 +535,7 @@ export default function ProductGrid({
                     {group.name}
                   </Link>
                   <div className="flex-1 h-px bg-border-default" />
-                  <span className="text-xs text-foreground-muted whitespace-nowrap">{group.items.length} products</span>
+                  <span className="text-xs text-foreground-muted whitespace-nowrap">{t('groupCount', { count: group.items.length })}</span>
                 </div>
               )}
               {/* Grid with category banner rows injected every BANNER_EVERY products */}

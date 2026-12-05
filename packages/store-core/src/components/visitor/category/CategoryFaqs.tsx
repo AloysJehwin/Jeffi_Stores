@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { queryMany } from '@/lib/shared/db'
 import { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { ldJson } from '@/lib/catalog/listing-seo'
@@ -16,11 +17,12 @@ export async function listCategoryFaqs(categoryId: string): Promise<CategoryFaq[
 }
 
 export function CategoryFaqs({ faqs }: { faqs: CategoryFaq[] }) {
+  const t = useTranslations('storefront.categories')
   if (faqs.length === 0) return null
   return (
     <section className="mt-10 border-t border-border-default pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(faqJsonLd(faqs)) }} />
-      <h2 className="text-xl font-bold text-foreground mb-3">Frequently asked questions</h2>
+      <h2 className="text-xl font-bold text-foreground mb-3">{t('faqTitle')}</h2>
       <div className="max-w-3xl divide-y divide-border-default rounded-lg border border-border-default bg-surface-elevated">
         {faqs.map(f => (
           <details key={f.id} className="group px-4 py-3">

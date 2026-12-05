@@ -1,5 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+
 // Prev/Next pager for customer account lists (rewards history, coupons, referrals).
 export default function Pagination({
   page,
@@ -14,6 +17,8 @@ export default function Pagination({
   onChange: (page: number) => void
   busy?: boolean
 }) {
+  const t = useTranslations('storefront.listing.pagination')
+  const tc = useTranslations('common')
   const pages = Math.max(1, Math.ceil(total / pageSize))
   if (pages <= 1) return null
   const from = (page - 1) * pageSize + 1
@@ -21,7 +26,7 @@ export default function Pagination({
   return (
     <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-default pt-3">
       <p className="text-xs text-foreground-muted">
-        {from.toLocaleString('en-IN')}–{to.toLocaleString('en-IN')} of {total.toLocaleString('en-IN')}
+        {t('range', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) })}
       </p>
       <div className="flex items-center gap-2">
         <button
@@ -30,7 +35,7 @@ export default function Pagination({
           disabled={page <= 1 || busy}
           className="px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Prev
+          {t('prev')}
         </button>
         <span className="text-xs text-foreground-muted tabular-nums">
           {page} / {pages}
@@ -41,7 +46,7 @@ export default function Pagination({
           disabled={page >= pages || busy}
           className="px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Next
+          {tc('actions.next')}
         </button>
       </div>
     </div>

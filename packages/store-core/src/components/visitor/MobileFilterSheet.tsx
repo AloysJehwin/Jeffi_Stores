@@ -2,11 +2,14 @@
 
 import { useContext, useState, useEffect, useRef, useTransition } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 // Deep import: the package index pulls zod into the client bundle.
 import { PRODUCT_SORTS, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
+import { useSortLabel } from './listing/sort-labels'
 
 type Category = { id: string; name: string; parent_category_id: string | null }
 type Brand = { id: string; name: string }
@@ -42,6 +45,7 @@ function CheckboxFilterSection({
   selected: string[]
   onToggle: (v: string) => void
 }) {
+  const t = useTranslations('storefront.listing')
   const [showAll, setShowAll] = useState(false)
   if (items.length === 0) return null
   const visible = showAll ? items : items.slice(0, 6)
@@ -82,7 +86,7 @@ function CheckboxFilterSection({
             onClick={() => setShowAll(v => !v)}
             className="min-h-[44px] text-sm text-accent-500 hover:text-accent-600 font-medium px-4"
           >
-            {showAll ? 'Show less' : `+${items.length - 6} more`}
+            {showAll ? t('showLess') : t('more', { count: items.length - 6 })}
           </button>
         )}
       </div>
@@ -121,8 +125,11 @@ export default function MobileFilterSheet({
   /** Show the triggers and the sheet at every width, not just below lg. */
   always?: boolean
 }) {
-  const router = useRouter()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations('storefront.listing')
+  const tc = useTranslations('common')
+  const sortLabel = useSortLabel()
 
   const mainCats = categories.filter(c => !c.parent_category_id)
   const subCats = categories.filter(c => c.parent_category_id)
@@ -217,8 +224,8 @@ export default function MobileFilterSheet({
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
-  function openSheet(t: 'filters' | 'sort') {
-    openTab.current = t
+  function openSheet(which: 'filters' | 'sort') {
+    openTab.current = which
     setOpen(true)
   }
 
@@ -346,7 +353,7 @@ export default function MobileFilterSheet({
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
         </svg>
-        Filters
+        {t('filters')}
         {activeFilterCount > 0 && (
           <span className="bg-accent-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
             {activeFilterCount}
@@ -362,7 +369,7 @@ export default function MobileFilterSheet({
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
         </svg>
-        Sort
+        {t('sort.button')}
       </button>
 
       {/* Portalled: the trigger sits in a sticky bar whose stacking context would trap the sheet under the header. */}
@@ -372,13 +379,13 @@ export default function MobileFilterSheet({
             className={`${always ? '' : 'lg:hidden '}fixed inset-0 z-50 flex flex-col justify-end`}
             role="dialog"
             aria-modal="true"
-            aria-label={tab === 'sort' ? 'Sort by' : 'Filters'}
+            aria-label={tab === 'sort' ? t('sort.sortBy') : t('filters')}
           >
             <div className="absolute inset-0 bg-black/50 animate-fade-in" onClick={() => setOpen(false)} />
             <div className="relative bg-surface-elevated rounded-t-2xl shadow-2xl flex flex-col max-h-[90dvh] animate-slide-up motion-reduce:animate-none">
               <div className="flex items-center justify-between px-5 py-4 border-b border-border-default shrink-0">
                 <span className="font-semibold text-foreground text-base">
-                  {tab === 'sort' ? 'Sort By' : 'Filters'}
+                  {tab === 'sort' ? t('sort.heading') : t('filters')}
                 </span>
                 <div className="flex items-center gap-3">
                   {hasAnyPending && (
@@ -386,12 +393,12 @@ export default function MobileFilterSheet({
                       onClick={clearAll}
                       className="min-h-[44px] px-1 text-sm text-accent-500 hover:text-accent-600 font-medium"
                     >
-                      Clear all
+                      {t('clearAll')}
                     </button>
                   )}
                   <button
                     onClick={() => setOpen(false)}
-                    aria-label="Close"
+                    aria-label={tc('actions.close')}
                     className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -407,24 +414,24 @@ export default function MobileFilterSheet({
                   onClick={() => setTab('filters')}
                   className={`flex-1 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors ${tab === 'filters' ? 'border-accent-500 text-accent-600 dark:text-accent-400' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
                 >
-                  Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                  {activeFilterCount > 0 ? t('filtersWithCount', { count: activeFilterCount }) : t('filters')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab('sort')}
                   className={`${tableView ? 'hidden' : ''} flex-1 py-3 text-sm font-semibold border-b-2 -mb-px transition-colors ${tab === 'sort' ? 'border-accent-500 text-accent-600 dark:text-accent-400' : 'border-transparent text-foreground-muted hover:text-foreground'}`}
                 >
-                  Sort
+                  {t('sort.button')}
                 </button>
               </div>
 
               <div className={`overflow-y-auto flex-1 px-5 py-4 space-y-6 ${tab === 'filters' ? '' : 'hidden'}`}>
                 {/* Price Range */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Price Range</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.priceRange')}</h3>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {[
-                      { label: 'Under ₹500', min: '', max: '500' },
+                      { label: t('priceUnder', { price: '₹500' }), min: '', max: '500' },
                       { label: '₹500–₹2k', min: '500', max: '2000' },
                       { label: '₹2k–₹10k', min: '2000', max: '10000' },
                       { label: '₹10k+', min: '10000', max: '' },
@@ -448,7 +455,7 @@ export default function MobileFilterSheet({
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
-                      placeholder="Min ₹"
+                      placeholder={t('minRupee')}
                       value={pendingMinPrice}
                       onChange={e => setPendingMinPrice(e.target.value)}
                       className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
@@ -456,7 +463,7 @@ export default function MobileFilterSheet({
                     <span className="text-foreground-muted text-sm shrink-0">–</span>
                     <input
                       type="number"
-                      placeholder="Max ₹"
+                      placeholder={t('maxRupee')}
                       value={pendingMaxPrice}
                       onChange={e => setPendingMaxPrice(e.target.value)}
                       className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-border-default bg-surface text-foreground text-base focus:outline-none focus:ring-2 focus:ring-accent-400"
@@ -466,7 +473,7 @@ export default function MobileFilterSheet({
 
                 {/* Availability + On Sale */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Availability</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.availability')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingInStock(v => !v)}
@@ -487,7 +494,7 @@ export default function MobileFilterSheet({
                           </svg>
                         )}
                       </div>
-                      In Stock only
+                      {t('inStockOnly')}
                       <span className="ml-auto text-xs text-foreground-muted">({facets.inStockCount})</span>
                     </button>
                     <button
@@ -509,7 +516,7 @@ export default function MobileFilterSheet({
                           </svg>
                         )}
                       </div>
-                      On Sale
+                      {t('onSale')}
                       <span className="ml-auto text-xs text-foreground-muted">({facets.onSaleCount})</span>
                     </button>
                   </div>
@@ -517,7 +524,7 @@ export default function MobileFilterSheet({
 
                 {offers.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">Offers</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.offers')}</h3>
                     <div className="space-y-2">
                       {offers.map(o => {
                         const active = pendingOffer === o.slug
@@ -553,7 +560,7 @@ export default function MobileFilterSheet({
                 {/* Rating */}
                 {facets.hasRatings && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">Rating</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.rating')}</h3>
                     <div className="space-y-2">
                       {(['4', '3'] as const).map(r => (
                         <button
@@ -561,8 +568,7 @@ export default function MobileFilterSheet({
                           onClick={() => setPendingMinRating(pendingMinRating === r ? '' : r)}
                           className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingMinRating === r ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                         >
-                          {'★'.repeat(Number(r))}
-                          {'☆'.repeat(5 - Number(r))} & above
+                          {t('ratingAndAbove', { stars: '★'.repeat(Number(r)) + '☆'.repeat(5 - Number(r)) })}
                           {pendingMinRating === r && (
                             <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                               <path
@@ -581,7 +587,7 @@ export default function MobileFilterSheet({
                 {/* Color */}
                 {(facets.colors?.length ?? 0) > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">Color</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.color')}</h3>
                     <div className="flex flex-wrap gap-2">
                       {facets.colors!.map(c => {
                         const isSelected = pendingColors.includes(c.value)
@@ -606,31 +612,31 @@ export default function MobileFilterSheet({
                 )}
 
                 <CheckboxFilterSection
-                  title="Grade"
+                  title={t('sections.grade')}
                   items={facets.grades}
                   selected={pendingGrades}
                   onToggle={v => toggleList(v, pendingGrades, setPendingGrades)}
                 />
                 <CheckboxFilterSection
-                  title="Material"
+                  title={t('sections.material')}
                   items={facets.materials}
                   selected={pendingMaterials}
                   onToggle={v => toggleList(v, pendingMaterials, setPendingMaterials)}
                 />
                 <CheckboxFilterSection
-                  title="Finish"
+                  title={t('sections.finish')}
                   items={facets.finishes}
                   selected={pendingFinishes}
                   onToggle={v => toggleList(v, pendingFinishes, setPendingFinishes)}
                 />
                 <CheckboxFilterSection
-                  title="Compliance Standard"
+                  title={t('sections.compliance')}
                   items={facets.compliances}
                   selected={pendingCompliances}
                   onToggle={v => toggleList(v, pendingCompliances, setPendingCompliances)}
                 />
                 <CheckboxFilterSection
-                  title="Country of Origin"
+                  title={t('sections.origin')}
                   items={facets.origins}
                   selected={pendingOrigins}
                   onToggle={v => toggleList(v, pendingOrigins, setPendingOrigins)}
@@ -639,7 +645,7 @@ export default function MobileFilterSheet({
                 {/* Variant Dimensions */}
                 {facets.variantTypes.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">Variant Type</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.variantType')}</h3>
                     <div className="flex flex-wrap gap-2">
                       {facets.variantTypes.map(vt => {
                         const isActive = pendingVariantType === vt.value
@@ -679,7 +685,7 @@ export default function MobileFilterSheet({
                 {/* Specifications */}
                 {facets.specFacets.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-3">Specifications</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.specifications')}</h3>
                     {facets.specFacets.slice(0, 4).map(spec => (
                       <div key={spec.key} className="mb-4">
                         <p className="text-xs text-foreground-muted mb-2 font-medium">{humanizeLabel(spec.key)}</p>
@@ -712,13 +718,13 @@ export default function MobileFilterSheet({
 
                 {/* Categories */}
                 <div className={categories.length === 0 ? 'hidden' : undefined}>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Categories</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.categories')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingCategories([])}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingCategories.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
-                      All Categories
+                      {t('allCategories')}
                       {pendingCategories.length === 0 && (
                         <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path
@@ -762,7 +768,7 @@ export default function MobileFilterSheet({
                               {subs.length > 0 && (
                                 <button
                                   onClick={() => toggleExpandCat(cat.id)}
-                                  aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
+                                  aria-label={isExpanded ? t('collapseCategory', { name: cat.name }) : t('expandCategory', { name: cat.name })}
                                   aria-expanded={!!isExpanded}
                                   className="w-11 h-11 -my-2 -mr-2 flex items-center justify-center text-foreground-muted"
                                 >
@@ -816,13 +822,13 @@ export default function MobileFilterSheet({
 
                 {/* Brands */}
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Brands</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">{t('sections.brands')}</h3>
                   <div className="space-y-2">
                     <button
                       onClick={() => setPendingBrands([])}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${pendingBrands.length === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
-                      All Brands
+                      {t('allBrands')}
                       {pendingBrands.length === 0 && (
                         <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path
@@ -870,7 +876,7 @@ export default function MobileFilterSheet({
                       }}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${isSelected ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400' : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'}`}
                     >
-                      {opt.label}
+                      {sortLabel(opt.id, opt.label)}
                       {isSelected && (
                         <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path
@@ -891,7 +897,7 @@ export default function MobileFilterSheet({
                   disabled={isPending}
                   className="w-full py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-xl font-semibold text-sm transition-colors disabled:opacity-60"
                 >
-                  {isPending ? 'Applying…' : 'Apply Filters'}
+                  {isPending ? t('applying') : t('applyFilters')}
                 </button>
               </div>
             </div>
