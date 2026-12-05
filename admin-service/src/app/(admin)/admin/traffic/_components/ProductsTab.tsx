@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { Empty, Kpi, KpiGrid, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -15,6 +16,7 @@ const name = (id: string, n: string) => (
 )
 
 export default function ProductsTab({ data }: { data: ProductsData }) {
+  const t = useTranslations('admin.marketing')
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -22,7 +24,7 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
   }, [data.products, q])
 
   if (!data.products.length && !data.wishlisted.length && !data.backInStock.length)
-    return <Empty msg="No product views, cart adds or orders in this period yet." />
+    return <Empty msg={t('traffic.products.empty')} />
 
   const sum = (f: (p: ProductRow) => number) => data.products.reduce((s, p) => s + f(p), 0)
   const views = sum(p => p.views)
@@ -30,69 +32,68 @@ export default function ProductsTab({ data }: { data: ProductsData }) {
   const orders = sum(p => p.orders)
 
   const cols: Col<ProductRow>[] = [
-    { key: 'name', label: 'Product', sort: r => r.name, render: r => <span className="block max-w-[260px]">{name(r.productId, r.name)}</span> },
-    { key: 'views', label: 'Views', num: true, sort: r => r.views, render: r => count(r.views) },
-    { key: 'uniq', label: 'Viewers', num: true, sort: r => r.uniqueViewers, render: r => count(r.uniqueViewers) },
-    { key: 'adds', label: 'Cart adds', num: true, sort: r => r.cartAdds, render: r => count(r.cartAdds) },
-    { key: 'orders', label: 'Orders', num: true, sort: r => r.orders, render: r => count(r.orders) },
-    { key: 'units', label: 'Units', num: true, sort: r => r.units, render: r => count(r.units) },
-    { key: 'revenue', label: 'Revenue', num: true, sort: r => r.revenue, render: r => money(r.revenue) },
-    { key: 'v2c', label: 'View to cart', num: true, sort: r => ratio(r.cartAdds, r.views) ?? -1, render: r => rateText(r.cartAdds, r.views) },
-    { key: 'c2o', label: 'Cart to order', num: true, sort: r => ratio(r.orders, r.cartAdds) ?? -1, render: r => rateText(r.orders, r.cartAdds) },
-    { key: 'v2o', label: 'View to order', num: true, sort: r => ratio(r.orders, r.views) ?? -1, render: r => rateText(r.orders, r.views) },
+    { key: 'name', label: t('traffic.columns.product'), sort: r => r.name, render: r => <span className="block max-w-[260px]">{name(r.productId, r.name)}</span> },
+    { key: 'views', label: t('traffic.columns.views'), num: true, sort: r => r.views, render: r => count(r.views) },
+    { key: 'uniq', label: t('traffic.columns.viewers'), num: true, sort: r => r.uniqueViewers, render: r => count(r.uniqueViewers) },
+    { key: 'adds', label: t('traffic.columns.cartAdds'), num: true, sort: r => r.cartAdds, render: r => count(r.cartAdds) },
+    { key: 'orders', label: t('traffic.columns.orders'), num: true, sort: r => r.orders, render: r => count(r.orders) },
+    { key: 'units', label: t('traffic.columns.units'), num: true, sort: r => r.units, render: r => count(r.units) },
+    { key: 'revenue', label: t('traffic.columns.revenue'), num: true, sort: r => r.revenue, render: r => money(r.revenue) },
+    { key: 'v2c', label: t('traffic.columns.viewToCart'), num: true, sort: r => ratio(r.cartAdds, r.views) ?? -1, render: r => rateText(r.cartAdds, r.views) },
+    { key: 'c2o', label: t('traffic.columns.cartToOrder'), num: true, sort: r => ratio(r.orders, r.cartAdds) ?? -1, render: r => rateText(r.orders, r.cartAdds) },
+    { key: 'v2o', label: t('traffic.columns.viewToOrder'), num: true, sort: r => ratio(r.orders, r.views) ?? -1, render: r => rateText(r.orders, r.views) },
   ]
 
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Products viewed" value={count(data.products.filter(p => p.views > 0).length)} />
-        <Kpi label="Product views" value={count(views)} />
-        <Kpi label="Cart adds" value={count(adds)} sub={`${rateText(adds, views)} of views`} />
-        <Kpi label="Product orders" value={count(orders)} sub={`${rateText(orders, views, 2)} of views`} />
-        <Kpi label="Revenue" value={money(sum(p => p.revenue))} />
-        <Kpi label="Units" value={count(sum(p => p.units))} />
+        <Kpi label={t('traffic.kpi.productsViewed')} value={count(data.products.filter(p => p.views > 0).length)} />
+        <Kpi label={t('traffic.kpi.productViews')} value={count(views)} />
+        <Kpi label={t('traffic.columns.cartAdds')} value={count(adds)} sub={t('traffic.products.ofViews', { share: rateText(adds, views) })} />
+        <Kpi label={t('traffic.kpi.productOrders')} value={count(orders)} sub={t('traffic.products.ofViews', { share: rateText(orders, views, 2) })} />
+        <Kpi label={t('traffic.columns.revenue')} value={money(sum(p => p.revenue))} />
+        <Kpi label={t('traffic.columns.units')} value={count(sum(p => p.units))} />
       </KpiGrid>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title="Opportunities: viewed, rarely bought">
+        <Section title={t('traffic.sections.opportunities')}>
           <HBars
             color="rgba(249,115,22,0.6)"
-            empty="No product has 20+ views with under 1% ordering"
-            rows={data.opportunities.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.views, right: `${count(p.views)} views · ${count(p.orders)} orders` }))}
+            empty={t('traffic.products.noOpportunities')}
+            rows={data.opportunities.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.views, right: t('traffic.products.viewsOrders', { views: count(p.views), orders: count(p.orders) }) }))}
           />
         </Section>
-        <Section title="Promote: converts well, few views">
+        <Section title={t('traffic.sections.promote')}>
           <HBars
             color="rgba(34,197,94,0.6)"
-            empty="No product converts at 5%+ on low traffic yet"
-            rows={data.promote.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.orders, right: `${rateText(p.orders, p.views)} of ${count(p.views)} views` }))}
+            empty={t('traffic.products.noPromote')}
+            rows={data.promote.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.orders, right: t('traffic.products.rateOfViews', { share: rateText(p.orders, p.views), views: count(p.views) }) }))}
           />
         </Section>
-        <Section title="Most wishlisted">
+        <Section title={t('traffic.sections.wishlisted')}>
           <HBars
             color="rgba(236,72,153,0.6)"
-            empty="Nothing on wishlists"
+            empty={t('traffic.products.noWishlist')}
             rows={data.wishlisted.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.count }))}
           />
         </Section>
-        <Section title="Back-in-stock requests waiting">
+        <Section title={t('traffic.sections.backInStock')}>
           <HBars
             color="rgba(59,130,246,0.6)"
-            empty="No one is waiting for a restock"
+            empty={t('traffic.products.noRestock')}
             rows={data.backInStock.map(p => ({ key: p.productId, label: name(p.productId, p.name), value: p.count }))}
           />
         </Section>
       </div>
 
       <Section
-        title="All products"
-        action={<input className={`${inputCls} !w-56`} placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} aria-label="Search products" />}
+        title={t('traffic.sections.allProducts')}
+        action={<input className={`${inputCls} !w-56`} placeholder={t('traffic.products.search')} value={q} onChange={e => setQ(e.target.value)} aria-label={t('traffic.products.search')} />}
       >
-        <Table rows={rows} cols={cols} rowKey={r => r.productId} empty={q ? 'No product matches' : 'No product activity'} />
+        <Table rows={rows} cols={cols} rowKey={r => r.productId} empty={t(q ? 'traffic.products.noMatch' : 'traffic.products.noActivity')} />
       </Section>
       <Note>
-        Orders, units and revenue count online orders that were not cancelled or left unpaid. Cart adds are items
-        added to carts saved on the server. Wishlists and back-in-stock requests are current totals.
+        {t('traffic.products.note')}
       </Note>
     </div>
   )

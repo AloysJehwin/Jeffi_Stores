@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Empty } from '@/components/admin/channels/ui'
 
 // Plain SVG / div charts carried over from the old Traffic page (no chart library). Colours are theme tokens
@@ -30,8 +32,9 @@ export function BarSeries({
   height?: number
   stacked?: boolean
 }) {
+  const t = useTranslations('admin.marketing')
   const [hover, setHover] = useState<number | null>(null)
-  if (!rows.length || rows.every(r => series.every(s => !r[s.key]))) return <Empty msg="No activity in this period" />
+  if (!rows.length || rows.every(r => series.every(s => !r[s.key]))) return <Empty msg={t('traffic.shared.noActivity')} />
   const max = Math.max(1, ...rows.map(r => (stacked ? series.reduce((a, s) => a + (r[s.key] || 0), 0) : Math.max(...series.map(s => r[s.key] || 0)))))
   const every = Math.ceil(rows.length / 12)
   return (
@@ -44,7 +47,7 @@ export function BarSeries({
                 <div className="font-semibold">{label(r)}</div>
                 {series.map(s => (
                   <div key={s.key}>
-                    {s.label}: {(r[s.key] || 0).toLocaleString('en-IN')}
+                    {s.label}: {formatNumber(r[s.key] || 0)}
                   </div>
                 ))}
               </div>
@@ -92,8 +95,9 @@ export function BarSeries({
 }
 
 export function Donut({ segments, size = 120 }: { segments: { label: string; value: number; color: string; sub?: string }[]; size?: number }) {
+  const t = useTranslations('admin.marketing')
   const total = segments.reduce((s, x) => s + x.value, 0)
-  if (total === 0) return <Empty msg="No sessions in this period" />
+  if (total === 0) return <Empty msg={t('traffic.shared.noSessions')} />
   const r = 40
   const circ = 2 * Math.PI * r
   let offset = 0
@@ -118,7 +122,7 @@ export function Donut({ segments, size = 120 }: { segments: { label: string; val
               <span className="truncate" title={seg.label}>{seg.label}</span>
             </span>
             <span className="text-foreground-muted tabular-nums whitespace-nowrap">
-              {seg.value.toLocaleString('en-IN')} ({Math.round((seg.value / total) * 100)}%){seg.sub ? ` · ${seg.sub}` : ''}
+              {formatNumber(seg.value)} ({Math.round((seg.value / total) * 100)}%){seg.sub ? ` · ${seg.sub}` : ''}
             </span>
           </div>
         ))}
@@ -137,7 +141,7 @@ export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', 
         <div key={r.key}>
           <div className="flex items-center justify-between gap-2 text-xs mb-0.5">
             <span className="font-medium text-foreground truncate min-w-0" title={r.title ?? (typeof r.label === 'string' ? r.label : undefined)}>{r.label}</span>
-            <span className="text-foreground-muted tabular-nums whitespace-nowrap">{r.right ?? r.value.toLocaleString('en-IN')}</span>
+            <span className="text-foreground-muted tabular-nums whitespace-nowrap">{r.right ?? formatNumber(r.value)}</span>
           </div>
           <div className="h-1.5 bg-surface-secondary rounded-full">
             <div className="h-full rounded-full" style={{ width: `${Math.round((r.value / max) * 100)}%`, backgroundColor: color }} />
@@ -148,18 +152,20 @@ export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', 
   )
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
 /** Weekday x hour grid (ISO weekday 1 = Monday). */
 export function Heatmap({ cells }: { cells: { dow: number; hour: number; views: number }[] }) {
-  if (!cells.length) return <Empty msg="No page views in this period" />
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
+  if (!cells.length) return <Empty msg={t('traffic.shared.noViews')} />
+  // 2024-01-01 was a Monday.
+  const days = Array.from({ length: 7 }, (_, i) => formatDate(Date.UTC(2024, 0, 1 + i), locale, { weekday: 'short' }, 'UTC'))
   const by = new Map(cells.map(c => [`${c.dow}-${c.hour}`, c.views]))
   const max = Math.max(1, ...cells.map(c => c.views))
   return (
     <div className="relative">
       <div className="overflow-x-auto">
         <div className="min-w-[560px] space-y-1">
-          {DAYS.map((d, i) => (
+          {days.map((d, i) => (
             <div key={d} className="flex items-center gap-1">
               <span className="w-8 text-[10px] text-foreground-muted">{d}</span>
               <div className="flex-1 grid gap-0.5" style={{ gridTemplateColumns: 'repeat(24,1fr)' }}>
@@ -169,7 +175,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; views: 
                   return (
                     <div
                       key={h}
-                      title={`${d} ${h}:00 · ${v} views`}
+                      title={t('traffic.shared.heatCell', { day: d, hour: h, views: v })}
                       className="h-5 rounded-sm bg-surface-secondary"
                       style={v ? { backgroundColor: `color-mix(in srgb, var(--chart-heat, rgb(132,204,22)) ${Math.round(15 + a * 85)}%, transparent)` } : undefined}
                     />
@@ -189,7 +195,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; views: 
         </div>
       </div>
       <div className="md:hidden pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-elevated to-transparent" />
-      <p className="md:hidden mt-2 text-[10px] text-foreground-muted text-right">Swipe for more hours →</p>
+      <p className="md:hidden mt-2 text-[10px] text-foreground-muted text-right">{t('traffic.shared.swipe')}</p>
     </div>
   )
 }

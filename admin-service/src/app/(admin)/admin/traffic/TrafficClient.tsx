@@ -1,8 +1,9 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { TRAFFIC_INSIGHTS } from './traffic-insights'
+import { trafficInsights } from './traffic-insights'
 import { useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Tabs, btnGhost } from '@/components/admin/channels/ui'
@@ -20,17 +21,6 @@ import AudienceTab from './_components/AudienceTab'
 import RealtimeTab from './_components/RealtimeTab'
 import TrafficTabLoading from './_components/TrafficLoading'
 
-const LABELS: Record<TrafficTab, string> = {
-  overview: 'Overview',
-  acquisition: 'Acquisition',
-  behaviour: 'Behaviour',
-  funnel: 'Funnel',
-  products: 'Products',
-  search: 'Search',
-  audience: 'Audience',
-  realtime: 'Real-time',
-}
-
 // Tabs with a report export.
 const EXPORT_KEYS: Partial<Record<TrafficTab, string>> = {
   acquisition: 'traffic.sources',
@@ -41,6 +31,8 @@ const EXPORT_KEYS: Partial<Record<TrafficTab, string>> = {
 }
 
 export default function TrafficClient() {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -82,18 +74,18 @@ export default function TrafficClient() {
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <PageHeader title="Traffic" description="Visitors, where they come from and what they do" />
+      <PageHeader title={t('traffic.title')} description={t('traffic.description')} />
 
-      <Tabs<TrafficTab> tabs={TRAFFIC_TABS.map(id => ({ id, label: LABELS[id] }))} value={tab} onChange={setTab} />
+      <Tabs<TrafficTab> tabs={TRAFFIC_TABS.map(id => ({ id, label: t(`traffic.tabs.${id}`) }))} value={tab} onChange={setTab} />
 
       {live ? (
-        <p className="text-xs text-foreground-muted">Live: the last 30 minutes of visits and the last hour of orders.</p>
+        <p className="text-xs text-foreground-muted">{t('traffic.live')}</p>
       ) : (
-        <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<>{EXPORT_KEYS[tab] && <ExportButton exportKey={EXPORT_KEYS[tab]!} range={{ from: period.from, to: period.to }} />}<PageInsights config={TRAFFIC_INSIGHTS} /></>} />
+        <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<>{EXPORT_KEYS[tab] && <ExportButton exportKey={EXPORT_KEYS[tab]!} range={{ from: period.from, to: period.to }} />}<PageInsights config={trafficInsights(t)} /></>} />
       )}
 
       {error ? (
-        <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>Try again</button>} />
+        <ErrorState body={error} actionNode={<button type="button" onClick={reload} className={btnGhost}>{tc('actions.retry')}</button>} />
       ) : !ready ? (
         <TrafficTabLoading tab={tab} />
       ) : (

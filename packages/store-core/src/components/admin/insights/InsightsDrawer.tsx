@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '../AdminSelect'
 import { ExportButton } from '../export/ExportButton'
 import { useFocusTrap, useScrollLock } from '../kit/dialog'
@@ -31,15 +32,24 @@ export interface InsightsFilter {
   initial?: string
 }
 
+/** A key under admin.marketing.insights that replaces the built-in English in the drawer. */
+export interface InsightsWord {
+  key: string
+  values?: Record<string, string | number>
+}
+
 export interface InsightsStat {
   label: string
   value: ReactNode
   sub?: string
   accent?: boolean
+  labelWord?: InsightsWord
+  subWord?: InsightsWord
 }
 
 export interface InsightsSection<E = unknown> {
   title: string
+  titleWord?: InsightsWord
   render: (s: InsightsSeries<E>, copy: InsightsCopy) => ReactNode
   /** Half width from sm up; two half sections in a row share a line. */
   half?: boolean
@@ -73,20 +83,16 @@ export interface InsightsDrawerProps<E = unknown> extends InsightsConfig<E> {
   initial?: InsightsSeries<E> | null
 }
 
-const MODES = [
-  { value: '3d' as const, label: '3D' },
-  { value: 'grid' as const, label: 'Grid' },
-]
-
 const keyOf = (weeks: number, filter: string | null) => `${weeks}|${filter ?? ''}`
 
 export function defaultInsightsStats(s: InsightsSeries<unknown>, copy: InsightsCopy): InsightsStat[] {
   const t = s.totals
+  const days = { sub: 'days', subWord: { key: 'stats.days' } }
   return [
-    { label: `${s.weeks}-week total`, value: nf(t.total), sub: copy.noun, accent: true },
-    { label: 'Busiest day', value: t.busiestDay ? nf(t.busiestDay.count) : '–', sub: t.busiestDay ? fmtLong(t.busiestDay.date) : undefined },
-    { label: 'Longest streak', value: t.longestStreak, sub: 'days' },
-    { label: 'Current streak', value: t.currentStreak, sub: 'days' },
+    { label: `${s.weeks}-week total`, labelWord: { key: 'stats.weekTotal', values: { weeks: s.weeks } }, value: nf(t.total), sub: copy.noun, accent: true },
+    { label: 'Busiest day', labelWord: { key: 'stats.busiestDay' }, value: t.busiestDay ? nf(t.busiestDay.count) : '–', sub: t.busiestDay ? fmtLong(t.busiestDay.date) : undefined },
+    { label: 'Longest streak', labelWord: { key: 'stats.longestStreak' }, value: t.longestStreak, ...days },
+    { label: 'Current streak', labelWord: { key: 'stats.currentStreak' }, value: t.currentStreak, ...days },
   ]
 }
 
@@ -167,6 +173,10 @@ export function InsightsDrawer<E = unknown>({
   exportKey,
   exportFilters,
 }: InsightsDrawerProps<E>) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
+  // i18n-keys: admin.marketing.insights.*
+  const say = (word: InsightsWord | undefined, english: string) => (word ? t(`insights.${word.key}`, word.values) : english)
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const reduced = usePrefersReducedMotion()
@@ -244,7 +254,7 @@ export function InsightsDrawer<E = unknown>({
   }
   const iconBtn = 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:pointer-events-none disabled:opacity-40'
   const weekOptions = periods.includes(weeks) ? periods : [...periods, weeks].sort((a, b) => a - b)
-  const range = series ? `${fmtShort(series.from)} – ${fmtShort(series.to)}` : `Last ${weeks} weeks`
+  const range = series ? `${fmtShort(series.from)} – ${fmtShort(series.to)}` : t('insights.lastWeeks', { weeks })
 
   return createPortal(
     <div
@@ -284,23 +294,31 @@ export function InsightsDrawer<E = unknown>({
                 exportName !== false &&
                 series && <ExportButton exportKey="insights.series" query={insightsExportQuery(exportName || title, series, filter?.options.find(o => o.value === filterValue)?.label)} rows={series.days} />
               )}
-              <button type="button" aria-label="Close" title="Close" onClick={onClose} className={iconBtn}>
+              <button type="button" aria-label={tc('actions.close')} title={tc('actions.close')} onClick={onClose} className={iconBtn}>
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <SegmentedControl ariaLabel="Chart view" options={MODES} value={mode} onChange={setMode} />
-            <AdminSelect sm ariaLabel="Period" className="w-36" value={String(weeks)} options={weekOptions.map(p => ({ value: String(p), label: `Last ${p} weeks` }))} onChange={v => setWeeks(Number(v))} />
+            <SegmentedControl
+              ariaLabel={t('insights.chartView')}
+              options={[
+                { value: '3d' as const, label: t('insights.mode3d') },
+                { value: 'grid' as const, label: t('insights.modeGrid') },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+            <AdminSelect sm ariaLabel={t('insights.period')} className="w-36" value={String(weeks)} options={weekOptions.map(p => ({ value: String(p), label: t('insights.lastWeeks', { weeks: p }) }))} onChange={v => setWeeks(Number(v))} />
             {filter && <AdminSelect sm ariaLabel={filter.label} className="w-36 sm:ml-auto" value={filterValue ?? ''} options={filter.options} onChange={setFilterValue} />}
           </div>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]" aria-busy={loading}>
           {error ? (
             <div role="alert" className={`rounded-2xl bg-surface-elevated px-4 py-10 text-center ${CARD_SHADOW}`}>
-              <p className="text-sm text-foreground">Insights are unavailable right now.</p>
+              <p className="text-sm text-foreground">{t('insights.unavailable')}</p>
               <button type="button" onClick={() => setAttempt(n => n + 1)} className="control-sm mt-3 border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary">
-                Try again
+                {tc('actions.retry')}
               </button>
             </div>
           ) : (
@@ -308,7 +326,7 @@ export function InsightsDrawer<E = unknown>({
               {series && (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4" data-stats="">
                   {stats(series, copy).map(s => (
-                    <Stat key={s.label} {...s} />
+                    <Stat key={s.label} {...s} label={say(s.labelWord, s.label)} sub={s.sub === undefined ? undefined : say(s.subWord, s.sub)} />
                   ))}
                 </div>
               )}
@@ -317,19 +335,19 @@ export function InsightsDrawer<E = unknown>({
               ) : (
                 <>
                   <div className={`rounded-2xl bg-surface-elevated p-3 ${CARD_SHADOW}`}>
-                    <IsoColumns days={isoDays} mode={mode} today={series.today} subject={copy.subject} unit={copy.unit} emptyText={copy.empty ?? 'Nothing in this range.'} />
+                    <IsoColumns days={isoDays} mode={mode} today={series.today} subject={copy.subject} unit={copy.unit} emptyText={copy.empty ?? t('insights.emptyRange')} />
                   </div>
                   {rows.map(row =>
                     row.length === 2 ? (
                       <div key={row[0].title} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {row.map(s => (
-                          <Panel key={s.title} title={s.title}>
+                          <Panel key={s.title} title={say(s.titleWord, s.title)}>
                             {s.render(series, copy)}
                           </Panel>
                         ))}
                       </div>
                     ) : (
-                      <Panel key={row[0].title} title={row[0].title}>
+                      <Panel key={row[0].title} title={say(row[0].titleWord, row[0].title)}>
                         {row[0].render(series, copy)}
                       </Panel>
                     )
