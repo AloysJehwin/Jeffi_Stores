@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getOrderItemsPolicy } from '@/lib/catalog/return-policy'
+import { getTranslations } from 'next-intl/server'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const order = await queryOne<{
       id: string
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id, authUser.userId]
     )
 
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
 
     // Digital lines are never returnable, so they drop out of the eligibility set entirely.
     const digital = await queryMany<{ product_id: string }>(
@@ -37,11 +39,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const now = new Date()
 
     const computeEligibility = (kind: 'refund' | 'replacement') => {
-      if (!isDelivered) return { allowed: false, reason: 'Order not delivered yet' }
+      if (!isDelivered) return { allowed: false, reason: t('errors.orders.policyNotDelivered') }
       if (items.length === 0)
         return {
           allowed: false,
-          reason: allItems.length > 0 ? 'Digital items cannot be returned' : 'Order has no items',
+          reason: allItems.length > 0 ? t('errors.orders.policyDigital') : t('errors.orders.noItems'),
         }
       const blocked = items.find(p => (kind === 'refund' ? !p.return_allowed : !p.replacement_allowed))
       if (blocked) {
@@ -49,19 +51,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           allowed: false,
           reason:
             kind === 'refund'
-              ? `Returns are not allowed for "${blocked.product_name}"`
-              : `Replacements are not allowed for "${blocked.product_name}"`,
+              ? t('errors.orders.policyReturnsRefused', { name: blocked.product_name })
+              : t('errors.orders.policyReplacementsRefused', { name: blocked.product_name }),
         }
       }
       const effectiveWindow = Math.min(
         ...items.map(p => (kind === 'refund' ? p.return_window_days : p.replacement_window_days))
       )
-      if (!deliveredAt) return { allowed: false, reason: 'Delivery date unknown' }
+      if (!deliveredAt) return { allowed: false, reason: t('errors.orders.policyNoDeliveryDate') }
       const cutoff = new Date(new Date(deliveredAt).getTime() + effectiveWindow * 24 * 60 * 60 * 1000)
       if (now > cutoff) {
         return {
           allowed: false,
-          reason: `${kind === 'refund' ? 'Return' : 'Replacement'} window of ${effectiveWindow} day${effectiveWindow !== 1 ? 's' : ''} has closed`,
+          reason:
+            kind === 'refund'
+              ? t('errors.orders.policyReturnWindowOver', { days: effectiveWindow })
+              : t('errors.orders.policyReplacementWindowOver', { days: effectiveWindow }),
           windowDays: effectiveWindow,
           windowExpiredAt: cutoff.toISOString(),
         }
@@ -79,6 +84,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       replacement: computeEligibility('replacement'),
     })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: err?.message || t('errors.orders.failed') }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { aiChat } from '@/lib/shared/ai-client'
 import { storefrontAiGate } from '@/lib/shared/storefront-ai'
 import { parseBody } from '@/lib/shared/validate'
+import { getTranslations } from 'next-intl/server'
 
 const Schema = z.object({
   productName: z.string().min(1).max(200),
@@ -19,6 +20,7 @@ const RATING_FEEL: Record<number, string> = {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const blocked = await storefrontAiGate()
     if (blocked) return blocked
@@ -55,6 +57,6 @@ Rules:
     return NextResponse.json({ review: result.content.trim() })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ error: 'Failed to generate review' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.generateFailed') }, { status: 500 })
   }
 }

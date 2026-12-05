@@ -1,12 +1,16 @@
 'use client'
 
 import { Suspense, useEffect, useState } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import RecommendedProducts from '@/components/visitor/RecommendedProducts'
 import OrderAffirmation from '@/components/storefront-ai/OrderAffirmation'
 import OrderCelebration from './OrderCelebration'
 import ConfirmationSkeleton from './ConfirmationSkeleton'
+import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import { trackPurchase } from '@/lib/client/analytics'
 
 function UnitLabel({ label }: { label: string | null | undefined }) {
@@ -63,7 +67,10 @@ export default function OrderConfirmationPageWrapper() {
 
 function OrderConfirmationPage() {
   const searchParams = useSearchParams()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('checkout')
+  const locale = useLocale()
+  const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
 
   const [order, setOrder] = useState<OrderDetails | null>(null)
@@ -80,7 +87,7 @@ function OrderConfirmationPage() {
       try {
         const response = await fetch(`/api/orders/${orderId}`)
         if (!response.ok) {
-          throw new Error('Failed to fetch order details')
+          throw new Error(t('confirmation.fetchFailed'))
         }
         const data = await response.json()
         setOrder(data.order)
@@ -109,7 +116,7 @@ function OrderConfirmationPage() {
     }
 
     fetchOrder()
-  }, [orderId, router])
+  }, [orderId, router, t])
 
   if (isLoading) return <ConfirmationSkeleton />
 
@@ -118,14 +125,14 @@ function OrderConfirmationPage() {
       <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="ui-card bg-surface-elevated p-4 sm:p-6 lg:p-8 rounded-lg shadow-md max-w-md w-full text-center">
           <div className="text-red-500 text-5xl mb-4">!</div>
-          <h1 className="ui-heading text-2xl font-bold text-foreground mb-2">Order Not Found</h1>
-          <p className="text-foreground-secondary mb-6">{error || 'Unable to load order details'}</p>
-          <Link
+          <h1 className="ui-heading text-2xl font-bold text-foreground mb-2">{t('confirmation.notFound')}</h1>
+          <p className="text-foreground-secondary mb-6">{error || t('confirmation.loadFailed')}</p>
+          <LocaleLink
             href="/account/orders"
             className="ui-btn inline-block bg-accent-600 text-white px-6 py-2 rounded-lg hover:bg-accent-700 transition-colors"
           >
-            View All Orders
-          </Link>
+            {t('confirmation.viewAllOrders')}
+          </LocaleLink>
         </div>
       </div>
     )
@@ -141,7 +148,7 @@ function OrderConfirmationPage() {
           <div className="lg:col-span-2">
             {/* Order Summary */}
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
-              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Order Summary</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.orderSummary')}</h2>
 
               <div className="space-y-4 mb-6">
                 {order.items.map(item => {
@@ -164,7 +171,7 @@ function OrderConfirmationPage() {
                       <div className="flex-1">
                         <p className="font-medium text-foreground">{item.productName}</p>
                         <p className="text-sm text-foreground-secondary">
-                          Quantity: {qtyNum}
+                          {t('confirmation.quantity', { quantity: qtyNum })}
                           {unitLabel ? (
                             <>
                               {' '}
@@ -175,7 +182,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                         <p className="text-sm text-foreground-secondary">
-                          ₹{item.unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {formatMoney(item.unitPrice)}
                           {unitLabel ? (
                             <>
                               {' '}
@@ -195,13 +202,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                       </div>
-                      <p className="font-semibold text-foreground">
-                        ₹
-                        {(item.unitPrice * item.quantity).toLocaleString('en-IN', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </p>
+                      <p className="font-semibold text-foreground">{formatMoney(item.unitPrice * item.quantity)}</p>
                     </div>
                   )
                 })}
@@ -209,9 +210,9 @@ function OrderConfirmationPage() {
 
               <div className="border-t-2 border-border-default pt-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-lg font-bold text-foreground">Total</span>
+                  <span className="text-lg font-bold text-foreground">{t('confirmation.total')}</span>
                   <span className="text-2xl font-bold text-accent-600 dark:text-accent-400">
-                    ₹{order.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatMoney(order.totalAmount)}
                   </span>
                 </div>
               </div>
@@ -221,20 +222,20 @@ function OrderConfirmationPage() {
           <div className="space-y-6">
             {/* Shipping Address */}
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
-              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Shipping Address</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.shippingAddress')}</h2>
               <div className="text-foreground-secondary">
                 <p>{order.shippingAddress.addressLine1}</p>
                 {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
                 </p>
-                <p className="mt-2">Phone: {order.shippingAddress.phone}</p>
+                <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>
               </div>
             </div>
 
             {/* Order Status */}
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
-              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Order Status</h2>
+              <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.orderStatus')}</h2>
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={`px-4 py-2 rounded-full font-semibold ${
@@ -251,22 +252,17 @@ function OrderConfirmationPage() {
                               : 'bg-surface-secondary text-foreground'
                   }`}
                 >
-                  {order.status === 'out_for_delivery'
-                    ? 'Out for Delivery'
-                    : order.status === 'granted'
-                      ? 'Access granted'
-                      : order.status === 'cancel_requested'
-                        ? 'Cancellation Requested'
-                        : order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                  {statusLabel(order.status)}
                 </span>
                 <span className="text-foreground-secondary">
-                  Placed on{' '}
-                  {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
+                  {t('confirmation.placedOn', {
+                    date: formatDate(order.createdAt, locale, {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
                   })}
                 </span>
               </div>
@@ -274,25 +270,23 @@ function OrderConfirmationPage() {
 
             {/* Confirmation Email Notice */}
             <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-              <p className="text-blue-900 dark:text-blue-300 text-sm">
-                A confirmation email has been sent to your email address with your order details.
-              </p>
+              <p className="text-blue-900 dark:text-blue-300 text-sm">{t('confirmation.emailSent')}</p>
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-col gap-3">
-              <Link
+              <LocaleLink
                 href="/account/orders"
                 className="ui-btn bg-accent-600 text-white px-6 py-3 rounded-lg hover:bg-accent-700 transition-colors text-center font-semibold"
               >
-                View All Orders
-              </Link>
-              <Link
+                {t('confirmation.viewAllOrders')}
+              </LocaleLink>
+              <LocaleLink
                 href="/"
                 className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
-                Continue Shopping
-              </Link>
+                {t('confirmation.continueShopping')}
+              </LocaleLink>
             </div>
           </div>
         </div>
@@ -300,7 +294,7 @@ function OrderConfirmationPage() {
         {/* On-device affirmation + profile update */}
         {order && <OrderAffirmation items={order.items} total={order.totalAmount} />}
 
-        <RecommendedProducts title="Shop More Products" limit={4} />
+        <RecommendedProducts title={t('confirmation.shopMore')} limit={4} />
       </div>
     </div>
   )

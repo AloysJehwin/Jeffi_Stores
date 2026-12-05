@@ -2,14 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { verifyReviewToken } from '@/lib/auth/jwt'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
+import { getTranslations } from 'next-intl/server'
 
 export async function GET(request: NextRequest) {
+  const t = await getTranslations('account')
   const { searchParams } = new URL(request.url)
   const token = searchParams.get('token')
-  if (!token) return NextResponse.json({ error: 'Missing token' }, { status: 400 })
+  if (!token) return NextResponse.json({ error: t('errors.reviews.missingToken') }, { status: 400 })
 
   const payload = await verifyReviewToken(token)
-  if (!payload) return NextResponse.json({ error: 'Invalid or expired token' }, { status: 401 })
+  if (!payload) return NextResponse.json({ error: t('errors.reviews.invalidToken') }, { status: 401 })
 
   try {
     const product = await queryOne<{ id: string; name: string; image_url: string | null }>(
@@ -18,7 +20,7 @@ export async function GET(request: NextRequest) {
        FROM products WHERE id = $1`,
       [payload.productId]
     )
-    if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+    if (!product) return NextResponse.json({ error: t('errors.reviews.productNotFound') }, { status: 404 })
 
     const existing = await queryOne('SELECT id FROM product_reviews WHERE product_id = $1 AND user_id = $2', [
       payload.productId,
@@ -32,25 +34,26 @@ export async function GET(request: NextRequest) {
       alreadyReviewed: !!existing,
     })
   } catch {
-    return NextResponse.json({ error: 'Could not load this review link. Please try again.' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.linkLoadFailed') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   const body = await request.json().catch(() => null)
   const { token, rating, title, comment } = body ?? {}
   // tags is a jsonb column: send JSON text, since a raw JS array is sent as a Postgres array literal.
   const tags = Array.isArray(body?.tags) ? body.tags.filter((tag: unknown) => typeof tag === 'string').slice(0, 20) : []
 
   if (!token || !rating || typeof comment !== 'string' || !comment.trim()) {
-    return NextResponse.json({ error: 'token, rating, and comment are required' }, { status: 400 })
+    return NextResponse.json({ error: t('errors.reviews.tokenFieldsRequired') }, { status: 400 })
   }
   if (typeof rating !== 'number' || rating < 1 || rating > 5) {
-    return NextResponse.json({ error: 'Rating must be 1–5' }, { status: 400 })
+    return NextResponse.json({ error: t('errors.reviews.ratingRangeShort') }, { status: 400 })
   }
 
   const payload = await verifyReviewToken(token)
-  if (!payload) return NextResponse.json({ error: 'Invalid or expired token' }, { status: 401 })
+  if (!payload) return NextResponse.json({ error: t('errors.reviews.invalidToken') }, { status: 401 })
 
   const { orderId, productId, userId } = payload
 
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
       userId,
     ])
     if (existing) {
-      return NextResponse.json({ error: 'You have already reviewed this product' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.alreadyReviewed') }, { status: 400 })
     }
 
     const orderCheck = await queryOne(`SELECT id FROM orders WHERE id = $1 AND user_id = $2 AND ${fulfilledSql('')}`, [
@@ -68,7 +71,7 @@ export async function POST(request: NextRequest) {
       userId,
     ])
     if (!orderCheck) {
-      return NextResponse.json({ error: 'Order not found or not delivered' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.orderNotDelivered') }, { status: 400 })
     }
 
     const review = await queryOne(
@@ -87,8 +90,8 @@ export async function POST(request: NextRequest) {
       ]
     )
 
-    return NextResponse.json({ message: 'Review submitted successfully!', review })
+    return NextResponse.json({ message: t('errors.reviews.submitted'), review })
   } catch {
-    return NextResponse.json({ error: 'Could not save your review. Please try again.' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.saveFailed') }, { status: 500 })
   }
 }

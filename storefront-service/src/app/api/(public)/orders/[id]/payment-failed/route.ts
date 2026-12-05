@@ -4,8 +4,13 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendPaymentStatusUpdate, sendPaymentFailedAdminNotification } from '@/lib/email'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
+import { translateError } from '@storefront/lib/payment-messages'
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  return translateError(await handlePost(request, context))
+}
+
+async function handlePost(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const authUser = await authenticateUser(request)

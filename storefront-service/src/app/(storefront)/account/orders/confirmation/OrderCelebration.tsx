@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
 
 const STORAGE_PREFIX = 'order-celebration-seen:'
 
@@ -27,6 +28,7 @@ interface OrderCelebrationProps {
 }
 
 export default function OrderCelebration({ orderId, orderNumber }: OrderCelebrationProps) {
+  const t = useTranslations('checkout')
   const prefersReduced = useReducedMotion()
   const [animate, setAnimate] = useState(false)
 
@@ -52,12 +54,10 @@ export default function OrderCelebration({ orderId, orderNumber }: OrderCelebrat
       <div className="flex justify-center mb-4">
         <CheckmarkDraw animate={animate} />
       </div>
-      <h1 className="ui-heading text-3xl font-bold text-foreground mb-2">Order Confirmed!</h1>
-      <p className="text-foreground-secondary mb-4">
-        Thank you for your purchase. Your order has been successfully placed.
-      </p>
+      <h1 className="ui-heading text-3xl font-bold text-foreground mb-2">{t('confirmation.confirmedTitle')}</h1>
+      <p className="text-foreground-secondary mb-4">{t('confirmation.thankYou')}</p>
       <div className="bg-surface-elevated rounded-lg p-4 inline-block">
-        <p className="text-sm text-foreground-secondary mb-1">Order Number</p>
+        <p className="text-sm text-foreground-secondary mb-1">{t('confirmation.orderNumber')}</p>
         <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">{orderNumber}</p>
       </div>
     </motion.div>

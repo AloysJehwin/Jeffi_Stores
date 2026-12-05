@@ -35,6 +35,7 @@ import {
   notifyPaymentFailed,
 } from '@/lib/shared/notify'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
+import { getTranslations } from 'next-intl/server'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -62,10 +63,11 @@ const OrderPatchSchema = z.object({
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const t = await getTranslations('account')
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
     }
 
     const orderId = id
@@ -124,7 +126,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     if (!order) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
     }
 
     const orderItems = await queryMany(
@@ -329,7 +331,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json({ order: orderDetails })
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch order' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.fetchFailed') }, { status: 500 })
   }
 }
 
@@ -738,10 +740,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const t = await getTranslations('account')
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
     }
 
     const order = await queryOne<{
@@ -758,11 +761,11 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     )
 
     if (!order) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
     }
 
     if (order.status !== 'pending' || order.payment_status !== 'unpaid' || order.committed_payment_count > 0) {
-      return NextResponse.json({ error: 'Order cannot be deleted in its current state' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.orders.cannotDelete') }, { status: 400 })
     }
 
     const orderItems = await queryMany<{
@@ -817,6 +820,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     return NextResponse.json({ success: true, deleted: true })
   } catch (err) {
-    return NextResponse.json({ error: 'Failed to delete order' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.deleteFailed') }, { status: 500 })
   }
 }

@@ -2,6 +2,8 @@
 
 import { useId, type ReactNode } from 'react'
 import { Banknote, CreditCard, PhoneCall } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 
 // Payment picker shared by checkout, pay-now, wallet top-ups and subscriptions: a "UPI" section and an
 // "Other payment methods" section (Razorpay's cards / net banking / wallets / EMI, plus COD and the B2B
@@ -37,15 +39,13 @@ export interface PaymentSectionsProps {
   hideUpi?: boolean
 }
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
 /** The UPI glyph: the two chevrons, with "UPI" beside them. */
 export function UpiMark({ className = 'h-7 w-auto' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 28" className={className} aria-hidden focusable="false">
       <path d="M11 3h6l6 11-6 11h-6l6-11z" fill="#ef7f1a" />
       <path d="M3 3h6l6 11-6 11H3l6-11z" fill="#1a8c3a" />
-      <text x="29" y="20" fontSize="15" fontWeight="800" fontFamily="system-ui, sans-serif" fill="currentColor" letterSpacing="0.5">
+      <text x="29" y="20" fontSize="15" fontWeight="800" fontFamily="system-ui, sans-serif" fill="currentColor" letterSpacing="0.5" /* i18n-ignore */>
         UPI
       </text>
     </svg>
@@ -58,6 +58,7 @@ function rowOf(v: boolean | PaymentRow | undefined): PaymentRow | null {
 }
 
 export default function PaymentSections({ amountInr, upi, razorpay, cod, manual, value, onChange, compact, name, mode = 'oneoff', hideUpi }: PaymentSectionsProps) {
+  const t = useTranslations('checkout')
   const autoName = useId()
   const group = name ?? `pay-${autoName}`
   const upiRow = hideUpi ? null : rowOf(upi)
@@ -71,24 +72,24 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
     others.push({
       key: 'razorpay',
       row: rzpRow,
-      title: rzpRow.title ?? (autopay ? 'Card' : 'Cards, net banking, wallets & EMI'),
-      description: rzpRow.description ?? (autopay ? 'Recurring charge on a credit or debit card · via Razorpay' : 'Credit & debit cards, net banking, wallets, EMI · via Razorpay'),
+      title: rzpRow.title ?? (autopay ? t('pay.card') : t('pay.cardsAndMore')),
+      description: rzpRow.description ?? (autopay ? t('pay.cardRecurringHint') : t('pay.cardHint')),
       icon: <CreditCard className="h-6 w-6 shrink-0 text-accent-500" aria-hidden />,
     })
   if (codRow)
     others.push({
       key: 'cod',
       row: codRow,
-      title: codRow.title ?? 'Cash on Delivery',
-      description: codRow.description ?? 'Pay when your order arrives',
+      title: codRow.title ?? t('pay.cod'),
+      description: codRow.description ?? t('pay.codHint'),
       icon: <Banknote className="h-6 w-6 shrink-0 text-green-600 dark:text-green-400" aria-hidden />,
     })
   if (manualRow)
     others.push({
       key: 'manual',
       row: manualRow,
-      title: manualRow.title ?? 'Contact for Payment',
-      description: manualRow.description ?? 'Our team will reach out to arrange payment',
+      title: manualRow.title ?? t('pay.contact'),
+      description: manualRow.description ?? t('pay.contactHint'),
       icon: <PhoneCall className="h-6 w-6 shrink-0 text-foreground-muted" aria-hidden />,
     })
 
@@ -131,6 +132,7 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
     <div className="space-y-4">
       {upiRow && (
         <fieldset className="min-w-0">
+          {/* i18n-ignore */}
           <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">UPI</legend>
           {renderRow(
             'upi',
@@ -138,15 +140,17 @@ export default function PaymentSections({ amountInr, upi, razorpay, cod, manual,
             upiRow.title ?? (autopay ? 'UPI Autopay' : 'UPI'),
             upiRow.description ??
               (autopay
-                ? `Approve a recurring mandate in your UPI app${amountInr ? ` · ${inr(amountInr)} each cycle` : ''}`
-                : 'Pay with any UPI app (PhonePe, GPay, Paytm, BHIM…)'),
+                ? amountInr
+                  ? t('pay.autopayHintAmount', { amount: formatMoney(amountInr) })
+                  : t('pay.autopayHint')
+                : t('pay.upiHint')),
             <UpiMark className="h-7 w-auto shrink-0 text-foreground" />
           )}
         </fieldset>
       )}
       {others.length > 0 && (
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{upiRow ? 'Other payment methods' : 'Payment methods'}</legend>
+          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{upiRow ? t('pay.otherMethods') : t('pay.methods')}</legend>
           <div className="space-y-2">{others.map(o => renderRow(o.key, o.row, o.title, o.description, o.icon))}</div>
         </fieldset>
       )}

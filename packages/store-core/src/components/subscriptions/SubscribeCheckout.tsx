@@ -1,14 +1,16 @@
 'use client'
 
 import { Suspense, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import { bp } from '@/lib/shared/business-path'
 import { MAX_CYCLE_AMOUNT_INR } from '@/lib/subscriptions/intervals'
-import { SavingsNote, TermNote, formatInr } from './SubscribeOption'
+import { SavingsNote, TermNote, formatInr, intervalOfLabel } from './SubscribeOption'
 import { SubscribeAddressesSkeleton, SubscribeQuoteSkeleton, SubscribeSkeleton } from '@/components/visitor/skeletons/commerce'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { PaymentSections, otherDisplayConfig, upiFlag, type PaymentChoice } from '@/components/payments'
@@ -47,9 +49,11 @@ interface Quote {
 }
 
 export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
+  const t = useTranslations('checkout')
+  const localize = useLocalizedHref()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
-  const router = useRouter()
+  const router = useLocaleRouter()
   const params = useSearchParams()
 
   const productId = params.get('product') || ''
@@ -80,6 +84,11 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   const payChoice: PaymentChoice = upiAutopay ? (payPick ?? 'upi') : 'razorpay'
   const authWasLoading = useRef(false)
   const addressesFetched = useRef(false)
+  const cycle = quote ? intervalOfLabel(quote.intervalLabel) : undefined
+  // i18n-keys: checkout.subscribeOption.interval.*
+  // i18n-keys: checkout.subscribe.frequency.*
+  const intervalName = cycle ? t(`subscribeOption.interval.${cycle}`) : quote?.intervalLabel
+  const frequency = !quote ? t('subscribe.frequency.each') : cycle ? t(`subscribe.frequency.${cycle}`) : quote.intervalLabel.toLowerCase()
 
   useEffect(() => {
     if (authLoading) authWasLoading.current = true
@@ -131,14 +140,14 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
         if (ok) setQuote(data)
         else {
           setQuote(null)
-          setQuoteError(data?.error || 'Could not price this subscription')
+          setQuoteError(data?.error || t('subscribeOption.priceFailed'))
         }
       })
-      .catch(() => !cancelled && setQuoteError('Could not price this subscription'))
+      .catch(() => !cancelled && setQuoteError(t('subscribeOption.priceFailed')))
     return () => {
       cancelled = true
     }
-  }, [user, productId, interval, quantity, variantId, subVariantId, selected?.id])
+  }, [user, productId, interval, quantity, variantId, subVariantId, selected?.id, t])
 
   useEffect(() => {
     if (razorpayLoaded) return
@@ -150,9 +159,9 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
     script.src = CHECKOUT_JS
     script.async = true
     script.onload = () => setRazorpayLoaded(true)
-    script.onerror = () => setError('Failed to load payment gateway. Please try again or contact support.')
+    script.onerror = () => setError(t('subscribe.gatewayLoadFailed'))
     document.body.appendChild(script)
-  }, [razorpayLoaded])
+  }, [razorpayLoaded, t])
 
   const verify = async (response: {
     razorpay_payment_id: string
@@ -168,23 +177,21 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
       })
       const data = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(data.error || 'Verification failed')
-      showToast('Subscription started!', 'success')
-      window.location.href = data.orderId ? `${ordersPath}/${data.orderId}` : subscriptionsPath
+      showToast(t('subscribe.started'), 'success')
+      window.location.href = localize(data.orderId ? `${ordersPath}/${data.orderId}` : subscriptionsPath)
     } catch {
-      setError(
-        `Payment received but confirmation is still pending. Check My subscriptions shortly — if nothing appears, contact support with payment ID: ${response.razorpay_payment_id}`
-      )
+      setError(t('subscribe.confirmPending', { id: response.razorpay_payment_id }))
       setSubmitting(false)
     }
   }
 
   const pay = async () => {
     if (!consent) {
-      setError('Please agree to the auto-debit terms to continue.')
+      setError(t('subscribe.agreeFirst'))
       return
     }
     if (!selected) {
-      setError('Please select an address.')
+      setError(t('subscribe.selectAddress'))
       return
     }
     setError(null)
@@ -198,11 +205,11 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           body: JSON.stringify({ productId, variantId, subVariantId, interval, quantity, addressId: selected.id, consent: true, method: 'upi_autopay' }),
         })
         const data = await r.json().catch(() => ({}))
-        if (!r.ok || !data.redirectUrl) throw new Error(data.error || 'Could not start UPI Autopay')
+        if (!r.ok || !data.redirectUrl) throw new Error(data.error || t('subscribe.autopayFailed'))
         // PhonePe's mandate page; it returns to /subscribe/return.
         window.location.href = data.redirectUrl
       } catch (e: any) {
-        setError(e?.message || 'Could not start UPI Autopay')
+        setError(e?.message || t('subscribe.autopayFailed'))
         setSubmitting(false)
       }
       return
@@ -223,12 +230,12 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
         }),
       })
       const data = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(data.error || 'Could not start the subscription')
+      if (!r.ok) throw new Error(data.error || t('subscribe.startFailed'))
       const rzp = new (window as any).Razorpay({
         key: data.keyId,
         subscription_id: data.razorpaySubscriptionId,
         name: data.name,
-        description: data.description,
+        description: quote?.productName ? `${quote.productName} · ${intervalName}` : data.description,
         prefill: data.prefill,
         theme: { color: '#f97316' },
         // With PhonePe Autopay in the UPI section, Razorpay offers everything but UPI.
@@ -237,17 +244,17 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
         modal: {
           ondismiss: () => {
             setSubmitting(false)
-            showToast('Payment cancelled — your subscription was not started.', 'info')
+            showToast(t('subscribe.cancelledToast'), 'info')
           },
         },
       })
       rzp.on('payment.failed', (resp: any) => {
-        setError(resp?.error?.description || 'Payment failed. Please try again.')
+        setError(resp?.error?.description || t('subscribe.paymentFailed'))
         setSubmitting(false)
       })
       rzp.open()
     } catch (e: any) {
-      setError(e?.message || 'Could not start the subscription')
+      setError(e?.message || t('subscribe.startFailed'))
       setSubmitting(false)
     }
   }
@@ -258,38 +265,39 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
   if (!productId || !interval) {
     return (
       <div className="container mx-auto px-4 py-12 text-center">
-        <p className="text-foreground-secondary mb-4">Nothing to subscribe to.</p>
-        <Link href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
-          Continue shopping
-        </Link>
+        <p className="text-foreground-secondary mb-4">{t('subscribe.nothing')}</p>
+        <LocaleLink href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
+          {t('subscribe.continueShopping')}
+        </LocaleLink>
       </div>
     )
   }
 
-  const merchant = quote?.merchantLabel || 'the store'
+  const merchant = quote?.merchantLabel || t('upi.theStore')
+  const amount = quote ? formatInr(quote.amount) : t('subscribe.amountAbove')
   const canPay = !!quote && !!selected && consent && (razorpayLoaded || (upiAutopay && payChoice === 'upi')) && !submitting
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <h1 className="text-2xl font-bold text-foreground mb-4">Start your subscription</h1>
+      <h1 className="text-2xl font-bold text-foreground mb-4">{t('subscribe.title')}</h1>
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
         <section className="lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold text-foreground">
-              {quote?.isDigital ? 'Billing address' : 'Delivery address'}
+              {quote?.isDigital ? t('subscribe.billingAddress') : t('subscribe.deliveryAddress')}
             </h2>
             <button
               type="button"
               onClick={() => setShowAddressModal(true)}
               className="text-sm text-accent-600 font-medium"
             >
-              + Add new
+              {t('subscribe.addNew')}
             </button>
           </div>
           {loadingAddresses ? (
             <SubscribeAddressesSkeleton />
           ) : addresses.length === 0 ? (
-            <p className="text-sm text-foreground-secondary">No saved addresses. Add one to continue.</p>
+            <p className="text-sm text-foreground-secondary">{t('subscribe.noAddresses')}</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
               {addresses.map(a => (
@@ -319,7 +327,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
         </section>
 
         <section className="lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
-          <h2 className="font-semibold text-foreground">Each cycle</h2>
+          <h2 className="font-semibold text-foreground">{t('subscribe.eachCycle')}</h2>
           {quote?.productName && <p className="text-sm text-foreground-secondary">{quote.productName}</p>}
           {quoteError ? (
             <p className="text-sm text-red-600 dark:text-red-400">{quoteError}</p>
@@ -328,10 +336,12 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           ) : (
             <dl className="text-sm space-y-1" data-testid="subscribe-summary">
               <div className="flex justify-between">
-                <dt className="text-foreground-secondary">Billed</dt>
+                <dt className="text-foreground-secondary">{t('subscribe.billed')}</dt>
                 <dd data-testid="subscribe-interval-price">
-                  {quote.intervalLabel} · {formatInr(quote.intervalPrices?.[quote.interval ?? interval] ?? quote.unitPrice)}{' '}
-                  each
+                  {t('subscribe.billedValue', {
+                    interval: intervalName ?? '',
+                    amount: formatInr(quote.intervalPrices?.[quote.interval ?? interval] ?? quote.unitPrice),
+                  })}
                 </dd>
               </div>
               <div className="flex justify-between">
@@ -342,12 +352,12 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
               </div>
               {!quote.isDigital && (
                 <div className="flex justify-between">
-                  <dt className="text-foreground-secondary">Shipping</dt>
-                  <dd>{quote.shipping > 0 ? formatInr(quote.shipping) : selected ? 'Free' : '—'}</dd>
+                  <dt className="text-foreground-secondary">{t('subscribe.shipping')}</dt>
+                  <dd>{quote.shipping > 0 ? formatInr(quote.shipping) : selected ? t('subscribe.free') : '—'}</dd>
                 </div>
               )}
               <div className="flex justify-between font-semibold border-t border-border-default pt-2">
-                <dt>Total per cycle</dt>
+                <dt>{t('subscribe.total')}</dt>
                 <dd>{formatInr(quote.amount)}</dd>
               </div>
               <SavingsNote oneTimePrice={quote.oneTimePrice} unitPrice={quote.unitPrice} />
@@ -360,21 +370,19 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           <label className="flex gap-2 items-start text-xs text-foreground-secondary">
             <input
               type="checkbox"
-              aria-label="I agree to the auto-debit terms"
+              aria-label={t('subscribe.agreeLabel')}
               checked={consent}
               onChange={e => setConsent(e.target.checked)}
               className="mt-0.5"
             />
             <span>
-              I authorise an auto-debit of {quote ? formatInr(quote.amount) : 'the amount above'}{' '}
-              {quote ? quote.intervalLabel.toLowerCase() : 'each cycle'}{' '}
-              {quote?.totalCycles ? `for ${quote.totalCycles} charges, after which it ends` : 'until I cancel'}. The
-              first cycle is charged now.{' '}
-              {quote?.minCycles
-                ? `This subscription has a minimum commitment of ${quote.minCycles} charges; I can cancel or pause from My subscriptions only after charge ${quote.minCycles}.`
-                : 'I can cancel anytime from My subscriptions;'}{' '}
-              cancellation takes effect at the end of the current cycle. The mandate will show the merchant name <strong>{merchant}</strong>. Subscriptions are limited to{' '}
-              {formatInr(MAX_CYCLE_AMOUNT_INR)} per cycle.
+              {quote?.totalCycles
+                ? t('subscribe.consentFixed', { amount, frequency, count: quote.totalCycles })
+                : t('subscribe.consentOpen', { amount, frequency })}{' '}
+              {t('subscribe.firstCharge')}{' '}
+              {quote?.minCycles ? t('subscribe.minimumCommitment', { count: quote.minCycles }) : t('subscribe.cancelAnytime')}{' '}
+              {t.rich('subscribe.merchantName', { merchant, b: chunks => <strong>{chunks}</strong> })}{' '}
+              {t('subscribe.cycleLimit', { max: formatInr(MAX_CYCLE_AMOUNT_INR) })}
             </span>
           </label>
 
@@ -386,7 +394,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
             disabled={!canPay}
             className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {submitting ? 'Processing…' : quote ? `Pay ${formatInr(quote.amount)} & subscribe` : 'Subscribe'}
+            {submitting ? t('subscribe.processing') : quote ? t('subscribe.payAndSubscribe', { amount: formatInr(quote.amount) }) : t('subscribeOption.subscribe')}
           </button>
         </section>
       </div>
