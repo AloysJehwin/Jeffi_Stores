@@ -625,5 +625,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
   --xy-minimap-mask-stroke-color: var(--color-border-secondary);
   --xy-attribution-background-color: transparent;
+  --xy-edge-label-background-color: var(--color-surface-elevated);
+  --xy-edge-label-color: var(--color-foreground-muted);
 }
 .dark .react-flow__minimap { border: 1px solid var(--color-border); border-radius: 0.375rem; overflow: hidden; }
