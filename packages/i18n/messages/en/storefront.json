@@ -153,5 +153,310 @@
     "shop": "Shop {name}.",
     "nothingMatches": "Nothing in this category matches these filters. Try adjusting them.",
     "comingSoon": "We're working on adding products to this category. Check back soon!"
+  },
+  "product": {
+    "price": {
+      "rupees": "Rs. {amount}",
+      "businessOff": "Business {percent}% extra off",
+      "businessNote": "Your exclusive business price",
+      "off": "{percent}% off",
+      "total": "Total ({quantity} <unit></unit>):",
+      "youSave": "You save Rs. {amount}",
+      "inclTaxes": "Inclusive of all taxes",
+      "inclTaxesRate": "Inclusive of all taxes ({rate}% GST)"
+    },
+    "wishlist": {
+      "signInTitle": "Sign In Required",
+      "signInMessage": "Please sign in to save items to your wishlist.",
+      "signIn": "Sign In",
+      "later": "Maybe Later",
+      "added": "Added to wishlist!",
+      "removed": "Removed from wishlist",
+      "failed": "Failed to update wishlist",
+      "add": "Add to wishlist",
+      "remove": "Remove from wishlist"
+    },
+    "gallery": {
+      "imagesOf": "{name} images",
+      "showImage": "Show image {number}",
+      "imageAlt": "{name} - Image {number}",
+      "thumbnailAlt": "{name} - Thumbnail {number}",
+      "thumbnail": "Thumbnail {number}",
+      "previous": "Previous image",
+      "next": "Next image",
+      "expand": "Click to expand",
+      "sale": "SALE"
+    },
+    "delivery": {
+      "email": "email",
+      "free": {
+        "label": "Free Delivery",
+        "sub": "On orders above ₹{amount}",
+        "detail": "Free delivery on all orders above ₹{amount}. Standard shipping charges apply below this threshold.",
+        "time": "Delivered within 3–7 business days",
+        "sameDay": "Same-day dispatch on orders placed before 2 PM",
+        "tracking": "Tracking link sent via {channels} after dispatch",
+        "areas": "Delivery available across India including remote areas",
+        "link": "Read Shipping Policy"
+      },
+      "returns": {
+        "label": "Easy Returns",
+        "labelNo": "Non-Returnable",
+        "sub": "{days}-day return policy",
+        "subNo": "This product cannot be returned",
+        "detail": "Hassle-free returns within {days} days of delivery.",
+        "detailNo": "This product is non-returnable due to its nature.",
+        "raise": "Raise a return request within {days} days of delivery",
+        "unused": "Item must be unused and in original packaging",
+        "refund": "Refund processed within 5–7 business days after pickup",
+        "pickup": "Free pickup arranged from your doorstep",
+        "review": "Please review the product details carefully before ordering",
+        "damaged": "Damaged or defective items — contact support within 48 hours",
+        "wrong": "Wrong item received? We will arrange a replacement",
+        "team": "Our team is available 9 AM – 6 PM Mon–Sat",
+        "link": "Read Return & Refund Policy"
+      },
+      "replacement": {
+        "label": "Free Replacement",
+        "labelNo": "Non-Replaceable",
+        "sub": "{days}-day guarantee",
+        "subNo": "This product cannot be replaced",
+        "detail": "Free replacement within {days} days for defective or damaged products.",
+        "detailNo": "This product is not eligible for replacement under our standard policy.",
+        "request": "Request replacement within {days} days of delivery",
+        "defects": "Applicable for manufacturing defects & damage on delivery",
+        "photos": "Upload photos of the defect when raising the request",
+        "dispatch": "Replacement dispatched within 2–3 business days of approval",
+        "damaged": "Damaged on delivery? Contact support within 48 hours with photos",
+        "incorrect": "Incorrect item received will be replaced at no cost",
+        "warranty": "Manufacturing defects covered under brand warranty",
+        "contact": "Contact us at {email} for assistance"
+      },
+      "genuine": {
+        "label": "100% Genuine",
+        "sub": "Verified authentic products",
+        "detail": "Every product is sourced directly from authorised distributors or manufacturers.",
+        "sourced": "Sourced directly from authorised distributors",
+        "noFakes": "Zero tolerance for counterfeit or grey-market goods",
+        "inspection": "Quality inspection before every dispatch",
+        "warranty": "Brand warranty honoured on all genuine products",
+        "link": "Read Warranty Policy"
+      },
+      "payment": {
+        "label": "Secure Payment",
+        "sub": "Encrypted & protected checkout",
+        "detail": "All payments are processed over an encrypted, PCI-DSS compliant gateway. Your card and bank details are never stored on our servers.",
+        "ssl": "256-bit SSL encrypted checkout",
+        "methods": "UPI, Cards, Net Banking & Wallets accepted",
+        "cod": "Cash on Delivery available for eligible orders",
+        "prepaid": "Prepaid orders only for this product",
+        "confirm": "Instant payment confirmation & receipt",
+        "link": "Read Payment Terms",
+        "cards": "Cards",
+        "netBanking": "Net Banking",
+        "wallets": "Wallets",
+        "codBadge": "Cash on Delivery"
+      },
+      "digitalNote": "Digital product — delivered instantly to your vault. No shipping.",
+      "checkTitle": "Check Delivery",
+      "pincodePlaceholder": "Enter pincode",
+      "checking": "Checking…",
+      "check": "Check",
+      "deliverBy": "Deliver by <b>{date}</b>",
+      "change": "Change",
+      "invalidPincode": "Enter a valid 6-digit pincode",
+      "checkFailed": "Could not check delivery. Try again."
+    },
+    "media": {
+      "extras": "Videos, 3D & more",
+      "documents": "Documents & downloads"
+    },
+    "stock": {
+      "lowStock": "Only a few left — order soon",
+      "notifyDone": "We'll email you when this is back in stock.",
+      "emailPlaceholder": "Enter your email",
+      "notifyMe": "Notify Me",
+      "inStock": "In Stock",
+      "outOfStock": "Out of Stock",
+      "notifyFailed": "Failed to save. Try again."
+    },
+    "options": {
+      "variant": "Variant",
+      "subVariant": "Sub-Variant",
+      "subVariantLower": "sub-variant",
+      "byPiece": "By Piece",
+      "modes": {
+        "weight": "weight",
+        "length": "length"
+      },
+      "buyBy": "Buy by",
+      "select": "Select {type}",
+      "selectWeight": "Select Weight",
+      "selectLength": "Select Length",
+      "nameOutOfStock": "{name} (Out of Stock)",
+      "outOfStockTag": "(Out of Stock)",
+      "showFewer": "Show fewer",
+      "showAll": "{count, plural, one {Show all {count} option} other {Show all {count} options}}",
+      "subscribeChoose": "Select an option to see the subscription price.",
+      "subscribeChooseType": "Select a {type} to see the subscription price.",
+      "selectFirst": "Please select a {type}"
+    },
+    "quantity": {
+      "label": "Quantity"
+    },
+    "notices": {
+      "comingSoon": "Coming Soon — Available from {date}",
+      "discontinued": "This product has been discontinued"
+    },
+    "actions": {
+      "buyNow": "Buy Now",
+      "addToCart": "Add to Cart",
+      "processing": "Processing...",
+      "adding": "Adding...",
+      "maxInCart": "Max quantity already in cart",
+      "viewCart": "View cart",
+      "openVault": "Open in vault",
+      "added": "Item added to cart!",
+      "addFailed": "Failed to add to cart",
+      "checkoutFailed": "Failed to start checkout",
+      "unreachable": "Could not reach the server. Please try again.",
+      "chooseOptions": "Choose options"
+    },
+    "reviews": {
+      "label": "Rated {average} out of 5 from {count, plural, one {{count} review} other {{count} reviews}}. Go to reviews",
+      "count": "{count, plural, one {{count} review} other {{count} reviews}}"
+    },
+    "sticky": {
+      "quickBuy": "Quick buy",
+      "quickAdd": "Quick add to cart",
+      "qty": "Qty {quantity}"
+    },
+    "alsoViewed": "Customers also viewed",
+    "bundle": {
+      "title": "Frequently bought together",
+      "include": "Include {name}",
+      "thisItem": "<b>This item: </b>{name}",
+      "from": "From {price}",
+      "chooseAbove": "Choose options above",
+      "outOfStock": "Out of stock",
+      "unavailable": "Currently unavailable",
+      "total": "Total for {count, plural, one {{count} item} other {{count} items}}",
+      "addSelected": "Add selected to cart",
+      "itemsAdded": "{count, plural, one {{count} item added to cart!} other {{count} items added to cart!}}",
+      "partlyAdded": "Added {added} of {total} items. {failure}",
+      "itemFailure": "{name}: {reason}",
+      "notAdded": "could not be added"
+    },
+    "features": {
+      "title": "Features & Use Cases",
+      "key": "Key Features",
+      "useCases": "Use Cases",
+      "whoUses": "Who Uses It",
+      "application": "Application"
+    },
+    "description": {
+      "title": "Product Description"
+    },
+    "info": {
+      "inBox": "What's in the box",
+      "howToUse": "How to use",
+      "care": "Care",
+      "safety": "Safety warnings",
+      "faqs": "Frequently asked questions",
+      "legal": "Legal disclosures",
+      "manufacturer": "Manufacturer",
+      "packer": "Packer",
+      "importer": "Importer",
+      "netQuantity": "Net quantity",
+      "mfgDate": "Month & year of manufacture",
+      "bestBefore": "Best before",
+      "origin": "Country of origin",
+      "consumerCare": "Consumer care"
+    },
+    "specs": {
+      "title": "Specifications",
+      "handling": "Handling",
+      "flags": {
+        "fragile": "Fragile",
+        "hazardous": "Hazardous",
+        "flammable": "Flammable",
+        "perishable": "Perishable"
+      },
+      "groups": {
+        "keyDetails": "Key details",
+        "technical": "Technical specifications",
+        "standards": "Standards and safety",
+        "warrantyOrigin": "Warranty and origin",
+        "ordering": "Ordering and returns",
+        "codes": "Product codes"
+      },
+      "labels": {
+        "brand": "Brand",
+        "modelNumber": "Model number",
+        "series": "Series",
+        "partNumber": "Part number",
+        "material": "Material",
+        "grade": "Grade",
+        "finish": "Finish",
+        "color": "Color",
+        "size": "Size",
+        "dimensions": "Dimensions",
+        "netWeight": "Net weight",
+        "volume": "Volume",
+        "license": "License",
+        "fileFormat": "File format",
+        "worksWith": "Works with",
+        "compliance": "Compliance",
+        "certifications": "Certifications",
+        "safetyRating": "Safety rating",
+        "warranty": "Warranty",
+        "countryOfOrigin": "Country of origin",
+        "shelfLife": "Shelf life",
+        "condition": "Condition",
+        "suitableFor": "Suitable for",
+        "packSize": "Pack size",
+        "minOrder": "Minimum order",
+        "leadTime": "Lead time",
+        "returnWindow": "Return window",
+        "replacementPolicy": "Replacement policy",
+        "hsnCode": "HSN code",
+        "gstRate": "GST rate"
+      },
+      "years": "{count, plural, one {{count} year} other {{count} years}}",
+      "months": "{count, plural, one {{count} month} other {{count} months}}",
+      "days": "{count, plural, one {{count} day} other {{count} days}}",
+      "withType": "{span} ({type})",
+      "warrantyType": {
+        "manufacturer": "Manufacturer",
+        "seller": "Seller"
+      },
+      "conditions": {
+        "refurbished": "Refurbished",
+        "used": "Used",
+        "openBox": "Open Box"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "ageRange": "{min} to {max} years",
+      "ageFrom": "{min}+ years",
+      "ageUpTo": "Up to {max} years",
+      "units": "{count} units"
+    },
+    "meta": {
+      "notFound": "Product Not Found",
+      "description": "Buy {name} at {store}"
+    },
+    "breadcrumb": {
+      "home": "Home",
+      "products": "Products"
+    },
+    "related": "Related Products"
+  },
+  "share": {
+    "checkOut": "Check out {name}",
+    "linkCopied": "Link copied to clipboard!",
+    "product": "Share product"
   }
 }

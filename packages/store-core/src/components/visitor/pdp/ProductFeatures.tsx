@@ -1,5 +1,8 @@
+import { useTranslations } from 'next-intl'
+
 /** The AI-enriched features, use cases, users and application; renders nothing when the product has none. */
 export default function ProductFeatures({ product }: { product: Record<string, any> }) {
+  const t = useTranslations('storefront.product.features')
   const p = product
   const hasFeatures = p.ai_features?.length > 0
   const hasUseCases = p.ai_use_cases?.length > 0
@@ -10,11 +13,11 @@ export default function ProductFeatures({ product }: { product: Record<string, a
 
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-6">Features &amp; Use Cases</h2>
+      <h2 className="text-xl font-bold text-foreground mb-6">{t('title')}</h2>
       <div className="space-y-6">
         {hasFeatures && (
           <div>
-            <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">Key Features</p>
+            <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('key')}</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
               {(p.ai_features as string[]).map((f: string, i: number) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -29,7 +32,7 @@ export default function ProductFeatures({ product }: { product: Record<string, a
           <>
             {hasFeatures && <div className="border-t border-border-default" />}
             <div>
-              <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">Use Cases</p>
+              <p className="text-xs text-foreground-muted mb-2 uppercase tracking-wide">{t('useCases')}</p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-1.5">
                 {(p.ai_use_cases as string[]).map((u: string, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -47,13 +50,13 @@ export default function ProductFeatures({ product }: { product: Record<string, a
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-5">
               {hasWhoUses && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Who Uses It</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('whoUses')}</p>
                   <p className="font-semibold text-foreground text-sm">{p.ai_who_uses_it}</p>
                 </div>
               )}
               {hasApplication && (
                 <div>
-                  <p className="text-xs text-foreground-muted mb-0.5">Application</p>
+                  <p className="text-xs text-foreground-muted mb-0.5">{t('application')}</p>
                   <p className="font-semibold text-foreground text-sm">{p.ai_application}</p>
                 </div>
               )}

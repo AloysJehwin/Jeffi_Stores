@@ -1,16 +1,16 @@
 'use client'
 
 import { useEffect, useState, type ComponentProps } from 'react'
+import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 
 type CardProps = ComponentProps<typeof ProductCard>
 
-const TITLE = 'Customers also viewed'
-
 /** Products viewed in the same sessions as this one (product_views co-views); hidden when there are none. */
 export default function CustomersAlsoViewed({ productId }: { productId: string }) {
   const [products, setProducts] = useState<CardProps[]>([])
+  const t = useTranslations('storefront.product')
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -22,13 +22,14 @@ export default function CustomersAlsoViewed({ productId }: { productId: string }
   }, [productId])
 
   if (products.length === 0) return null
+  const title = t('alsoViewed')
 
   return (
     <section className="mt-10" aria-labelledby="also-viewed-heading">
       <h2 id="also-viewed-heading" className="text-2xl font-bold text-foreground mb-6">
-        {TITLE}
+        {title}
       </h2>
-      <SectionCarousel ariaLabel={TITLE}>
+      <SectionCarousel ariaLabel={title}>
         {products.map(p => (
           <ProductCard key={p.id} {...p} />
         ))}

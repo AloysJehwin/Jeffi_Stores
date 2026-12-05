@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useCompare } from '@/contexts/CompareContext'
 import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, formatRupees, scrollToId, type StickyBarAction } from './pdp'
@@ -39,6 +40,7 @@ export default function StickyAddToCartBar({
 }: StickyAddToCartBarProps) {
   const [pastControls, setPastControls] = useState(false)
   const { compareList } = useCompare()
+  const t = useTranslations('storefront.product')
 
   useEffect(() => {
     const el = document.getElementById(PDP_BUY_BUTTONS_ID)
@@ -63,7 +65,7 @@ export default function StickyAddToCartBar({
   return (
     <div
       role="region"
-      aria-label={buyNow ? 'Quick buy' : 'Quick add to cart'}
+      aria-label={buyNow ? t('sticky.quickBuy') : t('sticky.quickAdd')}
       data-bottom-bar="cart"
       className={`fixed inset-x-0 ${position} z-30 bg-surface-elevated border-t border-border-default shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none`}
     >
@@ -74,14 +76,16 @@ export default function StickyAddToCartBar({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-foreground truncate">{name}</p>
           <p className="flex items-baseline gap-x-2 text-sm whitespace-nowrap overflow-hidden">
-            <span className="font-bold text-primary-600 dark:text-primary-400">Rs. {formatRupees(price)}</span>
+            <span className="font-bold text-primary-600 dark:text-primary-400">
+              {t('price.rupees', { amount: formatRupees(price) })}
+            </span>
             {unit && <span className="text-xs text-foreground-secondary">/ {unit}</span>}
             {showMrp && (
               <span className="hidden sm:inline text-xs text-foreground-muted line-through">
-                Rs. {formatRupees(Number(mrp))}
+                {t('price.rupees', { amount: formatRupees(Number(mrp)) })}
               </span>
             )}
-            {quantity !== 1 && <span className="text-xs text-foreground-muted">Qty {quantity}</span>}
+            {quantity !== 1 && <span className="text-xs text-foreground-muted">{t('sticky.qty', { quantity })}</span>}
           </p>
         </div>
         {action === 'add' ? (
@@ -97,7 +101,13 @@ export default function StickyAddToCartBar({
                 aria-hidden="true"
               />
             )}
-            {buyNow ? (adding ? 'Processing...' : 'Buy Now') : adding ? 'Adding...' : 'Add to Cart'}
+            {buyNow
+              ? adding
+                ? t('actions.processing')
+                : t('actions.buyNow')
+              : adding
+                ? t('actions.adding')
+                : t('actions.addToCart')}
           </button>
         ) : (
           <button
@@ -105,7 +115,7 @@ export default function StickyAddToCartBar({
             onClick={() => scrollToId(PDP_OPTIONS_ID, 'center')}
             className="shrink-0 min-h-[44px] lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
           >
-            Choose options
+            {t('actions.chooseOptions')}
           </button>
         )}
       </div>

@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useWishlist } from '@/contexts/WishlistContext'
@@ -20,7 +21,9 @@ export function useProductLikeShare({
 }) {
   const { user } = useAuth()
   const { showToast, showConfirm } = useToast()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const localize = useLocalizedHref()
+  const t = useTranslations('storefront')
   const { has, toggle } = useWishlist()
   const [wishlistLoading, setWishlistLoading] = useState(false)
   const isInWishlist = has(id)
@@ -31,10 +34,10 @@ export function useProductLikeShare({
       e.stopPropagation()
       if (!user) {
         showConfirm({
-          title: 'Sign In Required',
-          message: 'Please sign in to save items to your wishlist.',
-          confirmText: 'Sign In',
-          cancelText: 'Maybe Later',
+          title: t('product.wishlist.signInTitle'),
+          message: t('product.wishlist.signInMessage'),
+          confirmText: t('product.wishlist.signIn'),
+          cancelText: t('product.wishlist.later'),
           type: 'info',
           onConfirm: () => router.push(`/login?redirect=/products/${slug}`),
         })
@@ -43,29 +46,29 @@ export function useProductLikeShare({
       setWishlistLoading(true)
       const result = await toggle(id)
       setWishlistLoading(false)
-      if (result === 'added') showToast('Added to wishlist!', 'success')
-      else if (result === 'removed') showToast('Removed from wishlist', 'success')
-      else showToast('Failed to update wishlist', 'error')
+      if (result === 'added') showToast(t('product.wishlist.added'), 'success')
+      else if (result === 'removed') showToast(t('product.wishlist.removed'), 'success')
+      else showToast(t('product.wishlist.failed'), 'error')
     },
-    [id, slug, user, toggle, router, showConfirm, showToast]
+    [id, slug, user, toggle, router, showConfirm, showToast, t]
   )
 
   const handleShare = useCallback(
     async (e: React.MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
-      const url = `${window.location.origin}${href}`
-      const shareData = { title: name, text: `Check out ${name}`, url }
+      const url = `${window.location.origin}${localize(href)}`
+      const shareData = { title: name, text: t('share.checkOut', { name }), url }
       if (navigator.share) {
         try {
           await navigator.share(shareData)
         } catch {}
       } else {
         await navigator.clipboard.writeText(url)
-        showToast('Link copied to clipboard!', 'success')
+        showToast(t('share.linkCopied'), 'success')
       }
     },
-    [href, name, showToast]
+    [href, name, showToast, localize, t]
   )
 
   return { isInWishlist, wishlistLoading, handleWishlist, handleShare }
