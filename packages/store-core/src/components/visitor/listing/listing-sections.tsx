@@ -1,4 +1,5 @@
 import { isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import { getTranslations } from 'next-intl/server'
 import SectionRenderer from '@/components/visitor/home/SectionRenderer'
 import { ServerPagedItems } from '@/components/admin/kit/infinite'
 import ProductCard from '@/components/visitor/ProductCard'
@@ -92,7 +93,7 @@ type CardProps = ComponentProps<typeof ProductCard>
 const isProductCard = (n: ReactNode): n is ReactElement<CardProps> => isValidElement(n) && n.type === ProductCard
 
 /** A ProductCard's props as the site card's product (no second picture: a listing row's card carries only one). */
-function cardView(c: CardProps, rating?: { rating: number; count: number }): ProductView {
+function cardView(c: CardProps, offBadge: (percent: number) => string, rating?: { rating: number; count: number }): ProductView {
   const price = Number(c.displayPrice) || 0
   const mrp = c.mrp && c.mrp > price ? c.mrp : null
   const pct = Number(c.mrpDiscount) || 0
@@ -106,7 +107,7 @@ function cardView(c: CardProps, rating?: { rating: number; count: number }): Pro
     price: money(price),
     mrp: mrp ? money(mrp) : null,
     discountPct: pct,
-    badge: c.badge ?? (pct >= 5 ? `${pct}% off` : null),
+    badge: c.badge ?? (pct >= 5 ? offBadge(pct) : null),
     brand: c.brandName ?? null,
     category: c.categoryName ?? null,
     inStock: !!c.isDigital || c.effectiveStock > 0,
@@ -126,13 +127,15 @@ async function withSiteCards(items: PagedItem[]): Promise<PagedItem[]> {
   if (!drawn.length) return items
   const card = await siteCard()
   if (!card) return items
+  const t = await getTranslations('storefront.listing')
+  const offBadge = (percent: number) => t('percentOff', { percent })
   const ratings = await ratingsFor(drawn.map(i => String((i.node as ReactElement<CardProps>).props.id))).catch(() => new Map<string, { rating: number; count: number }>())
   const data = siteData()
   const swap = new Set(drawn)
   return items.map(i => {
     if (!swap.has(i)) return i
     const c = (i.node as ReactElement<CardProps>).props
-    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, ratings.get(String(c.id)))} data={data} /> }
+    return { ...i, card: true, node: <SiteCardView card={card} product={cardView(c, offBadge, ratings.get(String(c.id)))} data={data} /> }
   })
 }
 

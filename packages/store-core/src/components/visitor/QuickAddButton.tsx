@@ -2,8 +2,10 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCartOptional } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -40,6 +42,7 @@ interface QuickAddButtonProps {
 }
 
 const MAX_QTY = 10
+const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const TRIGGER = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-accent-500 hover:bg-accent-600 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-sm'
 const TRIGGER_OFF = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted opacity-60 cursor-not-allowed'
 
@@ -67,7 +70,8 @@ export default function QuickAddButton({
   // No cart outside the storefront (the AI Site Studio preview): the button shows, adding says it is a preview.
   const addToCart = useCartOptional()?.addToCart
   const fly = useFlyToCart()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront')
   const productHref = portal === 'business' ? bp(`/business/products/${slug}`) : `/products/${slug}`
   const { showToast } = useToast()
   const prefersReduced = useReducedMotion()
@@ -89,21 +93,21 @@ export default function QuickAddButton({
   const addSimple = useCallback(
     async (quantity: number) => {
       if (adding) return
-      if (!addToCart) return showToast('This is a preview: the cart works once your store is live.', 'info')
+      if (!addToCart) return showToast(t('card.quickAdd.preview'), 'info')
       setAdding(true)
       try {
         await addToCart(productId, quantity)
         fly?.flyToCart(triggerRef.current)
-        showToast(quantity === 1 ? 'Added to cart!' : `${quantity} added to cart!`, 'success')
+        showToast(quantity === 1 ? t('card.quickAdd.added') : t('card.quickAdd.addedCount', { count: quantity }), 'success')
         setOpen(false)
         setQty(1)
       } catch (err) {
-        showToast(err instanceof Error && err.message ? err.message : 'Could not add to cart', 'error')
+        showToast(err instanceof Error && err.message ? err.message : t('card.quickAdd.addFailed'), 'error')
       } finally {
         setAdding(false)
       }
     },
-    [adding, addToCart, fly, productId, showToast]
+    [adding, addToCart, fly, productId, showToast, t]
   )
 
   const buySimple = useCallback(async () => {
@@ -156,7 +160,7 @@ export default function QuickAddButton({
       <button
         type="button"
         disabled
-        aria-label={ariaLabel ?? 'Out of stock'}
+        aria-label={ariaLabel ?? t('product.bundle.outOfStock')}
         onClick={stop}
         className={buttonClassName ? `${buttonClassName} opacity-60 cursor-not-allowed` : TRIGGER_OFF}
       >
@@ -167,10 +171,10 @@ export default function QuickAddButton({
   }
 
   const label = hasVariants
-    ? `Choose options for ${productName}`
+    ? t('card.quickAdd.chooseOptionsFor', { name: productName })
     : isDigital
-      ? `Buy ${productName}`
-      : `Quick add ${productName} to cart`
+      ? t('card.quickAdd.buyName', { name: productName })
+      : t('card.quickAdd.addName', { name: productName })
 
   return (
     <div className={`relative ${triggerClassName}`}>
@@ -278,6 +282,7 @@ function SimpleQtyPicker({
   onClose,
   onStop,
 }: SimplePickerProps) {
+  const t = useTranslations('storefront')
   const dec = (e: React.MouseEvent) => {
     onStop(e)
     onQty(Math.max(1, qty - 1))
@@ -318,16 +323,16 @@ function SimpleQtyPicker({
       {displayPrice != null && (
         <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-            Rs. {displayPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {t('product.price.rupees', { amount: amount(displayPrice) })}
           </span>
           {mrp != null && mrp > displayPrice && (
             <span className="text-sm text-foreground-muted line-through">
-              Rs. {mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {t('product.price.rupees', { amount: amount(mrp) })}
             </span>
           )}
           {discountPct != null && discountPct > 0 && (
             <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white">
-              {discountPct}% off
+              {t('product.price.off', { percent: discountPct })}
             </span>
           )}
         </div>
@@ -335,15 +340,15 @@ function SimpleQtyPicker({
 
       {!isDigital && (
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-foreground">Quantity</span>
+          <span className="text-sm font-medium text-foreground">{t('product.quantity.label')}</span>
           <div className="flex items-center gap-1">
-            <StepButton onClick={dec} disabled={qty <= 1} label="Decrease quantity">
+            <StepButton onClick={dec} disabled={qty <= 1} label={t('card.quickAdd.decrease')}>
               &#8722;
             </StepButton>
             <span className="w-10 sm:w-8 text-center text-base sm:text-sm font-semibold text-foreground tabular-nums">
               {qty}
             </span>
-            <StepButton onClick={inc} disabled={qty >= MAX_QTY} label="Increase quantity">
+            <StepButton onClick={inc} disabled={qty >= MAX_QTY} label={t('card.quickAdd.increase')}>
               &#43;
             </StepButton>
           </div>
@@ -358,7 +363,13 @@ function SimpleQtyPicker({
         disabled={adding || inStock === false}
         className="w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
       >
-        {isDigital ? (adding ? 'Processing...' : 'Buy Now') : adding ? 'Adding...' : 'Add to cart'}
+        {isDigital
+          ? adding
+            ? t('product.actions.processing')
+            : t('product.actions.buyNow')
+          : adding
+            ? t('product.actions.adding')
+            : t('card.addToCart')}
       </button>
     </div>
   )
@@ -371,7 +382,7 @@ function SimpleQtyPicker({
       onClick={onStop}
       role="dialog"
       aria-modal="true"
-      aria-label={isDigital ? 'Quick buy' : 'Quick add to cart'}
+      aria-label={isDigital ? t('product.sticky.quickBuy') : t('product.sticky.quickAdd')}
     >
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <motion.div

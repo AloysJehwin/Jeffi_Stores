@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import Slides, { useSlide } from '@/components/visitor/slides/Slides'
 import SlideImage from '@/components/visitor/slides/SlideImage'
 import {
@@ -29,10 +30,9 @@ interface Props {
   sides?: SectionSides
 }
 
-const shopLabel = (o: ProductOffer) => [`Shop ${o.title}`, o.badge_text, o.subtitle].filter(Boolean).join(', ')
-
 // Several offers are 4:5 cards whose neighbours fade and shrink; a lone offer stays one wide banner.
 export default function OfferSlider({ offers, title, eyebrow, aspect, sides = 'plain' }: Props) {
+  const t = useTranslations('storefront.home.offers')
   if (!offers.length) return null
   const single = offers.length === 1
 
@@ -42,11 +42,11 @@ export default function OfferSlider({ offers, title, eyebrow, aspect, sides = 'p
 
       <Slides
         layout={single ? 'banner' : 'cards'}
-        ariaLabel={title ?? 'Offers'}
+        ariaLabel={title ?? t('label')}
         itemLabel="offer"
         aspect="4:5"
         aspectRatio={aspect}
-        dots={{ label: i => `Go to offer ${i + 1}`, className: 'mt-3 justify-center' }}
+        dots={{ label: i => t('goTo', { number: i + 1 }), className: 'mt-3 justify-center' }}
       >
         {offers.map(o =>
           single ? (
@@ -64,11 +64,12 @@ export default function OfferSlider({ offers, title, eyebrow, aspect, sides = 'p
 
 // Fills its slide; only the current card is reachable, the engine makes the neighbours inert.
 function OfferCard({ offer }: { offer: ProductOffer }) {
+  const t = useTranslations('storefront.home')
   const { current, clone } = useSlide()
   return (
     <PromoCard
       href={offerHref(offer.slug)}
-      label={shopLabel(offer)}
+      label={[t('shopName', { name: offer.title }), offer.badge_text, offer.subtitle].filter(Boolean).join(', ')}
       tabIndex={clone ? -1 : undefined}
       backdrop={
         <PromoMedia
@@ -106,11 +107,12 @@ function OfferCard({ offer }: { offer: ProductOffer }) {
 
 // A lone offer spans the row like the hero and business cards.
 function OfferBanner({ offer, aspect }: { offer: ProductOffer; aspect?: number | null }) {
+  const t = useTranslations('storefront.home')
   return (
     <PromoBanner
       aspectRatio={aspect}
       href={offerHref(offer.slug)}
-      label={`Shop ${offer.title}`}
+      label={t('shopName', { name: offer.title })}
       backdrop={
         <PromoMedia
           card={false}

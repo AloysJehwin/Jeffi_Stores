@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/i18n/LocaleLink'
 import SlideImage from '@/components/visitor/slides/SlideImage'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
 import { bannerShape } from '@/components/visitor/slides/PromoCard'

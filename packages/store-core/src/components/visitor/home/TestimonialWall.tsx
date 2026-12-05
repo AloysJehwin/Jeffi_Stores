@@ -1,14 +1,13 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { Star } from 'lucide-react'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import type { Testimonial } from '@/lib/catalog/homepage-extras'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.testimonials
 
 function Stars({ rating }: { rating: number }) {
+  const tr = useTranslations('storefront.siteProduct.card')
   return (
-    <div className="flex gap-0.5" aria-label={`Rated ${rating} out of 5`}>
+    <div className="flex gap-0.5" aria-label={tr('rated', { rating })}>
       {[1, 2, 3, 4, 5].map(i => (
         <Star
           key={i}
@@ -21,6 +20,7 @@ function Stars({ rating }: { rating: number }) {
 }
 
 function TestimonialCard({ t }: { t: Testimonial }) {
+  const tr = useTranslations('storefront.home.testimonials')
   return (
     <figure className="h-full flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-elevated p-5">
       <Stars rating={t.rating} />
@@ -30,7 +30,7 @@ function TestimonialCard({ t }: { t: Testimonial }) {
       </blockquote>
       <figcaption className="pt-3 border-t border-border-default text-xs">
         <span className="font-semibold text-foreground">{t.author}</span>
-        {t.verified && <span className="ml-2 text-accent-600 dark:text-accent-400">Verified purchase</span>}
+        {t.verified && <span className="ml-2 text-accent-600 dark:text-accent-400">{tr('verified')}</span>}
         <Link
           href={`/products/${t.productSlug}`}
           className="block mt-1 text-foreground-muted hover:text-accent-600 truncate"
@@ -50,13 +50,14 @@ interface TestimonialWallProps {
 }
 
 export default function TestimonialWall({ items, eyebrow, title, carousel = false }: TestimonialWallProps) {
-  const heading = title ?? COPY.title
+  const tr = useTranslations('storefront.home.testimonials')
+  const heading = title ?? tr('title')
   return (
     <section className="py-12 md:py-16 bg-surface-secondary">
       <div className="container mx-auto px-4">
         <div className="mb-7">
           <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-            {eyebrow ?? COPY.eyebrow}
+            {eyebrow ?? tr('eyebrow')}
           </p>
           <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
         </div>

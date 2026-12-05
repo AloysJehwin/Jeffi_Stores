@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
+import { useTranslations as translatorOf } from 'next-intl'
 import { buildSpecGroups, type SpecSource } from '@/components/visitor/pdp/spec-groups'
 
-const build = (product: SpecSource) => buildSpecGroups(product)
+const t = translatorOf('storefront.product.specs')
+const build = (product: SpecSource) => buildSpecGroups(product, t)
 const rowsOf = (product: SpecSource, groupId: string) => build(product).groups.find(g => g.id === groupId)?.rows ?? []
 const valueOf = (product: SpecSource, groupId: string, label: string) =>
   rowsOf(product, groupId).find(r => r.label === label)?.value

@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation'
-import { redirect } from 'next/navigation'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { localeRedirect } from '@/lib/i18n/redirect'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
@@ -22,8 +25,8 @@ import { cardNodes, type CardNodes } from '@/components/visitor/site/code/parts/
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const identity = await getStoreIdentity()
-  return { title: `Compare Products | ${identity.name}` }
+  const [identity, t] = await Promise.all([getStoreIdentity(), getTranslations('storefront.compare.page')])
+  return { title: t('metaTitle', { store: identity.name }) }
 }
 
 async function getProductsByIds(ids: string[], gstEnabled: boolean) {
@@ -78,53 +81,62 @@ async function getDefaultCompareIds(seedId?: string): Promise<string[]> {
   return recent.map((r: any) => r.id)
 }
 
-const SPEC_ROWS: { label: string; key: (p: any) => string | null }[] = [
-  { label: 'Brand', key: p => p.brands?.name ?? null },
-  { label: 'Category', key: p => p.categories?.name ?? null },
-  { label: 'Material', key: p => p.material ?? null },
-  { label: 'Finish', key: p => p.finish ?? null },
-  { label: 'Variant Type', key: p => p.variant_type ?? null },
-  { label: 'Sub-Variant', key: p => p.sub_variant_type ?? null },
-  { label: 'Condition', key: p => p.condition ?? null },
-  { label: 'Color', key: p => p.color ?? null },
-  { label: 'Weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
-  { label: 'Net Weight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
-  { label: 'Volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
-  {
-    label: 'Package Dims',
-    key: p => {
-      const parts = [p.length_cm, p.breadth_cm, p.height_cm].filter((v: any) => v != null)
-      if (!parts.length) return null
-      return parts.join(' × ') + ` ${p.length_unit ?? 'cm'}`
+function specRows(t: ReturnType<typeof useTranslations>): { id: string; label: string; key: (p: any) => string | null }[] {
+  return [
+    { id: 'brand', label: t('product.specs.labels.brand'), key: p => p.brands?.name ?? null },
+    { id: 'category', label: t('compare.specs.category'), key: p => p.categories?.name ?? null },
+    { id: 'material', label: t('product.specs.labels.material'), key: p => p.material ?? null },
+    { id: 'finish', label: t('product.specs.labels.finish'), key: p => p.finish ?? null },
+    { id: 'variantType', label: t('compare.specs.variantType'), key: p => p.variant_type ?? null },
+    { id: 'subVariant', label: t('compare.specs.subVariant'), key: p => p.sub_variant_type ?? null },
+    { id: 'condition', label: t('product.specs.labels.condition'), key: p => p.condition ?? null },
+    { id: 'color', label: t('product.specs.labels.color'), key: p => p.color ?? null },
+    { id: 'weight', label: t('compare.specs.weight'), key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
+    { id: 'netWeight', label: t('compare.specs.netWeight'), key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
+    { id: 'volume', label: t('product.specs.labels.volume'), key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
+    {
+      id: 'packageDims',
+      label: t('compare.specs.packageDims'),
+      key: p => {
+        const parts = [p.length_cm, p.breadth_cm, p.height_cm].filter((v: any) => v != null)
+        if (!parts.length) return null
+        return parts.join(' × ') + ` ${p.length_unit ?? 'cm'}`
+      },
     },
-  },
-  { label: 'Package Type', key: p => p.package_type ?? null },
-  { label: 'Origin', key: p => p.country_of_origin ?? null },
-  {
-    label: 'Warranty',
-    key: p =>
-      p.warranty_months != null
-        ? `${p.warranty_months} month${p.warranty_months !== 1 ? 's' : ''}${p.warranty_type ? ` (${p.warranty_type})` : ''}`
-        : null,
-  },
-  { label: 'Compliance', key: p => p.compliance_standard ?? null },
-  { label: 'Safety Rating', key: p => p.safety_rating ?? null },
-  { label: 'Certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
-  {
-    label: 'Hazards',
-    key: p =>
-      [p.fragile && 'Fragile', p.hazardous && 'Hazardous', p.flammable && 'Flammable'].filter(Boolean).join(', ') ||
-      null,
-  },
-  { label: 'HSN Code', key: p => p.hsn_code ?? null },
-  { label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
-  { label: 'MPN', key: p => p.mpn ?? null },
-  { label: 'GTIN / EAN', key: p => p.gtin ?? null },
-  { label: 'SKU', key: p => p.sku ?? null },
-  { label: 'Barcode', key: p => p.barcode ?? null },
-  { label: 'ISBN', key: p => p.isbn ?? null },
-  { label: 'ASIN', key: p => p.asin ?? null },
-]
+    { id: 'packageType', label: t('compare.specs.packageType'), key: p => p.package_type ?? null },
+    { id: 'origin', label: t('compare.specs.origin'), key: p => p.country_of_origin ?? null },
+    {
+      id: 'warranty',
+      label: t('product.specs.labels.warranty'),
+      key: p => {
+        if (p.warranty_months == null) return null
+        const span = t('product.specs.months', { count: Number(p.warranty_months) })
+        return p.warranty_type ? t('product.specs.withType', { span, type: p.warranty_type }) : span
+      },
+    },
+    { id: 'compliance', label: t('product.specs.labels.compliance'), key: p => p.compliance_standard ?? null },
+    { id: 'safetyRating', label: t('compare.specs.safetyRating'), key: p => p.safety_rating ?? null },
+    { id: 'certifications', label: t('product.specs.labels.certifications'), key: p => (p.certifications as string[] | null)?.join(', ') || null },
+    {
+      id: 'hazards',
+      label: t('compare.specs.hazards'),
+      key: p =>
+        [
+          p.fragile && t('product.specs.flags.fragile'),
+          p.hazardous && t('product.specs.flags.hazardous'),
+          p.flammable && t('product.specs.flags.flammable'),
+        ].filter(Boolean).join(', ') || null,
+    },
+    { id: 'hsnCode', label: t('compare.specs.hsnCode'), key: p => p.hsn_code ?? null },
+    { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+    { id: 'mpn', label: 'MPN', key: p => p.mpn ?? null },
+    { id: 'gtin', label: 'GTIN / EAN', key: p => p.gtin ?? null },
+    { id: 'sku', label: 'SKU', key: p => p.sku ?? null },
+    { id: 'barcode', label: t('compare.specs.barcode'), key: p => p.barcode ?? null },
+    { id: 'isbn', label: 'ISBN', key: p => p.isbn ?? null },
+    { id: 'asin', label: 'ASIN', key: p => p.asin ?? null },
+  ]
+}
 
 export default async function ComparePage({
   searchParams,
@@ -143,15 +155,16 @@ export default async function ComparePage({
     if (fallbackIds.length >= 2) {
       // A Site Builder preview keeps its token (and layout) through the redirect.
       const keep = preview ? `&preview=${encodeURIComponent(preview)}${layout ? `&layout=${encodeURIComponent(layout)}` : ''}` : ''
-      redirect(`/compare?ids=${fallbackIds.join(',')}${keep}`)
+      await localeRedirect(`/compare?ids=${fallbackIds.join(',')}${keep}`)
     }
     // No products in DB at all
+    const t = await getTranslations('storefront')
     return (
       <div className="bg-surface min-h-screen flex items-center justify-center">
         <div className="text-center space-y-3">
-          <p className="text-foreground-muted">No products available to compare.</p>
+          <p className="text-foreground-muted">{t('compare.page.none')}</p>
           <Link href="/products" className="text-accent-500 hover:underline text-sm">
-            Browse Products
+            {t('listing.browseProducts')}
           </Link>
         </div>
       </div>
@@ -187,6 +200,7 @@ async function CompareCards(props: CompareProps) {
 
 /** The comparison under its heading; with `cards` (an AI design, which writes the heading) the table alone. */
 function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { cards?: CardNodes }) {
+  const t = useTranslations('storefront')
   return (
     <div className={cards ? 'bg-surface' : 'bg-surface min-h-screen'}>
       {/* Breadcrumb */}
@@ -195,14 +209,14 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/" className="text-foreground-muted hover:text-accent-500">
-              Home
+              {t('product.breadcrumb.home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link href="/products" className="text-foreground-muted hover:text-accent-500">
-              Products
+              {t('product.breadcrumb.products')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <span className="text-foreground font-medium">Compare</span>
+            <span className="text-foreground font-medium">{t('compare.page.crumb')}</span>
           </nav>
         </div>
       </div>
@@ -212,7 +226,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
         {cards?.styles}
         {(!cards || products.length < 4) && (
         <div className={`flex items-center mb-6 ${cards ? 'justify-end' : 'justify-between'}`}>
-          {!cards && <h1 className="ui-heading text-2xl font-bold text-foreground">Product Comparison</h1>}
+          {!cards && <h1 className="ui-heading text-2xl font-bold text-foreground">{t('compare.page.title')}</h1>}
           {products.length < 4 && (
             <CompareAddButton currentIds={ids} categoryId={(products[0] as any)?.category_id ?? null} />
           )}
@@ -237,7 +251,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                             className={`ui-badge inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${stocked ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400' : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'}`}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${stocked ? 'bg-green-500' : 'bg-red-500'}`} />
-                            {stocked ? 'In Stock' : 'Out of Stock'}
+                            {stocked ? t('product.stock.inStock') : t('product.stock.outOfStock')}
                           </span>
                           <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id} />
                         </div>
@@ -302,12 +316,11 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                         {/* Price */}
                         <div>
                           <span className="text-base font-bold text-primary-600 dark:text-primary-400">
-                            {p.has_variants ? 'From ' : ''}₹
-                            {price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {p.has_variants ? t('search.fromPrice', { price: formatMoney(price) }) : formatMoney(price)}
                           </span>
                           {mrp && mrp > price && (
                             <span className="ml-1.5 text-xs text-foreground-muted line-through">
-                              ₹{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {formatMoney(mrp)}
                             </span>
                           )}
                         </div>
@@ -316,7 +329,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                           className={`ui-badge inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${inStock ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400' : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-red-500'}`} />
-                          {inStock ? 'In Stock' : 'Out of Stock'}
+                          {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
                         </span>
                         {/* Change button (client) */}
                         <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id} />
@@ -327,7 +340,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
               </tr>
             </thead>
             <tbody>
-              {SPEC_ROWS.map(({ label, key }, rowIdx) => {
+              {specRows(t).map(({ id, label, key }, rowIdx) => {
                 const values = products.map((p: any) => key(p))
                 if (values.every(v => v == null)) return null
                 const base = values[0]
@@ -335,7 +348,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
 
                 return (
                   <tr
-                    key={label}
+                    key={id}
                     className={`border-b border-border-default last:border-0 ${rowIdx % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
                   >
                     <td className="p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top whitespace-nowrap">
@@ -350,7 +363,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                           className={`p-4 text-sm text-foreground align-top ${isDiff ? 'bg-amber-50 dark:bg-amber-900/10' : ''}`}
                         >
                           {val ?? <span className="text-foreground-muted">—</span>}
-                          {label === 'SKU' && val && <CopySku sku={String(val)} className="ml-1" />}
+                          {id === 'sku' && val && <CopySku sku={String(val)} className="ml-1" />}
                         </td>
                       )
                     })}
@@ -363,7 +376,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
 
         <div className="mt-6 text-center">
           <Link href="/products" className="text-sm text-accent-500 hover:underline">
-            ← Back to Products
+            {t('compare.page.back')}
           </Link>
         </div>
       </div>

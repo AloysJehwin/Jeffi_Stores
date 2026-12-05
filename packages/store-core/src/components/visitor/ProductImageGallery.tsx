@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useReducedMotion } from 'motion/react'
+import { useTranslations } from 'next-intl'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { backdropImg, onImgError } from '@/lib/shared/image-url'
 import Slides from './slides/Slides'
@@ -44,6 +45,7 @@ export default function ProductImageGallery({
   discountPct,
   ribbonLabel,
 }: ProductImageGalleryProps) {
+  const t = useTranslations('storefront.product.gallery')
   const displayImages = variantImages && variantImages.length > 0 ? variantImages : images
   const count = displayImages.length
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
@@ -132,7 +134,7 @@ export default function ProductImageGallery({
   )
   const saleRibbon = hasSale && (
     <div className="absolute top-7 right-[-28px] w-32 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-xs font-bold text-center py-1 shadow-md pointer-events-none select-none z-10">
-      SALE
+      {t('sale')}
     </div>
   )
 
@@ -150,14 +152,14 @@ export default function ProductImageGallery({
           <Slides
             key={`${pagerKey}:${displayImages.map(img => img.id).join()}`}
             layout="banner"
-            ariaLabel={`${productName} images`}
+            ariaLabel={t('imagesOf', { name: productName })}
             itemLabel="image"
             index={pagerTarget}
             defaultIndex={active}
             onIndexChange={onPagerChange}
             trackClassName="gap-0"
-            arrows={{ className: '-mt-2.5' }}
-            dots={{ tone: 'brand', label: i => `Show image ${i + 1}`, className: 'mt-3 justify-center' }}
+            arrows={{ className: '-mt-2.5', prevLabel: t('previous'), nextLabel: t('next') }}
+            dots={{ tone: 'brand', label: i => t('showImage', { number: i + 1 }), className: 'mt-3 justify-center' }}
           >
             {displayImages.map((image, index) => {
               const loading = index === active ? undefined : 'lazy'
@@ -180,7 +182,7 @@ export default function ProductImageGallery({
                   />
                   <ImgWithSkeleton
                     src={image.image_url}
-                    alt={`${productName} - Image ${index + 1}`}
+                    alt={t('imageAlt', { name: productName, number: index + 1 })}
                     blurhash={image.blurhash}
                     loading={loading}
                     sizes={MAIN_SIZES}
@@ -231,7 +233,7 @@ export default function ProductImageGallery({
               <ImgWithSkeleton
                 key={currentImage.image_url}
                 src={currentImage.image_url}
-                alt={`${productName} - Image ${active + 1}`}
+                alt={t('imageAlt', { name: productName, number: active + 1 })}
                 blurhash={currentImage.blurhash}
                 sizes={MAIN_SIZES}
                 className="w-full h-full object-contain animate-fade-in motion-reduce:animate-none"
@@ -257,7 +259,7 @@ export default function ProductImageGallery({
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"
               />
             </svg>
-            Click to expand
+            {t('expand')}
           </div>
         </div>
 
@@ -277,7 +279,7 @@ export default function ProductImageGallery({
                 <div className="w-full h-20 flex items-center justify-center">
                   <ImgWithSkeleton
                     src={image.thumbnail_url || image.image_url}
-                    alt={`${productName} - Thumbnail ${index + 1}`}
+                    alt={t('thumbnailAlt', { name: productName, number: index + 1 })}
                     blurhash={image.blurhash}
                     sizes="128px"
                     className="w-full h-full object-contain bg-surface-secondary rounded-md"
@@ -458,6 +460,8 @@ interface LightboxProps {
 }
 
 export function Lightbox({ images, index, productName, onIndex, onClose }: LightboxProps) {
+  const t = useTranslations('storefront.product.gallery')
+  const tc = useTranslations('common')
   const count = images.length
   const many = count > 1
   const image = images[index]
@@ -519,7 +523,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`${productName} images`}
+      aria-label={t('imagesOf', { name: productName })}
       className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4 overflow-hidden touch-none select-none"
       onClick={onClose}
       onKeyDown={trapTab}
@@ -551,7 +555,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
         ref={closeRef}
         type="button"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={tc('actions.close')}
         className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] p-2 text-white hover:text-gray-300 transition-colors z-10"
       >
         <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -579,7 +583,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
           >
             <ImgWithSkeleton
               src={image.image_url}
-              alt={`${productName} - Image ${index + 1}`}
+              alt={t('imageAlt', { name: productName, number: index + 1 })}
               blurhash={image.blurhash}
               className="max-w-full max-h-[85vh] w-auto h-auto object-contain"
             />
@@ -592,7 +596,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
             <button
               type="button"
               onClick={() => go(index - 1)}
-              aria-label="Previous image"
+              aria-label={t('previous')}
               className="absolute left-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-3 rounded-full transition-all"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -603,7 +607,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
             <button
               type="button"
               onClick={() => go(index + 1)}
-              aria-label="Next image"
+              aria-label={t('next')}
               className="absolute right-4 top-1/2 -translate-y-1/2 bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-3 rounded-full transition-all"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -635,7 +639,7 @@ export function Lightbox({ images, index, productName, onIndex, onClose }: Light
             >
               <ImgWithSkeleton
                 src={img.thumbnail_url || img.image_url}
-                alt={`Thumbnail ${i + 1}`}
+                alt={t('thumbnail', { number: i + 1 })}
                 blurhash={img.blurhash}
                 className="w-full h-full object-contain bg-surface-secondary overflow-hidden rounded"
               />

@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 
 interface Product {
   id: string
@@ -60,7 +62,9 @@ export default function ProductsSearch({
 
   const containerRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront.search')
+  const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
   const leadCount = categories.length + brands.length
@@ -185,7 +189,7 @@ export default function ProductsSearch({
             onFocus={() => {
               if (query.trim().length >= 2 && hasResults) setOpen(true)
             }}
-            placeholder="Search products..."
+            placeholder={t('placeholder')}
             autoComplete="off"
             className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
           />
@@ -199,7 +203,7 @@ export default function ProductsSearch({
           type="submit"
           className="mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
         >
-          Search
+          {tc('actions.search')}
         </button>
       </form>
 
@@ -211,7 +215,7 @@ export default function ProductsSearch({
                 {categories.length > 0 && (
                   <>
                     <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                      Categories
+                      {t('categories')}
                     </p>
                     {categories.map((cat, idx) => (
                       <Link
@@ -246,7 +250,7 @@ export default function ProductsSearch({
                 {brands.length > 0 && (
                   <>
                     <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                      Brands
+                      {t('brands')}
                     </p>
                     {brands.map((brand, idx) => (
                       <Link
@@ -273,7 +277,7 @@ export default function ProductsSearch({
                 {products.length > 0 && (
                   <>
                     <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                      Products
+                      {t('products')}
                     </p>
                     {products.map((product, idx) => {
                       const itemIdx = leadCount + idx
@@ -321,11 +325,9 @@ export default function ProductsSearch({
                               <Highlight text={product.name} query={query} />
                             </p>
                             <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold">
-                              {product.has_variants ? 'From ' : ''}&#x20B9;
-                              {Number(displayPrice).toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {product.has_variants
+                                ? t('fromPrice', { price: formatMoney(Number(displayPrice)) })
+                                : formatMoney(Number(displayPrice))}
                             </p>
                           </div>
                         </Link>
@@ -348,12 +350,12 @@ export default function ProductsSearch({
                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                       />
                     </svg>
-                    See all results for &quot;{query}&quot;
+                    {t('seeAll', { query })}
                   </Link>
                 </div>
               </div>
             ) : query.trim().length >= 2 ? (
-              <div className="py-6 text-center text-foreground-muted text-sm">No results for &quot;{query}&quot;</div>
+              <div className="py-6 text-center text-foreground-muted text-sm">{t('noResults', { query })}</div>
             ) : null}
           </div>
         </div>

@@ -1,7 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 
 type FacetValue = { value: string; count: number }
@@ -37,8 +40,9 @@ interface FilterSidebarProps {
 // brand is now a filter param, not just a preserved param
 const PRESERVED_PARAMS = ['search', 'sort', 'dir', 'order', 'category'] as const
 
-const PRICE_PRESETS: { label: string; min: number | null; max: number | null }[] = [
-  { label: 'Under ₹500', min: null, max: 500 },
+// A null label reads "Under {max}", translated at render.
+const PRICE_PRESETS: { label: string | null; min: number | null; max: number | null }[] = [
+  { label: null, min: null, max: 500 },
   { label: '₹500 – ₹2,000', min: 500, max: 2000 },
   { label: '₹2,000 – ₹10,000', min: 2000, max: 10000 },
   { label: '₹10,000+', min: 10000, max: null },
@@ -128,8 +132,9 @@ export default function FilterSidebar({
   facets,
   offers = [],
 }: FilterSidebarProps) {
-  const router = useRouter()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations('storefront.listing')
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''
@@ -266,14 +271,14 @@ export default function FilterSidebar({
     })
   }
 
-  // Reusable multi-select facet section with show-more
-  function FacetCheckboxSection({ title, param, values }: { title: string; param: string; values: FacetValue[] }) {
+  // Reusable multi-select facet section with show-more. `id` is the saved open/closed key, `title` what shows.
+  function FacetCheckboxSection({ id, title, param, values }: { id: string; title: string; param: string; values: FacetValue[] }) {
     if (values.length === 0) return null
     const selected = selectedList(param)
     const isExpanded = expanded[param]
     const visible = isExpanded ? values : values.slice(0, 6)
     return (
-      <Section title={title} open={sectionOpen(title)} onToggle={() => toggleSection(title)}>
+      <Section title={title} open={sectionOpen(id)} onToggle={() => toggleSection(id)}>
         <div>
           {visible.map(v => (
             <CheckboxRow
@@ -290,7 +295,7 @@ export default function FilterSidebar({
               onClick={() => toggleExpand(param)}
               className="mt-1 text-xs font-medium text-accent-500 hover:text-accent-600"
             >
-              {isExpanded ? 'Show less' : `Show ${values.length - 6} more`}
+              {isExpanded ? t('showLess') : t('showMore', { count: values.length - 6 })}
             </button>
           )}
         </div>
@@ -301,14 +306,14 @@ export default function FilterSidebar({
   return (
     <div className={`bg-surface-elevated rounded-lg shadow-sm border border-border-default ${compact ? 'p-4' : 'p-4 sm:p-6'}`}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-bold text-lg text-foreground">Filters</h2>
+        <h2 className="font-bold text-lg text-foreground">{t('filters')}</h2>
         {anyFilterActive && (
           <button
             type="button"
             onClick={clearAll}
             className="text-sm text-accent-500 hover:text-accent-600 font-medium"
           >
-            Clear all
+            {t('clearAll')}
           </button>
         )}
       </div>
@@ -320,14 +325,14 @@ export default function FilterSidebar({
           const subCats = categories.filter(c => c.parent_category_id)
           const activeCats = selectedList('category')
           return (
-            <Section title="Categories" open={sectionOpen('Categories')} onToggle={() => toggleSection('Categories')}>
+            <Section title={t('sections.categories')} open={sectionOpen('Categories')} onToggle={() => toggleSection('Categories')}>
               <div className="space-y-0.5">
                 <button
                   type="button"
                   onClick={() => apply({ category: null })}
                   className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
-                  All Categories
+                  {t('allCategories')}
                 </button>
                 {mainCats.map(cat => {
                   const subs = subCats.filter(s => s.parent_category_id === cat.id)
@@ -378,15 +383,15 @@ export default function FilterSidebar({
         })()}
 
       {/* 1. Price Range */}
-      <Section title="Price Range" open={sectionOpen('Price Range')} onToggle={() => toggleSection('Price Range')}>
+      <Section title={t('sections.priceRange')} open={sectionOpen('Price Range')} onToggle={() => toggleSection('Price Range')}>
         <p className="text-sm text-foreground-secondary mb-3">
-          ₹{facets.priceMin.toLocaleString('en-IN')} – ₹{facets.priceMax.toLocaleString('en-IN')}
+          ₹{formatNumber(facets.priceMin)} – ₹{formatNumber(facets.priceMax)}
         </p>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <input
             type="number"
             inputMode="numeric"
-            placeholder="Min"
+            placeholder={t('min')}
             value={minInput}
             onChange={e => setMinInput(e.target.value)}
             onKeyDown={e => {
@@ -398,7 +403,7 @@ export default function FilterSidebar({
           <input
             type="number"
             inputMode="numeric"
-            placeholder="Max"
+            placeholder={t('max')}
             value={maxInput}
             onChange={e => setMaxInput(e.target.value)}
             onKeyDown={e => {
@@ -411,7 +416,7 @@ export default function FilterSidebar({
             onClick={applyPriceInputs}
             className="shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
           >
-            Go
+            {t('go')}
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -421,7 +426,7 @@ export default function FilterSidebar({
               (preset.max === null ? !currentMaxPrice : currentMaxPrice === String(preset.max))
             return (
               <button
-                key={preset.label}
+                key={`${preset.min}-${preset.max}`}
                 type="button"
                 onClick={() => {
                   setMinInput(preset.min === null ? '' : String(preset.min))
@@ -437,7 +442,7 @@ export default function FilterSidebar({
                     : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                 }`}
               >
-                {preset.label}
+                {preset.label ?? t('priceUnder', { price: `₹${formatNumber(preset.max!)}` })}
               </button>
             )
           })}
@@ -445,22 +450,22 @@ export default function FilterSidebar({
       </Section>
 
       {/* 2. Availability */}
-      <Section title="Availability" open={sectionOpen('Availability')} onToggle={() => toggleSection('Availability')}>
+      <Section title={t('sections.availability')} open={sectionOpen('Availability')} onToggle={() => toggleSection('Availability')}>
         <CheckboxRow
-          label="In Stock"
+          label={t('inStock')}
           count={facets.inStockCount}
           active={inStockOnly}
           onToggle={() => apply({ inStock: inStockOnly ? null : '1' })}
         />
         <CheckboxRow
-          label="Include Out of Stock"
+          label={t('includeOutOfStock')}
           active={!inStockOnly}
           onToggle={() => apply({ inStock: inStockOnly ? null : '1' })}
         />
       </Section>
 
       {/* 3. On Sale */}
-      <Section title="Offers" open={sectionOpen('Offers')} onToggle={() => toggleSection('Offers')}>
+      <Section title={t('sections.offers')} open={sectionOpen('Offers')} onToggle={() => toggleSection('Offers')}>
         <button
           type="button"
           onClick={() => apply({ onSale: onSaleActive ? null : '1' })}
@@ -482,7 +487,7 @@ export default function FilterSidebar({
             <path d="M1 1h5.5l6 6a1.5 1.5 0 0 1 0 2.1l-3.4 3.4a1.5 1.5 0 0 1-2.1 0L1 6.5V1Z" />
             <circle cx="4" cy="4" r="0.75" fill="currentColor" stroke="none" />
           </svg>
-          On Sale
+          {t('onSale')}
           {facets.onSaleCount > 0 && <span className="text-xs text-foreground-muted">({facets.onSaleCount})</span>}
         </button>
         {offers.length > 0 && (
@@ -501,7 +506,7 @@ export default function FilterSidebar({
 
       {/* 4. Brand */}
       {facets.brands.length > 0 && (
-        <Section title="Brand" open={sectionOpen('Brand')} onToggle={() => toggleSection('Brand')}>
+        <Section title={t('sections.brand')} open={sectionOpen('Brand')} onToggle={() => toggleSection('Brand')}>
           <div className="space-y-1">
             {(expanded['brand'] ? facets.brands : facets.brands.slice(0, 6)).map(b => {
               const selected = selectedList('brand')
@@ -546,7 +551,7 @@ export default function FilterSidebar({
                 onClick={() => toggleExpand('brand')}
                 className="text-xs text-accent-500 hover:text-accent-600 font-medium px-2 pt-1"
               >
-                {expanded['brand'] ? 'Show less' : `+${facets.brands.length - 6} more`}
+                {expanded['brand'] ? t('showLess') : t('more', { count: facets.brands.length - 6 })}
               </button>
             )}
           </div>
@@ -555,7 +560,7 @@ export default function FilterSidebar({
 
       {/* 5. Color */}
       {facets.colors.length > 0 && (
-        <Section title="Color" open={sectionOpen('Color')} onToggle={() => toggleSection('Color')}>
+        <Section title={t('sections.color')} open={sectionOpen('Color')} onToggle={() => toggleSection('Color')}>
           <div className="flex flex-wrap gap-2">
             {facets.colors.map(c => {
               const selectedColors = selectedList('color')
@@ -588,16 +593,16 @@ export default function FilterSidebar({
       {/* Rating section omitted — avg_rating column not yet in schema */}
 
       {/* 5–9. Multi-select facets */}
-      <FacetCheckboxSection title="Grade" param="grade" values={facets.grades} />
-      <FacetCheckboxSection title="Material" param="material" values={facets.materials} />
-      <FacetCheckboxSection title="Finish" param="finish" values={facets.finishes} />
-      <FacetCheckboxSection title="Compliance Standard" param="compliance" values={facets.compliances} />
-      <FacetCheckboxSection title="Country of Origin" param="origin" values={facets.origins} />
+      <FacetCheckboxSection id="Grade" title={t('sections.grade')} param="grade" values={facets.grades} />
+      <FacetCheckboxSection id="Material" title={t('sections.material')} param="material" values={facets.materials} />
+      <FacetCheckboxSection id="Finish" title={t('sections.finish')} param="finish" values={facets.finishes} />
+      <FacetCheckboxSection id="Compliance Standard" title={t('sections.compliance')} param="compliance" values={facets.compliances} />
+      <FacetCheckboxSection id="Country of Origin" title={t('sections.origin')} param="origin" values={facets.origins} />
 
       {/* 10. Variant Dimensions */}
       {facets.variantTypes.length > 0 && (
         <Section
-          title="Variant Dimensions"
+          title={t('sections.variantDimensions')}
           open={sectionOpen('Variant Dimensions')}
           onToggle={() => toggleSection('Variant Dimensions')}
         >

@@ -1,3 +1,4 @@
+import type { useTranslations } from 'next-intl'
 import { humanizeLabel } from '@/lib/shared/format'
 import {
   ALIASED_SPEC_KEYS,
@@ -61,6 +62,16 @@ export type SpecSource = Partial<Record<SpecColumn, string | number | boolean | 
   specifications?: unknown
 }
 
+/** A translator for `storefront.product.specs`. */
+type SpecTranslator = ReturnType<typeof useTranslations>
+
+const WARRANTY_TYPES: ReadonlySet<string> = new Set(['manufacturer', 'seller'])
+const CONDITION_KEYS: ReadonlyMap<string, string> = new Map([
+  ['refurbished', 'refurbished'],
+  ['used', 'used'],
+  ['open_box', 'openBox'],
+])
+
 const HANDLING_FLAGS: HandlingFlag[] = ['fragile', 'hazardous', 'flammable', 'perishable']
 
 const INTERNAL_SPEC_KEYS: ReadonlySet<string> = new Set([
@@ -103,42 +114,61 @@ function positive(value: unknown): number | null {
 
 const trimmed = (n: number): string => String(Math.round(n * 100) / 100)
 
-const plural = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? '' : 's'}`
-
 function metric(amount: number | null, unit: string, thousandUnit: string): string {
   if (amount == null) return ''
   return amount < 1000 ? `${trimmed(amount)} ${unit}` : `${trimmed(amount / 1000)} ${thousandUnit}`
 }
 
-function warranty(months: number | null, type: string): string {
+function warranty(t: SpecTranslator, months: number | null, type: string): string {
   if (months == null) return ''
-  const span = months % 12 === 0 ? plural(months / 12, 'year') : plural(months, 'month')
-  return type ? `${span} (${humanizeLabel(type)})` : span
+  const span = months % 12 === 0 ? t('years', { count: months / 12 }) : t('months', { count: months })
+  if (!type) return span
+  return t('withType', { span, type: WARRANTY_TYPES.has(type) ? t(`warrantyType.${type}`) : humanizeLabel(type) })
 }
 
-function shelfLife(days: number | null): string {
+function shelfLife(t: SpecTranslator, days: number | null): string {
   if (days == null) return ''
-  if (days % 365 === 0) return plural(days / 365, 'year')
-  if (days % 30 === 0) return plural(days / 30, 'month')
-  return plural(days, 'day')
+  if (days % 365 === 0) return t('years', { count: days / 365 })
+  if (days % 30 === 0) return t('months', { count: days / 30 })
+  return t('days', { count: days })
 }
 
-let regionNames: Intl.DisplayNames | undefined
+const regionNames = new Map<string, Intl.DisplayNames>()
 
-function countryName(code: string): string {
+function countryName(code: string, locale: string): string {
   if (!/^[a-z]{2}$/i.test(code)) return code
   try {
-    regionNames ??= new Intl.DisplayNames(['en'], { type: 'region' })
-    return regionNames.of(code.toUpperCase()) || code
+    let names = regionNames.get(locale)
+    if (!names) {
+      names = new Intl.DisplayNames([locale], { type: 'region' })
+      regionNames.set(locale, names)
+    }
+    return names.of(code.toUpperCase()) || code
   } catch {
     return code
   }
 }
 
-function ageRange(min: number | null, max: number | null): string {
-  if (min != null && max != null) return min === max ? plural(min, 'year') : `${min} to ${max} years`
-  if (min != null) return `${min}+ years`
-  return max != null ? `Up to ${max} years` : ''
+function conditionLabel(t: SpecTranslator, value: string): string {
+  if (value.toLowerCase() === 'new') return ''
+  const key = CONDITION_KEYS.get(value)
+  return key ? t(`conditions.${key}`) : humanizeLabel(value)
+}
+
+function genderLabel(t: SpecTranslator, value: string): string {
+  if (value.toLowerCase() === 'unisex') return ''
+  return value === 'male' || value === 'female' ? t(`gender.${value}`) : humanizeLabel(value)
+}
+
+function ageRange(t: SpecTranslator, min: number | null, max: number | null): string {
+  if (min != null && max != null) return min === max ? t('years', { count: min }) : t('ageRange', { min, max })
+  if (min != null) return t('ageFrom', { min })
+  return max != null ? t('ageUpTo', { max }) : ''
+}
+
+function dayCount(t: SpecTranslator, value: unknown): string {
+  const count = positive(value)
+  return count ? t('days', { count }) : ''
 }
 
 function row(label: string, value: string, extra: Omit<SpecRow, 'label' | 'value'> = {}): SpecRow | null {
@@ -151,7 +181,11 @@ function group(id: string, title: string, rows: (SpecRow | null)[]): SpecGroup |
 }
 
 /** The customer-facing specifications of a product row, grouped; packaging, logistics and internal fields are left out. */
-export function buildSpecGroups(product: SpecSource): { handling: HandlingFlag[]; groups: SpecGroup[] } {
+export function buildSpecGroups(
+  product: SpecSource,
+  t: SpecTranslator,
+  locale = 'en'
+): { handling: HandlingFlag[]; groups: SpecGroup[] } {
   const p = product
   const specs = readSpecifications(p.specifications)
   const byKey = new Map(specs.map(entry => [entry.key, entry]))
@@ -172,71 +206,67 @@ export function buildSpecGroups(product: SpecSource): { handling: HandlingFlag[]
   const certifications = list(p.certifications)
 
   const groups = [
-    group('key-details', 'Key details', [
-      row('Brand', text(p.brands?.name)),
-      row('Model number', text(p.model_number)),
-      row('Series', text(p.series)),
-      row('Part number', partNumber),
-      row('Material', columnOrSpec('material')),
-      row('Grade', columnOrSpec('grade')),
-      row('Finish', columnOrSpec('finish')),
-      row('Color', columnOrSpec('color')),
-      row('Size', columnOrSpec('size')),
-      row('Dimensions', text(p.dimensions) || (byKey.get('dimensions')?.values.join(', ') ?? '')),
-      row('Net weight', metric(positive(p.net_weight_grams), 'g', 'kg')),
-      row('Volume', metric(positive(p.volume_ml), 'ml', 'L')),
+    group('key-details', t('groups.keyDetails'), [
+      row(t('labels.brand'), text(p.brands?.name)),
+      row(t('labels.modelNumber'), text(p.model_number)),
+      row(t('labels.series'), text(p.series)),
+      row(t('labels.partNumber'), partNumber),
+      row(t('labels.material'), columnOrSpec('material')),
+      row(t('labels.grade'), columnOrSpec('grade')),
+      row(t('labels.finish'), columnOrSpec('finish')),
+      row(t('labels.color'), columnOrSpec('color')),
+      row(t('labels.size'), columnOrSpec('size')),
+      row(t('labels.dimensions'), text(p.dimensions) || (byKey.get('dimensions')?.values.join(', ') ?? '')),
+      row(t('labels.netWeight'), metric(positive(p.net_weight_grams), 'g', 'kg')),
+      row(t('labels.volume'), metric(positive(p.volume_ml), 'ml', 'L')),
       ...(p.is_digital === true
         ? [
-            row('License', text(p.license_type)),
-            row('File format', text(p.file_format)),
-            row('Works with', list(p.platform_compatibility).join(', ')),
+            row(t('labels.license'), text(p.license_type)),
+            row(t('labels.fileFormat'), text(p.file_format)),
+            row(t('labels.worksWith'), list(p.platform_compatibility).join(', ')),
           ]
         : []),
     ]),
     group(
       'technical',
-      'Technical specifications',
+      t('groups.technical'),
       specs
         .filter(
           entry => !ALIASED_SPEC_KEYS.has(entry.key) && !INTERNAL_SPEC_KEYS.has(entry.key) && entry.key !== 'dimensions'
         )
         .map(entry => row(entry.label, entry.values.join(', ')))
     ),
-    group('standards', 'Standards and safety', [
-      row('Compliance', compliance.join(', '), { chips: compliance }),
-      row('Certifications', certifications.join(', '), { chips: certifications }),
-      row('Safety rating', columnOrSpec('safety_rating')),
+    group('standards', t('groups.standards'), [
+      row(t('labels.compliance'), compliance.join(', '), { chips: compliance }),
+      row(t('labels.certifications'), certifications.join(', '), { chips: certifications }),
+      row(t('labels.safetyRating'), columnOrSpec('safety_rating')),
     ]),
-    group('warranty', 'Warranty and origin', [
-      row('Warranty', warranty(positive(p.warranty_months), text(p.warranty_type))),
-      row('Country of origin', origin && countryName(origin)),
-      row('Shelf life', shelfLife(positive(p.shelf_life_days))),
-      row('Condition', condition.toLowerCase() === 'new' ? '' : humanizeLabel(condition)),
+    group('warranty', t('groups.warrantyOrigin'), [
+      row(t('labels.warranty'), warranty(t, positive(p.warranty_months), text(p.warranty_type))),
+      row(t('labels.countryOfOrigin'), origin && countryName(origin, locale)),
+      row(t('labels.shelfLife'), shelfLife(t, positive(p.shelf_life_days))),
+      row(t('labels.condition'), conditionLabel(t, condition)),
       row(
-        'Suitable for',
-        [
-          ageRange(positive(p.age_min), positive(p.age_max)),
-          gender.toLowerCase() === 'unisex' ? '' : humanizeLabel(gender),
-          ...list(p.target_audience),
-        ]
+        t('labels.suitableFor'),
+        [ageRange(t, positive(p.age_min), positive(p.age_max)), genderLabel(t, gender), ...list(p.target_audience)]
           .filter(Boolean)
           .join(', ')
       ),
     ]),
-    group('ordering', 'Ordering and returns', [
-      row('Pack size', text(p.pack_size)),
-      row('Minimum order', positive(p.moq) ? `${positive(p.moq)} units` : ''),
-      row('Lead time', positive(p.lead_time_days) ? `${positive(p.lead_time_days)} day${positive(p.lead_time_days) === 1 ? '' : 's'}` : ''),
-      row('Return window', positive(p.return_window_days) ? `${positive(p.return_window_days)} day${positive(p.return_window_days) === 1 ? '' : 's'}` : ''),
-      row('Replacement policy', text(p.replacement_policy)),
+    group('ordering', t('groups.ordering'), [
+      row(t('labels.packSize'), text(p.pack_size)),
+      row(t('labels.minOrder'), positive(p.moq) ? t('units', { count: String(positive(p.moq)) }) : ''),
+      row(t('labels.leadTime'), dayCount(t, p.lead_time_days)),
+      row(t('labels.returnWindow'), dayCount(t, p.return_window_days)),
+      row(t('labels.replacementPolicy'), text(p.replacement_policy)),
     ]),
-    group('codes', 'Product codes', [
+    group('codes', t('groups.codes'), [
       row('SKU', text(p.sku), { copy: true }),
       row('MPN', mpn.toLowerCase() === partNumber.toLowerCase() ? '' : mpn),
       row('GTIN / EAN', text(p.gtin) || text(p.barcode)),
       row('ISBN', text(p.isbn)),
-      row('HSN code', columnOrSpec('hsn_code')),
-      row('GST rate', gst != null && gst >= 0 ? `${trimmed(gst)}%` : ''),
+      row(t('labels.hsnCode'), columnOrSpec('hsn_code')),
+      row(t('labels.gstRate'), gst != null && gst >= 0 ? `${trimmed(gst)}%` : ''),
     ]),
   ].filter((g): g is SpecGroup => g !== null)
 

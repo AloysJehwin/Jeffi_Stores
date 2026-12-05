@@ -1,6 +1,7 @@
 // Google AdSense on storefronts. The platform's publisher account serves every store by default; a store
 // that pays for the remove-ads add-on (lib/billing/ad-free.ts) shows none. Pure and isomorphic.
 
+import { LOCALES } from '@jeffi/i18n'
 import { CONSENT_COOKIE } from './google-tag'
 
 export const PLATFORM_ADSENSE_CLIENT = 'ca-pub-3028325011384102'
@@ -56,11 +57,13 @@ export function adsenseScriptSrc(client: string): string {
  * components/visitor/AdSense.tsx keeps the pause in step on client-side navigation.
  */
 export function adsenseInitScript(): string {
+  // Storefront paths may carry a language prefix (/hi/checkout).
+  const prefix = `^/(${LOCALES.join('|')})(?=/|$)`
   return (
     `(function(){var a=window.adsbygoogle=window.adsbygoogle||[];` +
     `try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/),p=m?decodeURIComponent(m[1]).split('.'):[];` +
     `a.requestNonPersonalizedAds=p[0]==='v1'&&p[2]==='1'?0:1}catch(e){a.requestNonPersonalizedAds=1}` +
-    `var l=location.pathname.toLowerCase(),b=${JSON.stringify(NO_AD_PREFIXES)}.some(function(q){return l===q||l.indexOf(q+'/')===0});` +
+    `var l=location.pathname.toLowerCase().replace(new RegExp(${JSON.stringify(prefix)}),''),b=${JSON.stringify(NO_AD_PREFIXES)}.some(function(q){return l===q||l.indexOf(q+'/')===0});` +
     `a.pauseAdRequests=b?1:0;if(b)document.documentElement.setAttribute('data-no-ads','')})()`
   )
 }

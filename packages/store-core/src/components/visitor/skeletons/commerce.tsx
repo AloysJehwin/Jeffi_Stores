@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // Cart, checkout and order-review loading screens, shared by the storefront and the business portal.
@@ -17,18 +18,21 @@ function Row({ label, value = 'w-20', className = 'text-foreground-secondary' }:
 }
 
 function TotalBlock() {
+  const t = useTranslations('storefront.skeleton.total')
   return (
     <div className="border-t border-border-default pt-3">
       <div className="flex justify-between items-center text-lg font-bold text-foreground">
-        <span>Total</span>
+        <span>{t('total')}</span>
         <Sk className="h-6 w-24" />
       </div>
-      <p className="text-xs text-foreground-muted mt-1">Price inclusive of all taxes</p>
+      <p className="text-xs text-foreground-muted mt-1">{t('taxNote')}</p>
     </div>
   )
 }
 
 function CartItemRow() {
+  const t = useTranslations('storefront.skeleton.cart')
+  const tc = useTranslations('common')
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
       <div className="flex gap-4 sm:gap-6">
@@ -39,11 +43,11 @@ function CartItemRow() {
           <Sk className="h-6 w-24 mt-3" />
           <div className="mt-4 flex items-center gap-3 flex-wrap">
             <Sk className="h-10 w-32 rounded-lg" />
-            <span className="text-foreground-secondary text-sm font-medium">Save for later</span>
-            <span className="text-red-600 text-sm font-medium">Remove</span>
+            <span className="text-foreground-secondary text-sm font-medium">{t('saveForLater')}</span>
+            <span className="text-red-600 text-sm font-medium">{tc('actions.remove')}</span>
           </div>
           <div className="mt-4 flex items-center gap-1">
-            <span className="text-sm text-foreground-secondary">Subtotal: </span>
+            <span className="text-sm text-foreground-secondary">{t('lineSubtotal')} </span>
             <Sk className="h-5 w-20" />
           </div>
         </div>
@@ -54,10 +58,11 @@ function CartItemRow() {
 
 /** /cart: "Shopping Cart", the item rows and the order summary with its coupon box. */
 export function CartSkeleton({ sticky = 'lg:top-24' }: { sticky?: string }) {
+  const t = useTranslations('storefront.skeleton.cart')
   return (
-    <div className={PAGE} role="status" aria-busy="true" aria-label="Loading cart">
+    <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
-        <h1 className={H1}>Shopping Cart</h1>
+        <h1 className={H1}>{t('title')}</h1>
         <div className={GRID}>
           <div className="lg:col-span-2">
             <div className={CARD}>
@@ -68,17 +73,17 @@ export function CartSkeleton({ sticky = 'lg:top-24' }: { sticky?: string }) {
           </div>
           <div className={`lg:col-span-1 lg:self-start lg:sticky ${sticky}`}>
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="mb-5 flex gap-2">
                 <div className="flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground-muted">
-                  Coupon code
+                  {t('couponCode')}
                 </div>
-                <span className="px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">Apply</span>
+                <span className="px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">{t('apply')}</span>
               </div>
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between items-center text-foreground-secondary">
                   <span className="flex items-center gap-1">
-                    Subtotal (<Sk className="inline-block h-4 w-12" />)
+                    {t.rich('subtotalCount', { count: () => <Sk className="inline-block h-4 w-12" /> })}
                   </span>
                   <Sk className="h-4 w-20" />
                 </div>
@@ -93,11 +98,12 @@ export function CartSkeleton({ sticky = 'lg:top-24' }: { sticky?: string }) {
   )
 }
 
+// i18n-keys: storefront.skeleton.trust.*
 const TRUST = [
-  ['Secure Checkout', '256-bit SSL encryption'],
-  ['Easy Returns', '7-day return policy'],
-  ['Genuine Products', '100% authentic items'],
-  ['24×7 Support', 'Always here to help'],
+  ['secure', 'ssl'],
+  ['returns', 'returnPolicy'],
+  ['genuine', 'authentic'],
+  ['support', 'help'],
 ]
 
 function OptionRow() {
@@ -115,14 +121,17 @@ function OptionRow() {
 
 /** /checkout ("Place Order"): items, address, notes, payment, the trust strip and the summary. */
 export function CheckoutSkeleton() {
+  const t = useTranslations('storefront.skeleton.checkout')
+  const tr = useTranslations('storefront.skeleton.trust')
+  const tt = useTranslations('storefront.skeleton.total')
   return (
-    <div className={PAGE} role="status" aria-busy="true" aria-label="Loading checkout">
+    <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
-        <h1 className={H1}>Place Order</h1>
+        <h1 className={H1}>{t('title')}</h1>
         <div className={GRID}>
           <div className="lg:col-span-2">
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">Order Items</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderItems')}</h2>
               <div className="space-y-4">
                 {Array.from({ length: 2 }).map((_, i) => (
                   <div key={i} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0 last:pb-0">
@@ -138,8 +147,8 @@ export function CheckoutSkeleton() {
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
-                <span className="text-accent-500 text-sm font-medium">Change</span>
+                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
+                <span className="text-accent-500 text-sm font-medium">{t('change')}</span>
               </div>
               <div className="bg-surface p-4 rounded-lg space-y-2">
                 <Sk className="h-4 w-40" />
@@ -148,13 +157,13 @@ export function CheckoutSkeleton() {
               </div>
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-4">Order Notes (Optional)</h2>
+              <h2 className="text-xl font-bold text-foreground mb-4">{t('notes')}</h2>
               <div className="w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
-                Any special instructions or requests...
+                {t('notesPlaceholder')}
               </div>
             </div>
             <div className={`${CARD} p-4 sm:p-6 mb-8`}>
-              <h2 className="text-xl font-bold text-foreground mb-4">Payment Method</h2>
+              <h2 className="text-xl font-bold text-foreground mb-4">{t('paymentMethod')}</h2>
               <div className="space-y-3">
                 <OptionRow />
                 <OptionRow />
@@ -166,8 +175,8 @@ export function CheckoutSkeleton() {
                   <div key={title} className="flex items-center gap-3">
                     <span className="w-8 h-8 rounded-full bg-green-50 dark:bg-green-900/20 flex-shrink-0" />
                     <div>
-                      <p className="text-xs font-semibold text-foreground">{title}</p>
-                      <p className="text-xs text-foreground-muted">{sub}</p>
+                      <p className="text-xs font-semibold text-foreground">{tr(title)}</p>
+                      <p className="text-xs text-foreground-muted">{tr(sub)}</p>
                     </div>
                   </div>
                 ))}
@@ -176,14 +185,14 @@ export function CheckoutSkeleton() {
           </div>
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="space-y-3 mb-6">
-                <Row label="Subtotal" />
-                <Row label="Delivery" value="w-12" className="text-foreground-secondary text-sm" />
+                <Row label={tt('subtotal')} />
+                <Row label={t('delivery')} value="w-12" className="text-foreground-secondary text-sm" />
                 <TotalBlock />
               </div>
               <div className="border-t border-border-default pt-6 mb-6">
-                <h3 className="font-semibold text-foreground mb-4">Contact Us</h3>
+                <h3 className="font-semibold text-foreground mb-4">{t('contactUs')}</h3>
                 <div className="space-y-3">
                   <Sk className="h-4 w-40" />
                   <Sk className="h-4 w-48" />
@@ -200,19 +209,20 @@ export function CheckoutSkeleton() {
 
 /** /checkout/review ("Order Review"), rendered by CheckoutReviewPage. */
 export function CheckoutReviewSkeleton() {
+  const t = useTranslations('storefront.skeleton.review')
   return (
-    <div className={PAGE} role="status" aria-busy="true" aria-label="Loading order review">
+    <div className={PAGE} role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="container mx-auto px-4">
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Order Review</h1>
-          <p className="text-foreground-secondary mt-2">Review your order details before placing the order</p>
+          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <p className="text-foreground-secondary mt-2">{t('subtitle')}</p>
         </div>
         <div className={GRID}>
           <div className="lg:col-span-2 space-y-6">
             <div className={`${CARD} p-4 sm:p-6`}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
-                <span className="text-accent-500 text-sm font-medium">+ Add New Address</span>
+                <h2 className="text-xl font-bold text-foreground">{t('deliveryAddress')}</h2>
+                <span className="text-accent-500 text-sm font-medium">{t('addAddress')}</span>
               </div>
               <div className="space-y-3">
                 <Sk className="h-20 rounded-lg" />
@@ -221,7 +231,7 @@ export function CheckoutReviewSkeleton() {
             </div>
             <div className={`${CARD} p-4 sm:p-6`}>
               <h2 className="flex items-center gap-1 text-xl font-bold text-foreground mb-6">
-                Order Items (<Sk className="inline-block h-5 w-14" />)
+                {t.rich('orderItemsCount', { count: () => <Sk className="inline-block h-5 w-14" /> })}
               </h2>
               <div className="space-y-4">
                 {Array.from({ length: 2 }).map((_, i) => (
@@ -248,29 +258,29 @@ export function CheckoutReviewSkeleton() {
           </div>
           <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-24">
             <div className={`${CARD} p-4 sm:p-6`}>
-              <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+              <h2 className="text-xl font-bold text-foreground mb-6">{t('orderSummary')}</h2>
               <div className="space-y-3 mb-6">
-                <Row label="Subtotal" />
-                <Row label="Delivery Charges" value="w-12" />
+                <Row label={t('subtotal')} />
+                <Row label={t('deliveryCharges')} value="w-12" />
                 <TotalBlock />
               </div>
               <div className="mb-4">
-                <p className="block text-sm font-medium text-foreground-secondary mb-1.5">Have a coupon?</p>
+                <p className="block text-sm font-medium text-foreground-secondary mb-1.5">{t('haveCoupon')}</p>
                 <div className="flex gap-2">
                   <div className="flex-1 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted text-sm">
-                    Enter code
+                    {t('enterCode')}
                   </div>
-                  <span className="px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-semibold">Apply</span>
+                  <span className="px-4 py-2 bg-accent-500 text-white rounded-lg text-sm font-semibold">{t('apply')}</span>
                 </div>
               </div>
               <div className="mb-4">
-                <p className="block text-sm font-medium text-foreground-secondary mb-1.5">Order Notes (Optional)</p>
+                <p className="block text-sm font-medium text-foreground-secondary mb-1.5">{t('notes')}</p>
                 <div className="w-full h-[5.25rem] px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted text-sm">
-                  Any special instructions...
+                  {t('notesPlaceholder')}
                 </div>
               </div>
               <div className="mb-4 space-y-2">
-                <p className="text-sm font-medium text-foreground-secondary">Payment Method</p>
+                <p className="text-sm font-medium text-foreground-secondary">{t('paymentMethod')}</p>
                 <Sk className="h-14 w-full rounded-lg" />
                 <Sk className="h-14 w-full rounded-lg" />
               </div>
@@ -302,6 +312,7 @@ export function SubscribeAddressesSkeleton() {
 
 /** The per-cycle summary while the quote loads. */
 export function SubscribeQuoteSkeleton() {
+  const t = useTranslations('storefront.skeleton.subscribe')
   return (
     <div className="text-sm space-y-2">
       {['w-32', 'w-20', 'w-16'].map((w, i) => (
@@ -311,7 +322,7 @@ export function SubscribeQuoteSkeleton() {
         </div>
       ))}
       <div className="flex justify-between font-semibold border-t border-border-default pt-2">
-        <span>Total per cycle</span>
+        <span>{t('total')}</span>
         <Sk className="h-4 w-20" />
       </div>
     </div>
@@ -320,19 +331,20 @@ export function SubscribeQuoteSkeleton() {
 
 /** /subscribe ("Start your subscription"). */
 export function SubscribeSkeleton() {
+  const t = useTranslations('storefront.skeleton.subscribe')
   return (
-    <div className="container mx-auto px-4 py-6" role="status" aria-busy="true" aria-label="Loading subscription">
-      <h1 className="text-2xl font-bold text-foreground mb-4">Start your subscription</h1>
+    <div className="container mx-auto px-4 py-6" role="status" aria-busy="true" aria-label={t('loading')}>
+      <h1 className="text-2xl font-bold text-foreground mb-4">{t('title')}</h1>
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
         <section className="lg:col-span-2 bg-surface-elevated rounded-lg border border-border-default p-4">
           <div className="flex items-center justify-between mb-3">
             <Sk className="h-5 w-32" />
-            <span className="text-sm text-accent-600 font-medium">+ Add new</span>
+            <span className="text-sm text-accent-600 font-medium">{t('addNew')}</span>
           </div>
           <SubscribeAddressesSkeleton />
         </section>
         <section className="lg:sticky lg:top-4 bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
-          <h2 className="font-semibold text-foreground">Each cycle</h2>
+          <h2 className="font-semibold text-foreground">{t('eachCycle')}</h2>
           <SubscribeQuoteSkeleton />
           <div className="space-y-1.5">
             <Sk className="h-3 w-full" />

@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { responsiveImg } from '@/lib/shared/image-url'
 import { listBrandsWithCounts } from '@/lib/catalog/storefront-counts'
 import { listingMetadata } from '@/lib/catalog/listing-seo'
@@ -9,23 +10,26 @@ import { setIndexPage } from '@/components/visitor/site/code/parts/taxonomy/cont
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('storefront.brands')
   return listingMetadata({
-    title: 'All Brands',
-    fallbackDescription: 'Browse products by brand.',
+    title: t('title'),
+    fallbackDescription: t('metaDescription'),
     path: '/brands',
   })
 }
 
 /** The built-in page: every brand with its logo and product count. */
 async function BrandsIndex() {
+  const t = await getTranslations('storefront.brands')
+  const tl = await getTranslations('storefront.listing')
   const brands = await listBrandsWithCounts()
 
   return (
     <>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">All Brands</h1>
-          <p className="text-foreground-secondary">Browse products by brand</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{t('title')}</h1>
+          <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
 
@@ -69,7 +73,7 @@ async function BrandsIndex() {
                       </h2>
                       {brand.tagline && <p className="text-sm text-foreground-secondary mt-0.5">{brand.tagline}</p>}
                       <p className="text-sm text-foreground-muted mt-1">
-                        {count} {count === 1 ? 'product' : 'products'}
+                        {tl('productCount', { count })}
                       </p>
                     </div>
                   </div>
@@ -79,7 +83,7 @@ async function BrandsIndex() {
                   )}
 
                   <div className="flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
-                    Browse Products
+                    {tl('browseProducts')}
                     <svg
                       className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
                       fill="none"
@@ -110,13 +114,13 @@ async function BrandsIndex() {
                 d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"
               />
             </svg>
-            <h3 className="text-xl font-semibold text-foreground mb-2">No Brands Yet</h3>
-            <p className="text-foreground-secondary mb-6">Check back soon!</p>
+            <h3 className="text-xl font-semibold text-foreground mb-2">{t('none')}</h3>
+            <p className="text-foreground-secondary mb-6">{t('checkBack')}</p>
             <Link
               href="/products"
               className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
             >
-              Browse All Products
+              {tl('browseAllProducts')}
             </Link>
           </div>
         )}

@@ -1,16 +1,18 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
 // The birthday form while the link is checked; the heading carries the customer's name.
 export function BirthdayFormSkeleton({ className }: { className: string }) {
+  const t = useTranslations('storefront.birthday')
   return (
-    <div className={className} role="status" aria-busy="true" aria-label="Loading">
+    <div className={className} role="status" aria-busy="true" aria-label={t('loading')}>
       <p className="text-4xl">🎂</p>
       <Sk className="mt-3 h-6 w-4/5 mx-auto" />
       <p className="mt-2 text-sm text-foreground-secondary">
-        Tell us once and we will send you a birthday treat every year.
+        {t('intro')}
       </p>
       <div className="mt-5 text-left">
-        <span className="block text-xs font-medium text-foreground-secondary mb-1">Date of birth</span>
+        <span className="block text-xs font-medium text-foreground-secondary mb-1">{t('dob')}</span>
         <div className="w-full flex items-center justify-between h-control px-4 rounded-lg border border-border-secondary bg-surface text-sm">
           <span className="text-foreground-muted">dd/mm/yyyy</span>
           <svg className="w-4 h-4 text-foreground-muted shrink-0 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -23,9 +25,9 @@ export function BirthdayFormSkeleton({ className }: { className: string }) {
         </div>
       </div>
       <div className="mt-5 w-full px-4 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium opacity-50">
-        Save my birthday
+        {t('save')}
       </div>
-      <p className="mt-3 text-xs text-foreground-muted">We only use this to send you birthday offers.</p>
+      <p className="mt-3 text-xs text-foreground-muted">{t('privacy')}</p>
     </div>
   )
 }

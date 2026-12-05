@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import ProductCard from '@/components/visitor/ProductCard'
 
 interface Product {
@@ -28,8 +29,9 @@ interface RecommendedProductsProps {
   limit?: number
 }
 
-export default function RecommendedProducts({ title = 'You Might Also Like', limit = 4 }: RecommendedProductsProps) {
+export default function RecommendedProducts({ title, limit = 4 }: RecommendedProductsProps) {
   const [products, setProducts] = useState<Product[]>([])
+  const t = useTranslations('storefront.discovery')
 
   useEffect(() => {
     fetch(`/api/products?limit=${limit}&sort=newest&is_active=true`)
@@ -44,7 +46,7 @@ export default function RecommendedProducts({ title = 'You Might Also Like', lim
 
   return (
     <div className="mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-      <h3 className="text-lg font-bold text-foreground mb-4">{title}</h3>
+      <h3 className="text-lg font-bold text-foreground mb-4">{title ?? t('youMightAlsoLike')}</h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {products.map(product => {
           const primaryImage = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]

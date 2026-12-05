@@ -6,6 +6,10 @@ vi.mock('@/lib/catalog/site-controls', () => ({
 vi.mock('@/app-shell/site-origin', () => ({
   siteOrigin: vi.fn(),
 }))
+// headers() throws outside a request.
+vi.mock('@/lib/i18n/alternates', () => ({
+  storeAlternates: vi.fn(async (path: string) => ({ canonical: `https://shop.test${path}`, languages: undefined })),
+}))
 
 import { listingMetadata, breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'

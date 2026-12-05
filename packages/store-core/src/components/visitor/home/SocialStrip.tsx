@@ -1,8 +1,6 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.social_strip
 
 export interface SocialStripItem {
   imageUrl: string
@@ -24,15 +22,16 @@ interface SocialStripProps {
 }
 
 export default function SocialStrip({ items, eyebrow, title, ctaLabel, ctaUrl }: SocialStripProps) {
+  const t = useTranslations('storefront.home.social')
   return (
     <section className="py-12 md:py-16 bg-surface-secondary">
       <div className="container mx-auto px-4">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-7">
           <div>
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
           </div>
           {ctaUrl && (
             <Link
@@ -40,7 +39,7 @@ export default function SocialStrip({ items, eyebrow, title, ctaLabel, ctaUrl }:
               {...externalProps(ctaUrl)}
               className="self-start sm:self-auto inline-flex items-center px-5 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-bold transition-colors"
             >
-              {ctaLabel ?? COPY.ctaLabel}
+              {ctaLabel ?? t('follow')}
             </Link>
           )}
         </div>
@@ -50,7 +49,7 @@ export default function SocialStrip({ items, eyebrow, title, ctaLabel, ctaUrl }:
               key={`${item.url}-${i}`}
               href={item.url}
               {...externalProps(item.url)}
-              aria-label={item.caption || 'Open post'}
+              aria-label={item.caption || t('openPost')}
               className="group relative shrink-0 w-40 sm:w-auto aspect-square rounded-xl overflow-hidden bg-surface snap-start"
             >
               <StoreMedia

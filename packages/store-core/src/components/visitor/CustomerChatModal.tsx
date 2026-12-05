@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import { Send, ThumbsUp, ThumbsDown, X, Bot, User } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
@@ -28,13 +29,9 @@ interface Props {
 
 type Verdict = 'helpful' | 'not_helpful'
 
-const SAMPLE_PROMPTS = [
-  'Help me find a gift',
-  "What's new this week?",
-  "What's popular right now?",
-  'Show me my recent orders',
-  "Recommend products based on what I've bought",
-]
+// Sent as the shopper's own message, in their language.
+// i18n-keys: storefront.assistant.prompts.*
+const SAMPLE_PROMPTS = ['gift', 'new', 'popular', 'orders', 'recommend']
 
 const STATUS_STYLES: Record<string, string> = {
   delivered: 'bg-green-500/15 text-green-600 dark:text-green-400',
@@ -70,20 +67,21 @@ function tokenize(text: string): Token[] {
   return tokens
 }
 
-function parseContent(text: string, onClose: () => void): React.ReactNode {
+// i18n-keys: storefront.assistant.status.*
+function parseContent(text: string, onClose: () => void, t: ReturnType<typeof useTranslations>): React.ReactNode {
   const tokens = tokenize(text)
   const allTextParts: { node: React.ReactNode; raw: string }[] = []
   const productCards: { slug: string; name: string; price?: string }[] = []
   const orderCards: { number: string; status: string; amount: string; date: string }[] = []
 
-  tokens.forEach((t, i) => {
-    if (t.kind === 'text') {
-      const v = t.value.trimEnd()
+  tokens.forEach((token, i) => {
+    if (token.kind === 'text') {
+      const v = token.value.trimEnd()
       if (v) allTextParts.push({ node: <span key={i}>{v}</span>, raw: v })
-    } else if (t.kind === 'product') {
-      productCards.push({ slug: t.slug, name: t.name, price: t.price })
+    } else if (token.kind === 'product') {
+      productCards.push({ slug: token.slug, name: token.name, price: token.price })
     } else {
-      orderCards.push({ number: t.number, status: t.status, amount: t.amount, date: t.date })
+      orderCards.push({ number: token.number, status: token.status, amount: token.amount, date: token.date })
     }
   })
 
@@ -175,7 +173,7 @@ function parseContent(text: string, onClose: () => void): React.ReactNode {
               <span
                 className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize shrink-0 ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
               >
-                {status === 'granted' ? 'Access granted' : status}
+                {STATUS_STYLES[status] ? t(`status.${status}`) : status}
               </span>
             </Link>
           ))}
@@ -186,13 +184,14 @@ function parseContent(text: string, onClose: () => void): React.ReactNode {
 }
 
 function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => void }) {
+  const t = useTranslations('storefront.assistant')
   return (
     <div role="status" className="rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm">
       <p className="text-foreground-secondary">{msg.content}</p>
       {!!msg.results?.length && (
         <div className="mt-3">
           <p className="text-[11px] uppercase tracking-widest font-semibold text-foreground-muted">
-            Search results for “{msg.query}”
+            {t('resultsFor', { query: msg.query ?? '' })}
           </p>
           <ul className="mt-2 flex flex-col gap-1.5">
             {msg.results.map(p => (
@@ -220,6 +219,8 @@ function uid() {
 }
 
 export default function CustomerChatModal({ isOpen, onClose }: Props) {
+  const t = useTranslations('storefront.assistant')
+  const tCommon = useTranslations('common.actions')
   const { flags, identity } = useStoreConfig()
   const aiEnabled = flags.aiStorefrontEnabled
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -232,8 +233,8 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
 
   useEffect(() => {
     if (!isOpen) return
-    const t = setTimeout(() => inputRef.current?.focus(), 50)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => inputRef.current?.focus(), 50)
+    return () => clearTimeout(timer)
   }, [isOpen])
 
   useEffect(() => {
@@ -296,7 +297,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
       if (res.status === 403) {
         setMessages(prev => [
           ...prev,
-          { role: 'assistant', content: 'The assistant is not available right now.', id: uid() },
+          { role: 'assistant', content: t('unavailable'), id: uid() },
         ])
         return
       }
@@ -312,15 +313,12 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
       // the customer — fall back to a fixed friendly line for any failure.
       const assistantMsg: ChatMessage = {
         role: 'assistant',
-        content:
-          res.ok && data.message
-            ? data.message
-            : "I'm having trouble responding right now. Please try again in a moment.",
+        content: res.ok && data.message ? data.message : t('trouble'),
         id: uid(),
       }
       setMessages(prev => [...prev, assistantMsg])
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Network error. Please try again.', id: uid() }])
+      setMessages(prev => [...prev, { role: 'assistant', content: t('network'), id: uid() }])
     } finally {
       setLoading(false)
     }
@@ -360,15 +358,15 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-foreground">
-                {identity.name ? `${identity.name} Assistant` : 'Shopping Assistant'}
+                {identity.name ? t('titleNamed', { store: identity.name }) : t('title')}
               </p>
-              <p className="text-[11px] text-foreground-muted">Products · Orders · Recommendations</p>
+              <p className="text-[11px] text-foreground-muted">{t('subtitle')}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
-              aria-label="Close"
+              aria-label={tCommon('close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -378,15 +376,15 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
           <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 min-h-0">
             {messages.length === 0 && !loading && (
               <div className="hidden sm:block space-y-3">
-                <p className="text-xs text-foreground-muted uppercase tracking-widest font-semibold">Try asking</p>
+                <p className="text-xs text-foreground-muted uppercase tracking-widest font-semibold">{t('tryAsking')}</p>
                 {SAMPLE_PROMPTS.map(p => (
                   <button
                     key={p}
                     type="button"
-                    onClick={() => submit(p)}
+                    onClick={() => submit(t(`prompts.${p}`))}
                     className="w-full text-left text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
-                    {p}
+                    {t(`prompts.${p}`)}
                   </button>
                 ))}
               </div>
@@ -418,7 +416,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                         : 'bg-surface-secondary text-foreground rounded-tl-sm w-full'
                     }`}
                   >
-                    {msg.role === 'assistant' ? parseContent(msg.content, onClose) : msg.content}
+                    {msg.role === 'assistant' ? parseContent(msg.content, onClose, t) : msg.content}
                   </div>
                   {msg.role === 'assistant' && (
                     <div className="flex items-center gap-1 px-1">
@@ -431,7 +429,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                             ? 'bg-accent-100 text-accent-600 dark:bg-accent-900/40 dark:text-accent-400'
                             : 'text-foreground-muted hover:text-accent-500 hover:bg-surface disabled:opacity-30'
                         }`}
-                        aria-label="Helpful"
+                        aria-label={t('helpful')}
                       >
                         <ThumbsUp className="w-3 h-3" />
                       </button>
@@ -444,7 +442,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                             ? 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'
                             : 'text-foreground-muted hover:text-red-500 hover:bg-surface disabled:opacity-30'
                         }`}
-                        aria-label="Not helpful"
+                        aria-label={t('notHelpful')}
                       >
                         <ThumbsDown className="w-3 h-3" />
                       </button>
@@ -494,7 +492,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     submit()
                   }
                 }}
-                placeholder="Ask about products or your orders…"
+                placeholder={t('placeholder')}
                 maxLength={2000}
                 disabled={loading}
                 className="flex-1 text-sm leading-5 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none py-1.5"
@@ -503,7 +501,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 type="submit"
                 disabled={loading || input.trim().length === 0}
                 className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
-                aria-label="Send"
+                aria-label={t('send')}
               >
                 <Send className="w-4 h-4" />
               </button>

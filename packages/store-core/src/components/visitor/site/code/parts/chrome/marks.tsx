@@ -1,4 +1,5 @@
-// The store's logo mark, as the built-in header draws it; the header and the AI's <Logo> both use it. No hooks.
+// The store's logo mark, as the built-in header draws it; the header and the AI's <Logo> both use it.
+import { useTranslations } from 'next-intl'
 
 const NAME_CLASS = 'text-base sm:text-lg lg:text-xl font-bold text-secondary-500 dark:text-primary-400 truncate'
 
@@ -15,10 +16,11 @@ export function StoreLogoMark({
   showName?: boolean
   nameClassName?: string
 }) {
+  const t = useTranslations('storefront.siteChrome')
   return (
     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
       {logoUrl ? (
-        <img src={logoUrl} alt={`${name} Logo`} className="h-8 sm:h-10 lg:h-12 w-auto max-w-[6rem] sm:max-w-none object-contain shrink-0" />
+        <img src={logoUrl} alt={t('logoAlt', { name })} className="h-8 sm:h-10 lg:h-12 w-auto max-w-[6rem] sm:max-w-none object-contain shrink-0" />
       ) : (
         <span
           aria-hidden

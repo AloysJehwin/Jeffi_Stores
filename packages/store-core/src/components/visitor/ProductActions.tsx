@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
 import { useToast } from '@/contexts/ToastContext'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
@@ -110,8 +112,11 @@ interface ProductActionsProps {
 
 const VARIANT_COLLAPSE_LIMIT = 12
 
+// i18n-keys: storefront.product.options.*
 const MODE_LABELS: Record<string, string> = {
-  unit: 'By Piece',
+  unit: 'byPiece',
+  weight: 'modes.weight',
+  length: 'modes.length',
 }
 
 function UnitLabel({ label }: { label: string | null | undefined }) {
@@ -178,7 +183,8 @@ export function useProductPurchase({
   const { addToCart, cartItems } = useCart()
   const fly = useFlyToCart()
   const { showToast } = useToast()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('storefront.product')
   const { user } = useAuth()
   const [edd, setEdd] = useState<string | null>(null)
   const [addresses, setAddresses] = useState<any[]>([])
@@ -557,13 +563,13 @@ export function useProductPurchase({
 
   const handleAddToCart = async (origin?: HTMLElement | null) => {
     if (addBlocked) {
-      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? 'Max quantity already in cart', 'error')
+      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? t('actions.maxInCart'), 'error')
       return
     }
     setIsAddingToCart(true)
     try {
       if (selectedVariant?.sub_variants && selectedVariant.sub_variants.length > 0 && !selectedSubVariantId) {
-        showToast(`Please select a ${selectedVariant.sub_variant_type || 'sub-variant'}`, 'error')
+        showToast(t('options.selectFirst', { type: selectedVariant.sub_variant_type || t('options.subVariantLower') }), 'error')
         return
       }
       await addToCart(
@@ -582,9 +588,9 @@ export function useProductPurchase({
         quantity,
         variant: selectedOptionName,
       })
-      showToast('Item added to cart!', 'success')
+      showToast(t('actions.added'), 'success')
     } catch (error: any) {
-      showToast(error.message || 'Failed to add to cart', 'error')
+      showToast(error.message || t('actions.addFailed'), 'error')
     } finally {
       setIsAddingToCart(false)
     }
@@ -593,7 +599,7 @@ export function useProductPurchase({
   const handleBuyNow = async () => {
     setIsBuyingNow(true)
     if (selectedVariant?.sub_variants && selectedVariant.sub_variants.length > 0 && !selectedSubVariantId) {
-      showToast(`Please select a ${selectedVariant.sub_variant_type || 'sub-variant'}`, 'error')
+      showToast(t('options.selectFirst', { type: selectedVariant.sub_variant_type || t('options.subVariantLower') }), 'error')
       setIsBuyingNow(false)
       return
     }
@@ -613,13 +619,13 @@ export function useProductPurchase({
       })
       const data = await res.json()
       if (!res.ok || !data.intent) {
-        showToast(data?.error || 'Failed to start checkout', 'error')
+        showToast(data?.error || t('actions.checkoutFailed'), 'error')
         setIsBuyingNow(false)
         return
       }
       router.push(`/checkout/review?intent=${encodeURIComponent(data.intent)}`)
     } catch {
-      showToast('Could not reach the server. Please try again.', 'error')
+      showToast(t('actions.unreachable'), 'error')
       setIsBuyingNow(false)
     }
   }
@@ -743,13 +749,13 @@ function OptionChoices({
   showAll: boolean
   setShowAll: (fn: (s: boolean) => boolean) => void
 }) {
+  const t = useTranslations('storefront.product.options')
   if (style === 'dropdown') {
     return (
       <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={SELECT_CLS}>
         {items.map(o => (
           <option key={o.id} value={o.id}>
-            {o.name}
-            {!o.inStock && ' (Out of Stock)'}
+            {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
           </option>
         ))}
       </select>
@@ -780,12 +786,11 @@ function OptionChoices({
                 </span>
               )}
               {o.name}
-              {!o.inStock && <span className="sr-only"> (Out of Stock)</span>}
+              {!o.inStock && <span className="sr-only">{` ${t('outOfStockTag')}`}</span>}
             </button>
           ) : (
             <button key={o.id} type="button" onClick={() => onSelect(o.id)} className={OPTION_CLS(selectedId === o.id, o.inStock)}>
-              {o.name}
-              {!o.inStock && ' (Out of Stock)'}
+              {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
             </button>
           )
         )}
@@ -796,7 +801,7 @@ function OptionChoices({
           onClick={() => setShowAll(s => !s)}
           className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
         >
-          {showAll ? 'Show fewer' : `Show all ${items.length} options`}
+          {showAll ? t('showFewer') : t('showAll', { count: items.length })}
           <svg
             className={`w-4 h-4 transition-transform ${showAll ? 'rotate-180' : ''}`}
             fill="none"
@@ -814,20 +819,25 @@ function OptionChoices({
 
 /** The buy-by modes, variants and sub-variants; nothing for a product without variants. */
 export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; style?: VariantPickerStyle }) {
+  const t = useTranslations('storefront.product.options')
   if (!s.hasVariants) return null
   const { variants, variantType, selectedMode, selectedVariant } = s
-  const typeLabel = variants.find(v => v.variant_type)?.variant_type || variantType || 'Variant'
-  const label = s.hasMultipleModes
-    ? selectedMode === 'unit'
-      ? `Select ${typeLabel}`
-      : `Select ${selectedMode === 'weight' ? 'Weight' : 'Length'}`
-    : `Select ${typeLabel}`
+  const rawType = variants.find(v => v.variant_type)?.variant_type || variantType || 'Variant'
+  // 'Variant' is the built-in default; any other type name is the store's own.
+  const typeLabel = rawType === 'Variant' ? t('variant') : rawType
+  const label =
+    s.hasMultipleModes && selectedMode !== 'unit'
+      ? selectedMode === 'weight'
+        ? t('selectWeight')
+        : t('selectLength')
+      : t('select', { type: typeLabel })
   const subs = selectedVariant?.sub_variants ?? []
+  const subLabel = subs.length > 0 ? t('select', { type: selectedVariant!.sub_variant_type || t('subVariant') }) : ''
   return (
     <div id={PDP_OPTIONS_ID} className="space-y-3">
       {s.hasMultipleModes && (
         <div>
-          <label className="block text-sm font-medium text-foreground-secondary mb-2">Buy by</label>
+          <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('buyBy')}</label>
           <div className="flex flex-wrap gap-2">
             {s.pricingTypes.map(pt => (
               <button
@@ -840,7 +850,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
                     : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
                 }`}
               >
-                {MODE_LABELS[pt] || pt}
+                {MODE_LABELS[pt] ? t(MODE_LABELS[pt]) : pt}
               </button>
             ))}
           </div>
@@ -867,15 +877,13 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
 
       {subs.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-foreground-secondary mb-2">
-            Select {selectedVariant!.sub_variant_type || 'Sub-Variant'}
-          </label>
+          <label className="block text-sm font-medium text-foreground-secondary mb-2">{subLabel}</label>
           <OptionChoices
             items={subs.map(sv => ({ id: sv.id, name: sv.sub_variant_name, inStock: sv.stock_status !== 'Out of Stock' }))}
             selectedId={s.selectedSubVariantId}
             onSelect={s.setSelectedSubVariantId}
             style={style}
-            label={`Select ${selectedVariant!.sub_variant_type || 'Sub-Variant'}`}
+            label={subLabel}
             showAll={s.showAllSubVariants}
             setShowAll={s.setShowAllSubVariants}
           />
@@ -889,21 +897,22 @@ const rs = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, 
 
 /** The live price for the selection; `compact` is the price line alone, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
+  const t = useTranslations('storefront.product.price')
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
   const priceLine = (
     <div className={compact ? 'flex items-baseline gap-2 flex-wrap' : 'flex items-baseline gap-2 flex-wrap mb-1'}>
-      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">Rs. {rs(effectivePrice)}</span>
+      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{t('rupees', { amount: rs(effectivePrice) })}</span>
       {s.showPerUnit && (
         <span className="text-sm text-foreground-secondary">
           / <UnitLabel label={s.perUnitLabel} />
         </span>
       )}
       {effectiveMrp && effectiveMrp > effectivePrice && (
-        <span className="text-xl text-foreground-muted line-through">Rs. {rs(effectiveMrp)}</span>
+        <span className="text-xl text-foreground-muted line-through">{t('rupees', { amount: rs(effectiveMrp) })}</span>
       )}
       {compact && mrpDiscount > 0 && (
         <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-          {mrpDiscount}% off
+          {t('off', { percent: mrpDiscount })}
         </span>
       )}
     </div>
@@ -917,17 +926,12 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {s.showPerBasePrice && (
         <div className="mb-1">
           <span className="text-base font-semibold text-foreground">
-            Rs.{' '}
-            {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}{' '}
+            {t('rupees', { amount: rs(effectivePrice * unitFactor) })}{' '}
             / <UnitLabel label={effectiveUnitLabel} />
           </span>
           <span className="text-xs text-foreground-muted ml-2">
             (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × Rs.{' '}
-            {rs(effectivePrice)})
+            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {t('rupees', { amount: rs(effectivePrice) })})
           </span>
         </div>
       )}
@@ -935,35 +939,26 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
       {/* Total = selling unit price × qty */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm text-foreground-secondary">
-          Total ({quantity} <UnitLabel label={effectiveUnitLabel} />
-          ):
+          {t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })}
         </span>
         <span className="text-base font-semibold text-foreground">
-          Rs.{' '}
-          {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+          {t('rupees', { amount: rs(effectivePrice * unitFactor * quantity) })}
         </span>
       </div>
 
       {mrpDiscount > 0 && (
         <div className="flex items-center gap-2 mb-2">
           <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
-            {mrpDiscount}% off
+            {t('off', { percent: mrpDiscount })}
           </span>
           <span className="text-sm text-foreground-secondary">
-            You save Rs.{' '}
-            {((effectiveMrp! - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
+            {t('youSave', { amount: rs((effectiveMrp! - effectivePrice) * unitFactor * quantity) })}
           </span>
         </div>
       )}
       {s.gstEnabled && (
         <p className="text-xs text-foreground-muted">
-          Inclusive of all taxes{s.gstPercentage ? ` (${s.gstPercentage}% GST)` : ''}
+          {s.gstPercentage ? t('inclTaxesRate', { rate: s.gstPercentage }) : t('inclTaxes')}
         </p>
       )}
     </div>
@@ -972,12 +967,14 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
 
 /** Stock, delivery date and the quantity input for the selection. */
 export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stock?: boolean }) {
+  const t = useTranslations('storefront.product')
+  const locale = useLocale()
   const { effectiveStock, effectiveUnitLabel, effectiveUnitKey, edd, user, selectedPin, addresses } = s
   return (
     <div>
       <div className="flex items-center justify-between gap-4 mb-2">
         <label className="text-sm font-medium text-foreground-secondary">
-          Quantity
+          {t('quantity.label')}
           {effectiveUnitLabel && effectiveUnitKey !== 'unit' ? (
             <>
               {' '}
@@ -999,7 +996,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                       clipRule="evenodd"
                     />
                   </svg>
-                  <span className="text-green-700 dark:text-green-400 font-semibold">In Stock</span>
+                  <span className="text-green-700 dark:text-green-400 font-semibold">{t('stock.inStock')}</span>
                 </div>
                 {s.isCodAllowed && (
                   <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
@@ -1016,16 +1013,16 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                     clipRule="evenodd"
                   />
                 </svg>
-                <span className="text-red-700 dark:text-red-400 font-semibold">Out of Stock</span>
+                <span className="text-red-700 dark:text-red-400 font-semibold">{t('stock.outOfStock')}</span>
               </div>
             )}
             {edd && effectiveStock > 0 && (
               <div className="relative">
                 <p className="text-xs text-foreground-secondary whitespace-nowrap">
-                  Deliver by{' '}
-                  <span className="font-medium text-foreground">
-                    {new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  </span>
+                  {t.rich('delivery.deliverBy', {
+                    date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
+                    b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                  })}
                   {user && selectedPin && (
                     <>
                       {' '}
@@ -1036,7 +1033,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                           onClick={() => s.setShowAddressPicker(v => !v)}
                           className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                         >
-                          Change
+                          {t('delivery.change')}
                         </button>
                       )}
                     </>
@@ -1091,17 +1088,18 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
 
 /** Coming-soon and discontinued notices. */
 export function PurchaseNotices({ s }: { s: ProductPurchase }) {
+  const t = useTranslations('storefront.product.notices')
+  const locale = useLocale()
   return (
     <>
       {s.isPreLaunch && s.launchDate && (
         <div className="text-sm text-amber-600 dark:text-amber-400 font-medium py-2 px-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-          Coming Soon — Available from{' '}
-          {new Date(s.launchDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          {t('comingSoon', { date: formatDate(s.launchDate, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
         </div>
       )}
       {s.isDiscontinued && (
         <div className="text-sm text-gray-500 dark:text-gray-400 font-medium py-2 px-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
-          This product has been discontinued
+          {t('discontinued')}
         </div>
       )}
     </>
@@ -1110,6 +1108,7 @@ export function PurchaseNotices({ s }: { s: ProductPurchase }) {
 
 /** Buy once / subscribe, for subscription products. */
 export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
+  const t = useTranslations('storefront.product.options')
   if (s.alreadyOwned) return null
   const { selectedVariant } = s
   return (
@@ -1125,9 +1124,9 @@ export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
       disabled={!s.is_active || s.isPreLaunch || s.isDiscontinued}
       needsChoice={
         s.hasVariants && !selectedVariant
-          ? 'Select an option to see the subscription price.'
+          ? t('subscribeChoose')
           : !!selectedVariant?.sub_variants?.length && !s.selectedSubVariantId
-            ? `Select a ${selectedVariant.sub_variant_type || 'sub-variant'} to see the subscription price.`
+            ? t('subscribeChooseType', { type: selectedVariant.sub_variant_type || t('subVariantLower') })
             : null
       }
     />
@@ -1141,7 +1140,8 @@ const ADD_CLS =
 const CART_PATH =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
 
-export function BuyNowButton({ s, label = 'Buy Now' }: { s: ProductPurchase; label?: string }) {
+export function BuyNowButton({ s, label }: { s: ProductPurchase; label?: string }) {
+  const t = useTranslations('storefront.product.actions')
   return (
     <button
       onClick={s.handleBuyNow}
@@ -1151,21 +1151,22 @@ export function BuyNowButton({ s, label = 'Buy Now' }: { s: ProductPurchase; lab
       {s.isBuyingNow ? (
         <>
           <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-          Processing...
+          {t('processing')}
         </>
       ) : (
         <>
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
-          {label}
+          {label ?? t('buyNow')}
         </>
       )}
     </button>
   )
 }
 
-export function AddToCartButton({ s, label = 'Add to Cart' }: { s: ProductPurchase; label?: string }) {
+export function AddToCartButton({ s, label }: { s: ProductPurchase; label?: string }) {
+  const t = useTranslations('storefront.product.actions')
   return (
     <button
       onClick={e => s.handleAddToCart(e.currentTarget)}
@@ -1175,14 +1176,14 @@ export function AddToCartButton({ s, label = 'Add to Cart' }: { s: ProductPurcha
       {s.isAddingToCart ? (
         <>
           <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-          Adding...
+          {t('adding')}
         </>
       ) : (
         <>
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={CART_PATH} />
           </svg>
-          {s.cartCap.full ? 'Max quantity already in cart' : label}
+          {s.cartCap.full ? t('maxInCart') : (label ?? t('addToCart'))}
         </>
       )}
     </button>
@@ -1190,15 +1191,17 @@ export function AddToCartButton({ s, label = 'Add to Cart' }: { s: ProductPurcha
 }
 
 export function ViewCartLink() {
+  const t = useTranslations('storefront.product.actions')
+  const localize = useLocalizedHref()
   return (
     <a
-      href="/cart"
+      href={localize('/cart')}
       className="w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={CART_PATH} />
       </svg>
-      View cart
+      {t('viewCart')}
     </a>
   )
 }
@@ -1220,6 +1223,7 @@ export function PurchaseButtons({
   addLabel?: string
   buyLabel?: string
 }) {
+  const t = useTranslations('storefront.product.actions')
   const showBuy = buyNow === 'digital' ? s.digital : buyNow
   return (
     <div id={PDP_BUY_BUTTONS_ID} className="space-y-3">
@@ -1230,7 +1234,7 @@ export function PurchaseButtons({
           rel="noopener noreferrer"
           className="w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
         >
-          Open in vault
+          {t('openVault')}
         </a>
       ) : (
         <>

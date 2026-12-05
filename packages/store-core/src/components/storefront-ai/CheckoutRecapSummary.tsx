@@ -1,11 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ThumbsUp, ThumbsDown } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useAiLine, type CartLine } from './useAiLine'
 
 export default function CheckoutRecapSummary({ items, total }: { items: CartLine[]; total: number }) {
+  const t = useTranslations('storefront.ai.recap')
   const flags = useStoreConfig().flags
   const enabled = flags.aiStorefrontEnabled && flags.ondeviceSummaryEnabled && items.length > 0
   const body = useMemo(
@@ -23,20 +25,20 @@ export default function CheckoutRecapSummary({ items, total }: { items: CartLine
         <svg className="w-4 h-4 text-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
-        <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Your order at a glance</span>
-        <span className="text-[9px] text-foreground-muted ml-auto">AI summary</span>
+        <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">{t('title')}</span>
+        <span className="text-[9px] text-foreground-muted ml-auto">{t('badge')}</span>
       </div>
 
       <p className="text-sm text-foreground leading-relaxed">{text}</p>
 
       {!feedback ? (
         <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border-default">
-          <span className="text-[10px] text-foreground-muted">Helpful?</span>
+          <span className="text-[10px] text-foreground-muted">{t('helpful')}</span>
           <button
             type="button"
             onClick={() => setFeedback('liked')}
             className="text-foreground-muted hover:text-accent-500 transition-colors"
-            aria-label="Liked"
+            aria-label={t('liked')}
           >
             <ThumbsUp className="w-4 h-4" />
           </button>
@@ -44,14 +46,14 @@ export default function CheckoutRecapSummary({ items, total }: { items: CartLine
             type="button"
             onClick={() => setFeedback('disliked')}
             className="text-foreground-muted hover:text-red-500 transition-colors"
-            aria-label="Disliked"
+            aria-label={t('disliked')}
           >
             <ThumbsDown className="w-4 h-4" />
           </button>
         </div>
       ) : (
         <p className="text-[10px] text-foreground-muted mt-2 pt-2 border-t border-border-default">
-          {feedback === 'liked' ? 'Thanks for the feedback!' : 'Got it, thanks for telling us.'}
+          {feedback === 'liked' ? t('thanks') : t('noted')}
         </p>
       )}
     </div>

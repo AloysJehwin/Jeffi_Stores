@@ -40,8 +40,9 @@ export function useLocaleRouter() {
   return useMemo(
     () => ({
       ...router,
-      push: (href: string, options?: Parameters<typeof router.push>[1]) => router.push(localize(href), options),
-      replace: (href: string, options?: Parameters<typeof router.replace>[1]) => router.replace(localize(href), options),
+      // No second argument unless the caller gave one, as with the plain router.
+      push: (href: string, options?: Parameters<typeof router.push>[1]) => (options ? router.push(localize(href), options) : router.push(localize(href))),
+      replace: (href: string, options?: Parameters<typeof router.replace>[1]) => (options ? router.replace(localize(href), options) : router.replace(localize(href))),
       prefetch: (href: string) => router.prefetch(localize(href)),
     }),
     [router, localize],

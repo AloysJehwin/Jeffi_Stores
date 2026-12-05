@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import FilterSidebar from '@/components/visitor/FilterSidebar'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
 import SortDropdown from '@/components/visitor/SortDropdown'
@@ -35,6 +36,7 @@ function QuickToggle({ param, label, count, basePath }: { param: string; label: 
 }
 
 export function FiltersPart({ layout = 'sidebar', className }: Cls & { layout?: 'sidebar' | 'drawer' | 'top' }) {
+  const t = useTranslations('storefront.siteListing')
   const page = useListingPage()
   const f = page?.filters
   if (!page || !f) return null
@@ -46,8 +48,8 @@ export function FiltersPart({ layout = 'sidebar', className }: Cls & { layout?: 
     return (
       <div className={`flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden${className ? ` ${className}` : ''}`}>
         {sheet(true)}
-        <QuickToggle param="inStock" label="In stock" count={Number(f.facets?.inStockCount ?? 0)} basePath={page.basePath} />
-        <QuickToggle param="onSale" label="On sale" count={Number(f.facets?.onSaleCount ?? 0)} basePath={page.basePath} />
+        <QuickToggle param="inStock" label={t('inStock')} count={Number(f.facets?.inStockCount ?? 0)} basePath={page.basePath} />
+        <QuickToggle param="onSale" label={t('onSale')} count={Number(f.facets?.onSaleCount ?? 0)} basePath={page.basePath} />
       </div>
     )
   }
@@ -72,8 +74,10 @@ export function SortMenuPart({ className }: Cls) {
 }
 
 export function ResultCountPart({ noun = 'products', range = false, className }: Cls & { noun?: string; range?: boolean }) {
+  const t = useTranslations('storefront')
   const page = useListingPage()
   if (!page) return null
-  const text = range && page.total > 0 ? `Showing ${page.start}–${page.end} of ${page.total} ${noun}` : `${page.total} ${noun}`
+  const word = noun === 'products' ? t('listing.productsNoun') : noun
+  const text = range && page.total > 0 ? t('siteListing.showing', { start: page.start, end: page.end, total: page.total, noun: word }) : t('siteListing.count', { total: page.total, noun: word })
   return <p className={className ?? 'text-sm text-foreground-muted'}>{text}</p>
 }

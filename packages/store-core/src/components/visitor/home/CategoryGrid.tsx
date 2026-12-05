@@ -1,9 +1,7 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.category_grid
 
 interface CategoryGridProps {
   categories: any[]
@@ -18,6 +16,8 @@ const TILE =
   'flex flex-col items-center text-center gap-1.5 sm:gap-2.5 p-1 sm:p-4 rounded-xl sm:rounded-2xl sm:bg-surface-elevated sm:border sm:border-border-default sm:hover:border-primary-400/60 sm:hover:bg-primary-50 dark:sm:hover:bg-primary-900/10 sm:hover:shadow-lg sm:hover:-translate-y-0.5 transition-all duration-200'
 
 export default function CategoryGrid({ categories, title, eyebrow, carousel = false, aspect }: CategoryGridProps) {
+  const t = useTranslations('storefront')
+  const heading = title ?? t('listing.shopByCategory')
   // Phones: a compact 4-up icon grid (icon tile + label, no card); the card tile is sm and up.
   const items = categories.map(category => (
     <Link key={category.id} href={`/categories/${category.slug}`} className="group">
@@ -51,15 +51,15 @@ export default function CategoryGrid({ categories, title, eyebrow, carousel = fa
         <div className="flex items-end justify-between mb-7">
           <div>
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1.5">
-              {eyebrow ?? COPY.eyebrow}
+              {eyebrow ?? t('home.categoryGrid.eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/categories"
             className="flex items-center gap-1 min-h-[44px] -my-3 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 whitespace-nowrap transition-colors"
           >
-            View All
+            {t('home.viewAll')}
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
@@ -67,7 +67,7 @@ export default function CategoryGrid({ categories, title, eyebrow, carousel = fa
         </div>
 
         {carousel ? (
-          <SectionCarousel ariaLabel={title ?? COPY.title} itemClassName="w-[22%] sm:w-[22%] lg:w-[12%]">
+          <SectionCarousel ariaLabel={heading} itemClassName="w-[22%] sm:w-[22%] lg:w-[12%]">
             {items}
           </SectionCarousel>
         ) : (

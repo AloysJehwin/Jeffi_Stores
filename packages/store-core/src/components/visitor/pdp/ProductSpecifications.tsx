@@ -1,25 +1,22 @@
 import { Flame, Timer, TriangleAlert, Wine, type LucideIcon } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import CopySku from '@/components/ui/CopySku'
 import { buildSpecGroups, type HandlingFlag, type SpecRow, type SpecSource } from './spec-groups'
 
-const HANDLING: Record<HandlingFlag, { label: string; Icon: LucideIcon; tone: string }> = {
+const HANDLING: Record<HandlingFlag, { Icon: LucideIcon; tone: string }> = {
   fragile: {
-    label: 'Fragile',
     Icon: Wine,
     tone: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
   },
   hazardous: {
-    label: 'Hazardous',
     Icon: TriangleAlert,
     tone: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
   },
   flammable: {
-    label: 'Flammable',
     Icon: Flame,
     tone: 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300',
   },
   perishable: {
-    label: 'Perishable',
     Icon: Timer,
     tone: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
   },
@@ -50,25 +47,28 @@ function RowValue({ row }: { row: SpecRow }) {
 
 /** The product page Specifications card; renders nothing when the product has no specs or handling flags. */
 export default function ProductSpecifications({ product }: { product: SpecSource }) {
-  const { handling, groups } = buildSpecGroups(product)
+  const t = useTranslations('storefront.product.specs')
+  const locale = useLocale()
+  const { handling, groups } = buildSpecGroups(product, t, locale)
   if (groups.length === 0 && handling.length === 0) return null
 
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-6">Specifications</h2>
+      <h2 className="text-xl font-bold text-foreground mb-6">{t('title')}</h2>
 
       <div className="space-y-6">
         {handling.length > 0 && (
-          <ul aria-label="Handling" className="flex flex-wrap gap-2">
+          <ul aria-label={t('handling')} className="flex flex-wrap gap-2">
             {handling.map(flag => {
-              const { label, Icon, tone } = HANDLING[flag]
+              const { Icon, tone } = HANDLING[flag]
               return (
                 <li
                   key={flag}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${tone}`}
                 >
                   <Icon aria-hidden="true" className="w-3.5 h-3.5" />
-                  {label}
+                  {/* i18n-keys: storefront.product.specs.flags.* */}
+                  {t(`flags.${flag}`)}
                 </li>
               )
             })}

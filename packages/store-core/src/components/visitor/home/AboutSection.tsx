@@ -1,8 +1,14 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import Link from '@/components/i18n/LocaleLink'
 import StoreMedia from '@/components/visitor/media/StoreMedia'
 import { responsiveImg } from '@/lib/shared/image-url'
-import { copyDefaultsFor } from '@/lib/catalog/homepage-sections'
+import { copyDefaultsFor, defaultAboutCopy } from '@/lib/catalog/homepage-sections'
 
+// The built-in figures' labels; the store's own show as written.
+const STAT_LABELS = new Map([
+  ['Years in Business', 'years'],
+  ['Happy Customers', 'customers'],
+])
 
 interface AboutSectionProps {
   aboutCopy: string
@@ -33,8 +39,12 @@ export default function AboutSection({
   ctaUrl,
   flagshipCopy = true,
 }: AboutSectionProps) {
+  const t = useTranslations('storefront')
   const COPY = copyDefaultsFor('about', flagshipCopy)
   const image = imageUrl || COPY.imageUrl
+  // The default story arrives already filled in by the data, so only that exact line is translated.
+  const story = aboutCopy === defaultAboutCopy('', storeName) ? t('home.about.story', { storeName }) : aboutCopy
+  const text = body || (flagshipCopy ? t('home.about.body') : null)
   return (
     <section className="py-12 md:py-20 bg-surface">
       <div className="container mx-auto px-4">
@@ -44,7 +54,7 @@ export default function AboutSection({
             <StoreMedia image={image} video={video} className="absolute inset-0 h-full w-full object-cover">
               <img
                 {...responsiveImg(image ?? '', '(min-width: 768px) 50vw, 100vw')}
-                alt={`${storeName} team`}
+                alt={t('home.about.teamAlt', { storeName })}
                 className="w-full h-56 sm:h-80 md:h-[440px] object-cover"
               />
             </StoreMedia>
@@ -56,7 +66,10 @@ export default function AboutSection({
                   className="bg-white/10 backdrop-blur-md rounded-xl px-4 py-3 border border-white/15 flex-1"
                 >
                   <p className="text-white font-black text-2xl">{s.value}</p>
-                  <p className="text-white/60 text-xs font-semibold mt-0.5">{s.label}</p>
+                  <p className="text-white/60 text-xs font-semibold mt-0.5">
+                    {/* i18n-keys: storefront.home.about.* */}
+                    {STAT_LABELS.has(s.label) ? t(`home.about.${STAT_LABELS.get(s.label)}`) : s.label}
+                  </p>
                 </div>
               ))}
             </div>
@@ -66,21 +79,21 @@ export default function AboutSection({
           <div className="space-y-5">
             <div>
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">
-                {eyebrow || COPY.eyebrow}
+                {eyebrow || (flagshipCopy ? t('home.about.eyebrow') : t('home.about.tenantEyebrow'))}
               </p>
               <h2 className="text-2xl md:text-5xl font-black text-foreground leading-tight text-balance">
-                {title || COPY.title}
+                {title || (flagshipCopy ? t('home.about.title') : t('home.about.tenantTitle'))}
               </h2>
             </div>
-            <p className="text-sm md:text-base text-foreground-secondary leading-relaxed">{aboutCopy}</p>
-            {(body || COPY.body) && <p className="text-sm md:text-base text-foreground-secondary leading-relaxed">{body || COPY.body}</p>}
+            <p className="text-sm md:text-base text-foreground-secondary leading-relaxed">{story}</p>
+            {text && <p className="text-sm md:text-base text-foreground-secondary leading-relaxed">{text}</p>}
 
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href={ctaUrl || COPY.ctaUrl || '/about'}
                 className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-xl font-bold transition-all text-sm shadow-lg shadow-primary-500/20"
               >
-                {ctaLabel || COPY.ctaLabel}
+                {ctaLabel || (flagshipCopy ? t('home.learnMore') : t('home.about.tenantCta'))}
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
@@ -89,7 +102,7 @@ export default function AboutSection({
                 href="/products"
                 className="inline-flex items-center gap-2 border border-border-default hover:border-primary-400 text-foreground px-6 py-3 rounded-xl font-bold transition-all text-sm"
               >
-                Browse Products
+                {t('listing.browseProducts')}
               </Link>
             </div>
           </div>

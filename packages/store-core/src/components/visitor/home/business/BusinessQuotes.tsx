@@ -1,13 +1,13 @@
 'use client'
 
-import Link from 'next/link'
-import { businessSectionPublic, sectionCopyDefaults } from '@/lib/catalog/homepage-sections'
-import { formatDate, humanizeLabel } from '@/lib/shared/format'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
+import { businessSectionPublic } from '@/lib/catalog/homepage-sections'
+import { humanizeLabel } from '@/lib/shared/format'
 import { useBusinessHome } from './BusinessHomeProvider'
 import { SkeletonBlocks } from './parts'
 import type { BusinessSection } from './business-home'
-
-const COPY = sectionCopyDefaults('business_quotes')
 
 // Same pills as the quotes page.
 const STATUS_STYLES: Record<string, string> = {
@@ -19,6 +19,8 @@ const STATUS_STYLES: Record<string, string> = {
 
 /** Request-a-quote card, and the business's open quotes beside it once signed in. */
 export default function BusinessQuotes({ section }: { section: BusinessSection }) {
+  const t = useTranslations('storefront.home.business.quotes')
+  const locale = useLocale()
   const { status, data, href } = useBusinessHome()
   const pub = businessSectionPublic(section)
   if (!pub) return null
@@ -37,19 +39,19 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
             <div className="absolute inset-0 bg-gradient-to-br from-accent-500/20 via-transparent to-transparent" />
             <div className="relative z-10 space-y-4">
               <span className="inline-flex items-center gap-2 bg-accent-500/20 border border-accent-500/40 text-accent-400 text-[10px] font-black uppercase tracking-[0.18em] px-3 py-1.5 rounded-full w-fit">
-                {section.eyebrow ?? COPY.eyebrow}
+                {section.eyebrow ?? t('eyebrow')}
               </span>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight text-balance">
-                {section.title ?? COPY.title}
+                {section.title ?? t('title')}
               </h2>
               <p className="text-white/60 text-xs sm:text-sm leading-relaxed max-w-md">
-                {section.subtitle ?? COPY.subtitle}
+                {section.subtitle ?? t('subtitle')}
               </p>
               <Link
                 href={href(member ? '/business/quotes/new' : '/business/signin')}
                 className="inline-flex min-h-12 items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
               >
-                {section.cta_label ?? COPY.ctaLabel}
+                {section.cta_label ?? t('cta')}
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
@@ -61,7 +63,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
             <div className="lg:col-span-3 bg-surface-elevated rounded-2xl border border-border-default p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <h3 className="text-lg font-bold text-foreground">
-                  Open quotes
+                  {t('open')}
                   {data?.quotes && (
                     <span className="ml-2 text-sm font-semibold text-foreground-muted">{data.quotes.open}</span>
                   )}
@@ -70,7 +72,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                   href={href('/business/quotes')}
                   className="text-sm text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap transition-colors"
                 >
-                  View all quotes
+                  {t('viewAll')}
                 </Link>
               </div>
               <div className="space-y-2">
@@ -86,7 +88,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{q.rfqNumber}</p>
                         <p className="text-xs text-foreground-muted">
-                          {q.itemCount} {q.itemCount === 1 ? 'item' : 'items'} · {formatDate(q.createdAt)}
+                          {t('itemsOn', { count: q.itemCount, date: formatDate(q.createdAt, locale) })}
                         </p>
                       </div>
                       <span

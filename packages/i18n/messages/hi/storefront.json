@@ -1,0 +1,1515 @@
+{
+  "listing": {
+    "filters": "फ़िल्टर",
+    "clearAll": "सब हटाएँ",
+    "showLess": "कम दिखाएँ",
+    "showMore": "{count} और दिखाएँ",
+    "more": "+{count} और",
+    "sections": {
+      "categories": "श्रेणियाँ",
+      "priceRange": "कीमत की सीमा",
+      "availability": "उपलब्धता",
+      "offers": "ऑफ़र",
+      "brand": "ब्रांड",
+      "color": "रंग",
+      "grade": "ग्रेड",
+      "material": "सामग्री",
+      "finish": "फ़िनिश",
+      "compliance": "अनुपालन मानक",
+      "origin": "मूल देश",
+      "variantDimensions": "वेरिएंट विकल्प",
+      "variantType": "वेरिएंट का प्रकार",
+      "specifications": "विशेषताएँ",
+      "rating": "रेटिंग",
+      "brands": "ब्रांड"
+    },
+    "allCategories": "सभी श्रेणियाँ",
+    "min": "न्यूनतम",
+    "max": "अधिकतम",
+    "go": "लागू",
+    "priceUnder": "{price} से कम",
+    "inStock": "स्टॉक में है",
+    "includeOutOfStock": "स्टॉक खत्म वाले भी दिखाएँ",
+    "onSale": "सेल पर",
+    "filtersWithCount": "फ़िल्टर ({count})",
+    "sort": {
+      "button": "क्रम",
+      "sortBy": "क्रम चुनें",
+      "heading": "क्रम चुनें",
+      "label": "क्रम:",
+      "featured": "खास पसंद",
+      "newest": "सबसे नए पहले",
+      "priceAsc": "कीमत: कम से ज़्यादा",
+      "priceDesc": "कीमत: ज़्यादा से कम",
+      "nameAsc": "नाम: A से Z"
+    },
+    "minRupee": "न्यूनतम ₹",
+    "maxRupee": "अधिकतम ₹",
+    "inStockOnly": "सिर्फ़ स्टॉक वाले",
+    "ratingAndAbove": "{stars} और उससे ऊपर",
+    "expandCategory": "{name} खोलें",
+    "collapseCategory": "{name} बंद करें",
+    "applying": "लागू हो रहा है…",
+    "applyFilters": "फ़िल्टर लागू करें",
+    "allBrands": "सभी ब्रांड",
+    "outOfStock": "स्टॉक खत्म",
+    "lowStock": "कम स्टॉक",
+    "shopByCategory": "श्रेणी के अनुसार खरीदें",
+    "topCategories": "मुख्य श्रेणियाँ",
+    "allCategoriesLink": "सभी श्रेणियाँ",
+    "seeAll": "सभी देखें",
+    "table": {
+      "name": "प्रोडक्ट",
+      "price": "कीमत",
+      "discount": "छूट",
+      "stock": "स्टॉक"
+    },
+    "group": "समूह",
+    "groupByCategory": "श्रेणी के अनुसार समूह",
+    "gridView": "ग्रिड व्यू",
+    "tableView": "टेबल व्यू",
+    "otherGroup": "अन्य",
+    "groupCount": "{count, plural, one {{count} प्रोडक्ट} other {{count} प्रोडक्ट}}",
+    "pagination": {
+      "range": "{total} में से {from}–{to}",
+      "prev": "पिछला"
+    },
+    "percentOff": "{percent}% छूट",
+    "allProducts": "सभी प्रोडक्ट",
+    "productsHeading": "प्रोडक्ट ({total})",
+    "noProductsFound": "कोई प्रोडक्ट नहीं मिला",
+    "noProductsMatch": "आपके फ़िल्टर से मेल खाने वाला कोई प्रोडक्ट नहीं मिला। अपनी खोज की शर्तें बदलकर देखें।",
+    "viewAllProducts": "सभी प्रोडक्ट देखें",
+    "browseAllProducts": "सभी प्रोडक्ट ब्राउज़ करें",
+    "browseProducts": "प्रोडक्ट ब्राउज़ करें",
+    "noProductsYet": "अभी कोई प्रोडक्ट नहीं",
+    "clearFilters": "फ़िल्टर हटाएँ",
+    "recentlyViewed": "हाल ही में देखे गए",
+    "productCount": "{count, plural, one {{count} प्रोडक्ट} other {{count} प्रोडक्ट}}",
+    "home": "होम",
+    "meta": {
+      "resultsTitle": "\"{search}\" के नतीजे",
+      "resultsDescription": "\"{search}\" से मेल खाने वाले प्रोडक्ट।",
+      "description": "हमारे प्रोडक्ट का पूरा कैटलॉग देखें।"
+    },
+    "productsNoun": "प्रोडक्ट"
+  },
+  "search": {
+    "placeholder": "प्रोडक्ट खोजें...",
+    "placeholderAll": "प्रोडक्ट, ब्रांड, श्रेणियाँ खोजें...",
+    "inputLabel": "प्रोडक्ट खोजें",
+    "clearText": "टेक्स्ट मिटाएँ",
+    "close": "खोज बंद करें",
+    "recent": "हाल की खोजें",
+    "searching": "खोज रहे हैं...",
+    "categories": "श्रेणियाँ",
+    "brands": "ब्रांड",
+    "products": "प्रोडक्ट",
+    "fromPrice": "{price} से शुरू",
+    "seeAll": "\"{query}\" के सभी नतीजे देखें",
+    "noResults": "\"{query}\" के लिए कोई नतीजा नहीं",
+    "tryDifferent": "कोई और शब्द आज़माएँ"
+  },
+  "brands": {
+    "profile": {
+      "founded": "स्थापना",
+      "headquarters": "मुख्यालय",
+      "origin": "मूल देश",
+      "about": "{name} के बारे में",
+      "warrantyService": "वारंटी और सर्विस",
+      "standardWarranty": "स्टैंडर्ड वारंटी",
+      "servicePhone": "सर्विस फ़ोन",
+      "serviceEmail": "सर्विस ईमेल",
+      "support": "सपोर्ट",
+      "catalogue": "कैटलॉग",
+      "downloadPdf": "PDF डाउनलोड करें",
+      "years": "{count, plural, one {{count} साल} other {{count} साल}}",
+      "months": "{count, plural, one {{count} महीना} other {{count} महीने}}",
+      "spanType": "{span} ({type})",
+      "manufacturer": "निर्माता",
+      "seller": "विक्रेता"
+    },
+    "title": "सभी ब्रांड",
+    "subtitle": "ब्रांड के अनुसार प्रोडक्ट देखें",
+    "metaDescription": "ब्रांड के अनुसार प्रोडक्ट देखें।",
+    "none": "अभी कोई ब्रांड नहीं",
+    "checkBack": "जल्द ही दोबारा देखें!",
+    "breadcrumb": "ब्रांड",
+    "notFound": "ब्रांड नहीं मिला",
+    "shopProducts": "{name} के प्रोडक्ट खरीदें।",
+    "comingSoon": "हम इस ब्रांड के प्रोडक्ट जोड़ रहे हैं। जल्द ही दोबारा देखें!"
+  },
+  "categories": {
+    "faqTitle": "अक्सर पूछे जाने वाले सवाल",
+    "title": "सभी श्रेणियाँ",
+    "subtitle": "हमारी प्रोडक्ट श्रेणियों की पूरी रेंज देखें",
+    "metaDescription": "हमारी प्रोडक्ट श्रेणियों की पूरी रेंज देखें।",
+    "subcategoriesLabel": "उप-श्रेणियाँ:",
+    "subcategories": "उप-श्रेणियाँ",
+    "breadcrumb": "श्रेणियाँ",
+    "breadcrumbNav": "ब्रेडक्रंब",
+    "notFound": "श्रेणी नहीं मिली",
+    "shopIn": "{parent} में {name} खरीदें।",
+    "shop": "{name} खरीदें।",
+    "nothingMatches": "इस श्रेणी में इन फ़िल्टर से मेल खाता कुछ नहीं है। फ़िल्टर बदलकर देखें।",
+    "comingSoon": "हम इस श्रेणी में प्रोडक्ट जोड़ रहे हैं। जल्द ही दोबारा देखें!"
+  },
+  "product": {
+    "price": {
+      "rupees": "₹{amount}",
+      "businessOff": "बिज़नेस {percent}% अतिरिक्त छूट",
+      "businessNote": "आपकी खास बिज़नेस कीमत",
+      "off": "{percent}% छूट",
+      "total": "कुल ({quantity} <unit></unit>):",
+      "youSave": "आप ₹{amount} बचाते हैं",
+      "inclTaxes": "सभी टैक्स सहित",
+      "inclTaxesRate": "सभी टैक्स सहित ({rate}% GST)"
+    },
+    "wishlist": {
+      "signInTitle": "लॉग इन ज़रूरी है",
+      "signInMessage": "विशलिस्ट में आइटम सहेजने के लिए कृपया लॉग इन करें।",
+      "signIn": "लॉग इन करें",
+      "later": "बाद में",
+      "added": "विशलिस्ट में जोड़ा गया!",
+      "removed": "विशलिस्ट से हटाया गया",
+      "failed": "विशलिस्ट अपडेट नहीं हो सकी",
+      "add": "विशलिस्ट में जोड़ें",
+      "remove": "विशलिस्ट से हटाएँ"
+    },
+    "gallery": {
+      "imagesOf": "{name} की तस्वीरें",
+      "showImage": "तस्वीर {number} दिखाएँ",
+      "imageAlt": "{name} - तस्वीर {number}",
+      "thumbnailAlt": "{name} - थंबनेल {number}",
+      "thumbnail": "थंबनेल {number}",
+      "previous": "पिछली तस्वीर",
+      "next": "अगली तस्वीर",
+      "expand": "बड़ा देखने के लिए क्लिक करें",
+      "sale": "सेल"
+    },
+    "delivery": {
+      "email": "ईमेल",
+      "free": {
+        "label": "मुफ़्त डिलीवरी",
+        "sub": "₹{amount} से ऊपर के ऑर्डर पर",
+        "detail": "₹{amount} से ऊपर के सभी ऑर्डर पर मुफ़्त डिलीवरी। इससे कम के ऑर्डर पर सामान्य शिपिंग शुल्क लगेगा।",
+        "time": "3–7 कार्य दिवसों में डिलीवरी",
+        "sameDay": "दोपहर 2 बजे से पहले दिए गए ऑर्डर उसी दिन भेजे जाते हैं",
+        "tracking": "भेजे जाने के बाद {channels} से ट्रैकिंग लिंक मिलेगा",
+        "areas": "दूर-दराज़ के इलाकों सहित पूरे भारत में डिलीवरी उपलब्ध",
+        "link": "शिपिंग नीति पढ़ें"
+      },
+      "returns": {
+        "label": "आसान वापसी",
+        "labelNo": "वापसी नहीं",
+        "sub": "{days} दिन की वापसी नीति",
+        "subNo": "यह प्रोडक्ट वापस नहीं किया जा सकता",
+        "detail": "डिलीवरी के {days} दिनों के भीतर बिना झंझट वापसी।",
+        "detailNo": "इस प्रोडक्ट की प्रकृति के कारण इसे वापस नहीं किया जा सकता।",
+        "raise": "डिलीवरी के {days} दिनों के भीतर वापसी का अनुरोध करें",
+        "unused": "आइटम बिना इस्तेमाल किया हुआ और मूल पैकिंग में होना चाहिए",
+        "refund": "पिकअप के बाद 5–7 कार्य दिवसों में रिफ़ंड",
+        "pickup": "आपके घर से मुफ़्त पिकअप",
+        "review": "ऑर्डर करने से पहले प्रोडक्ट की जानकारी ध्यान से पढ़ें",
+        "damaged": "क्षतिग्रस्त या खराब आइटम — 48 घंटों के भीतर सपोर्ट से संपर्क करें",
+        "wrong": "गलत आइटम मिला? हम बदलकर देंगे",
+        "team": "हमारी टीम सोम–शनि सुबह 9 से शाम 6 बजे तक उपलब्ध है",
+        "link": "वापसी और रिफ़ंड नीति पढ़ें"
+      },
+      "replacement": {
+        "label": "मुफ़्त रिप्लेसमेंट",
+        "labelNo": "रिप्लेसमेंट नहीं",
+        "sub": "{days} दिन की गारंटी",
+        "subNo": "यह प्रोडक्ट बदला नहीं जा सकता",
+        "detail": "खराब या क्षतिग्रस्त प्रोडक्ट के लिए {days} दिनों के भीतर मुफ़्त रिप्लेसमेंट।",
+        "detailNo": "यह प्रोडक्ट हमारी सामान्य नीति के तहत रिप्लेसमेंट के योग्य नहीं है।",
+        "request": "डिलीवरी के {days} दिनों के भीतर रिप्लेसमेंट का अनुरोध करें",
+        "defects": "निर्माण दोष और डिलीवरी में हुए नुकसान पर लागू",
+        "photos": "अनुरोध करते समय खराबी की तस्वीरें अपलोड करें",
+        "dispatch": "मंज़ूरी के 2–3 कार्य दिवसों में रिप्लेसमेंट भेजा जाता है",
+        "damaged": "डिलीवरी में नुकसान हुआ? 48 घंटों के भीतर तस्वीरों के साथ सपोर्ट से संपर्क करें",
+        "incorrect": "गलत आइटम मिलने पर बिना किसी शुल्क के बदला जाएगा",
+        "warranty": "निर्माण दोष ब्रांड वारंटी के तहत कवर होते हैं",
+        "contact": "मदद के लिए {email} पर हमसे संपर्क करें"
+      },
+      "genuine": {
+        "label": "100% असली",
+        "sub": "सत्यापित असली प्रोडक्ट",
+        "detail": "हर प्रोडक्ट सीधे अधिकृत वितरकों या निर्माताओं से लिया जाता है।",
+        "sourced": "सीधे अधिकृत वितरकों से लिया गया",
+        "noFakes": "नकली या ग्रे-मार्केट सामान बिल्कुल नहीं",
+        "inspection": "भेजने से पहले हर बार गुणवत्ता जाँच",
+        "warranty": "सभी असली प्रोडक्ट पर ब्रांड वारंटी मान्य",
+        "link": "वारंटी नीति पढ़ें"
+      },
+      "payment": {
+        "label": "सुरक्षित भुगतान",
+        "sub": "एन्क्रिप्टेड और सुरक्षित चेकआउट",
+        "detail": "सभी भुगतान एन्क्रिप्टेड, PCI-DSS मानक वाले गेटवे से होते हैं। आपके कार्ड और बैंक की जानकारी हमारे सर्वर पर कभी सेव नहीं होती।",
+        "ssl": "256-बिट SSL एन्क्रिप्टेड चेकआउट",
+        "methods": "UPI, कार्ड, नेट बैंकिंग और वॉलेट स्वीकार्य",
+        "cod": "योग्य ऑर्डर पर कैश ऑन डिलीवरी उपलब्ध",
+        "prepaid": "इस प्रोडक्ट के लिए केवल प्रीपेड ऑर्डर",
+        "confirm": "तुरंत भुगतान पुष्टि और रसीद",
+        "link": "भुगतान शर्तें पढ़ें",
+        "cards": "कार्ड",
+        "netBanking": "नेट बैंकिंग",
+        "wallets": "वॉलेट",
+        "codBadge": "कैश ऑन डिलीवरी"
+      },
+      "digitalNote": "डिजिटल प्रोडक्ट — तुरंत आपके वॉल्ट में मिलेगा। कोई शिपिंग नहीं।",
+      "checkTitle": "डिलीवरी जाँचें",
+      "pincodePlaceholder": "पिनकोड डालें",
+      "checking": "जाँच रहे हैं…",
+      "check": "जाँचें",
+      "deliverBy": "<b>{date}</b> तक डिलीवरी",
+      "change": "बदलें",
+      "invalidPincode": "सही 6 अंकों का पिनकोड डालें",
+      "checkFailed": "डिलीवरी जाँच नहीं हो सकी। फिर कोशिश करें।"
+    },
+    "media": {
+      "extras": "वीडियो, 3D और बहुत कुछ",
+      "documents": "दस्तावेज़ और डाउनलोड"
+    },
+    "stock": {
+      "lowStock": "बस कुछ ही बचे हैं — जल्दी ऑर्डर करें",
+      "notifyDone": "स्टॉक में वापस आने पर हम आपको ईमेल करेंगे।",
+      "emailPlaceholder": "अपना ईमेल डालें",
+      "notifyMe": "मुझे सूचित करें",
+      "inStock": "स्टॉक में है",
+      "outOfStock": "स्टॉक खत्म",
+      "notifyFailed": "सेव नहीं हो सका। फिर कोशिश करें।"
+    },
+    "options": {
+      "variant": "वेरिएंट",
+      "subVariant": "सब-वेरिएंट",
+      "subVariantLower": "सब-वेरिएंट",
+      "byPiece": "पीस के हिसाब से",
+      "modes": {
+        "weight": "वज़न",
+        "length": "लंबाई"
+      },
+      "buyBy": "खरीदने का तरीका",
+      "select": "{type} चुनें",
+      "selectWeight": "वज़न चुनें",
+      "selectLength": "लंबाई चुनें",
+      "nameOutOfStock": "{name} (स्टॉक खत्म)",
+      "outOfStockTag": "(स्टॉक खत्म)",
+      "showFewer": "कम दिखाएँ",
+      "showAll": "{count, plural, one {{count} विकल्प दिखाएँ} other {सभी {count} विकल्प दिखाएँ}}",
+      "subscribeChoose": "सब्सक्रिप्शन कीमत देखने के लिए कोई विकल्प चुनें।",
+      "subscribeChooseType": "सब्सक्रिप्शन कीमत देखने के लिए {type} चुनें।",
+      "selectFirst": "कृपया {type} चुनें"
+    },
+    "quantity": {
+      "label": "मात्रा"
+    },
+    "notices": {
+      "comingSoon": "जल्द आ रहा है — {date} से उपलब्ध",
+      "discontinued": "यह प्रोडक्ट बंद कर दिया गया है"
+    },
+    "actions": {
+      "buyNow": "अभी खरीदें",
+      "addToCart": "कार्ट में डालें",
+      "processing": "प्रोसेस हो रहा है...",
+      "adding": "जोड़ रहे हैं...",
+      "maxInCart": "अधिकतम मात्रा पहले से कार्ट में है",
+      "viewCart": "कार्ट देखें",
+      "openVault": "वॉल्ट में खोलें",
+      "added": "आइटम कार्ट में जोड़ा गया!",
+      "addFailed": "कार्ट में नहीं जोड़ा जा सका",
+      "checkoutFailed": "चेकआउट शुरू नहीं हो सका",
+      "unreachable": "सर्वर से संपर्क नहीं हो सका। कृपया फिर कोशिश करें।",
+      "chooseOptions": "विकल्प चुनें"
+    },
+    "reviews": {
+      "label": "5 में से {average} रेटिंग, {count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}}। समीक्षाओं पर जाएँ",
+      "count": "{count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}}"
+    },
+    "sticky": {
+      "quickBuy": "झटपट खरीदें",
+      "quickAdd": "झटपट कार्ट में डालें",
+      "qty": "मात्रा {quantity}"
+    },
+    "alsoViewed": "ग्राहकों ने ये भी देखे",
+    "bundle": {
+      "title": "अक्सर साथ खरीदे जाते हैं",
+      "include": "{name} शामिल करें",
+      "thisItem": "<b>यह आइटम: </b>{name}",
+      "from": "{price} से शुरू",
+      "chooseAbove": "ऊपर विकल्प चुनें",
+      "outOfStock": "स्टॉक खत्म",
+      "unavailable": "अभी उपलब्ध नहीं",
+      "total": "{count, plural, one {{count} आइटम} other {{count} आइटम}} का कुल",
+      "addSelected": "चुने हुए कार्ट में डालें",
+      "itemsAdded": "{count, plural, one {{count} आइटम कार्ट में डाला गया!} other {{count} आइटम कार्ट में डाले गए!}}",
+      "partlyAdded": "{total} में से {added} आइटम जोड़े गए। {failure}",
+      "itemFailure": "{name}: {reason}",
+      "notAdded": "जोड़ा नहीं जा सका"
+    },
+    "features": {
+      "title": "विशेषताएँ और उपयोग",
+      "key": "मुख्य विशेषताएँ",
+      "useCases": "उपयोग",
+      "whoUses": "कौन इस्तेमाल करता है",
+      "application": "अनुप्रयोग"
+    },
+    "description": {
+      "title": "प्रोडक्ट का विवरण"
+    },
+    "info": {
+      "inBox": "बॉक्स में क्या है",
+      "howToUse": "इस्तेमाल कैसे करें",
+      "care": "देखभाल",
+      "safety": "सुरक्षा चेतावनियाँ",
+      "faqs": "अक्सर पूछे जाने वाले सवाल",
+      "legal": "कानूनी जानकारी",
+      "manufacturer": "निर्माता",
+      "packer": "पैकर",
+      "importer": "आयातक",
+      "netQuantity": "शुद्ध मात्रा",
+      "mfgDate": "निर्माण का महीना और वर्ष",
+      "bestBefore": "इस तारीख से पहले उपयोग करें",
+      "origin": "मूल देश",
+      "consumerCare": "उपभोक्ता सेवा"
+    },
+    "specs": {
+      "title": "विशेष विवरण",
+      "handling": "संभालने के निर्देश",
+      "flags": {
+        "fragile": "नाज़ुक",
+        "hazardous": "खतरनाक",
+        "flammable": "ज्वलनशील",
+        "perishable": "जल्दी खराब होने वाला"
+      },
+      "groups": {
+        "keyDetails": "मुख्य जानकारी",
+        "technical": "तकनीकी विवरण",
+        "standards": "मानक और सुरक्षा",
+        "warrantyOrigin": "वारंटी और मूल",
+        "ordering": "ऑर्डर और रिटर्न",
+        "codes": "प्रोडक्ट कोड"
+      },
+      "labels": {
+        "brand": "ब्रांड",
+        "modelNumber": "मॉडल नंबर",
+        "series": "सीरीज़",
+        "partNumber": "पार्ट नंबर",
+        "material": "सामग्री",
+        "grade": "ग्रेड",
+        "finish": "फ़िनिश",
+        "color": "रंग",
+        "size": "साइज़",
+        "dimensions": "आयाम",
+        "netWeight": "शुद्ध वज़न",
+        "volume": "आयतन",
+        "license": "लाइसेंस",
+        "fileFormat": "फ़ाइल फ़ॉर्मैट",
+        "worksWith": "इनके साथ काम करता है",
+        "compliance": "अनुपालन",
+        "certifications": "प्रमाणन",
+        "safetyRating": "सुरक्षा रेटिंग",
+        "warranty": "वारंटी",
+        "countryOfOrigin": "मूल देश",
+        "shelfLife": "शेल्फ़ लाइफ़",
+        "condition": "स्थिति",
+        "suitableFor": "किनके लिए उपयुक्त",
+        "packSize": "पैक साइज़",
+        "minOrder": "न्यूनतम ऑर्डर",
+        "leadTime": "तैयारी का समय",
+        "returnWindow": "रिटर्न की अवधि",
+        "replacementPolicy": "रिप्लेसमेंट नीति",
+        "hsnCode": "HSN कोड",
+        "gstRate": "GST दर"
+      },
+      "years": "{count, plural, one {{count} साल} other {{count} साल}}",
+      "months": "{count, plural, one {{count} महीना} other {{count} महीने}}",
+      "days": "{count, plural, one {{count} दिन} other {{count} दिन}}",
+      "withType": "{span} ({type})",
+      "warrantyType": {
+        "manufacturer": "निर्माता",
+        "seller": "विक्रेता"
+      },
+      "conditions": {
+        "refurbished": "रीफ़र्बिश्ड",
+        "used": "इस्तेमाल किया हुआ",
+        "openBox": "ओपन बॉक्स"
+      },
+      "gender": {
+        "male": "पुरुष",
+        "female": "महिला"
+      },
+      "ageRange": "{min} से {max} साल",
+      "ageFrom": "{min}+ साल",
+      "ageUpTo": "{max} साल तक",
+      "units": "{count} यूनिट"
+    },
+    "meta": {
+      "notFound": "प्रोडक्ट नहीं मिला",
+      "description": "{store} से {name} खरीदें"
+    },
+    "breadcrumb": {
+      "home": "होम",
+      "products": "प्रोडक्ट"
+    },
+    "related": "मिलते-जुलते प्रोडक्ट"
+  },
+  "share": {
+    "checkOut": "{name} देखें",
+    "linkCopied": "लिंक क्लिपबोर्ड पर कॉपी हो गया!",
+    "product": "प्रोडक्ट शेयर करें"
+  },
+  "card": {
+    "businessOffer": "बिज़नेस ऑफ़र",
+    "sale": "सेल",
+    "digital": "डिजिटल",
+    "brand": "ब्रांड: {name}",
+    "category": "श्रेणी: {name}",
+    "businessPrice": "आपकी बिज़नेस कीमत",
+    "instantAccess": "तुरंत एक्सेस",
+    "viewDetails": "विवरण देखें",
+    "inclTaxesShort": "सभी टैक्स सहित",
+    "addToCart": "कार्ट में डालें",
+    "quickAdd": {
+      "preview": "यह प्रीव्यू है: आपका स्टोर लाइव होने पर कार्ट काम करेगा।",
+      "added": "कार्ट में जोड़ा गया!",
+      "addedCount": "{count, plural, one {{count} कार्ट में जोड़ा गया!} other {{count} कार्ट में जोड़े गए!}}",
+      "addFailed": "कार्ट में नहीं डाला जा सका",
+      "chooseOptionsFor": "{name} के विकल्प चुनें",
+      "buyName": "{name} खरीदें",
+      "addName": "{name} को झटपट कार्ट में डालें",
+      "decrease": "मात्रा घटाएँ",
+      "increase": "मात्रा बढ़ाएँ",
+      "loadingOptions": "विकल्प लोड हो रहे हैं...",
+      "loadFailed": "विकल्प लोड नहीं हो सके।",
+      "viewProduct": "प्रोडक्ट देखें",
+      "fromRupees": "₹{amount} से शुरू"
+    }
+  },
+  "wishlist": {
+    "filterAll": "सभी",
+    "emptyTitle": "आपकी विशलिस्ट खाली है",
+    "emptyMessage": "बाद में खरीदने के लिए अपने पसंदीदा आइटम सेव करें",
+    "removeTitle": "विशलिस्ट से हटाएँ",
+    "removeMessage": "क्या आप वाकई इस आइटम को अपनी विशलिस्ट से हटाना चाहते हैं?",
+    "removed": "आइटम विशलिस्ट से हटाया गया",
+    "removeFailed": "आइटम हटाया नहीं जा सका",
+    "movedToCart": "कार्ट में भेज दिया गया",
+    "backInStock": "फिर स्टॉक में",
+    "priceDropped": "कीमत {percent}% घटी",
+    "removeNamed": "{name} को विशलिस्ट से हटाएँ",
+    "was": "पहले <s>{price}</s>"
+  },
+  "discovery": {
+    "recentlyViewed": "हाल ही में देखे गए",
+    "viewFullDetails": "पूरा विवरण देखें",
+    "youMightAlsoLike": "आपको ये भी पसंद आ सकते हैं",
+    "alsoLike": "आपको ये भी पसंद आ सकते हैं",
+    "featuredForYou": {
+      "eyebrow": "आपके लिए चुना गया",
+      "title": "आपके लिए खास"
+    },
+    "exploreMore": "और देखें",
+    "subcategories": "{count, plural, one {{count} उपश्रेणी} other {{count} उपश्रेणियाँ}}"
+  },
+  "siteContent": {
+    "ratingOutOf": "5 में से {rating}",
+    "reviewBy": "{author}, <product></product> के बारे में",
+    "labels": {
+      "products": "प्रोडक्ट",
+      "categories": "श्रेणियाँ",
+      "brands": "ब्रांड",
+      "reviews": "समीक्षाएँ",
+      "offers": "ऑफ़र",
+      "gallery": "गैलरी"
+    },
+    "contact": {
+      "email": "ईमेल",
+      "phone": "फ़ोन",
+      "address": "पता",
+      "openingHours": "खुलने का समय"
+    },
+    "countdown": {
+      "days": "दिन",
+      "hours": "घंटे",
+      "mins": "मिनट",
+      "secs": "सेकंड"
+    }
+  },
+  "siteProduct": {
+    "card": {
+      "soldOut": "स्टॉक खत्म",
+      "chooseOptions": "विकल्प चुनें",
+      "buyNow": "अभी खरीदें",
+      "addToCart": "कार्ट में डालें",
+      "inStock": "स्टॉक में है",
+      "sale": "सेल",
+      "fromPrice": "{price} से शुरू",
+      "percentOff": "{percent}% छूट",
+      "rated": "रेटिंग 5 में से {rating}",
+      "ratedFrom": "{count, plural, one {{count} समीक्षा} other {{count} समीक्षाओं}} से रेटिंग 5 में से {rating}",
+      "wishlistSave": "{name} को अपनी विशलिस्ट में सेव करें",
+      "wishlistRemove": "{name} को अपनी विशलिस्ट से हटाएँ"
+    },
+    "badge": {
+      "new": "नया",
+      "featured": "चुनिंदा"
+    },
+    "relatedProducts": "मिलते-जुलते प्रोडक्ट"
+  },
+  "siteListing": {
+    "emptyFallback": "इन फ़िल्टर से कुछ भी मेल नहीं खाता। इन्हें बदलकर देखें।",
+    "inStock": "स्टॉक में है",
+    "onSale": "सेल पर",
+    "showing": "{total} {noun} में से {start}–{end} दिखा रहे हैं",
+    "count": "{total} {noun}"
+  },
+  "siteTaxonomy": {
+    "resultsFor": "“{term}” के नतीजे",
+    "allProducts": "सभी प्रोडक्ट",
+    "more": "+{count} और"
+  },
+  "notFound": {
+    "title": "हमें वह पेज नहीं मिला",
+    "body": "लिंक पुराना या गलत टाइप हुआ हो सकता है। जो चाहिए उसे खोजें, या इनमें से किसी से आगे बढ़ें।",
+    "searchLabel": "स्टोर में खोजें",
+    "popularCategories": "लोकप्रिय श्रेणियाँ",
+    "mainPages": "मुख्य पेज",
+    "helpAndSupport": "सहायता और सपोर्ट",
+    "pageTitle": "पेज नहीं मिला",
+    "pageBody": "यह पेज नहीं मिल सका।"
+  },
+  "siteChrome": {
+    "account": "खाता",
+    "yourAccount": "आपका खाता, {name}",
+    "alreadySubscribed": "हमारे ऑफ़र आपको {email} पर मिल रहे हैं।",
+    "previewSignup": "यह एक प्रीव्यू है: आपका स्टोर लाइव होने पर साइन-अप काम करेंगे।",
+    "subscribed": "हो गया: हमारे ऑफ़र आपको {email} पर मिलेंगे।",
+    "signupFailed": "यह नहीं हो पाया। कृपया फिर से कोशिश करें।",
+    "invalidEmail": "सही ईमेल पता डालें।",
+    "emailLabel": "ईमेल पता",
+    "signingUp": "साइन अप हो रहा है…",
+    "emailPlaceholder": "आपका ईमेल पता",
+    "subscribe": "सब्सक्राइब करें",
+    "logoAlt": "{name} का लोगो"
+  },
+  "compare": {
+    "similarTitle": "मिलते-जुलते प्रोडक्ट की तुलना करें",
+    "fullComparison": "पूरी तुलना",
+    "viewFullComparison": "पूरी तुलना देखें",
+    "viewing": "देख रहे हैं",
+    "change": "बदलें",
+    "addProduct": "प्रोडक्ट जोड़ें",
+    "searchToAdd": "जोड़ने के लिए प्रोडक्ट खोजें…",
+    "searchProduct": "प्रोडक्ट खोजें…",
+    "sameCategory": "समान श्रेणी",
+    "noProducts": "कोई प्रोडक्ट नहीं मिला।",
+    "typeMore": "खोजने के लिए कम से कम 2 अक्षर लिखें।",
+    "remove": "{name} हटाएँ",
+    "selected": "{count} चुने गए",
+    "compareNow": "अभी तुलना करें",
+    "stripLabel": "तुलना:",
+    "compare": "तुलना करें",
+    "compareCount": "तुलना करें ({count})",
+    "page": {
+      "metaTitle": "प्रोडक्ट तुलना | {store}",
+      "none": "तुलना के लिए कोई प्रोडक्ट उपलब्ध नहीं है।",
+      "crumb": "तुलना",
+      "title": "प्रोडक्ट तुलना",
+      "back": "← प्रोडक्ट पर वापस जाएँ",
+      "loading": "तुलना लोड हो रही है"
+    },
+    "specs": {
+      "category": "श्रेणी",
+      "weight": "वज़न",
+      "netWeight": "शुद्ध वज़न",
+      "safetyRating": "सुरक्षा रेटिंग",
+      "hsnCode": "HSN कोड",
+      "variantType": "वेरिएंट प्रकार",
+      "subVariant": "सब-वेरिएंट",
+      "packageDims": "पैकेज आयाम",
+      "packageType": "पैकेज प्रकार",
+      "origin": "मूल देश",
+      "hazards": "खतरे",
+      "barcode": "बारकोड"
+    }
+  },
+  "ai": {
+    "recap": {
+      "title": "आपका ऑर्डर एक नज़र में",
+      "badge": "AI सारांश",
+      "helpful": "काम का लगा?",
+      "liked": "पसंद आया",
+      "disliked": "पसंद नहीं आया",
+      "thanks": "आपकी राय के लिए धन्यवाद!",
+      "noted": "ठीक है, बताने के लिए धन्यवाद।"
+    },
+    "history": "आपकी पिछली खरीदारी से मेल: <b>{matches}</b>"
+  },
+  "reviews": {
+    "starAria": "{count, plural, one {{count} स्टार} other {{count} स्टार}} रेटिंग दें",
+    "toast": {
+      "notFound": "इस प्रोडक्ट पर आपकी समीक्षा नहीं मिली",
+      "needComment": "कृपया टिप्पणी लिखें",
+      "updated": "समीक्षा अपडेट हो गई!",
+      "updateFailed": "समीक्षा अपडेट नहीं हो सकी",
+      "loginSubmit": "समीक्षा भेजने के लिए कृपया लॉग इन करें",
+      "submitted": "समीक्षा भेज दी गई!",
+      "submitFailed": "समीक्षा भेजी नहीं जा सकी",
+      "generateFailed": "समीक्षा तैयार नहीं हो सकी",
+      "unreachable": "सर्वर से संपर्क नहीं हो सका",
+      "loginWrite": "समीक्षा लिखने के लिए कृपया लॉग इन करें"
+    },
+    "eyebrow": "खरीदार क्या कहते हैं",
+    "title": "ग्राहकों की समीक्षाएँ",
+    "sortBy": "क्रम",
+    "sort": {
+      "recent": "सबसे नई",
+      "highest": "सबसे ज़्यादा रेटिंग",
+      "lowest": "सबसे कम रेटिंग"
+    },
+    "editYours": "अपनी समीक्षा बदलें",
+    "write": "समीक्षा लिखें",
+    "writeShort": "समीक्षा",
+    "none": "अभी कोई समीक्षा नहीं",
+    "noneHint": "इस प्रोडक्ट का अनुभव सबसे पहले आप साझा करें।",
+    "noneHintShort": "अपना अनुभव सबसे पहले आप साझा करें",
+    "noRatings": "अभी कोई रेटिंग नहीं",
+    "rateFirst": "सबसे पहले रेटिंग दें",
+    "loading": "समीक्षाएँ लोड हो रही हैं",
+    "clearFilter": "फ़िल्टर हटाएँ",
+    "showing": "{stars, plural, one {{stars} स्टार} other {{stars} स्टार}} वाली {count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}} दिख रही हैं",
+    "verified": "सत्यापित",
+    "readMore": "और पढ़ें",
+    "noneWithStars": "{stars} स्टार वाली कोई समीक्षा नहीं",
+    "showMore": "और समीक्षाएँ दिखाएँ ({count} बाकी)",
+    "words": {
+      "poor": "खराब",
+      "fair": "ठीक-ठाक",
+      "good": "अच्छा",
+      "veryGood": "बहुत अच्छा",
+      "excellent": "बेहतरीन"
+    },
+    "form": {
+      "editTitle": "अपनी समीक्षा बदलें",
+      "rating": "रेटिंग",
+      "titleLabel": "शीर्षक <muted>(वैकल्पिक)</muted>",
+      "titlePlaceholder": "अपने अनुभव का सार लिखें",
+      "standsOut": "क्या खास लगा? <muted>(4 तक चुनें)</muted>",
+      "generating": "तैयार हो रहा है…",
+      "generate": "AI से लिखें",
+      "aiNote": "AI एक ड्राफ़्ट लिखता है — भेजने से पहले आप उसे बदल सकते हैं।",
+      "review": "समीक्षा",
+      "reviewPlaceholder": "प्रोडक्ट की क्वालिटी, डिलीवरी या दूसरे खरीदारों के लिए सुझाव लिखें…",
+      "photos": "फ़ोटो <muted>(वैकल्पिक, 3 तक)</muted>",
+      "addPhotos": "फ़ोटो जोड़ें",
+      "saving": "सेव हो रहा है…",
+      "save": "बदलाव सेव करें",
+      "submitting": "भेजा जा रहा है…",
+      "submit": "समीक्षा भेजें"
+    },
+    "tags": {
+      "greatQuality": "बढ़िया क्वालिटी",
+      "fastDelivery": "तेज़ डिलीवरी",
+      "worthPrice": "पैसा वसूल",
+      "asDescribed": "बिल्कुल बताए जैसा",
+      "wellPacked": "अच्छी पैकिंग",
+      "buyAgain": "फिर खरीदूँगा",
+      "recommend": "ज़रूर लें",
+      "goodQuality": "अच्छी क्वालिटी",
+      "decentDelivery": "ठीक डिलीवरी",
+      "goodValue": "अच्छी वैल्यू",
+      "mostlyAsDescribed": "ज़्यादातर बताए जैसा",
+      "nicelyPacked": "ढंग से पैक",
+      "considerAgain": "फिर लेने पर विचार करूँगा",
+      "averageQuality": "औसत क्वालिटी",
+      "deliveryOkay": "डिलीवरी ठीक रही",
+      "acceptablePrice": "कीमत ठीक",
+      "somewhatAsDescribed": "कुछ हद तक बताए जैसा",
+      "packagingImprove": "पैकिंग बेहतर हो सकती है",
+      "belowExpectations": "उम्मीद से कम",
+      "delayedDelivery": "देर से डिलीवरी",
+      "notWorthPrice": "कीमत के लायक नहीं",
+      "notAsDescribed": "बताए जैसा नहीं",
+      "poorPackaging": "खराब पैकिंग",
+      "veryPoorQuality": "बहुत खराब क्वालिटी",
+      "veryLateDelivery": "बहुत देर से डिलीवरी",
+      "notWorthIt": "पैसे बेकार",
+      "totallyDifferent": "बिल्कुल अलग प्रोडक्ट",
+      "damagedOnArrival": "टूटा-फूटा मिला"
+    }
+  },
+  "consent": {
+    "title": "इस स्टोर पर कुकी",
+    "body": "स्टोर चलाने के लिए हम ज़रूरी कुकी इस्तेमाल करते हैं। आपकी अनुमति से हम यह समझने के लिए एनालिटिक्स कुकी, और विज्ञापनों को आपके हिसाब से दिखाने व मापने के लिए विज्ञापन कुकी भी इस्तेमाल करते हैं। हमारी <link>गोपनीयता नीति</link> देखें।",
+    "essential": "ज़रूरी",
+    "essentialHint": "साइन-इन, कार्ट और चेकआउट। हमेशा चालू।",
+    "analytics": "एनालिटिक्स",
+    "analyticsHint": "विज़िट और पेज के आँकड़े (Google Analytics)।",
+    "advertising": "विज्ञापन",
+    "advertisingHint": "आपके हिसाब से विज्ञापन (Google AdSense), विज्ञापन मापन और रीमार्केटिंग (Google Ads)।",
+    "save": "पसंद सेव करें",
+    "customise": "पसंद चुनें",
+    "reject": "गैर-ज़रूरी अस्वीकार करें",
+    "accept": "सभी स्वीकार करें"
+  },
+  "assistant": {
+    "open": "AI सहायक खोलें",
+    "title": "शॉपिंग सहायक",
+    "titleNamed": "{store} सहायक",
+    "subtitle": "प्रोडक्ट · ऑर्डर · सुझाव",
+    "tryAsking": "ये पूछकर देखें",
+    "prompts": {
+      "gift": "तोहफ़ा ढूँढने में मदद करें",
+      "new": "इस हफ़्ते नया क्या है?",
+      "popular": "अभी क्या लोकप्रिय है?",
+      "orders": "मेरे हाल के ऑर्डर दिखाएँ",
+      "recommend": "मेरी पिछली खरीद के आधार पर प्रोडक्ट सुझाएँ"
+    },
+    "resultsFor": "“{query}” के खोज नतीजे",
+    "helpful": "काम का",
+    "notHelpful": "काम का नहीं",
+    "placeholder": "प्रोडक्ट या अपने ऑर्डर के बारे में पूछें…",
+    "send": "भेजें",
+    "unavailable": "सहायक अभी उपलब्ध नहीं है।",
+    "trouble": "मुझे अभी जवाब देने में दिक्कत हो रही है। थोड़ी देर में फिर कोशिश करें।",
+    "network": "नेटवर्क में गड़बड़ी। फिर कोशिश करें।",
+    "status": {
+      "delivered": "डिलीवर हो गया",
+      "granted": "एक्सेस मिल गया",
+      "shipped": "भेज दिया गया",
+      "processing": "तैयार हो रहा है",
+      "confirmed": "पक्का हो गया",
+      "pending": "लंबित",
+      "cancelled": "रद्द"
+    }
+  },
+  "support": {
+    "starters": {
+      "order": {
+        "label": "मेरा ऑर्डर कहाँ है?",
+        "text": "मेरा ऑर्डर कहाँ है?"
+      },
+      "cancel": {
+        "label": "ऑर्डर रद्द करें",
+        "text": "मैं एक ऑर्डर रद्द करना चाहता हूँ"
+      },
+      "refund": {
+        "label": "रिटर्न या रिफ़ंड",
+        "text": "मैं एक सामान लौटाना चाहता हूँ"
+      },
+      "address": {
+        "label": "डिलीवरी पता बदलें",
+        "text": "मुझे अपने ऑर्डर का डिलीवरी पता बदलना है"
+      },
+      "payment": {
+        "label": "भुगतान की समस्या",
+        "text": "मुझे एक भुगतान में समस्या है"
+      },
+      "person": {
+        "label": "किसी व्यक्ति से बात करें",
+        "text": "मैं किसी व्यक्ति से बात करना चाहता हूँ"
+      }
+    },
+    "fallbackName": "सपोर्ट",
+    "teamName": "{store} सपोर्ट",
+    "assistantName": "{store} सहायक",
+    "startFailed": "चैट शुरू नहीं हो सकी",
+    "actionFailed": "यह नहीं हो सका",
+    "assistantTyping": "सहायक लिख रहा है",
+    "nameTyping": "{name} लिख रहे हैं",
+    "agent": "एजेंट",
+    "ended": "चैट खत्म",
+    "online": "ऑनलाइन",
+    "joiningSoon": "सपोर्ट विशेषज्ञ जल्द जुड़ेंगे",
+    "instant": "तुरंत जवाब · कोई व्यक्ति कभी भी जुड़ सकता है",
+    "endChat": "चैट खत्म करें",
+    "welcome": "नमस्ते! हम कैसे मदद करें?",
+    "welcomeBody": "हमारा सहायक ऑर्डर ट्रैक, रद्द या रिटर्न कर सकता है, डिलीवरी पता बदल सकता है और तुरंत सवालों के जवाब दे सकता है। कभी भी किसी व्यक्ति से बात करने को कहें।",
+    "newChat": "नई चैट शुरू करें…",
+    "typeMessage": "अपना संदेश लिखें",
+    "loading": "लोड हो रहा है…",
+    "endedNote": "यह चैट खत्म हो गई है। नई शुरू करने के लिए नीचे लिखें।",
+    "endTitle": "यह चैट खत्म करें?",
+    "endBody": "आप कभी भी नई शुरू कर सकते हैं। बातचीत आपके इतिहास में रहेगी।",
+    "keepChatting": "चैट जारी रखें"
+  },
+  "select": {
+    "placeholder": "चुनें..."
+  },
+  "reviewPage": {
+    "missingToken": "समीक्षा टोकन नहीं है।",
+    "invalidLink": "लिंक अमान्य है या उसकी अवधि खत्म हो गई है।",
+    "loadFailed": "समीक्षा लोड नहीं हो सकी। फिर कोशिश करें।",
+    "needRating": "कृपया स्टार रेटिंग चुनें",
+    "store": "स्टोर",
+    "linkExpired": "लिंक की अवधि खत्म या अमान्य",
+    "goToStore": "स्टोर पर जाएँ",
+    "alreadyTitle": "पहले ही समीक्षा दे चुके हैं!",
+    "alreadyBody": "आप इस प्रोडक्ट की समीक्षा पहले ही दे चुके हैं। आपकी राय के लिए धन्यवाद!",
+    "shopMore": "और खरीदारी करें",
+    "thanksTitle": "आपकी समीक्षा के लिए धन्यवाद!",
+    "thanksBody": "आपकी समीक्षा भेज दी गई है और मंज़ूरी के बाद दिखेगी।",
+    "continueShopping": "खरीदारी जारी रखें",
+    "title": "हमारी सेवा कैसी रही?",
+    "subtitle": "दूसरे ग्राहकों की मदद के लिए अपना अनुभव साझा करें",
+    "yourRating": "आपकी रेटिंग",
+    "liked": "आपको क्या पसंद आया? <muted>(वैकल्पिक)</muted>",
+    "titleLabel": "समीक्षा का शीर्षक <muted>(वैकल्पिक)</muted>",
+    "yourReview": "आपकी समीक्षा",
+    "commentPlaceholder": "अपने अनुभव के बारे में दूसरों को बताएँ…",
+    "loading": "समीक्षा पेज लोड हो रहा है"
+  },
+  "birthday": {
+    "loading": "लोड हो रहा है",
+    "missingCode": "इस लिंक में कोड नहीं है।",
+    "invalidLink": "यह लिंक अब मान्य नहीं है।",
+    "saveFailed": "आपका जन्मदिन सेव नहीं हो सका।",
+    "cannotUse": "यह लिंक इस्तेमाल नहीं हो सकता",
+    "addFromAccount": "मेरे खाते से जोड़ें",
+    "thankYou": "धन्यवाद!",
+    "allSet": "सब हो गया",
+    "savedBody": "हमें आपका जन्मदिन मिल गया है। उस दिन हमारी ओर से तोहफ़े का इंतज़ार करें।",
+    "alreadyBody": "आपका जन्मदिन पहले से सेव है। आप इसे अपने खाते से बदल सकते हैं।",
+    "continueShopping": "खरीदारी जारी रखें",
+    "askNamed": "{name}, आपका जन्मदिन कब है?",
+    "ask": "आपका जन्मदिन कब है?",
+    "intro": "एक बार बताइए और हम हर साल आपको जन्मदिन का तोहफ़ा भेजेंगे।",
+    "dob": "जन्म तिथि",
+    "invalidDob": "सही जन्म तिथि डालें",
+    "saving": "सेव हो रहा है",
+    "save": "मेरा जन्मदिन सेव करें",
+    "privacy": "इसका उपयोग हम सिर्फ़ आपको जन्मदिन के ऑफ़र भेजने के लिए करते हैं।"
+  },
+  "home": {
+    "shopName": "{name} खरीदें",
+    "hero": {
+      "label": "खास पसंद",
+      "shopNow": "अभी खरीदें",
+      "badges": {
+        "newArrivals": "नए आगमन",
+        "topPicks": "बेहतरीन पसंद",
+        "bestSellers": "सबसे ज़्यादा बिकने वाले",
+        "trustedQuality": "भरोसेमंद क्वालिटी",
+        "inStock": "स्टॉक में है",
+        "precisionParts": "सटीक पुर्ज़े",
+        "heavyDuty": "हेवी ड्यूटी",
+        "staySafe": "सुरक्षित रहें"
+      },
+      "subtitles": {
+        "fasteners": "बोल्ट, नट, स्क्रू और बहुत कुछ — औद्योगिक उपयोग के लिए सटीक बनावट",
+        "powerTransmission": "वी-बेल्ट, टाइमिंग बेल्ट, बेयरिंग और ट्रांसमिशन पुर्ज़े",
+        "tools": "हर काम के लिए ड्रिल बिट, कटिंग टूल और एक्सेसरीज़",
+        "welding": "हर तरह के काम के लिए वेल्डिंग रॉड, इलेक्ट्रोड और एक्सेसरीज़",
+        "electrical": "औद्योगिक केबल, तार और इलेक्ट्रिकल एक्सेसरीज़",
+        "components": "गियर, फ़्लैंज, बेयरिंग और मशीन से बने पुर्ज़े",
+        "materialHandling": "चेन, हुक, पुली और भार उठाने के उपकरण",
+        "abrasives": "ग्राइंडिंग व्हील, कटिंग डिस्क और अब्रेसिव प्रोडक्ट",
+        "lubricants": "औद्योगिक लुब्रिकेंट, ग्रीस और विशेष रसायन",
+        "safety": "PPE, हेलमेट, दस्ताने और कार्यस्थल सुरक्षा का सामान"
+      },
+      "carousel": "कैरोसेल",
+      "slide": "स्लाइड",
+      "position": "{total} में से {number}",
+      "previous": "पिछली स्लाइड",
+      "next": "अगली स्लाइड",
+      "goTo": "स्लाइड {number} पर जाएँ: {title}"
+    },
+    "offers": {
+      "label": "ऑफ़र",
+      "goTo": "ऑफ़र {number} पर जाएँ"
+    },
+    "viewAll": "सभी देखें",
+    "learnMore": "और जानें",
+    "trust": {
+      "freeDelivery": "{amount} से ऊपर मुफ़्त डिलीवरी",
+      "gstInvoice": "हर ऑर्डर पर GST इनवॉइस",
+      "productsInStock": "10,000+ प्रोडक्ट स्टॉक में",
+      "securePayments": "सुरक्षित भुगतान",
+      "cod": "कैश ऑन डिलीवरी उपलब्ध"
+    },
+    "benefits": {
+      "gst": {
+        "title": "GST से 18% तक बचाएँ",
+        "sub": "मान्य GSTIN इनवॉइस के साथ हर खरीद पर इनपुट टैक्स क्रेडिट लें"
+      },
+      "bulk": {
+        "title": "थोक ऑर्डर पर छूट",
+        "sub": "बड़ी मात्रा में ऑर्डर करने वाले व्यवसायों के लिए खास कीमत — कोटेशन के लिए हमसे संपर्क करें"
+      },
+      "manager": {
+        "title": "समर्पित अकाउंट मैनेजर",
+        "sub": "पंजीकृत व्यवसायों को प्राथमिकता सहायता और निजी अकाउंट मैनेजर मिलता है"
+      }
+    },
+    "whyUs": {
+      "eyebrow": "हमें क्यों चुनें",
+      "title": "उद्योगों के लिए बनाया गया",
+      "tenantTitle": "हमसे खरीदारी क्यों करें",
+      "fastDelivery": {
+        "title": "तेज़ डिलीवरी",
+        "desc": "पूरे भारत में तुरंत डिस्पैच और आपके दरवाज़े तक भरोसेमंद डिलीवरी।"
+      },
+      "wideRange": {
+        "title": "विस्तृत रेंज",
+        "desc": "फ़ास्टनर, पावर टूल, इलेक्ट्रिकल, वेल्डिंग और सैकड़ों औद्योगिक श्रेणियाँ।"
+      },
+      "support": {
+        "title": "24/7 सहायता",
+        "desc": "सही प्रोडक्ट जल्दी ढूँढने में मदद के लिए विशेषज्ञ टीम हमेशा उपलब्ध।"
+      },
+      "packed": {
+        "title": "ध्यान से पैक",
+        "desc": "हर ऑर्डर भेजने से पहले जाँचकर पैक किया जाता है, और आपके दरवाज़े तक ट्रैकिंग मिलती है।"
+      },
+      "checkout": {
+        "title": "सुरक्षित चेकआउट",
+        "desc": "UPI, कार्ड या नेट बैंकिंग से सुरक्षित भुगतान करें।"
+      },
+      "help": {
+        "title": "मदद के लिए हाज़िर",
+        "desc": "किसी भी ऑर्डर के बारे में लिखें या कॉल करें, हम हल कर देंगे।"
+      }
+    },
+    "categoryGrid": {
+      "eyebrow": "एक्सप्लोर करें"
+    },
+    "brands": {
+      "eyebrow": "भरोसेमंद नाम",
+      "title": "ब्रांड के अनुसार खरीदें",
+      "all": "सभी ब्रांड",
+      "itemCount": "{count, plural, one {{count} आइटम} other {{count} आइटम}}"
+    },
+    "deal": {
+      "eyebrow": "सीमित समय",
+      "title": "आज की डील"
+    },
+    "countdown": {
+      "days": "दिन",
+      "hrs": "घंटे",
+      "min": "मिनट",
+      "sec": "सेकंड",
+      "endsIn": "ऑफ़र खत्म होने में"
+    },
+    "countdownDeal": {
+      "eyebrow": "सीमित समय",
+      "title": "डील जल्द खत्म होगी",
+      "cta": "डील पाएँ"
+    },
+    "about": {
+      "eyebrow": "हमारे बारे में",
+      "tenantEyebrow": "हमारे बारे में",
+      "title": "आपका भरोसेमंद हार्डवेयर पार्टनर",
+      "tenantTitle": "हमारी कहानी",
+      "body": "हम प्रोडक्ट की विस्तृत रेंज को विशेषज्ञ सेवा के साथ जोड़ते हैं, ताकि आपका काम बिना रुकावट और कुशलता से चले।",
+      "tenantCta": "और जानें",
+      "teamAlt": "{storeName} टीम",
+      "years": "कारोबार में साल",
+      "customers": "खुश ग्राहक",
+      "story": "{storeName} आपके लिए लाता है गुणवत्ता वाले चुनिंदा प्रोडक्ट, पूरे भारत में डिलीवरी के साथ।"
+    },
+    "businessCta": {
+      "eyebrow": "व्यवसाय के लिए",
+      "tenantEyebrow": "व्यवसाय के लिए",
+      "title": "व्यवसाय के लिए खरीद रहे हैं?",
+      "subtitle": "थोक छूट, GSTIN इनवॉइस और समर्पित अकाउंट मैनेजर। पूरे भारत में 500+ व्यवसायों का भरोसा।",
+      "tenantSubtitle": "बिज़नेस कीमतें, GST इनवॉइस और थोक ऑर्डर के लिए कोटेशन।",
+      "cta": "अभी पंजीकरण करें",
+      "tenantCta": "अभी पंजीकरण करें",
+      "tieredPricing": "मात्रा के अनुसार थोक कीमत",
+      "gstInvoices": "GST-अनुरूप इनवॉइस",
+      "rfq": "24 घंटे में RFQ का जवाब",
+      "quotes": "अनुरोध पर कोटेशन"
+    },
+    "testimonials": {
+      "eyebrow": "ग्राहक समीक्षाएँ",
+      "title": "हमारे ग्राहक क्या कहते हैं",
+      "verified": "सत्यापित खरीद"
+    },
+    "products": "प्रोडक्ट",
+    "bundles": {
+      "title": "बंडल डील",
+      "eyebrow": "साथ में बेहतर",
+      "badge": "बंडल"
+    },
+    "restocked": "स्टॉक वापस आया",
+    "categoryTabs": {
+      "eyebrow": "सबसे ज़्यादा बिकने वाले",
+      "title": "श्रेणी के अनुसार चुनिंदा",
+      "viewAll": "{name} में सभी देखें"
+    },
+    "blog": {
+      "eyebrow": "गाइड",
+      "title": "सुझाव और तरीके",
+      "readMore": "और पढ़ें"
+    },
+    "social": {
+      "eyebrow": "हमसे जुड़े रहें",
+      "title": "सोशल मीडिया पर हमें पाएँ",
+      "follow": "हमें फ़ॉलो करें",
+      "openPost": "पोस्ट खोलें"
+    },
+    "stats": {
+      "eyebrow": "आँकड़ों में",
+      "title": "हमारे ग्राहकों का भरोसा",
+      "ordersShipped": "भेजे गए ऑर्डर",
+      "products": "चुनने के लिए प्रोडक्ट",
+      "cities": "सेवा वाले शहर",
+      "customers": "खुश ग्राहक"
+    },
+    "shopNow": "अभी खरीदें",
+    "stories": {
+      "eyebrow": "आज के ताज़ा",
+      "title": "स्टोरीज़",
+      "group": "{title}, {count, plural, one {{count} स्टोरी} other {{count} स्टोरीज़}}",
+      "groupSeen": "{title}, {count, plural, one {{count} स्टोरी} other {{count} स्टोरीज़}}, देखी गई",
+      "scrollLeft": "स्टोरीज़ बाईं ओर स्क्रॉल करें",
+      "scrollRight": "स्टोरीज़ दाईं ओर स्क्रॉल करें",
+      "dialog": "{title} की स्टोरीज़",
+      "close": "स्टोरीज़ बंद करें",
+      "position": "{title}, {total} में से {number}",
+      "previous": "पिछली स्टोरी",
+      "next": "अगली स्टोरी"
+    },
+    "spotlight": {
+      "eyebrow": "स्पॉटलाइट",
+      "viewProduct": "प्रोडक्ट देखें"
+    },
+    "slides": {
+      "label": "स्लाइड",
+      "from": "{price} से शुरू"
+    },
+    "rewards": {
+      "eyebrow": "आपका इनाम",
+      "title": "घुमाएँ और जीतें",
+      "scratchTitle": "स्क्रैच करें और जीतें",
+      "cta": "अभी खेलें",
+      "intro": {
+        "once": "एक बार खेलें। कूपन जीतें और वह सीधे आपके अकाउंट में आ जाएगा।",
+        "daily": "दिन में एक बार खेलें। कूपन जीतें और वह सीधे आपके अकाउंट में आ जाएगा।",
+        "weekly": "हफ़्ते में एक बार खेलें। कूपन जीतें और वह सीधे आपके अकाउंट में आ जाएगा।"
+      },
+      "signInPrompt": "खेलने के लिए साइन इन करें — जीता हुआ हर कूपन आपके लिए सेव रहता है।",
+      "playing": "खेल जारी…",
+      "scratchHint": "या अपनी उँगली से कार्ड खुरचें",
+      "playError": "अभी खेल नहीं सके। कृपया फिर कोशिश करें।",
+      "codeCopied": "कूपन कोड कॉपी हो गया",
+      "copyFailed": "कोड कॉपी नहीं हो सका",
+      "signInTitle": "खेलने के लिए साइन इन करें",
+      "signInSaved": "आपका कूपन आपके अकाउंट में सेव होता है।",
+      "signIn": "साइन इन करें",
+      "againOnce": "आप इसे खेल चुके हैं।",
+      "againAfter": "{when} के बाद फिर आएँ।",
+      "againTomorrow": "कल फिर आएँ।",
+      "againWeek": "अगले हफ़्ते फिर आएँ।",
+      "won": "आपने जीता",
+      "thisTime": "इस बार",
+      "lastPlay": "आपका पिछला खेल",
+      "copy": "कॉपी करें",
+      "used": "आप यह कूपन इस्तेमाल कर चुके हैं।",
+      "expired": "इस कूपन की अवधि खत्म हो गई है।",
+      "saved": "आपके अकाउंट में सेव है। कार्ट में कुछ डालें और वहाँ लगाएँ।",
+      "applyInCart": "कार्ट में लगाएँ",
+      "yourCoupons": "आपके कूपन",
+      "noCoupon": "इस बार कूपन नहीं — खेलने के लिए धन्यवाद।",
+      "wheelLabel": "इनाम चक्र: {prizes}",
+      "scratchCard": "स्क्रैच कार्ड",
+      "scratchCardPrize": "स्क्रैच कार्ड: {prize}",
+      "youGot": "आपको मिला",
+      "scratchToReveal": "देखने के लिए स्क्रैच करें",
+      "reveal": "दिखाएँ"
+    },
+    "preview": {
+      "move": "↕ खिसकाएँ",
+      "moveTitle": "इस ब्लॉक को खिसकाने के लिए खींचें",
+      "moving": "खिसका रहे हैं: {text}",
+      "block": "ब्लॉक"
+    },
+    "business": {
+      "signIn": "साइन इन करें",
+      "reorderSignIn": "अपने सबसे ज़्यादा खरीदे जाने वाले प्रोडक्ट दोबारा ऑर्डर करने के लिए अपने बिज़नेस अकाउंट में साइन इन करें।",
+      "offersSignIn": "अपनी बिज़नेस कीमतें देखने के लिए अपने बिज़नेस अकाउंट में साइन इन करें।",
+      "accountSignIn": "अपने ऑर्डर, बकाया भुगतान और खुले कोटेशन देखने के लिए साइन इन करें।",
+      "reorder": {
+        "eyebrow": "फिर खरीदें",
+        "title": "अपना नियमित सामान दोबारा ऑर्डर करें"
+      },
+      "offers": {
+        "eyebrow": "बिज़नेस कीमतें",
+        "title": "आपके बिज़नेस ऑफ़र"
+      },
+      "quotes": {
+        "eyebrow": "कोटेशन",
+        "title": "थोक में खरीद रहे हैं?",
+        "subtitle": "अपनी सूची भेजें और बिज़नेस शर्तों पर कोटेशन पाएँ।",
+        "cta": "कोटेशन माँगें",
+        "open": "खुले कोटेशन",
+        "viewAll": "सभी कोटेशन देखें",
+        "itemsOn": "{count, plural, one {{count} आइटम} other {{count} आइटम}} · {date}"
+      },
+      "account": {
+        "eyebrow": "आपका अकाउंट",
+        "title": "अकाउंट एक नज़र में",
+        "recentOrders": "हाल के ऑर्डर",
+        "paymentsDue": "बकाया भुगतान",
+        "noOrders": "अभी कोई ऑर्डर नहीं।",
+        "viewAllOrders": "सभी ऑर्डर देखें",
+        "nothingDue": "कोई बकाया नहीं",
+        "unpaid": "{count, plural, one {{count} ऑर्डर का भुगतान बाकी} other {{count} ऑर्डर का भुगतान बाकी}}",
+        "viewOrders": "ऑर्डर देखें",
+        "inProgress": "{count, plural, one {कोटेशन प्रक्रिया में} other {कोटेशन प्रक्रिया में}}",
+        "viewQuotes": "कोटेशन देखें",
+        "company": "आपका व्यवसाय",
+        "gstin": "GSTIN {number}",
+        "contact": "आपका सेल्स संपर्क"
+      }
+    }
+  },
+  "announcement": {
+    "label": "घोषणा"
+  },
+  "skeleton": {
+    "cart": {
+      "loading": "कार्ट लोड हो रहा है",
+      "title": "शॉपिंग कार्ट",
+      "orderSummary": "ऑर्डर का सारांश",
+      "couponCode": "कूपन कोड",
+      "apply": "लागू करें",
+      "saveForLater": "बाद के लिए सेव करें",
+      "lineSubtotal": "उप-योग:",
+      "subtotalCount": "उप-योग (<count></count>)"
+    },
+    "total": {
+      "subtotal": "उप-योग",
+      "total": "कुल",
+      "taxNote": "कीमत में सभी टैक्स शामिल हैं"
+    },
+    "checkout": {
+      "loading": "चेकआउट लोड हो रहा है",
+      "title": "ऑर्डर करें",
+      "orderItems": "ऑर्डर के आइटम",
+      "deliveryAddress": "डिलीवरी का पता",
+      "change": "बदलें",
+      "notes": "ऑर्डर नोट (वैकल्पिक)",
+      "notesPlaceholder": "कोई खास निर्देश या अनुरोध...",
+      "paymentMethod": "भुगतान का तरीका",
+      "delivery": "डिलीवरी",
+      "orderSummary": "ऑर्डर का सारांश",
+      "contactUs": "हमसे संपर्क करें"
+    },
+    "trust": {
+      "secure": "सुरक्षित चेकआउट",
+      "ssl": "256-बिट SSL एन्क्रिप्शन",
+      "returns": "आसान वापसी",
+      "returnPolicy": "7 दिन की रिटर्न पॉलिसी",
+      "genuine": "असली प्रोडक्ट",
+      "authentic": "100% असली सामान",
+      "support": "24×7 सहायता",
+      "help": "मदद के लिए हमेशा तैयार"
+    },
+    "review": {
+      "loading": "ऑर्डर की समीक्षा लोड हो रही है",
+      "title": "ऑर्डर की समीक्षा",
+      "subtitle": "ऑर्डर देने से पहले अपने ऑर्डर का विवरण जांचें",
+      "deliveryAddress": "डिलीवरी का पता",
+      "addAddress": "+ नया पता जोड़ें",
+      "orderItemsCount": "ऑर्डर के आइटम (<count></count>)",
+      "orderSummary": "ऑर्डर सारांश",
+      "subtotal": "उप-योग",
+      "deliveryCharges": "डिलीवरी शुल्क",
+      "haveCoupon": "कूपन है?",
+      "enterCode": "कोड डालें",
+      "apply": "लागू करें",
+      "notes": "ऑर्डर नोट्स (वैकल्पिक)",
+      "notesPlaceholder": "कोई खास निर्देश...",
+      "paymentMethod": "भुगतान का तरीका"
+    },
+    "subscribe": {
+      "loading": "सब्सक्रिप्शन लोड हो रहा है",
+      "title": "अपना सब्सक्रिप्शन शुरू करें",
+      "addNew": "+ नया जोड़ें",
+      "eachCycle": "हर साइकल",
+      "total": "हर साइकल का कुल"
+    },
+    "account": {
+      "loading": "खाता लोड हो रहा है",
+      "totalOrders": "कुल ऑर्डर",
+      "totalSpent": "कुल खर्च",
+      "active": "सक्रिय",
+      "activeOrders": "सक्रिय ऑर्डर",
+      "profile": "प्रोफ़ाइल",
+      "phone": "फ़ोन",
+      "dob": "जन्म तारीख",
+      "memberSince": "सदस्य बने",
+      "defaultAddress": "डिफ़ॉल्ट पता",
+      "manage": "प्रबंधित करें",
+      "recentOrders": "हाल के ऑर्डर"
+    },
+    "orders": {
+      "loading": "ऑर्डर लोड हो रहे हैं",
+      "loadingOne": "ऑर्डर लोड हो रहा है",
+      "viewDetails": "विवरण देखें",
+      "number": "ऑर्डर नंबर",
+      "date": "ऑर्डर की तारीख",
+      "total": "कुल",
+      "viewOrderDetails": "ऑर्डर का विवरण देखें",
+      "search": "ऑर्डर खोजें…",
+      "heading": "ऑर्डर #<number></number>",
+      "placedOn": "<date></date> को ऑर्डर किया गया",
+      "items": "ऑर्डर के आइटम (<count></count>)",
+      "subtotal": "उप-योग",
+      "grandTotal": "कुल"
+    },
+    "addresses": {
+      "loading": "पते लोड हो रहे हैं",
+      "all": "सभी",
+      "shipping": "शिपिंग",
+      "billing": "बिलिंग",
+      "addNew": "+ नया पता जोड़ें"
+    },
+    "transactions": {
+      "loading": "लेन-देन लोड हो रहे हैं",
+      "all": "सभी",
+      "refunded": "रिफ़ंड हुआ"
+    },
+    "subscriptions": {
+      "loading": "सब्सक्रिप्शन लोड हो रहे हैं"
+    },
+    "quotes": {
+      "loading": "कोटेशन लोड हो रहे हैं",
+      "intro": "अपने RFQ अनुरोध ट्रैक करें। हमारी टीम देखकर जवाब देगी।"
+    },
+    "rewards": {
+      "loading": "रिवॉर्ड लोड हो रहे हैं",
+      "redeemTitle": "पॉइंट रिडीम करें",
+      "pointsToRedeem": "रिडीम करने के लिए पॉइंट",
+      "history": "पॉइंट इतिहास",
+      "how": "यह कैसे काम करता है",
+      "tier": "टियर",
+      "pointsNeeded": "ज़रूरी पॉइंट",
+      "rate": "कमाई दर"
+    },
+    "referrals": {
+      "loading": "रेफ़रल लोड हो रहे हैं",
+      "eyebrow": "रेफ़र करें और कमाएँ",
+      "subtitle": "जब कोई दोस्त आपके लिंक से साइन अप करे और उसका पहला ऑर्डर डिलीवर हो जाए, तो पॉइंट आपके।",
+      "copy": "कॉपी करें",
+      "share": "शेयर करें",
+      "orCode": "या अपना कोड शेयर करें <code></code>",
+      "joined": "जुड़े दोस्त",
+      "rewarded": "इनाम मिले",
+      "points": "कमाए पॉइंट",
+      "left": "इस साल बाकी",
+      "friends": "आपके दोस्त",
+      "how": "यह कैसे काम करता है"
+    },
+    "wishlist": {
+      "loading": "विशलिस्ट लोड हो रही है"
+    },
+    "auth": {
+      "loadingLogin": "लॉग इन लोड हो रहा है",
+      "loadingSignup": "साइन अप लोड हो रहा है",
+      "welcome": "आपका फिर से स्वागत है",
+      "create": "खाता बनाएँ",
+      "loginSubtitle": "अपने <store></store> खाते में लॉग इन करें",
+      "joinSubtitle": "खास ऑफ़र के लिए <store></store> से जुड़ें",
+      "googleLogin": "Google से जारी रखें",
+      "googleSignup": "Google से साइन अप करें",
+      "loginDivider": "या ईमेल या मोबाइल से जारी रखें",
+      "signupDivider": "या ईमेल से साइन अप करें",
+      "identifierLabel": "ईमेल या मोबाइल नंबर",
+      "identifierPlaceholder": "your@email.com या 10 अंकों का नंबर",
+      "sendVia": "OTP इसके ज़रिए भेजें",
+      "firstName": "पहला नाम *",
+      "firstNameExample": "राहुल",
+      "lastName": "अंतिम नाम",
+      "lastNameExample": "शर्मा",
+      "email": "ईमेल पता *",
+      "mobile": "मोबाइल नंबर *",
+      "dob": "जन्मतिथि *",
+      "dobPlaceholder": "दिन/माह/वर्ष",
+      "channelQuestion": "आप अपना OTP कैसे पाना चाहेंगे?",
+      "sendCode": "सत्यापन कोड भेजें",
+      "noAccount": "खाता नहीं है? <link>नया खाता बनाएँ</link>",
+      "haveAccount": "पहले से खाता है? <link>यहाँ लॉग इन करें</link>"
+    },
+    "loadingNamed": "{title} लोड हो रहा है",
+    "businessAuth": {
+      "signin": {
+        "headline": "आपका खास B2B पार्टनर पोर्टल",
+        "sub": "खास कीमतें पाएँ, थोक ऑर्डर पर कोटेशन माँगें और अपनी बिज़नेस खरीदारी संभालें, सब एक ही जगह।",
+        "footnote": "थोक कीमतें खुलने से पहले बिज़नेस खातों की जाँच की जाती है।",
+        "cornerPrompt": "नए बिज़नेस पार्टनर?",
+        "cornerAction": "साइन अप",
+        "title": "बिज़नेस साइन इन",
+        "intro": "अपने <store></store> बिज़नेस पार्टनर खाते में साइन इन करें",
+        "footer": "नए बिज़नेस पार्टनर? <link>एक्सेस के लिए आवेदन करें</link>"
+      },
+      "signup": {
+        "headline": "बिज़नेस पार्टनर बनें",
+        "sub": "थोक कीमतों, बल्क कोटेशन और अपनी कंपनी के नाम पर GST इनवॉइस के लिए बस एक बार आवेदन करें।",
+        "footnote": "आवेदनों की जाँच 24–48 घंटे के भीतर होती है।",
+        "cornerPrompt": "पहले से खाता है?",
+        "cornerAction": "साइन इन करें",
+        "title": "बिज़नेस साइन अप",
+        "intro": "खास कीमतें पाने के लिए बिज़नेस पार्टनर खाता बनाएँ।",
+        "sendCode": "सत्यापन कोड भेजें",
+        "footer": "पहले से खाता है? <link>साइन इन</link>"
+      },
+      "google": "Google से जारी रखें",
+      "backToStore": "← स्टोर पर वापस जाएँ",
+      "orEmail": "या ईमेल से जारी रखें",
+      "emailLabel": "बिज़नेस ईमेल",
+      "sendVia": "OTP कहाँ भेजें",
+      "points": {
+        "rates": "आपकी श्रेणियों पर खास छूट दरें",
+        "rfq": "किसी भी प्रोडक्ट पर कोटेशन का अनुरोध (RFQ)",
+        "support": "थोक ऑर्डर के लिए खास सहायता",
+        "history": "पूरा ऑर्डर इतिहास और GST इनवॉइस"
+      }
+    },
+    "product": {
+      "loading": "प्रोडक्ट लोड हो रहा है"
+    },
+    "listing": {
+      "loadingProducts": "प्रोडक्ट लोड हो रहे हैं",
+      "productsCount": "प्रोडक्ट (<count></count>)"
+    },
+    "home": {
+      "loading": "होम लोड हो रहा है"
+    },
+    "loading": "लोड हो रहा है",
+    "about": {
+      "loading": "हमारे बारे में लोड हो रहा है",
+      "title": "<store></store> के बारे में",
+      "subtitle": "अच्छी गुणवत्ता वाले प्रोडक्ट और सेवाओं के लिए आपका भरोसेमंद साथी",
+      "whoWeAre": "हम कौन हैं",
+      "intro": "<store></store> आपका भरोसेमंद साथी है, जहाँ अच्छी गुणवत्ता वाले प्रोडक्ट की बड़ी रेंज मिलती है। आपकी हर ज़रूरत के लिए बढ़िया पुर्ज़े आसानी से उपलब्ध रहें, यह हमारा वादा है।",
+      "experience": "बरसों के अनुभव से हमने भरोसे, गुणवत्ता और बेहतरीन ग्राहक सेवा की पहचान बनाई है। हमारा लक्ष्य है कि सही औज़ार और प्रोडक्ट के साथ आपका काम बिना रुकावट चलता रहे।",
+      "availability": "हम अच्छी गुणवत्ता वाले प्रोडक्ट और पुर्ज़े हमेशा उपलब्ध रखते हैं। अपना काम बिना रुके चलाने के लिए भरोसेमंद प्रोडक्ट और विशेषज्ञ सेवा के लिए हम पर भरोसा करें!",
+      "whyUs": "हमें क्यों चुनें",
+      "quality": {
+        "title": "बढ़िया क्वालिटी के प्रोडक्ट",
+        "body": "हम सिर्फ़ TVS, UNBRAKO, Taparia जैसे भरोसेमंद ब्रांड के असली और बढ़िया प्रोडक्ट रखते हैं।"
+      },
+      "support": {
+        "title": "24/7 सहायता",
+        "body": "हमारी 24/7 सहायता से चौबीसों घंटे मदद पाएँ--जब भी ज़रूरत हो, हम हाज़िर हैं!"
+      },
+      "range": {
+        "title": "विस्तृत रेंज",
+        "body": "नट-बोल्ट से लेकर पावर टूल और बेल्ट तक, ज़रूरत का हर सामान एक ही जगह मिलता है।"
+      },
+      "team": {
+        "title": "विशेषज्ञ टीम",
+        "body": "हमारा जानकार स्टाफ़ ठीक वही ढूँढने में आपकी मदद के लिए तैयार है जो आपको चाहिए।"
+      },
+      "offer": "हम क्या देते हैं",
+      "offerNote": "आपके भरोसेमंद ब्रांड के प्रीमियम प्रोडक्ट",
+      "viewCategories": "सभी श्रेणियाँ देखें",
+      "ctaTitle": "शुरू करने के लिए तैयार हैं?",
+      "ctaBody": "प्रोडक्ट और सेवा से जुड़ी हर ज़रूरत के लिए आज ही हमसे संपर्क करें।",
+      "contact": "हमसे संपर्क करें",
+      "browse": "प्रोडक्ट ब्राउज़ करें"
+    },
+    "support": {
+      "loading": "सहायता लोड हो रही है",
+      "eyebrow": "मदद और सहायता",
+      "title": "हम आपकी क्या मदद करें?",
+      "subtitle": "हमारे सहायता बॉट से चैट करें या सीधे हमसे बात करें।",
+      "contactUs": "हमसे संपर्क करें",
+      "phone": "फ़ोन",
+      "email": "ईमेल",
+      "address": "पता",
+      "hours": "कारोबार का समय",
+      "quickLinks": "झटपट लिंक",
+      "links": {
+        "orders": "मेरे ऑर्डर",
+        "quotes": "मेरे कोटेशन",
+        "account": "मेरा खाता",
+        "wishlist": "विशलिस्ट",
+        "products": "प्रोडक्ट ब्राउज़ करें",
+        "categories": "सभी श्रेणियाँ",
+        "about": "हमारे बारे में"
+      },
+      "legalTitle": "कानूनी और नीतियाँ",
+      "policies": {
+        "privacy": "गोपनीयता नीति",
+        "terms": "नियम और शर्तें",
+        "returns": "रिटर्न और रिफ़ंड नीति",
+        "shipping": "शिपिंग नीति",
+        "cancellation": "रद्दीकरण नीति",
+        "warranty": "वारंटी नीति",
+        "faq": "अक्सर पूछे जाने वाले सवाल",
+        "grievance": "शिकायत निवारण"
+      },
+      "chatEyebrow": "सहायता चैट",
+      "chatTitle": "हमसे चैट करें"
+    }
+  },
+  "preview": {
+    "signInTitle": "अपने {store} खाते में साइन इन करें",
+    "signUpTitle": "अपना {store} खाता बनाएँ",
+    "channelEmail": "ईमेल",
+    "sendOtp": "OTP भेजें",
+    "firstName": "पहला नाम",
+    "emailAddress": "ईमेल पता",
+    "mobileNumber": "मोबाइल नंबर",
+    "mobilePlaceholder": "10 अंकों का नंबर",
+    "haveAccount": "पहले से खाता है? <link>लॉग इन करें</link>",
+    "editProfile": "प्रोफ़ाइल बदलें",
+    "noOrders": "अभी तक कोई ऑर्डर नहीं",
+    "savedItems": "{count, plural, one {{count} आइटम सेव है} other {{count} आइटम सेव हैं}}",
+    "open": "खोलें",
+    "status": {
+      "ordered": "ऑर्डर किया गया",
+      "confirmed": "कन्फ़र्म",
+      "shipped": "भेज दिया गया",
+      "outForDelivery": "डिलीवरी के लिए निकल चुका",
+      "delivered": "डिलीवर हो गया"
+    },
+    "orderHeading": "ऑर्डर #{number}",
+    "placedOn": "{date} को ऑर्डर किया गया",
+    "arrivingBy": "<b>{date}</b> तक पहुँचेगा",
+    "items": "आइटम",
+    "trackShipment": "शिपमेंट ट्रैक करें",
+    "downloadInvoice": "इनवॉइस डाउनलोड करें",
+    "deliveryAddress": "डिलीवरी का पता",
+    "payment": "भुगतान",
+    "delivery": "डिलीवरी",
+    "free": "मुफ़्त",
+    "paidByUpi": "UPI से भुगतान किया गया",
+    "addProduct": "+ प्रोडक्ट जोड़ें",
+    "policyText": {
+      "privacy": "हम आपकी निजी जानकारी कैसे लेते, इस्तेमाल करते और सुरक्षित रखते हैं।",
+      "terms": "हमसे खरीदारी करते समय लागू होने वाली शर्तें।",
+      "returns": "रिटर्न, रिप्लेसमेंट और रिफ़ंड कैसे होते हैं।",
+      "shipping": "हम कहाँ डिलीवरी करते हैं, कितना समय लगता है और कितना खर्च आता है।",
+      "cancellation": "ऑर्डर कब और कैसे रद्द किया जा सकता है।",
+      "faq": "खरीदारों के सबसे ज़्यादा पूछे जाने वाले सवालों के जवाब।"
+    },
+    "legalTitle": "नीतियाँ और कानूनी जानकारी",
+    "legalIntro": "हम कैसे काम करते हैं, आपके अधिकार क्या हैं और आपसे हमारे वादे क्या हैं, सब कुछ यहाँ है।",
+    "updated": "अपडेट: {date}",
+    "cantFind": "जो ढूँढ रहे हैं वह नहीं मिल रहा? हमारी सहायता टीम मदद कर सकती है।",
+    "contactSupport": "सहायता से संपर्क करें",
+    "returnsTitle": "रिटर्न कैसे शुरू करें",
+    "returnSteps": {
+      "open": "‘मेरे ऑर्डर’ में ऑर्डर खोलें",
+      "choose": "जो आइटम लौटाने या बदलने हैं उन्हें चुनें और कारण बताएँ",
+      "follow": "ऑर्डर पेज पर अनुरोध की स्थिति देखते रहें"
+    },
+    "goToOrders": "मेरे ऑर्डर पर जाएँ",
+    "sections": {
+      "overview": "सारांश",
+      "eligibility": "पात्रता",
+      "refunds": "रिफ़ंड"
+    },
+    "returnsPlaceholder": "आपकी अपनी रिटर्न और रिफ़ंड नीति यहाँ दिखती है, जो स्टोर सेट होते समय आपकी स्टोर सेटिंग से लिखी जाती है। आप बाद में इसमें कुछ भी बदल सकते हैं।",
+    "lastUpdated": "आखिरी अपडेट {date}",
+    "downloadPdf": "PDF डाउनलोड करें",
+    "yourPhone": "आपका फ़ोन नंबर",
+    "chatGreeting": "नमस्ते! आज हम आपकी क्या मदद कर सकते हैं?",
+    "typeMessage": "अपना संदेश लिखें…"
+  }
+}

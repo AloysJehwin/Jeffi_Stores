@@ -2,6 +2,7 @@
 import type { Metadata } from 'next'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { siteOrigin } from '@/app-shell/site-origin'
+import { storeAlternates } from '@/lib/i18n/alternates'
 
 const clip = (text: string | null | undefined, max = 160) => {
   const t = (text ?? '').replace(/\s+/g, ' ').trim()
@@ -16,17 +17,16 @@ export async function listingMetadata(opts: {
   image?: string | null
   noindex?: boolean
 }): Promise<Metadata> {
-  const [identity, origin] = await Promise.all([getStoreIdentity(), siteOrigin()])
+  const [identity, alternates] = await Promise.all([getStoreIdentity(), storeAlternates(opts.path)])
   const description = clip(opts.description) || clip(opts.fallbackDescription)
-  const url = `${origin}${opts.path}`
   return {
     title: `${opts.title} | ${identity.name}`,
     description,
-    alternates: { canonical: url },
+    alternates,
     openGraph: {
       title: opts.title,
       description,
-      url,
+      url: alternates.canonical,
       type: 'website',
       ...(opts.image ? { images: [{ url: opts.image, alt: opts.title }] } : {}),
     },

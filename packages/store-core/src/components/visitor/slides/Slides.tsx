@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import { useTranslations } from 'next-intl'
 import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { SlideArrows, SlideDots, SlideProgress, type ArrowsVariant, type DotsSize, type DotsTone } from './SlideControls'
 import { useAutoplay } from './useAutoplay'
@@ -61,7 +62,7 @@ export interface SlidesProps {
   loop?: boolean
   /** fade: swipe between slides (on by default). */
   swipe?: boolean
-  /** Names a slide in the arrow and slide labels ("Previous offer"). */
+  /** Names a slide in the arrow and slide labels ("Previous offer"): 'offer', 'image' or the default 'slide'. */
   itemLabel?: string
   /** rail/banner: each slide's width. */
   itemClassName?: string
@@ -162,6 +163,7 @@ function Fade({
   className = 'relative',
   slideClassName = 'duration-700',
 }: InnerProps) {
+  const t = useTranslations('ui.showcaseParts.slides')
   const count = items.length
   const [inner, setInner] = useState(defaultIndex)
   const active = wrap(index ?? inner, count)
@@ -193,7 +195,7 @@ function Fade({
   return (
     <div
       role="region"
-      aria-roledescription="carousel"
+      aria-roledescription={t('carousel')}
       aria-label={ariaLabel}
       tabIndex={many ? 0 : undefined}
       className={`${className} ${many ? `focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${swipe ? 'touch-pan-y touch-pinch-zoom' : ''}` : ''}`}
@@ -205,8 +207,8 @@ function Fade({
         <div
           key={keyOf(child, i)}
           role="group"
-          aria-roledescription="slide"
-          aria-label={`${i + 1} of ${count}`}
+          aria-roledescription={t('slide')}
+          aria-label={t('position', { number: i + 1, total: count })}
           aria-hidden={i !== active}
           {...inert(i !== active)}
           className={`absolute inset-0 transition-opacity motion-reduce:transition-none ${slideClassName} ${i === active ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
@@ -219,8 +221,8 @@ function Fade({
         <SlideArrows
           onPrev={() => go(active - 1)}
           onNext={() => go(active + 1)}
-          prevLabel={arrowOpts.prevLabel ?? `Previous ${itemLabel}`}
-          nextLabel={arrowOpts.nextLabel ?? `Next ${itemLabel}`}
+          prevLabel={arrowOpts.prevLabel ?? t('previous', { kind: itemLabel })}
+          nextLabel={arrowOpts.nextLabel ?? t('next', { kind: itemLabel })}
           variant={arrowOpts.variant}
           className={arrowOpts.className}
         />
@@ -231,7 +233,7 @@ function Fade({
           index={active}
           progress={clock.progress}
           onSelect={go}
-          label={progressOpts.label ?? (i => `Go to ${itemLabel} ${i + 1}`)}
+          label={progressOpts.label ?? (i => t('goTo', { kind: itemLabel, number: i + 1 }))}
           className={progressOpts.className ?? 'absolute inset-x-0 bottom-0 z-30 flex gap-1.5 px-5 pb-5'}
         />
       )}
@@ -277,6 +279,7 @@ function Track({
   trackClassName,
   slideClassName = '',
 }: InnerProps) {
+  const t = useTranslations('ui.showcaseParts.slides')
   const cards = layout === 'cards'
   const cardShape = aspectRatio ? { aspectRatio } : undefined
   const rail = layout === 'rail'
@@ -496,7 +499,7 @@ function Track({
     <div
       className={`relative ${className}`}
       role="region"
-      aria-roledescription="carousel"
+      aria-roledescription={t('carousel')}
       aria-label={ariaLabel}
       {...(ms ? clock.bind : {})}
     >
@@ -522,7 +525,7 @@ function Track({
                 version={version}
                 reduced={reduced}
                 current={current}
-                label={`${s.i + 1} of ${n}`}
+                label={t('position', { number: s.i + 1, total: n })}
                 className={cardShape ? `shape-box ${slideClassName}` : `${ASPECT[aspect]} ${slideClassName}`}
                 style={cardShape}
               >
@@ -537,8 +540,8 @@ function Track({
                 ? {}
                 : {
                     role: 'group',
-                    'aria-roledescription': 'slide',
-                    'aria-label': `${s.i + 1} of ${n}`,
+                    'aria-roledescription': t('slide'),
+                    'aria-label': t('position', { number: s.i + 1, total: n }),
                     'aria-hidden': !current,
                     ...inert(!current),
                   })}
@@ -559,8 +562,8 @@ function Track({
             onNext={() => page(1)}
             prevDisabled={edges.atStart}
             nextDisabled={edges.atEnd}
-            prevLabel={arrowOpts.prevLabel ?? `Scroll ${ariaLabel} left`}
-            nextLabel={arrowOpts.nextLabel ?? `Scroll ${ariaLabel} right`}
+            prevLabel={arrowOpts.prevLabel ?? t('scrollLeft', { label: ariaLabel })}
+            nextLabel={arrowOpts.nextLabel ?? t('scrollRight', { label: ariaLabel })}
             className={arrowOpts.className}
           />
         ) : (
@@ -570,8 +573,8 @@ function Track({
             onNext={() => step(1)}
             prevDisabled={ends && real === 0}
             nextDisabled={ends && real === n - 1}
-            prevLabel={arrowOpts.prevLabel ?? `Previous ${itemLabel}`}
-            nextLabel={arrowOpts.nextLabel ?? `Next ${itemLabel}`}
+            prevLabel={arrowOpts.prevLabel ?? t('previous', { kind: itemLabel })}
+            nextLabel={arrowOpts.nextLabel ?? t('next', { kind: itemLabel })}
             className={arrowOpts.className}
           />
         ))}
@@ -615,6 +618,7 @@ function CardSlide({
   style,
   children,
 }: CardSlideProps) {
+  const t = useTranslations('ui.showcaseParts.slides')
   const ref = useRef<HTMLDivElement>(null)
   const { scrollXProgress } = useScroll({ container: trackRef, target: ref, axis: 'x', offset: ['start end', 'end start'] })
   const distance = useTransform([scrollXProgress, version], ([p]: number[]) => {
@@ -630,7 +634,7 @@ function CardSlide({
       ref={ref}
       data-slide=""
       role="group"
-      aria-roledescription="slide"
+      aria-roledescription={t('slide')}
       aria-label={label}
       aria-hidden={!current}
       {...inert(!current)}

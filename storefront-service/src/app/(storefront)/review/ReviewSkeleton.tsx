@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { REVIEW_TAGS } from './tags'
 
 // The page's own light palette, so the shimmer blocks use gray-100 rather than the theme surface.
@@ -6,8 +7,9 @@ function Bar({ className }: { className: string }) {
 }
 
 export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: string; rating?: number }) {
+  const t = useTranslations('storefront')
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4" role="status" aria-busy="true" aria-label="Loading review">
+    <div className="min-h-screen bg-gray-50 py-8 px-4" role="status" aria-busy="true" aria-label={t('reviewPage.loading')}>
       <div className="max-w-lg mx-auto">
         <div className="mb-6 text-center">
           {storeName ? (
@@ -19,8 +21,8 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
           <div>
-            <h1 className="text-xl font-bold text-gray-800">How did we do?</h1>
-            <p className="text-sm text-gray-500 mt-1">Share your experience to help other customers</p>
+            <h1 className="text-xl font-bold text-gray-800">{t('reviewPage.title')}</h1>
+            <p className="text-sm text-gray-500 mt-1">{t('reviewPage.subtitle')}</p>
           </div>
 
           <div className="flex items-center gap-3 py-3 border-y border-gray-100">
@@ -30,7 +32,7 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              Your rating <span className="text-red-500">*</span>
+              {t('reviewPage.yourRating')} <span className="text-red-500">*</span>
             </p>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
@@ -43,12 +45,12 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">
-              What did you like? <span className="text-gray-400">(optional)</span>
+              {t.rich('reviewPage.liked', { muted: chunks => <span className="text-gray-400">{chunks}</span> })}
             </p>
             <div className="flex flex-wrap gap-2">
-              {REVIEW_TAGS.map(tag => (
-                <span key={tag} className="px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
-                  {tag}
+              {REVIEW_TAGS.map(({ value, key }) => (
+                <span key={value} className="px-3 py-1.5 rounded-full text-xs font-medium border bg-gray-50 text-gray-600 border-gray-200">
+                  {t(`reviews.tags.${key}`)}
                 </span>
               ))}
             </div>
@@ -56,21 +58,21 @@ export default function ReviewSkeleton({ storeName, rating = 5 }: { storeName?: 
 
           <div>
             <span className="block text-sm font-medium text-gray-700 mb-1">
-              Review title <span className="text-gray-400">(optional)</span>
+              {t.rich('reviewPage.titleLabel', { muted: chunks => <span className="text-gray-400">{chunks}</span> })}
             </span>
-            <div className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-400">Summarise your experience</div>
+            <div className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-400">{t('reviews.form.titlePlaceholder')}</div>
           </div>
 
           <div>
             <span className="block text-sm font-medium text-gray-700 mb-1">
-              Your review <span className="text-red-500">*</span>
+              {t('reviewPage.yourReview')} <span className="text-red-500">*</span>
             </span>
             <div className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-400 h-[6.5rem]">
-              Tell others about your experience…
+              {t('reviewPage.commentPlaceholder')}
             </div>
           </div>
 
-          <div className="w-full py-3 rounded-lg bg-[#e07b3f] text-white text-sm font-bold text-center">Submit Review</div>
+          <div className="w-full py-3 rounded-lg bg-[#e07b3f] text-white text-sm font-bold text-center">{t('reviews.form.submit')}</div>
         </div>
       </div>
     </div>

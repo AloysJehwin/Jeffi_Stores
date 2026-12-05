@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Inside the Site Builder canvas. With the editor's arrow (select) tool on, hovering outlines a block and a click
 // selects it (links don't navigate) and tells the editor what was pointed at, so the owner or the AI can correct that
@@ -14,6 +15,12 @@ const CHROME = new Set(['header', 'footer', 'announcement'])
 type Win = Window & { __siteBuilderBridge?: boolean }
 
 export default function SitePreviewBridge() {
+  const t = useTranslations('storefront.home.preview')
+  // Read through a ref: the bridge is installed once and keeps its state across renders.
+  const words = useRef(t)
+  useEffect(() => {
+    words.current = t
+  }, [t])
   useEffect(() => {
     const w = window as Win
     if (window.parent === window || w.__siteBuilderBridge) return
@@ -54,8 +61,8 @@ export default function SitePreviewBridge() {
     const handle = part(
       'cursor:grab;touch-action:none;user-select:none;padding:5px 9px;border-radius:7px;font:600 12px/1.2 system-ui,sans-serif;color:#fff;background:rgb(var(--c-accent-500));box-shadow:0 1px 4px rgba(0,0,0,.3)'
     )
-    handle.textContent = '↕ Move'
-    handle.title = 'Drag to move this block'
+    handle.textContent = words.current('move')
+    handle.title = words.current('moveTitle')
     handle.setAttribute('aria-hidden', 'true')
     const line = part('height:4px;border-radius:2px;pointer-events:none;background:rgb(var(--c-accent-500));box-shadow:0 0 0 2px rgba(255,255,255,.85)')
     const ghost = part('pointer-events:none;padding:5px 9px;border-radius:7px;font:500 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(17,24,39,.88);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')
@@ -134,7 +141,8 @@ export default function SitePreviewBridge() {
       hovered.setAttribute('data-block-dragging', '')
       root.setAttribute('data-site-dragging', '')
       handle.style.display = 'none'
-      ghost.textContent = `Moving: ${(hovered.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 48) || 'block'}`
+      const text = (hovered.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 48) || words.current('block')
+      ghost.textContent = words.current('moving', { text })
       ghost.style.display = 'block'
       drag.raf = requestAnimationFrame(tick)
       onMove(e)

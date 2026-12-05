@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import IconByName from './IconByName'
 import { honestTrustTiles, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
 
@@ -13,13 +15,27 @@ interface TrustStripProps {
   flagshipCopy?: boolean
 }
 
+// The built-in tiles, translated; a label the store typed shows as written.
+const BUILT_IN = new Map([
+  ['Free delivery above {amount}', 'freeDelivery'],
+  ['GST invoice on every order', 'gstInvoice'],
+  ['10,000+ products in stock', 'productsInStock'],
+  ['Cash on delivery available', 'cod'],
+  ['Secure payments', 'securePayments'],
+])
+
 export default function TrustStrip({ freeShippingThreshold, items, codEnabled = true, flagshipCopy = true }: TrustStripProps) {
-  const amount = `₹${freeShippingThreshold.toLocaleString('en-IN')}`
+  const t = useTranslations('storefront.home.trust')
+  const amount = `₹${formatNumber(freeShippingThreshold)}`
   const base = items && items.length > 0 ? items : ((tileDefaultsFor('trust_strip', flagshipCopy) ?? []) as unknown as TrustStripItem[])
-  const tiles = honestTrustTiles(base, { freeShippingThreshold, codEnabled }).map(item => ({
-    ...item,
-    label: item.label.replace(/\{amount\}/g, amount),
-  }))
+  const tiles = honestTrustTiles(base, { freeShippingThreshold, codEnabled }).map(item => {
+    const key = BUILT_IN.get(item.label)
+    return {
+      ...item,
+      // i18n-keys: storefront.home.trust.*
+      label: key ? t(key, { amount }) : item.label.replace(/\{amount\}/g, amount),
+    }
+  })
 
   // One row from sm up for up to 5 tiles, else two even rows; two columns on phones, a lone last tile spans both.
   const n = tiles.length

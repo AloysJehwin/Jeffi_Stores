@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PDP_REVIEWS_ID, scrollToId } from './pdp'
 import type { ReviewSummary } from '@/lib/shared/review-summary-types'
 
@@ -20,8 +21,8 @@ function StarRow({ className }: { className: string }) {
 
 /** Compact approved-review rating near the product title; jumps to the reviews section. */
 export default function ReviewSummaryLink({ summary, className = '' }: { summary: ReviewSummary; className?: string }) {
+  const t = useTranslations('storefront.product.reviews')
   if (summary.total <= 0) return null
-  const noun = summary.total === 1 ? 'review' : 'reviews'
   const fill = Math.min(100, Math.max(0, (summary.average / 5) * 100))
 
   return (
@@ -32,7 +33,7 @@ export default function ReviewSummaryLink({ summary, className = '' }: { summary
           e.preventDefault()
           scrollToId(PDP_REVIEWS_ID)
         }}
-        aria-label={`Rated ${summary.average.toFixed(1)} out of 5 from ${summary.total} ${noun}. Go to reviews`}
+        aria-label={t('label', { average: summary.average.toFixed(1), count: summary.total })}
         className="group inline-flex items-center gap-2 text-sm rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         <span className="relative inline-flex" aria-hidden="true">
@@ -43,7 +44,7 @@ export default function ReviewSummaryLink({ summary, className = '' }: { summary
         </span>
         <span className="font-semibold text-foreground">{summary.average.toFixed(1)}</span>
         <span className="text-foreground-muted group-hover:text-accent-600 group-hover:underline underline-offset-2">
-          {summary.total} {noun}
+          {t('count', { count: summary.total })}
         </span>
       </a>
     </div>

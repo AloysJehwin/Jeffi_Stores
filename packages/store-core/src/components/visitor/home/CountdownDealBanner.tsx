@@ -1,18 +1,15 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import Link from '@/components/i18n/LocaleLink'
 import { Package } from 'lucide-react'
 import StoreImage from '@/components/visitor/StoreImage'
 import DealCountdown from './DealCountdown'
 import type { CardProps } from '@/lib/catalog/product-card-props'
-import { SECTION_COPY_DEFAULTS } from '@/lib/catalog/homepage-sections'
-
-const COPY = SECTION_COPY_DEFAULTS.countdown_deal
 
 const IMAGE_BOX = 'relative block w-full mx-auto rounded-xl bg-surface-elevated overflow-hidden'
 const SQUARE_BOX = 'relative block w-full max-w-sm mx-auto aspect-square rounded-xl bg-surface-elevated overflow-hidden'
 // The width cap keeps a tall shape under the banner height cap without breaking its ratio.
 const shaped = (aspect: number) => ({ aspectRatio: aspect, maxWidth: `calc(min(80vh, 640px) * ${aspect})` })
-
-const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 interface CountdownDealBannerProps {
   product: CardProps
@@ -32,6 +29,8 @@ export default function CountdownDealBanner({
   ctaLabel,
   aspect,
 }: CountdownDealBannerProps) {
+  const t = useTranslations('storefront')
+  const price = formatMoney(Number(product.displayPrice))
   const href = `/products/${product.slug}`
   const image = product.primaryImage
   const showMrp = product.mrp != null && product.mrp > product.displayPrice
@@ -61,16 +60,16 @@ export default function CountdownDealBanner({
               )}
               {product.mrpDiscount > 0 && (
                 <span className="absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
-                  {product.mrpDiscount}% off
+                  {t('product.price.off', { percent: product.mrpDiscount })}
                 </span>
               )}
             </Link>
 
             <div className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
-                {eyebrow ?? COPY.eyebrow}
+                {eyebrow ?? t('home.countdownDeal.eyebrow')}
               </p>
-              <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? COPY.title}</h2>
+              <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('home.countdownDeal.title')}</h2>
               {product.brandName && (
                 <p className="text-xs font-medium uppercase tracking-wide text-accent-600 dark:text-accent-400">
                   {product.brandName}
@@ -84,18 +83,18 @@ export default function CountdownDealBanner({
               </Link>
               <div className="flex items-baseline gap-3">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                  {product.hasVariants ? 'From ' : ''}&#x20B9;{inr(Number(product.displayPrice))}
+                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
                 </span>
                 {showMrp && (
                   <span className="text-base text-foreground-muted line-through">
-                    &#x20B9;{inr(Number(product.mrp))}
+                    {formatMoney(Number(product.mrp))}
                   </span>
                 )}
               </div>
               {endsAt && (
                 <div className="flex flex-col items-center md:items-start gap-1.5">
                   <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-                    Offer ends in
+                    {t('home.countdown.endsIn')}
                   </span>
                   <DealCountdown endsAt={endsAt} />
                 </div>
@@ -104,7 +103,7 @@ export default function CountdownDealBanner({
                 href={href}
                 className="mt-2 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary-500/20"
               >
-                {ctaLabel ?? COPY.ctaLabel}
+                {ctaLabel ?? t('home.countdownDeal.cta')}
               </Link>
             </div>
           </div>

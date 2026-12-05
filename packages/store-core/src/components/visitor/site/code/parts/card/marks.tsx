@@ -1,5 +1,6 @@
+import { useTranslations } from 'next-intl'
 import { Heart, Star } from 'lucide-react'
-import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, type CardIconName } from './shared'
+import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
 
 // The card parts drawn on the server: the price, discount, stock and rating marks (plain text the AI styles with
 // className, safe inside a link), and the inert look-alikes of the card's buttons for the studio preview.
@@ -18,13 +19,14 @@ export interface MarkProduct {
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 
 export function PriceTagMark({ product: p, mrp = true, discount = false, from = true, className }: { product: MarkProduct; mrp?: boolean; discount?: boolean; from?: boolean; className?: string }) {
+  const t = useTranslations('storefront.siteProduct.card')
   const price = text(p.price?.formatted)
   if (!price) return null
   const was = mrp ? text(p.mrp?.formatted) : ''
   const pct = Number(p.discountPct) || 0
   return (
     <span className={className || 'inline-flex flex-wrap items-baseline gap-x-2 font-semibold text-foreground'}>
-      <span>{from && p.hasVariants ? `From ${price}` : price}</span>
+      <span>{from && p.hasVariants ? t('fromPrice', { price }) : price}</span>
       {was && (
         <>
           {' '}
@@ -37,7 +39,7 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
       {discount && pct > 0 && (
         <>
           {' '}
-          <span className="text-[0.85em]">{pct}% off</span>
+          <span className="text-[0.85em]">{t('percentOff', { percent: pct })}</span>
         </>
       )}
     </span>
@@ -45,11 +47,12 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
 }
 
 export function DiscountBadgeMark({ product: p, format = 'percent', className }: { product: MarkProduct; format?: 'percent' | 'minus' | 'sale'; className?: string }) {
+  const t = useTranslations('storefront.siteProduct.card')
   const pct = Number(p.discountPct) || 0
   if (pct <= 0) return null
   return (
     <span className={className || 'ui-badge inline-flex items-center rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold text-white'}>
-      {format === 'sale' ? 'Sale' : format === 'minus' ? `−${pct}%` : `${pct}% off`}
+      {format === 'sale' ? t('sale') : format === 'minus' ? `−${pct}%` : t('percentOff', { percent: pct })}
     </span>
   )
 }
@@ -67,12 +70,14 @@ export function StockBadgeMark({
   inStockText?: string
   className?: string
 }) {
+  const t = useTranslations('storefront.siteProduct.card')
   const inStock = p.inStock !== false
   if (inStock && !always) return null
-  return <span className={className || (inStock ? 'text-xs font-medium text-green-600' : 'text-xs font-medium text-red-600')}>{inStock ? inStockText : soldOut}</span>
+  return <span className={className || (inStock ? 'text-xs font-medium text-green-600' : 'text-xs font-medium text-red-600')}>{cardWord(inStock ? inStockText : soldOut, t)}</span>
 }
 
 export function RatingStarsMark({ product: p, count = true, className }: { product: MarkProduct; count?: boolean; className?: string }) {
+  const t = useTranslations('storefront.siteProduct.card')
   const rating = Number(p.rating)
   if (!(rating > 0)) return null
   const n = Math.max(0, Math.floor(Number(p.reviewCount) || 0))
@@ -80,7 +85,7 @@ export function RatingStarsMark({ product: p, count = true, className }: { produ
   return (
     <span
       role="img"
-      aria-label={`Rated ${rating.toFixed(1)} out of 5${n ? ` from ${n} review${n === 1 ? '' : 's'}` : ''}`}
+      aria-label={n ? t('ratedFrom', { rating: rating.toFixed(1), count: n }) : t('rated', { rating: rating.toFixed(1) })}
       className={className || 'inline-flex items-center gap-1 text-sm text-accent-600'}
     >
       <span aria-hidden className="inline-flex">

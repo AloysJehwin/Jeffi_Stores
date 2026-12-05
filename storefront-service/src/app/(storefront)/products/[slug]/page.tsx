@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { renderPartsPage } from '@/components/visitor/site/code/parts/product/site-page'
 import { cache } from 'react'
 import type { Metadata } from 'next'
@@ -126,7 +127,8 @@ async function getProductRowBySlug(slug: string, gst?: boolean) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const [product, identity] = await Promise.all([getProductBySlug(slug), getStoreIdentity()])
-  if (!product) return { title: 'Product Not Found' }
+  const t = await getTranslations('storefront.product.meta')
+  if (!product) return { title: t('notFound') }
 
   const { gstEnabled } = await getFeatureFlags()
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
@@ -135,14 +137,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       ? product.variant_min_price
       : pickUnitPrice({ inclusive: product.base_price || 0, exGst: product.price_ex_gst }, gstEnabled)
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
+  const description = product.description?.slice(0, 160) || t('description', { name: product.name, store: identity.name })
 
   return {
     title: `${product.name} | ${identity.name}`,
     alternates: await storeAlternates(`/products/${product.slug}`),
-    description: product.description?.slice(0, 160) || `Buy ${product.name} at ${identity.name}`,
+    description,
     openGraph: {
       title: product.name,
-      description: product.description?.slice(0, 160) || `Buy ${product.name} at ${identity.name}`,
+      description,
       url: `${baseUrl}/products/${product.slug}`,
       images: primaryImage ? [{ url: primaryImage.image_url, alt: product.name }] : [],
       type: 'website',
@@ -374,9 +377,10 @@ export default async function ProductDetailPage({
   const jsonLd = buildProductJsonLd(product, baseUrl)
   const faqLd = faqJsonLd(product.faqs ?? [])
   const cat = product.categories?.id ? product.categories : null
+  const t = await getTranslations('storefront.product')
   const crumbLd = await breadcrumbJsonLd([
-    { name: 'Home', path: '/' },
-    { name: 'Products', path: '/products' },
+    { name: t('breadcrumb.home'), path: '/' },
+    { name: t('breadcrumb.products'), path: '/products' },
     ...(cat?.parent_slug ? [{ name: cat.parent_name, path: `/categories/${cat.parent_slug}` }] : []),
     ...(cat ? [{ name: cat.name, path: `/categories/${cat.slug}` }] : []),
     { name: product.name },
@@ -538,7 +542,7 @@ export default async function ProductDetailPage({
           {/* Related Products */}
           {relatedProducts.length >= 4 && (
             <div className="mt-10">
-              <h2 className="text-2xl font-bold text-foreground mb-6">Related Products</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-6">{t('related')}</h2>
               <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {relatedProducts.map((relatedProduct: any) => {
                   const relatedPrimaryImage =
@@ -631,11 +635,11 @@ export default async function ProductDetailPage({
         <div className="container mx-auto px-4 py-4">
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
-              Home
+              {t('breadcrumb.home')}
             </Link>
             <span className="text-foreground-muted">/</span>
             <Link href="/products" className="text-foreground-muted hover:text-accent-500 whitespace-nowrap">
-              Products
+              {t('breadcrumb.products')}
             </Link>
             {cat?.parent_slug && (
               <>

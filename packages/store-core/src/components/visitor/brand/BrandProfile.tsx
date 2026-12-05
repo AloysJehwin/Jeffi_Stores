@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 
 // Brand page blocks for the profile columns (docs/BRAND_CATEGORY_PLAN.md §3.1). Server components;
 // every block renders nothing when its fields are empty. Text is plain (no HTML injection).
@@ -67,11 +68,11 @@ export function brandAccent(color: unknown): string | null {
   return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : null
 }
 
-export function countryName(code: string | null | undefined): string | null {
+export function countryName(code: string | null | undefined, locale = 'en'): string | null {
   const c = text(code).toUpperCase()
   if (!/^[A-Z]{2}$/.test(c)) return null
   try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) ?? c
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(c) ?? c
   } catch {
     return c
   }
@@ -99,12 +100,14 @@ export function BrandAccentBar({ color }: { color: unknown }) {
 }
 
 export function BrandFacts({ brand }: { brand: BrandProfile }) {
+  const t = useTranslations('storefront.brands.profile')
+  const locale = useLocale()
   const facts: Array<[string, string]> = []
   const founded = String(brand.founded_year ?? '').trim()
-  if (/^\d{4}$/.test(founded)) facts.push(['Founded', founded])
-  if (text(brand.headquarters)) facts.push(['Headquarters', text(brand.headquarters)])
-  const origin = countryName(brand.country_of_origin)
-  if (origin) facts.push(['Country of origin', origin])
+  if (/^\d{4}$/.test(founded)) facts.push([t('founded'), founded])
+  if (text(brand.headquarters)) facts.push([t('headquarters'), text(brand.headquarters)])
+  const origin = countryName(brand.country_of_origin, locale)
+  if (origin) facts.push([t('origin'), origin])
   if (facts.length === 0) return null
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -140,24 +143,25 @@ export function BrandSocialLinks({ brand }: { brand: BrandProfile }) {
 }
 
 export function BrandStory({ brand }: { brand: BrandProfile }) {
+  const t = useTranslations('storefront.brands.profile')
   if (!text(brand.story)) return null
   return (
     <section className="mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-3">About {brand.name}</h2>
+      <h2 className="text-xl font-bold text-foreground mb-3">{t('about', { name: brand.name })}</h2>
       <Paragraphs text={brand.story} className="max-w-3xl" />
     </section>
   )
 }
 
-const warrantyLabel = (months: unknown, type: unknown) => {
-  const m = Number(months)
-  const t = text(type).replace(/_/g, ' ')
-  const span = Number.isFinite(m) && m > 0 ? (m % 12 === 0 ? `${m / 12} year${m === 12 ? '' : 's'}` : `${m} month${m === 1 ? '' : 's'}`) : ''
-  return [span, t].filter(Boolean).join(' ')
-}
-
 export function BrandWarrantyService({ brand }: { brand: BrandProfile }) {
-  const warranty = warrantyLabel(brand.default_warranty_months, brand.default_warranty_type)
+  const t = useTranslations('storefront.brands.profile')
+  const m = Number(brand.default_warranty_months)
+  const span = Number.isFinite(m) && m > 0 ? (m % 12 === 0 ? t('years', { count: m / 12 }) : t('months', { count: m })) : ''
+  const type = text(brand.default_warranty_type)
+  // The two built-in warranty types have a name; any other value shows as stored.
+  // i18n-keys: storefront.brands.profile.*
+  const kind = type === 'manufacturer' || type === 'seller' ? t(type) : type.replace(/_/g, ' ')
+  const warranty = span && kind ? t('spanType', { span, type: kind }) : span || kind
   const terms = text(brand.warranty_terms)
   const phone = text(brand.service_phone)
   const email = text(brand.service_email)
@@ -166,36 +170,36 @@ export function BrandWarrantyService({ brand }: { brand: BrandProfile }) {
   if (!warranty && !terms && !phone && !email && !url && !pdf) return null
   return (
     <section className="mb-8 rounded-lg border border-border-default bg-surface-elevated p-4 sm:p-6">
-      <h2 className="text-xl font-bold text-foreground mb-3">Warranty &amp; service</h2>
+      <h2 className="text-xl font-bold text-foreground mb-3">{t('warrantyService')}</h2>
       <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         {warranty && (
           <div>
-            <dt className="text-xs text-foreground-muted">Standard warranty</dt>
+            <dt className="text-xs text-foreground-muted">{t('standardWarranty')}</dt>
             <dd className="text-foreground-secondary capitalize">{warranty}</dd>
           </div>
         )}
         {phone && (
           <div>
-            <dt className="text-xs text-foreground-muted">Service phone</dt>
+            <dt className="text-xs text-foreground-muted">{t('servicePhone')}</dt>
             <dd><a href={`tel:${phone.replace(/\s+/g, '')}`} className="text-accent-500 hover:text-accent-600">{phone}</a></dd>
           </div>
         )}
         {email && (
           <div>
-            <dt className="text-xs text-foreground-muted">Service email</dt>
+            <dt className="text-xs text-foreground-muted">{t('serviceEmail')}</dt>
             <dd><a href={`mailto:${email}`} className="text-accent-500 hover:text-accent-600">{email}</a></dd>
           </div>
         )}
         {url && (
           <div>
-            <dt className="text-xs text-foreground-muted">Support</dt>
+            <dt className="text-xs text-foreground-muted">{t('support')}</dt>
             <dd><a href={url} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:text-accent-600 break-all">{url}</a></dd>
           </div>
         )}
         {pdf && (
           <div>
-            <dt className="text-xs text-foreground-muted">Catalogue</dt>
-            <dd><a href={pdf} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:text-accent-600">Download PDF</a></dd>
+            <dt className="text-xs text-foreground-muted">{t('catalogue')}</dt>
+            <dd><a href={pdf} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:text-accent-600">{t('downloadPdf')}</a></dd>
           </div>
         )}
       </dl>
