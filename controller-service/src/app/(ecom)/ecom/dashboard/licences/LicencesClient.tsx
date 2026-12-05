@@ -8,7 +8,7 @@ import { BadgeCheck, ExternalLink } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { ChoiceChips } from '../../_ui'
 import { Badge, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../../onboard/ui'
-import { ExpiryField, FileField, uploadKyc } from '../../onboard/CompliancePanel'
+import { ExpiryField, FileField, uploadErrorText, uploadKyc } from '../../onboard/CompliancePanel'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
 import {
@@ -85,7 +85,7 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
               const s3Key = await uploadKyc(f, docType)
               setU(v => ({ ...v, s3Key, fileName: f.name }))
             } catch (e) {
-              setErr((e as Error).message)
+              setErr(uploadErrorText((e as Error).message, t))
             }
           }}
         />

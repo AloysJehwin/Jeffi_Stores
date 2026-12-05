@@ -62,3 +62,8 @@ export const ENTRY_STEPS: RailStep[] = [
   { label: 'Services', icon: 'services', desc: 'What you need' },
   { label: 'Details', icon: 'workspace', desc: 'Your business' },
 ]
+
+/** A step list in the owner's language; `t` is a controller.ecom translator. */
+// i18n-keys: controller.ecom.onboard.steps.*
+export const localizeSteps = (steps: readonly RailStep[], t: (key: string) => string): RailStep[] =>
+  steps.map(s => ({ icon: s.icon, label: t(`onboard.steps.${s.icon}.label`), desc: t(`onboard.steps.${s.icon}.desc`) }))

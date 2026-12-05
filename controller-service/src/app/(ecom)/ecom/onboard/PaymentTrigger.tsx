@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { trackSubscriptionCheckout, type PlanInfo } from '@controller/lib/client/ecom-analytics'
 import PageHeader from '../dashboard/_components/PageHeader'
@@ -36,6 +37,7 @@ export default function PaymentTrigger({
   upiAutopay = false,
 }: Props) {
   const router = useRouter()
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
   const [scriptLoaded, setScriptLoaded] = useState(false)
@@ -49,7 +51,7 @@ export default function PaymentTrigger({
     const script = document.createElement('script')
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
     script.onload = () => setScriptLoaded(true)
-    script.onerror = () => showToast('Failed to load payment gateway. Please refresh.', 'error')
+    script.onerror = () => showToast(t('onboard.payment.loadFailed'), 'error')
     document.body.appendChild(script)
     return () => {
       try {
@@ -60,7 +62,7 @@ export default function PaymentTrigger({
 
   function openCheckout() {
     if (!scriptLoaded) {
-      showToast('Payment gateway not ready. Please refresh.', 'error')
+      showToast(t('onboard.payment.notReady'), 'error')
       return
     }
     setBusy(true)
@@ -69,7 +71,7 @@ export default function PaymentTrigger({
       key: razorpayKeyId,
       subscription_id: subscriptionId,
       name: 'Jeffi Commerce',
-      description: `${planName} subscription`,
+      description: t('onboard.payment.checkoutDescription', { plan: planName }),
       prefill: {
         email: ownerEmail,
         name: ownerName ?? ownerEmail,
@@ -87,7 +89,7 @@ export default function PaymentTrigger({
 
     const rzp = new (window as any).Razorpay(options)
     rzp.on('payment.failed', (response: any) => {
-      showToast(response.error?.description || 'Payment failed. Please try again.', 'error')
+      showToast(response.error?.description || t('onboard.payment.failed'), 'error')
       setBusy(false)
     })
     rzp.open()
@@ -96,11 +98,14 @@ export default function PaymentTrigger({
 
   return (
     <>
-      <PageHeader eyebrow="Store application" title="Application approved!" actions={<Badge tone="sage">Approved</Badge>} />
+      <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.payment.title')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
       <Card>
         <p className="text-sm text-foreground-secondary break-words">
-          Your licences and business details have been verified. Complete your subscription payment to launch{' '}
-          <span className="font-semibold text-foreground">{displayName}</span> ({slug}.jeffistores.in).
+          {t.rich('onboard.payment.body', {
+            name: displayName,
+            host: `${slug}.jeffistores.in`,
+            b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
         {upiAutopay && (
           <div className="mt-5 max-w-md">
@@ -109,9 +114,9 @@ export default function PaymentTrigger({
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button onClick={openCheckout} disabled={busy || !scriptLoaded} className={`${primaryBtn} w-full sm:w-auto px-6`}>
-            {busy ? 'Opening payment…' : !scriptLoaded ? 'Loading…' : 'Complete payment'}
+            {busy ? t('onboard.payment.opening') : !scriptLoaded ? t('onboard.payment.loading') : t('onboard.payment.complete')}
           </button>
-          <p className="text-xs text-foreground-muted">Secured by Razorpay</p>
+          <p className="text-xs text-foreground-muted">{t('onboard.payment.secured')}</p>
         </div>
       </Card>
     </>

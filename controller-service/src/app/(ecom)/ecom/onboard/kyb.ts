@@ -5,7 +5,7 @@ import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { isIsoDate, todayIst } from '@controller/lib/catalog/compliance'
 import { isGstin, isPan } from '@controller/lib/catalog/tax-ids'
 import type { DocAnalysis, Expected } from '@controller/lib/kyb/extract'
-import { checkGstin, checkPan, idChars, isEntityType, kycBusinessType, type EntityType } from '@controller/lib/kyb/ids'
+import { ENTITY_TYPES, PAN_HOLDERS, checkGstin, checkPan, idChars, isEntityType, kycBusinessType, type EntityType } from '@controller/lib/kyb/ids'
 import {
   KYB_DOCS,
   REGISTRATION_DOCS,
@@ -18,6 +18,73 @@ import {
 } from '@controller/lib/kyb/requirements'
 
 export const isKybDoc = (t: unknown): t is string => typeof t === 'string' && Object.prototype.hasOwnProperty.call(KYB_DOCS, t)
+
+/** A controller.ecom translator. Without one the messages here stay English. */
+export type Say = (key: string, values?: Record<string, string | number>) => string
+
+/** An id as a message key's last part: 'pvt_ltd' → 'pvtLtd'. */
+export const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+
+// i18n-keys: controller.ecom.onboard.checks.*
+const word = (say: Say | undefined, key: string, english: string, values?: Record<string, string | number>) =>
+  say ? say(`onboard.checks.${key}`, values) : english
+
+const NUMBER_LABEL_KEY: Record<string, string> = {
+  'Udyam number': 'udyam',
+  'Registration number': 'registration',
+  'Registration number, if the firm is registered': 'firmRegistration',
+}
+
+/** A document's number label in the owner's language; PAN, GSTIN, CIN and LLPIN read the same everywhere. */
+// i18n-keys: controller.ecom.onboard.numberLabel.*
+export const numberLabelText = (label: string, say?: Say) =>
+  say && NUMBER_LABEL_KEY[label] ? say(`onboard.numberLabel.${NUMBER_LABEL_KEY[label]}`) : label
+
+// i18n-keys: controller.ecom.onboard.panHolder.*
+const holderText = (say: Say, english: string) => {
+  const letter = Object.keys(PAN_HOLDERS).find(l => PAN_HOLDERS[l] === english)
+  return letter ? say(`onboard.panHolder.${letter.toLowerCase()}`) : english
+}
+
+// checkPan writes the type lower-cased; a translation keeps its own capitals (LLP, HUF).
+// i18n-keys: controller.ecom.onboard.entityType.*
+const typeText = (say: Say, english: string) => {
+  const e = ENTITY_TYPES.find(x => x.label.toLowerCase() === english)
+  if (!e) return say('onboard.checks.business')
+  const text = say(`onboard.entityType.${camel(e.id)}`)
+  return text === e.label ? english : text
+}
+
+const ID_MESSAGES: Record<string, string> = {
+  'Enter the PAN as 5 letters, 4 digits and a letter, like ABCDE1234F.': 'panShape',
+  'Enter the 15-character GSTIN, like 27AAPFU0939F1ZV.': 'gstinShape',
+  "This GSTIN doesn't match the business's PAN. Characters 3 to 12 of a GSTIN are the PAN, so check both for a typo.": 'gstinPan',
+  'Enter the 21-character CIN from your certificate of incorporation, like U72900KA2019PTC123456.': 'cin',
+  'Enter the LLPIN as 3 letters and 4 digits, like AAB-1234.': 'llpin',
+  'Enter the Udyam number as UDYAM-XX-00-0000000, from your Udyam certificate.': 'udyam',
+}
+
+/** A message from lib/kyb (ids.ts, docNumberProblem) in the owner's language; one not known here stays as it is. */
+export function libIdText(text: string, say?: Say): string {
+  if (!say) return text
+  if (ID_MESSAGES[text]) return word(say, ID_MESSAGES[text], text)
+  let m = text.match(/^(\w+) is not a valid PAN: its 4th letter, (\w), /)
+  if (m) return say('onboard.checks.panLetter', { pan: m[1], letter: m[2] })
+  m = text.match(/^(\w+) is the PAN of (.+?)\. A sole proprietorship /)
+  if (m) return say('onboard.checks.panProprietor', { pan: m[1], holder: holderText(say, m[2]) })
+  m = text.match(/^(\w+) is the PAN of (.+?), not of a (.+)\. Enter /)
+  if (m) return say('onboard.checks.panEntity', { pan: m[1], holder: holderText(say, m[2]), type: typeText(say, m[3]) })
+  m = text.match(/^(\w+) does not start with an Indian state code\.$/)
+  if (m) return say('onboard.checks.gstinState', { gstin: m[1] })
+  m = text.match(/^(\w+) is not a valid GSTIN: /)
+  if (m) return say('onboard.checks.gstinCheck', { gstin: m[1] })
+  m = text.match(/^This GSTIN is registered in (.+), but your address is in (.+)\.$/)
+  if (m) return say('onboard.checks.gstinAddress', { registered: m[1], address: m[2] })
+  m = text.match(/^(Enter|Check) the (.+)\.$/)
+  if (m && Object.values(KYB_DOCS).some(d => d.numberLabel === m![2]))
+    return say(m[1] === 'Enter' ? 'onboard.checks.enterNumber' : 'onboard.checks.checkNumber', { label: numberLabelText(m[2], say) })
+  return text
+}
 
 /** A KYB document in the wizard: the file (none yet when only its number is typed) and what its check found. */
 export interface KybUpload {
@@ -149,65 +216,75 @@ export function checkCurrent(docType: string, k: KybState): boolean {
 }
 
 /** Why a document can't be checked yet: the answer it is compared with is missing or invalid. */
-export function checkBlocked(docType: string, k: KybState, u: KybUpload | undefined = k.kybDocs[docType]): string | null {
-  if (!k.bizName.trim()) return 'Enter the legal name of the business, then check this.'
-  if (docType === 'pan_card') return checkPan(k.pan, k.entityType || null).ok ? null : 'Enter a valid PAN and the card is checked against it.'
-  if (docType === 'gst_cert') return checkGstin(k.gstNumber, { pan: k.pan, state: k.addrState }).ok ? null : 'Enter a valid GSTIN and the certificate is checked against it.'
-  return docNumberProblem(docType, u?.number)
+export function checkBlocked(docType: string, k: KybState, u: KybUpload | undefined = k.kybDocs[docType], say?: Say): string | null {
+  if (!k.bizName.trim()) return word(say, 'nameFirst', 'Enter the legal name of the business, then check this.')
+  if (docType === 'pan_card')
+    return checkPan(k.pan, k.entityType || null).ok ? null : word(say, 'panFirst', 'Enter a valid PAN and the card is checked against it.')
+  if (docType === 'gst_cert')
+    return checkGstin(k.gstNumber, { pan: k.pan, state: k.addrState }).ok
+      ? null
+      : word(say, 'gstinFirst', 'Enter a valid GSTIN and the certificate is checked against it.')
+  const problem = docNumberProblem(docType, u?.number)
+  return problem && libIdText(problem, say)
 }
 
 const LABEL: Record<string, string> = { pan_card: 'PAN card', gst_cert: 'GST certificate' }
-export const docLabel = (t: string) => LABEL[t] ?? KYB_DOCS[t]?.label ?? t
+// i18n-keys: controller.ecom.onboard.kybDoc.*
+export const docLabel = (t: string, say?: Say) => {
+  if (!say || !isKybDoc(t)) return LABEL[t] ?? KYB_DOCS[t]?.label ?? t
+  return t === 'gst_cert' ? say('onboard.checks.gstCertificate') : say(`onboard.kybDoc.${camel(t)}.label`)
+}
 
 /** A check that didn't match, or couldn't find the number: the owner explains it or fixes it. */
 export const needsNote = (u: KybUpload | undefined) => u?.analysis?.verdict === 'mismatch' || u?.analysis?.verdict === 'unreadable'
 const noted = (u: KybUpload) => !!u.ack && (u.note ?? '').trim().length >= 10
 
 /** What keeps a document from done: not uploaded, refused, checked against older answers, or a mismatch unexplained. */
-export function docIssue(docType: string, k: KybState): string | null {
+export function docIssue(docType: string, k: KybState, say?: Say): string | null {
   const u = k.kybDocs[docType]
-  const label = docLabel(docType)
-  if (!u?.s3Key) return `Upload your ${label}.`
+  const label = docLabel(docType, say)
+  if (!u?.s3Key) return word(say, 'uploadDoc', `Upload your ${label}.`, { label })
   if (u.status === 'approved') return null
-  if (u.status === 'rejected') return `Jeffi couldn’t accept your ${label}. Upload it again.`
-  if (u.status === 'expired') return `Your ${label} has expired. Upload the renewed one.`
+  if (u.status === 'rejected') return word(say, 'docRejected', `Jeffi couldn’t accept your ${label}. Upload it again.`, { label })
+  if (u.status === 'expired') return word(say, 'docExpired', `Your ${label} has expired. Upload the renewed one.`, { label })
   if (!u.analysis) return null
-  if (!checkCurrent(docType, k)) return `You changed your details after your ${label} was checked. Check it again.`
-  if (needsNote(u) && !noted(u)) return `Your ${label} didn’t match. Fix the details, upload a clearer copy, or tick “I’ve checked this” and explain.`
+  if (!checkCurrent(docType, k)) return word(say, 'docStale', `You changed your details after your ${label} was checked. Check it again.`, { label })
+  if (needsNote(u) && !noted(u))
+    return word(say, 'docMismatch', `Your ${label} didn’t match. Fix the details, upload a clearer copy, or tick “I’ve checked this” and explain.`, { label })
   return null
 }
 
 /** The first thing keeping the Business step from complete, in the order it shows them. */
-export function businessIssue(k: KybState): string | null {
-  if (k.bizName.trim().length < 2) return 'Enter the legal name of the business.'
-  if (!k.entityType) return 'Pick the business type.'
-  if (k.addrLine.trim().length < 3) return 'Enter the business address.'
-  if (k.addrCity.trim().length < 2) return 'Enter the city.'
-  if (!getStateCode(k.addrState)) return 'Pick the state.'
-  if (!PIN.test(k.addrPin)) return 'Enter the 6-digit PIN code.'
-  if (k.signatoryName.trim().length < 2) return 'Enter who signs for the business.'
-  if (k.signatoryDesignation.trim().length < 2) return 'Enter the signatory’s designation.'
+export function businessIssue(k: KybState, say?: Say): string | null {
+  if (k.bizName.trim().length < 2) return word(say, 'bizName', 'Enter the legal name of the business.')
+  if (!k.entityType) return word(say, 'bizType', 'Pick the business type.')
+  if (k.addrLine.trim().length < 3) return word(say, 'address', 'Enter the business address.')
+  if (k.addrCity.trim().length < 2) return word(say, 'city', 'Enter the city.')
+  if (!getStateCode(k.addrState)) return word(say, 'state', 'Pick the state.')
+  if (!PIN.test(k.addrPin)) return word(say, 'pin', 'Enter the 6-digit PIN code.')
+  if (k.signatoryName.trim().length < 2) return word(say, 'signatory', 'Enter who signs for the business.')
+  if (k.signatoryDesignation.trim().length < 2) return word(say, 'designation', 'Enter the signatory’s designation.')
   const pan = checkPan(k.pan, k.entityType)
-  if (!pan.ok) return pan.problem ?? 'Check the PAN.'
-  return docIssue('pan_card', k)
+  if (!pan.ok) return pan.problem ? libIdText(pan.problem, say) : word(say, 'checkPan', 'Check the PAN.')
+  return docIssue('pan_card', k, say)
 }
 
 /** The first thing keeping the GST step from complete. */
-export function gstIssue(k: KybState): string | null {
-  if (k.gstRegistered === null) return 'Tell us whether the business is registered for GST.'
+export function gstIssue(k: KybState, say?: Say): string | null {
+  if (k.gstRegistered === null) return word(say, 'gstRegistered', 'Tell us whether the business is registered for GST.')
   if (k.gstRegistered) {
     const g = checkGstin(k.gstNumber, { pan: k.pan, state: k.addrState })
-    if (!g.ok) return g.problem ?? 'Check the GSTIN.'
-    return docIssue('gst_cert', k)
+    if (!g.ok) return g.problem ? libIdText(g.problem, say) : word(say, 'checkGstin', 'Check the GSTIN.')
+    return docIssue('gst_cert', k, say)
   }
-  if (!k.gstExemptReason) return 'Tell us why the business isn’t registered for GST.'
-  if (k.gstExemptReason === 'other' && k.gstExemptNote.trim().length < 10) return 'Tell us in a sentence why the business isn’t registered.'
-  if (!registrationDocsFor(k.entityType || null).includes(k.regDocType)) return 'Pick a registration proof.'
+  if (!k.gstExemptReason) return word(say, 'gstReason', 'Tell us why the business isn’t registered for GST.')
+  if (k.gstExemptReason === 'other' && k.gstExemptNote.trim().length < 10) return word(say, 'gstNote', 'Tell us in a sentence why the business isn’t registered.')
+  if (!registrationDocsFor(k.entityType || null).includes(k.regDocType)) return word(say, 'regProof', 'Pick a registration proof.')
   const u = k.kybDocs[k.regDocType]
   const n = docNumberProblem(k.regDocType, u?.number)
-  if (n) return n
-  if (u?.expiresOn && (!isIsoDate(u.expiresOn) || u.expiresOn < todayIst())) return 'Enter an expiry date that hasn’t passed.'
-  return docIssue(k.regDocType, k)
+  if (n) return libIdText(n, say)
+  if (u?.expiresOn && (!isIsoDate(u.expiresOn) || u.expiresOn < todayIst())) return word(say, 'expiryPassed', 'Enter an expiry date that hasn’t passed.')
+  return docIssue(k.regDocType, k, say)
 }
 
 /** What submit sends for the Business and GST steps (lib/catalog/onboard-schema.ts). */

@@ -2139,5 +2139,823 @@
       "sizeDatabase": "{size} database",
       "sizeServer": "{size} server"
     }
+  },
+  "onboard": {
+    "steps": {
+      "plan": {
+        "label": "Plan",
+        "desc": "Choose your subscription"
+      },
+      "store": {
+        "label": "Store",
+        "desc": "Details, licences & contact"
+      },
+      "site": {
+        "label": "Your site",
+        "desc": "Designed live by AI"
+      },
+      "business": {
+        "label": "Business",
+        "desc": "Legal details & PAN"
+      },
+      "gst": {
+        "label": "GST",
+        "desc": "GSTIN or registration"
+      },
+      "warehouse": {
+        "label": "Warehouse",
+        "desc": "Pickup address"
+      },
+      "bank": {
+        "label": "Bank",
+        "desc": "Payout account"
+      },
+      "branding": {
+        "label": "Branding",
+        "desc": "Owner, seal & consent"
+      },
+      "review": {
+        "label": "Review",
+        "desc": "Submit for approval"
+      },
+      "payment": {
+        "label": "Payment",
+        "desc": "Complete subscription"
+      },
+      "setup": {
+        "label": "Setup",
+        "desc": "We build your store"
+      },
+      "services": {
+        "label": "Services",
+        "desc": "What you need"
+      },
+      "workspace": {
+        "label": "Details",
+        "desc": "Your business"
+      }
+    },
+    "shell": {
+      "storeSetup": "Store setup",
+      "stepsAria": "Onboarding steps",
+      "savingDraft": "Saving draft…",
+      "loading": "Loading"
+    },
+    "entry": {
+      "getStarted": "Get started",
+      "pickNeed": "Pick what you need.",
+      "yourWorkspace": "Your workspace",
+      "readyAfterSubmit": "Ready to explore as soon as you submit."
+    },
+    "picker": {
+      "title": "What do you need?",
+      "description": "Pick one or more. You can add the others any time from your dashboard — they all share one wallet.",
+      "servicesAria": "Services",
+      "options": {
+        "store": {
+          "title": "Online store",
+          "copy": "Your own storefront + admin on a subdomain — payments, delivery, GST, the lot.",
+          "tag": "Monthly plan"
+        },
+        "showcase": {
+          "title": "Showcase website",
+          "copy": "A one-page website for your business: your work, reviews and contacts, made with AI. Enquiries come straight to you.",
+          "tag": "{count, plural, one {{count} day free, then {amount}/month} other {{count} days free, then {amount}/month}}"
+        },
+        "messaging": {
+          "title": "Messaging API",
+          "copy": "Send email, SMS and WhatsApp from any app with an API key. Pay per message from a wallet."
+        },
+        "documents": {
+          "title": "Documents API",
+          "copy": "Generate GST invoices, quotations, receipts and labels as PDFs over an API."
+        }
+      },
+      "payAsYouGo": "Pay as you go"
+    },
+    "success": {
+      "metaTitle": "Payment confirmed",
+      "title": "Payment confirmed!",
+      "eyebrow": "Payment",
+      "yourStore": "Your store",
+      "settingUpHost": "Your store <host>{domain}</host> is being set up.",
+      "settingUp": "Your store is being set up.",
+      "notify": "You'll be notified when it's live."
+    },
+    "goToDashboard": "Go to dashboard →",
+    "page": {
+      "metaTitle": "Launch your store",
+      "eyebrow": "Store application",
+      "approved": "Approved",
+      "linkGenerating": "Payment link is being generated — please refresh in a moment.",
+      "setupStarting": "Approved — your store setup is starting. Please refresh in a moment.",
+      "refresh": "Refresh",
+      "settingUpTitle": "Setting up your store",
+      "settingUpBadge": "Setting up",
+      "settingUpPaid": "Payment confirmed — we're setting up <b>{host}</b>. This takes a few minutes; you'll be emailed when it's live.",
+      "settingUpApproved": "Approved — we're setting up <b>{host}</b>. This takes a few minutes; you'll be emailed when it's live.",
+      "rejectedTitle": "Application rejected",
+      "rejected": "Rejected",
+      "rejectedBody": "Your licences, certificates or business details could not be verified. Please contact support.",
+      "contactSupport": "Contact support",
+      "underReview": "Under review",
+      "reviewDescription": "This usually takes {time}. You’ll receive an email once approved.",
+      "applicationCard": "Application",
+      "store": "Store",
+      "subdomain": "Subdomain",
+      "plan": "Plan",
+      "price": "Price",
+      "addons": "Add-ons",
+      "addonsFromWallet": "{list} — from your wallet once the store is live",
+      "nextCard": "What happens next",
+      "nextBody": "We're verifying your licences and certificates for <b>{name}</b>. Once approved, you'll complete payment and your store goes live."
+    },
+    "price": {
+      "perYearInclGst": "{amount}/yr incl. GST",
+      "perMonthInclGst": "{amount}/mo incl. GST",
+      "addonPerMonth": "{name} ({amount}/mo)"
+    },
+    "payment": {
+      "loadFailed": "Failed to load payment gateway. Please refresh.",
+      "notReady": "Payment gateway not ready. Please refresh.",
+      "failed": "Payment failed. Please try again.",
+      "checkoutDescription": "{plan} subscription",
+      "title": "Application approved!",
+      "body": "Your licences and business details have been verified. Complete your subscription payment to launch <b>{name}</b> ({host}).",
+      "opening": "Opening payment…",
+      "loading": "Loading…",
+      "complete": "Complete payment",
+      "secured": "Secured by Razorpay"
+    },
+    "entityType": {
+      "proprietor": "Sole proprietorship",
+      "partnership": "Partnership firm",
+      "llp": "Limited liability partnership (LLP)",
+      "pvtLtd": "Private limited company",
+      "opc": "One person company (OPC)",
+      "publicLtd": "Public limited company",
+      "huf": "Hindu undivided family (HUF)",
+      "trust": "Trust",
+      "society": "Society or association",
+      "other": "Other"
+    },
+    "gstExempt": {
+      "belowThreshold": "Turnover is below the GST registration limit",
+      "exemptSupplies": "Sells only goods or services exempt from GST",
+      "applied": "Applied for GST, not issued yet",
+      "other": "Another reason"
+    },
+    "kybDoc": {
+      "panCard": {
+        "label": "PAN card",
+        "hint": "A clear photo or scan of the PAN card, or the e-PAN PDF. A sole proprietorship uses the proprietor’s own PAN card."
+      },
+      "gstCert": {
+        "label": "GST registration certificate (Form GST REG-06)",
+        "hint": "Download the PDF from the GST portal: Services → User Services → View/Download Certificates."
+      },
+      "udyam": {
+        "label": "Udyam registration certificate",
+        "hint": "From udyamregistration.gov.in. Free, and it proves the business exists."
+      },
+      "shopEst": {
+        "label": "Shop and Establishment registration",
+        "hint": "Issued by your state’s labour department or municipality."
+      },
+      "coi": {
+        "label": "Certificate of incorporation",
+        "hint": "Issued by the Ministry of Corporate Affairs when the company was registered."
+      },
+      "llpCert": {
+        "label": "LLP certificate of incorporation",
+        "hint": "Issued by the Ministry of Corporate Affairs when the LLP was registered."
+      },
+      "partnershipDeed": {
+        "label": "Partnership deed or firm registration certificate",
+        "hint": "The signed deed, or the Registrar of Firms certificate."
+      },
+      "trustReg": {
+        "label": "Trust deed or society registration certificate",
+        "hint": "The registered deed or the registration certificate."
+      }
+    },
+    "numberLabel": {
+      "udyam": "Udyam number",
+      "registration": "Registration number",
+      "firmRegistration": "Registration number, if the firm is registered"
+    },
+    "panHolder": {
+      "p": "an individual",
+      "c": "a company",
+      "f": "a firm or LLP",
+      "h": "a Hindu undivided family",
+      "a": "an association of persons",
+      "t": "a trust",
+      "b": "a body of individuals",
+      "l": "a local authority",
+      "j": "an artificial juridical person",
+      "g": "a government body"
+    },
+    "checks": {
+      "panShape": "Enter the PAN as 5 letters, 4 digits and a letter, like ABCDE1234F.",
+      "panLetter": "{pan} is not a valid PAN: its 4th letter, {letter}, is not one the Income Tax Department issues.",
+      "panProprietor": "{pan} is the PAN of {holder}. A sole proprietorship uses the proprietor's own PAN (its 4th letter is P).",
+      "panEntity": "{pan} is the PAN of {holder}, not of a {type}. Enter the business's own PAN.",
+      "business": "business",
+      "gstinShape": "Enter the 15-character GSTIN, like 27AAPFU0939F1ZV.",
+      "gstinState": "{gstin} does not start with an Indian state code.",
+      "gstinCheck": "{gstin} is not a valid GSTIN: its last character doesn't match. Check for a typo.",
+      "gstinPan": "This GSTIN doesn't match the business's PAN. Characters 3 to 12 of a GSTIN are the PAN, so check both for a typo.",
+      "gstinAddress": "This GSTIN is registered in {registered}, but your address is in {address}.",
+      "cin": "Enter the 21-character CIN from your certificate of incorporation, like U72900KA2019PTC123456.",
+      "llpin": "Enter the LLPIN as 3 letters and 4 digits, like AAB-1234.",
+      "udyam": "Enter the Udyam number as UDYAM-XX-00-0000000, from your Udyam certificate.",
+      "enterNumber": "Enter the {label}.",
+      "checkNumber": "Check the {label}.",
+      "nameFirst": "Enter the legal name of the business, then check this.",
+      "panFirst": "Enter a valid PAN and the card is checked against it.",
+      "gstinFirst": "Enter a valid GSTIN and the certificate is checked against it.",
+      "gstCertificate": "GST certificate",
+      "uploadDoc": "Upload your {label}.",
+      "docRejected": "Jeffi couldn’t accept your {label}. Upload it again.",
+      "docExpired": "Your {label} has expired. Upload the renewed one.",
+      "docStale": "You changed your details after your {label} was checked. Check it again.",
+      "docMismatch": "Your {label} didn’t match. Fix the details, upload a clearer copy, or tick “I’ve checked this” and explain.",
+      "bizName": "Enter the legal name of the business.",
+      "bizType": "Pick the business type.",
+      "address": "Enter the business address.",
+      "city": "Enter the city.",
+      "state": "Pick the state.",
+      "pin": "Enter the 6-digit PIN code.",
+      "signatory": "Enter who signs for the business.",
+      "designation": "Enter the signatory’s designation.",
+      "checkPan": "Check the PAN.",
+      "gstRegistered": "Tell us whether the business is registered for GST.",
+      "checkGstin": "Check the GSTIN.",
+      "gstReason": "Tell us why the business isn’t registered for GST.",
+      "gstNote": "Tell us in a sentence why the business isn’t registered.",
+      "regProof": "Pick a registration proof.",
+      "expiryPassed": "Enter an expiry date that hasn’t passed.",
+      "storePhoneMissing": "Add a phone number customers can call.",
+      "storePhone": "Check the store phone number.",
+      "whatsapp": "Check the WhatsApp number.",
+      "storeEmailMissing": "Add an email customers can write to.",
+      "storeEmail": "Check the store email.",
+      "storePin": "The PIN code must be 6 digits.",
+      "social": "Check the {network} link or handle."
+    },
+    "field": {
+      "legalName": "Legal name",
+      "legalBusinessName": "Legal business name",
+      "businessType": "Business type",
+      "pickType": "Pick a type",
+      "pickState": "Pick a state",
+      "tradeName": "Trade name",
+      "address": "Address",
+      "registeredAddress": "Registered address",
+      "addressPlaceholder": "Building, street and area",
+      "city": "City",
+      "state": "State",
+      "pinCode": "PIN code",
+      "signatory": "Authorised signatory",
+      "fullName": "Full name",
+      "designation": "Designation",
+      "designationPlaceholder": "e.g. Director",
+      "yourName": "Your name",
+      "mobile": "Mobile",
+      "pan": "PAN",
+      "gstin": "GSTIN",
+      "optional": "(optional)",
+      "validUntil": "Valid until"
+    },
+    "services": {
+      "back": "← Change services",
+      "title": "Set up your workspace",
+      "description": "Takes about two minutes. You can explore your workspace straight away; sending starts once we verify your business.",
+      "workspaceName": "Workspace name",
+      "handle": "Workspace handle",
+      "handleHint": "Becomes your store address if you add one later",
+      "legalNameHint": "As on your PAN and registration",
+      "panHint": "Your own PAN: a sole proprietorship has no separate one",
+      "gstinHint": "Optional. Printed on the invoices you generate",
+      "signatoryHint": "Who signs for the business",
+      "consent": "I agree to the Jeffi Commerce terms of service and acceptable-use policy for messaging.",
+      "next": "Next, you upload your PAN card and GST certificate (or a registration proof) on the Business verification page.",
+      "failed": "Something went wrong",
+      "ready": "Your workspace is ready. Sending starts once your business is verified: add your documents here.",
+      "creating": "Creating…",
+      "create": "Create workspace"
+    },
+    "business": {
+      "yourBusiness": "Your business",
+      "legalNameHint": "As on the PAN and registration. For a sole proprietorship, usually the proprietor’s name.",
+      "tradeNameHint": "The name you trade under, if it differs from the legal name.",
+      "pinZero": "A PIN code doesn’t start with 0.",
+      "pinDigits": "6 digits",
+      "signatoryBody": "The person who signs for the business: the proprietor, a partner or a director.",
+      "signatoryCheck": "Your PAN card is checked against this name.",
+      "ownPan": "Your own PAN: a sole proprietorship has no separate PAN.",
+      "businessPan": "The business’s own PAN, not a partner’s or director’s.",
+      "gstCertLabel": "GST registration certificate",
+      "gstTitle": "GST registration",
+      "gstQuestion": "Is the business registered for GST?",
+      "gstAria": "Registered for GST",
+      "gstYes": "Yes, it has a GSTIN",
+      "gstNo": "No, it isn’t registered",
+      "gstNoBody": "We ask for a reason and a document that shows the business exists.",
+      "gstinHint": "15 characters, as on your GST certificate. It carries your PAN and your state’s code. Never enter another business’s number.",
+      "why": "Why isn’t it registered?",
+      "whyAria": "Why the business isn’t registered for GST",
+      "tellWhy": "Tell us why",
+      "anythingToAdd": "Anything to add",
+      "arnPlaceholder": "For example: the ARN of your application.",
+      "regProof": "Registration proof",
+      "regProofBody": "Without GST, upload one document that shows the business is registered.",
+      "pickDate": "Pick a date, if it lapses",
+      "reviewNote": "Each document is checked automatically when you upload it, and the Jeffi Commerce team reviews them with your licences before your store goes live. This usually takes {reviewTime}."
+    },
+    "verdict": {
+      "verified": "Checked automatically",
+      "review": "Needs a reviewer",
+      "mismatch": "Doesn’t match",
+      "unreadable": "Couldn’t be read"
+    },
+    "upload": {
+      "tooBig": "That file is over 5 MB.",
+      "badType": "Upload a PDF, JPG, PNG or WebP file.",
+      "failed": "Upload failed. Try again.",
+      "uploading": "Uploading…",
+      "pdfOrImage": "Upload PDF or image",
+      "uploaded": "Uploaded",
+      "pickDate": "Pick a date",
+      "failedPlain": "Upload failed",
+      "networkError": "Network error"
+    },
+    "kybField": {
+      "matches": "It matches what you entered.",
+      "verifiedByJeffi": "Verified by Jeffi",
+      "expired": "This document has expired. Upload the renewed one.",
+      "rejected": "Jeffi couldn’t accept this document. Upload it again.",
+      "checking": "Checking…",
+      "cantRead": "We couldn’t read this file automatically. Upload a sharper copy, or leave it for a reviewer.",
+      "notChecked": "Not checked yet.",
+      "checkNow": "Check now",
+      "changed": "You changed your details after this check.",
+      "checkAgain": "Check again",
+      "ack": "I’ve checked this: the document is correct",
+      "note": "What’s different, and why",
+      "notePlaceholder": "For example: the certificate still shows our old name; we changed it in March 2026.",
+      "noteHint": "A sentence or two for the reviewer."
+    },
+    "compliance": {
+      "title": "Licences & certificates",
+      "intro": "What Indian law asks of stores selling what you picked. Upload each one (PDF, JPG, PNG or WebP, up to 5 MB) with its number; we review them with your application. See section 6 of the <a>Merchant Agreement</a>.",
+      "everyStore": "Every store",
+      "required": "Required",
+      "officialSite": "Official site",
+      "document": "Document",
+      "yes": "Yes",
+      "no": "No",
+      "nothingMore": "Nothing more is needed for {list}.",
+      "answer": "Answer “{question}”",
+      "enterNumberOf": "Enter the {number} of your {name}.",
+      "checkNumberHint": "Check the {number}: it is {hint}.",
+      "enterExpiry": "Enter the expiry date of your {name}.",
+      "restrictedAsk": "Do you sell any of: alcohol, tobacco or e-cigarettes, firearms, fireworks or explosives, prescription narcotics?",
+      "restrictedMessage": "Jeffi Stores can’t host a store that sells alcohol, tobacco or e-cigarettes, firearms, fireworks or explosives, or prescription narcotics. If none of your products are among these, answer No.",
+      "note": {
+        "health": "Narcotic, psychotropic and Schedule X drugs can’t be sold online.",
+        "restricted": "Alcohol, tobacco and e-cigarettes, firearms, fireworks and explosives can’t be sold on Jeffi Stores."
+      },
+      "q": {
+        "importGoods": "Do you import goods?",
+        "packFood": "Do you pack or import packaged food?",
+        "organic": "Do you label products as organic?",
+        "importProducts": "Do you import products?",
+        "supplements": "Do you sell supplements, protein or nutrition products?",
+        "medicines": "Do you sell medicines?",
+        "ayush": "Do you make Ayurvedic, Siddha or Unani products?",
+        "medicalDevices": "Do you sell medical devices (BP monitors, glucometers, thermometers…)?",
+        "cosmetics": "Do you import or make cosmetics?",
+        "packGoods": "Do you pack or import packaged goods?",
+        "ayurvedicBeauty": "Do you make Ayurvedic beauty products?",
+        "wireless": "Do you sell wireless devices (Bluetooth, Wi-Fi)?",
+        "starAppliances": "Do you sell star-labelled appliances?",
+        "brandOwner": "Are you the maker, importer or brand owner?",
+        "cookers": "Do you sell pressure cookers, steel utensils or electrical appliances?",
+        "babyFood": "Do you sell baby food?",
+        "footwear": "Do you sell footwear?",
+        "resell": "Do you resell other brands?",
+        "helmets": "Do you sell two-wheeler helmets?",
+        "sportsNutrition": "Do you sell sports nutrition?",
+        "bisQco": "Are any of your products under a BIS Quality Control Order?",
+        "seeds": "Do you sell seeds?",
+        "fertilisers": "Do you sell fertilisers?",
+        "pesticides": "Do you sell pesticides?",
+        "veterinary": "Do you sell veterinary medicines?",
+        "tyres": "Do you sell tyres or other QCO-covered parts?"
+      },
+      "category": {
+        "electronics": "Electronics & Gadgets",
+        "fashion": "Fashion & Apparel",
+        "homeKitchen": "Home & Kitchen",
+        "health": "Health & Beauty",
+        "books": "Books & Stationery",
+        "sports": "Sports & Fitness",
+        "toys": "Toys & Games",
+        "industrial": "Industrial & B2B",
+        "food": "Food & Groceries",
+        "jewellery": "Jewellery & Watches",
+        "pets": "Pet Supplies",
+        "automotive": "Automotive",
+        "agriculture": "Agriculture & Gardening",
+        "other": "Other"
+      }
+    },
+    "store": {
+      "yourStore": "Your store",
+      "storeName": "Store name",
+      "subdomain": "Subdomain",
+      "reserved": "Your workspace's subdomain — already reserved for your store.",
+      "logo": "Logo",
+      "logoAlt": "Store logo",
+      "uploadLogo": "Upload your logo",
+      "change": "Change",
+      "logoAria": "Upload your store logo",
+      "logoHint": "PNG, JPG or WebP, up to 3 MB.",
+      "tagline": "Tagline",
+      "taglinePlaceholder": "e.g. Handwoven silk from Kanchipuram",
+      "about": "About your store",
+      "aboutPlaceholder": "Two or three lines on who you are and what makes your products special.",
+      "whatYouSell": "What you sell",
+      "pickAll": "Pick all that apply",
+      "categoriesAria": "Product categories",
+      "selectOne": "Select at least one category.",
+      "reach": "How customers reach you",
+      "reachBody": "Shown on your site. India's e-commerce rules ask stores to show a phone number and email for customer care.",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "sameAsNumber": "Same as the phone number",
+      "sameAsPhone": "Same as phone",
+      "email": "Email",
+      "addressPlaceholder": "Shop number, street and area",
+      "social": "Social links",
+      "socialBody": "All optional. Paste a profile link or type the handle; your site links to each one you add.",
+      "socialHint": {
+        "instagram": "@yourstore or instagram.com/yourstore",
+        "youtube": "@yourstore or a channel link"
+      },
+      "notProfile": "That doesn't look like a {network} profile.",
+      "ownDomain": "Your own domain",
+      "ownDomainBody": "Optional. Get a domain like yourbrand.in for your store. We buy it from your wallet once your store is approved, renew it yearly, and set it up for you.",
+      "pricePerYear": "{price}/year"
+    },
+    "wizard": {
+      "head": {
+        "plan": {
+          "title": "Choose your plan",
+          "description": "All plans include the full storefront. One subscription — plan and servers together. Cancel anytime."
+        },
+        "store": {
+          "title": "Your store",
+          "description": "What your customers see on your site, what you sell, and the licences it needs."
+        },
+        "site": {
+          "title": "Your site",
+          "description": "Start with a ready-made theme, or have the AI design every page, on desktop and phone. It goes live with your store."
+        },
+        "business": {
+          "title": "Business details",
+          "description": "The business behind your store, as on its PAN and registration. We verify these details, and they go on your invoices."
+        },
+        "gst": {
+          "title": "GST",
+          "description": "Your GST registration, or why the business isn’t registered and a document that shows it exists."
+        },
+        "warehouse": {
+          "title": "Pickup warehouse",
+          "description": "Where Delhivery will pick up your orders. You can edit this later."
+        },
+        "bank": {
+          "title": "Payout bank account",
+          "description": "Where your sales will be settled. We verify instantly via a {amount} bank check."
+        },
+        "branding": {
+          "title": "Branding & legals",
+          "description": "Your seal goes on invoices and legal documents; your name and mobile are for your account."
+        },
+        "review": {
+          "title": "Review & submit",
+          "description": "We’ll review your licences and certificates and notify you when your store is approved."
+        }
+      },
+      "restore": {
+        "items": {
+          "database": {
+            "label": "Store data",
+            "what": "Products, customers, orders and settings, as they were."
+          },
+          "media": {
+            "label": "Images and files",
+            "what": "Product images, uploads and documents."
+          },
+          "config": {
+            "label": "Store settings only",
+            "what": "Your settings on a fresh, empty store. Not needed when you restore the store data."
+          }
+        },
+        "keptTitle": "We kept data from your previous store",
+        "keptBody": "From “{name}”, closed on {closed}. Tick what to bring back; it is kept until {until}. You can also use the store name “{slug}” again.",
+        "foundTitle": "We found a backup of your previous store",
+        "foundBody": "From {date}. We can restore your products, orders, and settings after your new store is set up.",
+        "restoreMine": "Restore my previous store data"
+      },
+      "priceYearly": "{year}/yr incl. GST ({month}/mo)",
+      "priceMonthly": "{price}/mo incl. GST",
+      "checkDidNotRun": "The check didn’t run.",
+      "networkError": "Network error.",
+      "bankMsg": {
+        "verified": "Verified — {name}",
+        "saved": "Account saved. Your bank details are confirmed with Razorpay when payouts are set up.",
+        "failed": "Verification failed"
+      },
+      "issue": {
+        "storeName": "Enter your store name.",
+        "subdomain": "The subdomain needs at least 3 characters.",
+        "logo": "Upload your store logo.",
+        "sell": "Pick what you sell."
+      },
+      "domainContactProblem": "Domain contact: {problem}",
+      "domainNotReserved": "Application submitted. The domain wasn't reserved: {error} You can buy one from your dashboard.",
+      "submitFailed": "Submission failed",
+      "pin": {
+        "checking": "Checking with Delhivery…",
+        "notServed": "Delhivery does not serve this pincode.",
+        "noPickup": "Delhivery delivers here but cannot collect pickups — orders could not be shipped from this address.",
+        "available": "Pickup available",
+        "cod": "COD supported",
+        "prepaid": "prepaid only",
+        "unreachable": "Could not check this pincode right now."
+      },
+      "addStoreTo": "Add a store to {name}",
+      "launch": "Launch your store",
+      "goLive": "{count, plural, one {Go live in {count} step} other {Go live in {count} steps}}",
+      "stepOf": "Step {step} of {total}",
+      "plan": {
+        "carriedTitle": "We have carried over your business details, warehouse and bank account.",
+        "carriedBody": "You can change any of them as you go. Your new store gets its own name and address.",
+        "card": "Plan & servers",
+        "intervalAria": "Billing interval",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "saveTwo": "Save 2 months",
+        "billedYearly": "Billed yearly: <b>{price}/yr</b> incl. GST — 10 months' price for 12.",
+        "addonsFromWallet": "<b>+ {price}/mo add-ons</b>, from wallet — not part of your subscription.",
+        "addons": "Add-ons",
+        "perMonth": "/mo",
+        "addonsNote": "Optional. Add-ons are billed monthly from your store wallet once your store is live — nothing is charged now — and you can turn them off anytime in Billing.",
+        "messagingNote": "Messages you send are charged separately."
+      },
+      "addon": {
+        "messaging": {
+          "benefit": "Send OTPs, order updates and campaigns by SMS and WhatsApp from your own numbers."
+        },
+        "adFree": {
+          "benefit": "Remove the Google ads that every store shows by default."
+        }
+      },
+      "warehouse": {
+        "originPincode": "Origin pincode",
+        "pickupName": "Pickup location name",
+        "sellerName": "Seller / warehouse name",
+        "sellerPhone": "Seller phone",
+        "address": "Warehouse address",
+        "daily": "Daily payouts",
+        "dailyHint": "+5% fee — otherwise weekly, free",
+        "ownDelhivery": "I have my own Delhivery account",
+        "ownDelhiveryHint": "You'll connect your own Delhivery token and be billed by Delhivery directly — we won't deduct courier cost from a wallet.",
+        "tokenIntro": "Enter your Delhivery API token so shipments are created on your account. It is encrypted and never shown again.",
+        "tokenLabel": "Delhivery API token"
+      },
+      "bank": {
+        "onFile": "Verified account on file",
+        "useDifferent": "Use a different account",
+        "holder": "Account holder name",
+        "number": "Account number",
+        "ifsc": "IFSC code",
+        "upiId": "UPI ID",
+        "upiHint": "Lets customers pay your store by UPI directly. A PhonePe Business account can be connected later from Integrations.",
+        "upiBad": "A UPI ID looks like name@bank.",
+        "saving": "Saving…",
+        "save": "Save account",
+        "verifiedState": "Account verified",
+        "savedState": "Account saved",
+        "change": "Change",
+        "ownRazorpay": "I have my own Razorpay account",
+        "ownRazorpayHint": "Payments settle directly to your Razorpay account — we won't route a platform split. Your bank account above is still used for records.",
+        "razorpayIntro": "Enter your Razorpay API keys so buyers pay into your account. Your secret is encrypted and never shown again.",
+        "keyId": "Razorpay Key ID",
+        "keySecret": "Razorpay Key Secret",
+        "webhookSecret": "Webhook Secret"
+      },
+      "branding": {
+        "fullName": "Your full name",
+        "fullNameHint": "Used on your admin access certificate and in emails from us. Your sign-in email stays the same.",
+        "mobileNumber": "Mobile number",
+        "mobileHint": "Used for account + payout notifications.",
+        "seal": "Store seal (optional)",
+        "sealAlt": "Store seal",
+        "uploadSeal": "Upload store seal",
+        "sealAria": "Upload your store seal",
+        "sealUploaded": "✓ uploaded",
+        "sealHint": "Printed in the Authorised Signatory box on your invoices and policy documents. Your logo is in the Store step.",
+        "agree": "I agree to the <agreement>Merchant Agreement</agreement>, <terms>Terms</terms> and <privacy>Privacy Policy</privacy> — including the requirement to submit an FSSAI certificate for food and a drug licence for medicine — and authorize generation of my store's legal pages from these details."
+      },
+      "subdomain": {
+        "storefront": "Storefront",
+        "admin": "Admin",
+        "invoices": "Invoices",
+        "purchaseOrders": "Purchase orders",
+        "quotations": "Quotations",
+        "forms": "Forms",
+        "b2b": "B2B portal"
+      },
+      "review": {
+        "unfinished": "Finish these steps before you submit",
+        "stepIssue": "{step}: {issue}",
+        "application": "Your application",
+        "subscription": "Subscription",
+        "store": "Store",
+        "domain": "Domain",
+        "products": "Products",
+        "contact": "Contact",
+        "licences": "Licences & certificates",
+        "business": "Business",
+        "address": "Address",
+        "signatory": "Signatory",
+        "pan": "PAN",
+        "gst": "GST",
+        "businessDocs": "Business documents",
+        "bank": "Bank",
+        "upiId": "UPI ID",
+        "payouts": "Payouts",
+        "delhivery": "Delhivery",
+        "payments": "Payments",
+        "ownerName": "Owner name",
+        "mobile": "Mobile",
+        "logo": "Logo",
+        "seal": "Seal",
+        "legal": "Legal terms",
+        "site": "Your site",
+        "restore": "Restore data",
+        "subdomainsTitle": "Your subdomains",
+        "subdomainsOnPlan": "Your subdomains on {plan}",
+        "domainTitle": "Your domain: {name}",
+        "domainBody": "Bought for {price} (first year) from your wallet once your store is approved, then renewed yearly at {renewal}. Top up your wallet before approval so it goes through; if the name is taken by then, nothing is charged.",
+        "registry": "The registry emails this address to confirm it. Confirm within 15 days or the domain is suspended.",
+        "afterSubmit": "After submitting, our team will review your licences and certificates ({time}). You'll receive an email when approved — then you'll complete payment and your store goes live."
+      },
+      "value": {
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "addons": "{names} · {price}/mo from wallet once live",
+        "domain": "{name} · {price}/year from your wallet once approved",
+        "noneNeeded": "None needed",
+        "notRegistered": "Not registered",
+        "notAdded": "Not added",
+        "dailyPayout": "Daily (+5%)",
+        "weekly": "Weekly",
+        "ownAccount": "Own account",
+        "managed": "Managed by Jeffi",
+        "ownRazorpay": "Own Razorpay",
+        "routed": "Routed via Jeffi",
+        "uploaded": "Uploaded",
+        "notUploaded": "Not uploaded",
+        "accepted": "Accepted",
+        "notAccepted": "Not accepted",
+        "siteSelf": "You design it in Site Builder",
+        "siteThemed": "Made from the {style} theme · {count, plural, one {{count} page} other {{count} pages}}",
+        "siteReadyMade": "Made from the ready-made theme · {count, plural, one {{count} page} other {{count} pages}}",
+        "siteStudio": "Designed in the AI Site Studio · {count, plural, one {{count} page} other {{count} pages}}",
+        "siteDefault": "Opens with our default ready-made theme · change it any time in Site Builder",
+        "siteAi": "Built by AI from your answers once live",
+        "restoreNo": "No — start fresh",
+        "restoreYes": "Yes — from {date}"
+      },
+      "nav": {
+        "toContinue": "To continue: {issue}",
+        "back": "← Back",
+        "submitting": "Submitting…",
+        "submit": "Submit for approval",
+        "continue": "Continue →"
+      }
+    }
+  },
+  "bulkJobs": {
+    "title": "Bulk jobs",
+    "empty": "No bulk jobs yet. Upload a CSV above or call the bulk API.",
+    "columns": {
+      "started": "Started",
+      "reference": "Reference",
+      "status": "Status",
+      "progress": "Progress",
+      "spent": "Spent"
+    },
+    "status": {
+      "completed": "completed",
+      "partial": "partial",
+      "failed": "failed",
+      "cancelled": "cancelled",
+      "running": "running",
+      "queued": "queued",
+      "done": "done",
+      "skipped": "skipped",
+      "pending": "pending",
+      "sent": "sent",
+      "delivered": "delivered"
+    },
+    "label": {
+      "all": "All",
+      "total": "Total",
+      "done": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "pending": "Pending",
+      "spent": "Spent"
+    },
+    "progress": "{done} done · {failed} failed / {total}",
+    "progressSkipped": "{done} done · {failed} failed · {skipped} skipped / {total}",
+    "open": "Open",
+    "allJobs": "All jobs",
+    "downloadZip": "Download ZIP",
+    "retryCount": "Retry {count}",
+    "retryError": "Could not retry the job",
+    "cancelError": "Could not cancel the job",
+    "requeued": "Failed and skipped items queued again",
+    "cancelled": "Job cancelled",
+    "stopped": "Stopped: {error}",
+    "filterAria": "Filter by status",
+    "nothing": "Nothing here."
+  },
+  "play": {
+    "title": "Test live",
+    "design": "design",
+    "apiKey": "API key",
+    "noKey": "No active key with <code>{scope}</code>. <link>Create one</link>.",
+    "recipientEmail": "Recipient email",
+    "recipientPhone": "Recipient phone",
+    "media": "Header image or media (media_url)",
+    "mediaHint": "Paste any image link (any format) or upload a file. Links from elsewhere are converted and hosted for {price}; already-hosted links are free.",
+    "mediaHintSmallFee": "Paste any image link (any format) or upload a file. Links from elsewhere are converted and hosted for a small fee; already-hosted links are free.",
+    "mediaPlaceholder": "https://… (any image link)",
+    "upload": "Upload",
+    "uploading": "Uploading…",
+    "tooBig": "Files up to 6 MB here; host bigger ones with POST /v1/media.",
+    "uploadFailed": "Upload failed",
+    "hosted": "Hosted.",
+    "hostedCharged": "Hosted · {amount} charged.",
+    "buttonLink": "Button link (button_url)",
+    "documentType": "Document type",
+    "sellerName": "Seller name",
+    "sellerGstin": "Seller GSTIN",
+    "sellerAddress": "Seller address",
+    "sellerState": "Seller state",
+    "buyerName": "Buyer name",
+    "buyerEmail": "Buyer email",
+    "items": "Items",
+    "qty": "Qty",
+    "price": "Price",
+    "gstPct": "GST %",
+    "discPct": "Disc %",
+    "description": "Description",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "discountPct": "Discount %",
+    "removeItem": "Remove item",
+    "addItem": "Add item",
+    "totalDiscount": "Discount on the total (optional)",
+    "totalDiscountHint": "Applied before GST, across all items",
+    "discountLabel": "Discount label (optional)",
+    "discountLabelHint": "Shown on the document",
+    "discountExample": "e.g. Festive offer",
+    "shipping": "Shipping (optional)",
+    "amountPaid": "Amount paid (optional)",
+    "amountPaidHint": "The document shows the balance due",
+    "roundOff": "Round the total to the nearest rupee",
+    "number": "Number (optional)",
+    "numberHint": "Left blank, the next number in your series is used",
+    "date": "Date (optional)",
+    "today": "Today",
+    "curl": "Equivalent curl",
+    "copyCurl": "Copy curl",
+    "billedMessage": "This sends a real message and is billed to your wallet.",
+    "billedMessagePrice": "This sends a real message and is billed to your wallet — <strong>{price}</strong>.",
+    "billedDocument": "This renders a real document and is billed to your wallet.",
+    "billedDocumentPrice": "This renders a real document and is billed to your wallet — <strong>{price}</strong>.",
+    "networkError": "Network error",
+    "requestFailed": "Request failed ({status})",
+    "rendered": "Rendered",
+    "openPdf": "Open PDF",
+    "run": "Run"
   }
 }
