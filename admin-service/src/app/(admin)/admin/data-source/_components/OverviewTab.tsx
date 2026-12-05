@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { AttentionList, useOverviewData, type AttentionItem } from '@/components/admin/overview/kit'
 import { Banner, Kpi, KpiGrid, when } from '@/components/admin/kit/core'
-import { STALE_JOB_MESSAGE } from './shared-constants'
 import { duration, jobState, sheetUrl, sourceLabel, type GsheetStatus, type ImportJob } from './shared'
 import DataSourceOverviewSkeleton from './DataSourceOverviewSkeleton'
 
@@ -38,13 +38,15 @@ const n = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? 
 
 /** Default tab: catalogue size, 30-day import results, and jobs that need attention. */
 export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number; onGoto: (tab: 'import' | 'google_sheet' | 'history') => void }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const { data, loading, error, reload } = useOverviewData<OverviewData>(`/api/admin/data-source/overview?k=${refreshKey}`)
   if (error && !loading) {
     return (
       <div className="space-y-2">
         <Banner ok={false}>{error}</Banner>
         <button type="button" onClick={reload} className="text-sm text-accent-500 hover:underline">
-          Try again
+          {tc('actions.retry')}
         </button>
       </div>
     )
@@ -52,68 +54,70 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
   if (loading || !data) return <DataSourceOverviewSkeleton />
   const { stats, gsheet, catalog } = data
 
-  const lastImportTone = stats.lastImport ? jobState(stats.lastImport.status, stats.lastImport.error_count).label : 'None yet'
-  const lastSyncTone = gsheet.lastSync ? jobState(gsheet.lastSync.status, gsheet.lastSync.errorCount).label : 'None yet'
+  const lastImportTone = stats.lastImport ? jobState(stats.lastImport.status, stats.lastImport.error_count, t, tc).label : t('dataSource.overview.noneYet')
+  const lastSyncTone = gsheet.lastSync ? jobState(gsheet.lastSync.status, gsheet.lastSync.errorCount, t, tc).label : t('dataSource.overview.noneYet')
+  const syncTook = gsheet.lastSync ? duration(gsheet.lastSync.createdAt, gsheet.lastSync.finishedAt, t) : null
 
   const items: AttentionItem[] = []
   if ((data.reset ?? 0) > 0) {
-    items.push({ key: 'reset', severity: 'critical', title: `${data.reset} import(s) stopped mid-run and were marked failed`, sub: STALE_JOB_MESSAGE })
+    items.push({ key: 'reset', severity: 'critical', title: t('dataSource.overview.reset', { count: data.reset ?? 0 }), sub: t('dataSource.overview.staleJob') })
   }
   for (const j of stats.stuck) {
-    items.push({ key: `stuck:${j.id}`, severity: 'critical', title: `An import stopped mid-run`, sub: `${sourceLabel(j.source)}, ${when(j.updated_at)} - ${STALE_JOB_MESSAGE}` })
+    const sub = t('dataSource.overview.stuckSub', { source: sourceLabel(j.source, t), date: when(j.updated_at), reason: t('dataSource.overview.staleJob') })
+    items.push({ key: `stuck:${j.id}`, severity: 'critical', title: t('dataSource.overview.stuck'), sub })
   }
   for (const j of stats.waiting) {
-    items.push({ key: `wait:${j.id}`, severity: 'warning', title: 'A queued import has not started', sub: `${sourceLabel(j.source)}, queued ${when(j.created_at)}` })
+    items.push({ key: `wait:${j.id}`, severity: 'warning', title: t('dataSource.overview.waiting'), sub: t('dataSource.overview.queuedAt', { source: sourceLabel(j.source, t), date: when(j.created_at) }) })
   }
   if (gsheet.state === 'needs_reconnect') {
-    items.push({ key: 'reauth', severity: 'critical', title: 'Google refused the saved sign-in', sub: 'Reconnect to keep syncing.' })
+    items.push({ key: 'reauth', severity: 'critical', title: t('dataSource.overview.refused'), sub: t('dataSource.overview.reconnectHint') })
   } else if (gsheet.connected && gsheet.canCreate === false) {
-    items.push({ key: 'scope', severity: 'warning', title: 'Google Drive access not granted', sub: 'You can sync, but Create sheet is disabled. Reconnect and allow Drive to enable it.' })
+    items.push({ key: 'scope', severity: 'warning', title: t('dataSource.overview.noDrive'), sub: t('dataSource.overview.noDriveHint') })
   }
   if (gsheet.lastSync && gsheet.lastSync.status === 'done' && (gsheet.lastSync.pendingDeletions?.length ?? 0) > 0) {
     const c = gsheet.lastSync.pendingDeletions!.length
-    items.push({ key: 'orphans', severity: 'warning', title: `${c} product(s) left the sheet`, sub: 'Decide whether to remove them or keep them manually managed.' })
+    items.push({ key: 'orphans', severity: 'warning', title: t('dataSource.overview.orphans', { count: c }), sub: t('dataSource.overview.orphansHint') })
   }
   if (gsheet.lastSync && gsheet.lastSync.status === 'done' && gsheet.lastSync.errorCount > 0) {
-    items.push({ key: 'sheet-errors', severity: 'warning', title: `Last sync skipped ${gsheet.lastSync.errorCount} row(s)`, sub: 'Open the sheet, fix the rows and sync again.' })
+    items.push({ key: 'sheet-errors', severity: 'warning', title: t('dataSource.overview.syncSkipped', { count: gsheet.lastSync.errorCount }), sub: t('dataSource.overview.syncSkippedHint') })
   }
   if (stats.lastImport?.status === 'failed') {
-    items.push({ key: 'last-failed', severity: 'critical', title: 'Last file import failed', sub: stats.lastImport.last_error || 'Upload the file again.' })
+    items.push({ key: 'last-failed', severity: 'critical', title: t('dataSource.overview.importFailed'), sub: stats.lastImport.last_error || t('dataSource.overview.importFailedHint') })
   } else if (stats.lastImport?.status === 'done' && stats.lastImport.error_count > 0) {
-    items.push({ key: 'last-err', severity: 'warning', title: `Last import skipped ${stats.lastImport.error_count} row(s)`, sub: 'Fix those rows and upload the file again.' })
+    items.push({ key: 'last-err', severity: 'warning', title: t('dataSource.overview.importSkipped', { count: stats.lastImport.error_count }), sub: t('dataSource.overview.importSkippedHint') })
   }
   if (catalog && catalog.active > 0) {
-    if (catalog.no_price > 0) items.push({ key: 'no-price', severity: 'warning', title: `${n(catalog.no_price)} active product(s) without a price`, sub: 'The template\'s base_price catches these.' })
-    if (catalog.no_category > 0) items.push({ key: 'no-cat', severity: 'info', title: `${n(catalog.no_category)} active product(s) without a category`, sub: 'Set category in the template.' })
-    if (catalog.no_brand > 0) items.push({ key: 'no-brand', severity: 'info', title: `${n(catalog.no_brand)} active product(s) without a brand`, sub: 'Set brand in the template.' })
+    if (catalog.no_price > 0) items.push({ key: 'no-price', severity: 'warning', title: t('dataSource.overview.noPrice', { count: n(catalog.no_price) }), sub: t('dataSource.overview.noPriceHint') })
+    if (catalog.no_category > 0) items.push({ key: 'no-cat', severity: 'info', title: t('dataSource.overview.noCategory', { count: n(catalog.no_category) }), sub: t('dataSource.overview.noCategoryHint') })
+    if (catalog.no_brand > 0) items.push({ key: 'no-brand', severity: 'info', title: t('dataSource.overview.noBrand', { count: n(catalog.no_brand) }), sub: t('dataSource.overview.noBrandHint') })
   }
 
-  const needsNudge = items.length === 0 && stats.jobs === 0 ? 'No imports in the last 30 days.' : undefined
+  const needsNudge = items.length === 0 && stats.jobs === 0 ? t('dataSource.overview.noImports') : undefined
 
   return (
     <div className="space-y-4">
       <KpiGrid>
-        <Kpi label="Products in catalogue" value={n(catalog?.total)} sub={catalog ? `${n(catalog.active)} active` : undefined} />
-        <Kpi label="Created or updated (30d)" value={n(stats.created + stats.updated)} sub={`${n(stats.created)} new, ${n(stats.updated)} updated`} />
-        <Kpi label="Last file import" value={lastImportTone} sub={stats.lastImport ? when(stats.lastImport.created_at) : undefined} />
-        <Kpi label="Last sheet sync" value={lastSyncTone} sub={gsheet.lastSync ? `${when(gsheet.lastSync.createdAt)}${duration(gsheet.lastSync.createdAt, gsheet.lastSync.finishedAt) ? `, ${duration(gsheet.lastSync.createdAt, gsheet.lastSync.finishedAt)}` : ''}` : undefined} />
-        <Kpi label="Skipped rows (30d)" value={n(stats.failedRows)} sub={stats.jobs ? `${n(stats.withErrors + stats.failedJobs)} of ${n(stats.jobs)} job(s)` : undefined} highlight={stats.failedRows > 0} />
+        <Kpi label={t('dataSource.overview.kpi.products')} value={n(catalog?.total)} sub={catalog ? t('dataSource.overview.activeCount', { count: n(catalog.active) }) : undefined} />
+        <Kpi label={t('dataSource.overview.kpi.changed')} value={n(stats.created + stats.updated)} sub={t('dataSource.overview.newUpdated', { created: n(stats.created), updated: n(stats.updated) })} />
+        <Kpi label={t('dataSource.overview.kpi.lastImport')} value={lastImportTone} sub={stats.lastImport ? when(stats.lastImport.created_at) : undefined} />
+        <Kpi label={t('dataSource.overview.kpi.lastSync')} value={lastSyncTone} sub={gsheet.lastSync ? `${when(gsheet.lastSync.createdAt)}${syncTook ? `, ${syncTook}` : ''}` : undefined} />
+        <Kpi label={t('dataSource.overview.kpi.skipped')} value={n(stats.failedRows)} sub={stats.jobs ? t('dataSource.overview.ofJobs', { count: n(stats.withErrors + stats.failedJobs), total: n(stats.jobs) }) : undefined} highlight={stats.failedRows > 0} />
         <Kpi
-          label="Google Sheet"
-          value={gsheet.state === 'connected' ? 'Connected' : gsheet.state === 'needs_reconnect' ? 'Reconnect' : 'Not connected'}
-          sub={gsheet.spreadsheetId ? 'Sheet linked' : gsheet.state === 'connected' ? 'No sheet yet' : undefined}
+          label={t('dataSource.overview.kpi.sheet')}
+          value={gsheet.state === 'connected' ? t('dataSource.overview.connected') : gsheet.state === 'needs_reconnect' ? t('dataSource.overview.reconnect') : t('dataSource.overview.notConnected')}
+          sub={gsheet.spreadsheetId ? t('dataSource.overview.linked') : gsheet.state === 'connected' ? t('dataSource.overview.noSheet') : undefined}
           highlight={gsheet.state === 'needs_reconnect'}
         />
       </KpiGrid>
 
-      <AttentionList items={items} empty={needsNudge ?? 'Nothing needs attention right now.'} />
+      <AttentionList items={items} empty={needsNudge ?? t('dataSource.overview.allGood')} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <QuickCard title="Upload a file" text="Download the template, fill it in and upload. New SKUs are created; existing ones are updated." cta="Open Import" onClick={() => onGoto('import')} />
+        <QuickCard title={t('dataSource.overview.upload.title')} text={t('dataSource.overview.upload.text')} cta={t('dataSource.overview.upload.cta')} onClick={() => onGoto('import')} />
         <QuickCard
-          title="Google Sheet sync"
-          text={gsheet.spreadsheetId ? 'Edit your connected sheet, then run a sync.' : gsheet.connected ? 'Create a template sheet in Drive, or paste a link.' : 'Connect a Google account to sync products from a sheet.'}
-          cta={gsheet.spreadsheetId ? 'Open sheet' : 'Open Google Sheet'}
+          title={t('dataSource.overview.sheet.title')}
+          text={gsheet.spreadsheetId ? t('dataSource.overview.sheet.linkedText') : gsheet.connected ? t('dataSource.overview.sheet.connectedText') : t('dataSource.overview.sheet.connectText')}
+          cta={gsheet.spreadsheetId ? t('dataSource.overview.sheet.openSheet') : t('dataSource.overview.sheet.openTab')}
           href={gsheet.spreadsheetId ? sheetUrl(gsheet.spreadsheetId) : undefined}
           external={!!gsheet.spreadsheetId}
           onClick={() => onGoto('google_sheet')}

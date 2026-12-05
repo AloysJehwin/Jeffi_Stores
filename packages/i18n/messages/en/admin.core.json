@@ -1397,6 +1397,1080 @@
       }
     }
   },
+  "dashboard": {
+    "title": "Store analytics",
+    "subtitle": "Revenue, orders and fulfilment · {range}",
+    "welcome": "Welcome back, {name}",
+    "dateRange": "Date range",
+    "ranges": {
+      "today": "Today",
+      "days": "{count}d",
+      "month": "Month",
+      "year": "Year"
+    },
+    "rangeNames": {
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "quarter": "Last 90 days",
+      "thisMonth": "This month",
+      "year": "Last 12 months"
+    },
+    "vs": {
+      "yesterday": "vs yesterday",
+      "period": "vs previous period",
+      "amount": "vs {amount} previous"
+    },
+    "trend": "{label} trend",
+    "channels": {
+      "all": "All",
+      "online": "Online",
+      "cod": "COD",
+      "business": "Business"
+    },
+    "links": {
+      "orders": "Orders",
+      "allOrders": "All orders",
+      "products": "Products",
+      "allProducts": "All products",
+      "customers": "Customers",
+      "returns": "Returns",
+      "reviews": "Reviews",
+      "traffic": "Traffic",
+      "coupons": "Coupons",
+      "crm": "CRM",
+      "financial": "Financial",
+      "ledger": "Ledger",
+      "inventory": "Inventory",
+      "categories": "Categories",
+      "brands": "Brands",
+      "business": "Business",
+      "processing": "Processing"
+    },
+    "kpi": {
+      "orders": "Orders",
+      "aov": "Avg order value",
+      "customers": "Customers",
+      "conversion": "Conversion"
+    },
+    "quiet": {
+      "grossMargin": "Gross margin",
+      "ofRevenue": "{percent} of revenue",
+      "noRevenue": "No paid revenue yet",
+      "paidOrders": "Paid orders",
+      "prev": "Prev: {value}",
+      "unitsSold": "Units sold",
+      "repeatRate": "Repeat rate",
+      "returning": "{returning} returning of {buyers} buyers"
+    },
+    "revenue": {
+      "title": "Revenue",
+      "comparedYesterday": "· compared with yesterday",
+      "comparedPeriod": "· compared with previous period"
+    },
+    "flow": {
+      "title": "Order flow",
+      "hint": "placed to delivered"
+    },
+    "fulfilment": {
+      "title": "Fulfilment",
+      "openOrders": "· {count} open orders",
+      "week": "Orders this week",
+      "weekHint": "placed per day",
+      "weekUnavailable": "Weekly activity is unavailable right now.",
+      "shipped": "Orders shipped",
+      "shippedHint": "last 26 weeks",
+      "shippedOpen": "Orders shipped, open details",
+      "busiestDay": "Busiest day {value}",
+      "streak": "Streak {days}d",
+      "shippedUnavailable": "Shipped orders are unavailable right now.",
+      "health": "Fulfilment health",
+      "timeToShip": "Avg time to ship",
+      "onTime": "On-time delivery",
+      "rtoOrders": "RTO orders",
+      "inTransit": "{count} in transit",
+      "returnRate": "Return rate"
+    },
+    "funnel": "Order funnel",
+    "payment": {
+      "title": "Payment split",
+      "collected": "collected",
+      "online": "Online",
+      "cod": "COD",
+      "other": "Other",
+      "codOutstanding": "COD outstanding ({count})"
+    },
+    "groups": {
+      "service": {
+        "title": "Fulfilment & service",
+        "hint": "how fast and how cleanly orders move"
+      },
+      "product": {
+        "title": "Product intelligence",
+        "hint": "what sells, what sits, what customers want"
+      },
+      "growth": {
+        "title": "Growth, customers & cash",
+        "hint": "where demand comes from and where money sits"
+      }
+    },
+    "top": {
+      "categories": "Top categories",
+      "brands": "Top brands",
+      "products": "Top products",
+      "recentOrders": "Recent orders",
+      "sold": "{qty} sold, {amount}",
+      "guest": "Guest"
+    },
+    "buyerMix": {
+      "title": "Buyer mix",
+      "revenue": "revenue",
+      "business": "Business ({count})",
+      "consumer": "Consumer ({count})"
+    },
+    "stock": {
+      "title": "Stock status",
+      "inStock": "In stock",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock",
+      "value": "Inventory value"
+    },
+    "customerSplit": {
+      "title": "Customer split",
+      "active": "active",
+      "new": "New",
+      "returning": "Returning"
+    },
+    "returns": {
+      "title": "Returns & RTO",
+      "requests": "Return requests",
+      "inTransit": "RTO in transit",
+      "deliveredBack": "RTO delivered back"
+    },
+    "growth": {
+      "sources": {
+        "online": "Online store",
+        "offline": "Counter / offline",
+        "pos": "Point of sale",
+        "business": "Business portal"
+      },
+      "acquisition": "Acquisition & Traffic",
+      "sessions": "Sessions",
+      "productViews": "Product views",
+      "signups": "Sign-ups",
+      "paidOrders": "Paid orders",
+      "prev": "Prev {value}",
+      "sessionToOrder": "Session to online paid order",
+      "prevRate": "prev {value}",
+      "newVsReturning": "New vs returning buyers",
+      "promotions": "Promotions",
+      "discounts": "Discounts given",
+      "ofGross": "{percent} of gross sales",
+      "discountedOrders": "Discounted orders",
+      "redemptions": "Coupon redemptions",
+      "amountOff": "{amount} off",
+      "couponUses": "{count} uses, {amount}",
+      "carts": "Carts",
+      "activeCarts": "Active carts",
+      "abandoned": "Abandoned",
+      "idle": "{amount}, idle 1 day+",
+      "savedForLater": "Saved for later",
+      "items": "items",
+      "cartToOrder": "Cart to order",
+      "cartToOrderSub": "paid orders vs open carts",
+      "na": "n/a",
+      "health": "Customer Health",
+      "healthPending": "Health scores appear after the first nightly computation.",
+      "avgScore": "avg score / 100",
+      "scored": "scored",
+      "healthy": "Healthy ({count})",
+      "rising": "Rising concern ({count})",
+      "highRisk": "High churn risk ({count})",
+      "peakHours": "Peak Hours",
+      "ordersByHour": "Orders by hour",
+      "trafficByHour": "Traffic by hour",
+      "ordersUnit": "orders",
+      "visitsUnit": "visits",
+      "regions": "Channels & Regions",
+      "noOrders": "No orders in this range.",
+      "topStates": "Top shipping states",
+      "stateOrders": "{count} orders, {amount}",
+      "cash": "Cash & Costs",
+      "pipeline": "Pipeline",
+      "gst": "GST collected",
+      "shippingVsCost": "Shipping charged vs cost",
+      "recovered": "{percent}% recovered",
+      "codFees": "COD fees collected",
+      "cashSales": "Cash sales",
+      "expenses": "Expenses in range",
+      "overdueBills": "Overdue bills",
+      "openQuotes": "Open quotations",
+      "pendingRfqs": "Pending RFQs",
+      "openPos": "Open purchase orders"
+    },
+    "ops": {
+      "speed": "Fulfilment Speed",
+      "timeToShip": "Time to ship",
+      "prev": "Prev {value}",
+      "deliveryTime": "Delivery time",
+      "shipToDoorstep": "ship to doorstep",
+      "onTime": "On-time delivery",
+      "withEta": "{count} delivered with ETA",
+      "noEta": "no ETA data yet",
+      "viaDelhivery": "Via Delhivery",
+      "awbs": "AWBs in range",
+      "pending24": "Pending over 24 h",
+      "unshipped48": "Unshipped over 48 h",
+      "deliveryAttempted": "Delivery attempted",
+      "quality": "Order Quality",
+      "cancelRate": "Cancellation rate",
+      "returnRate": "Return rate",
+      "requestsInRange": "{count} requests in range",
+      "guestCheckouts": "Guest checkouts",
+      "ofOrders": "of orders in range",
+      "cancelRequests": "Cancel requests",
+      "awaitingDecision": "awaiting decision",
+      "openReturns": "Open return requests",
+      "rtoInTransit": "RTO in transit",
+      "unpaidOnline": "Unpaid online orders",
+      "awaitingPayment": "Rs {amount} awaiting payment",
+      "service": "Service & Reviews",
+      "openChats": "Open support chats",
+      "chatsInRange": "Chats in range",
+      "avgToClose": "avg {duration} to close",
+      "newReviews": "New reviews",
+      "avgRating": "avg {rating} of 5 in range",
+      "storeRating": "Store rating",
+      "na": "n/a",
+      "allReviews": "all approved reviews",
+      "lowRatings": "Low ratings (2 or less)",
+      "awaitingApproval": "Awaiting approval",
+      "openTasks": "Open tasks",
+      "overdue": "{count} overdue"
+    },
+    "product": {
+      "catalog": "Catalog Health",
+      "active": "Active products",
+      "soldInRange": "Sold in range",
+      "ofCatalog": "{percent}% of catalog",
+      "newProducts": "New products",
+      "published": "published in range",
+      "drafts": "Drafts",
+      "notPublished": "not yet published",
+      "slowMovers": "Slow movers (no sales, in stock)",
+      "tiedUp": "{amount} tied up",
+      "restock": "Restock within 7 days",
+      "atSellRate": "at current sell rate",
+      "sellingOut": "Selling but out of stock",
+      "expiring": "Expiring in 30 days",
+      "unitsAcross": "{count} units across batches",
+      "expired": "Expired batches on hand",
+      "viewedVsBought": "Most Viewed vs Bought",
+      "noViews": "No product views recorded in this range.",
+      "viewStats": "{views} views, {sold} sold, {revenue}",
+      "conv": "{percent}% conv",
+      "na": "n/a",
+      "margin": "Margin by Top Product",
+      "topSellers": "Top Sellers by Revenue",
+      "marginSub": "{amount}, {percent}% margin",
+      "marginNote": "Margins use the cost price on each variant or product.",
+      "costCoverage": "Cost price is set on {percent}% of units sold. Add cost prices to complete the picture.",
+      "demand": "Demand Signals",
+      "wishlist": "Wishlist adds",
+      "inRange": "in range",
+      "waitlist": "Back-in-stock waitlist",
+      "waiting": "customers waiting",
+      "searches": "Site searches",
+      "noResults": "Searches with no results",
+      "ofSearches": "{percent} of searches",
+      "lookedFor": "Customers looked for"
+    },
+    "tasks": {
+      "title": "My Pending Tasks",
+      "overdueCount": "{count} overdue",
+      "pendingCount": "{count} pending",
+      "overdue": "Overdue",
+      "noun": "tasks",
+      "none": "No pending tasks assigned to you."
+    },
+    "quickBar": {
+      "fewer": "Show fewer actions",
+      "more": "Show more actions"
+    },
+    "setupCard": {
+      "title": "Finish setting up",
+      "progress": "{done} of {total} done · Setup guide"
+    },
+    "actions": {
+      "newProduct": "New Product",
+      "cashSale": "Cash Sale",
+      "quotation": "Quotation",
+      "newPo": "New PO",
+      "orders": "Orders",
+      "packingSlips": "Packing Slips",
+      "returns": "Returns",
+      "gst": "GST",
+      "labels": "Labels",
+      "inventory": "Inventory",
+      "coupons": "Coupons",
+      "campaign": "Campaign",
+      "financial": "Financial",
+      "customers": "Customers",
+      "crm": "CRM",
+      "reviews": "Reviews",
+      "aiAgent": "AI Agent",
+      "traffic": "Traffic",
+      "rfqs": "RFQs",
+      "delhivery": "Delhivery",
+      "settings": "Settings"
+    },
+    "alerts": {
+      "pendingOrders": "{count} pending orders",
+      "pendingOver24h": "{count} pending over 24 h",
+      "unshippedOver48h": "{count} unshipped over 48 h",
+      "cancelRequests": "{count} cancel requests",
+      "deliveryAttempted": "{count} delivery attempted",
+      "unpaidOnline": "{count} unpaid online orders",
+      "lowStock": "{count} low stock",
+      "outOfStock": "{count} out of stock",
+      "sellingButOut": "{count} selling but out of stock",
+      "restockSoon": "{count} restock within 7 days",
+      "expiringBatches": "{count} batches expiring in 30 days",
+      "expiredBatches": "{count} expired batches",
+      "backInStock": "{count} back-in-stock requests",
+      "openReturns": "{count} open returns",
+      "rtoInTransit": "{count} RTO in transit",
+      "replyApprovals": "{count} customer replies awaiting approval",
+      "supportOpen": "{count} open support chats",
+      "pendingReviews": "{count} reviews awaiting approval",
+      "overdueTasks": "{count} overdue tasks",
+      "churnHigh": "{count} high churn risk",
+      "pendingRfqs": "{count} pending RFQs",
+      "overdueBills": "{count} overdue bills"
+    },
+    "alertGroups": {
+      "orders": "Orders",
+      "stock": "Stock",
+      "returns": "Returns",
+      "customers": "Customers",
+      "business": "Business"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "titleCount": "Needs attention ({count})",
+      "empty": "All clear. Nothing needs your attention right now."
+    },
+    "adminName": "Admin",
+    "weekOf": "Week of {day}"
+  },
+  "audit": {
+    "scopeLabel": "Audit Log",
+    "hubTitle": "Settings",
+    "hubDescription": "Your account, team, service accounts, CLI tokens and the audit log",
+    "tabs": {
+      "overview": "Overview",
+      "list": "Audit log",
+      "events": "Audit Events",
+      "mail": "Mail Log",
+      "sms": "SMS Log",
+      "whatsapp": "WhatsApp Log",
+      "cron": "Cron Jobs"
+    },
+    "refresh": "Refresh",
+    "overview": {
+      "actionsLogged": "Actions logged",
+      "membersActing": "Members acting",
+      "riskyActions": "Risky actions",
+      "failedSignIns": "Failed sign-ins",
+      "byMember": "By member",
+      "byAction": "By action",
+      "filtered": "Filtered to the matching events; failed sign-ins are not.",
+      "risky": "({count} risky)",
+      "noActions": "No actions in this period."
+    },
+    "nouns": {
+      "events": "events",
+      "emails": "emails",
+      "messages": "messages",
+      "eventsTitle": "Events",
+      "emailsTitle": "Emails",
+      "messagesTitle": "Messages"
+    },
+    "window": {
+      "showing": "Showing the last {days} days. Pick dates to see older {kind, select, emails {emails} events {events} other {messages}}.",
+      "capped": "Over {limit} {kind, select, emails {emails} events {events} other {messages}} match; narrow the filters to count them all."
+    },
+    "empty": {
+      "noMatch": "No {kind, select, email {emails} sms {SMS messages} whatsapp {WhatsApp messages} other {audit events}} match these filters.",
+      "noneInWindow": "No {kind, select, email {emails} sms {SMS messages} whatsapp {WhatsApp messages} other {audit events}} in the last {days} days.",
+      "email": "No emails found.",
+      "sms": "No SMS messages found.",
+      "whatsapp": "No WhatsApp messages found.",
+      "events": "No audit events yet."
+    },
+    "time": {
+      "justNow": "just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago"
+    },
+    "actor": {
+      "admin": "Admin",
+      "system": "System",
+      "changedBy": "Changed by"
+    },
+    "mail": {
+      "intro": "Every outbound email — transactional, automation, business, and broadcasts. Click a row to see the full HTML body.",
+      "noSubject": "(no subject)",
+      "redacted": "Body redacted — OTP emails are not stored for security.",
+      "noBody": "No body recorded for this email."
+    },
+    "message": {
+      "smsIntro": "Every outbound SMS notification (OTP is not logged).",
+      "whatsappIntro": "Every outbound WhatsApp notification (OTP is not logged).",
+      "noNumber": "(no number)",
+      "noBody": "No body recorded for this message."
+    },
+    "fields": {
+      "toLine": "To: {value}",
+      "fromLine": "From: {value}",
+      "toFromLine": "To: {to} From: {from}",
+      "from": "From",
+      "to": "To",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "subject": "Subject",
+      "messageId": "Message-ID",
+      "kind": "Kind",
+      "providerSid": "Provider SID"
+    },
+    "cron": {
+      "intro": "Background jobs running in the server process. Toggle to enable/disable; last run status reflects current deployment.",
+      "notInPlan": "not in your plan",
+      "lastOk": "last run ok",
+      "lastFailed": "last run failed",
+      "lastRun": "Last run: {date}",
+      "noRuns": "No runs recorded yet",
+      "trigger": "Trigger now",
+      "hide": "Hide",
+      "logs": "Logs ({count})",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "jobEnabled": "Job enabled",
+      "jobDisabled": "Job disabled",
+      "updateFailed": "Could not update the job",
+      "triggered": "Job triggered",
+      "triggerFailed": "Could not trigger the job"
+    },
+    "image": {
+      "product": "product",
+      "replaced": "Replaced image for \"{name}\"",
+      "uploaded": "Uploaded image for \"{name}\"",
+      "deleted": "Deleted image from \"{name}\"",
+      "reordered": "Reordered images for \"{name}\"",
+      "none": "No image",
+      "viewFull": "View full image",
+      "orderChanged": "image order changed",
+      "newUploaded": "New image uploaded",
+      "removed": "Image removed",
+      "updated": "Image updated"
+    },
+    "diff": {
+      "cascading": "{count, plural, one {{count} cascading update} other {{count} cascading updates}}",
+      "none": "none",
+      "noFieldDiffInline": "no field-level diff",
+      "alsoTouched": "also touched: {list}",
+      "variants": "{count, plural, one {{count} variant} other {{count} variants}}",
+      "subVariants": "{count, plural, one {{count} sub-variant} other {{count} sub-variants}}",
+      "images": "{count, plural, one {{count} image} other {{count} images}}",
+      "productCreated": "New product created",
+      "productDeleted": "Product deleted",
+      "noParentFields": "No direct fields changed on parent",
+      "recordCreated": "New record created",
+      "recordDeleted": "Record deleted",
+      "noFieldDiff": "No field-level diff"
+    },
+    "insights": {
+      "title": "Audit events",
+      "subject": "Audit events",
+      "unit": "events",
+      "noun": "events",
+      "empty": "No audit events in this range.",
+      "filter": "Action",
+      "all": "All actions",
+      "risky": "Risky (delete, import, export)",
+      "creates": "Creates",
+      "updates": "Updates",
+      "weekday": "Events by weekday",
+      "weekly": "Team vs system · weekly"
+    }
+  },
+  "dataSource": {
+    "title": "Data source",
+    "description": "Bulk-import products from a spreadsheet, or sync them from a Google Sheet. New SKUs create products; existing SKUs update them, through the same publish path the editor uses.",
+    "tabs": {
+      "overview": "Overview",
+      "import": "Import file",
+      "sheet": "Google Sheet",
+      "history": "History"
+    },
+    "toolbar": {
+      "template": "Template",
+      "downloadTemplate": "Download Excel template",
+      "upload": "Upload",
+      "uploadSpreadsheet": "Upload a spreadsheet",
+      "syncSheet": "Sync Google Sheet now",
+      "sync": "Sync",
+      "syncing": "Syncing",
+      "refresh": "Refresh"
+    },
+    "connect": {
+      "done": "Google account connected.",
+      "failed": "Could not connect {network}. {reason}"
+    },
+    "returnErrors": {
+      "cancelled": "Google sign-in was cancelled.",
+      "invalidReturn": "The Google sign-in return was invalid. Try again from this page.",
+      "sheetsScope": "Google sign-in needs the \"View your Google Sheets\" permission. Try again and allow it.",
+      "notConfigured": "Google sign-in is not configured on this server.",
+      "incomplete": "Google sign-in did not complete. Try again."
+    },
+    "sync": {
+      "queued": "Sync queued: {total} row(s) from the sheet.",
+      "skipped": "{count} row(s) already have problems and will be skipped.",
+      "failed": "Sync failed ({status}).",
+      "dropped": "The connection dropped. Check your network and try again."
+    },
+    "disconnect": {
+      "title": "Disconnect Google Sheet?",
+      "message": "Syncing stops. Products synced from the sheet stay in your store and become manually managed, so a sheet you connect later only ever manages the rows it lists.",
+      "action": "Disconnect",
+      "working": "Disconnecting...",
+      "done": "Google Sheet disconnected. {count} synced product(s) are now managed manually.",
+      "failed": "Could not disconnect ({status}).",
+      "dropped": "Disconnect failed: the connection dropped. Try again."
+    },
+    "overview": {
+      "kpi": {
+        "products": "Products in catalogue",
+        "changed": "Created or updated (30d)",
+        "lastImport": "Last file import",
+        "lastSync": "Last sheet sync",
+        "skipped": "Skipped rows (30d)",
+        "sheet": "Google Sheet"
+      },
+      "needsAttention": "Needs attention",
+      "allGood": "Nothing needs attention right now.",
+      "noImports": "No imports in the last 30 days.",
+      "noneYet": "None yet",
+      "staleJob": "The import stopped before it finished (the worker restarted). Products saved before that are kept; run it again to finish.",
+      "reset": "{count} import(s) stopped mid-run and were marked failed",
+      "stuck": "An import stopped mid-run",
+      "stuckSub": "{source}, {date} - {reason}",
+      "waiting": "A queued import has not started",
+      "queuedAt": "{source}, queued {date}",
+      "refused": "Google refused the saved sign-in",
+      "reconnectHint": "Reconnect to keep syncing.",
+      "noDrive": "Google Drive access not granted",
+      "noDriveHint": "You can sync, but Create sheet is disabled. Reconnect and allow Drive to enable it.",
+      "orphans": "{count} product(s) left the sheet",
+      "orphansHint": "Decide whether to remove them or keep them manually managed.",
+      "syncSkipped": "Last sync skipped {count} row(s)",
+      "syncSkippedHint": "Open the sheet, fix the rows and sync again.",
+      "importFailed": "Last file import failed",
+      "importFailedHint": "Upload the file again.",
+      "importSkipped": "Last import skipped {count} row(s)",
+      "importSkippedHint": "Fix those rows and upload the file again.",
+      "noPrice": "{count} active product(s) without a price",
+      "noPriceHint": "The template's base_price catches these.",
+      "noCategory": "{count} active product(s) without a category",
+      "noCategoryHint": "Set category in the template.",
+      "noBrand": "{count} active product(s) without a brand",
+      "noBrandHint": "Set brand in the template.",
+      "activeCount": "{count} active",
+      "newUpdated": "{created} new, {updated} updated",
+      "ofJobs": "{count} of {total} job(s)",
+      "connected": "Connected",
+      "reconnect": "Reconnect",
+      "notConnected": "Not connected",
+      "linked": "Sheet linked",
+      "noSheet": "No sheet yet",
+      "upload": {
+        "title": "Upload a file",
+        "text": "Download the template, fill it in and upload. New SKUs are created; existing ones are updated.",
+        "cta": "Open Import"
+      },
+      "sheet": {
+        "title": "Google Sheet sync",
+        "linkedText": "Edit your connected sheet, then run a sync.",
+        "connectedText": "Create a template sheet in Drive, or paste a link.",
+        "connectText": "Connect a Google account to sync products from a sheet.",
+        "openSheet": "Open sheet",
+        "openTab": "Open Google Sheet"
+      }
+    },
+    "import": {
+      "wrongType": "Choose a .xlsx, .xls or .csv file.",
+      "emptyFile": "That file is empty.",
+      "tooLarge": "That file is {size} MB; the limit is 15 MB. Split it into smaller files.",
+      "failed": "Upload failed ({status}). Try again.",
+      "duplicate": "This file is already being imported; showing that import.",
+      "dropped": "Upload failed: the connection dropped. Check your network and try again.",
+      "desktopTitle": "Import files on a computer",
+      "desktopMessage": "An import changes many products at once. Here you can follow the last one; History lists the rest.",
+      "uploadTitle": "Upload a file",
+      "dropLabel": "Choose or drop a spreadsheet to import",
+      "uploading": "Uploading and checking the file...",
+      "drop": "Drop a spreadsheet here, or click to choose",
+      "readOnly": "Read-only: you need products write access to import",
+      "limits": ".xlsx, .xls or .csv, up to 15 MB and 5,000 rows",
+      "importOf": "Import of {file}",
+      "invalid": "{invalid} of {total} rows already have problems and will be skipped; the rest import normally.",
+      "last": "Last file import",
+      "started": "Started {date}",
+      "template": "Template",
+      "excelTemplate": "Excel template (.xlsx)",
+      "csvTemplate": "CSV template",
+      "templateHelp": "The Excel template has a Products sheet, Variants and Sub-variants sheets, and attribute sheets, with dropdowns and a Field Guide. The CSV is one flat sheet where a row_type column says whether each row is a product, variant or sub-variant.",
+      "howTitle": "How it works",
+      "howSku": "<b>SKU is the key.</b> A SKU that already exists updates that product; a new SKU creates one, published and live.",
+      "howBlank": "Blank cells keep the product's current value on update; on create they take the store default.",
+      "howMatched": "Category, brand and supplier are matched by name and must already exist.",
+      "howImages": "Images: put URLs in <code>image_urls</code> separated by <code>|</code>. They are downloaded in the background; a bad link is a warning, not a failure.",
+      "howSkipped": "Rows with problems are skipped and listed with the reason; fix them and upload the file again. Rows that imported are not duplicated.",
+      "howExamples": "Delete the template's example rows (TSHIRT-001); they are ignored if left in."
+    },
+    "sheet": {
+      "via": {
+        "oauth": "Google sign-in",
+        "ownOauth": "Your own OAuth client",
+        "serviceAccount": "Service account"
+      },
+      "created": "Created a template sheet in your Google Drive. Fill it in, then Sync now.",
+      "createFailed": "Could not create the sheet ({status}).",
+      "removeTitle": "Remove {count} product(s)?",
+      "removeMessage": "Products with no order history are deleted; products with orders are deactivated instead. This cannot be undone.",
+      "removed": "Removed {count} product(s) that left the sheet.",
+      "kept": "Kept {count} product(s); they are now managed manually.",
+      "decisionFailed": "Could not apply the decision ({status}).",
+      "connection": "Connection",
+      "connected": "Connected",
+      "reconnectNeeded": "Reconnect needed",
+      "notConnected": "Not connected",
+      "refused": "Google refused the saved sign-in (it expired or access was removed). Reconnect to keep syncing.",
+      "account": "Google account",
+      "noEmail": "Connected (email not recorded)",
+      "method": "Method",
+      "sheet": "Sheet",
+      "openInSheets": "Open in Google Sheets",
+      "noneYet": "None yet",
+      "schedule": "Schedule",
+      "manual": "Manual: syncs run when you press Sync now",
+      "lastSync": "Last sync",
+      "started": "Started {date}",
+      "startedTook": "Started {date}, took {duration}",
+      "noSync": "No sync yet. Create or link a sheet, then Sync now.",
+      "connectToSync": "Connect Google to sync products from a sheet.",
+      "left": "{count} product(s) left the sheet",
+      "leftHelp": "These were synced from the sheet before and are missing from the latest sync. Remove deletes products without orders and deactivates the rest; Keep leaves them in the store as manually managed.",
+      "select": "Select {name}",
+      "products": "products",
+      "working": "Working...",
+      "removeAll": "Remove all",
+      "removeCount": "Remove {count}",
+      "keepAll": "Keep all",
+      "keepCount": "Keep {count}",
+      "actions": "Actions",
+      "readOnly": "Read-only: you need products write access to connect or sync a sheet.",
+      "connectGoogle": "Connect Google",
+      "reconnectGoogle": "Reconnect Google",
+      "signInHelp": "Sign in with Google and allow reading your sheets and creating the template sheet.",
+      "connect": "Connect",
+      "reconnect": "Reconnect",
+      "createSheet": "Create sheet",
+      "createHelp": "Make a new sheet from the import template in your Google Drive and use it for syncs.",
+      "creating": "Creating...",
+      "noCreateServiceAccount": "A service account cannot create sheets. Make one yourself, share it with the service account and paste its link.",
+      "noCreateDrive": "Drive access was not granted. Reconnect and allow it to create sheets.",
+      "syncNow": "Sync now",
+      "syncHelp": "Read the sheet and create or update products by SKU. Runs in the background; progress shows on the left.",
+      "linkPlaceholder": "Sheet link or id (optional)",
+      "linkLabel": "Google Sheet link or id",
+      "queuing": "Queuing...",
+      "syncRunning": "Sync running",
+      "useAndSync": "Use this sheet and sync",
+      "disconnect": "Disconnect",
+      "disconnectHelp": "Stop syncing. Products already synced stay in the store and become manually managed."
+    },
+    "credentials": {
+      "use": "Use your own credentials",
+      "dropped": "The connection dropped. Try again.",
+      "saveFailed": "Could not save the credentials",
+      "saved": "Google credentials saved. Sync now reads the sheet with them.",
+      "ownOauth": "Own OAuth client",
+      "serviceAccount": "Service account",
+      "oauthHelp": "Create an OAuth client (Web application) in your Google Cloud project with https://developers.google.com/oauthplayground as a redirect URI, then get a refresh token for it in the Google OAuth Playground with the scopes spreadsheets.readonly and drive.file. A consent screen left in Testing gives tokens that expire after 7 days.",
+      "clientId": "OAuth client ID",
+      "clientSecret": "OAuth client secret",
+      "refreshToken": "Refresh token",
+      "serviceAccountHelp": "Paste a service account key, then share your sheet with the service account's email (Viewer). A service account cannot create the template sheet; make it yourself and paste its link.",
+      "serviceAccountKey": "Service account key (JSON)",
+      "checking": "Checking...",
+      "verify": "Verify and save"
+    },
+    "history": {
+      "all": "All",
+      "running": "Running",
+      "withErrors": "With errors",
+      "clean": "Clean",
+      "allSources": "All sources",
+      "uploads": "File uploads",
+      "sheetSyncs": "Google Sheet syncs",
+      "title": "Imports ({count})",
+      "status": "Status",
+      "source": "Source",
+      "columns": {
+        "when": "When",
+        "source": "Source",
+        "status": "Status",
+        "rows": "Rows",
+        "new": "New",
+        "updated": "Upd",
+        "skipped": "Skip",
+        "duration": "Duration"
+      },
+      "noMatch": "No imports match these filters.",
+      "noun": "imports",
+      "hideRows": "Hide rows",
+      "showRows": "Show rows",
+      "openSheet": "Open sheet",
+      "runningNow": "running",
+      "rowsCount": "Rows {done}/{total}",
+      "newCount": "New {count}",
+      "updatedCount": "Updated {count}",
+      "skippedCount": "Skipped {count}"
+    },
+    "job": {
+      "warnings": "Warnings",
+      "created": "Created",
+      "updated": "Updated",
+      "removed": "Removed",
+      "notFound": "Import not found.",
+      "loadFailed": "Could not load this import.",
+      "queued": "Queued. The import worker picks it up within a minute.",
+      "importing": "Importing products...",
+      "createdCount": "Created {count}",
+      "updatedCount": "Updated {count}",
+      "failedCount": "Failed {count}",
+      "images": "Images {done}/{total}",
+      "imagesFailed": "({count} failed)",
+      "noRows": "No per-row results.",
+      "byOutcome": "Rows by outcome",
+      "filterPlaceholder": "Filter by SKU or message",
+      "filterRows": "Filter rows",
+      "where": "Where",
+      "sku": "SKU",
+      "detail": "Detail",
+      "newProduct": "New product",
+      "noMatch": "No rows match.",
+      "rowsNoun": "rows"
+    },
+    "state": {
+      "queued": "Queued",
+      "running": "Running",
+      "doneWithErrors": "Done with errors",
+      "done": "Done"
+    },
+    "source": {
+      "sheet": "Google Sheet",
+      "upload": "File upload"
+    },
+    "duration": {
+      "seconds": "{seconds}s",
+      "minutes": "{minutes}m {seconds}s",
+      "hours": "{hours}h {minutes}m"
+    },
+    "row": {
+      "plain": "row {row}",
+      "inSheet": "{sheet} row {row}"
+    }
+  },
+  "setup": {
+    "title": "Setup guide",
+    "description": "Everything to set up, connect and get approved, with what is already done ticked off.",
+    "loadFailed": "Could not load the setup guide",
+    "loadFailedHint": "Try again in a moment.",
+    "filters": {
+      "all": "All",
+      "todo": "To do",
+      "waiting": "Waiting",
+      "needsAttention": "Needs attention",
+      "done": "Done"
+    },
+    "filterSteps": "Filter steps",
+    "noSteps": "No steps in this view.",
+    "optional": "Optional",
+    "connect": "Connect",
+    "open": "Open",
+    "noAccess": "You do not have access to this page",
+    "howTo": "How to do it",
+    "ownCredentials": "Use your own credentials",
+    "guide": {
+      "consoles": "Consoles",
+      "create": "What to create",
+      "steps": "Steps",
+      "permissions": "Permissions to request",
+      "approvals": "Approvals and typical waits",
+      "pasteBack": "Paste back",
+      "rejections": "Common rejections",
+      "notes": "Notes",
+      "haveReady": "Have ready",
+      "wait": "Typical wait",
+      "links": "Links"
+    },
+    "sections": {
+      "basics": "Store basics",
+      "payments": "Get paid and ship",
+      "catalogue": "Catalogue",
+      "messaging": "Messaging",
+      "marketplaces": "Sell on marketplaces",
+      "advertise": "Advertise",
+      "social": "Social",
+      "tax": "Tax documents",
+      "developers": "Developers"
+    },
+    "steps": {
+      "storeIdentity": {
+        "title": "Store name, contact and logo",
+        "why": "Shown on the storefront, invoices, emails and every message customers get."
+      },
+      "legalDetails": {
+        "title": "Legal details behind the policy pages",
+        "why": "Your privacy, terms and refund pages are filled from your legal name and address. Marketplaces and ad platforms check these pages."
+      },
+      "gstin": {
+        "title": "GSTIN",
+        "why": "Puts your GSTIN and tax split on invoices. Needed if you are GST-registered."
+      },
+      "invoiceSetup": {
+        "title": "Invoice prefix, seal and bank details",
+        "why": "Printed on every invoice and quotation so customers can pay by bank transfer."
+      },
+      "customDomain": {
+        "title": "Custom domain",
+        "why": "Serve your store on your own domain instead of the default store address."
+      },
+      "team": {
+        "title": "Invite your team",
+        "why": "Give staff their own logins with only the access they need."
+      },
+      "googleTag": {
+        "title": "Google tag",
+        "why": "Measures visits and conversions in Google Analytics and Google Ads."
+      },
+      "razorpay": {
+        "title": "Online payments (Razorpay)",
+        "why": "Takes cards, UPI and netbanking at checkout."
+      },
+      "kycBank": {
+        "title": "KYC and payout bank account",
+        "why": "Payouts for your sales go to this account once KYC is approved."
+      },
+      "delhivery": {
+        "title": "Delhivery and a pickup location",
+        "why": "Books shipments, prints labels and tracks deliveries from the order page."
+      },
+      "cod": {
+        "title": "Cash on delivery",
+        "why": "Lets customers pay the courier. Turn it off if you only take prepaid orders."
+      },
+      "shippingRates": {
+        "title": "Shipping charges",
+        "why": "Free-delivery threshold and per-kg charges shown at checkout."
+      },
+      "wallet": {
+        "title": "Wallet balance",
+        "why": "Platform shipping, SMS, WhatsApp and AI are paid from your wallet; a low balance pauses them."
+      },
+      "categories": {
+        "title": "Your own categories",
+        "why": "The starter category is a placeholder. Customers browse by category."
+      },
+      "brands": {
+        "title": "At least one brand",
+        "why": "Brand pages and filters, and Google and Amazon listings need a brand."
+      },
+      "products": {
+        "title": "Real products with images",
+        "why": "The starter products have no images and are placeholders. Products need images to sell and to list on Google or marketplaces."
+      },
+      "hero": {
+        "title": "Homepage banner with an image",
+        "why": "The first thing visitors see. The starter banners have no image."
+      },
+      "googleSheets": {
+        "title": "Import products from Google Sheets",
+        "why": "Keep your catalogue in a sheet and sync it."
+      },
+      "email": {
+        "title": "Email",
+        "why": "Order and account emails go out from your store address. Nothing to set up."
+      },
+      "sms": {
+        "title": "SMS",
+        "why": "Order updates and sign-in codes by text. Billed from your wallet."
+      },
+      "whatsapp": {
+        "title": "WhatsApp",
+        "why": "Order updates on WhatsApp, using templates Meta has approved."
+      },
+      "push": {
+        "title": "Push notifications",
+        "why": "Browser and app notifications for order updates and offers."
+      },
+      "googleMerchant": {
+        "title": "Google Merchant Center",
+        "why": "Lists your products free on Google Shopping and feeds Shopping ads."
+      },
+      "amazon": {
+        "title": "Amazon Seller",
+        "why": "Lists your products on Amazon.in and brings orders and stock in."
+      },
+      "myntra": {
+        "title": "Myntra",
+        "why": "Brings Myntra orders and returns in, packs them and pushes stock out."
+      },
+      "ajio": {
+        "title": "AJIO",
+        "why": "Brings AJIO orders, shipments and returns in from its reports, and writes the stock file to upload back."
+      },
+      "flipkart": {
+        "title": "Flipkart",
+        "why": "Pulls Flipkart shipments in, prints labels, marks them ready to dispatch and keeps stock in sync."
+      },
+      "googleAds": {
+        "title": "Google Ads",
+        "why": "Runs and reports Search, Shopping and Performance Max campaigns, and uploads conversions."
+      },
+      "amazonAds": {
+        "title": "Amazon Ads",
+        "why": "Sponsored Products reports, bids and budgets for your Amazon listings."
+      },
+      "metaAds": {
+        "title": "Meta Ads and the Conversions API",
+        "why": "Facebook and Instagram ad reports and campaigns, and server-side purchase events for better attribution."
+      },
+      "myntraAds": {
+        "title": "Myntra Ads",
+        "why": "Import Myntra ad reports to see spend, sales and ACoS next to your orders."
+      },
+      "ajioAds": {
+        "title": "AJIO Ads",
+        "why": "Import AJIO ad reports to see spend, sales and ACoS next to your orders."
+      },
+      "flipkartAds": {
+        "title": "Flipkart Ads",
+        "why": "Import Flipkart Ads reports to see spend, sales and ACoS next to your orders."
+      },
+      "facebookInstagram": {
+        "title": "Facebook Page and Instagram",
+        "why": "Schedule posts, auto-post new products and answer comments from one inbox."
+      },
+      "gbp": {
+        "title": "Google Business Profile",
+        "why": "Post updates and offers to your Google Maps listing."
+      },
+      "youtube": {
+        "title": "YouTube",
+        "why": "Upload product videos and Shorts to your channel."
+      },
+      "pinterest": {
+        "title": "Pinterest",
+        "why": "Pin your products to your boards."
+      },
+      "linkedin": {
+        "title": "LinkedIn Page",
+        "why": "Post updates to your company Page."
+      },
+      "x": {
+        "title": "X (Twitter)",
+        "why": "Post product updates to your X account."
+      },
+      "ewaybill": {
+        "title": "E-way bill API access",
+        "why": "Generates e-way bills for shipments above ₹50,000 straight from the order."
+      },
+      "einvoice": {
+        "title": "E-invoice (IRN) API access",
+        "why": "Registers B2B invoices with the IRP and prints the IRN and QR. Required above ₹5 crore turnover."
+      },
+      "serviceAccounts": {
+        "title": "Service accounts",
+        "why": "Let your own systems call the admin API with a certificate and limited scopes."
+      },
+      "cli": {
+        "title": "Command-line tool (CLI)",
+        "why": "Manage products, orders and more from your terminal with `jeffi login`."
+      }
+    }
+  },
+  "cli": {
+    "title": "Authorize the command line",
+    "description": "A terminal running jeffi login asked to sign in to this store as you. Approve it only if you started it.",
+    "details": {
+      "client": "Client",
+      "from": "From",
+      "agent": "Agent",
+      "requested": "Requested",
+      "expires": "Expires",
+      "noRequest": "No live request has this code. It may have expired; run jeffi login again.",
+      "enterCode": "Enter the code your terminal shows to see who is asking."
+    },
+    "failedHttp": "Failed (HTTP {status})",
+    "done": {
+      "approved": "Approved. You can return to your terminal.",
+      "untilAll": "Everything you can do until {date}. Revoke it any time under Settings → CLI & tokens.",
+      "untilScopes": "{count, plural, one {{count} scope(s)} other {{count} scope(s)}} until {date}. Revoke it any time under Settings → CLI & tokens.",
+      "denied": "Denied. The terminal will report it."
+    },
+    "code": {
+      "title": "Code",
+      "label": "Code shown in your terminal"
+    },
+    "access": {
+      "title": "Access",
+      "read": {
+        "label": "Read only",
+        "hint": "Every :read permission you hold"
+      },
+      "all": {
+        "label": "Everything you can do",
+        "hint": "Follows your permissions, including later changes"
+      },
+      "custom": {
+        "label": "Specific scopes",
+        "hint": "A list such as products:write orders:read"
+      }
+    },
+    "validFor": "Valid for",
+    "ttl": {
+      "hours": "{count, plural, one {{count} hour} other {{count} hours}}",
+      "days": "{count, plural, one {{count} day} other {{count} days}}"
+    },
+    "approve": "Approve",
+    "deny": "Deny",
+    "request": "Request",
+    "after": {
+      "title": "After you approve",
+      "signsIn": "The terminal signs in as you; the token never gets more than your own permissions.",
+      "check": "Check it with <code>{command}</code>.",
+      "revoke": "Revoke it any time under Settings → CLI & tokens, or with jeffi logout."
+    }
+  },
+  "drivePage": {
+    "title": "Drive",
+    "description": "Private files for your team: folders, sharing, and the public gallery. Chat and assistant attachments land here too."
+  },
   "scopes": {
     "groups": {
       "dashboard": "Dashboard",

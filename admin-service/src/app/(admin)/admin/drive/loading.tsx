@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import DriveBrowserLoading from '@/components/admin/drive/DriveLoading'
 
 export default function Loading() {
+  const t = useTranslations('admin.core')
   return (
-    <PageLoading title="Drive" description="Private files for your team: folders, sharing, and the public gallery. Chat and assistant attachments land here too.">
+    <PageLoading title={t('drivePage.title')} description={t('drivePage.description')}>
       <DriveBrowserLoading />
     </PageLoading>
   )

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Download, FileSpreadsheet, UploadCloud } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { Banner, Section, btnGhost, when } from '@/components/admin/kit/core'
@@ -13,12 +14,12 @@ import { JobBadge, type ImportJob } from './shared'
 const MAX_BYTES = 15 * 1024 * 1024
 const EXTENSIONS = ['.xlsx', '.xls', '.csv']
 
-/** Client-side check before uploading; the server repeats it. */
-export function fileProblem(file: { name: string; size: number }): string | null {
+/** Client-side check before uploading; the server repeats it. `t` is admin.core. */
+export function fileProblem(file: { name: string; size: number }, t: ReturnType<typeof useTranslations>): string | null {
   const ext = file.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? ''
-  if (!EXTENSIONS.includes(ext)) return 'Choose a .xlsx, .xls or .csv file.'
-  if (file.size === 0) return 'That file is empty.'
-  if (file.size > MAX_BYTES) return `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is 15 MB. Split it into smaller files.`
+  if (!EXTENSIONS.includes(ext)) return t('dataSource.import.wrongType')
+  if (file.size === 0) return t('dataSource.import.emptyFile')
+  if (file.size > MAX_BYTES) return t('dataSource.import.tooLarge', { size: (file.size / 1024 / 1024).toFixed(1) })
   return null
 }
 
@@ -32,6 +33,7 @@ interface UploadResult {
 }
 
 export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number; onQueued: () => void }) {
+  const t = useTranslations('admin.core')
   const canWrite = useCanWrite('products')
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -44,7 +46,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
 
   const upload = async (file: File | undefined) => {
     if (!file || busy || !canWrite) return
-    const bad = fileProblem(file)
+    const bad = fileProblem(file, t)
     if (bad) {
       setProblem(bad)
       return
@@ -57,14 +59,14 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
       const res = await fetch('/api/admin/data-source/import', { method: 'POST', credentials: 'include', body: fd })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setProblem(body.error || `Upload failed (${res.status}). Try again.`)
+        setProblem(body.error || t('dataSource.import.failed', { status: res.status }))
         return
       }
       setResult({ ...(body as UploadResult), file: file.name })
-      if ((body as UploadResult).duplicate) toast.info('This file is already being imported; showing that import.')
+      if ((body as UploadResult).duplicate) toast.info(t('dataSource.import.duplicate'))
       onQueued()
     } catch {
-      setProblem('Upload failed: the connection dropped. Check your network and try again.')
+      setProblem(t('dataSource.import.dropped'))
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -77,15 +79,15 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
     <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
       <div className="md:col-span-3 space-y-4">
         <div className="md:hidden">
-          <DesktopOnlyNotice title="Import files on a computer" message="An import changes many products at once. Here you can follow the last one; History lists the rest." />
+          <DesktopOnlyNotice title={t('dataSource.import.desktopTitle')} message={t('dataSource.import.desktopMessage')} />
         </div>
         <div className="hidden md:block">
-          <Section title="Upload a file">
+          <Section title={t('dataSource.import.uploadTitle')}>
             <div
               role="button"
               tabIndex={disabled ? -1 : 0}
               aria-disabled={disabled}
-              aria-label="Choose or drop a spreadsheet to import"
+              aria-label={t('dataSource.import.dropLabel')}
               onClick={() => !disabled && inputRef.current?.click()}
               onKeyDown={e => {
                 if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
@@ -109,21 +111,19 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
             >
               <UploadCloud className="w-8 h-8 text-foreground-muted" />
               <p className="text-sm font-medium text-foreground">
-                {busy ? 'Uploading and checking the file...' : canWrite ? 'Drop a spreadsheet here, or click to choose' : 'Read-only: you need products write access to import'}
+                {busy ? t('dataSource.import.uploading') : canWrite ? t('dataSource.import.drop') : t('dataSource.import.readOnly')}
               </p>
-              <p className="text-xs text-foreground-muted">.xlsx, .xls or .csv, up to 15 MB and 5,000 rows</p>
+              <p className="text-xs text-foreground-muted">{t('dataSource.import.limits')}</p>
               <input id="ds-upload" ref={inputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={disabled} onChange={e => upload(e.target.files?.[0])} />
             </div>
           </Section>
         </div>
 
         {result ? (
-          <Section title={`Import of ${result.file}`}>
+          <Section title={t('dataSource.import.importOf', { file: result.file })}>
             <div className="space-y-3">
               {!result.duplicate && (result.invalid ?? 0) > 0 && (
-                <Banner ok={false}>
-                  {result.invalid} of {result.totalRows} rows already have problems and will be skipped; the rest import normally.
-                </Banner>
+                <Banner ok={false}>{t('dataSource.import.invalid', { invalid: result.invalid ?? 0, total: result.totalRows })}</Banner>
               )}
               {(result.warnings ?? []).length > 0 && (
                 <ul className="text-xs text-amber-700 dark:text-amber-400 list-disc pl-5 space-y-0.5">
@@ -137,8 +137,8 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
           </Section>
         ) : (
           lastJob && (
-            <Section title="Last file import" action={<JobBadge status={lastJob.status} errors={lastJob.error_count} />}>
-              <p className="text-xs text-foreground-muted mb-3">Started {when(lastJob.created_at)}</p>
+            <Section title={t('dataSource.import.last')} action={<JobBadge status={lastJob.status} errors={lastJob.error_count} />}>
+              <p className="text-xs text-foreground-muted mb-3">{t('dataSource.import.started', { date: when(lastJob.created_at) })}</p>
               <JobDetail id={lastJob.id} />
             </Section>
           )
@@ -146,32 +146,25 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
       </div>
 
       <div className="hidden md:col-span-2 md:block space-y-4 lg:self-start admin-sticky-pane">
-        <Section title="Template">
+        <Section title={t('dataSource.import.template')}>
           <div className="flex flex-wrap gap-2">
             <a href="/api/admin/data-source/template" className={btnGhost}>
-              <FileSpreadsheet className="w-4 h-4" /> Excel template (.xlsx)
+              <FileSpreadsheet className="w-4 h-4" /> {t('dataSource.import.excelTemplate')}
             </a>
             <a href="/api/admin/data-source/template?format=csv" className={btnGhost}>
-              <Download className="w-4 h-4" /> CSV template
+              <Download className="w-4 h-4" /> {t('dataSource.import.csvTemplate')}
             </a>
           </div>
-          <p className="mt-3 text-xs text-foreground-muted">
-            The Excel template has a Products sheet, Variants and Sub-variants sheets, and attribute sheets, with dropdowns and a Field Guide. The CSV is one flat sheet where a
-            row_type column says whether each row is a product, variant or sub-variant.
-          </p>
+          <p className="mt-3 text-xs text-foreground-muted">{t('dataSource.import.templateHelp')}</p>
         </Section>
-        <Section title="How it works">
+        <Section title={t('dataSource.import.howTitle')}>
           <ul className="text-sm text-foreground-secondary list-disc pl-5 space-y-1.5">
-            <li>
-              <b>SKU is the key.</b> A SKU that already exists updates that product; a new SKU creates one, published and live.
-            </li>
-            <li>Blank cells keep the product&apos;s current value on update; on create they take the store default.</li>
-            <li>Category, brand and supplier are matched by name and must already exist.</li>
-            <li>
-              Images: put URLs in <code>image_urls</code> separated by <code>|</code>. They are downloaded in the background; a bad link is a warning, not a failure.
-            </li>
-            <li>Rows with problems are skipped and listed with the reason; fix them and upload the file again. Rows that imported are not duplicated.</li>
-            <li>Delete the template&apos;s example rows (TSHIRT-001); they are ignored if left in.</li>
+            <li>{t.rich('dataSource.import.howSku', { b: chunks => <b>{chunks}</b> })}</li>
+            <li>{t('dataSource.import.howBlank')}</li>
+            <li>{t('dataSource.import.howMatched')}</li>
+            <li>{t.rich('dataSource.import.howImages', { code: chunks => <code>{chunks}</code> })}</li>
+            <li>{t('dataSource.import.howSkipped')}</li>
+            <li>{t('dataSource.import.howExamples')}</li>
           </ul>
         </Section>
       </div>
