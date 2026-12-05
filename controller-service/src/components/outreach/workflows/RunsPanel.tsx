@@ -9,7 +9,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
-import { BASE, maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
+import { BASE, maskPhone, withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from './ApprovalBar'
 import { portName } from './graph-utils'
 import { useNodeText } from './node-text'
@@ -46,7 +46,7 @@ export function RunsRows({ rows, workflowId, graph, canWrite, onChanged, onView 
     return n ? nt.name(n.type, n.label) : id ?? '-'
   }
   const cols: Col<RunListRow>[] = [
-    { key: 'subject', label: tr('columns.contact'), render: r => <span>{[r.contact?.name ?? r.subject?.label, r.contact?.phone].filter(Boolean).join(' · ') || '-'}</span> },
+    { key: 'subject', label: tr('columns.contact'), render: r => <span>{withPhone(r.contact?.name ?? r.subject?.label, r.contact?.phone) || '-'}</span> },
     { key: 'status', label: tr('columns.status'), render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge>, sort: r => r.status },
     { key: 'node', label: tr('columns.nowAt'), render: r => (OPEN_RUN_STATUSES.includes(r.status) ? labelOf(r.current_node_id) : '-') },
     { key: 'started', label: tr('columns.started'), render: r => rt.when(r.started_at), sort: r => r.started_at },
@@ -170,7 +170,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
       ) : (
         <div className="space-y-4">
           <p className="text-xs text-foreground-muted">
-            {[d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone ? maskPhone(d.contact.phone) : null].filter(Boolean).join(' · ') || '-'}
+            {withPhone(d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone) || '-'}
             {d.run.error && <span className="ml-2 text-red-600 dark:text-red-400">{d.run.error}</span>}
           </p>
           <ApprovalBar run={d.run} onDecided={() => setReload(n => n + 1)} />

@@ -11,6 +11,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RUN_SOURCES, RUN_STATUSES } from '@controller/lib/outreach/workflows/types'
+import { withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { RUN_STATUS_TONE, runPath, WF_API, type RunSearchRow, type WorkflowItem } from '../workflows/types'
 import BulkBar from './BulkBar'
 import TopFailures from './TopFailures'
@@ -260,7 +261,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
                       <Link href={runPath(r.id)} className="text-foreground hover:underline">{ago(r.started_at)}</Link>
                     </td>
                     <td className="px-2 py-2">{r.workflow_name}</td>
-                    <td className="whitespace-nowrap px-2 py-2">{[r.contact?.name ?? r.subject?.label, r.contact?.phone].filter(Boolean).join(' · ') || '-'}</td>
+                    <td className="whitespace-nowrap px-2 py-2">{withPhone(r.contact?.name ?? r.subject?.label, r.contact?.phone) || '-'}</td>
                     <td className="whitespace-nowrap px-2 py-2">
                       <span className="inline-flex gap-1">
                         <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{rt.status(r.status)}</Badge>

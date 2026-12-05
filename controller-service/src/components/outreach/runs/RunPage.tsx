@@ -11,7 +11,7 @@ import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import IconButton from '@/components/ui/IconButton'
 import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
-import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
+import { maskPhone, withPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from '../workflows/ApprovalBar'
 import { useNodeText } from '../workflows/node-text'
 import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
@@ -131,7 +131,7 @@ export default function RunPage({ runId }: { runId: string }) {
 
   const { run } = d
   const latestDiffers = d.workflow?.currentVersion != null && d.workflow.currentVersion !== d.workflow.version
-  const subject = [d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone ? maskPhone(d.contact.phone) : null].filter(Boolean).join(' · ')
+  const subject = withPhone(d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone)
   const trigger = (run.context?.trigger ?? { kind: '-', data: {} }) as { kind: string; data?: Record<string, unknown> }
   const inputs = Object.entries(trigger.data ?? {})
   const end = run.finished_at ? new Date(run.finished_at).getTime() : now

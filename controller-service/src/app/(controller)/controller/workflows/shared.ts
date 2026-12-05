@@ -10,6 +10,12 @@ export const API = '/api/admin/ecom/outreach'
 
 export const maskPhone = (p: string | null | undefined) => (p ? `••••${p.replace(/\D/g, '').slice(-4)}` : '-')
 
+// Run labels already end in the masked phone, so it is added only when the name lacks it.
+export function withPhone(name: string | null | undefined, phone: string | null | undefined): string {
+  const masked = phone ? maskPhone(phone) : null
+  return [name, masked && !name?.includes(masked) ? masked : null].filter(Boolean).join(' · ')
+}
+
 export const STATUS_LABEL: Record<ContactStatus, string> = {
   new: 'New', queued: 'Queued', calling: 'Calling', no_answer: 'No answer', callback: 'Callback', not_interested: 'Not interested',
   wrong_number: 'Wrong number', opted_out: 'Opted out', interested: 'Interested', building: 'Building', preview_sent: 'Preview sent',
