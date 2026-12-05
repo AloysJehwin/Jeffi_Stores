@@ -1,51 +1,66 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection } from '@/components/admin/kit/skeleton'
 import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Amazon console tabs; server-safe so loading.tsx shares them.
 
-export const AMAZON_TAB_LABELS = ['Overview', 'Sales & payouts', 'Orders & stock', 'Listings & push', 'Suppressed', 'Buy Box & pricing', 'Fees & margin', 'Repricer', 'Alerts', 'Change history', 'Job runs']
+// i18n-keys: admin.marketing.amazon.tabs.*
+// i18n-keys: admin.marketing.amazon.cols.*
+export const AMAZON_TAB_KEYS = ['overview', 'sales', 'orders', 'listings', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
 
 export function AmazonOrdersLoading() {
+  const t = useTranslations('admin.marketing')
+  const col = (k: string) => t(`amazon.cols.${k}`)
+  const stockNumbers = [col('yourStock'), col('heldForAmazon'), col('sentToAmazon'), col('amazonShows')]
   return (
     <div className="space-y-5">
-      <LoadingKpis labels={['Amazon orders, 30 days', 'Amazon sales, 30 days', 'Need attention']} />
-      <LoadingSection title="Settings" lines={4} />
-      <TableSectionLoading title="Amazon orders" columns={['Placed', 'Amazon order', 'Our order', 'Amazon status', 'Fulfilled by', 'Total', 'Items', 'Stock']} numeric={['Total']} />
-      <TableSectionLoading title="Stock on Amazon" columns={['Product', 'Your stock', 'Held for Amazon', 'Sent to Amazon', 'Amazon shows', 'Sent']} numeric={['Your stock', 'Held for Amazon', 'Sent to Amazon', 'Amazon shows']} />
+      <LoadingKpis labels={[t('amazon.orders.kpiOrders'), t('amazon.orders.kpiSales'), t('amazon.orders.kpiAttention')]} />
+      <LoadingSection title={t('amazon.orders.settingsTitle')} lines={4} />
+      <TableSectionLoading title={t('amazon.orders.ordersTitle')} columns={[col('placed'), col('amazonOrder'), col('ourOrder'), col('amazonStatus'), col('fulfilledBy'), col('total'), col('items'), col('stock')]} numeric={[col('total')]} />
+      <TableSectionLoading title={t('amazon.orders.stockTitle')} columns={[col('product'), ...stockNumbers, col('sent')]} numeric={stockNumbers} />
     </div>
   )
 }
 
 export function AmazonTabLoading({ tab }: { tab: string }) {
+  const t = useTranslations('admin.marketing')
+  const cols = (...keys: string[]) => keys.map(k => t(`amazon.cols.${k}`))
   switch (tab) {
-    case 'sales':
+    case 'sales': {
+      const byProduct = cols('sales', 'units', 'sessions', 'unitSessionPct', 'buyboxPct')
+      const payouts = cols('sales', 'fees', 'refunds', 'tcsTds', 'payout')
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Ordered sales', 'Units', 'Sessions', 'Conversion', 'Est. profit, 30 days', 'Lines without cost']} />
-          <LoadingChart title="Sales and traffic by day" />
-          <TableSectionLoading title="By product (child ASIN)" columns={['Product', 'Sales', 'Units', 'Sessions', 'Unit session %', 'Buy Box %']} numeric={['Sales', 'Units', 'Sessions', 'Unit session %', 'Buy Box %']} />
-          <TableSectionLoading title="Settlements (payouts)" columns={['Period', 'Paid', 'Sales', 'Fees', 'Refunds', 'TCS / TDS', 'Payout']} numeric={['Sales', 'Fees', 'Refunds', 'TCS / TDS', 'Payout']} />
+          <LoadingKpis labels={[t('amazon.sales.orderedSales'), ...cols('units', 'sessions'), t('amazon.sales.conversion'), t('amazon.sales.estProfit'), t('amazon.sales.linesWithoutCost')]} />
+          <LoadingChart title={t('amazon.sales.byDayTitle')} />
+          <TableSectionLoading title={t('amazon.sales.byProductTitle')} columns={[...cols('product'), ...byProduct]} numeric={byProduct} />
+          <TableSectionLoading title={t('amazon.sales.settlementsTitle')} columns={[...cols('period', 'paid'), ...payouts]} numeric={payouts} />
         </div>
       )
+    }
     case 'orders':
       return <AmazonOrdersLoading />
     case 'suppressed':
       return (
         <TableSectionLoading
-          title="Suppressed listings"
-          note="Listings Amazon is not showing in search, or that have an error. Fix the issue in your catalogue, then push again from Listings."
-          columns={['SKU', 'Title', 'Amazon state', 'Issues']}
+          title={t('amazon.suppressed.title')}
+          note={t('amazon.suppressed.note')}
+          columns={cols('sku', 'title', 'amazonState', 'issues')}
         />
       )
-    case 'buybox':
-      return <TableSectionLoading title="Buy Box and competing offers" columns={['Product', 'Buy Box', 'Your price', 'Buy Box price', 'Lowest', 'Offers', 'Margin now / at Buy Box']} numeric={['Your price', 'Buy Box price', 'Lowest', 'Offers', 'Margin now / at Buy Box']} />
-    case 'fees':
-      return <TableSectionLoading title="Fees and margin per unit" columns={['Product', 'Price', 'Referral', 'Closing', 'Shipping / FBA', 'Fees', 'GST on fees', 'Cost', 'Margin']} numeric={['Price', 'Referral', 'Closing', 'Shipping / FBA', 'Fees', 'GST on fees', 'Cost', 'Margin']} />
+    case 'buybox': {
+      const numbers = cols('yourPrice', 'buyboxPrice', 'lowest', 'offers', 'marginNowAtBuybox')
+      return <TableSectionLoading title={t('amazon.buybox.title')} columns={[...cols('product', 'buybox'), ...numbers]} numeric={numbers} />
+    }
+    case 'fees': {
+      const numbers = cols('price', 'referral', 'closing', 'shippingFba', 'fees', 'gstOnFees', 'cost', 'margin')
+      return <TableSectionLoading title={t('amazon.fees.title')} columns={[...cols('product'), ...numbers]} numeric={numbers} />
+    }
     case 'repricer':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Suggested price changes" columns={['Product', 'Now', 'Suggested', 'Floor', 'Why', 'Auto']} numeric={['Now', 'Suggested', 'Floor']} />
-          <TableSectionLoading title="Rules" columns={['SKU', 'Strategy', 'Min', 'Max', 'Min margin', 'Applies']} numeric={['Min', 'Max', 'Min margin']} />
+          <TableSectionLoading title={t('amazon.repricer.suggestedTitle')} columns={cols('product', 'now', 'suggested', 'floor', 'why', 'auto')} numeric={cols('now', 'suggested', 'floor')} />
+          <TableSectionLoading title={t('amazon.repricer.rulesTitle')} columns={cols('sku', 'strategy', 'min', 'max', 'minMargin', 'applies')} numeric={cols('min', 'max', 'minMargin')} />
         </div>
       )
     case 'alerts':
@@ -55,12 +70,12 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
     default:
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Listings', 'Suppressed', 'Buy Box won', 'Buy Box lost', 'Avg margin / unit', 'Selling at a loss']} />
+          <LoadingKpis labels={['listings', 'suppressed', 'buyboxWon', 'buyboxLost', 'avgMargin', 'sellingAtLoss'].map(k => t(`amazon.overview.${k}`))} />
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <LoadingSection title="Last listing push">
+            <LoadingSection title={t('amazon.overview.lastPushTitle')}>
               <LoadingLines lines={1} />
             </LoadingSection>
-            <LoadingSection title="Buy Box data">
+            <LoadingSection title={t('amazon.overview.buyboxDataTitle')}>
               <LoadingLines lines={1} />
             </LoadingSection>
           </div>

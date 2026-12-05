@@ -1,30 +1,27 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
 import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Amazon Ads console; server-safe so loading.tsx shares them.
 
-export const AMAZON_ADS_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'keywords', label: 'Keywords' },
-  { id: 'searchterms', label: 'Search terms' },
-  { id: 'products', label: 'Products' },
-  { id: 'alerts', label: 'Alerts' },
-  { id: 'changes', label: 'Change history' },
-  { id: 'runs', label: 'Job runs' },
-]
-const KPI_COLS = ['Spend', 'Sales', 'ACoS', 'Clicks', 'CPC', 'Orders']
+export const AMAZON_ADS_TABS = ['overview', 'campaigns', 'keywords', 'searchterms', 'products', 'alerts', 'changes', 'runs']
+const KPI_COLS = ['spend', 'sales', 'acos', 'clicks', 'cpc', 'orders']
 
 export function AmazonAdsTabLoading({ tab }: { tab: string }) {
+  const t = useTranslations('admin.marketing')
+  // i18n-keys: admin.marketing.amazonAds.cols.*
+  const cols = (...keys: string[]) => keys.map(k => t(`amazonAds.cols.${k}`))
   switch (tab) {
     case 'campaigns':
-      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'State', 'Targeting', 'Daily budget', ...KPI_COLS]} numeric={['Daily budget', ...KPI_COLS]} />
+      return <TableSectionLoading title={t('amazonAds.tabs.campaigns')} columns={cols('campaign', 'state', 'targeting', 'dailyBudget', ...KPI_COLS)} numeric={cols('dailyBudget', ...KPI_COLS)} />
     case 'keywords':
-      return <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Campaign / ad group', 'State', 'Bid', ...KPI_COLS]} numeric={['Bid', ...KPI_COLS]} />
+      return <TableSectionLoading title={t('amazonAds.tabs.keywords')} columns={cols('keyword', 'match', 'campaignAdGroup', 'state', 'bid', ...KPI_COLS)} numeric={cols('bid', ...KPI_COLS)} />
     case 'searchterms':
-      return <TableSectionLoading title="Search terms" columns={['Search term', 'Campaign / ad group', ...KPI_COLS]} numeric={KPI_COLS} />
-    case 'products':
-      return <TableSectionLoading title="Advertised products" columns={['Product', 'Stock', ...KPI_COLS, 'Units', 'Profit after ads']} numeric={[...KPI_COLS, 'Units', 'Profit after ads']} />
+      return <TableSectionLoading title={t('amazonAds.tabs.searchterms')} columns={cols('searchTerm', 'campaignAdGroup', ...KPI_COLS)} numeric={cols(...KPI_COLS)} />
+    case 'products': {
+      const numbers = cols(...KPI_COLS, 'units', 'profitAfterAds')
+      return <TableSectionLoading title={t('amazonAds.products.title')} columns={[...cols('product', 'stock'), ...numbers]} numeric={numbers} />
+    }
     case 'alerts':
     case 'changes':
     case 'runs':
@@ -32,8 +29,8 @@ export function AmazonAdsTabLoading({ tab }: { tab: string }) {
     default:
       return (
         <div className="space-y-5">
-          <LoadingKpis labels={['Spend', 'Ad sales', 'ACoS', 'TACoS', 'ROAS', 'Orders']} />
-          <LoadingChart title="By day" />
+          <LoadingKpis labels={[t('amazonAds.cols.spend'), t('amazonAds.overview.adSales'), ...cols('acos', 'tacos', 'roas', 'orders')]} />
+          <LoadingChart title={t('amazonAds.overview.byDay')} />
         </div>
       )
   }
@@ -41,13 +38,15 @@ export function AmazonAdsTabLoading({ tab }: { tab: string }) {
 
 /** Everything under the header: range and account line, tabs, the tab's content. */
 export function AmazonAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
+  const t = useTranslations('admin.marketing')
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <RangeLoading />
         <Sk className="h-3.5 w-48" />
       </div>
-      <LoadingTabs tabs={AMAZON_ADS_TABS.map(t => t.label)} active={Math.max(0, AMAZON_ADS_TABS.findIndex(t => t.id === tab))} />
+      {/* i18n-keys: admin.marketing.amazonAds.tabs.* */}
+      <LoadingTabs tabs={AMAZON_ADS_TABS.map(id => t(`amazonAds.tabs.${id}`))} active={Math.max(0, AMAZON_ADS_TABS.indexOf(tab))} />
       <AmazonAdsTabLoading tab={tab} />
     </>
   )

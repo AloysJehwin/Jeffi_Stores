@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import AmazonConsole from './_components/AmazonConsole'
 import { PageHeader } from '@/components/admin/kit/layout'
 import AdminIntegrationsPopup from '@/components/admin/AdminIntegrationsPopup'
@@ -14,11 +15,13 @@ export default async function AmazonPage() {
   const owner = await credentialOwnerId()
   const integrations = await listIntegrationCredentials(owner)
   const connected = await amazonConfigured()
+  const t = await getTranslations('admin.marketing')
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader
+        // i18n-ignore
         title="Amazon"
-        description="Listing health, Buy Box, fees and margin, and repricing for your Amazon.in listings"
+        description={t('amazon.page.description')}
         actions={
           <AdminIntegrationsPopup
             scope="merchant"
