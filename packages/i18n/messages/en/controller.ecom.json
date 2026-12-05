@@ -4793,5 +4793,396 @@
         "addedToCart": "Added to cart"
       }
     }
+  },
+  "demo": {
+    "flows": {
+      "shop": {
+        "title": "Customer buys"
+      },
+      "fulfil": {
+        "title": "Store owner fulfils"
+      },
+      "stock": {
+        "title": "Inventory & catalogue"
+      },
+      "finance": {
+        "title": "Payments, GST & finance"
+      },
+      "b2b": {
+        "title": "Returns & B2B"
+      },
+      "grow": {
+        "title": "Marketing & CRM"
+      }
+    },
+    "chapters": {
+      "browse": {
+        "title": "Browse the store",
+        "blurb": "A fast, clean catalogue your customers enjoy."
+      },
+      "product": {
+        "title": "Open a product",
+        "blurb": "Rich pages with ratings, offers and instant add-to-cart."
+      },
+      "cart": {
+        "title": "Add to cart",
+        "blurb": "A friction-free cart that keeps shoppers moving."
+      },
+      "pay": {
+        "title": "Checkout and pay",
+        "blurb": "Online or COD, with a checkout buyers trust."
+      },
+      "dashboard": {
+        "title": "The order lands",
+        "blurb": "The sale shows on your dashboard the moment it is paid."
+      },
+      "processing": {
+        "title": "Confirm the order",
+        "blurb": "Confirm and prepare the order from one screen."
+      },
+      "ship": {
+        "title": "Ship and track",
+        "blurb": "Create a Delhivery shipment and watch it move."
+      },
+      "docs": {
+        "title": "Slip and label",
+        "blurb": "A GST packing slip and shipping label, generated for you."
+      },
+      "inventory": {
+        "title": "Watch your stock",
+        "blurb": "Live stock levels with low-stock and out-of-stock alerts."
+      },
+      "po": {
+        "title": "Reorder from a supplier",
+        "blurb": "Raise a purchase order when stock runs low."
+      },
+      "grn": {
+        "title": "Receive the goods",
+        "blurb": "Receive against the PO and stock climbs back up."
+      },
+      "settlement": {
+        "title": "Money settles",
+        "blurb": "Every payment captured, then settled to your account."
+      },
+      "gstinvoice": {
+        "title": "GST invoice",
+        "blurb": "A compliant tax invoice with CGST and SGST, automatic."
+      },
+      "reports": {
+        "title": "The numbers",
+        "blurb": "Receivables, ageing and GST returns in one place."
+      },
+      "return": {
+        "title": "Handle a return",
+        "blurb": "Approve, receive and refund a return without the mess."
+      },
+      "quote": {
+        "title": "Quote a buyer",
+        "blurb": "Build a GST quotation and send it in a click."
+      },
+      "rfq": {
+        "title": "Close a B2B deal",
+        "blurb": "Negotiate an RFQ and convert it to an order."
+      },
+      "campaign": {
+        "title": "Launch a campaign",
+        "blurb": "Reach the right buyers with an email campaign."
+      },
+      "coupon": {
+        "title": "Create a coupon",
+        "blurb": "Spin up a code and watch redemptions roll in."
+      },
+      "crm": {
+        "title": "Know your customers",
+        "blurb": "A built-in CRM: who buys, how often and what they love."
+      }
+    },
+    "films": {
+      "overview": {
+        "title": "Jeffi Stores in 70 seconds",
+        "blurb": "Design, sell, deliver and grow: the whole platform end to end."
+      },
+      "storefront": {
+        "title": "A storefront designed for you",
+        "blurb": "Pick a style or let AI design every page, then shop it on any device."
+      },
+      "admin": {
+        "title": "Run it all from one admin",
+        "blurb": "Products, orders, stock, payouts and GST in one place."
+      },
+      "campaigns": {
+        "title": "Campaigns that sell on autopilot",
+        "blurb": "Email, WhatsApp and SMS campaigns that reach the right customers."
+      }
+    },
+    "videos": {
+      "mute": "Mute {title}",
+      "playNamedWithSound": "Play {title} with sound",
+      "playNamed": "Play {title}",
+      "fullScreen": "Watch {title} full screen",
+      "soundOn": "Sound on",
+      "playWithSound": "Play with sound",
+      "onItsWay": "The tour is on its way.",
+      "comingSoon": "Coming soon"
+    },
+    "controls": {
+      "pause": "Pause demo",
+      "play": "Play demo",
+      "adminCaption": "admin - {title}"
+    },
+    "art": {
+      "illustration": "{category} illustration",
+      "other": "Other illustration"
+    },
+    "store": {
+      "searchProducts": "Search products",
+      "featured": "Featured products",
+      "itemCount": "{count, plural, one {{count} item} other {{count} items}}",
+      "pctOff": "{pct}% off",
+      "ratingReviews": "{rating} · {count, plural, one {{count} review} other {{count} reviews}}",
+      "stockDelivery": "In stock and ready to ship. Free delivery on orders over {amount}.",
+      "addToCart": "Add to cart",
+      "yourCart": "Your cart",
+      "qty": "Qty {qty}",
+      "total": "Total",
+      "checkout": "Checkout",
+      "orderConfirmed": "Order confirmed",
+      "orderPlacedFor": "Order #{number} placed for {customer}.",
+      "deliverTo": "Deliver to",
+      "orderTotal": "Order total",
+      "pay": "Pay {amount}",
+      "oneTap": "Secure one-tap checkout"
+    },
+    "orderStatus": {
+      "cart": "cart",
+      "pending": "pending",
+      "processing": "processing",
+      "shipped": "shipped",
+      "delivered": "delivered"
+    },
+    "admin": {
+      "storeAdmin": "Store admin"
+    },
+    "tabs": {
+      "dashboard": "Dashboard",
+      "order": "Order",
+      "shipment": "Shipment",
+      "docs": "Docs",
+      "inventory": "Inventory",
+      "po": "Purchase order",
+      "grn": "Goods receipt",
+      "settlement": "Settlement",
+      "gstinvoice": "GST invoice",
+      "reports": "Reports",
+      "return": "Return",
+      "quote": "Quotation",
+      "rfq": "RFQ",
+      "campaign": "Campaign",
+      "coupon": "Coupon",
+      "crm": "CRM"
+    },
+    "dashboard": {
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "aov": "AOV",
+      "customers": "Customers",
+      "grossMargin": "Gross margin",
+      "pendingOver24h": "{count, plural, one {{count} order pending > 24h} other {{count} orders pending > 24h}}",
+      "lowStock": "{count} low / out of stock",
+      "openReturn": "{count, plural, one {{count} open return} other {{count} open returns}}",
+      "revenueTrend": "Revenue trend",
+      "liveActivity": "Live activity"
+    },
+    "activity": {
+      "processing": "Order #{number} moved to processing",
+      "payment": "Payment received from {name}",
+      "shippedTo": "Order #{number} shipped to {name}",
+      "signedUp": "New customer {name} signed up",
+      "shipped": "Order #{number} shipped, AWB {awb}",
+      "campaignSent": "Campaign \"{name}\" sent to {count} customers",
+      "couponCreated": "Coupon {code} created ({pct}% off)"
+    },
+    "time": {
+      "justNow": "just now",
+      "minutesAgo": "{count}m ago",
+      "hoursAgo": "{count}h ago"
+    },
+    "order": {
+      "noLive": "No live order yet. Complete checkout to bring an order here.",
+      "title": "Order #{number}",
+      "markProcessing": "Mark processing",
+      "demoNote": "Demo only. No real email or SMS is sent."
+    },
+    "shipment": {
+      "none": "No order to ship yet.",
+      "title": "Shipment · Order #{number}",
+      "create": "Create shipment",
+      "routeAlt": "Delivery route from warehouse to destination",
+      "warehouse": "Warehouse",
+      "destination": "Destination",
+      "completed": "Completed",
+      "inProgress": "In progress",
+      "pending": "Pending",
+      "stage": {
+        "created": "Placed",
+        "picked_up": "Packed",
+        "in_transit": "Shipped",
+        "out_for_delivery": "Out for delivery",
+        "delivered": "Delivered"
+      }
+    },
+    "docs": {
+      "none": "No order to document yet.",
+      "packingSlip": "GST packing slip",
+      "shippingLabel": "Shipping label · Delhivery",
+      "to": "To {customer}",
+      "generate": "Generate docs"
+    },
+    "cols": {
+      "product": "Product",
+      "onHand": "On hand",
+      "reorder": "Reorder",
+      "status": "Status",
+      "item": "Item",
+      "qty": "Qty",
+      "rate": "Rate",
+      "amount": "Amount",
+      "ordered": "Ordered",
+      "received": "Received",
+      "invoice": "Invoice",
+      "customer": "Customer",
+      "ageing": "Ageing",
+      "type": "Type",
+      "disc": "Disc",
+      "requested": "Requested",
+      "offered": "Offered",
+      "orders": "Orders",
+      "lifetime": "Lifetime",
+      "health": "Health",
+      "segment": "Segment"
+    },
+    "note": "Demo only. Dummy data, no live network.",
+    "inventory": {
+      "needAttention": "{count, plural, one {{count} needs attention} other {{count} need attention}}",
+      "unitsOnHand": "Units on hand"
+    },
+    "po": {
+      "title": "Purchase order {number}",
+      "supplier": "Supplier",
+      "terms": "Terms",
+      "termsDays": "{count, plural, one {{count} day} other {{count} days}}",
+      "expected": "Expected {date}",
+      "raise": "Raise PO"
+    },
+    "grn": {
+      "title": "Goods receipt · {number}",
+      "from": "From {supplier}",
+      "restored": "Stock restored and back on shelf.",
+      "receive": "Receive goods"
+    },
+    "settlement": {
+      "grossCaptured": "Gross captured",
+      "commission": "Platform commission (~5%)",
+      "gatewayFee": "{gateway} gateway fee",
+      "gateway": "Gateway",
+      "mode": "Mode",
+      "prepaid": "Prepaid",
+      "yourShare": "Your share",
+      "settle": "Settle",
+      "settledToBank": "Settled to your bank account."
+    },
+    "gst": {
+      "prompt": "Generate a GST tax invoice {number} with CGST and SGST split, automatically.",
+      "generate": "Generate invoice",
+      "taxableValue": "Taxable value",
+      "taxInvoice": "Tax invoice",
+      "buyer": "Buyer",
+      "hsnDate": "HSN / date",
+      "total": "Invoice total"
+    },
+    "reports": {
+      "title": "Receivables & GSTR-1"
+    },
+    "ageing": {
+      "paid": "paid",
+      "partial": "partial",
+      "overdue": "overdue"
+    },
+    "returns": {
+      "title": "Return · Order #{number}",
+      "refund": "Refund",
+      "advance": "Advance return",
+      "completed": "Return completed and refunded.",
+      "reason": {
+        "defective": "Reason: defective"
+      }
+    },
+    "returnType": {
+      "refund": "refund",
+      "replacement": "replacement"
+    },
+    "quote": {
+      "title": "Quotation {number}",
+      "net": "Net",
+      "finalize": "Finalize & send"
+    },
+    "rfq": {
+      "advance": "Advance deal",
+      "converted": "RFQ converted to a B2B order."
+    },
+    "state": {
+      "pending_approval": "pending approval",
+      "approved": "approved",
+      "received": "received",
+      "completed": "completed",
+      "negotiating": "negotiating",
+      "offer_accepted": "offer accepted",
+      "converted": "converted",
+      "draft": "draft",
+      "final": "final",
+      "sent": "sent",
+      "settled": "settled",
+      "captured": "captured"
+    },
+    "stock": {
+      "inStock": "In Stock",
+      "lowStock": "Low Stock",
+      "outOfStock": "Out of Stock"
+    },
+    "campaign": {
+      "email": "Email campaign",
+      "name": "Campaign name",
+      "audience": "Audience",
+      "audienceValue": "Repeat buyers (last {days} days)",
+      "active": "Active",
+      "paused": "Paused",
+      "sent": "Campaign sent",
+      "reach": "Reach",
+      "openRate": "Open rate",
+      "send": "Send campaign",
+      "demoNote": "Demo only. No real email is sent."
+    },
+    "coupon": {
+      "title": "Discount coupon",
+      "code": "Code",
+      "typeValue": "Percentage · {pct}% off",
+      "minCart": "Minimum cart",
+      "live": "Live · {code}",
+      "used": "{used} / {cap} used",
+      "create": "Create coupon"
+    },
+    "crm": {
+      "title": "Customers & CRM"
+    },
+    "health": {
+      "healthy": "healthy",
+      "at_risk": "at_risk"
+    },
+    "segment": {
+      "vip": "vip",
+      "loyal": "loyal",
+      "repeat": "repeat",
+      "new": "new"
+    }
   }
 }

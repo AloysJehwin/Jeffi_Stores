@@ -1,14 +1,16 @@
 'use client'
 
 import { motion, AnimatePresence } from 'motion/react'
+import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
+import { formatMoney, formatNumber } from '@jeffi/i18n'
 import { useDemo } from './store'
 import type { Product } from './store'
 import { STATUS_CLASSES } from './theme'
 import ProductArt from './ProductArt'
 
 function formatRs(n: number): string {
-  return `₹${n.toLocaleString('en-IN')}`
+  return `₹${formatNumber(n)}`
 }
 
 function discountPct(price: number, mrp: number | null): number | null {
@@ -52,16 +54,18 @@ function Stars({ rating }: { rating: number }) {
 }
 
 function StoreHeader({ cartCount }: { cartCount: number }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div className="flex items-center justify-between gap-3 flex-shrink-0">
       <div className="flex items-center gap-2">
+        {/* i18n-ignore: the made-up shop's name */}
         <span className="font-display font-black text-xl tracking-tight text-foreground">Nova Shop</span>
       </div>
       <div className="hidden sm:flex flex-1 max-w-xs items-center gap-2 org-sand rounded-full px-4 py-2 text-foreground-muted">
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
-        <span className="text-xs">Search products</span>
+        <span className="text-xs">{t('demo.store.searchProducts')}</span>
       </div>
       <div className="relative flex items-center gap-1.5 text-foreground">
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
@@ -78,14 +82,15 @@ function StoreHeader({ cartCount }: { cartCount: number }) {
 }
 
 function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id: string) => void }) {
+  const t = useTranslations('controller.ecom')
   const visible = products.slice(0, 8)
   return (
     <>
       <div className="flex items-baseline justify-between mb-3 flex-shrink-0">
         <div>
-          <h2 className="org-brown text-sm font-bold uppercase tracking-[0.18em]">Featured products</h2>
+          <h2 className="org-brown text-sm font-bold uppercase tracking-[0.18em]">{t('demo.store.featured')}</h2>
         </div>
-        <span className="text-xs text-foreground-muted">{products.length} items</span>
+        <span className="text-xs text-foreground-muted">{t('demo.store.itemCount', { count: products.length })}</span>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 flex-1 min-h-0 content-start">
         {visible.map(p => {
@@ -100,7 +105,7 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
                 <ProductArt category={p.category} className="h-full w-auto max-w-full rounded-2xl" />
                 {off !== null && (
                   <span className="ecom-accent-bg absolute top-2.5 left-2.5 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                    {off}% off
+                    {t('demo.store.pctOff', { pct: off })}
                   </span>
                 )}
               </div>
@@ -127,6 +132,7 @@ function CatalogueView({ products, onOpen }: { products: Product[]; onOpen: (id:
 }
 
 function ProductView({ product, onAdd }: { product: Product; onAdd: () => void }) {
+  const t = useTranslations('controller.ecom')
   const off = discountPct(product.price, product.mrp)
   return (
     <div className="flex-1 min-h-0 grid md:grid-cols-2 gap-4 sm:gap-6 items-center">
@@ -139,22 +145,22 @@ function ProductView({ product, onAdd }: { product: Product; onAdd: () => void }
         <div className="flex items-center gap-2">
           <Stars rating={product.rating} />
           <span className="text-xs text-foreground-muted">
-            {product.rating} · {product.reviews} reviews
+            {t('demo.store.ratingReviews', { rating: String(product.rating), count: product.reviews })}
           </span>
         </div>
         <div className="flex flex-wrap items-baseline gap-x-3">
           <span className="text-2xl sm:text-3xl font-black text-foreground">{formatRs(product.price)}</span>
           {product.mrp && <span className="text-base text-foreground-muted line-through">{formatRs(product.mrp)}</span>}
-          {off !== null && <span className="ecom-accent-text text-sm font-bold">{off}% off</span>}
+          {off !== null && <span className="ecom-accent-text text-sm font-bold">{t('demo.store.pctOff', { pct: off })}</span>}
         </div>
         <p className="text-sm text-foreground-secondary leading-relaxed">
-          In stock and ready to ship. Free delivery on orders over ₹999.
+          {t('demo.store.stockDelivery', { amount: formatMoney(999, { fractionDigits: 0 }) })}
         </p>
         <button
           onClick={onAdd}
           className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition mt-1"
         >
-          Add to cart
+          {t('demo.store.addToCart')}
         </button>
       </div>
     </div>
@@ -170,9 +176,10 @@ function CartView({
   total: number
   onCheckout: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <h2 className="text-lg font-black tracking-tight text-foreground mb-3 flex-shrink-0">Your cart</h2>
+      <h2 className="text-lg font-black tracking-tight text-foreground mb-3 flex-shrink-0">{t('demo.store.yourCart')}</h2>
       <div className="flex-1 min-h-0 flex flex-col gap-3">
         {lines.map(line => (
           <div
@@ -184,7 +191,7 @@ function CartView({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-foreground truncate">{line.name}</p>
-              <p className="text-[11px] text-foreground-muted">Qty {line.qty}</p>
+              <p className="text-[11px] text-foreground-muted">{t('demo.store.qty', { qty: line.qty })}</p>
             </div>
             <span className="text-sm font-bold text-foreground">{formatRs(line.price * line.qty)}</span>
           </div>
@@ -192,14 +199,14 @@ function CartView({
       </div>
       <div className="flex-shrink-0 mt-3 border-t border-border-default pt-3 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-foreground-secondary">Total</span>
+          <span className="text-sm text-foreground-secondary">{t('demo.store.total')}</span>
           <span className="text-xl font-black text-foreground">{formatRs(total)}</span>
         </div>
         <button
           onClick={onCheckout}
           className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition"
         >
-          Checkout
+          {t('demo.store.checkout')}
         </button>
       </div>
     </div>
@@ -215,6 +222,7 @@ function CheckoutView({
   order: { number: string; customer: string } | null
   onPay: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   if (order) {
     return (
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center">
@@ -223,12 +231,12 @@ function CheckoutView({
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <p className="mt-4 text-xl font-black text-foreground">Order confirmed</p>
+        <p className="mt-4 text-xl font-black text-foreground">{t('demo.store.orderConfirmed')}</p>
         <p className="mt-1 text-sm text-foreground-secondary">
-          Order #{order.number} placed for {order.customer}.
+          {t('demo.store.orderPlacedFor', { number: order.number, customer: order.customer })}
         </p>
         <span className={`inline-block mt-3 text-[11px] font-bold px-3 py-1 rounded-full ${STATUS_CLASSES.pending}`}>
-          pending
+          {t('demo.orderStatus.pending')}
         </span>
       </div>
     )
@@ -236,23 +244,25 @@ function CheckoutView({
   return (
     <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
       <div className="w-full max-w-sm bg-surface rounded-2xl border border-border-default p-5 flex flex-col gap-4">
-        <h2 className="text-lg font-black tracking-tight text-foreground">Checkout</h2>
+        <h2 className="text-lg font-black tracking-tight text-foreground">{t('demo.store.checkout')}</h2>
         <div className="flex flex-col gap-1 text-sm">
-          <span className="text-foreground-muted text-xs uppercase tracking-wide">Deliver to</span>
+          <span className="text-foreground-muted text-xs uppercase tracking-wide">{t('demo.store.deliverTo')}</span>
+          {/* i18n-ignore: made-up customer */}
           <span className="font-semibold text-foreground">Alex Morgan</span>
+          {/* i18n-ignore: made-up address */}
           <span className="text-foreground-secondary">14 Marina Ave, Chennai 600001</span>
         </div>
         <div className="border-t border-border-default pt-3 flex items-center justify-between">
-          <span className="text-sm text-foreground-secondary">Order total</span>
+          <span className="text-sm text-foreground-secondary">{t('demo.store.orderTotal')}</span>
           <span className="text-xl font-black text-foreground">{formatRs(total)}</span>
         </div>
         <button
           onClick={onPay}
           className="ecom-accent-bg w-full py-3 rounded-xl text-white text-sm font-bold transition"
         >
-          Pay {formatRs(total)}
+          {t('demo.store.pay', { amount: formatRs(total) })}
         </button>
-        <p className="text-[11px] text-foreground-muted text-center">Secure one-tap checkout</p>
+        <p className="text-[11px] text-foreground-muted text-center">{t('demo.store.oneTap')}</p>
       </div>
     </div>
   )

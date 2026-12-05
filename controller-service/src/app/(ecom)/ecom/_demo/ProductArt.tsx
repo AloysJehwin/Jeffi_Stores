@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ACCENT } from './theme'
 
 type ProductArtProps = {
@@ -42,6 +43,7 @@ const MUTE = '#e3dacb'
 const PAPER = '#fffdf7'
 
 export default function ProductArt({ category, className }: ProductArtProps) {
+  const t = useTranslations('controller.ecom')
   const tint = categoryTint(category)
   const kind = normalizeCategory(category)
   return (
@@ -50,7 +52,7 @@ export default function ProductArt({ category, className }: ProductArtProps) {
       width="100%"
       height="100%"
       role="img"
-      aria-label={`${kind} illustration`}
+      aria-label={kind === 'Other' ? t('demo.art.other') : t('demo.art.illustration', { category: kind })}
       preserveAspectRatio="xMidYMid meet"
       className={className}
     >

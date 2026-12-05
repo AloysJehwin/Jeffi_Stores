@@ -11,7 +11,17 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { PRODUCTS, SEED_ORDERS, SEED_METRICS, SEED_ACTIVITY, HERO_PRODUCT_ID, HERO_CUSTOMER } from './data'
+import { formatNumber } from '@jeffi/i18n'
+import {
+  PRODUCTS,
+  SEED_ORDERS,
+  SEED_METRICS,
+  SEED_ACTIVITY,
+  HERO_PRODUCT_ID,
+  HERO_CUSTOMER,
+  CAMPAIGN,
+  COUPON,
+} from './data'
 
 export type OrderStatus = 'cart' | 'pending' | 'processing' | 'shipped' | 'delivered'
 
@@ -65,8 +75,11 @@ export interface Metrics {
 
 export interface ActivityRow {
   id: string
-  label: string
-  at: string
+  /** Worded where shown (controller.ecom.demo.activity), so a language change reaches rows already in state. */
+  message: 'processing' | 'payment' | 'shippedTo' | 'signedUp' | 'shipped' | 'campaignSent' | 'couponCreated'
+  values: Record<string, string>
+  /** 0 reads as "just now". */
+  minutesAgo: number
   kind: 'order' | 'payment' | 'shipment' | 'customer'
 }
 
@@ -202,8 +215,9 @@ function reducer(state: World, action: Action): World {
       }
       return advanceOrder(state, next, {
         id: 'ev-proc',
-        label: `Order #${next.number} moved to processing`,
-        at: 'just now',
+        message: 'processing',
+        values: { number: next.number },
+        minutesAgo: 0,
         kind: 'order',
       })
     }
@@ -217,8 +231,9 @@ function reducer(state: World, action: Action): World {
       }
       return advanceOrder(state, next, {
         id: 'ev-ship',
-        label: `Order #${next.number} shipped, AWB ${next.awb}`,
-        at: 'just now',
+        message: 'shipped',
+        values: { number: next.number, awb: next.awb! },
+        minutesAgo: 0,
         kind: 'shipment',
       })
     }
@@ -232,8 +247,9 @@ function reducer(state: World, action: Action): World {
         campaignSent: true,
         activity: pushActivity(state.activity, {
           id: 'ev-camp',
-          label: 'Campaign "Festive Picks" sent to 1,284 customers',
-          at: 'just now',
+          message: 'campaignSent',
+          values: { name: CAMPAIGN.name, count: formatNumber(CAMPAIGN.reach) },
+          minutesAgo: 0,
           kind: 'customer',
         }),
       }
@@ -244,8 +260,9 @@ function reducer(state: World, action: Action): World {
         couponCreated: true,
         activity: pushActivity(state.activity, {
           id: 'ev-coupon',
-          label: 'Coupon FESTIVE15 created (15% off)',
-          at: 'just now',
+          message: 'couponCreated',
+          values: { code: COUPON.code, pct: String(COUPON.pctOff) },
+          minutesAgo: 0,
           kind: 'order',
         }),
       }
@@ -287,8 +304,9 @@ function placeOrder(state: World, order: Order): World {
     },
     activity: pushActivity(state.activity, {
       id: 'ev-pay',
-      label: `Payment received from ${order.customer}`,
-      at: 'just now',
+      message: 'payment',
+      values: { name: order.customer },
+      minutesAgo: 0,
       kind: 'payment',
     }),
   }

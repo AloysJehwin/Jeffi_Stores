@@ -4793,5 +4793,396 @@
         "addedToCart": "કાર્ટમાં ઉમેર્યું"
       }
     }
+  },
+  "demo": {
+    "flows": {
+      "shop": {
+        "title": "ગ્રાહક ખરીદે છે"
+      },
+      "fulfil": {
+        "title": "સ્ટોર માલિક ઓર્ડર પૂરો કરે છે"
+      },
+      "stock": {
+        "title": "ઇન્વેન્ટરી અને કૅટલૉગ"
+      },
+      "finance": {
+        "title": "ચુકવણી, GST અને ફાઇનાન્સ"
+      },
+      "b2b": {
+        "title": "રિટર્ન અને B2B"
+      },
+      "grow": {
+        "title": "માર્કેટિંગ અને CRM"
+      }
+    },
+    "chapters": {
+      "browse": {
+        "title": "સ્ટોર જુઓ",
+        "blurb": "તમારા ગ્રાહકોને ગમે તેવું ઝડપી, સુઘડ કૅટલૉગ."
+      },
+      "product": {
+        "title": "પ્રોડક્ટ ખોલો",
+        "blurb": "રેટિંગ, ઑફર અને તરત કાર્ટમાં ઉમેરવાની સુવિધા સાથેનાં ભરપૂર પેજ."
+      },
+      "cart": {
+        "title": "કાર્ટમાં ઉમેરો",
+        "blurb": "ખરીદદારો અટક્યા વિના આગળ વધે તેવું સરળ કાર્ટ."
+      },
+      "pay": {
+        "title": "ચેકઆઉટ અને ચુકવણી",
+        "blurb": "ઑનલાઇન કે COD, ખરીદદારો ભરોસો કરે તેવા ચેકઆઉટ સાથે."
+      },
+      "dashboard": {
+        "title": "ઓર્ડર આવે છે",
+        "blurb": "ચુકવણી થતાં જ વેચાણ તમારા ડેશબોર્ડ પર દેખાય છે."
+      },
+      "processing": {
+        "title": "ઓર્ડર કન્ફર્મ કરો",
+        "blurb": "એક જ સ્ક્રીન પરથી ઓર્ડર કન્ફર્મ કરો અને તૈયાર કરો."
+      },
+      "ship": {
+        "title": "મોકલો અને ટ્રૅક કરો",
+        "blurb": "Delhivery શિપમેન્ટ બનાવો અને તેને આગળ વધતું જુઓ."
+      },
+      "docs": {
+        "title": "સ્લિપ અને લેબલ",
+        "blurb": "GST પેકિંગ સ્લિપ અને શિપિંગ લેબલ તમારા માટે આપમેળે તૈયાર."
+      },
+      "inventory": {
+        "title": "તમારા સ્ટોક પર નજર રાખો",
+        "blurb": "ઓછા સ્ટોક અને સ્ટોક ખલાસ થવાના એલર્ટ સાથે લાઇવ સ્ટોક સ્તર."
+      },
+      "po": {
+        "title": "સપ્લાયર પાસેથી ફરી મંગાવો",
+        "blurb": "સ્ટોક ઓછો થાય ત્યારે ખરીદી ઓર્ડર બનાવો."
+      },
+      "grn": {
+        "title": "માલ મેળવો",
+        "blurb": "PO મુજબ માલ મેળવો અને સ્ટોક ફરી વધી જાય છે."
+      },
+      "settlement": {
+        "title": "પૈસા સેટલ થાય છે",
+        "blurb": "દરેક ચુકવણી મળે છે, પછી તમારા ખાતામાં સેટલ થાય છે."
+      },
+      "gstinvoice": {
+        "title": "GST ઇન્વૉઇસ",
+        "blurb": "CGST અને SGST સાથે નિયમ મુજબનું ટેક્સ ઇન્વૉઇસ, આપમેળે."
+      },
+      "reports": {
+        "title": "આંકડા",
+        "blurb": "લેણી રકમ, બાકીની ઉંમર અને GST રિટર્ન એક જ જગ્યાએ."
+      },
+      "return": {
+        "title": "રિટર્ન સંભાળો",
+        "blurb": "ગૂંચવણ વિના રિટર્ન મંજૂર કરો, માલ મેળવો અને રિફંડ કરો."
+      },
+      "quote": {
+        "title": "ખરીદનારને ક્વોટેશન આપો",
+        "blurb": "GST ક્વોટેશન બનાવો અને એક ક્લિકમાં મોકલો."
+      },
+      "rfq": {
+        "title": "B2B ડીલ પાકી કરો",
+        "blurb": "RFQ પર ભાવતાલ કરો અને તેને ઓર્ડરમાં ફેરવો."
+      },
+      "campaign": {
+        "title": "કૅમ્પેઇન શરૂ કરો",
+        "blurb": "ઈમેલ કૅમ્પેઇન વડે યોગ્ય ખરીદદારો સુધી પહોંચો."
+      },
+      "coupon": {
+        "title": "કૂપન બનાવો",
+        "blurb": "એક કોડ બનાવો અને તેનો વપરાશ વધતો જુઓ."
+      },
+      "crm": {
+        "title": "તમારા ગ્રાહકોને ઓળખો",
+        "blurb": "બિલ્ટ-ઇન CRM: કોણ ખરીદે છે, કેટલી વાર અને તેમને શું ગમે છે."
+      }
+    },
+    "films": {
+      "overview": {
+        "title": "70 સેકન્ડમાં Jeffi Stores",
+        "blurb": "ડિઝાઇન, વેચાણ, ડિલિવરી અને વૃદ્ધિ: શરૂથી અંત સુધી આખું પ્લેટફોર્મ."
+      },
+      "storefront": {
+        "title": "તમારા માટે ડિઝાઇન કરેલું સ્ટોરફ્રન્ટ",
+        "blurb": "એક સ્ટાઇલ પસંદ કરો અથવા દરેક પેજ AI પાસે ડિઝાઇન કરાવો, પછી કોઈ પણ ડિવાઇસ પર ખરીદી કરી જુઓ."
+      },
+      "admin": {
+        "title": "બધું એક જ એડમિનમાંથી ચલાવો",
+        "blurb": "પ્રોડક્ટ, ઓર્ડર, સ્ટોક, પેઆઉટ અને GST એક જ જગ્યાએ."
+      },
+      "campaigns": {
+        "title": "આપમેળે વેચાણ કરાવતાં કૅમ્પેઇન",
+        "blurb": "યોગ્ય ગ્રાહકો સુધી પહોંચતાં ઈમેલ, WhatsApp અને SMS કૅમ્પેઇન."
+      }
+    },
+    "videos": {
+      "mute": "અવાજ બંધ કરો: {title}",
+      "playNamedWithSound": "અવાજ સાથે ચલાવો: {title}",
+      "playNamed": "ચલાવો: {title}",
+      "fullScreen": "ફુલ સ્ક્રીનમાં જુઓ: {title}",
+      "soundOn": "અવાજ ચાલુ",
+      "playWithSound": "અવાજ સાથે ચલાવો",
+      "onItsWay": "ટૂરનો વીડિયો ટૂંક સમયમાં આવી રહ્યો છે.",
+      "comingSoon": "ટૂંક સમયમાં આવશે"
+    },
+    "controls": {
+      "pause": "ડેમો થોભાવો",
+      "play": "ડેમો ચલાવો",
+      "adminCaption": "એડમિન - {title}"
+    },
+    "art": {
+      "illustration": "{category} ચિત્ર",
+      "other": "અન્ય ચિત્ર"
+    },
+    "store": {
+      "searchProducts": "પ્રોડક્ટ શોધો",
+      "featured": "ખાસ પ્રોડક્ટ",
+      "itemCount": "{count, plural, one {{count} આઇટમ} other {{count} આઇટમ}}",
+      "pctOff": "{pct}% છૂટ",
+      "ratingReviews": "{rating} · {count, plural, one {{count} રિવ્યૂ} other {{count} રિવ્યૂ}}",
+      "stockDelivery": "સ્ટોકમાં છે અને મોકલવા તૈયાર. {amount}થી વધુના ઓર્ડર પર મફત ડિલિવરી.",
+      "addToCart": "કાર્ટમાં ઉમેરો",
+      "yourCart": "તમારું કાર્ટ",
+      "qty": "જથ્થો {qty}",
+      "total": "કુલ",
+      "checkout": "ચેકઆઉટ",
+      "orderConfirmed": "ઓર્ડર કન્ફર્મ થયો",
+      "orderPlacedFor": "{customer} માટે ઓર્ડર #{number} નોંધાયો.",
+      "deliverTo": "ડિલિવરી સરનામું",
+      "orderTotal": "ઓર્ડરનો કુલ સરવાળો",
+      "pay": "{amount} ચૂકવો",
+      "oneTap": "એક ટૅપમાં સુરક્ષિત ચેકઆઉટ"
+    },
+    "orderStatus": {
+      "cart": "કાર્ટમાં",
+      "pending": "બાકી",
+      "processing": "પ્રોસેસમાં",
+      "shipped": "રવાના થયો",
+      "delivered": "ડિલિવર થયો"
+    },
+    "admin": {
+      "storeAdmin": "સ્ટોર એડમિન"
+    },
+    "tabs": {
+      "dashboard": "ડેશબોર્ડ",
+      "order": "ઓર્ડર",
+      "shipment": "શિપમેન્ટ",
+      "docs": "દસ્તાવેજો",
+      "inventory": "ઇન્વેન્ટરી",
+      "po": "ખરીદી ઓર્ડર",
+      "grn": "માલ રસીદ",
+      "settlement": "સેટલમેન્ટ",
+      "gstinvoice": "GST ઇન્વૉઇસ",
+      "reports": "રિપોર્ટ",
+      "return": "રિટર્ન",
+      "quote": "ક્વોટેશન",
+      "rfq": "RFQ",
+      "campaign": "કૅમ્પેઇન",
+      "coupon": "કૂપન",
+      "crm": "CRM"
+    },
+    "dashboard": {
+      "revenue": "આવક",
+      "orders": "ઓર્ડર",
+      "aov": "સરેરાશ ઓર્ડર",
+      "customers": "ગ્રાહકો",
+      "grossMargin": "ગ્રોસ માર્જિન",
+      "pendingOver24h": "{count, plural, one {{count} ઓર્ડર 24 કલાકથી વધુ સમયથી બાકી} other {{count} ઓર્ડર 24 કલાકથી વધુ સમયથી બાકી}}",
+      "lowStock": "{count} આઇટમમાં સ્ટોક ઓછો / ખલાસ",
+      "openReturn": "{count, plural, one {{count} રિટર્ન ખુલ્લું છે} other {{count} રિટર્ન ખુલ્લાં છે}}",
+      "revenueTrend": "આવકનું વલણ",
+      "liveActivity": "લાઇવ પ્રવૃત્તિ"
+    },
+    "activity": {
+      "processing": "ઓર્ડર #{number} પ્રોસેસિંગમાં ગયો",
+      "payment": "{name} તરફથી ચુકવણી મળી",
+      "shippedTo": "ઓર્ડર #{number} {name}ને મોકલાયો",
+      "signedUp": "નવા ગ્રાહક {name}એ સાઇન અપ કર્યું",
+      "shipped": "ઓર્ડર #{number} રવાના થયો, AWB {awb}",
+      "campaignSent": "\"{name}\" કૅમ્પેઇન {count} ગ્રાહકોને મોકલાયું",
+      "couponCreated": "કૂપન {code} બનાવ્યું ({pct}% છૂટ)"
+    },
+    "time": {
+      "justNow": "હમણાં જ",
+      "minutesAgo": "{count} મિનિટ પહેલાં",
+      "hoursAgo": "{count} કલાક પહેલાં"
+    },
+    "order": {
+      "noLive": "હજી કોઈ લાઇવ ઓર્ડર નથી. અહીં ઓર્ડર લાવવા ચેકઆઉટ પૂરું કરો.",
+      "title": "ઓર્ડર #{number}",
+      "markProcessing": "પ્રોસેસિંગમાં મૂકો",
+      "demoNote": "આ માત્ર ડેમો છે. કોઈ અસલી ઈમેલ કે SMS મોકલાતો નથી."
+    },
+    "shipment": {
+      "none": "મોકલવા માટે હજી કોઈ ઓર્ડર નથી.",
+      "title": "શિપમેન્ટ · ઓર્ડર #{number}",
+      "create": "શિપમેન્ટ બનાવો",
+      "routeAlt": "વેરહાઉસથી ગંતવ્ય સુધીનો ડિલિવરી માર્ગ",
+      "warehouse": "વેરહાઉસ",
+      "destination": "ગંતવ્ય",
+      "completed": "પૂર્ણ",
+      "inProgress": "ચાલુ છે",
+      "pending": "બાકી",
+      "stage": {
+        "created": "ઓર્ડર મળ્યો",
+        "picked_up": "પેક થયો",
+        "in_transit": "રવાના",
+        "out_for_delivery": "ડિલિવરી માટે નીકળ્યો",
+        "delivered": "ડિલિવર થયો"
+      }
+    },
+    "docs": {
+      "none": "દસ્તાવેજ બનાવવા હજી કોઈ ઓર્ડર નથી.",
+      "packingSlip": "GST પેકિંગ સ્લિપ",
+      "shippingLabel": "શિપિંગ લેબલ · Delhivery",
+      "to": "પ્રતિ: {customer}",
+      "generate": "દસ્તાવેજો બનાવો"
+    },
+    "cols": {
+      "product": "પ્રોડક્ટ",
+      "onHand": "હાથ પર",
+      "reorder": "રીઓર્ડર સ્તર",
+      "status": "સ્થિતિ",
+      "item": "આઇટમ",
+      "qty": "જથ્થો",
+      "rate": "દર",
+      "amount": "રકમ",
+      "ordered": "મંગાવેલ",
+      "received": "મળેલ",
+      "invoice": "ઇન્વૉઇસ",
+      "customer": "ગ્રાહક",
+      "ageing": "બાકીની ઉંમર",
+      "type": "પ્રકાર",
+      "disc": "છૂટ",
+      "requested": "માંગેલો ભાવ",
+      "offered": "આપેલો ભાવ",
+      "orders": "ઓર્ડર",
+      "lifetime": "કુલ ખર્ચ",
+      "health": "સંબંધ સ્થિતિ",
+      "segment": "સેગમેન્ટ"
+    },
+    "note": "આ માત્ર ડેમો છે. નમૂનાનો ડેટા, કોઈ લાઇવ નેટવર્ક નથી.",
+    "inventory": {
+      "needAttention": "{count, plural, one {{count} પર ધ્યાન આપો} other {{count} પર ધ્યાન આપો}}",
+      "unitsOnHand": "હાથ પરના યુનિટ"
+    },
+    "po": {
+      "title": "ખરીદી ઓર્ડર {number}",
+      "supplier": "સપ્લાયર",
+      "terms": "ચુકવણીની શરતો",
+      "termsDays": "{count, plural, one {{count} દિવસ} other {{count} દિવસ}}",
+      "expected": "અપેક્ષિત તારીખ: {date}",
+      "raise": "PO બનાવો"
+    },
+    "grn": {
+      "title": "માલ રસીદ · {number}",
+      "from": "સપ્લાયર: {supplier}",
+      "restored": "સ્ટોક ફરી ભરાયો અને શેલ્ફ પર આવી ગયો.",
+      "receive": "માલ મેળવો"
+    },
+    "settlement": {
+      "grossCaptured": "કુલ મળેલી રકમ",
+      "commission": "પ્લેટફોર્મ કમિશન (~5%)",
+      "gatewayFee": "{gateway} ગેટવે ફી",
+      "gateway": "ગેટવે",
+      "mode": "રીત",
+      "prepaid": "પ્રીપેઇડ",
+      "yourShare": "તમારો હિસ્સો",
+      "settle": "સેટલ કરો",
+      "settledToBank": "તમારા બેંક ખાતામાં સેટલ થયું."
+    },
+    "gst": {
+      "prompt": "CGST અને SGSTના વિભાજન સાથે GST ટેક્સ ઇન્વૉઇસ {number} આપમેળે બનાવો.",
+      "generate": "ઇન્વૉઇસ બનાવો",
+      "taxableValue": "કરપાત્ર મૂલ્ય",
+      "taxInvoice": "ટેક્સ ઇન્વૉઇસ",
+      "buyer": "ખરીદનાર",
+      "hsnDate": "HSN / તારીખ",
+      "total": "ઇન્વૉઇસનો કુલ સરવાળો"
+    },
+    "reports": {
+      "title": "લેણી રકમ અને GSTR-1"
+    },
+    "ageing": {
+      "paid": "ચૂકવેલ",
+      "partial": "આંશિક",
+      "overdue": "મુદત વીતી"
+    },
+    "returns": {
+      "title": "રિટર્ન · ઓર્ડર #{number}",
+      "refund": "રિફંડ",
+      "advance": "રિટર્ન આગળ વધારો",
+      "completed": "રિટર્ન પૂરું થયું અને રિફંડ અપાયું.",
+      "reason": {
+        "defective": "કારણ: ખામીવાળી વસ્તુ"
+      }
+    },
+    "returnType": {
+      "refund": "રિફંડ",
+      "replacement": "બદલી"
+    },
+    "quote": {
+      "title": "ક્વોટેશન {number}",
+      "net": "ચોખ્ખી રકમ",
+      "finalize": "ફાઇનલ કરીને મોકલો"
+    },
+    "rfq": {
+      "advance": "ડીલ આગળ વધારો",
+      "converted": "RFQ B2B ઓર્ડરમાં ફેરવાઈ ગયો."
+    },
+    "state": {
+      "pending_approval": "મંજૂરી બાકી",
+      "approved": "મંજૂર",
+      "received": "મળી ગયું",
+      "completed": "પૂર્ણ",
+      "negotiating": "ભાવતાલ ચાલુ",
+      "offer_accepted": "ઑફર સ્વીકારાઈ",
+      "converted": "ઓર્ડર બન્યો",
+      "draft": "ડ્રાફ્ટ",
+      "final": "ફાઇનલ",
+      "sent": "મોકલ્યું",
+      "settled": "સેટલ થયું",
+      "captured": "ચુકવણી મળી"
+    },
+    "stock": {
+      "inStock": "સ્ટોકમાં છે",
+      "lowStock": "ઓછો સ્ટોક",
+      "outOfStock": "સ્ટોક ખલાસ"
+    },
+    "campaign": {
+      "email": "ઈમેલ કૅમ્પેઇન",
+      "name": "કૅમ્પેઇનનું નામ",
+      "audience": "મેળવનારા",
+      "audienceValue": "ફરી ખરીદનારા (છેલ્લા {days} દિવસ)",
+      "active": "સક્રિય",
+      "paused": "થોભાવેલ",
+      "sent": "કૅમ્પેઇન મોકલાયું",
+      "reach": "પહોંચ",
+      "openRate": "ઓપન રેટ",
+      "send": "કૅમ્પેઇન મોકલો",
+      "demoNote": "આ માત્ર ડેમો છે. કોઈ અસલી ઈમેલ મોકલાતો નથી."
+    },
+    "coupon": {
+      "title": "ડિસ્કાઉન્ટ કૂપન",
+      "code": "કોડ",
+      "typeValue": "ટકાવારી · {pct}% છૂટ",
+      "minCart": "ઓછામાં ઓછી કાર્ટ રકમ",
+      "live": "લાઇવ · {code}",
+      "used": "{used} / {cap} વપરાયા",
+      "create": "કૂપન બનાવો"
+    },
+    "crm": {
+      "title": "ગ્રાહકો અને CRM"
+    },
+    "health": {
+      "healthy": "સારી",
+      "at_risk": "ગુમાવવાનું જોખમ"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "વફાદાર",
+      "repeat": "ફરી ખરીદનાર",
+      "new": "નવો"
+    }
   }
 }
