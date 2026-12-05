@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Section, api, btnGhost, inputCls, when, type Col } from '@/components/admin/kit/core'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -55,23 +57,22 @@ const WRITE_SCOPE: Record<BrandChannel, string> = {
 export const BRAND_CHANNEL_NAME: Record<BrandChannel, string> = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'the Meta catalogue' }
 const SHORT_NAME: Record<BrandChannel, string> = { gmc: 'Google', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', meta_ads: 'Meta' }
 
-const STATUS: StatusMap = {
-  approved: { label: 'Approved', tone: 'green' },
-  pending: { label: 'Pending', tone: 'amber' },
-  not_approved: { label: 'Not approved', tone: 'red' },
-}
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'No decision' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'not_approved', label: 'Not approved' },
-]
-
 /** Which brands may be pushed to a sales channel, with a per-brand status control. */
 export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel }) {
-  const name = BRAND_CHANNEL_NAME[channel]
+  const t = useTranslations('admin.customers')
+  const name = channel === 'meta_ads' ? t('channels.brands.metaCatalogue') : BRAND_CHANNEL_NAME[channel]
   const short = SHORT_NAME[channel]
+  const statusMap: StatusMap = {
+    approved: { label: t('channels.brands.status.approved'), tone: 'green' },
+    pending: { label: t('channels.brands.status.pending'), tone: 'amber' },
+    not_approved: { label: t('channels.brands.status.not_approved'), tone: 'red' },
+  }
+  const statusOptions = [
+    { value: '', label: t('channels.brands.noDecision') },
+    { value: 'approved', label: t('channels.brands.status.approved') },
+    { value: 'pending', label: t('channels.brands.status.pending') },
+    { value: 'not_approved', label: t('channels.brands.status.not_approved') },
+  ]
   const base = `/api/admin/channels/${channel}/brand-approvals`
   const canWrite = useCanWrite(WRITE_SCOPE[channel])
   const toast = useActionToast()
@@ -88,7 +89,8 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || 'Could not load brands')
+    } else setError(r.data.error || t('channels.brands.loadFailed'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base])
 
   useEffect(() => {
@@ -110,10 +112,11 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
     const r = await api(base, { method: 'PUT', json: { brandId: b.brandId, status, note: b.source === 'manual' && b.note ? b.note : undefined } })
     setSaving(null)
     if (!r.ok) {
-      toast.error(r.data.error || 'Could not save')
+      toast.error(r.data.error || t('channels.brands.saveFailed'))
       return
     }
-    toast.success(`${b.brandName}: ${status ? STATUS[status].label.toLowerCase() : 'decision cleared'}.`)
+    // i18n-keys: admin.customers.channels.brands.saved.*
+    toast.success(t(`channels.brands.saved.${status ?? 'cleared'}`, { brand: b.brandName }))
     load()
   }
 
@@ -122,32 +125,32 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
     const r = await api<CheckResult & { ok: boolean }>(`${base}/check`, { method: 'POST', json: {} })
     setChecking(false)
     if (!r.ok) {
-      toast.error(r.data.error || 'Could not check with Amazon')
+      toast.error(r.data.error || t('channels.brands.checkFailed'))
       return
     }
     setCheck(r.data)
-    if (r.data.errors?.length) toast.warning(`Checked ${r.data.checked} brands with ${r.data.errors.length} error(s).`)
-    else toast.success(`Checked ${r.data.checked} brands with Amazon.`)
+    if (r.data.errors?.length) toast.warning(t('channels.brands.checkedErrors', { checked: String(r.data.checked), count: r.data.errors.length, n: String(r.data.errors.length) }))
+    else toast.success(t('channels.brands.checkedToast', { count: r.data.checked, n: String(r.data.checked) }))
     load()
   }
 
   const statusBadge = (b: BrandApproval) =>
     b.status ? (
-      <StatusBadge status={b.status} map={STATUS} title={b.note} />
+      <StatusBadge status={b.status} map={statusMap} title={b.note} />
     ) : (
       <StatusBadge
         status="none"
-        map={{ none: { label: requires ? 'No decision (blocked)' : 'No decision', tone: requires ? 'red' : 'muted' } }}
-        title={requires ? `Not pushed to ${name} until approved.` : `Pushed to ${name} unless marked not approved.`}
+        map={{ none: { label: requires ? t('channels.brands.noDecisionBlocked') : t('channels.brands.noDecision'), tone: requires ? 'red' : 'muted' } }}
+        title={requires ? t('channels.brands.notPushed', { channel: name }) : t('channels.brands.pushedUnless', { channel: name })}
       />
     )
 
   const setBy = (b: BrandApproval) =>
     b.source === 'amazon_restrictions' ? (
-      <span className="text-xs text-foreground-secondary">Checked with Amazon · {when(b.checkedAt)}</span>
+      <span className="text-xs text-foreground-secondary">{t('channels.brands.checkedAt', { time: when(b.checkedAt) })}</span>
     ) : b.source === 'manual' ? (
       <span className="text-xs text-foreground-secondary">
-        By hand{b.updatedBy ? ` · ${b.updatedBy}` : ''} · {when(b.updatedAt)}
+        {b.updatedBy ? t('channels.brands.byHandBy', { name: b.updatedBy, time: when(b.updatedAt) }) : t('channels.brands.byHand', { time: when(b.updatedAt) })}
       </span>
     ) : (
       <span className="text-xs text-foreground-muted">-</span>
@@ -156,7 +159,7 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
   const cols: Col<BrandApproval>[] = [
     {
       key: 'brand',
-      label: 'Brand',
+      label: t('channels.brands.col.brand'),
       sort: b => b.brandName.toLowerCase(),
       render: b => (
         <div className="min-w-0 max-w-xs">
@@ -165,9 +168,9 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
         </div>
       ),
     },
-    { key: 'products', label: 'Products', num: true, sort: b => b.productCount, render: b => b.productCount.toLocaleString('en-IN') },
-    { key: 'status', label: 'Status', sort: b => (b.allowed ? 1 : 0), render: statusBadge },
-    { key: 'set', label: 'Set', render: setBy },
+    { key: 'products', label: t('channels.brands.col.products'), num: true, sort: b => b.productCount, render: b => formatNumber(b.productCount) },
+    { key: 'status', label: t('channels.brands.col.status'), sort: b => (b.allowed ? 1 : 0), render: statusBadge },
+    { key: 'set', label: t('channels.brands.col.set'), render: setBy },
     {
       key: 'action',
       label: '',
@@ -178,14 +181,14 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
               xs
               className="w-36"
               value={b.status ?? ''}
-              options={STATUS_OPTIONS}
+              options={statusOptions}
               disabled={saving === b.brandId}
               onChange={v => setStatus(b, v)}
             />
           )}
           {b.approvalUrl && (
             <a href={b.approvalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent-600 hover:underline dark:text-accent-400">
-              Request approval on {short}
+              {t('channels.brands.requestOn', { channel: short })}
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
@@ -198,31 +201,29 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
     channel === 'amazon' && canWrite ? (
       <button type="button" className={btnGhost} disabled={checking} onClick={runCheck}>
         <ShieldCheck className="h-4 w-4" />
-        {checking ? 'Checking…' : 'Check with Amazon'}
+        {checking ? t('channels.brands.checking') : t('channels.brands.check')}
       </button>
     ) : undefined
 
   return (
-    <Section title="Brand approvals" action={action}>
+    <Section title={t('channels.brands.title')} action={action}>
       <div className="space-y-3">
         <p className="text-xs text-foreground-muted">
-          {requires
-            ? `${short} needs each brand approved before its products are pushed. Brands with no decision are held back.`
-            : `Every brand is pushed to ${name} unless you mark it not approved or pending.`}
-          {data ? ` ${blockedCount.toLocaleString('en-IN')} of ${data.brands.length.toLocaleString('en-IN')} brands are held back.` : ''}
+          {requires ? t('channels.brands.requires', { channel: short }) : t('channels.brands.optional', { channel: name })}
+          {data ? ` ${t('channels.brands.heldBack', { count: blockedCount, blocked: formatNumber(blockedCount), total: formatNumber(data.brands.length) })}` : ''}
         </p>
 
-        {checking && <p className="text-xs text-foreground-muted">Asking Amazon about each brand. This can take a few minutes.</p>}
+        {checking && <p className="text-xs text-foreground-muted">{t('channels.brands.asking')}</p>}
         {check && !checking && (
           <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-3 text-xs text-foreground-secondary space-y-1">
             <p>
-              Checked {check.checked} brand(s) with Amazon: {check.approved} approved, {check.notApproved} need approval.
-              {check.manualKept ? ` ${check.manualKept} set by hand were left as they are.` : ''}
-              {check.noAsin ? ` ${check.noAsin} have no matched Amazon product to check with.` : ''}
+              {t('channels.brands.summary', { count: check.checked, n: String(check.checked), approved: String(check.approved), notApproved: String(check.notApproved) })}
+              {check.manualKept ? ` ${t('channels.brands.manualKept', { count: check.manualKept, n: String(check.manualKept) })}` : ''}
+              {check.noAsin ? ` ${t('channels.brands.noAsin', { count: check.noAsin, n: String(check.noAsin) })}` : ''}
             </p>
             {check.errors?.length > 0 && (
               <details>
-                <summary className="cursor-pointer text-red-600 dark:text-red-400">{check.errors.length} brand(s) could not be checked</summary>
+                <summary className="cursor-pointer text-red-600 dark:text-red-400">{t('channels.brands.notChecked', { count: check.errors.length, n: String(check.errors.length) })}</summary>
                 <ul className="mt-1 space-y-0.5">
                   {check.errors.map((e, i) => (
                     <li key={`${e.brand}-${i}`}>
@@ -236,10 +237,10 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search brands…" className={`${inputCls} sm:w-64`} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('channels.brands.search')} className={`${inputCls} sm:w-64`} />
           <label className="inline-flex items-center gap-2 text-sm text-foreground-secondary">
             <input type="checkbox" checked={blockedOnly} onChange={e => setBlockedOnly(e.target.checked)} className="h-4 w-4 rounded border-border-secondary" />
-            Blocked only
+            {t('channels.brands.blockedOnly')}
           </label>
         </div>
 
@@ -248,7 +249,7 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
         ) : !data ? (
           <LoadingLines lines={5} />
         ) : (
-          <Table rows={rows} cols={cols} rowKey={b => b.brandId} noun="brands" empty={data.brands.length ? 'No brands match.' : 'No brands yet.'} />
+          <Table rows={rows} cols={cols} rowKey={b => b.brandId} noun={t('channels.brands.noun')} empty={data.brands.length ? t('channels.brands.noMatch') : t('channels.brands.none')} />
         )}
       </div>
     </Section>

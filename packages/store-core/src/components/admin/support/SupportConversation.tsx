@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Sparkles, Undo2, UserRoundCheck } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -27,10 +28,13 @@ import TemplatePicker from './TemplatePicker'
 import { WaActiveDot, WaActivity, WaWindowChip } from './WaStatus'
 import { windowInfo } from './window'
 
+// The replies go to customers and stay as written; only the category chips are translated.
+// i18n-keys: admin.customers.support.conversation.quickCategory.*
+// i18n-keys: admin.customers.support.channel.*
 const QUICK_REPLIES = [
-  { category: 'Greeting', replies: ['Hello! Thank you for reaching out to {store} support. How can I help you today?', "Hi! I'm here to help. Let me look into this for you right away."] },
+  { category: 'greeting', replies: ['Hello! Thank you for reaching out to {store} support. How can I help you today?', "Hi! I'm here to help. Let me look into this for you right away."] },
   {
-    category: 'Order',
+    category: 'order',
     replies: [
       'Could you share your order number so I can check the details?',
       'Your order is confirmed and being processed. You will get a shipping update shortly.',
@@ -39,20 +43,21 @@ const QUICK_REPLIES = [
     ],
   },
   {
-    category: 'Payment',
+    category: 'payment',
     replies: [
       'Your payment has been received and your order is confirmed.',
       'I can see a payment discrepancy. Our finance team will resolve it within 2 business days.',
       'Refunds are processed within 5–7 business days to the original payment method.',
     ],
   },
-  { category: 'Closing', replies: ['Is there anything else I can help you with?', 'Thank you for contacting {store} support. Have a great day!'] },
+  { category: 'closing', replies: ['Is there anything else I can help you with?', 'Thank you for contacting {store} support. Have a great day!'] },
 ]
 
 export const CHANNEL_ICON: Record<SupportChannel, typeof Globe> = { web: Globe, app: Smartphone, whatsapp: MessageSquareText, email: Mail }
 export const CHANNEL_LABEL: Record<SupportChannel, string> = { web: 'Website', app: 'App', whatsapp: 'WhatsApp', email: 'Email' }
 
-function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
+function QuickReplies({ onPick }: { onPick: (reply: string) => void }) {
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   const [cat, setCat] = useState(QUICK_REPLIES[0].category)
   const box = useRef<HTMLDivElement>(null)
@@ -67,8 +72,8 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        title="Quick replies"
-        aria-label="Quick replies"
+        title={t('support.conversation.quickReplies')}
+        aria-label={t('support.conversation.quickReplies')}
         className="h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary"
       >
         <MessageSquareText className="w-5 h-5" />
@@ -83,7 +88,7 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
                 onClick={() => setCat(q.category)}
                 className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${cat === q.category ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}
               >
-                {q.category}
+                {t(`support.conversation.quickCategory.${q.category}`)}
               </button>
             ))}
           </div>
@@ -109,9 +114,10 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
 }
 
 function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 'reply' | 'note') => void }) {
+  const t = useTranslations('admin.customers')
   return (
     <div className="flex items-center gap-2 border-t border-border-default bg-surface px-3 pt-2">
-      <div role="tablist" aria-label="Message type" className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+      <div role="tablist" aria-label={t('support.conversation.messageType')} className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
         {(['reply', 'note'] as const).map(m => (
           <button
             key={m}
@@ -121,11 +127,11 @@ function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 
             onClick={() => onChange(m)}
             className={`px-3 h-6 rounded-md ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}
           >
-            {m === 'reply' ? 'Reply' : 'Note'}
+            {m === 'reply' ? t('support.conversation.reply') : t('support.conversation.note')}
           </button>
         ))}
       </div>
-      {mode === 'note' && <span className="text-[11px] text-amber-700 dark:text-amber-400">Only your team sees notes</span>}
+      {mode === 'note' && <span className="text-[11px] text-amber-700 dark:text-amber-400">{t('support.conversation.teamOnly')}</span>}
     </div>
   )
 }
@@ -148,6 +154,7 @@ interface Props {
 
 /** One support conversation for an agent: the chat, who's handling it, and what they can do. */
 export default function SupportConversation({ sessionId, onSession, onBack, onToggleInfo, infoOpen = false, bus: busProp, inCustomerPage, onPickFromDrive }: Props) {
+  const t = useTranslations('admin.customers')
   const { api } = useOpsApi()
   const ownBus = useSupportBus()
   const { emit } = busProp ?? ownBus
@@ -156,7 +163,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const canWrite = useCanWrite('customers')
   const canDrive = useHasScope('drive:read')
   const drive = useDrivePicker()
-  const pickFromDrive = useCallback(async () => (await drive.pick({ title: 'Attach from Drive' }))?.map(driveToAttachment) ?? null, [drive.pick])
+  const pickFromDrive = useCallback(async () => (await drive.pick({ title: t('support.conversation.attachFromDrive') }))?.map(driveToAttachment) ?? null, [drive.pick, t])
   const storeName = useStoreConfig().identity.name
   const { showToast } = useToast()
   const [text, setText] = useState('')
@@ -166,8 +173,8 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const [legacyReply, setLegacyReply] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
   }, [])
 
   useEffect(() => {
@@ -182,12 +189,12 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           ? await fetch(`/api/admin/support/sessions/${sessionId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'closed' }) })
           : await fetch(`/api/admin/support/sessions/${sessionId}/${what}`, { method: 'POST' })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d?.error || 'Could not do that')
+      if (!r.ok) throw new Error(d?.error || t('support.conversation.actionFailed'))
       if (d.session) chat.setSession(() => d.session)
       if (what === 'close') chat.setSession(x => (x ? { ...x, status: 'closed' } : x))
       if (what === 'join') composer.current?.focus()
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not do that', 'error')
+      showToast(e instanceof Error ? e.message : t('support.conversation.actionFailed'), 'error')
     } finally {
       setBusy(null)
     }
@@ -197,7 +204,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
     const r = await api(`sessions/${sessionId}/notes`, 'POST', { body })
     if (r.ok && r.data.note) emit({ kind: 'note', sessionId, note: r.data.note as SupportNote })
     else {
-      showToast(r.error ?? 'Could not save the note', 'error')
+      showToast(r.error ?? t('support.conversation.noteFailed'), 'error')
       setText(body)
     }
   }
@@ -205,10 +212,10 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const sendTemplate = async (slug: string, variables: Record<string, string>) => {
     const r = await api(`sessions/${sessionId}/template`, 'POST', { slug, variables })
     if (!r.ok) {
-      showToast(r.error ?? 'Could not send the template', 'error')
+      showToast(r.error ?? t('support.conversation.templateFailed'), 'error')
       return false
     }
-    showToast('Template sent', 'success')
+    showToast(t('support.templateSent'), 'success')
     chat.reload()
     return true
   }
@@ -220,7 +227,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   )
 
   const isMine = useCallback((m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system', [])
-  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.origin === 'phone' ? 'WhatsApp app' : m.origin === 'auto' ? 'Assistant · auto' : m.senderName === 'You' ? null : m.senderName), [])
+  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.origin === 'phone' ? t('support.conversation.whatsappApp') : m.origin === 'auto' ? t('support.conversation.assistantAuto') : m.senderName === 'You' ? null : m.senderName), [t])
   const showTicks = useCallback((m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system', [])
   const orderHref = useCallback((id: string) => ap(`/admin/orders/${id}`), [])
 
@@ -237,12 +244,12 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
   const templateMode = isWa && !closed && canWrite && !win.open && mode === 'reply' && !(s.waProvider !== 'meta' && legacyReply)
   const lastCustomer = [...chat.messages].reverse().find(m => m.sender === 'customer')?.text ?? ''
-  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is replying' : chat.typing.who === 'customer' ? `${s.customer.name} is typing` : null) : null
+  const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? t('support.conversation.assistantReplying') : chat.typing.who === 'customer' ? t('support.conversation.typing', { name: s.customer.name }) : null) : null
 
   const header = (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
       {onBack && (
-        <button type="button" onClick={onBack} aria-label="Back to chats" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
+        <button type="button" onClick={onBack} aria-label={t('support.conversation.back')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
           <ArrowLeft className="h-5 w-5" />
         </button>
       )}
@@ -263,7 +270,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
                 {s.customer.name}
               </a>
             )}
-            <span title={CHANNEL_LABEL[s.channel]} className="shrink-0 text-foreground-muted">
+            <span title={t(`support.channel.${s.channel}`)} className="shrink-0 text-foreground-muted">
               <ChannelIcon className="h-3.5 w-3.5" />
             </span>
             {s.ticket && <span className="shrink-0 font-mono text-[11px] text-foreground-muted">{s.ticket}</span>}
@@ -278,16 +285,16 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
             <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
               {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5" /> : <UserRoundCheck className="h-3.5 w-3.5" />}
-              {closed ? 'Closed' : s.handler === 'ai' ? 'Assistant is handling' : mineToHandle ? 'You are handling' : s.adminName ? `${s.adminName} is handling` : 'Waiting for an agent'}
+              {closed ? t('support.filter.closed') : s.handler === 'ai' ? t('support.conversation.assistantHandling') : mineToHandle ? t('support.conversation.youHandling') : s.adminName ? t('support.conversation.nameHandling', { name: s.adminName }) : t('support.conversation.waitingAgent')}
             </span>
             {isWa && <WaWindowChip expiresAt={s.waWindowExpiresAt} />}
-            {isWa && s.waProvider === 'meta' && <span title="Replies go out from your own WhatsApp Business number" className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">Your number</span>}
-            {s.customerLang && s.customerLang !== chat.lang && <span className="whitespace-nowrap text-[11px] text-foreground-muted">Customer writes in {languageLabel(s.customerLang)}</span>}
+            {isWa && s.waProvider === 'meta' && <span title={t('support.conversation.ownNumberTitle')} className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">{t('support.conversation.yourNumber')}</span>}
+            {s.customerLang && s.customerLang !== chat.lang && <span className="whitespace-nowrap text-[11px] text-foreground-muted">{t('support.conversation.writesIn', { language: languageLabel(s.customerLang) })}</span>}
           </div>
         </div>
       </div>
       <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
-        <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title="Your chat language" />
+        <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title={t('support.conversation.chatLanguage')} />
         {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
         {!closed && canWrite && !mineToHandle && (
           <button
@@ -297,7 +304,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
           >
             <UserRoundCheck className="h-3.5 w-3.5" />
-            {someoneElse ? 'Take over' : 'Join chat'}
+            {someoneElse ? t('support.conversation.takeOver') : t('support.conversation.join')}
           </button>
         )}
         {!closed && canWrite && s.handler === 'human' && (
@@ -305,8 +312,8 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             type="button"
             disabled={!!busy}
             onClick={() => act('handback')}
-            title="Hand back to the assistant"
-            aria-label="Hand back to the assistant"
+            title={t('support.conversation.handBack')}
+            aria-label={t('support.conversation.handBack')}
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
           >
             <Undo2 className="h-4 w-4" />
@@ -319,7 +326,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             onClick={() => act('close')}
             className="h-8 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
           >
-            Close chat
+            {t('support.conversation.close')}
           </button>
         )}
         {onToggleInfo && (
@@ -327,8 +334,8 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             type="button"
             onClick={onToggleInfo}
             aria-pressed={infoOpen}
-            title={infoOpen ? 'Hide customer panel' : 'Show customer panel'}
-            aria-label={infoOpen ? 'Hide customer panel' : 'Show customer panel'}
+            title={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
+            aria-label={infoOpen ? t('support.conversation.hidePanel') : t('support.conversation.showPanel')}
             className={`flex h-8 w-8 items-center justify-center rounded-full ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <PanelRight className="h-4 w-4" />
@@ -344,14 +351,14 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
         <div className="px-4 py-2 shrink-0 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
           <p className="font-semibold flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" />
-            Handed over by the assistant{s.handoffReason ? `: ${s.handoffReason}` : ''}
+            {s.handoffReason ? t('support.conversation.handedOverReason', { reason: s.handoffReason }) : t('support.conversation.handedOver')}
           </p>
           {s.handoffSummary && <p className="mt-0.5 whitespace-pre-wrap">{s.handoffSummary}</p>}
         </div>
       )}
       {waClosed && !closed && s.waProvider !== 'meta' && !templateMode && (
         <div className="px-4 py-1.5 border-b border-border-default bg-surface-secondary text-[11px] text-foreground-muted">
-          The customer last wrote over 24 hours ago, so WhatsApp only allows a template message. Your reply goes out as the support template with a link to the chat.
+          {t('support.conversation.windowNotice')}
         </div>
       )}
     </>
@@ -361,8 +368,9 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const movedTo = s.channel === 'whatsapp' && s.waProvider === 'meta' ? waChatHref(s.id) : null
   const composerNode = movedTo ? (
     <div className="shrink-0 border-t border-border-default bg-surface-secondary px-4 py-3 text-center text-sm text-foreground-secondary">
-      This chat is on your linked WhatsApp number now.{' '}
-      <a href={ap(movedTo)} className="font-medium text-primary-600 hover:underline dark:text-primary-400">Open in WhatsApp</a>
+      {t.rich('support.conversation.movedTo', {
+        link: chunks => <a href={ap(movedTo)} className="font-medium text-primary-600 hover:underline dark:text-primary-400">{chunks}</a>,
+      })}
     </div>
   ) : (
     <div className="shrink-0 [&>:last-child]:border-t-0">
@@ -372,11 +380,11 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           <TemplatePicker
             onSend={sendTemplate}
             customerName={s.customer.name}
-            intro={s.waWindowExpiresAt ? 'The customer last wrote over 24 hours ago, so WhatsApp only allows an approved template. Pick one to start the conversation again.' : 'No message from this customer yet, so start with an approved template.'}
+            intro={s.waWindowExpiresAt ? t('support.conversation.introExpired') : t('support.conversation.introNew')}
           />
           {s.waProvider !== 'meta' && (
             <button type="button" onClick={() => setLegacyReply(true)} className="block w-full border-t border-border-default bg-surface px-3 py-1.5 text-center text-[11px] text-foreground-muted hover:text-foreground">
-              Write a reply instead (sent as the support template with a link to the chat)
+              {t('support.conversation.writeInstead')}
             </button>
           )}
         </>
@@ -385,16 +393,16 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           ref={composer}
           text={text}
           setText={setText}
-          onSend={(t, a) => (mode === 'note' ? sendNote(t) : chat.send(t, a))}
+          onSend={(body, a) => (mode === 'note' ? sendNote(body) : chat.send(body, a))}
           upload={mode === 'note' ? undefined : upload}
           allowVoice={mode === 'reply'}
           note={mode === 'note'}
           onVoiceError={m => showToast(m, 'error')}
           onPickFromDrive={mode === 'note' ? undefined : onPickFromDrive ?? (canDrive ? pickFromDrive : undefined)}
           onTyping={mode === 'note' ? undefined : chat.notifyTyping}
-          notice={closed ? 'This chat is closed.' : !canWrite ? 'You can read this chat but not reply.' : undefined}
-          placeholder={mode === 'note' ? 'Only your team sees notes' : s.handler === 'ai' ? 'Reply to take over from the assistant…' : 'Type a reply'}
-          accessory={mode === 'note' ? undefined : <QuickReplies onPick={t => setText(t.replaceAll('{store}', storeName))} />}
+          notice={closed ? t('support.conversation.closedNotice') : !canWrite ? t('support.conversation.readOnlyNotice') : undefined}
+          placeholder={mode === 'note' ? t('support.conversation.teamOnly') : s.handler === 'ai' ? t('support.conversation.takeOverPlaceholder') : t('support.conversation.replyPlaceholder')}
+          accessory={mode === 'note' ? undefined : <QuickReplies onPick={reply => setText(reply.replaceAll('{store}', storeName))} />}
           inField={
             mode === 'note' ? undefined : (
               <AIEnrichButton
@@ -425,7 +433,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
         showTicks={showTicks}
         onRetry={chat.retry}
         orderHref={orderHref}
-        empty={chat.loading ? <MessagesLoading /> : <p className="pt-8 text-center text-xs text-foreground-muted">No messages yet</p>}
+        empty={chat.loading ? <MessagesLoading /> : <p className="pt-8 text-center text-xs text-foreground-muted">{t('support.noMessages')}</p>}
         footer={typingLabel ? <TypingIndicator label={typingLabel} /> : null}
       />
       {composerNode}

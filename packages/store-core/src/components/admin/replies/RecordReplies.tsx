@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Bot, Check, Globe, Mail, MessageSquareText, Paperclip, Smartphone, X } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Card, badgeCls, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -30,22 +32,26 @@ interface Item {
 }
 
 const CHANNEL_ICON: Record<string, typeof Globe> = { whatsapp: MessageSquareText, email: Mail, app: Smartphone, web: Globe }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (iso: string, locale: string) => formatDate(iso, locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-function actionBadge(i: Item): { tone: Tone; label: string } {
-  if (i.status === 'pending') return i.awaiting === 'admin' ? { tone: 'amber', label: 'Needs approval' } : { tone: 'blue', label: 'Waiting for the customer to confirm' }
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+function actionBadge(i: Item, t: T): { tone: Tone; label: string } {
+  if (i.status === 'pending') return i.awaiting === 'admin' ? { tone: 'amber', label: t('replies.needsApproval') } : { tone: 'blue', label: t('replies.waitingCustomer') }
   if (i.status === 'done') {
-    if (i.autoApplied) return { tone: 'green', label: 'Applied automatically' }
-    if (i.decidedBy) return { tone: 'green', label: `Approved by ${i.decidedBy}` }
-    return { tone: 'green', label: i.awaiting === 'customer' ? 'Confirmed by the customer' : 'Done' }
+    if (i.autoApplied) return { tone: 'green', label: t('replies.autoApplied') }
+    if (i.decidedBy) return { tone: 'green', label: t('replies.approvedBy', { name: i.decidedBy }) }
+    return { tone: 'green', label: i.awaiting === 'customer' ? t('replies.confirmedByCustomer') : t('replies.done') }
   }
-  if (i.status === 'confirmed') return { tone: 'blue', label: 'Running' }
-  if (i.status === 'declined') return i.decidedBy ? { tone: 'muted', label: `Rejected by ${i.decidedBy}` } : { tone: 'muted', label: 'Customer said no' }
-  if (i.status === 'failed') return { tone: 'red', label: 'Could not be applied' }
+  if (i.status === 'confirmed') return { tone: 'blue', label: t('replies.running') }
+  if (i.status === 'declined') return i.decidedBy ? { tone: 'muted', label: t('replies.rejectedBy', { name: i.decidedBy }) } : { tone: 'muted', label: t('replies.customerSaidNo') }
+  if (i.status === 'failed') return { tone: 'red', label: t('replies.notApplied') }
   return { tone: 'muted', label: i.status ?? '' }
 }
 
 export default function RecordReplies({ entityType, entityId, canWrite }: { entityType: string; entityId: string; canWrite: boolean }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const toast = useActionToast()
   const [data, setData] = useState<{ items: Item[]; sessionIds: string[]; pending: number } | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -58,8 +64,8 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
 
   useEffect(() => {
     load()
-    const t = setInterval(() => document.visibilityState === 'visible' && load(), 30_000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => document.visibilityState === 'visible' && load(), 30_000)
+    return () => clearInterval(timer)
   }, [load])
 
   const decide = async (i: Item, decision: 'approve' | 'reject') => {
@@ -72,8 +78,8 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
         body: JSON.stringify({ decision, note: notes[i.id] || null }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || 'Something went wrong')
-      toast.success(decision === 'approve' ? (i.manual ? 'Marked as handled' : 'Approved and applied') : 'Rejected; the customer has been told')
+      if (!res.ok) throw new Error(d.error || t('replies.somethingWrong'))
+      toast.success(decision === 'approve' ? (i.manual ? t('replies.markedHandled') : t('replies.approvedApplied')) : t('replies.rejected'))
       await load()
       if (decision === 'approve' && !i.manual) window.dispatchEvent(new Event('admin-agent:changed'))
     } catch (e: any) {
@@ -90,15 +96,15 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
     <Card
       title={
         <span className="inline-flex items-center gap-2">
-          Customer replies
-          {data.pending > 0 && <span className={badgeCls('amber')}>{data.pending} to approve</span>}
+          {t('replies.title')}
+          {data.pending > 0 && <span className={badgeCls('amber')}>{t('replies.toApprove', { count: data.pending, n: formatNumber(data.pending) })}</span>}
         </span>
       }
-      hint="Answers to what we asked, by WhatsApp or email. The assistant reads each one and acts on clear, low-risk answers."
+      hint={t('replies.hint')}
       action={
         sessionId ? (
           <a href={ap(`/admin/support?s=${sessionId}`)} className="text-xs font-medium text-accent-600 hover:underline">
-            Open conversation
+            {t('replies.openConversation')}
           </a>
         ) : undefined
       }
@@ -109,8 +115,8 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
             return (
               <li key={i.id} className="flex items-center gap-2 text-xs text-foreground-muted">
                 <span className="h-px flex-1 bg-border-default" />
-                We asked: {i.scenario} · {when(i.at)}
-                {i.status !== 'open' && <span className={badgeCls('muted')}>{i.status === 'answered' ? 'answered' : 'closed'}</span>}
+                {t('replies.weAsked', { scenario: i.scenario ?? '', time: when(i.at, locale) })}
+                {i.status !== 'open' && <span className={badgeCls('muted')}>{i.status === 'answered' ? t('replies.answered') : t('replies.closed')}</span>}
                 <span className="h-px flex-1 bg-border-default" />
               </li>
             )
@@ -133,13 +139,13 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                   )}
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-foreground-muted">
                     {mine ? <Bot className="h-3 w-3" /> : <Icon className="h-3 w-3" />}
-                    {mine ? (i.sender === 'admin' ? 'Team' : 'Assistant') : 'Customer'} · {when(i.at)}
+                    {mine ? (i.sender === 'admin' ? t('replies.team') : t('replies.assistant')) : t('replies.customer')} · {when(i.at, locale)}
                   </p>
                 </div>
               </li>
             )
           }
-          const b = actionBadge(i)
+          const b = actionBadge(i, t)
           const waiting = i.status === 'pending' && i.awaiting === 'admin'
           return (
             <li key={i.id} className={`rounded-lg border p-3 ${waiting ? 'border-amber-500/40 bg-amber-500/5' : 'border-border-default'}`}>
@@ -149,8 +155,8 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
               </div>
               {i.reading && (
                 <p className="mt-1 text-xs text-foreground-muted">
-                  Read as: {i.reading}
-                  {i.confidence != null && ` · ${Math.round(i.confidence * 100)}% sure`}
+                  {t('replies.readAs', { reading: i.reading })}
+                  {i.confidence != null && ` · ${t('replies.sure', { percent: String(Math.round(i.confidence * 100)) })}`}
                 </p>
               )}
               {i.result && i.status !== 'pending' && <p className="mt-1 text-xs text-foreground-secondary">{i.result}</p>}
@@ -159,7 +165,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                   <input
                     value={notes[i.id] ?? ''}
                     onChange={e => setNotes(n => ({ ...n, [i.id]: e.target.value }))}
-                    placeholder={i.manual ? 'What you did, for the customer (optional)' : 'Note to the customer (optional)'}
+                    placeholder={i.manual ? t('replies.whatYouDid') : t('replies.note')}
                     className={`${fieldInputCls} w-full`}
                   />
                   <div className="flex justify-end gap-2">
@@ -169,7 +175,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                       onClick={() => decide(i, 'reject')}
                       className="control-sm inline-flex items-center gap-1 border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                     >
-                      <X className="h-3.5 w-3.5" /> Reject
+                      <X className="h-3.5 w-3.5" /> {t('replies.reject')}
                     </button>
                     <button
                       type="button"
@@ -177,7 +183,7 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                       onClick={() => decide(i, 'approve')}
                       className="control-sm inline-flex items-center gap-1 bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
                     >
-                      <Check className="h-3.5 w-3.5" /> {i.manual ? 'Mark handled' : 'Approve'}
+                      <Check className="h-3.5 w-3.5" /> {i.manual ? t('replies.markHandled') : t('replies.approve')}
                     </button>
                   </div>
                 </div>

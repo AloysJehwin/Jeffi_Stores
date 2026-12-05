@@ -4,27 +4,32 @@
 // messages show: how recently they wrote, and whether a free-form reply is still allowed.
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { leftLabel, waStatus } from './window'
 
-function useWaStatus(expiresAt: string | null | undefined) {
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+function useWaStatus(expiresAt: string | null | undefined, t: T) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 15_000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(timer)
   }, [])
-  return waStatus(expiresAt, now)
+  return waStatus(expiresAt, now, t)
 }
 
 /** The avatar dot, only while they have just written. */
 export function WaActiveDot({ expiresAt }: { expiresAt: string | null | undefined }) {
-  const w = useWaStatus(expiresAt)
+  const t = useTranslations('admin.customers')
+  const w = useWaStatus(expiresAt, t)
   if (!w.active) return null
-  return <span title="Active now" aria-label="Active now" className="block w-2.5 h-2.5 rounded-full ring-2 ring-surface bg-green-500" />
+  return <span title={t('support.wa.activeNow')} aria-label={t('support.wa.activeNow')} className="block w-2.5 h-2.5 rounded-full ring-2 ring-surface bg-green-500" />
 }
 
 /** "Active now" / "Last message 12m ago". */
 export function WaActivity({ expiresAt }: { expiresAt: string | null | undefined }) {
-  const w = useWaStatus(expiresAt)
+  const t = useTranslations('admin.customers')
+  const w = useWaStatus(expiresAt, t)
   if (!w.activity) return null
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] ${w.active ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}>
@@ -36,10 +41,11 @@ export function WaActivity({ expiresAt }: { expiresAt: string | null | undefined
 
 /** Free-form reply allowed (until when) or templates only. `short` for list rows. */
 export function WaWindowChip({ expiresAt, short = false }: { expiresAt: string | null | undefined; short?: boolean }) {
-  const w = useWaStatus(expiresAt)
+  const t = useTranslations('admin.customers')
+  const w = useWaStatus(expiresAt, t)
   const title = w.open
-    ? `${w.window} (${leftLabel(w.remainingMs)} left). You can write freely until then.`
-    : "WhatsApp lets you write freely for 24 hours after the customer's last message; now only approved templates can be sent."
+    ? t('support.wa.openTitle', { window: w.window, left: leftLabel(w.remainingMs, t) })
+    : t('support.wa.closedTitle')
   return (
     <span
       title={title}

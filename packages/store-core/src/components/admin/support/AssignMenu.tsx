@@ -2,19 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Loader2, UserRound } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { SupportSession } from '@/lib/support/types'
 import { makeOpsApi, useOpsApi, type OpsApiConfig } from './ops-api'
 
 type Agent = { id: string; name: string }
 const agentsCache = new Map<string, Promise<Agent[]>>()
-const loadAgents = (cfg: OpsApiConfig) => {
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+const loadAgents = (cfg: OpsApiConfig, t: T) => {
   let hit = agentsCache.get(cfg.base)
   if (!hit) {
-    hit = makeOpsApi(cfg).api('agents').then(r => {
+    hit = makeOpsApi(cfg, t).api('agents').then(r => {
       if (!r.ok) {
         agentsCache.delete(cfg.base)
-        throw new Error(r.error ?? 'Could not load agents')
+        throw new Error(r.error ?? t('support.assign.loadFailed'))
       }
       return (r.data.agents ?? []) as Agent[]
     })
@@ -25,6 +27,7 @@ const loadAgents = (cfg: OpsApiConfig) => {
 
 /** Who the chat is assigned to: a button with an attached list (Unassigned, Me, each agent). */
 export default function AssignMenu({ session, me, canWrite, onAssigned }: { session: SupportSession; me: string | null; canWrite: boolean; onAssigned: (s: SupportSession) => void }) {
+  const t = useTranslations('admin.customers')
   const { api, cfg } = useOpsApi()
   const toast = useActionToast()
   const [open, setOpen] = useState(false)
@@ -35,7 +38,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
   useEffect(() => {
     if (!open) return
     let dead = false
-    loadAgents(cfg).then(a => !dead && setAgents(a), e => !dead && (toast.error(e instanceof Error ? e.message : 'Could not load agents'), setOpen(false)))
+    loadAgents(cfg, t).then(a => !dead && setAgents(a), e => !dead && (toast.error(e instanceof Error ? e.message : t('support.assign.loadFailed')), setOpen(false)))
     const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
     document.addEventListener('mousedown', off)
     return () => {
@@ -46,7 +49,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
   }, [open])
 
   const current = session.assignedAdminId
-  const label = !current ? 'Unassigned' : current === me ? 'Me' : session.adminName ?? 'Agent'
+  const label = !current ? t('support.assign.unassigned') : current === me ? t('support.assign.me') : session.adminName ?? t('support.sender.agent')
 
   const assign = async (adminId: string | null) => {
     setOpen(false)
@@ -55,10 +58,10 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
     const r = await api(`sessions/${session.id}/assign`, 'POST', { adminId })
     setBusy(false)
     if (r.ok && r.data.session) onAssigned(r.data.session)
-    else toast.error(r.error ?? 'Could not assign the chat')
+    else toast.error(r.error ?? t('support.assign.failed'))
   }
 
-  const rows: Array<{ id: string | null; name: string }> = [{ id: null, name: 'Unassigned' }, ...(me ? [{ id: me, name: 'Me' }] : []), ...(agents ?? []).filter(a => a.id !== me)]
+  const rows: Array<{ id: string | null; name: string }> = [{ id: null, name: t('support.assign.unassigned') }, ...(me ? [{ id: me, name: t('support.assign.me') }] : []), ...(agents ?? []).filter(a => a.id !== me)]
   return (
     <div ref={box} className="relative">
       <button
@@ -67,7 +70,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         onClick={() => setOpen(v => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title="Assign this chat"
+        title={t('support.assign.title')}
         className="h-8 px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserRound className="w-3.5 h-3.5 shrink-0" />}
@@ -75,10 +78,10 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         <ChevronDown className="w-3 h-3 shrink-0 opacity-60" />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Assign to" className="absolute right-0 top-9 z-30 w-52 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl py-1">
+        <ul role="listbox" aria-label={t('support.assign.list')} className="absolute right-0 top-9 z-30 w-52 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl py-1">
           {!agents && (
             <li className="px-3 py-2 text-xs text-foreground-muted flex items-center gap-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('support.assign.loading')}
             </li>
           )}
           {rows.map(r => (

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -29,7 +30,7 @@ export default function PreviewApply({
   payload,
   onClose,
   onDone,
-  applyLabel = 'Apply',
+  applyLabel,
   writeScope,
 }: {
   writeScope: string
@@ -39,6 +40,7 @@ export default function PreviewApply({
   onDone?: (summary: string) => void
   applyLabel?: string
 }) {
+  const t = useTranslations('admin.customers')
   const [preview, setPreview] = useState<Outcome | null>(null)
   const [result, setResult] = useState<Outcome | null>(null)
   const [busy, setBusy] = useState(true)
@@ -49,22 +51,23 @@ export default function PreviewApply({
     let live = true
     api<Outcome>(endpoint, { method: 'POST', json: { ...payload, preview: true } }).then(r => {
       if (!live) return
-      setPreview(r.ok ? r.data : { ok: false, preview: true, summary: '', problems: [r.data.error || 'Preview failed'] })
+      setPreview(r.ok ? r.data : { ok: false, preview: true, summary: '', problems: [r.data.error || t('channels.preview.failed')] })
       setBusy(false)
     })
     return () => {
       live = false
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endpoint, payload])
 
   async function apply() {
     setBusy(true)
     const r = await api<Outcome>(endpoint, { method: 'POST', json: { ...payload, preview: false } })
     setBusy(false)
-    const out = r.data.summary ? r.data : { ok: false, preview: false, summary: '', problems: [r.data.error || 'Request failed'] }
+    const out = r.data.summary ? r.data : { ok: false, preview: false, summary: '', problems: [r.data.error || t('channels.preview.requestFailed')] }
     setResult(out)
-    if (out.ok) toast.success(out.summary ? `${out.summary}. Saved to the change history.` : 'Done. The change is in the change history.')
-    else toast.error(out.problems[0] || 'Request failed')
+    if (out.ok) toast.success(out.summary ? t('channels.preview.saved', { summary: out.summary }) : t('channels.preview.done'))
+    else toast.error(out.problems[0] || t('channels.preview.requestFailed'))
     if (out.ok) onDone?.(out.summary)
   }
 
@@ -74,15 +77,15 @@ export default function PreviewApply({
       open
       onClose={onClose}
       size="lg"
-      title={shown?.summary || 'Checking the change...'}
+      title={shown?.summary || t('channels.preview.checking')}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            {result?.ok ? 'Close' : 'Cancel'}
+            {result?.ok ? t('channels.preview.close') : t('channels.preview.cancel')}
           </button>
           {!result?.ok && (
             <button type="button" className={btnPrimary} disabled={busy || !preview?.ok || !canWrite} onClick={apply}>
-              {busy ? 'Working...' : applyLabel}
+              {busy ? t('channels.preview.working') : applyLabel ?? t('channels.preview.apply')}
             </button>
           )}
         </>
@@ -96,20 +99,20 @@ export default function PreviewApply({
             ))}
           </ul>
         ) : null}
-        {result?.ok && <p className="text-sm text-foreground-muted">Applied. The change is in the change history.</p>}
+        {result?.ok && <p className="text-sm text-foreground-muted">{t('channels.preview.applied')}</p>}
         {shown && (shown.before !== undefined || shown.after !== undefined) && (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-sm break-words">
             <div>
-              <p className="text-xs text-foreground-muted uppercase mb-1">Before</p>
+              <p className="text-xs text-foreground-muted uppercase mb-1">{t('channels.preview.before')}</p>
               <Value v={shown.before} />
             </div>
             <div>
-              <p className="text-xs text-foreground-muted uppercase mb-1">After</p>
+              <p className="text-xs text-foreground-muted uppercase mb-1">{t('channels.preview.after')}</p>
               <Value v={shown.after} />
             </div>
           </div>
         )}
-        {!shown && <p className="text-sm text-foreground-muted">Asking the channel to validate the change...</p>}
+        {!shown && <p className="text-sm text-foreground-muted">{t('channels.preview.validating')}</p>}
       </div>
     </Dialog>
   )
