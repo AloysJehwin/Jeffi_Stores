@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { formatDate } from '@jeffi/i18n'
 import {
   Badge,
   Card,
@@ -8,8 +10,8 @@ import {
   Field,
   Fields,
   StatusBadge,
-  ACTIVE_STATUS,
   badgeCls,
+  type StatusMap,
 } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { ap } from '@/lib/shared/admin-path'
@@ -40,12 +42,6 @@ interface ReviewForm {
   created_at: string
 }
 
-const TYPE_LABEL: Record<ReviewForm['template_type'], string> = {
-  google_review: 'Google Review',
-  product_feedback: 'Product Feedback',
-  testimonial: 'Testimonial',
-}
-
 export default async function ReviewFormViewPage({
   params,
   searchParams,
@@ -53,6 +49,8 @@ export default async function ReviewFormViewPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ back?: string }>
 }) {
+  const t = await getTranslations('admin.customers')
+  const locale = await getLocale()
   const { id } = await params
   const { back } = await searchParams
   const host = await getHost()
@@ -76,27 +74,32 @@ export default async function ReviewFormViewPage({
   const publicUrl = `${formsBase}/${form.slug}`
   const customFields = Array.isArray(form.custom_fields) ? form.custom_fields : []
 
-  const day = (d: string) =>
-    new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const day = (d: string) => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const activeStatus: StatusMap = {
+    true: { label: t('reviewForms.active'), tone: 'green' },
+    false: { label: t('reviewForms.inactive'), tone: 'muted' },
+  }
+  // i18n-keys: admin.customers.reviewForms.templates.*
+  const typeLabel = t(`reviewForms.templates.${form.template_type}.label`)
 
   return (
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap(backUrl, host), label: 'Review Forms' }}
+          back={{ href: ap(backUrl, host), label: t('reviewForms.title') }}
           title={form.title}
           status={
             <>
-              <StatusBadge status={String(form.is_active)} map={ACTIVE_STATUS} />
-              {form.is_draft && <Badge tone="amber">Unpublished</Badge>}
-              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? 'Draft pending' : `${drafts.length} drafts`}</Badge>}
-              <span className={badgeCls('blue')}>{TYPE_LABEL[form.template_type]}</span>
+              <StatusBadge status={String(form.is_active)} map={activeStatus} />
+              {form.is_draft && <Badge tone="amber">{t('reviewForms.view.unpublished')}</Badge>}
+              {drafts.length > 0 && <Badge tone="amber">{drafts.length === 1 ? t('reviewForms.form.draftPending') : t('reviewForms.view.draftCount', { count: drafts.length, n: String(drafts.length) })}</Badge>}
+              <span className={badgeCls('blue')}>{typeLabel}</span>
             </>
           }
           subtitle={form.description || undefined}
           identifiers={[
-            { label: 'Slug', value: form.slug, copy: true },
-            { label: 'Created', value: day(form.created_at) },
+            { label: t('reviewForms.view.slug'), value: form.slug, copy: true },
+            { label: t('reviewForms.view.created'), value: day(form.created_at) },
           ]}
           actions={
             <RequireWrite scope="review_forms">
@@ -105,13 +108,13 @@ export default async function ReviewFormViewPage({
                 href={ap(`/admin/review-forms/${id}/edit?back=${encodeURIComponent(backUrl)}`, host)}
                 className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
               >
-                Edit
+                {t('reviewForms.view.edit')}
               </Link>
             ) : (
               <form action={startReviewFormDraft.bind(null, id)}>
                 <input type="hidden" name="_back" value={backUrl} />
                 <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-                  {myDraft ? 'Edit my draft' : 'Edit'}
+                  {myDraft ? t('reviewForms.view.editMyDraft') : t('reviewForms.view.edit')}
                 </button>
               </form>
             )}
@@ -121,28 +124,28 @@ export default async function ReviewFormViewPage({
       }
       notices={drafts.length > 0 && (
         <RequireWrite scope="review_forms">
-          <EntityDrafts drafts={drafts} start={startReviewFormDraft.bind(null, id)} back={backUrl} me={me} noun="review form" />
+          <EntityDrafts drafts={drafts} start={startReviewFormDraft.bind(null, id)} back={backUrl} me={me} noun={t('reviewForms.noun')} />
         </RequireWrite>
       )}
       aside={
         <>
-        <Card title="Details">
+        <Card title={t('reviewForms.view.details')}>
           <Fields cols={1}>
-            <Field label="Template" value={TYPE_LABEL[form.template_type]} />
-            <Field label="Coupon" value={form.coupon_code} mono />
+            <Field label={t('reviewForms.template')} value={typeLabel} />
+            <Field label={t('reviewForms.coupon')} value={form.coupon_code} mono />
             <Field
-              label="Google URL"
+              label={t('reviewForms.view.googleUrl')}
               value={
                 form.google_review_url ? (
                   <a href={form.google_review_url} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline">
-                    Open
+                    {t('reviewForms.view.open')}
                   </a>
                 ) : null
               }
             />
-            <Field label="Submissions" value={String(form.submissions_count ?? 0)} />
+            <Field label={t('reviewForms.submissions')} value={String(form.submissions_count ?? 0)} />
             <Field
-              label="Public link"
+              label={t('reviewForms.view.publicLink')}
               value={
                 <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline break-all">
                   {publicUrl}
@@ -155,20 +158,21 @@ export default async function ReviewFormViewPage({
         </>
       }
       main={
-        <Card title="Questions" hint={`${customFields.length} field${customFields.length === 1 ? '' : 's'}`}>
+        <Card title={t('reviewForms.view.questions')} hint={t('reviewForms.view.fieldCount', { count: customFields.length, n: String(customFields.length) })}>
           {customFields.length === 0 ? (
-            <p className="text-sm text-foreground-muted">No custom questions.</p>
+            <p className="text-sm text-foreground-muted">{t('reviewForms.view.noQuestions')}</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {customFields.map((f, i) => (
                 <li key={f.id} className="flex items-start justify-between gap-3 border-b border-border-default/60 pb-2 last:border-0 last:pb-0">
                   <div>
                     <p className="font-medium text-foreground">
-                      <span className="text-foreground-muted">{i + 1}.</span> {f.label || <span className="italic text-foreground-muted">Untitled</span>}
+                      <span className="text-foreground-muted">{i + 1}.</span> {f.label || <span className="italic text-foreground-muted">{t('reviewForms.view.untitled')}</span>}
                     </p>
-                    <p className="text-xs text-foreground-muted capitalize">{f.type}</p>
+                    {/* i18n-keys: admin.customers.reviewForms.view.fieldTypes.* */}
+                    <p className="text-xs text-foreground-muted capitalize">{t.has(`reviewForms.view.fieldTypes.${f.type}`) ? t(`reviewForms.view.fieldTypes.${f.type}`) : f.type}</p>
                   </div>
-                  {f.required && <span className={badgeCls('amber')}>Required</span>}
+                  {f.required && <span className={badgeCls('amber')}>{t('reviewForms.view.required')}</span>}
                 </li>
               ))}
             </ul>

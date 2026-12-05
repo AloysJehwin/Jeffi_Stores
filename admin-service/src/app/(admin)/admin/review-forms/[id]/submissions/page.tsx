@@ -1,6 +1,8 @@
 'use client'
 
 import { use, useState, useEffect } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import Image from 'next/image'
 import { Check, Star, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -49,6 +51,8 @@ function StarDisplay({ value }: { value: number }) {
 }
 
 export default function SubmissionsPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const { id } = use(params)
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [formMeta, setFormMeta] = useState<FormMeta | null>(null)
@@ -85,7 +89,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   }, [statusFilter])
 
   const updateStatus = async (submissionId: string, status: string) => {
-    if (status === 'rejected' && !(await confirm({ title: 'Reject submission?', message: 'A rejected submission cannot be approved again from this page.', confirmLabel: 'Reject', variant: 'danger' }))) return
+    if (status === 'rejected' && !(await confirm({ title: t('reviewForms.review.rejectTitle'), message: t('reviewForms.review.rejectMessage'), confirmLabel: t('reviewForms.review.reject'), variant: 'danger' }))) return
     setUpdating(submissionId)
     const res = await fetch(`/api/admin/review-forms/${id}/submissions`, {
       method: 'PATCH',
@@ -105,20 +109,21 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   return (
     <PageBody>
       <PageHeader
-        back={{ href: ap('/admin/review-forms'), label: 'Review Forms' }}
-        title={formMeta?.title ? `${formMeta.title} — Submissions` : 'Submissions'}
-        description={loading && !formMeta ? <Sk className="mt-1 h-3.5 w-16" /> : `${total} total`}
+        back={{ href: ap('/admin/review-forms'), label: t('reviewForms.title') }}
+        title={formMeta?.title ? t('reviewForms.review.titleFor', { title: formMeta.title }) : t('reviewForms.submissions')}
+        description={loading && !formMeta ? <Sk className="mt-1 h-3.5 w-16" /> : t('reviewForms.review.total', { count: String(total) })}
         actions={<ExportButton exportKey="review-forms.submissions" query={`form=${id}`} filters={statusFilter ? { status: [statusFilter] } : undefined} />}
       />
 
       <div className="flex h-control w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
+        {/* i18n-keys: admin.customers.reviewForms.review.status.* */}
         {['', 'pending', 'approved', 'rejected'].map(s => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
             className={`h-full rounded-md px-3 text-xs font-medium transition-colors ${statusFilter === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
-            {s === '' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+            {s === '' ? t('reviewForms.review.all') : t(`reviewForms.review.status.${s}`)}
           </button>
         ))}
       </div>
@@ -127,7 +132,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
         <SubmissionCardsLoading />
       ) : submissions.length === 0 ? (
         <div className="bg-surface-elevated rounded-xl border border-border-default p-8 text-center text-foreground-muted">
-          No submissions yet
+          {t('reviewForms.review.empty')}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,19 +144,20 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
                 rel="noopener noreferrer"
                 className="block relative aspect-video bg-surface-secondary overflow-hidden"
               >
-                <Image src={s.screenshot_url} alt="Review screenshot" fill className="object-cover" unoptimized />
+                <Image src={s.screenshot_url} alt={t('reviewForms.review.screenshotAlt')} fill className="object-cover" unoptimized />
               </a>
               <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 font-medium text-sm truncate" title={s.email}>{s.email}</span>
                   <div className="flex shrink-0 items-center gap-1">
                     <span className={badgeCls(statusTone(s.status))}>
-                      {s.status}
+                      {/* i18n-keys: admin.customers.reviewForms.review.statusInline.* */}
+                      {t.has(`reviewForms.review.statusInline.${s.status}`) ? t(`reviewForms.review.statusInline.${s.status}`) : s.status}
                     </span>
                     {s.status === 'pending' && (
                       <RequireWrite scope="review_forms:write">
-                        <IconButton size="sm" icon={Check} variant="accent" label="Approve" disabled={updating === s.id} onClick={() => updateStatus(s.id, 'approved')} />
-                        <IconButton size="sm" icon={X} variant="danger" label="Reject" disabled={updating === s.id} onClick={() => updateStatus(s.id, 'rejected')} />
+                        <IconButton size="sm" icon={Check} variant="accent" label={t('reviewForms.review.approve')} disabled={updating === s.id} onClick={() => updateStatus(s.id, 'approved')} />
+                        <IconButton size="sm" icon={X} variant="danger" label={t('reviewForms.review.reject')} disabled={updating === s.id} onClick={() => updateStatus(s.id, 'rejected')} />
                       </RequireWrite>
                     )}
                   </div>
@@ -159,7 +165,10 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
 
                 {s.coupon_code && (
                   <p className="text-xs text-foreground-secondary">
-                    Coupon: <span className="font-mono font-bold text-accent-500">{s.coupon_code}</span>
+                    {t.rich('reviewForms.review.coupon', {
+                      code: s.coupon_code,
+                      b: chunks => <span className="font-mono font-bold text-accent-500">{chunks}</span>,
+                    })}
                   </p>
                 )}
 
@@ -197,7 +206,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
                   )}
 
                 <p className="text-xs text-foreground-muted">
-                  {new Date(s.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  {formatDate(s.submitted_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })}
                 </p>
               </div>
             </div>

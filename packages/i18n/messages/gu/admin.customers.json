@@ -4549,5 +4549,389 @@
         "other": "ઉપલબ્ધ નથી"
       }
     }
+  },
+  "reviewForms": {
+    "title": "રિવ્યૂ ફોર્મ",
+    "description": "Google રિવ્યૂ માટે ગ્રાહકોને ઇનામ આપતા, શેર કરી શકાય તેવા ફોર્મ",
+    "noun": "રિવ્યૂ ફોર્મ",
+    "forms": "ફોર્મ",
+    "tabs": {
+      "overview": "ઝાંખી",
+      "drafts": "ડ્રાફ્ટ"
+    },
+    "createForm": "ફોર્મ બનાવો",
+    "none": "કોઈ નહીં",
+    "coupon": "કૂપન",
+    "template": "ટેમ્પલેટ",
+    "submissions": "સબમિશન",
+    "status": "સ્થિતિ",
+    "active": "સક્રિય",
+    "inactive": "નિષ્ક્રિય",
+    "cols": {
+      "title": "શીર્ષક",
+      "link": "શેર લિંક"
+    },
+    "drafts": {
+      "ready": "પ્રકાશન માટે તૈયાર ({count})",
+      "notOnList": "હજી લાઇવ યાદીમાં પ્રકાશિત નથી",
+      "newForm": "નવું ફોર્મ — હજી પ્રકાશિત નથી",
+      "publishConfirm": "\"{title}\" ને લાઇવ ફોર્મ યાદીમાં પ્રકાશિત કરવું છે?",
+      "discardConfirm": "ડ્રાફ્ટ ફોર્મ \"{title}\" કાઢી નાખવું છે? આ પાછું લાવી શકાશે નહીં.",
+      "by": "{author} નો ડ્રાફ્ટ"
+    },
+    "table": {
+      "type": "પ્રકાર",
+      "feedback": "ફીડબેક",
+      "testimonial": "પ્રશંસાપત્ર",
+      "open": "ખોલો ↗",
+      "viewCount": "{count} જુઓ",
+      "editForm": "ફોર્મમાં ફેરફાર કરો",
+      "deleteForm": "રિવ્યૂ ફોર્મ કાઢી નાખો",
+      "deleteMessage": "રિવ્યૂ ફોર્મ \"{title}\" કાઢી નાખવું છે? આ ક્રિયા પાછી લાવી શકાશે નહીં.",
+      "delete": "કાઢી નાખો",
+      "deleteFailed": "ફોર્મ કાઢી શકાયું નહીં",
+      "emptyTitle": "હજી કોઈ રિવ્યૂ ફોર્મ નથી.",
+      "emptyBody": "તમારું પહેલું ફોર્મ બનાવો!",
+      "openForm": "ફોર્મ ખોલો ↗"
+    },
+    "typeInline": {
+      "google_review": "Google રિવ્યૂ",
+      "product_feedback": "પ્રોડક્ટ ફીડબેક",
+      "testimonial": "પ્રશંસાપત્ર"
+    },
+    "mobile": {
+      "linkCopied": "લિંક કૉપિ થઈ",
+      "copyFailed": "લિંક કૉપિ કરી શકાઈ નહીં",
+      "deleteMessage": "\"{title}\" કાઢી નાખવું છે? આ પાછું લાવી શકાશે નહીં.",
+      "deleteFailed": "ફોર્મ કાઢી શકાયું નહીં.",
+      "deleted": "\"{title}\" કાઢી નાખ્યું",
+      "openPublic": "જાહેર ફોર્મ ખોલો",
+      "copyLink": "શેર લિંક કૉપિ કરો",
+      "viewSubmissions": "સબમિશન જુઓ",
+      "deleteForm": "ફોર્મ કાઢી નાખો",
+      "open": "{title} ખોલો",
+      "summary": "કૂપન: {coupon} · {count, plural, one {{n} સબમિશન} other {{n} સબમિશન}}",
+      "actions": "ક્રિયાઓ",
+      "shareableLink": "શેર લિંક"
+    },
+    "overview": {
+      "activeForms": "સક્રિય ફોર્મ",
+      "inTotal": "કુલ {count}",
+      "requestsSent": "મોકલેલી વિનંતીઓ",
+      "requestsSub": "રિવ્યૂ ફોર્મ સંદેશા",
+      "conversion": "કન્વર્ઝન",
+      "conversionSub": "વિનંતી દીઠ સબમિશન",
+      "approved": "મંજૂર",
+      "approvalRate": "મંજૂરી દર {rate}",
+      "couponsIssued": "આપેલા કૂપન",
+      "pendingReview": "{count} ચકાસણી બાકી",
+      "manage": "ફોર્મ મેનેજ કરો",
+      "empty": "હજી કોઈ ફોર્મ નથી.",
+      "off": "બંધ",
+      "cols": {
+        "form": "ફોર્મ",
+        "reward": "ઇનામ",
+        "pending": "બાકી",
+        "allTime": "અત્યાર સુધી"
+      }
+    },
+    "insights": {
+      "title": "રિવ્યૂ ફોર્મના જવાબો",
+      "unit": "જવાબો",
+      "empty": "આ રેન્જમાં કોઈ જવાબ નથી.",
+      "weekday": "અઠવાડિયાના દિવસનો ટ્રેન્ડ",
+      "weekly": "સ્થિતિ પ્રમાણે જવાબો · સાપ્તાહિક"
+    },
+    "templates": {
+      "google_review": {
+        "label": "Google રિવ્યૂ",
+        "description": "ગ્રાહકોને Google પર મોકલો, પછી તેમનો સ્ક્રીનશૉટ મેળવો"
+      },
+      "product_feedback": {
+        "label": "પ્રોડક્ટ ફીડબેક",
+        "description": "ખરીદી પર રેટિંગ અને લેખિત ફીડબેક મેળવો"
+      },
+      "testimonial": {
+        "label": "પ્રશંસાપત્ર",
+        "description": "લેખિત પ્રશંસાપત્ર મેળવો, ઇચ્છા હોય તો ફોટા સાથે"
+      }
+    },
+    "form": {
+      "templateRequired": "ટેમ્પલેટ *",
+      "titleRequired": "ફોર્મનું શીર્ષક *",
+      "titlePlaceholder": "દા.ત. અમને Google રિવ્યૂ આપો",
+      "slugRequired": "સ્લગ *",
+      "slugPlaceholder": "દા.ત. google-review",
+      "googleUrlRequired": "Google રિવ્યૂ URL *",
+      "googleUrlHint": "સ્ક્રીનશૉટ સબમિટ કરતાં પહેલાં ગ્રાહકોને પહેલા અહીં મોકલાય છે",
+      "rewardCoupon": "ઇનામ કૂપન",
+      "noCoupon": "— કોઈ કૂપન નહીં —",
+      "noCoupons": "કોઈ સક્રિય કૂપન નથી. <link>પહેલા એક બનાવો.</link>",
+      "description": "વર્ણન",
+      "descriptionPlaceholder": "વૈકલ્પિક — ફોર્મ પેજ પર ગ્રાહકને દેખાશે",
+      "activeToggle": "સક્રિય (ફોર્મ સબમિશન સ્વીકારે છે)",
+      "customFields": "કસ્ટમ ફીલ્ડ",
+      "addField": "+ ફીલ્ડ ઉમેરો",
+      "noFields": "હજી કોઈ કસ્ટમ ફીલ્ડ નથી — ઉમેરવા \"ફીલ્ડ ઉમેરો\" દબાવો",
+      "fieldLabel": "ફીલ્ડનું નામ",
+      "required": "ફરજિયાત",
+      "removeField": "ફીલ્ડ દૂર કરો",
+      "livePreview": "લાઇવ પ્રિવ્યૂ",
+      "draftPending": "ડ્રાફ્ટ બાકી",
+      "saving": "સાચવી રહ્યા છીએ…",
+      "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો",
+      "publishing": "પ્રકાશિત થઈ રહ્યું છે…",
+      "updatePublish": "અપડેટ કરી પ્રકાશિત કરો",
+      "saveChanges": "ફેરફારો સાચવો",
+      "failedSave": "સાચવી શકાયું નહીં",
+      "failedPublish": "પ્રકાશિત કરી શકાયું નહીં",
+      "failedSaveDraft": "ડ્રાફ્ટ સાચવી શકાયો નહીં",
+      "failedSaveForm": "ફોર્મ સાચવી શકાયું નહીં",
+      "fieldTypes": {
+        "text": "ટૂંકું લખાણ",
+        "textarea": "લાંબું લખાણ",
+        "image": "ઇમેજ અપલોડ",
+        "rating": "સ્ટાર રેટિંગ"
+      },
+      "preview": {
+        "title": "ફોર્મનું શીર્ષક",
+        "unnamedField": "(નામ વગરનું ફીલ્ડ)"
+      }
+    },
+    "add": {
+      "title": "રિવ્યૂ ફોર્મ બનાવો",
+      "description": "Google રિવ્યૂ મેળવવા શેર કરી શકાય તેવું ફોર્મ બનાવો"
+    },
+    "edit": {
+      "draftForm": "ડ્રાફ્ટ ફોર્મમાં ફેરફાર કરો",
+      "draftTitled": "ડ્રાફ્ટમાં ફેરફાર કરો · {title}",
+      "draft": "ડ્રાફ્ટમાં ફેરફાર કરો",
+      "title": "રિવ્યૂ ફોર્મમાં ફેરફાર કરો",
+      "badge": "ડ્રાફ્ટ"
+    },
+    "view": {
+      "unpublished": "અપ્રકાશિત",
+      "draftCount": "{count, plural, one {{n} ડ્રાફ્ટ} other {{n} ડ્રાફ્ટ}}",
+      "slug": "સ્લગ",
+      "created": "બનાવ્યાની તારીખ",
+      "edit": "ફેરફાર કરો",
+      "editMyDraft": "મારા ડ્રાફ્ટમાં ફેરફાર કરો",
+      "details": "વિગતો",
+      "googleUrl": "Google URL",
+      "open": "ખોલો",
+      "publicLink": "જાહેર લિંક",
+      "questions": "પ્રશ્નો",
+      "fieldCount": "{count, plural, one {{n} ફીલ્ડ} other {{n} ફીલ્ડ}}",
+      "noQuestions": "કોઈ કસ્ટમ પ્રશ્ન નથી.",
+      "untitled": "શીર્ષક વિનાનું",
+      "required": "ફરજિયાત",
+      "fieldTypes": {
+        "text": "ટૂંકું લખાણ",
+        "textarea": "લાંબું લખાણ",
+        "image": "ઇમેજ",
+        "rating": "રેટિંગ"
+      }
+    },
+    "review": {
+      "titleFor": "{title} — સબમિશન",
+      "total": "કુલ {count}",
+      "rejectTitle": "સબમિશન નામંજૂર કરવું છે?",
+      "rejectMessage": "નામંજૂર કરેલું સબમિશન આ પેજ પરથી ફરી મંજૂર કરી શકાશે નહીં.",
+      "reject": "નામંજૂર કરો",
+      "approve": "મંજૂર કરો",
+      "all": "બધા",
+      "status": {
+        "pending": "બાકી",
+        "approved": "મંજૂર",
+        "rejected": "નામંજૂર"
+      },
+      "statusInline": {
+        "pending": "બાકી",
+        "approved": "મંજૂર",
+        "rejected": "નામંજૂર"
+      },
+      "empty": "હજી કોઈ સબમિશન નથી",
+      "screenshotAlt": "રિવ્યૂનો સ્ક્રીનશૉટ",
+      "coupon": "કૂપન: <b>{code}</b>"
+    }
+  },
+  "programs": {
+    "title": "પ્રોગ્રામ",
+    "description": "ગ્રાહકોને વારંવાર પાછા લાવતાં ઇનામો. દરેકને સાઇટ કંટ્રોલ્સમાં ચાલુ કે બંધ કરો.",
+    "tabs": {
+      "overview": "ઝાંખી",
+      "loyalty": "લોયલ્ટી",
+      "referrals": "રેફર કરો અને કમાઓ",
+      "birthday": "જન્મદિવસ ઇનામ"
+    },
+    "section": {
+      "off": "{title} બંધ છે. ગ્રાહકોને તે દેખાતું નથી.",
+      "turnOn": "સાઇટ કંટ્રોલ્સમાં ચાલુ કરો"
+    },
+    "saveFailed": "સેટિંગ્સ સાચવી શકાયા નહીં",
+    "saving": "સાચવી રહ્યું છે",
+    "saveSettings": "સેટિંગ્સ સાચવો",
+    "readOnly": "ફક્ત જોવાની પરવાનગી: આ સેટિંગ્સ બદલી શકાતાં નથી.",
+    "tiers": {
+      "bronze": "બ્રોન્ઝ",
+      "silver": "સિલ્વર",
+      "gold": "ગોલ્ડ",
+      "platinum": "પ્લેટિનમ"
+    },
+    "tier": "ટિયર",
+    "customer": "ગ્રાહક",
+    "points": "પોઇન્ટ",
+    "members": "સભ્યો",
+    "pointsRedeemed": "રિડીમ થયેલા પોઇન્ટ",
+    "filter": "ફિલ્ટર",
+    "on": "ચાલુ",
+    "off": "બંધ",
+    "referrer": "રેફર કરનાર",
+    "friend": "મિત્ર",
+    "rewarded": "ઇનામ અપાયું",
+    "signups": "સાઇન-અપ",
+    "referredRevenue": "રેફરલથી આવક",
+    "referrerCount": "{count, plural, one {{n} રેફર કરનાર} other {{n} રેફર કરનાર}}",
+    "referralForm": {
+      "saved": "રેફરલ સેટિંગ્સ સાચવ્યાં",
+      "rewards": "ઇનામો",
+      "rewardPoints": "ઇનામ પોઇન્ટ",
+      "rewardPointsHint": "દરેક મિત્ર માટે રેફર કરનારને મળે છે. ફક્ત વાપરી શકાય, ટિયરમાં ક્યારેય ગણાતા નથી.",
+      "yearlyCap": "ગ્રાહક દીઠ વર્ષનાં ઇનામો",
+      "yearlyCapHint": "છેલ્લા 12 મહિનામાં ગણાય છે. પાછું લીધેલું ઇનામ તેની જગ્યા ખાલી કરે છે.",
+      "qualifyDays": "પહેલો ઑર્ડર (દિવસમાં)",
+      "qualifyDaysHint": "મિત્રનો પહેલો ડિલિવર થયેલો ઑર્ડર સાઇન-અપ પછી આટલા સમયમાં અપાયેલો હોવો જોઈએ."
+    },
+    "loyaltyForm": {
+      "saved": "લોયલ્ટી સેટિંગ્સ સાચવ્યાં",
+      "recalcFailed": "ફરી ગણતરી નિષ્ફળ થઈ",
+      "recalcDone": "{users} ગ્રાહક તપાસ્યા: {earned} પોઇન્ટ ઉમેર્યા, {reversed} પાછા લીધા, {upgrades} ટિયર અપગ્રેડ.",
+      "earningTitle": "કમાવું અને રિડીમ કરવું",
+      "rupeesPerPoint": "પોઇન્ટ દીઠ રૂપિયા",
+      "rupeesPerPointHint": "1 પોઇન્ટ મેળવવા પ્રોડક્ટ પર આટલો ખર્ચ કરવો.",
+      "pointValue": "1 પોઇન્ટનું મૂલ્ય (₹)",
+      "pointValueHint": "રિડીમ કરતી વખતે એક પોઇન્ટની કિંમત.",
+      "minRedeem": "રિડીમ માટે ઓછામાં ઓછા પોઇન્ટ",
+      "delayDays": "ડિલિવરી પછીના દિવસો",
+      "delayDaysHint": "રિટર્નની શક્યતા ઘટે પછી, ડિલિવરીના આટલા સમય બાદ પોઇન્ટ ઉમેરાય છે.",
+      "countFrom": "આ તારીખથી ડિલિવર થયેલા ઑર્ડર ગણો",
+      "allPastOrders": "અગાઉના બધા ઑર્ડર",
+      "countFromHint": "અગાઉના બધા ઑર્ડર ગણવા ખાલી છોડો.",
+      "clear": "સાફ કરો",
+      "tiersTitle": "ટિયર",
+      "tiersHint": "અત્યાર સુધી કમાયેલા પોઇન્ટ મર્યાદાએ પહોંચે ત્યારે ગ્રાહક ઉપરના ટિયરમાં જાય છે અને ક્યારેય નીચે ઊતરતો નથી. દરેક જણ બ્રોન્ઝથી 1x કમાણી સાથે શરૂ કરે છે.",
+      "pointsNeeded": "જરૂરી પોઇન્ટ",
+      "earningRate": "કમાણી દર (x)",
+      "pointsNeededFor": "{tier} માટે જરૂરી પોઇન્ટ",
+      "earningRateFor": "{tier} કમાણી દર",
+      "recalculating": "ફરી ગણી રહ્યું છે",
+      "recalculate": "હવે ફરી ગણો"
+    },
+    "birthday": {
+      "description": "ગ્રાહકોના જન્મદિવસ ભેગા કરે છે અને તે દિવસે ભેટ મોકલે છે.",
+      "offNote": "જન્મદિવસ ઇનામ બંધ છે. ગ્રાહકો પાસે જન્મદિવસ પૂછવામાં આવતો નથી અને જન્મદિવસના ઇમેઇલ જતા નથી.",
+      "onFile": "નોંધાયેલા જન્મદિવસ",
+      "coverage": "{count, plural, one {{n} ગ્રાહકના} other {{n} ગ્રાહકોના}} {percent}%",
+      "next30Days": "આગામી 30 દિવસ",
+      "toCollect": "હજી ભેગા કરવાના",
+      "campaigns": "ઝુંબેશો",
+      "comingUp": "આવનારા",
+      "none": "આગામી 30 દિવસમાં કોઈ જન્મદિવસ નથી.",
+      "does": {
+        "birthday": "જન્મદિવસે ગ્રાહકોને શુભેચ્છા મોકલે છે, કૂપન સેટ હોય તો તેની સાથે",
+        "birthday_collect": "જેમનો જન્મદિવસ નથી તે ગ્રાહકોને ઉમેરવા કહે છે"
+      }
+    },
+    "loyalty": {
+      "everEarned": "અત્યાર સુધીની કમાણી",
+      "updated": "અપડેટ",
+      "cardPoints": "<b>{points}</b> પોઇન્ટ · કુલ <s>{ever}</s>",
+      "description": "ડિલિવર થયેલા ઑનલાઇન ઑર્ડર પર પોઇન્ટ, ટિયર અને ગ્રાહકો તેમના ખાતામાંથી રિડીમ કરે તેવાં ઇનામ કૂપન.",
+      "offNote": "લોયલ્ટી બંધ છે. ગ્રાહકો પોઇન્ટ કમાતા નથી કે રિવૉર્ડ પેજ જોતા નથી. પહેલી વાર ચાલુ કરો ત્યારે કોઈને ઇમેઇલ મોકલ્યા વગર જૂના ઑર્ડર ગણાય છે.",
+      "outstanding": "બાકી પોઇન્ટ",
+      "worth": "કૂપનમાં {amount} જેટલું મૂલ્ય",
+      "byTier": "ટિયર પ્રમાણે",
+      "upgradeOff": "ટિયર-અપગ્રેડ ઇમેઇલ બંધ છે, તેથી ઉપરના ટિયરમાં જતા ગ્રાહકોને જાણ થતી નથી. તે Loyalty Tier Upgrade ઝુંબેશ મોકલે છે.",
+      "turnItOn": "ચાલુ કરો",
+      "upgradeState": "ટિયર-અપગ્રેડ ઇમેઇલ Loyalty Tier Upgrade ઝુંબેશ મોકલે છે, જે <b>{state, select, on {ચાલુ} other {બંધ}}</b> છે. <link>ઝુંબેશ ખોલો</link>",
+      "searchPlaceholder": "નામ, ઇમેઇલ અથવા ફોન",
+      "allTiers": "બધા ટિયર",
+      "noMatch": "કોઈ સભ્ય મેળ ખાતો નથી.",
+      "empty": "પ્રોગ્રામ ચાલુ થયા પછી સભ્યો અહીં દેખાશે.",
+      "noun": "સભ્યો"
+    },
+    "overview": {
+      "pointsIssued": "આપેલા પોઇન્ટ",
+      "pointsReversed": "પાછા લીધેલા પોઇન્ટ",
+      "liability": "જવાબદારી",
+      "activeMembers": "સક્રિય સભ્યો",
+      "newMembers": "નવા સભ્યો",
+      "earned": "કમાયેલા",
+      "redeemed": "રિડીમ કરેલા",
+      "balance": "બેલેન્સ",
+      "invitesSent": "મોકલેલાં આમંત્રણ",
+      "firstOrders": "પહેલા ઑર્ડર",
+      "allTimeSignups": "કુલ સાઇન-અપ",
+      "chartTitle": "આપેલા અને રિડીમ થયેલા પોઇન્ટ",
+      "byTier": "ટિયર પ્રમાણે સભ્યો",
+      "topEarners": "આ ગાળાના સૌથી વધુ કમાનારા",
+      "topReferrers": "આ ગાળાના સૌથી વધુ રેફર કરનારા",
+      "orders": "{count, plural, one {{n} ઑર્ડર} other {{n} ઑર્ડર}}",
+      "ofIssued": "આપેલામાંથી {rate}",
+      "pointsHeld": "{count, plural, one {{n} પોઇન્ટ જમા} other {{n} પોઇન્ટ જમા}}",
+      "membersTotal": "{count, plural, one {કુલ {n} સભ્ય} other {કુલ {n} સભ્યો}}",
+      "canRedeem": "{count, plural, one {{n} હવે રિડીમ કરી શકે છે} other {{n} હવે રિડીમ કરી શકે છે}}",
+      "chartAria": "સમય સાથે આપેલા અને રિડીમ થયેલા લોયલ્ટી પોઇન્ટ",
+      "membersCenter": "સભ્યો",
+      "allMembers": "બધા સભ્યો",
+      "noEarners": "આ ગાળામાં કોઈ પોઇન્ટ કમાયા નથી.",
+      "ofInvites": "આમંત્રણોમાંથી {rate}",
+      "pointsPaidCount": "{count, plural, one {{n} પોઇન્ટ આપ્યો} other {{n} પોઇન્ટ આપ્યા}}",
+      "allReferrals": "બધા રેફરલ",
+      "noReferrers": "આ ગાળામાં કોઈ રેફરલ સાઇન-અપ નથી."
+    },
+    "referrals": {
+      "status": "સ્થિતિ",
+      "joined": "જોડાયા",
+      "pts": "{points} પોઇન્ટ",
+      "description": "ગ્રાહકો પોતાની અંગત લિંક શેર કરે છે અને મિત્રનો પહેલો ઑર્ડર ડિલિવર થાય ત્યારે લોયલ્ટી પોઇન્ટ કમાય છે.",
+      "offLoyalty": "રેફર કરો અને કમાઓ ચાલુ છે પણ લોયલ્ટી બંધ છે, તેથી કોઈ ઇનામ આપી શકાતું નથી. પહેલા લોયલ્ટી ચાલુ કરો.",
+      "offNote": "રેફર કરો અને કમાઓ બંધ છે. ગ્રાહકોને તેમની રેફરલ લિંક દેખાતી નથી.",
+      "friendsJoined": "જોડાયેલા મિત્રો",
+      "pointsPaid": "આપેલા પોઇન્ટ",
+      "pointsPaidHint": "પાછાં લીધેલાં ઇનામ બાદ કરીને",
+      "rejected": "નામંજૂર",
+      "rejectedHint": "પોતાને કરેલા રેફરલ રોકાયા",
+      "inviteState": "આમંત્રણ ઇમેઇલ Referral Invite ઝુંબેશ મોકલે છે, જે <b>{state, select, on {ચાલુ} other {બંધ}}</b> છે. <link>ઝુંબેશ ખોલો</link>",
+      "title": "રેફરલ",
+      "searchPlaceholder": "નામ અથવા ઇમેઇલ",
+      "allStatuses": "બધી સ્થિતિ",
+      "noMatch": "કોઈ રેફરલ મેળ ખાતો નથી.",
+      "empty": "પ્રોગ્રામ ચાલુ થયા પછી રેફરલ અહીં દેખાશે.",
+      "noun": "રેફરલ"
+    },
+    "status": {
+      "joined": "જોડાયા",
+      "rewarded": "ઇનામ અપાયું",
+      "reversed": "પાછું લીધું",
+      "capped": "વાર્ષિક મર્યાદા",
+      "rejected": "નામંજૂર"
+    },
+    "rejectReason": {
+      "self": "પોતાને જ રેફર કર્યા",
+      "same_phone": "રેફર કરનારનો જ ફોન",
+      "same_email": "રેફર કરનારનો જ ઇમેઇલ",
+      "same_device": "રેફર કરનારના ડિવાઇસ પર સાઇન-અપ"
+    },
+    "insights": {
+      "title": "પ્રોગ્રામ પ્રવૃત્તિ",
+      "unit": "ઇવેન્ટ",
+      "empty": "આ ગાળામાં કોઈ પ્રોગ્રામ પ્રવૃત્તિ નથી.",
+      "filter": "પ્રોગ્રામ",
+      "loyalty": "લોયલ્ટી પોઇન્ટ",
+      "referrals": "રેફરલ સાઇન-અપ",
+      "weekday": "અઠવાડિયાના દિવસોનું વલણ",
+      "weekly": "પ્રવૃત્તિ · સાપ્તાહિક"
+    }
   }
 }

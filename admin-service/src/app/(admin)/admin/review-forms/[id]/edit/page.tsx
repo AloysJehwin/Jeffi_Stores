@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import ReviewFormForm from '../../ReviewFormForm'
 import { ap } from '@/lib/shared/admin-path'
@@ -39,6 +40,7 @@ export default async function EditReviewFormPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
+  const t = await getTranslations('admin.customers')
   const { id } = await params
   const resolvedSearchParams = await searchParams
   const host = await getHost()
@@ -80,13 +82,13 @@ export default async function EditReviewFormPage({
       <FormPage
         header={
           <PageHeader
-            back={{ href: ap(backUrl, host), label: 'Review Forms' }}
-            title={isCreateDraft ? 'Edit Draft Form' : isDraft ? (draftRow!.title ? `Edit Draft · ${draftRow!.title}` : 'Edit Draft') : 'Edit Review Form'}
-            badges={(isDraft || isCreateDraft) && <Badge tone="amber">Draft</Badge>}
+            back={{ href: ap(backUrl, host), label: t('reviewForms.title') }}
+            title={isCreateDraft ? t('reviewForms.edit.draftForm') : isDraft ? (draftRow!.title ? t('reviewForms.edit.draftTitled', { title: draftRow!.title }) : t('reviewForms.edit.draft')) : t('reviewForms.edit.title')}
+            badges={(isDraft || isCreateDraft) && <Badge tone="amber">{t('reviewForms.edit.badge')}</Badge>}
           />
         }
       >
-        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun="review form" />}
+        {isDraft && <DraftBehindBanner info={behind} siblings={siblings} noun={t('reviewForms.noun')} />}
         <ReviewFormForm
           initialLock={initialLock}
           draftId={isDraft ? lockId : null}

@@ -4549,5 +4549,389 @@
         "other": "उपलब्ध नाही"
       }
     }
+  },
+  "reviewForms": {
+    "title": "पुनरावलोकन फॉर्म",
+    "description": "Google पुनरावलोकनासाठी ग्राहकांना बक्षीस देणारे, शेअर करता येणारे फॉर्म",
+    "noun": "पुनरावलोकन फॉर्म",
+    "forms": "फॉर्म",
+    "tabs": {
+      "overview": "आढावा",
+      "drafts": "मसुदे"
+    },
+    "createForm": "फॉर्म तयार करा",
+    "none": "काहीही नाही",
+    "coupon": "कूपन",
+    "template": "टेम्पलेट",
+    "submissions": "सबमिशन",
+    "status": "स्थिती",
+    "active": "सक्रिय",
+    "inactive": "निष्क्रिय",
+    "cols": {
+      "title": "शीर्षक",
+      "link": "शेअर लिंक"
+    },
+    "drafts": {
+      "ready": "प्रकाशनासाठी तयार ({count})",
+      "notOnList": "अजून थेट यादीत प्रकाशित नाही",
+      "newForm": "नवीन फॉर्म — अजून प्रकाशित नाही",
+      "publishConfirm": "\"{title}\" थेट फॉर्म यादीत प्रकाशित करायचा का?",
+      "discardConfirm": "मसुदा फॉर्म \"{title}\" हटवायचा का? ही कृती पूर्ववत करता येणार नाही.",
+      "by": "{author} यांचा मसुदा"
+    },
+    "table": {
+      "type": "प्रकार",
+      "feedback": "अभिप्राय",
+      "testimonial": "प्रशंसापत्र",
+      "open": "उघडा ↗",
+      "viewCount": "{count} पाहा",
+      "editForm": "फॉर्म संपादित करा",
+      "deleteForm": "पुनरावलोकन फॉर्म हटवा",
+      "deleteMessage": "पुनरावलोकन फॉर्म \"{title}\" हटवायचा का? ही कृती पूर्ववत करता येणार नाही.",
+      "delete": "हटवा",
+      "deleteFailed": "फॉर्म हटवता आला नाही",
+      "emptyTitle": "अजून कोणतेही पुनरावलोकन फॉर्म नाहीत.",
+      "emptyBody": "तुमचा पहिला फॉर्म तयार करा!",
+      "openForm": "फॉर्म उघडा ↗"
+    },
+    "typeInline": {
+      "google_review": "Google पुनरावलोकन",
+      "product_feedback": "उत्पादन अभिप्राय",
+      "testimonial": "प्रशंसापत्र"
+    },
+    "mobile": {
+      "linkCopied": "लिंक कॉपी झाली",
+      "copyFailed": "लिंक कॉपी करता आली नाही",
+      "deleteMessage": "\"{title}\" हटवायचे का? ही कृती पूर्ववत करता येणार नाही.",
+      "deleteFailed": "फॉर्म हटवता आला नाही.",
+      "deleted": "\"{title}\" हटवले",
+      "openPublic": "सार्वजनिक फॉर्म उघडा",
+      "copyLink": "शेअर लिंक कॉपी करा",
+      "viewSubmissions": "सबमिशन पाहा",
+      "deleteForm": "फॉर्म हटवा",
+      "open": "{title} उघडा",
+      "summary": "कूपन: {coupon} · {count, plural, one {{n} सबमिशन} other {{n} सबमिशन}}",
+      "actions": "कृती",
+      "shareableLink": "शेअर लिंक"
+    },
+    "overview": {
+      "activeForms": "सक्रिय फॉर्म",
+      "inTotal": "एकूण {count}",
+      "requestsSent": "पाठवलेल्या विनंत्या",
+      "requestsSub": "पुनरावलोकन फॉर्म संदेश",
+      "conversion": "कन्व्हर्जन",
+      "conversionSub": "प्रति विनंती सबमिशन",
+      "approved": "मंजूर",
+      "approvalRate": "मंजुरी दर {rate}",
+      "couponsIssued": "दिलेली कूपन",
+      "pendingReview": "{count} तपासणी प्रलंबित",
+      "manage": "फॉर्म व्यवस्थापित करा",
+      "empty": "अजून फॉर्म नाहीत.",
+      "off": "बंद",
+      "cols": {
+        "form": "फॉर्म",
+        "reward": "बक्षीस",
+        "pending": "प्रलंबित",
+        "allTime": "आजपर्यंत"
+      }
+    },
+    "insights": {
+      "title": "पुनरावलोकन फॉर्म प्रतिसाद",
+      "unit": "प्रतिसाद",
+      "empty": "या श्रेणीत प्रतिसाद नाहीत.",
+      "weekday": "वारानुसार कल",
+      "weekly": "स्थितीनुसार प्रतिसाद · साप्ताहिक"
+    },
+    "templates": {
+      "google_review": {
+        "label": "Google पुनरावलोकन",
+        "description": "ग्राहकांना Google वर पाठवा, मग त्यांचा स्क्रीनशॉट घ्या"
+      },
+      "product_feedback": {
+        "label": "उत्पादन अभिप्राय",
+        "description": "खरेदीबद्दल रेटिंग आणि लेखी अभिप्राय घ्या"
+      },
+      "testimonial": {
+        "label": "प्रशंसापत्र",
+        "description": "लेखी प्रशंसापत्र घ्या, हवे असल्यास फोटोसह"
+      }
+    },
+    "form": {
+      "templateRequired": "टेम्पलेट *",
+      "titleRequired": "फॉर्मचे शीर्षक *",
+      "titlePlaceholder": "उदा. आम्हाला Google पुनरावलोकन द्या",
+      "slugRequired": "स्लग *",
+      "slugPlaceholder": "उदा. google-review",
+      "googleUrlRequired": "Google पुनरावलोकन URL *",
+      "googleUrlHint": "स्क्रीनशॉट पाठवण्याआधी ग्राहकांना आधी इथे पाठवले जाते",
+      "rewardCoupon": "बक्षीस कूपन",
+      "noCoupon": "— कूपन नाही —",
+      "noCoupons": "सक्रिय कूपन सापडले नाहीत. <link>आधी एक तयार करा.</link>",
+      "description": "वर्णन",
+      "descriptionPlaceholder": "ऐच्छिक — फॉर्म पेजवर ग्राहकाला दिसेल",
+      "activeToggle": "सक्रिय (फॉर्म सबमिशन स्वीकारतो)",
+      "customFields": "कस्टम फील्ड",
+      "addField": "+ फील्ड जोडा",
+      "noFields": "अजून कस्टम फील्ड नाहीत — जोडण्यासाठी \"फील्ड जोडा\" वर क्लिक करा",
+      "fieldLabel": "फील्डचे नाव",
+      "required": "आवश्यक",
+      "removeField": "फील्ड काढा",
+      "livePreview": "थेट पूर्वावलोकन",
+      "draftPending": "मसुदा प्रलंबित",
+      "saving": "सेव्ह होत आहे…",
+      "saveDraft": "मसुदा म्हणून सेव्ह करा",
+      "publishing": "प्रकाशित होत आहे…",
+      "updatePublish": "अपडेट करून प्रकाशित करा",
+      "saveChanges": "बदल सेव्ह करा",
+      "failedSave": "सेव्ह करता आले नाही",
+      "failedPublish": "प्रकाशित करता आले नाही",
+      "failedSaveDraft": "मसुदा सेव्ह करता आला नाही",
+      "failedSaveForm": "फॉर्म सेव्ह करता आला नाही",
+      "fieldTypes": {
+        "text": "लहान मजकूर",
+        "textarea": "मोठा मजकूर",
+        "image": "इमेज अपलोड",
+        "rating": "स्टार रेटिंग"
+      },
+      "preview": {
+        "title": "फॉर्मचे शीर्षक",
+        "unnamedField": "(नाव नसलेले फील्ड)"
+      }
+    },
+    "add": {
+      "title": "पुनरावलोकन फॉर्म तयार करा",
+      "description": "Google पुनरावलोकने गोळा करण्यासाठी शेअर करता येणारा फॉर्म तयार करा"
+    },
+    "edit": {
+      "draftForm": "मसुदा फॉर्म संपादित करा",
+      "draftTitled": "मसुदा संपादित करा · {title}",
+      "draft": "मसुदा संपादित करा",
+      "title": "पुनरावलोकन फॉर्म संपादित करा",
+      "badge": "मसुदा"
+    },
+    "view": {
+      "unpublished": "अप्रकाशित",
+      "draftCount": "{count, plural, one {{n} मसुदा} other {{n} मसुदे}}",
+      "slug": "स्लग",
+      "created": "तयार केले",
+      "edit": "संपादित करा",
+      "editMyDraft": "माझा मसुदा संपादित करा",
+      "details": "तपशील",
+      "googleUrl": "Google URL",
+      "open": "उघडा",
+      "publicLink": "सार्वजनिक लिंक",
+      "questions": "प्रश्न",
+      "fieldCount": "{count, plural, one {{n} फील्ड} other {{n} फील्ड}}",
+      "noQuestions": "कस्टम प्रश्न नाहीत.",
+      "untitled": "शीर्षक नाही",
+      "required": "आवश्यक",
+      "fieldTypes": {
+        "text": "लहान मजकूर",
+        "textarea": "मोठा मजकूर",
+        "image": "इमेज",
+        "rating": "रेटिंग"
+      }
+    },
+    "review": {
+      "titleFor": "{title} — सबमिशन",
+      "total": "एकूण {count}",
+      "rejectTitle": "सबमिशन नामंजूर करायचे का?",
+      "rejectMessage": "नामंजूर केलेले सबमिशन या पेजवरून पुन्हा मंजूर करता येत नाही.",
+      "reject": "नामंजूर करा",
+      "approve": "मंजूर करा",
+      "all": "सर्व",
+      "status": {
+        "pending": "प्रलंबित",
+        "approved": "मंजूर",
+        "rejected": "नामंजूर"
+      },
+      "statusInline": {
+        "pending": "प्रलंबित",
+        "approved": "मंजूर",
+        "rejected": "नामंजूर"
+      },
+      "empty": "अजून सबमिशन नाहीत",
+      "screenshotAlt": "पुनरावलोकनाचा स्क्रीनशॉट",
+      "coupon": "कूपन: <b>{code}</b>"
+    }
+  },
+  "programs": {
+    "title": "प्रोग्राम",
+    "description": "ग्राहकांना पुन्हा पुन्हा आणणारी बक्षिसे. प्रत्येक साइट कंट्रोल्समध्ये चालू किंवा बंद करा.",
+    "tabs": {
+      "overview": "आढावा",
+      "loyalty": "लॉयल्टी",
+      "referrals": "रेफर करा आणि कमवा",
+      "birthday": "वाढदिवस बक्षिसे"
+    },
+    "section": {
+      "off": "{title} बंद आहे. ग्राहकांना हे दिसत नाही.",
+      "turnOn": "साइट कंट्रोल्समध्ये चालू करा"
+    },
+    "saveFailed": "सेटिंग्ज सेव्ह करता आल्या नाहीत",
+    "saving": "सेव्ह होत आहे",
+    "saveSettings": "सेटिंग्ज सेव्ह करा",
+    "readOnly": "फक्त पाहण्याची परवानगी: या सेटिंग्ज बदलता येणार नाहीत.",
+    "tiers": {
+      "bronze": "ब्रॉन्झ",
+      "silver": "सिल्व्हर",
+      "gold": "गोल्ड",
+      "platinum": "प्लॅटिनम"
+    },
+    "tier": "स्तर",
+    "customer": "ग्राहक",
+    "points": "पॉइंट",
+    "members": "सदस्य",
+    "pointsRedeemed": "वापरलेले पॉइंट",
+    "filter": "फिल्टर करा",
+    "on": "चालू",
+    "off": "बंद",
+    "referrer": "रेफर करणारे",
+    "friend": "मित्र",
+    "rewarded": "बक्षीस दिले",
+    "signups": "साइन-अप",
+    "referredRevenue": "रेफरलमधून महसूल",
+    "referrerCount": "{count, plural, one {{n} रेफर करणारा} other {{n} रेफर करणारे}}",
+    "referralForm": {
+      "saved": "रेफरल सेटिंग्ज सेव्ह झाल्या",
+      "rewards": "बक्षिसे",
+      "rewardPoints": "बक्षीस पॉइंट",
+      "rewardPointsHint": "प्रत्येक मित्रासाठी रेफर करणाऱ्याला दिले जातात. फक्त खर्च करता येतात, स्तरासाठी कधीच मोजले जात नाहीत.",
+      "yearlyCap": "प्रति ग्राहक वार्षिक बक्षिसे",
+      "yearlyCapHint": "मागील 12 महिन्यांत मोजले जाते. परत घेतलेले बक्षीस त्याची जागा मोकळी करते.",
+      "qualifyDays": "पहिला ऑर्डर (दिवसांत)",
+      "qualifyDaysHint": "मित्राचा पहिला डिलिव्हर झालेला ऑर्डर साइन-अपनंतर इतक्या कालावधीत दिलेला असावा."
+    },
+    "loyaltyForm": {
+      "saved": "लॉयल्टी सेटिंग्ज सेव्ह झाल्या",
+      "recalcFailed": "पुनर्गणना अयशस्वी झाली",
+      "recalcDone": "{users} ग्राहक तपासले: {earned} पॉइंट जोडले, {reversed} परत घेतले, {upgrades} स्तर अपग्रेड.",
+      "earningTitle": "कमाई आणि वापर",
+      "rupeesPerPoint": "प्रति पॉइंट रुपये",
+      "rupeesPerPointHint": "1 पॉइंट मिळवण्यासाठी उत्पादनांवर इतका खर्च करा.",
+      "pointValue": "1 पॉइंटचे मूल्य (₹)",
+      "pointValueHint": "वापरताना एका पॉइंटची किंमत.",
+      "minRedeem": "वापरण्यासाठी किमान पॉइंट",
+      "delayDays": "डिलिव्हरीनंतरचे दिवस",
+      "delayDaysHint": "परतावा येण्याची शक्यता संपल्यावर, डिलिव्हरीनंतर इतक्या काळाने पॉइंट जमा होतात.",
+      "countFrom": "या तारखेपासून डिलिव्हर झालेले ऑर्डर मोजा",
+      "allPastOrders": "सर्व जुने ऑर्डर",
+      "countFromHint": "सर्व जुने ऑर्डर मोजण्यासाठी रिकामे ठेवा.",
+      "clear": "पुसा",
+      "tiersTitle": "स्तर",
+      "tiersHint": "आतापर्यंत मिळवलेले पॉइंट मर्यादेपर्यंत पोहोचले की ग्राहक वरच्या स्तरावर जातो आणि कधीच खाली येत नाही. सर्वजण ब्रॉन्झपासून 1x कमाईने सुरुवात करतात.",
+      "pointsNeeded": "आवश्यक पॉइंट",
+      "earningRate": "कमाईचा दर (x)",
+      "pointsNeededFor": "{tier} साठी आवश्यक पॉइंट",
+      "earningRateFor": "{tier} कमाईचा दर",
+      "recalculating": "पुनर्गणना होत आहे",
+      "recalculate": "आता पुन्हा मोजा"
+    },
+    "birthday": {
+      "description": "ग्राहकांचे वाढदिवस गोळा करून त्या दिवशी भेट पाठवते.",
+      "offNote": "वाढदिवस बक्षिसे बंद आहेत. ग्राहकांना वाढदिवस विचारला जात नाही आणि वाढदिवसाचे ईमेल जात नाहीत.",
+      "onFile": "नोंदलेले वाढदिवस",
+      "coverage": "{count, plural, one {{n} ग्राहकापैकी} other {{n} ग्राहकांपैकी}} {percent}%",
+      "next30Days": "पुढील 30 दिवस",
+      "toCollect": "अजून गोळा करायचे",
+      "campaigns": "मोहिमा",
+      "comingUp": "येणारे",
+      "none": "पुढील 30 दिवसांत वाढदिवस नाहीत.",
+      "does": {
+        "birthday": "वाढदिवसाला ग्राहकांना शुभेच्छा पाठवते, कूपन सेट असल्यास त्यासह",
+        "birthday_collect": "वाढदिवस नसलेल्या ग्राहकांना तो जोडायला सांगते"
+      }
+    },
+    "loyalty": {
+      "everEarned": "आतापर्यंतची कमाई",
+      "updated": "अपडेट",
+      "cardPoints": "<b>{points}</b> पॉइंट · आतापर्यंत <s>{ever}</s>",
+      "description": "डिलिव्हर झालेल्या ऑनलाइन ऑर्डरवर पॉइंट, स्तर आणि ग्राहक त्यांच्या खात्यातून वापरतात ती बक्षीस कूपन.",
+      "offNote": "लॉयल्टी बंद आहे. ग्राहक पॉइंट मिळवत नाहीत आणि रिवॉर्ड पेज पाहत नाहीत. पहिल्यांदा चालू केल्यावर कोणालाही ईमेल न पाठवता जुने ऑर्डर मोजले जातात.",
+      "outstanding": "शिल्लक पॉइंट",
+      "worth": "कूपनमध्ये {amount} किमतीचे",
+      "byTier": "स्तरानुसार",
+      "upgradeOff": "स्तर-अपग्रेड ईमेल बंद आहेत, त्यामुळे वरच्या स्तरावर जाणाऱ्या ग्राहकांना कळवले जात नाही. ते Loyalty Tier Upgrade मोहीम पाठवते.",
+      "turnItOn": "चालू करा",
+      "upgradeState": "स्तर-अपग्रेड ईमेल Loyalty Tier Upgrade मोहीम पाठवते, जी <b>{state, select, on {चालू} other {बंद}}</b> आहे. <link>मोहीम उघडा</link>",
+      "searchPlaceholder": "नाव, ईमेल किंवा फोन",
+      "allTiers": "सर्व स्तर",
+      "noMatch": "जुळणारे सदस्य नाहीत.",
+      "empty": "प्रोग्राम चालू केल्यावर सदस्य येथे दिसतील.",
+      "noun": "सदस्य"
+    },
+    "overview": {
+      "pointsIssued": "दिलेले पॉइंट",
+      "pointsReversed": "परत घेतलेले पॉइंट",
+      "liability": "देणे",
+      "activeMembers": "सक्रिय सदस्य",
+      "newMembers": "नवीन सदस्य",
+      "earned": "मिळवले",
+      "redeemed": "वापरले",
+      "balance": "शिल्लक",
+      "invitesSent": "पाठवलेली आमंत्रणे",
+      "firstOrders": "पहिले ऑर्डर",
+      "allTimeSignups": "आतापर्यंतचे साइन-अप",
+      "chartTitle": "दिलेले आणि वापरलेले पॉइंट",
+      "byTier": "स्तरानुसार सदस्य",
+      "topEarners": "या कालावधीतील सर्वाधिक कमावणारे",
+      "topReferrers": "या कालावधीतील सर्वाधिक रेफर करणारे",
+      "orders": "{count, plural, one {{n} ऑर्डर} other {{n} ऑर्डर}}",
+      "ofIssued": "दिलेल्यांपैकी {rate}",
+      "pointsHeld": "{count, plural, one {{n} पॉइंट शिल्लक} other {{n} पॉइंट शिल्लक}}",
+      "membersTotal": "{count, plural, one {एकूण {n} सदस्य} other {एकूण {n} सदस्य}}",
+      "canRedeem": "{count, plural, one {{n} जण आता वापरू शकतो} other {{n} जण आता वापरू शकतात}}",
+      "chartAria": "कालांतराने दिलेले आणि वापरलेले लॉयल्टी पॉइंट",
+      "membersCenter": "सदस्य",
+      "allMembers": "सर्व सदस्य",
+      "noEarners": "या कालावधीत कोणतेही पॉइंट मिळवले गेले नाहीत.",
+      "ofInvites": "आमंत्रणांपैकी {rate}",
+      "pointsPaidCount": "{count, plural, one {{n} पॉइंट दिला} other {{n} पॉइंट दिले}}",
+      "allReferrals": "सर्व रेफरल",
+      "noReferrers": "या कालावधीत रेफरल साइन-अप नाहीत."
+    },
+    "referrals": {
+      "status": "स्थिती",
+      "joined": "सामील झाले",
+      "pts": "{points} पॉइंट",
+      "description": "ग्राहक आपली वैयक्तिक लिंक शेअर करतात आणि मित्राचा पहिला ऑर्डर डिलिव्हर झाल्यावर लॉयल्टी पॉइंट मिळवतात.",
+      "offLoyalty": "रेफर करा आणि कमवा चालू आहे पण लॉयल्टी बंद आहे, त्यामुळे बक्षीस देता येत नाही. आधी लॉयल्टी चालू करा.",
+      "offNote": "रेफर करा आणि कमवा बंद आहे. ग्राहकांना त्यांची रेफरल लिंक दिसत नाही.",
+      "friendsJoined": "सामील झालेले मित्र",
+      "pointsPaid": "दिलेले पॉइंट",
+      "pointsPaidHint": "परत घेतलेली बक्षिसे वजा करून",
+      "rejected": "नामंजूर",
+      "rejectedHint": "स्वतःला केलेले रेफरल रोखले",
+      "inviteState": "आमंत्रण ईमेल Referral Invite मोहीम पाठवते, जी <b>{state, select, on {चालू} other {बंद}}</b> आहे. <link>मोहीम उघडा</link>",
+      "title": "रेफरल",
+      "searchPlaceholder": "नाव किंवा ईमेल",
+      "allStatuses": "सर्व स्थिती",
+      "noMatch": "जुळणारे रेफरल नाहीत.",
+      "empty": "प्रोग्राम चालू केल्यावर रेफरल येथे दिसतील.",
+      "noun": "रेफरल"
+    },
+    "status": {
+      "joined": "सामील झाले",
+      "rewarded": "बक्षीस दिले",
+      "reversed": "परत घेतले",
+      "capped": "वार्षिक मर्यादा",
+      "rejected": "नामंजूर"
+    },
+    "rejectReason": {
+      "self": "स्वतःलाच रेफर केले",
+      "same_phone": "रेफर करणाऱ्याचाच फोन",
+      "same_email": "रेफर करणाऱ्याचाच ईमेल",
+      "same_device": "रेफर करणाऱ्याच्या डिव्हाइसवर साइन-अप"
+    },
+    "insights": {
+      "title": "प्रोग्राम घडामोडी",
+      "unit": "घटना",
+      "empty": "या कालावधीत प्रोग्रामची कोणतीही घडामोड नाही.",
+      "filter": "प्रोग्राम",
+      "loyalty": "लॉयल्टी पॉइंट",
+      "referrals": "रेफरल साइन-अप",
+      "weekday": "आठवड्याच्या दिवसांचा कल",
+      "weekly": "घडामोडी · साप्ताहिक"
+    }
   }
 }

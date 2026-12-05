@@ -4549,5 +4549,389 @@
         "other": "Unavailable — unavailable"
       }
     }
+  },
+  "reviewForms": {
+    "title": "Review Forms",
+    "description": "Shareable forms that reward customers for Google reviews",
+    "noun": "review form",
+    "forms": "Forms",
+    "tabs": {
+      "overview": "Overview",
+      "drafts": "Drafts"
+    },
+    "createForm": "Create Form",
+    "none": "None",
+    "coupon": "Coupon",
+    "template": "Template",
+    "submissions": "Submissions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "cols": {
+      "title": "Title",
+      "link": "Shareable Link"
+    },
+    "drafts": {
+      "ready": "Ready to publish ({count})",
+      "notOnList": "Not yet published to the live list",
+      "newForm": "New form — not yet published",
+      "publishConfirm": "Publish \"{title}\" to the live form list?",
+      "discardConfirm": "Delete the draft form \"{title}\"? This cannot be undone.",
+      "by": "Draft by {author}"
+    },
+    "table": {
+      "type": "Type",
+      "feedback": "Feedback",
+      "testimonial": "Testimonial",
+      "open": "Open ↗",
+      "viewCount": "{count} view",
+      "editForm": "Edit Form",
+      "deleteForm": "Delete Review Form",
+      "deleteMessage": "Delete review form \"{title}\"? This action cannot be undone.",
+      "delete": "Delete",
+      "deleteFailed": "Failed to delete form",
+      "emptyTitle": "No review forms yet.",
+      "emptyBody": "Create your first one!",
+      "openForm": "Open form ↗"
+    },
+    "typeInline": {
+      "google_review": "google review",
+      "product_feedback": "product feedback",
+      "testimonial": "testimonial"
+    },
+    "mobile": {
+      "linkCopied": "Link copied",
+      "copyFailed": "Could not copy link",
+      "deleteMessage": "Delete \"{title}\"? This cannot be undone.",
+      "deleteFailed": "Failed to delete form.",
+      "deleted": "\"{title}\" deleted",
+      "openPublic": "Open public form",
+      "copyLink": "Copy shareable link",
+      "viewSubmissions": "View submissions",
+      "deleteForm": "Delete form",
+      "open": "Open {title}",
+      "summary": "Coupon: {coupon} · {count, plural, one {{n} submissions} other {{n} submissions}}",
+      "actions": "Actions",
+      "shareableLink": "Shareable link"
+    },
+    "overview": {
+      "activeForms": "Active forms",
+      "inTotal": "{count} in total",
+      "requestsSent": "Requests sent",
+      "requestsSub": "review-form messages",
+      "conversion": "Conversion",
+      "conversionSub": "submissions per request",
+      "approved": "Approved",
+      "approvalRate": "{rate} approval rate",
+      "couponsIssued": "Coupons issued",
+      "pendingReview": "{count} pending review",
+      "manage": "Manage forms",
+      "empty": "No forms yet.",
+      "off": "Off",
+      "cols": {
+        "form": "Form",
+        "reward": "Reward",
+        "pending": "Pending",
+        "allTime": "All time"
+      }
+    },
+    "insights": {
+      "title": "Review form responses",
+      "unit": "responses",
+      "empty": "No responses in this range.",
+      "weekday": "Weekday rhythm",
+      "weekly": "Responses by status · weekly"
+    },
+    "templates": {
+      "google_review": {
+        "label": "Google Review",
+        "description": "Send customers to Google, then collect their screenshot"
+      },
+      "product_feedback": {
+        "label": "Product Feedback",
+        "description": "Collect ratings and written feedback on a purchase"
+      },
+      "testimonial": {
+        "label": "Testimonial",
+        "description": "Gather a written testimonial with optional photo"
+      }
+    },
+    "form": {
+      "templateRequired": "Template *",
+      "titleRequired": "Form Title *",
+      "titlePlaceholder": "e.g. Leave Us a Google Review",
+      "slugRequired": "Slug *",
+      "slugPlaceholder": "e.g. google-review",
+      "googleUrlRequired": "Google Review URL *",
+      "googleUrlHint": "Customers are sent here first before submitting their screenshot",
+      "rewardCoupon": "Reward Coupon",
+      "noCoupon": "— No coupon —",
+      "noCoupons": "No active coupons found. <link>Create one first.</link>",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional — shown to customer on the form page",
+      "activeToggle": "Active (form accepts submissions)",
+      "customFields": "Custom Fields",
+      "addField": "+ Add Field",
+      "noFields": "No custom fields yet — click \"Add Field\" to add one",
+      "fieldLabel": "Field label",
+      "required": "Req",
+      "removeField": "Remove field",
+      "livePreview": "Live Preview",
+      "draftPending": "Draft pending",
+      "saving": "Saving…",
+      "saveDraft": "Save as Draft",
+      "publishing": "Publishing…",
+      "updatePublish": "Update & Publish",
+      "saveChanges": "Save Changes",
+      "failedSave": "Failed to save",
+      "failedPublish": "Failed to publish",
+      "failedSaveDraft": "Failed to save draft",
+      "failedSaveForm": "Failed to save form",
+      "fieldTypes": {
+        "text": "Short text",
+        "textarea": "Long text",
+        "image": "Image upload",
+        "rating": "Star rating"
+      },
+      "preview": {
+        "title": "Form Title",
+        "unnamedField": "(unnamed field)"
+      }
+    },
+    "add": {
+      "title": "Create Review Form",
+      "description": "Build a shareable form to collect Google reviews"
+    },
+    "edit": {
+      "draftForm": "Edit Draft Form",
+      "draftTitled": "Edit Draft · {title}",
+      "draft": "Edit Draft",
+      "title": "Edit Review Form",
+      "badge": "Draft"
+    },
+    "view": {
+      "unpublished": "Unpublished",
+      "draftCount": "{count, plural, one {{n} drafts} other {{n} drafts}}",
+      "slug": "Slug",
+      "created": "Created",
+      "edit": "Edit",
+      "editMyDraft": "Edit my draft",
+      "details": "Details",
+      "googleUrl": "Google URL",
+      "open": "Open",
+      "publicLink": "Public link",
+      "questions": "Questions",
+      "fieldCount": "{count, plural, one {{n} field} other {{n} fields}}",
+      "noQuestions": "No custom questions.",
+      "untitled": "Untitled",
+      "required": "Required",
+      "fieldTypes": {
+        "text": "text",
+        "textarea": "textarea",
+        "image": "image",
+        "rating": "rating"
+      }
+    },
+    "review": {
+      "titleFor": "{title} — Submissions",
+      "total": "{count} total",
+      "rejectTitle": "Reject submission?",
+      "rejectMessage": "A rejected submission cannot be approved again from this page.",
+      "reject": "Reject",
+      "approve": "Approve",
+      "all": "All",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "statusInline": {
+        "pending": "pending",
+        "approved": "approved",
+        "rejected": "rejected"
+      },
+      "empty": "No submissions yet",
+      "screenshotAlt": "Review screenshot",
+      "coupon": "Coupon: <b>{code}</b>"
+    }
+  },
+  "programs": {
+    "title": "Programs",
+    "description": "Rewards that keep customers coming back. Switch each one on or off in Site Controls.",
+    "tabs": {
+      "overview": "Overview",
+      "loyalty": "Loyalty",
+      "referrals": "Refer & Earn",
+      "birthday": "Birthday rewards"
+    },
+    "section": {
+      "off": "{title} is switched off. Customers don't see it.",
+      "turnOn": "Turn on in Site Controls"
+    },
+    "saveFailed": "Could not save the settings",
+    "saving": "Saving",
+    "saveSettings": "Save settings",
+    "readOnly": "Read-only access: these settings cannot be changed.",
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    },
+    "tier": "Tier",
+    "customer": "Customer",
+    "points": "Points",
+    "members": "Members",
+    "pointsRedeemed": "Points redeemed",
+    "filter": "Filter",
+    "on": "On",
+    "off": "Off",
+    "referrer": "Referrer",
+    "friend": "Friend",
+    "rewarded": "Rewarded",
+    "signups": "Signups",
+    "referredRevenue": "Referred revenue",
+    "referrerCount": "{count, plural, one {{n} referrers} other {{n} referrers}}",
+    "referralForm": {
+      "saved": "Referral settings saved",
+      "rewards": "Rewards",
+      "rewardPoints": "Reward points",
+      "rewardPointsHint": "Paid to the referrer per friend. Spendable only, never counts toward tier.",
+      "yearlyCap": "Rewards per customer per year",
+      "yearlyCapHint": "Counted over the last 12 months. A reward taken back frees its slot.",
+      "qualifyDays": "First order within (days)",
+      "qualifyDaysHint": "The friend's first delivered order must be placed this soon after signing up."
+    },
+    "loyaltyForm": {
+      "saved": "Loyalty settings saved",
+      "recalcFailed": "Recalculation failed",
+      "recalcDone": "Checked {users} customers: {earned} points added, {reversed} taken back, {upgrades} tier upgrades.",
+      "earningTitle": "Earning and redeeming",
+      "rupeesPerPoint": "Rupees per point",
+      "rupeesPerPointHint": "Spend this much on products to earn 1 point.",
+      "pointValue": "Value of 1 point (₹)",
+      "pointValueHint": "What a point is worth when redeemed.",
+      "minRedeem": "Minimum points to redeem",
+      "delayDays": "Days after delivery",
+      "delayDaysHint": "Points are added this long after delivery, once returns are unlikely.",
+      "countFrom": "Count orders delivered from",
+      "allPastOrders": "All past orders",
+      "countFromHint": "Leave empty to count every past order.",
+      "clear": "Clear",
+      "tiersTitle": "Tiers",
+      "tiersHint": "A customer moves up when the points they have ever earned reach the threshold, and never moves down. Everyone starts at Bronze, earning 1x.",
+      "pointsNeeded": "Points needed",
+      "earningRate": "Earning rate (x)",
+      "pointsNeededFor": "{tier} points needed",
+      "earningRateFor": "{tier} earning rate",
+      "recalculating": "Recalculating",
+      "recalculate": "Recalculate now"
+    },
+    "birthday": {
+      "description": "Collects customers' birthdays and sends a treat on the day.",
+      "offNote": "Birthday rewards are switched off. Customers aren't asked for a birthday and no birthday emails go out.",
+      "onFile": "Birthdays on file",
+      "coverage": "{percent}% of {count, plural, one {{n} customers} other {{n} customers}}",
+      "next30Days": "Next 30 days",
+      "toCollect": "Still to collect",
+      "campaigns": "Campaigns",
+      "comingUp": "Coming up",
+      "none": "No birthdays in the next 30 days.",
+      "does": {
+        "birthday": "Greets customers on their birthday, with a coupon if one is set",
+        "birthday_collect": "Asks customers without a birthday to add one"
+      }
+    },
+    "loyalty": {
+      "everEarned": "Ever earned",
+      "updated": "Updated",
+      "cardPoints": "<b>{points}</b> pts · <s>{ever}</s> ever",
+      "description": "Points on delivered online orders, tiers, and reward coupons customers redeem from their account.",
+      "offNote": "Loyalty is switched off. Customers don't earn points or see the Rewards page. The first time it's switched on, past orders are counted without emailing anyone.",
+      "outstanding": "Points outstanding",
+      "worth": "Worth {amount} in coupons",
+      "byTier": "By tier",
+      "upgradeOff": "Tier-upgrade emails are off, so customers who move up a tier aren't told. They're sent by the Loyalty Tier Upgrade campaign.",
+      "turnItOn": "Turn it on",
+      "upgradeState": "Tier-upgrade emails are sent by the Loyalty Tier Upgrade campaign, which is <b>{state, select, on {on} other {off}}</b>. <link>Open the campaign</link>",
+      "searchPlaceholder": "Name, email or phone",
+      "allTiers": "All tiers",
+      "noMatch": "No members match.",
+      "empty": "Members appear here once the program is switched on.",
+      "noun": "members"
+    },
+    "overview": {
+      "pointsIssued": "Points issued",
+      "pointsReversed": "Points reversed",
+      "liability": "Liability",
+      "activeMembers": "Active members",
+      "newMembers": "New members",
+      "earned": "Earned",
+      "redeemed": "Redeemed",
+      "balance": "Balance",
+      "invitesSent": "Invites sent",
+      "firstOrders": "First orders",
+      "allTimeSignups": "All-time signups",
+      "chartTitle": "Points issued and redeemed",
+      "byTier": "Members by tier",
+      "topEarners": "Top earners this period",
+      "topReferrers": "Top referrers this period",
+      "orders": "{count, plural, one {{n} orders} other {{n} orders}}",
+      "ofIssued": "{rate} of issued",
+      "pointsHeld": "{count, plural, one {{n} points held} other {{n} points held}}",
+      "membersTotal": "{count, plural, one {{n} members in total} other {{n} members in total}}",
+      "canRedeem": "{count, plural, one {{n} can redeem now} other {{n} can redeem now}}",
+      "chartAria": "Loyalty points issued and redeemed over time",
+      "membersCenter": "members",
+      "allMembers": "All members",
+      "noEarners": "No points earned in this period.",
+      "ofInvites": "{rate} of invites",
+      "pointsPaidCount": "{count, plural, one {{n} points paid} other {{n} points paid}}",
+      "allReferrals": "All referrals",
+      "noReferrers": "No referral signups in this period."
+    },
+    "referrals": {
+      "status": "Status",
+      "joined": "Joined",
+      "pts": "{points} pts",
+      "description": "Customers share a personal link and earn loyalty points when a friend's first order is delivered.",
+      "offLoyalty": "Refer & Earn is switched on but loyalty is off, so no rewards can be paid. Turn loyalty on first.",
+      "offNote": "Refer & Earn is switched off. Customers don't see their referral link.",
+      "friendsJoined": "Friends joined",
+      "pointsPaid": "Points paid",
+      "pointsPaidHint": "Net of rewards taken back",
+      "rejected": "Rejected",
+      "rejectedHint": "Self-referrals blocked",
+      "inviteState": "Invitation emails are sent by the Referral Invite campaign, which is <b>{state, select, on {on} other {off}}</b>. <link>Open the campaign</link>",
+      "title": "Referrals",
+      "searchPlaceholder": "Name or email",
+      "allStatuses": "All statuses",
+      "noMatch": "No referrals match.",
+      "empty": "Referrals appear here once the program is switched on.",
+      "noun": "referrals"
+    },
+    "status": {
+      "joined": "Joined",
+      "rewarded": "Rewarded",
+      "reversed": "Taken back",
+      "capped": "Yearly limit",
+      "rejected": "Rejected"
+    },
+    "rejectReason": {
+      "self": "Referred themselves",
+      "same_phone": "Same phone as referrer",
+      "same_email": "Same email as referrer",
+      "same_device": "Signed up on the referrer's device"
+    },
+    "insights": {
+      "title": "Program activity",
+      "unit": "events",
+      "empty": "No program activity in this range.",
+      "filter": "Program",
+      "loyalty": "Loyalty points",
+      "referrals": "Referral sign-ups",
+      "weekday": "Weekday rhythm",
+      "weekly": "Activity · weekly"
+    }
   }
 }

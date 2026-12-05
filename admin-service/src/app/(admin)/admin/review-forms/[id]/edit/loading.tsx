@@ -1,9 +1,11 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading } from '@/components/admin/kit/skeleton'
 import ReviewFormFormLoading from '../../_components/ReviewFormFormLoading'
 
 export default function Loading() {
+  const t = useTranslations('admin.customers')
   return (
-    <PageLoading back="Review Forms">
+    <PageLoading back={t('reviewForms.title')}>
       <ReviewFormFormLoading />
     </PageLoading>
   )

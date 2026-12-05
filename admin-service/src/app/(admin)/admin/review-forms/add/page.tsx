@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { FormPage, PageHeader } from '@/components/admin/kit'
 import ReviewFormForm from '../ReviewFormForm'
@@ -14,6 +15,7 @@ interface Coupon {
 }
 
 export default async function AddReviewFormPage() {
+  const t = await getTranslations('admin.customers')
   const host = await getHost()
   const coupons = await queryMany<Coupon>(
     'SELECT id, code, description FROM coupons WHERE is_active = true ORDER BY code'
@@ -24,13 +26,13 @@ export default async function AddReviewFormPage() {
       <FormPage
         header={
           <PageHeader
-            back={{ href: ap('/admin/review-forms', host), label: 'Review Forms' }}
-            title="Create Review Form"
-            description="Build a shareable form to collect Google reviews"
+            back={{ href: ap('/admin/review-forms', host), label: t('reviewForms.title') }}
+            title={t('reviewForms.add.title')}
+            description={t('reviewForms.add.description')}
           />
         }
       >
-        <ReviewFormForm submitLabel="Save as Draft" coupons={coupons} />
+        <ReviewFormForm submitLabel={t('reviewForms.form.saveDraft')} coupons={coupons} />
       </FormPage>
     </MobileEditBlock>
   )

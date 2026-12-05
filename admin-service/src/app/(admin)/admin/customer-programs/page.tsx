@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { TabLinks } from '@/components/admin/channels/ui'
 import { cookies } from 'next/headers'
 import { ap } from '@/lib/shared/admin-path'
@@ -19,13 +20,9 @@ export const revalidate = 0
 
 // Each program is switched on or off in Site Controls; one that is off still shows here, greyed out.
 // New programs get a tab here.
-const TABS = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'loyalty', label: 'Loyalty' },
-  { key: 'referrals', label: 'Refer & Earn' },
-  { key: 'birthday', label: 'Birthday rewards' },
-] as const
-type TabKey = (typeof TABS)[number]['key']
+// i18n-keys: admin.customers.programs.tabs.*
+const TABS = ['overview', 'loyalty', 'referrals', 'birthday'] as const
+type TabKey = (typeof TABS)[number]
 
 function pageNumber(value: string | undefined): number {
   return Math.max(1, parseInt(value || '1', 10) || 1)
@@ -36,6 +33,7 @@ export default async function CustomerProgramsPage({
 }: {
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
+  const t = await getTranslations('admin.customers')
   const params = await searchParams
   const host = await getHost()
 
@@ -53,12 +51,12 @@ export default async function CustomerProgramsPage({
     }
   } catch {}
   if (!(await hasPlanScope(role, scopes, 'campaigns:read'))) {
-    return <AccessDenied scopeKey="campaigns" scopeLabel="Programs" />
+    return <AccessDenied scopeKey="campaigns" scopeLabel={t('programs.title')} />
   }
 
   // Overview is the default; an old link carrying loyalty list params (page, tier, search) still opens Loyalty.
   const tab: TabKey =
-    TABS.find(t => t.key === params.tab)?.key ?? (params.page || params.tier || params.search ? 'loyalty' : 'overview')
+    TABS.find(key => key === params.tab) ?? (params.page || params.tier || params.search ? 'loyalty' : 'overview')
   const basePath = ap(PROGRAMS_PATH, host)
   const search = params.search || ''
   const page = pageNumber(params.page)
@@ -66,15 +64,15 @@ export default async function CustomerProgramsPage({
   return (
     <PageBody>
       <PageHeader
-        title="Programs"
-        description="Rewards that keep customers coming back. Switch each one on or off in Site Controls."
+        title={t('programs.title')}
+        description={t('programs.description')}
       />
 
       <TabLinks
-        tabs={TABS.map(t => ({
-          id: t.key,
-          label: t.label,
-          href: t.key === 'overview' ? basePath : `${basePath}?tab=${t.key}`,
+        tabs={TABS.map(key => ({
+          id: key,
+          label: t(`programs.tabs.${key}`),
+          href: key === 'overview' ? basePath : `${basePath}?tab=${key}`,
         }))}
         value={tab}
       />

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import { PERIOD_PRESETS } from '@/lib/overview/period'
 import { SplitRow } from '@/components/admin/kit'
@@ -25,29 +26,37 @@ function Heading({ title }: { title: string }) {
 
 /** The Overview tab's body while its data loads. */
 export function ProgramsOverviewLoading() {
+  const t = useTranslations('admin.customers')
+  const redeemed = t('programs.pointsRedeemed')
+  const rewarded = t('programs.rewarded')
+  const signups = t('programs.signups')
+  const revenue = t('programs.referredRevenue')
+  const loyaltyKpis = [t('programs.overview.pointsIssued'), redeemed, t('programs.overview.pointsReversed'), t('programs.overview.liability'), t('programs.overview.activeMembers'), t('programs.overview.newMembers')]
+  const earned = [t('programs.overview.earned'), t('programs.overview.redeemed'), t('programs.overview.balance')]
+  const referralKpis = [t('programs.overview.invitesSent'), signups, t('programs.overview.firstOrders'), revenue, rewarded, t('programs.overview.allTimeSignups')]
   return (
     <>
-      <Heading title="Loyalty" />
-      <LoadingKpis labels={['Points issued', 'Points redeemed', 'Points reversed', 'Liability', 'Active members', 'New members']} />
+      <Heading title={t('programs.tabs.loyalty')} />
+      <LoadingKpis labels={loyaltyKpis} />
       <SplitRow
         wide={
-          <LoadingChart title="Points issued and redeemed" />
+          <LoadingChart title={t('programs.overview.chartTitle')} />
         }
         narrow={
-          <LoadingSection title="Members by tier">
+          <LoadingSection title={t('programs.overview.byTier')}>
             <Sk className="mx-auto h-36 w-36 rounded-full" />
           </LoadingSection>
         }
       />
-      <LoadingSection title="Top earners this period">
-        <LoadingTable columns={['Customer', 'Tier', 'Earned', 'Redeemed', 'Balance']} numeric={['Earned', 'Redeemed', 'Balance']} rows={5} bare />
+      <LoadingSection title={t('programs.overview.topEarners')}>
+        <LoadingTable columns={[t('programs.customer'), t('programs.tier'), ...earned]} numeric={earned} rows={5} bare />
       </LoadingSection>
       <div className="pt-2">
-        <Heading title="Refer & Earn" />
+        <Heading title={t('programs.tabs.referrals')} />
       </div>
-      <LoadingKpis labels={['Invites sent', 'Signups', 'First orders', 'Referred revenue', 'Rewarded', 'All-time signups']} />
-      <LoadingSection title="Top referrers this period">
-        <LoadingTable columns={['Referrer', 'Signups', 'Rewarded', 'Referred revenue']} numeric={['Signups', 'Rewarded', 'Referred revenue']} rows={5} bare />
+      <LoadingKpis labels={referralKpis} />
+      <LoadingSection title={t('programs.overview.topReferrers')}>
+        <LoadingTable columns={[t('programs.referrer'), signups, rewarded, revenue]} numeric={[signups, rewarded, revenue]} rows={5} bare />
       </LoadingSection>
     </>
   )

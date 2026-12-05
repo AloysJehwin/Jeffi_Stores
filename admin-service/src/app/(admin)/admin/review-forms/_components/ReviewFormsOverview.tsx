@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { REVIEW_FORMS_INSIGHTS } from './review-forms-insights'
+import { reviewFormsInsights } from './review-forms-insights'
 import Link from 'next/link'
 import {
   AttentionList,
@@ -38,6 +40,8 @@ interface Data {
 }
 
 export default function ReviewFormsOverview() {
+  const t = useTranslations('admin.customers')
+  const insights = useMemo(() => reviewFormsInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   // Follows the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(REVIEW_FORM_FIELDS, { omit: ['from', 'to'] })
@@ -49,12 +53,12 @@ export default function ReviewFormsOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={REVIEW_FORMS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="review_forms"
         fields={REVIEW_FORM_FIELDS}
         search={REVIEW_FORM_SEARCH}
-        noun="Forms"
+        noun={t('reviewForms.forms')}
         tab="overview"
         period
       />
@@ -64,57 +68,57 @@ export default function ReviewFormsOverview() {
       ) : (
         <>
           <KpiGrid>
-            <Kpi label="Active forms" value={count(data.state.active)} sub={`${count(data.state.forms)} in total`} />
+            <Kpi label={t('reviewForms.overview.activeForms')} value={count(data.state.active)} sub={t('reviewForms.overview.inTotal', { count: count(data.state.forms) })} />
             <Kpi
-              label="Submissions"
+              label={t('reviewForms.submissions')}
               value={count(c.submissions)}
               delta={delta(c.submissions, p.submissions)}
               highlight
             />
             <Kpi
-              label="Requests sent"
+              label={t('reviewForms.overview.requestsSent')}
               value={count(c.requests)}
               delta={delta(c.requests, p.requests)}
-              sub="review-form messages"
+              sub={t('reviewForms.overview.requestsSub')}
             />
             <Kpi
-              label="Conversion"
+              label={t('reviewForms.overview.conversion')}
               value={pct(c.conversion)}
               delta={delta(c.conversion, p.conversion)}
-              sub="submissions per request"
+              sub={t('reviewForms.overview.conversionSub')}
             />
             <Kpi
-              label="Approved"
+              label={t('reviewForms.overview.approved')}
               value={count(c.approved)}
               delta={delta(c.approved, p.approved)}
-              sub={`${pct(c.approval_rate)} approval rate`}
+              sub={t('reviewForms.overview.approvalRate', { rate: pct(c.approval_rate) })}
             />
             <Kpi
-              label="Coupons issued"
+              label={t('reviewForms.overview.couponsIssued')}
               value={count(c.coupons)}
               delta={delta(c.coupons, p.coupons)}
-              sub={`${count(data.state.pending)} pending review`}
+              sub={t('reviewForms.overview.pendingReview', { count: count(data.state.pending) })}
             />
           </KpiGrid>
 
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
           <Section
-            title="Forms"
+            title={t('reviewForms.forms')}
             action={
               <Link href={ap('/admin/review-forms?tab=list')} className="text-xs text-accent-500 hover:underline">
-                Manage forms
+                {t('reviewForms.overview.manage')}
               </Link>
             }
           >
             <Table
               rows={data.forms}
               rowKey={r => r.id}
-              empty="No forms yet."
+              empty={t('reviewForms.overview.empty')}
               cols={[
                 {
                   key: 'title',
-                  label: 'Form',
+                  label: t('reviewForms.overview.cols.form'),
                   render: r => (
                     <span className="inline-flex items-center gap-2">
                       <Link
@@ -123,42 +127,42 @@ export default function ReviewFormsOverview() {
                       >
                         {r.title}
                       </Link>
-                      {!r.active && <Badge>Off</Badge>}
+                      {!r.active && <Badge>{t('reviewForms.overview.off')}</Badge>}
                     </span>
                   ),
                 },
                 {
                   key: 'coupon',
-                  label: 'Reward',
+                  label: t('reviewForms.overview.cols.reward'),
                   render: r =>
                     r.coupon_code ? (
                       <span className="font-mono text-xs">{r.coupon_code}</span>
                     ) : (
-                      <Badge tone="amber">None</Badge>
+                      <Badge tone="amber">{t('reviewForms.none')}</Badge>
                     ),
                 },
                 {
                   key: 'subs',
-                  label: 'Submissions',
+                  label: t('reviewForms.submissions'),
                   num: true,
                   render: r => count(r.submissions),
                   sort: r => r.submissions,
                 },
                 {
                   key: 'pending',
-                  label: 'Pending',
+                  label: t('reviewForms.overview.cols.pending'),
                   num: true,
                   render: r => (r.pending ? <span className="text-amber-600">{count(r.pending)}</span> : '-'),
                   sort: r => r.pending,
                 },
                 {
                   key: 'approved',
-                  label: 'Approved',
+                  label: t('reviewForms.overview.approved'),
                   num: true,
                   render: r => count(r.approved),
                   sort: r => r.approved,
                 },
-                { key: 'all', label: 'All time', num: true, render: r => count(r.all_time), sort: r => r.all_time },
+                { key: 'all', label: t('reviewForms.overview.cols.allTime'), num: true, render: r => count(r.all_time), sort: r => r.all_time },
               ]}
             />
           </Section>

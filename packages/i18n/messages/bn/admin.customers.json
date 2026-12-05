@@ -4549,5 +4549,389 @@
         "other": "পাওয়া যাচ্ছে না"
       }
     }
+  },
+  "reviewForms": {
+    "title": "রিভিউ ফর্ম",
+    "description": "শেয়ার করার যোগ্য ফর্ম, যা Google রিভিউয়ের জন্য গ্রাহকদের পুরস্কার দেয়",
+    "noun": "রিভিউ ফর্ম",
+    "forms": "ফর্ম",
+    "tabs": {
+      "overview": "সংক্ষিপ্ত বিবরণ",
+      "drafts": "খসড়া"
+    },
+    "createForm": "ফর্ম তৈরি করুন",
+    "none": "নেই",
+    "coupon": "কুপন",
+    "template": "টেমপ্লেট",
+    "submissions": "জমা",
+    "status": "স্ট্যাটাস",
+    "active": "সক্রিয়",
+    "inactive": "নিষ্ক্রিয়",
+    "cols": {
+      "title": "শিরোনাম",
+      "link": "শেয়ার লিঙ্ক"
+    },
+    "drafts": {
+      "ready": "প্রকাশের জন্য প্রস্তুত ({count})",
+      "notOnList": "এখনও লাইভ তালিকায় প্রকাশিত হয়নি",
+      "newForm": "নতুন ফর্ম — এখনও প্রকাশিত হয়নি",
+      "publishConfirm": "\"{title}\" লাইভ ফর্ম তালিকায় প্রকাশ করবেন?",
+      "discardConfirm": "খসড়া ফর্ম \"{title}\" মুছে ফেলবেন? এটি আর ফেরানো যাবে না।",
+      "by": "{author}-এর খসড়া"
+    },
+    "table": {
+      "type": "ধরন",
+      "feedback": "ফিডব্যাক",
+      "testimonial": "প্রশংসাপত্র",
+      "open": "খুলুন ↗",
+      "viewCount": "{count} দেখুন",
+      "editForm": "ফর্ম সম্পাদনা করুন",
+      "deleteForm": "রিভিউ ফর্ম মুছুন",
+      "deleteMessage": "রিভিউ ফর্ম \"{title}\" মুছে ফেলবেন? এই কাজটি আর ফেরানো যাবে না।",
+      "delete": "মুছুন",
+      "deleteFailed": "ফর্ম মোছা যায়নি",
+      "emptyTitle": "এখনও কোনো রিভিউ ফর্ম নেই।",
+      "emptyBody": "আপনার প্রথম ফর্ম তৈরি করুন!",
+      "openForm": "ফর্ম খুলুন ↗"
+    },
+    "typeInline": {
+      "google_review": "Google রিভিউ",
+      "product_feedback": "প্রোডাক্ট ফিডব্যাক",
+      "testimonial": "প্রশংসাপত্র"
+    },
+    "mobile": {
+      "linkCopied": "লিঙ্ক কপি হয়েছে",
+      "copyFailed": "লিঙ্ক কপি করা যায়নি",
+      "deleteMessage": "\"{title}\" মুছে ফেলবেন? এটি আর ফেরানো যাবে না।",
+      "deleteFailed": "ফর্ম মোছা যায়নি।",
+      "deleted": "\"{title}\" মুছে ফেলা হয়েছে",
+      "openPublic": "পাবলিক ফর্ম খুলুন",
+      "copyLink": "শেয়ার লিঙ্ক কপি করুন",
+      "viewSubmissions": "জমাগুলি দেখুন",
+      "deleteForm": "ফর্ম মুছুন",
+      "open": "{title} খুলুন",
+      "summary": "কুপন: {coupon} · {count, plural, one {{n}টি জমা} other {{n}টি জমা}}",
+      "actions": "অ্যাকশন",
+      "shareableLink": "শেয়ার লিঙ্ক"
+    },
+    "overview": {
+      "activeForms": "সক্রিয় ফর্ম",
+      "inTotal": "মোট {count}",
+      "requestsSent": "পাঠানো অনুরোধ",
+      "requestsSub": "রিভিউ ফর্মের বার্তা",
+      "conversion": "কনভার্সন",
+      "conversionSub": "প্রতি অনুরোধে জমা",
+      "approved": "অনুমোদিত",
+      "approvalRate": "অনুমোদনের হার {rate}",
+      "couponsIssued": "দেওয়া কুপন",
+      "pendingReview": "{count}টি যাচাইয়ের অপেক্ষায়",
+      "manage": "ফর্ম পরিচালনা করুন",
+      "empty": "এখনও কোনো ফর্ম নেই।",
+      "off": "বন্ধ",
+      "cols": {
+        "form": "ফর্ম",
+        "reward": "পুরস্কার",
+        "pending": "অপেক্ষমাণ",
+        "allTime": "সর্বমোট"
+      }
+    },
+    "insights": {
+      "title": "রিভিউ ফর্মের উত্তর",
+      "unit": "উত্তর",
+      "empty": "এই সীমায় কোনো উত্তর নেই।",
+      "weekday": "সপ্তাহের দিনের ধারা",
+      "weekly": "স্ট্যাটাস অনুযায়ী উত্তর · সাপ্তাহিক"
+    },
+    "templates": {
+      "google_review": {
+        "label": "Google রিভিউ",
+        "description": "গ্রাহকদের Google-এ পাঠান, তারপর তাঁদের স্ক্রিনশট নিন"
+      },
+      "product_feedback": {
+        "label": "প্রোডাক্ট ফিডব্যাক",
+        "description": "কেনাকাটার রেটিং ও লিখিত মতামত নিন"
+      },
+      "testimonial": {
+        "label": "প্রশংসাপত্র",
+        "description": "লিখিত প্রশংসাপত্র নিন, চাইলে ছবিসহ"
+      }
+    },
+    "form": {
+      "templateRequired": "টেমপ্লেট *",
+      "titleRequired": "ফর্মের শিরোনাম *",
+      "titlePlaceholder": "যেমন: আমাদের একটি Google রিভিউ দিন",
+      "slugRequired": "স্লাগ *",
+      "slugPlaceholder": "যেমন: google-review",
+      "googleUrlRequired": "Google রিভিউ URL *",
+      "googleUrlHint": "স্ক্রিনশট জমা দেওয়ার আগে গ্রাহকদের প্রথমে এখানে পাঠানো হয়",
+      "rewardCoupon": "পুরস্কার কুপন",
+      "noCoupon": "— কোনো কুপন নেই —",
+      "noCoupons": "কোনো সক্রিয় কুপন নেই। <link>আগে একটি তৈরি করুন।</link>",
+      "description": "বিবরণ",
+      "descriptionPlaceholder": "ঐচ্ছিক — ফর্ম পৃষ্ঠায় গ্রাহক দেখতে পাবেন",
+      "activeToggle": "সক্রিয় (ফর্ম জমা গ্রহণ করে)",
+      "customFields": "কাস্টম ফিল্ড",
+      "addField": "+ ফিল্ড যোগ করুন",
+      "noFields": "এখনও কোনো কাস্টম ফিল্ড নেই — যোগ করতে \"ফিল্ড যোগ করুন\" চাপুন",
+      "fieldLabel": "ফিল্ডের নাম",
+      "required": "আবশ্যক",
+      "removeField": "ফিল্ড সরান",
+      "livePreview": "লাইভ প্রিভিউ",
+      "draftPending": "খসড়া অপেক্ষমাণ",
+      "saving": "সেভ হচ্ছে…",
+      "saveDraft": "খসড়া হিসেবে সেভ করুন",
+      "publishing": "প্রকাশ হচ্ছে…",
+      "updatePublish": "আপডেট করে প্রকাশ করুন",
+      "saveChanges": "পরিবর্তন সেভ করুন",
+      "failedSave": "সেভ করা যায়নি",
+      "failedPublish": "প্রকাশ করা যায়নি",
+      "failedSaveDraft": "খসড়া সেভ করা যায়নি",
+      "failedSaveForm": "ফর্ম সেভ করা যায়নি",
+      "fieldTypes": {
+        "text": "ছোট লেখা",
+        "textarea": "বড় লেখা",
+        "image": "ছবি আপলোড",
+        "rating": "স্টার রেটিং"
+      },
+      "preview": {
+        "title": "ফর্মের শিরোনাম",
+        "unnamedField": "(নামহীন ফিল্ড)"
+      }
+    },
+    "add": {
+      "title": "রিভিউ ফর্ম তৈরি করুন",
+      "description": "Google রিভিউ সংগ্রহের জন্য শেয়ার করার যোগ্য ফর্ম বানান"
+    },
+    "edit": {
+      "draftForm": "খসড়া ফর্ম সম্পাদনা করুন",
+      "draftTitled": "খসড়া সম্পাদনা করুন · {title}",
+      "draft": "খসড়া সম্পাদনা করুন",
+      "title": "রিভিউ ফর্ম সম্পাদনা করুন",
+      "badge": "খসড়া"
+    },
+    "view": {
+      "unpublished": "অপ্রকাশিত",
+      "draftCount": "{count, plural, one {{n}টি খসড়া} other {{n}টি খসড়া}}",
+      "slug": "স্লাগ",
+      "created": "তৈরি হয়েছে",
+      "edit": "সম্পাদনা করুন",
+      "editMyDraft": "আমার খসড়া সম্পাদনা করুন",
+      "details": "বিস্তারিত",
+      "googleUrl": "Google URL",
+      "open": "খুলুন",
+      "publicLink": "পাবলিক লিঙ্ক",
+      "questions": "প্রশ্ন",
+      "fieldCount": "{count, plural, one {{n}টি ফিল্ড} other {{n}টি ফিল্ড}}",
+      "noQuestions": "কোনো কাস্টম প্রশ্ন নেই।",
+      "untitled": "শিরোনামহীন",
+      "required": "আবশ্যক",
+      "fieldTypes": {
+        "text": "ছোট লেখা",
+        "textarea": "বড় লেখা",
+        "image": "ছবি",
+        "rating": "রেটিং"
+      }
+    },
+    "review": {
+      "titleFor": "{title} — জমা",
+      "total": "মোট {count}",
+      "rejectTitle": "জমা প্রত্যাখ্যান করবেন?",
+      "rejectMessage": "প্রত্যাখ্যাত জমা এই পৃষ্ঠা থেকে আবার অনুমোদন করা যাবে না।",
+      "reject": "প্রত্যাখ্যান করুন",
+      "approve": "অনুমোদন করুন",
+      "all": "সব",
+      "status": {
+        "pending": "অপেক্ষমাণ",
+        "approved": "অনুমোদিত",
+        "rejected": "প্রত্যাখ্যাত"
+      },
+      "statusInline": {
+        "pending": "অপেক্ষমাণ",
+        "approved": "অনুমোদিত",
+        "rejected": "প্রত্যাখ্যাত"
+      },
+      "empty": "এখনও কোনো জমা নেই",
+      "screenshotAlt": "রিভিউয়ের স্ক্রিনশট",
+      "coupon": "কুপন: <b>{code}</b>"
+    }
+  },
+  "programs": {
+    "title": "প্রোগ্রাম",
+    "description": "যে পুরস্কার গ্রাহকদের বারবার ফিরিয়ে আনে। প্রতিটি সাইট কন্ট্রোলস থেকে চালু বা বন্ধ করুন।",
+    "tabs": {
+      "overview": "সংক্ষিপ্ত বিবরণ",
+      "loyalty": "লয়্যালটি",
+      "referrals": "রেফার করে আয়",
+      "birthday": "জন্মদিনের পুরস্কার"
+    },
+    "section": {
+      "off": "{title} বন্ধ আছে। গ্রাহকেরা এটি দেখতে পান না।",
+      "turnOn": "সাইট কন্ট্রোলসে চালু করুন"
+    },
+    "saveFailed": "সেটিংস সেভ করা যায়নি",
+    "saving": "সেভ হচ্ছে",
+    "saveSettings": "সেটিংস সেভ করুন",
+    "readOnly": "শুধু দেখার অনুমতি: এই সেটিংস বদলানো যাবে না।",
+    "tiers": {
+      "bronze": "ব্রোঞ্জ",
+      "silver": "সিলভার",
+      "gold": "গোল্ড",
+      "platinum": "প্ল্যাটিনাম"
+    },
+    "tier": "স্তর",
+    "customer": "গ্রাহক",
+    "points": "পয়েন্ট",
+    "members": "সদস্য",
+    "pointsRedeemed": "রিডিম করা পয়েন্ট",
+    "filter": "ফিল্টার",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "referrer": "রেফারকারী",
+    "friend": "বন্ধু",
+    "rewarded": "পুরস্কার দেওয়া হয়েছে",
+    "signups": "সাইন-আপ",
+    "referredRevenue": "রেফারেল থেকে আয়",
+    "referrerCount": "{count, plural, one {{n} জন রেফারকারী} other {{n} জন রেফারকারী}}",
+    "referralForm": {
+      "saved": "রেফারেল সেটিংস সেভ হয়েছে",
+      "rewards": "পুরস্কার",
+      "rewardPoints": "রিওয়ার্ড পয়েন্ট",
+      "rewardPointsHint": "প্রতিটি বন্ধুর জন্য রেফারকারী পান। শুধু খরচ করা যায়, স্তরের হিসাবে কখনও ধরা হয় না।",
+      "yearlyCap": "প্রতি গ্রাহকের বছরে পুরস্কার",
+      "yearlyCapHint": "গত 12 মাসে গোনা হয়। ফেরত নেওয়া পুরস্কার তার জায়গা খালি করে।",
+      "qualifyDays": "প্রথম অর্ডারের সময়সীমা (দিন)",
+      "qualifyDaysHint": "বন্ধুর প্রথম ডেলিভার হওয়া অর্ডার সাইন-আপের পর এই সময়ের মধ্যেই দিতে হবে।"
+    },
+    "loyaltyForm": {
+      "saved": "লয়্যালটি সেটিংস সেভ হয়েছে",
+      "recalcFailed": "পুনরায় হিসাব ব্যর্থ হয়েছে",
+      "recalcDone": "{users} জন গ্রাহক যাচাই হয়েছে: {earned} পয়েন্ট যোগ হয়েছে, {reversed} ফেরত নেওয়া হয়েছে, {upgrades} স্তর আপগ্রেড।",
+      "earningTitle": "অর্জন ও রিডিম",
+      "rupeesPerPoint": "প্রতি পয়েন্টে টাকা",
+      "rupeesPerPointHint": "1 পয়েন্ট পেতে পণ্যে এত টাকা খরচ করতে হবে।",
+      "pointValue": "1 পয়েন্টের মূল্য (₹)",
+      "pointValueHint": "রিডিম করার সময় একটি পয়েন্টের দাম।",
+      "minRedeem": "রিডিমের ন্যূনতম পয়েন্ট",
+      "delayDays": "ডেলিভারির পরের দিন",
+      "delayDaysHint": "রিটার্নের সম্ভাবনা কমে গেলে, ডেলিভারির এত দিন পরে পয়েন্ট যোগ হয়।",
+      "countFrom": "এই তারিখ থেকে ডেলিভার হওয়া অর্ডার গুনুন",
+      "allPastOrders": "আগের সব অর্ডার",
+      "countFromHint": "আগের সব অর্ডার গুনতে ফাঁকা রাখুন।",
+      "clear": "মুছুন",
+      "tiersTitle": "স্তরসমূহ",
+      "tiersHint": "এ পর্যন্ত অর্জিত পয়েন্ট সীমায় পৌঁছালে গ্রাহক উপরের স্তরে ওঠেন, কখনও নিচে নামেন না। সবাই ব্রোঞ্জ থেকে 1x অর্জনে শুরু করেন।",
+      "pointsNeeded": "প্রয়োজনীয় পয়েন্ট",
+      "earningRate": "অর্জনের হার (x)",
+      "pointsNeededFor": "{tier}-এর প্রয়োজনীয় পয়েন্ট",
+      "earningRateFor": "{tier}-এর অর্জনের হার",
+      "recalculating": "আবার হিসাব হচ্ছে",
+      "recalculate": "এখনই আবার হিসাব করুন"
+    },
+    "birthday": {
+      "description": "গ্রাহকদের জন্মদিন সংগ্রহ করে এবং সেদিন উপহার পাঠায়।",
+      "offNote": "জন্মদিনের পুরস্কার বন্ধ আছে। গ্রাহকদের জন্মদিন জিজ্ঞাসা করা হয় না এবং জন্মদিনের ইমেল যায় না।",
+      "onFile": "নথিভুক্ত জন্মদিন",
+      "coverage": "{count, plural, one {{n} জন গ্রাহকের} other {{n} জন গ্রাহকের}} {percent}%",
+      "next30Days": "পরের 30 দিন",
+      "toCollect": "এখনও সংগ্রহ বাকি",
+      "campaigns": "ক্যাম্পেইন",
+      "comingUp": "আসন্ন",
+      "none": "পরের 30 দিনে কোনো জন্মদিন নেই।",
+      "does": {
+        "birthday": "জন্মদিনে গ্রাহকদের শুভেচ্ছা পাঠায়, কুপন সেট থাকলে সেটিসহ",
+        "birthday_collect": "যাঁদের জন্মদিন নেই, সেই গ্রাহকদের তা যোগ করতে বলে"
+      }
+    },
+    "loyalty": {
+      "everEarned": "মোট অর্জিত",
+      "updated": "আপডেট",
+      "cardPoints": "<b>{points}</b> পয়েন্ট · মোট <s>{ever}</s>",
+      "description": "ডেলিভার হওয়া অনলাইন অর্ডারে পয়েন্ট, স্তর, আর গ্রাহকেরা অ্যাকাউন্ট থেকে রিডিম করেন এমন পুরস্কার কুপন।",
+      "offNote": "লয়্যালটি বন্ধ আছে। গ্রাহকেরা পয়েন্ট পান না বা রিওয়ার্ডস পৃষ্ঠা দেখতে পান না। প্রথমবার চালু করলে কাউকে ইমেল না পাঠিয়েই আগের অর্ডার গোনা হয়।",
+      "outstanding": "বকেয়া পয়েন্ট",
+      "worth": "কুপনে {amount} মূল্যের",
+      "byTier": "স্তর অনুযায়ী",
+      "upgradeOff": "স্তর-আপগ্রেড ইমেল বন্ধ আছে, তাই উপরের স্তরে ওঠা গ্রাহকদের জানানো হয় না। এগুলি Loyalty Tier Upgrade ক্যাম্পেইন পাঠায়।",
+      "turnItOn": "চালু করুন",
+      "upgradeState": "স্তর-আপগ্রেড ইমেল Loyalty Tier Upgrade ক্যাম্পেইন পাঠায়, যা এখন <b>{state, select, on {চালু} other {বন্ধ}}</b> আছে। <link>ক্যাম্পেইন খুলুন</link>",
+      "searchPlaceholder": "নাম, ইমেল বা ফোন",
+      "allTiers": "সব স্তর",
+      "noMatch": "কোনো সদস্য মেলেনি।",
+      "empty": "প্রোগ্রাম চালু হলে সদস্যরা এখানে দেখা যাবেন।",
+      "noun": "সদস্য"
+    },
+    "overview": {
+      "pointsIssued": "দেওয়া পয়েন্ট",
+      "pointsReversed": "ফেরত নেওয়া পয়েন্ট",
+      "liability": "দায়",
+      "activeMembers": "সক্রিয় সদস্য",
+      "newMembers": "নতুন সদস্য",
+      "earned": "অর্জিত",
+      "redeemed": "রিডিম করা",
+      "balance": "ব্যালেন্স",
+      "invitesSent": "পাঠানো আমন্ত্রণ",
+      "firstOrders": "প্রথম অর্ডার",
+      "allTimeSignups": "সর্বমোট সাইন-আপ",
+      "chartTitle": "দেওয়া ও রিডিম করা পয়েন্ট",
+      "byTier": "স্তর অনুযায়ী সদস্য",
+      "topEarners": "এই সময়কালের শীর্ষ অর্জনকারী",
+      "topReferrers": "এই সময়কালের শীর্ষ রেফারকারী",
+      "orders": "{count, plural, one {{n}টি অর্ডার} other {{n}টি অর্ডার}}",
+      "ofIssued": "দেওয়া পয়েন্টের {rate}",
+      "pointsHeld": "{count, plural, one {{n} পয়েন্ট জমা} other {{n} পয়েন্ট জমা}}",
+      "membersTotal": "{count, plural, one {মোট {n} জন সদস্য} other {মোট {n} জন সদস্য}}",
+      "canRedeem": "{count, plural, one {{n} জন এখন রিডিম করতে পারেন} other {{n} জন এখন রিডিম করতে পারেন}}",
+      "chartAria": "সময়ের সাথে দেওয়া ও রিডিম করা লয়্যালটি পয়েন্ট",
+      "membersCenter": "সদস্য",
+      "allMembers": "সব সদস্য",
+      "noEarners": "এই সময়কালে কোনো পয়েন্ট অর্জিত হয়নি।",
+      "ofInvites": "আমন্ত্রণের {rate}",
+      "pointsPaidCount": "{count, plural, one {{n} পয়েন্ট দেওয়া হয়েছে} other {{n} পয়েন্ট দেওয়া হয়েছে}}",
+      "allReferrals": "সব রেফারেল",
+      "noReferrers": "এই সময়কালে কোনো রেফারেল সাইন-আপ নেই।"
+    },
+    "referrals": {
+      "status": "অবস্থা",
+      "joined": "যোগ দিয়েছেন",
+      "pts": "{points} পয়েন্ট",
+      "description": "গ্রাহকেরা নিজস্ব লিঙ্ক শেয়ার করেন এবং বন্ধুর প্রথম অর্ডার ডেলিভার হলে লয়্যালটি পয়েন্ট পান।",
+      "offLoyalty": "রেফার করে আয় চালু আছে কিন্তু লয়্যালটি বন্ধ, তাই কোনো পুরস্কার দেওয়া যাবে না। আগে লয়্যালটি চালু করুন।",
+      "offNote": "রেফার করে আয় বন্ধ আছে। গ্রাহকেরা তাঁদের রেফারেল লিঙ্ক দেখতে পান না।",
+      "friendsJoined": "যোগ দেওয়া বন্ধু",
+      "pointsPaid": "দেওয়া পয়েন্ট",
+      "pointsPaidHint": "ফেরত নেওয়া পুরস্কার বাদে",
+      "rejected": "প্রত্যাখ্যাত",
+      "rejectedHint": "নিজেকে রেফার করা আটকানো হয়েছে",
+      "inviteState": "আমন্ত্রণ ইমেল Referral Invite ক্যাম্পেইন পাঠায়, যা এখন <b>{state, select, on {চালু} other {বন্ধ}}</b> আছে। <link>ক্যাম্পেইন খুলুন</link>",
+      "title": "রেফারেল",
+      "searchPlaceholder": "নাম বা ইমেল",
+      "allStatuses": "সব অবস্থা",
+      "noMatch": "কোনো রেফারেল মেলেনি।",
+      "empty": "প্রোগ্রাম চালু হলে রেফারেল এখানে দেখা যাবে।",
+      "noun": "রেফারেল"
+    },
+    "status": {
+      "joined": "যোগ দিয়েছেন",
+      "rewarded": "পুরস্কার দেওয়া হয়েছে",
+      "reversed": "ফেরত নেওয়া হয়েছে",
+      "capped": "বার্ষিক সীমা",
+      "rejected": "প্রত্যাখ্যাত"
+    },
+    "rejectReason": {
+      "self": "নিজেকেই রেফার করেছেন",
+      "same_phone": "রেফারকারীর একই ফোন",
+      "same_email": "রেফারকারীর একই ইমেল",
+      "same_device": "রেফারকারীর ডিভাইসে সাইন-আপ"
+    },
+    "insights": {
+      "title": "প্রোগ্রামের কার্যকলাপ",
+      "unit": "ইভেন্ট",
+      "empty": "এই সময়সীমায় প্রোগ্রামের কোনো কার্যকলাপ নেই।",
+      "filter": "প্রোগ্রাম",
+      "loyalty": "লয়্যালটি পয়েন্ট",
+      "referrals": "রেফারেল সাইন-আপ",
+      "weekday": "সপ্তাহের দিনের ধারা",
+      "weekly": "কার্যকলাপ · সাপ্তাহিক"
+    }
   }
 }

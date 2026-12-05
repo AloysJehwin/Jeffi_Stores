@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Eye, Trash2, ExternalLink, Link as LinkIcon, ClipboardList } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Props) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -42,17 +44,17 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
   async function copyLink(f: FormRow) {
     try {
       await navigator.clipboard.writeText(formUrl(f))
-      showToast('Link copied', 'success')
+      showToast(t('reviewForms.mobile.linkCopied'), 'success')
     } catch {
-      showToast('Could not copy link', 'error')
+      showToast(t('reviewForms.mobile.copyFailed'), 'error')
     }
   }
 
   async function deleteForm(f: FormRow) {
     const ok = await confirm({
-      title: 'Delete Review Form',
-      message: `Delete "${f.title}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('reviewForms.table.deleteForm'),
+      message: t('reviewForms.mobile.deleteMessage', { title: f.title }),
+      confirmLabel: t('reviewForms.table.delete'),
       variant: 'danger',
     })
     if (!ok || busy) return
@@ -61,11 +63,11 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
       const res = await fetch(`/api/admin/review-forms/${f.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to delete form.', 'error')
+        showToast(data.error || t('reviewForms.mobile.deleteFailed'), 'error')
         return
       }
       setSelected(null)
-      showToast(`"${f.title}" deleted`, 'success')
+      showToast(t('reviewForms.mobile.deleted', { title: f.title }), 'success')
       router.refresh()
     } finally {
       setBusy(false)
@@ -76,19 +78,19 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
     const actions: MobileAction[] = [
       {
         key: 'open',
-        label: 'Open public form',
+        label: t('reviewForms.mobile.openPublic'),
         icon: <ExternalLink className="w-4 h-4" />,
         onSelect: () => window.open(formUrl(f), '_blank', 'noopener,noreferrer'),
       },
       {
         key: 'copy',
-        label: 'Copy shareable link',
+        label: t('reviewForms.mobile.copyLink'),
         icon: <LinkIcon className="w-4 h-4" />,
         onSelect: () => copyLink(f),
       },
       {
         key: 'submissions',
-        label: 'View submissions',
+        label: t('reviewForms.mobile.viewSubmissions'),
         icon: <ClipboardList className="w-4 h-4" />,
         onSelect: () => router.push(ap(`/admin/review-forms/${f.id}/submissions`)),
       },
@@ -96,7 +98,7 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
     if (canWrite) {
       actions.push({
         key: 'delete',
-        label: 'Delete form',
+        label: t('reviewForms.mobile.deleteForm'),
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
         disabled: busy,
@@ -110,18 +112,18 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
     <div className="space-y-2">
       {forms.map(f => (
         <div key={f.id}>
-          <MobileListCard ariaLabel={`Open ${f.title}`} onTap={() => setSelected(f)}>
+          <MobileListCard ariaLabel={t('reviewForms.mobile.open', { title: f.title })} onTap={() => setSelected(f)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={f.title}>{f.title}</div>
                 <div className="text-xs text-foreground-muted truncate" title={`/${f.slug}`}>/{f.slug}</div>
               </div>
               <span className={`flex-shrink-0 ${badgeCls(f.is_active ? 'green' : 'muted')}`}>
-                {f.is_active ? 'Active' : 'Inactive'}
+                {f.is_active ? t('reviewForms.active') : t('reviewForms.inactive')}
               </span>
             </div>
             <div className="text-xs text-foreground-muted mt-2">
-              Coupon: {f.coupon_code || 'None'} · {f.submissions_count} submissions
+              {t('reviewForms.mobile.summary', { coupon: f.coupon_code || t('reviewForms.none'), count: Number(f.submissions_count), n: String(f.submissions_count) })}
             </div>
           </MobileListCard>
         </div>
@@ -138,7 +140,7 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
             onClick={() => setActionsOpen(true)}
             className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600"
           >
-            Actions
+            {t('reviewForms.mobile.actions')}
           </button>
         }
       >
@@ -146,21 +148,21 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
               <span className={badgeCls(selected.is_active ? 'green' : 'muted')}>
-                {selected.is_active ? 'Active' : 'Inactive'}
+                {selected.is_active ? t('reviewForms.active') : t('reviewForms.inactive')}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
-                <p className="text-xs text-foreground-muted">Coupon</p>
-                <p className="text-sm text-foreground font-medium break-words">{selected.coupon_code || 'None'}</p>
+                <p className="text-xs text-foreground-muted">{t('reviewForms.coupon')}</p>
+                <p className="text-sm text-foreground font-medium break-words">{selected.coupon_code || t('reviewForms.none')}</p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Submissions</p>
+                <p className="text-xs text-foreground-muted">{t('reviewForms.submissions')}</p>
                 <p className="text-sm text-foreground font-medium">{selected.submissions_count}</p>
               </div>
             </div>
             <div className="border-t border-border-default pt-4">
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Shareable link</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('reviewForms.mobile.shareableLink')}</p>
               <p className="text-sm text-accent-500 break-all">{formUrl(selected)}</p>
             </div>
           </div>
