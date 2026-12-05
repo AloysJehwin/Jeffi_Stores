@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Package, CheckCircle, XCircle, HelpCircle, ChevronLeft, ChevronRight, Search, AlertTriangle } from 'lucide-react'
 import AdminSelect from '../AdminSelect'
 import CopySku from '@/components/ui/CopySku'
@@ -35,6 +36,8 @@ export interface QuotationConfirmItem {
   requestedText?: string
 }
 
+type Translate = (key: string, values?: Record<string, string>) => string
+
 const EPS = 1e-6
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 const stepOf = (u: SellUnitOption) => (u.qtyStep > 0 ? u.qtyStep : 1)
@@ -59,7 +62,7 @@ function normUnits(list: unknown): SellUnitOption[] {
 const canonUnit = normUnit
 const unitMatches = (u: SellUnitOption, want: string) => canonUnit(u.unit) === want || canonUnit(u.label) === want
 /** The unit the customer wrote, for display ('pcs' for pieces). */
-const askedUnit = (w: string | null | undefined) => (!w || canonUnit(w) === 'pc' ? 'pcs' : w)
+const askedUnit = (w: string | null | undefined, t: Translate) => (!w || canonUnit(w) === 'pc' ? t('agent.pcs') : w)
 
 /** Rounds up to the unit's step, then into its min/max. */
 function snap(qty: number, u: SellUnitOption): number {
@@ -71,7 +74,7 @@ function snap(qty: number, u: SellUnitOption): number {
 }
 
 /** Starting unit and quantity: the requested unit when the line sells in it, otherwise qty is pieces converted to the selling unit. */
-function initialQty(line: ResolverLine, units: SellUnitOption[]): { unit: string | null; qty: number; note: string | null } {
+function initialQty(line: ResolverLine, units: SellUnitOption[], t: Translate): { unit: string | null; qty: number; note: string | null } {
   const requested = Number(line.qty) || 0
   if (!units.length) return { unit: null, qty: requested, note: null }
   const want = line.requestedUnit ? canonUnit(line.requestedUnit) : ''
@@ -81,19 +84,19 @@ function initialQty(line: ResolverLine, units: SellUnitOption[]): { unit: string
   const piece = !want || want === 'pc' ? units.find(x => x.dimension === 'count' && x.factor === 1) : undefined
   const u = piece ?? units.find(x => x.isDefault) ?? units[0]
   const qty = snap(isCount(u) ? requested / u.factor : requested, u)
-  const asked = `${fmtQty(requested)} ${askedUnit(line.requestedUnit)} requested`
+  const asked = { requested: fmtQty(requested), asked: askedUnit(line.requestedUnit, t), qty: fmtQty(qty), unit: u.label }
   let note: string | null = null
   if (isCount(u)) {
     const pcs = round6(qty * u.factor)
-    if (Math.abs(pcs - requested) > EPS) note = `${asked} → ${fmtQty(qty)} ${u.label} = ${fmtQty(pcs)} pcs`
-  } else if (Math.abs(qty - requested) > EPS) note = `${asked} → ${fmtQty(qty)} ${u.label}`
+    if (Math.abs(pcs - requested) > EPS) note = t('agent.quotation.noteCount', { ...asked, pcs: fmtQty(pcs) })
+  } else if (Math.abs(qty - requested) > EPS) note = t('agent.quotation.note', asked)
   return { unit: u.unit, qty, note }
 }
 
-function qtyError(raw: string, u: SellUnitOption | null): string | null {
-  if (!raw.trim()) return 'Enter a quantity.'
+function qtyError(raw: string, u: SellUnitOption | null, t: Translate): string | null {
+  if (!raw.trim()) return t('agent.quotation.enterQuantity')
   const qty = Number(raw)
-  if (!u) return Number.isFinite(qty) && qty > 0 ? null : 'Quantity must be greater than zero.'
+  if (!u) return Number.isFinite(qty) && qty > 0 ? null : t('agent.quotation.quantityPositive')
   const r = validatePurchaseQuantity(qty, {
     unit: u.label,
     factor: u.factor,
@@ -102,19 +105,21 @@ function qtyError(raw: string, u: SellUnitOption | null): string | null {
     min_qty: u.minQty,
     max_qty: u.maxQty,
   })
-  return r.ok ? null : r.reason || 'Invalid quantity.'
+  return r.ok ? null : r.reason || t('agent.quotation.invalidQuantity')
 }
 
-const unitOptionLabel = (u: SellUnitOption) => (isCount(u) ? `${u.label} (${fmtQty(u.factor)} pcs)` : u.label)
+const unitOptionLabel = (u: SellUnitOption, t: Translate) =>
+  isCount(u) ? t('agent.quotation.unitOption', { unit: u.label, factor: fmtQty(u.factor) }) : u.label
 
-function qtyLabel(qty: number, u: SellUnitOption | null): string {
-  if (!u) return `${fmtQty(qty)} pcs`
-  return `${fmtQty(qty)} ${u.label}${isCount(u) ? ` = ${fmtQty(round6(qty * u.factor))} pcs` : ''}`
+function qtyLabel(qty: number, u: SellUnitOption | null, t: Translate): string {
+  if (!u) return t('agent.quotation.pieces', { qty: fmtQty(qty) })
+  return `${fmtQty(qty)} ${u.label}${isCount(u) ? ` ${t('agent.quotation.equalsPieces', { pcs: fmtQty(round6(qty * u.factor)) })}` : ''}`
 }
 
 type ManualPickResult = ResolverCandidate
 
 function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void }) {
+  const t = useTranslations('admin.core')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ManualPickResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -164,7 +169,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
         <input
           type="text"
           value={query}
-          placeholder="Search product catalog…"
+          placeholder={t('agent.quotation.searchPlaceholder')}
           onChange={e => {
             setQuery(e.target.value)
             search(e.target.value)
@@ -172,7 +177,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
           className="w-full rounded-md border border-border-default bg-surface pl-7 pr-2 h-control-sm text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
         />
       </div>
-      {loading && <p className="text-[10px] text-foreground-muted mt-1">Searching…</p>}
+      {loading && <p className="text-[10px] text-foreground-muted mt-1">{t('agent.quotation.searching')}</p>}
       {results.length > 0 && (
         <div className="mt-1 rounded-md border border-border-default divide-y divide-border-default overflow-hidden">
           {results.map(p => (
@@ -230,6 +235,8 @@ export default function QuotationResolver({
   block: QuotationResolverBlock
   onSendMessage?: (msg: string) => void
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const lines = Array.isArray(block.lines) ? block.lines : []
   const counts = block.counts || { matched: 0, ambiguous: 0, unmatched: 0 }
 
@@ -258,7 +265,7 @@ export default function QuotationResolver({
     const subVariant = subVariants.find(sv => sv.id === subVariantSel[vKey]) ?? subVariants[0]
     const units = normUnits(subVariant?.units ?? variant?.units ?? candidate?.units)
     const key = `${i}|${candidate?.productId ?? ''}|${variant?.id ?? ''}|${subVariant?.id ?? ''}`
-    const init = initialQty(line, units)
+    const init = initialQty(line, units, t)
     const sel = qtySel[key]
     const unit = units.find(u => u.unit === (sel ? sel.unit : init.unit)) ?? null
     const qtyStr = sel ? sel.qty : String(init.qty)
@@ -278,7 +285,7 @@ export default function QuotationResolver({
       key,
       qtyStr,
       qty: Number(qtyStr),
-      error: qtyError(qtyStr, unit),
+      error: qtyError(qtyStr, unit, t),
       note: untouched ? init.note : null,
       price: subVariant?.price ?? variant?.price ?? candidate?.price ?? 0,
       sku: subVariant?.sku ?? variant?.sku ?? candidate?.sku ?? null,
@@ -417,7 +424,8 @@ export default function QuotationResolver({
   const jump = (list: number[]) =>
     list.map((i, k) => (
       <button key={i} type="button" onClick={() => setCardIndex(i)} className="underline decoration-dotted underline-offset-2 hover:decoration-solid">
-        {k > 0 ? ', ' : ''}item {i + 1}
+        {k > 0 ? ', ' : ''}
+        {t('agent.quotation.itemLink', { number: i + 1 })}
       </button>
     ))
 
@@ -426,10 +434,10 @@ export default function QuotationResolver({
       {/* Header */}
       <div className="px-3 py-2 bg-surface-secondary border-b border-border-default flex items-center justify-between gap-2">
         <p className="min-w-0 font-semibold text-foreground text-xs">
-          {counts.matched} matched · {needsReviewCount} need review · {counts.unmatched} not found
+          {t('agent.quotation.summary', { matched: counts.matched, review: needsReviewCount, unmatched: counts.unmatched })}
           {needsReviewCount > 0 && (
             <span className="ml-2 text-foreground-muted font-normal">
-              ({resolvedCount}/{needsReviewCount} resolved)
+              {t('agent.quotation.resolved', { done: resolvedCount, total: needsReviewCount })}
             </span>
           )}
         </p>
@@ -438,18 +446,18 @@ export default function QuotationResolver({
             type="button"
             onClick={submitQuotation}
             disabled={!canCreate}
-            title={canCreate ? undefined : 'Fix the highlighted quantities first'}
+            title={canCreate ? undefined : t('agent.quotation.fixFirst')}
             className="px-2.5 h-control-sm whitespace-nowrap rounded bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold shrink-0 text-xs"
           >
-            Create quotation
+            {t('agent.quotation.create')}
           </button>
         )}
       </div>
 
       {(qtyIssues.length > 0 || rounded.length > 0) && (
         <div className="px-3 py-1.5 border-b border-border-default space-y-0.5 text-[10px]">
-          {qtyIssues.length > 0 && <p className="text-red-600 dark:text-red-400">Check the quantity on {jump(qtyIssues)}</p>}
-          {rounded.length > 0 && <p className="text-amber-700 dark:text-amber-400">Rounded to the selling unit: {jump(rounded)}</p>}
+          {qtyIssues.length > 0 && <p className="text-red-600 dark:text-red-400">{t.rich('agent.quotation.checkQuantity', { items: () => jump(qtyIssues) })}</p>}
+          {rounded.length > 0 && <p className="text-amber-700 dark:text-amber-400">{t.rich('agent.quotation.rounded', { items: () => jump(rounded) })}</p>}
         </div>
       )}
 
@@ -477,7 +485,7 @@ export default function QuotationResolver({
             disabled={cardIndex === 0}
             onClick={() => setCardIndex(c => c - 1)}
             className="p-0.5 max-md:p-3 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
-            aria-label="Previous item"
+            aria-label={t('agent.quotation.previousItem')}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -488,15 +496,15 @@ export default function QuotationResolver({
               {isAmbiguous && !isResolved && !isSkipped && <HelpCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
               {(isAmbiguous || isUnmatched) && isResolved && <CheckCircle className="w-3.5 h-3.5 text-accent-500 shrink-0" />}
               {isUnmatched && !isResolved && !isSkipped && <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />}
-              {isSkipped && <span className="text-[10px] text-foreground-muted font-medium shrink-0">skipped</span>}
+              {isSkipped && <span className="text-[10px] text-foreground-muted font-medium shrink-0">{t('agent.quotation.skipped')}</span>}
               <span title={currentLine.requestedText} className="font-medium text-foreground truncate">{currentLine.requestedText}</span>
               <span className="text-foreground-muted shrink-0 tabular-nums">
                 × {fmtQty(currentLine.qty)}
-                {currentLine.requestedUnit ? ` ${askedUnit(currentLine.requestedUnit)}` : ''}
+                {currentLine.requestedUnit ? ` ${askedUnit(currentLine.requestedUnit, t)}` : ''}
               </span>
             </div>
             <p className="text-[10px] text-foreground-muted mt-0.5">
-              Item {cardIndex + 1} of {lines.length}
+              {t('agent.quotation.itemOf', { number: cardIndex + 1, total: lines.length })}
             </p>
           </div>
 
@@ -505,7 +513,7 @@ export default function QuotationResolver({
             disabled={cardIndex === lines.length - 1}
             onClick={() => setCardIndex(c => c + 1)}
             className="p-0.5 max-md:p-3 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
-            aria-label="Next item"
+            aria-label={t('agent.quotation.nextItem')}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -525,7 +533,7 @@ export default function QuotationResolver({
                   </span>{' '}
                   · {fmtINR(confirmed.price)}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-foreground tabular-nums">{qtyLabel(confirmed.qty, confirmed.unit)}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-foreground tabular-nums">{qtyLabel(confirmed.qty, confirmed.unit, t)}</p>
               </div>
               <button
                 type="button"
@@ -543,7 +551,7 @@ export default function QuotationResolver({
                 }}
                 className="text-[10px] text-foreground-muted underline shrink-0 self-start max-md:-m-2 max-md:p-2"
               >
-                change
+                {t('agent.quotation.change')}
               </button>
             </div>
           </div>
@@ -552,7 +560,7 @@ export default function QuotationResolver({
         {/* Skipped — show undo option */}
         {isSkipped && (
           <div className="rounded-lg border border-dashed border-border-secondary bg-surface-secondary p-3 flex items-center justify-between gap-2">
-            <p className="text-xs text-foreground-muted">Skipped — will be added to quotation as a pending item</p>
+            <p className="text-xs text-foreground-muted">{t('agent.quotation.skippedNote')}</p>
             <button
               type="button"
               onClick={() =>
@@ -564,7 +572,7 @@ export default function QuotationResolver({
               }
               className="text-xs text-accent-600 dark:text-accent-400 hover:underline shrink-0 max-md:-my-2 max-md:py-2"
             >
-              Undo
+              {t('agent.quotation.undo')}
             </button>
           </div>
         )}
@@ -581,10 +589,10 @@ export default function QuotationResolver({
                   onClick={() => setCandidateIndex(prev => ({ ...prev, [cardIndex]: cidx - 1 }))}
                   className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30 max-md:py-2"
                 >
-                  <ChevronLeft className="w-3 h-3" /> Prev
+                  <ChevronLeft className="w-3 h-3" /> {t('agent.quotation.prev')}
                 </button>
                 <span className="text-[10px] text-foreground-muted">
-                  {cidx + 1} / {currentLine.candidates.length} matches
+                  {t('agent.quotation.matches', { current: cidx + 1, total: currentLine.candidates.length })}
                 </span>
                 <button
                   type="button"
@@ -592,7 +600,7 @@ export default function QuotationResolver({
                   onClick={() => setCandidateIndex(prev => ({ ...prev, [cardIndex]: cidx + 1 }))}
                   className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30 max-md:py-2"
                 >
-                  Next <ChevronRight className="w-3 h-3" />
+                  {tc('actions.next')} <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
             )}
@@ -618,7 +626,7 @@ export default function QuotationResolver({
                 {/* Variant selector */}
                 {variants.length > 0 && (
                   <div className="mb-2">
-                    <label className="block text-[10px] text-foreground-muted mb-1">Variant</label>
+                    <label className="block text-[10px] text-foreground-muted mb-1">{t('agent.quotation.variant')}</label>
                     <AdminSelect
                       sm
                       value={cur.variant?.id ?? ''}
@@ -641,7 +649,7 @@ export default function QuotationResolver({
                 {/* Sub-variant selector */}
                 {subVariants.length > 0 && (
                   <div className="mb-2">
-                    <label className="block text-[10px] text-foreground-muted mb-1">Sub-variant</label>
+                    <label className="block text-[10px] text-foreground-muted mb-1">{t('agent.quotation.subVariant')}</label>
                     <AdminSelect
                       sm
                       value={cur.subVariant?.id ?? ''}
@@ -665,7 +673,7 @@ export default function QuotationResolver({
                       disabled={!!cur.error}
                       className="flex-1 h-control-sm max-md:h-11 rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
                     >
-                      Use this
+                      {t('agent.quotation.useThis')}
                     </button>
                     <button
                       type="button"
@@ -677,7 +685,7 @@ export default function QuotationResolver({
                       }}
                       className="px-3 h-control-sm max-md:h-11 rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
                     >
-                      Skip
+                      {t('agent.quotation.skip')}
                     </button>
                   </div>
                 )}
@@ -686,8 +694,8 @@ export default function QuotationResolver({
               /* Unmatched with no manual pick yet */
               <div className="rounded-lg border border-dashed border-border-default p-3 text-center text-foreground-muted">
                 <XCircle className="w-5 h-5 mx-auto mb-1 text-red-400" />
-                <p className="text-xs">No catalog match found</p>
-                <p className="text-[10px] mt-0.5">Search below to add manually</p>
+                <p className="text-xs">{t('agent.quotation.noMatch')}</p>
+                <p className="text-[10px] mt-0.5">{t('agent.quotation.searchBelow')}</p>
               </div>
             )}
 
@@ -700,7 +708,7 @@ export default function QuotationResolver({
                   className="flex items-center gap-1 text-[10px] text-foreground-muted hover:text-foreground max-md:py-2"
                 >
                   <Search className="w-3 h-3" />
-                  {showSearch[cardIndex] ? 'Hide search' : manPick ? 'Search different product' : 'Search product catalog'}
+                  {showSearch[cardIndex] ? t('agent.quotation.hideSearch') : manPick ? t('agent.quotation.searchDifferent') : t('agent.quotation.searchCatalog')}
                 </button>
                 {showSearch[cardIndex] && <ProductSearchPicker onPick={handleManualPick} />}
               </div>
@@ -721,11 +729,12 @@ function QtyField({
   onQty: (qty: string) => void
   onUnit: (unit: string) => void
 }) {
+  const t = useTranslations('admin.core')
   const { units, unit, qtyStr, qty, error, note } = scope
   const pcs = unit && isCount(unit) && !error ? round6(qty * unit.factor) : null
   return (
     <div className="mb-2">
-      <label className="block text-[10px] text-foreground-muted mb-1">Quantity</label>
+      <label className="block text-[10px] text-foreground-muted mb-1">{t('agent.quotation.quantity')}</label>
       <div className="flex items-center gap-2">
         <input
           type="number"
@@ -736,7 +745,7 @@ function QtyField({
           step={unit ? stepOf(unit) : 'any'}
           onChange={e => onQty(e.target.value)}
           aria-invalid={!!error}
-          aria-label="Quantity"
+          aria-label={t('agent.quotation.quantity')}
           className={`w-24 shrink-0 rounded-md border bg-surface px-2 h-control-sm text-sm tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500 ${
             error ? 'border-red-400 dark:border-red-500' : 'border-border-default'
           }`}
@@ -746,15 +755,15 @@ function QtyField({
             <AdminSelect
               sm
               value={unit?.unit ?? ''}
-              options={units.map(u => ({ value: u.unit, label: unitOptionLabel(u) }))}
+              options={units.map(u => ({ value: u.unit, label: unitOptionLabel(u, t) }))}
               onChange={onUnit}
             />
           </div>
         ) : (
-          <span className="text-xs text-foreground-muted">{unit ? unitOptionLabel(unit) : 'pcs'}</span>
+          <span className="text-xs text-foreground-muted">{unit ? unitOptionLabel(unit, t) : t('agent.pcs')}</span>
         )}
       </div>
-      {pcs != null && !note && <p className="mt-1 text-[10px] text-foreground-muted tabular-nums">= {fmtQty(pcs)} pcs</p>}
+      {pcs != null && !note && <p className="mt-1 text-[10px] text-foreground-muted tabular-nums">{t('agent.quotation.equalsPieces', { pcs: fmtQty(pcs) })}</p>}
       {note && (
         <p className="mt-1 flex items-start gap-1 text-[10px] text-amber-700 dark:text-amber-400">
           <AlertTriangle className="w-3 h-3 mt-px shrink-0" />

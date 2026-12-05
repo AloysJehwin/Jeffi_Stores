@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Bot, ChevronDown, Clock, CreditCard, History, Settings2, Truck, User } from 'lucide-react'
 import { Card } from '@/components/admin/kit/layout'
 import { Sheet } from '@/components/admin/kit/dialog'
@@ -19,18 +20,19 @@ type Preset = 'order' | 'product'
 const PRICE_STOCK = new Set(['price', 'selling_price', 'mrp', 'cost_price', 'stock_quantity', 'stock', 'gst_rate', 'discount_pct'])
 const ORDER_STATUS_FIELDS = new Set(['status', 'payment_status', 'shipment_status'])
 
-const CHIPS: Record<Preset, { label: string; match?: (p: ChangePart) => boolean }[]> = {
+// id is the label's key under changeLog.chips.
+const CHIPS: Record<Preset, { id: string; match?: (p: ChangePart) => boolean }[]> = {
   order: [
-    { label: 'All' },
-    { label: 'Status', match: p => !p.child && (p.action === 'create' || p.changes.some(c => ORDER_STATUS_FIELDS.has(c.field))) },
-    { label: 'Items', match: p => p.entityType === 'order_items' },
+    { id: 'all' },
+    { id: 'status', match: p => !p.child && (p.action === 'create' || p.changes.some(c => ORDER_STATUS_FIELDS.has(c.field))) },
+    { id: 'items', match: p => p.entityType === 'order_items' },
   ],
   product: [
-    { label: 'All' },
-    { label: 'Price & stock', match: p => p.changes.some(c => PRICE_STOCK.has(c.field)) },
-    { label: 'Variants', match: p => p.entityType === 'product_variants' || p.entityType === 'product_sub_variants' },
-    { label: 'Images', match: p => p.entityType === 'product_images' || p.entityType === 'variant_images' },
-    { label: 'Details', match: p => !p.child && !p.changes.some(c => PRICE_STOCK.has(c.field)) },
+    { id: 'all' },
+    { id: 'priceStock', match: p => p.changes.some(c => PRICE_STOCK.has(c.field)) },
+    { id: 'variants', match: p => p.entityType === 'product_variants' || p.entityType === 'product_sub_variants' },
+    { id: 'images', match: p => p.entityType === 'product_images' || p.entityType === 'variant_images' },
+    { id: 'details', match: p => !p.child && !p.changes.some(c => PRICE_STOCK.has(c.field)) },
   ],
 }
 
@@ -52,6 +54,7 @@ function ActorIcon({ actor, size = 'md' }: { actor: ChangeActor; size?: 'sm' | '
 }
 
 function Value({ v, strike }: { v: ShownValue; strike?: boolean }) {
+  const t = useTranslations('admin.core')
   const [open, setOpen] = useState(false)
   if (v.kind === 'empty') return <span className="text-foreground-muted">—</span>
   if (v.kind === 'status') return <span className={strike ? 'opacity-60' : ''}><StatusBadge status={v.status} map={statusMap(v.domain)} /></span>
@@ -73,7 +76,7 @@ function Value({ v, strike }: { v: ShownValue; strike?: boolean }) {
       {v.full && open ? <pre className="mt-1 whitespace-pre-wrap break-all text-[11px] font-mono">{v.full}</pre> : v.text}
       {v.full && (
         <button type="button" onClick={() => setOpen(o => !o)} className="ml-1 text-[11px] text-accent-600 hover:underline no-underline">
-          {open ? 'less' : 'more'}
+          {open ? t('changeLog.less') : t('changeLog.more')}
         </button>
       )}
     </span>
@@ -109,6 +112,7 @@ const SHOW_FIELDS = 6
 
 // One row per change, spreadsheet-style: who · when · what, with the field changes inline.
 export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; last?: boolean }) {
+  const t = useTranslations('admin.core')
   const [all, setAll] = useState(false)
   const parent = item.parts.find(p => !p.child)
   const children = item.parts.filter(p => p.child)
@@ -146,7 +150,7 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
         {shown}
         {rows.length > SHOW_FIELDS && (
           <button type="button" onClick={() => setAll(a => !a)} className="text-[11px] text-accent-600 hover:underline">
-            {all ? 'Show less' : `+${rows.length - SHOW_FIELDS} more`}
+            {all ? t('changeLog.showLess') : t('changeLog.hiddenCount', { count: rows.length - SHOW_FIELDS })}
           </button>
         )}
       </div>
@@ -163,22 +167,24 @@ function filterItems(items: ChangeItem[], match?: (p: ChangePart) => boolean): C
 }
 
 function States({ log, empty }: { log: ChangeLogState; empty: boolean }) {
-  if (log.loading) return <p className="text-xs text-foreground-muted py-2">Loading changes…</p>
+  const t = useTranslations('admin.core')
+  if (log.loading) return <p className="text-xs text-foreground-muted py-2">{t('changeLog.loadingChanges')}</p>
   if (log.error && empty)
     return (
       <p className="text-xs text-foreground-muted py-2">
-        Couldn’t load the change log.{' '}
+        {t('changeLog.loadFailed')}{' '}
         <button type="button" onClick={log.reload} className="text-accent-600 hover:underline">
-          Retry
+          {t('changeLog.retry')}
         </button>
       </p>
     )
-  if (empty) return <p className="text-xs text-foreground-muted py-2">No changes recorded yet.</p>
+  if (empty) return <p className="text-xs text-foreground-muted py-2">{t('changeLog.none')}</p>
   return null
 }
 
 /** The list itself: entries, then "Show more" over what's loaded and then the next page. */
 function ChangeList({ log, noun, preset, step = 10 }: { log: ChangeLogState; noun: string; preset?: Preset; step?: number }) {
+  const t = useTranslations('admin.core')
   const [chip, setChip] = useState(0)
   const [visible, setVisible] = useState(step)
   const chips = preset ? CHIPS[preset] : null
@@ -191,7 +197,7 @@ function ChangeList({ log, noun, preset, step = 10 }: { log: ChangeLogState; nou
         <div className="flex flex-wrap gap-1.5 mb-3">
           {chips.map((c, i) => (
             <button
-              key={c.label}
+              key={c.id}
               type="button"
               onClick={() => {
                 setChip(i)
@@ -201,7 +207,7 @@ function ChangeList({ log, noun, preset, step = 10 }: { log: ChangeLogState; nou
                 i === chip ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-muted hover:text-foreground'
               }`}
             >
-              {c.label}
+              {t(`changeLog.chips.${c.id}`) /* i18n-keys: admin.core.changeLog.chips.* */}
             </button>
           ))}
         </div>
@@ -224,7 +230,7 @@ function ChangeList({ log, noun, preset, step = 10 }: { log: ChangeLogState; nou
           }}
           className="mt-3 text-xs text-accent-600 hover:underline disabled:opacity-50"
         >
-          {log.loadingMore ? 'Loading…' : 'Show more'}
+          {log.loadingMore ? t('changeLog.loading') : t('changeLog.showMore')}
         </button>
       )}
     </div>
@@ -244,6 +250,8 @@ interface ChangeLogProps {
 }
 
 export default function ChangeLog({ kind, id, variant = 'card', title, preset, version }: ChangeLogProps) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   const log = useChangeLog(kind, id, { version, enabled: (variant !== 'collapsible' && variant !== 'card') || open })
@@ -263,8 +271,8 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
         >
           <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
             <History className="w-4 h-4 shrink-0 text-foreground-muted" />
-            {title ?? 'Change log'}
-            {variant === 'card' && <span className="font-normal text-xs text-foreground-muted">Who changed what, and when</span>}
+            {title ?? t('changeLog.title')}
+            {variant === 'card' && <span className="font-normal text-xs text-foreground-muted">{t('changeLog.subtitle')}</span>}
           </span>
           <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -280,11 +288,11 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
     const recent = log.items.slice(0, 4)
     return (
       <Card
-        title={title ?? 'Recent changes'}
+        title={title ?? t('changeLog.recent')}
         action={
           (log.items.length > 4 || log.hasMore) && (
             <button type="button" onClick={() => setSheet(true)} className="text-xs text-accent-600 hover:underline">
-              View all
+              {tc('actions.viewAll')}
             </button>
           )
         }
@@ -307,10 +315,10 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
         )}
         {!log.loading && log.items.length > 0 && log.items.length <= 4 && !log.hasMore && (
           <button type="button" onClick={() => setSheet(true)} className="mt-3 text-xs text-accent-600 hover:underline">
-            Details
+            {t('changeLog.details')}
           </button>
         )}
-        <Sheet open={sheet} onClose={() => setSheet(false)} title={title ?? 'Change log'} description="Who changed what, and when">
+        <Sheet open={sheet} onClose={() => setSheet(false)} title={title ?? t('changeLog.title')} description={t('changeLog.subtitle')}>
           <ChangeList log={log} noun={noun} preset={preset} />
         </Sheet>
       </Card>

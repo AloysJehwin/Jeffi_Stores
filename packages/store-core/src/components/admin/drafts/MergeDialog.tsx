@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
@@ -13,9 +15,9 @@ type Pick = 'mine' | 'theirs'
 const ghost =
   'control-md inline-flex items-center border border-border-secondary bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50'
 
-function show(v: unknown): string {
+function show(v: unknown, t: (key: string) => string): string {
   if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  if (typeof v === 'boolean') return v ? t('drafts.merge.yes') : t('drafts.merge.no')
   if (typeof v === 'object') {
     const s = JSON.stringify(v)
     return s.length > 160 ? `${s.slice(0, 157)}…` : s
@@ -24,13 +26,14 @@ function show(v: unknown): string {
   return s.length > 240 ? `${s.slice(0, 237)}…` : s
 }
 
-const when = (at?: string | null) => (at ? new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null)
+const when = (at: string | null | undefined, locale: string) => (at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null)
 
 /** POSTs { resolutions } to the publish URL; a 409 DRAFT_CONFLICT reply lands here. */
 export async function publishWithResolutions(
   publishPath: string,
   resolutions: Record<string, Pick> = {},
-  extraBody: Record<string, unknown> = {}
+  extraBody: Record<string, unknown> = {},
+  fallbackError = 'Publish failed'
 ): Promise<{ ok: true } | { ok: false; conflicts?: MergeConflict[]; error: string }> {
   const res = await fetch(publishPath, {
     method: 'POST',
@@ -41,7 +44,7 @@ export async function publishWithResolutions(
   const data = await res.json().catch(() => ({}))
   if (res.ok) return { ok: true }
   if (res.status === 409 && data.code === 'DRAFT_CONFLICT') return { ok: false, conflicts: data.conflicts ?? [], error: data.error }
-  return { ok: false, error: data.error || 'Publish failed' }
+  return { ok: false, error: data.error || fallbackError }
 }
 
 export default function MergeDialog({
@@ -59,6 +62,9 @@ export default function MergeDialog({
   conflicts: MergeConflict[]
   extraBody?: Record<string, unknown>
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [conflicts, setConflicts] = useState(initial)
   const [picks, setPicks] = useState<Record<string, Pick>>({})
   const [busy, setBusy] = useState(false)
@@ -77,7 +83,7 @@ export default function MergeDialog({
   async function submit() {
     setBusy(true)
     setError(null)
-    const r = await publishWithResolutions(publishPath, picks, extraBody)
+    const r = await publishWithResolutions(publishPath, picks, extraBody, t('drafts.publishFailed'))
     setBusy(false)
     if (r.ok) return onDone()
     // Someone published again while the dialog was open: show the new overlaps, keep the picks that still apply.
@@ -93,32 +99,32 @@ export default function MergeDialog({
       open={open}
       onClose={onClose}
       size="lg"
-      title="Live changed while you edited"
-      description={`${conflicts.length} field${conflicts.length === 1 ? '' : 's'} you changed ${conflicts.length === 1 ? 'was' : 'were'} also changed and published by someone else. Choose what to keep — everything else merges as is.`}
+      title={t('drafts.merge.title')}
+      description={t('drafts.merge.description', { count: conflicts.length })}
       footer={
         <>
           <button type="button" className={ghost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <FormButton type="button" disabled={!ready || busy} onClick={submit}>
-            {busy ? 'Publishing…' : 'Publish'}
+            {busy ? t('drafts.publishing') : t('drafts.publish')}
           </FormButton>
         </>
       }
     >
       <div className="flex items-center gap-2 mb-3 text-xs">
         <button type="button" className={ghost} onClick={() => all('mine')}>
-          Keep all mine
+          {t('drafts.merge.keepMine')}
         </button>
         <button type="button" className={ghost} onClick={() => all('theirs')}>
-          Take all theirs
+          {t('drafts.merge.takeTheirs')}
         </button>
       </div>
       <div className="space-y-3 max-h-[60vh] overflow-y-auto">
         {conflicts.map(c => (
           <div key={c.path} className="rounded-lg border border-border-secondary p-3">
             <p className="text-sm font-semibold text-foreground">{c.label}</p>
-            <p className="text-xs text-foreground-muted mb-2">Was: {show(c.base)}</p>
+            <p className="text-xs text-foreground-muted mb-2">{t('drafts.merge.was', { value: show(c.base, t) })}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {(['theirs', 'mine'] as const).map(side => (
                 <label
@@ -129,9 +135,9 @@ export default function MergeDialog({
                 >
                   <span className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
                     <input type="radio" name={c.path} checked={picks[c.path] === side} onChange={() => setPicks(p => ({ ...p, [c.path]: side }))} />
-                    {side === 'mine' ? 'Yours' : `${c.theirsBy ?? 'Live'}${when(c.theirsAt) ? ` · ${when(c.theirsAt)}` : ''}`}
+                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale) ? ` · ${when(c.theirsAt, locale)}` : ''}`}
                   </span>
-                  <span className="mt-1 block break-words text-foreground">{show(side === 'mine' ? c.mine : c.theirs)}</span>
+                  <span className="mt-1 block break-words text-foreground">{show(side === 'mine' ? c.mine : c.theirs, t)}</span>
                 </label>
               ))}
             </div>

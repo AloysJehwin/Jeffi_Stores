@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Card } from '@/components/admin/kit/layout'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { statusMap } from './status'
@@ -11,7 +12,8 @@ import { useChangeLog } from './useChangeLog'
 // made it (an admin, the customer, Razorpay, Delhivery) and when.
 
 const FIELDS = ['status', 'payment_status', 'shipment_status']
-const LABEL: Record<string, string> = { status: 'Order', payment_status: 'Payment', shipment_status: 'Shipment' }
+// Keys under changeLog.history.fields.
+const LABEL: Record<string, string> = { status: 'order', payment_status: 'payment', shipment_status: 'shipment' }
 
 interface Step {
   key: string
@@ -22,6 +24,7 @@ interface Step {
 }
 
 export default function OrderStatusHistory({ orderId, placedAt, version }: { orderId: string; placedAt?: string | null; version?: unknown }) {
+  const t = useTranslations('admin.core')
   const log = useChangeLog('order', orderId, { fields: FIELDS, version, limit: 100 })
 
   const steps: Step[] = []
@@ -36,14 +39,14 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
   if (placedAt && !steps.some(s => s.placed)) steps.unshift({ key: 'placed', at: placedAt, who: '', placed: true, changes: [] })
 
   return (
-    <Card title="Status history">
+    <Card title={t('changeLog.history.title')}>
       {log.loading ? (
-        <p className="text-xs text-foreground-muted">Loading…</p>
+        <p className="text-xs text-foreground-muted">{t('changeLog.loading')}</p>
       ) : log.error && !steps.length ? (
         <p className="text-xs text-foreground-muted">
-          Couldn’t load the history.{' '}
+          {t('changeLog.history.loadFailed')}{' '}
           <button type="button" onClick={log.reload} className="text-accent-600 hover:underline">
-            Retry
+            {t('changeLog.retry')}
           </button>
         </p>
       ) : (
@@ -61,14 +64,14 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
                 />
                 <div className="min-w-0 flex-1">
                   {s.placed ? (
-                    <p className="text-sm font-medium text-foreground">Order placed</p>
+                    <p className="text-sm font-medium text-foreground">{t('changeLog.history.placed')}</p>
                   ) : (
                     <div className="space-y-1">
                       {s.changes.map(c => {
                         const to = showValue('orders', c.field, c.to)
                         return (
                           <div key={c.field} className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] text-foreground-muted w-16 shrink-0">{LABEL[c.field]}</span>
+                            <span className="text-[11px] text-foreground-muted w-16 shrink-0">{t(`changeLog.history.fields.${LABEL[c.field]}`) /* i18n-keys: admin.core.changeLog.history.fields.* */}</span>
                             {to.kind === 'status' ? <StatusBadge status={to.status} map={statusMap(to.domain)} /> : <span className="text-xs">—</span>}
                           </div>
                         )
@@ -83,12 +86,12 @@ export default function OrderStatusHistory({ orderId, placedAt, version }: { ord
               </li>
             )
           })}
-          {!steps.length && <li className="text-xs text-foreground-muted">No status changes recorded yet.</li>}
+          {!steps.length && <li className="text-xs text-foreground-muted">{t('changeLog.history.none')}</li>}
         </ol>
       )}
       {log.hasMore && !log.loading && (
         <button type="button" onClick={log.loadMore} className="mt-2 text-xs text-accent-600 hover:underline">
-          Older changes
+          {t('changeLog.history.older')}
         </button>
       )}
     </Card>

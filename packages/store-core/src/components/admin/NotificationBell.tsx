@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
 
@@ -23,20 +25,22 @@ const SEVERITY_DOT: Record<string, string> = {
   critical: 'bg-red-500',
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: (key: string, values?: Record<string, number>) => string, locale: string): string {
   const then = new Date(iso).getTime()
   const diff = Date.now() - then
   const m = Math.round(diff / 60000)
-  if (m < 1) return 'just now'
-  if (m < 60) return `${m}m ago`
+  if (m < 1) return t('notifications.justNow')
+  if (m < 60) return t('notifications.minutesAgo', { count: m })
   const h = Math.round(m / 60)
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return t('notifications.hoursAgo', { count: h })
   const d = Math.round(h / 24)
-  if (d < 7) return `${d}d ago`
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  if (d < 7) return t('notifications.daysAgo', { count: d })
+  return formatDate(iso, locale, { day: 'numeric', month: 'short' })
 }
 
 export default function NotificationBell() {
+  const t = useTranslations('admin.core')
+  const locale = useLocale()
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
@@ -137,8 +141,8 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      const t = e.target as Node
-      if (panelRef.current?.contains(t) || btnRef.current?.contains(t)) return
+      const target = e.target as Node
+      if (panelRef.current?.contains(target) || btnRef.current?.contains(target)) return
       setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -203,7 +207,7 @@ export default function NotificationBell() {
       <button
         ref={btnRef}
         onClick={toggle}
-        aria-label="Notifications"
+        aria-label={t('notifications.label')}
         className="relative hit-44 w-9 h-9 flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
       >
         <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -238,20 +242,20 @@ export default function NotificationBell() {
             className="sm:w-[360px] w-auto max-w-[calc(100vw-16px)] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border-default">
-              <span className="text-sm font-bold text-foreground">Notifications</span>
+              <span className="text-sm font-bold text-foreground">{t('notifications.label')}</span>
               {unread > 0 && (
                 <button
                   onClick={markAll}
                   className="shrink-0 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline max-md:-my-3 max-md:py-3"
                 >
-                  Mark all read
+                  {t('notifications.markAllRead')}
                 </button>
               )}
             </div>
 
             <div className="max-h-[min(420px,calc(100dvh-8rem))] overflow-y-auto overscroll-contain">
               {items.length === 0 ? (
-                <div className="px-4 py-10 text-center text-sm text-foreground-muted">You&apos;re all caught up.</div>
+                <div className="px-4 py-10 text-center text-sm text-foreground-muted">{t('notifications.caughtUp')}</div>
               ) : (
                 items.map(n => {
                   const inner = (
@@ -267,7 +271,7 @@ export default function NotificationBell() {
                           {n.title}
                         </p>
                         {n.message && <p title={n.message} className="text-xs text-foreground-muted truncate">{n.message}</p>}
-                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at)}</p>
+                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale)}</p>
                       </div>
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0" />}
                     </>

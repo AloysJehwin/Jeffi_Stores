@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 export default function CopyLinkButton({ url }: { url: string }) {
+  const t = useTranslations('admin.core')
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
@@ -19,7 +21,7 @@ export default function CopyLinkButton({ url }: { url: string }) {
       <button
         type="button"
         onClick={handleCopy}
-        title="Copy link"
+        title={t('shell.copyLink')}
         className="shrink-0 text-foreground-muted hover:text-foreground transition-colors"
       >
         {copied ? (

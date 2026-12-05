@@ -1,7 +1,9 @@
 'use client'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 export default function DesktopRequiredBanner() {
+  const t = useTranslations('admin.core')
   const params = useSearchParams()
   if (!params.get('desktop_required')) return null
   return (
@@ -20,9 +22,9 @@ export default function DesktopRequiredBanner() {
         />
       </svg>
       <div>
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Open this on a computer</p>
+        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">{t('shell.desktopRequired.title')}</p>
         <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-          That form needs a larger screen, so you were brought here instead.
+          {t('shell.desktopRequired.body')}
         </p>
       </div>
     </div>

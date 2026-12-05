@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Lock } from 'lucide-react'
 import { Card, LoadingTable, LoadingToolbar, PageBody, PageHeader, PageIcon } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -18,13 +19,10 @@ const cta = 'control-lg inline-flex items-center justify-center whitespace-nowra
 
 /** The screen a plan-locked admin page shows in place of itself. Server-safe. */
 export default function PlanLockedState({ feature, description, benefits, planName, upgradeUrl }: PlanLockedStateProps) {
-  const included: ReactNode = planName ? (
-    <>
-      Included in the <strong className="font-semibold text-foreground">{planName}</strong> plan and above.
-    </>
-  ) : (
-    'Available on a higher plan.'
-  )
+  const t = useTranslations('admin.core')
+  const included: ReactNode = planName
+    ? t.rich('planLocked.includedIn', { name: planName, b: c => <strong className="font-semibold text-foreground">{c}</strong> })
+    : t('planLocked.higherPlan')
   return (
     <PageBody>
       <PageHeader
@@ -35,11 +33,11 @@ export default function PlanLockedState({ feature, description, benefits, planNa
         }
         title={feature}
         description={description}
-        badges={<span className={badgeCls('muted')}>Not in your plan</span>}
+        badges={<span className={badgeCls('muted')}>{t('planLocked.badge')}</span>}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-2">
-          <Card title="What you get">
+          <Card title={t('planLocked.whatYouGet')}>
             {benefits.length > 0 && (
               <ul className="space-y-2.5">
                 {benefits.map(b => (
@@ -54,10 +52,10 @@ export default function PlanLockedState({ feature, description, benefits, planNa
             <div className="mt-4">
               {upgradeUrl ? (
                 <a href={upgradeUrl} className={cta}>
-                  Upgrade plan
+                  {t('planLocked.upgrade')}
                 </a>
               ) : (
-                <p className="text-sm font-medium text-foreground">Ask your store owner to upgrade.</p>
+                <p className="text-sm font-medium text-foreground">{t('planLocked.askOwner')}</p>
               )}
             </div>
           </Card>
@@ -69,7 +67,7 @@ export default function PlanLockedState({ feature, description, benefits, planNa
             className="pointer-events-none select-none space-y-3 opacity-50 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
           >
             <LoadingToolbar filters={2} />
-            <LoadingTable columns={['Name', 'Status', 'Updated']} rows={5} />
+            <LoadingTable columns={[t('planLocked.columns.name'), t('planLocked.columns.status'), t('planLocked.columns.updated')]} rows={5} />
           </div>
         </div>
       </div>

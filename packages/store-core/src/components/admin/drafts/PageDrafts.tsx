@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { FileClock, Trash2 } from 'lucide-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -23,42 +24,47 @@ const danger =
   'control-sm inline-flex items-center gap-1 border border-red-500/40 text-xs text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
 
 // Types where the whole entity is the draft: deleting removes it, not an edit of something live.
+// Values are message keys under drafts.whole.
 const WHOLE: Record<string, string> = {
-  mailer: 'This draft message will be deleted.',
-  invoice: 'This draft invoice will be deleted.',
-  quotation: 'This draft quotation will be deleted.',
-  purchase_order: 'This draft purchase order will be cancelled.',
-  po_new: 'This new purchase order will be deleted.',
-  po_receive: 'This receipt draft will be deleted; nothing has been received from it.',
-  cash_sale: 'This held bill will be deleted.',
-  scenario: 'This new scenario will be deleted.',
-  google_ads_campaign: 'This new campaign will be deleted.',
-  rfq_reply: 'This unsent reply will be deleted.',
+  mailer: 'mailer',
+  invoice: 'invoice',
+  quotation: 'quotation',
+  purchase_order: 'purchaseOrder',
+  po_new: 'poNew',
+  po_receive: 'poReceive',
+  cash_sale: 'cashSale',
+  scenario: 'scenario',
+  google_ads_campaign: 'googleAdsCampaign',
+  rfq_reply: 'rfqReply',
 }
 // Catalog types: a never-published entity is its own draft (its edit link has no ?draft=).
 const CATALOG = new Set(['product', 'brand', 'category', 'coupon', 'review_form'])
 
-function deleteMessage(r: DraftListItem, holder: string | null): string {
-  const what =
-    WHOLE[r.resourceType] ??
-    (CATALOG.has(r.resourceType) && !r.editHref.includes('draft=')
-      ? `This new ${r.typeLabel.toLowerCase()} was never published; it will be deleted.`
-      : "Changes in it are lost; the published version isn't affected.")
-  return holder ? `${holder} is editing this draft — they'll be notified.\n\n${what}` : what
+function deleteMessage(r: DraftListItem, holder: string | null, t: (key: string, values?: Record<string, string>) => string): string {
+  const whole = WHOLE[r.resourceType]
+  const what = whole
+    ? t(`drafts.whole.${whole}`) // i18n-keys: admin.core.drafts.whole.*
+    : CATALOG.has(r.resourceType) && !r.editHref.includes('draft=')
+      ? t('drafts.table.neverPublished', { type: r.typeLabel.toLowerCase() })
+      : t('drafts.table.changesLost')
+  return holder ? `${t('drafts.table.holderEditing', { name: holder })}\n\n${what}` : what
 }
 
 const rowKey = (r: DraftListItem) => `${r.resourceType}:${r.resourceId}:${r.lock?.epoch ?? 0}:${r.lock?.ownerId ?? ''}`
 
 function Owner({ r }: { r: DraftListItem }) {
+  const t = useTranslations('admin.core')
   const l = r.lock
-  if (!l?.ownerId) return <span className="text-xs text-foreground-muted">Unclaimed</span>
-  if (!l.ownerCanEdit) return <span className="text-xs text-foreground-muted">{l.ownerName ?? 'Admin'} (can no longer edit)</span>
+  if (!l?.ownerId) return <span className="text-xs text-foreground-muted">{t('drafts.table.unclaimed')}</span>
+  if (!l.ownerCanEdit) return <span className="text-xs text-foreground-muted">{t('drafts.table.cannotEdit', { name: l.ownerName ?? t('drafts.table.admin') })}</span>
   return <DraftLockBadge lock={l} mine={r.isMine} />
 }
 
 /** Claim / release / hand over / take over / delete for one row. Its own lock state; no presence. */
 function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => void }) {
   const canWrite = useCanWrite(r.writeScope)
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const confirm = useConfirm()
   const [dialog, setDialog] = useState<'handover' | 'takeover' | null>(null)
@@ -83,10 +89,10 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
   if (lock.isMine) {
     buttons.push(
       <button key="handover" type="button" className={ghost} disabled={lock.busy} onClick={() => setDialog('handover')}>
-        Hand over
+        {t('drafts.table.handOver')}
       </button>,
       <button key="release" type="button" className={ghost} disabled={lock.busy} onClick={async () => done(await lock.release())}>
-        Release
+        {t('drafts.table.release')}
       </button>
     )
   } else if (lock.claimable) {
@@ -97,29 +103,29 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
         className={accent}
         disabled={lock.busy}
         onClick={async () => {
-          if (done(await lock.claim())) toast.success('You now hold this draft')
+          if (done(await lock.claim())) toast.success(t('drafts.table.claimed'))
         }}
       >
-        Claim
+        {t('drafts.table.claim')}
       </button>
     )
   } else if (lock.lock?.ownerId && !lock.closed) {
     if (lock.canTakeOver)
       buttons.push(
         <button key="takeover" type="button" className={accent} disabled={lock.busy} onClick={() => setDialog('takeover')}>
-          Take over
+          {t('drafts.takeOver')}
         </button>
       )
     else
       buttons.push(
         <button key="request" type="button" className={ghost} disabled={lock.busy} onClick={() => void lock.requestAccess()}>
-          Request access
+          {t('drafts.requestAccess')}
         </button>
       )
   }
   if (lock.canDiscard && !lock.closed) {
     const l = lock.lock
-    const holder = l?.ownerId && l.ownerCanEdit && !lock.isMine ? (l.ownerName ?? 'Another admin') : null
+    const holder = l?.ownerId && l.ownerCanEdit && !lock.isMine ? (l.ownerName ?? t('drafts.table.anotherAdmin')) : null
     buttons.push(
       <button
         key="delete"
@@ -129,17 +135,17 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
         onClick={async () => {
           const cancel = r.resourceType === 'purchase_order'
           const ok = await confirm({
-            title: cancel ? 'Cancel this purchase order?' : 'Delete this draft?',
-            message: deleteMessage(r, holder),
-            confirmLabel: cancel ? 'Cancel PO' : 'Delete',
-            cancelLabel: 'Keep',
+            title: cancel ? t('drafts.table.cancelPoTitle') : t('drafts.table.deleteTitle'),
+            message: deleteMessage(r, holder, t),
+            confirmLabel: cancel ? t('drafts.table.cancelPo') : tc('actions.delete'),
+            cancelLabel: t('drafts.keep'),
             variant: 'danger',
           })
           if (ok) done(await lock.discard())
         }}
       >
         <Trash2 className="h-3.5 w-3.5" />
-        Delete
+        {tc('actions.delete')}
       </button>
     )
   }
@@ -154,12 +160,13 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
 }
 
 /** Tab label for a list page's Drafts tab, with a live count. `count` replaces it when the tab lists more than edit-drafts. */
-export function DraftsTabLabel({ type, label = 'Drafts', count }: { type: string; label?: string; count?: number }) {
+export function DraftsTabLabel({ type, label, count }: { type: string; label?: string; count?: number }) {
+  const t = useTranslations('admin.core')
   const { counts } = useDraftCounts(type)
   const n = count ?? (counts ? counts.all + counts.unclaimed : 0)
   return (
     <span className="inline-flex items-center gap-1.5">
-      {label}
+      {label ?? t('drafts.tabLabel')}
       {n > 0 && <span className="rounded-full bg-accent-500/15 px-1.5 text-[11px] font-semibold text-accent-500">{n}</span>}
     </span>
   )
@@ -169,10 +176,11 @@ export function DraftsTabLabel({ type, label = 'Drafts', count }: { type: string
 export default function PageDrafts({ type, children }: { type: string; children?: ReactNode }) {
   const { counts, refresh: refreshCounts } = useDraftCounts(type)
   const [scope, setScope] = useState<DraftsScope>('all')
+  const t = useTranslations('admin.core')
   const tabs = [
-    { id: 'all' as const, label: `In progress (${counts?.all ?? 0})` },
-    { id: 'mine' as const, label: `Mine (${counts?.mine ?? 0})` },
-    { id: 'unclaimed' as const, label: `Unclaimed (${counts?.unclaimed ?? 0})` },
+    { id: 'all' as const, label: t('drafts.table.tabAll', { count: counts?.all ?? 0 }) },
+    { id: 'mine' as const, label: t('drafts.table.tabMine', { count: counts?.mine ?? 0 }) },
+    { id: 'unclaimed' as const, label: t('drafts.table.tabUnclaimed', { count: counts?.unclaimed ?? 0 }) },
   ]
   return (
     <div className="space-y-4">
@@ -180,7 +188,7 @@ export default function PageDrafts({ type, children }: { type: string; children?
       <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <FileClock className="h-4 w-4 shrink-0 text-accent-500" />
-          <span className="text-sm font-semibold uppercase tracking-wide text-foreground">Who is editing</span>
+          <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('drafts.table.whoIsEditing')}</span>
         </div>
         <Tabs tabs={tabs} value={scope} onChange={setScope} />
         <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} />
@@ -190,6 +198,7 @@ export default function PageDrafts({ type, children }: { type: string; children?
 }
 
 function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsScope; onChanged: () => void }) {
+  const t = useTranslations('admin.core')
   const { sort, dir } = useListSort(SORT_NS)
   const list = useDraftsList(scope, type, sort, dir)
   const refresh = () => {
@@ -202,14 +211,14 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
     </Link>
   )
   const cols: DataCol<DraftListItem>[] = [
-    { key: 'entity', label: 'Draft', sortParam: 'label', render: entity },
+    { key: 'entity', label: t('drafts.table.colDraft'), sortParam: 'label', render: entity },
     ...(type.includes(',')
-      ? [{ key: 'type', label: 'Type', hideBelow: 'md' as const, render: (r: DraftListItem) => <span className="text-foreground-secondary">{r.typeLabel}</span> }]
+      ? [{ key: 'type', label: t('drafts.table.colType'), hideBelow: 'md' as const, render: (r: DraftListItem) => <span className="text-foreground-secondary">{r.typeLabel}</span> }]
       : []),
-    { key: 'owner', label: 'Owner', sortParam: 'owner', render: r => <Owner r={r} /> },
+    { key: 'owner', label: t('drafts.table.colOwner'), sortParam: 'owner', render: r => <Owner r={r} /> },
     {
       key: 'started',
-      label: 'Started',
+      label: t('drafts.table.colStarted'),
       hideBelow: 'lg',
       sortParam: 'started',
       sortType: 'date',
@@ -217,12 +226,12 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
     },
     {
       key: 'active',
-      label: 'Last active',
+      label: t('drafts.table.colLastActive'),
       sortParam: 'active',
       sortType: 'date',
       render: r => <span className="whitespace-nowrap text-foreground-secondary">{timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—'}</span>,
     },
-    { key: 'viewers', label: 'Viewers', num: true, hideBelow: 'md', sortParam: 'viewers', render: r => <span className="text-foreground-secondary">{r.viewers || '—'}</span> },
+    { key: 'viewers', label: t('drafts.table.colViewers'), num: true, hideBelow: 'md', sortParam: 'viewers', render: r => <span className="text-foreground-secondary">{r.viewers || '—'}</span> },
     { key: 'actions', label: '', render: r => <RowLockActions r={r} onChanged={refresh} /> },
   ]
 
@@ -233,7 +242,7 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
         rowKey={rowKey}
         loading={list.loading}
         infinite={list.infinite}
-        noun="drafts"
+        noun={t('drafts.table.noun')}
         sortNs={SORT_NS}
         bare
         mobileCard={r => (
@@ -241,7 +250,7 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 {entity(r)}
-                <p className="text-[11px] text-foreground-muted">active {timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—'}</p>
+                <p className="text-[11px] text-foreground-muted">{t('drafts.table.activeAgo', { ago: timeAgo(r.lock?.lastActiveAt ?? r.updatedAt) || '—' })}</p>
               </div>
               <Owner r={r} />
             </div>
@@ -250,10 +259,10 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
         )}
         empty={
           scope === 'mine'
-            ? { title: 'You are not editing any drafts.', body: 'Drafts you start or claim show up here until they are published or discarded.' }
+            ? { title: t('drafts.table.emptyMineTitle'), body: t('drafts.table.emptyMineBody') }
             : scope === 'all'
-              ? { title: 'No one is editing a draft right now.' }
-              : { title: 'No unclaimed drafts.', body: 'A released draft, or one nobody has opened since locks began, shows up here.' }
+              ? { title: t('drafts.table.emptyAllTitle') }
+              : { title: t('drafts.table.emptyUnclaimedTitle'), body: t('drafts.table.emptyUnclaimedBody') }
         }
       />
   )

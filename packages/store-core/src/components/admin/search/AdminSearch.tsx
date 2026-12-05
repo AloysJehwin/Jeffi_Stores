@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -37,6 +38,7 @@ import { navIconFor } from '@/components/admin/AdminSidebarNav'
 import { fuzzyMatch, rankEntries } from '@/lib/admin/search/match'
 import { ENTITY_LIST_PAGES, clearRecent, loadRecent, pushRecent, visibleRecent, type RecentItem } from '@/lib/admin/search/recent'
 import type { AdminEntityGroup, AdminSearchEntry } from '@/lib/admin/search/types'
+import type { LocalizedSearchEntry } from '@/lib/admin/nav-i18n'
 import { Highlight, Keys, formatCombo, isEditable } from './parts'
 
 export { formatCombo }
@@ -75,19 +77,23 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
 
 const NAV_LIMIT = 8
 const ACTION_LIMIT = 4
-const PLACEHOLDER = 'Search pages, orders, products…'
 
-function navIcon(entry?: AdminSearchEntry): ReactNode {
+function navIcon(entry?: LocalizedSearchEntry): ReactNode {
   if (!entry) return <Clock className="h-4 w-4" />
   if (entry.kind === 'action') return <Plus className="h-4 w-4" />
-  return navIconFor(entry.kind === 'tab' ? entry.parent || entry.label : entry.label) ?? <LayoutGrid className="h-4 w-4" />
+  // Icons are looked up by the English label; a translated entry carries it as iconKey.
+  const name = entry.iconKey ?? (entry.kind === 'tab' ? entry.parent || entry.label : entry.label)
+  return navIconFor(name) ?? <LayoutGrid className="h-4 w-4" />
 }
 
-function trail(entry: AdminSearchEntry): string {
-  if (entry.kind === 'action') return 'Quick action'
+function trail(entry: AdminSearchEntry, t: (key: string) => string): string {
+  if (entry.kind === 'action') return t('search.quickAction')
   const where = [entry.group, entry.kind === 'tab' ? entry.parent : null].filter(Boolean).join(' › ')
-  return entry.locked ? [where, 'Not in your plan'].filter(Boolean).join(' · ') : where
+  return entry.locked ? [where, t('search.notInPlan')].filter(Boolean).join(' · ') : where
 }
+
+/** 'purchase_orders' -> 'purchaseOrders' */
+const entityKey = (type: string) => type.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())
 
 function labelOf(item?: Item): string | null {
   if (!item) return null
@@ -116,6 +122,8 @@ interface Props {
  * itself turns into the search field. Cmd/Ctrl+K or / focuses it from anywhere.
  */
 export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const router = useRouter()
   const host = useAdminHost()
   const { resolvedTheme, toggleTheme } = useTheme()
@@ -195,7 +203,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     const ctrl = new AbortController()
     setLoading(true)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`/api/admin/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal, credentials: 'include' })
         .then(r => (r.ok ? r.json() : { groups: [] }))
         .then((d: { groups?: AdminEntityGroup[] }) => {
@@ -210,7 +218,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         })
     }, 140)
     return () => {
-      clearTimeout(t)
+      clearTimeout(timer)
       ctrl.abort()
     }
   }, [q, open])
@@ -220,7 +228,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       {
         key: 'cmd:theme',
         kind: 'command',
-        label: resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+        label: resolvedTheme === 'dark' ? tc('theme.toLight') : tc('theme.toDark'),
         icon: resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
         run: toggleTheme,
         keywords: ['theme', 'dark', 'light', 'appearance'],
@@ -228,17 +236,23 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     ]
     // The sidebar is desktop-only.
     if (onToggleSidebar && surface !== 'mobile') {
-      out.push({ key: 'cmd:sidebar', kind: 'command', label: 'Collapse or expand sidebar', icon: <PanelLeft className="h-4 w-4" />, run: onToggleSidebar, keywords: ['menu', 'nav'] })
+      out.push({ key: 'cmd:sidebar', kind: 'command', label: t('search.toggleSidebar'), icon: <PanelLeft className="h-4 w-4" />, run: onToggleSidebar, keywords: ['menu', 'nav', 'sidebar'] })
     }
     if (agent.enabled) {
-      out.push({ key: 'cmd:agent', kind: 'command', label: 'Open AI agent', icon: <Sparkles className="h-4 w-4" />, run: () => agent.openAgent(), keywords: ['assistant', 'chat', 'ai'] })
+      out.push({ key: 'cmd:agent', kind: 'command', label: t('search.openAgent'), icon: <Sparkles className="h-4 w-4" />, run: () => agent.openAgent(), keywords: ['assistant', 'chat', 'ai', 'agent'] })
     }
     return out
-  }, [resolvedTheme, toggleTheme, onToggleSidebar, agent, surface])
+  }, [resolvedTheme, toggleTheme, onToggleSidebar, agent, surface, t, tc])
 
   const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
   const pageHrefs = useMemo(() => new Set(entries.filter(e => e.kind === 'page').map(e => e.href)), [entries])
   const shownRecent = useMemo(() => visibleRecent(recent, entries), [recent, entries])
+
+  // i18n-keys: admin.core.search.entityTypes.*
+  const entityName = useCallback(
+    (type: string, fallback: string) => (t.has(`search.entityTypes.${entityKey(type)}`) ? t(`search.entityTypes.${entityKey(type)}`) : fallback),
+    [t]
+  )
 
   const sections = useMemo<Section[]>(() => {
     if (!q) {
@@ -246,10 +260,10 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       if (shownRecent.length) {
         out.push({
           id: 'recent',
-          label: 'Recent',
+          label: t('search.recent'),
           items: shownRecent.map(r => ({ key: `recent:${r.id}`, kind: 'recent', recent: r, entry: byId.get(r.id) })),
           action: {
-            label: 'Clear',
+            label: tc('actions.clear'),
             run: () => {
               clearRecent(adminId)
               setRecent([])
@@ -258,22 +272,22 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         })
       } else {
         const pages = entries.filter(e => e.kind === 'page').slice(0, NAV_LIMIT)
-        out.push({ id: 'pages', label: 'Go to', items: pages.map(e => ({ key: e.id, kind: 'nav', entry: e, indices: [] })) })
+        out.push({ id: 'pages', label: t('search.goTo'), items: pages.map(e => ({ key: e.id, kind: 'nav', entry: e, indices: [] })) })
       }
       const actions = entries.filter(e => e.kind === 'action').slice(0, ACTION_LIMIT)
       out.push({
         id: 'actions',
-        label: 'Quick actions',
+        label: t('search.quickActions'),
         items: [...actions.map(e => ({ key: e.id, kind: 'nav' as const, entry: e, indices: [] })), ...commands],
       })
       return out.filter(s => s.items.length)
     }
 
     const ranked = rankEntries(q, entries, recent.map(r => r.id)).slice(0, NAV_LIMIT)
-    const nav: Section = { id: 'nav', label: 'Jump to', items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
+    const nav: Section = { id: 'nav', label: t('search.jumpTo'), items: ranked.map(r => ({ key: r.entry.id, kind: 'nav', entry: r.entry, indices: r.indices })) }
     const records: Section[] = entityGroups.map(g => ({
       id: `entity:${g.type}`,
-      label: g.label,
+      label: entityName(g.type, g.label),
       items: g.items.map(it => ({ key: `entity:${g.type}:${it.id}`, kind: 'entity', type: g.type, id: it.id, label: it.label, sublabel: it.sublabel, href: it.href })),
     }))
     const lower = q.toLowerCase()
@@ -281,9 +295,10 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     const searchIn: Item[] = Object.entries(ENTITY_LIST_PAGES)
       .filter(([, p]) => p.searchable && pageHrefs.has(p.href))
       .slice(0, 3)
-      .map(([type, p]) => ({ key: `link:${type}`, kind: 'link', label: `Search ${p.noun} for “${q}”`, href: `${p.href}?search=${encodeURIComponent(q)}` }))
+      // i18n-keys: admin.core.search.searchFor.*
+      .map(([type, p]) => ({ key: `link:${type}`, kind: 'link', label: t(`search.searchFor.${entityKey(type)}`, { q }), href: `${p.href}?search=${encodeURIComponent(q)}` }))
     if (agent.enabled) {
-      searchIn.push({ key: 'cmd:ask', kind: 'command', label: `Ask the AI agent: “${q}”`, icon: <Sparkles className="h-4 w-4" />, run: () => agent.openAgent({ prompt: q }) })
+      searchIn.push({ key: 'cmd:ask', kind: 'command', label: t('search.askAgent', { q }), icon: <Sparkles className="h-4 w-4" />, run: () => agent.openAgent({ prompt: q }) })
     }
     // Groups whose labels contain the query come first ("bolt" → products before orders that hold a bolt).
     const labelScore = (sec: Section) =>
@@ -292,8 +307,8 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     // An exact record number leads, so typing it and pressing Enter opens it.
     const exact = scored.find(({ sec }) => sec.items[0]?.kind === 'entity' && (sec.items[0] as { label: string }).label.toLowerCase() === lower)
     const ordered = exact ? [exact.sec, nav, ...scored.filter(x => x !== exact).map(x => x.sec)] : [nav, ...scored.map(x => x.sec)]
-    return [...ordered, { id: 'commands', label: 'Commands', items: cmd }, { id: 'more', label: 'More', items: searchIn }].filter(s => s.items.length)
-  }, [q, entries, recent, shownRecent, byId, commands, entityGroups, pageHrefs, agent, adminId])
+    return [...ordered, { id: 'commands', label: t('search.commands'), items: cmd }, { id: 'more', label: t('search.more'), items: searchIn }].filter(s => s.items.length)
+  }, [q, entries, recent, shownRecent, byId, commands, entityGroups, pageHrefs, agent, adminId, t, tc, entityName])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
 
@@ -384,7 +399,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value),
     onKeyDown,
     role: 'combobox' as const,
-    'aria-label': 'Search the admin',
+    'aria-label': t('search.label'),
     'aria-expanded': open,
     'aria-controls': listId,
     'aria-autocomplete': 'both' as const,
@@ -410,12 +425,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       icon = navIcon(item.entry)
       label = <Highlight text={item.entry.label} indices={item.indices} />
       // The Quick actions header already says it when nothing is typed.
-      meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry)
+      meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry, t)
       shortcut = item.entry.shortcut
     } else if (item.kind === 'recent') {
       icon = item.recent.kind === 'entity' ? ENTITY_ICONS[item.recent.type || ''] ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
       label = item.recent.label
-      meta = item.entry ? trail(item.entry) : item.recent.type ? ENTITY_LIST_PAGES[item.recent.type]?.noun.replace(/^./, c => c.toUpperCase()) : undefined
+      const noun = item.recent.type ? ENTITY_LIST_PAGES[item.recent.type]?.noun : undefined
+      meta = item.entry ? trail(item.entry, t) : noun && entityName(item.recent.type!, noun.replace(/^./, c => c.toUpperCase()))
       shortcut = item.entry?.shortcut
     } else if (item.kind === 'entity') {
       icon = ENTITY_ICONS[item.type] ?? <FileText className="h-4 w-4" />
@@ -489,7 +505,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
 
   const results = (
     <>
-      <div ref={list} id={listId} role="listbox" aria-label="Search results" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div ref={list} id={listId} role="listbox" aria-label={t('search.results')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {sections.map(s => (
           <div key={s.id} role="group" aria-label={s.label} className="pb-2 last:pb-0">
             <div className="flex items-center justify-between px-2.5 pb-1 pt-1.5">
@@ -510,27 +526,27 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         ))}
         {!flat.length && (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm font-medium text-foreground">{loading ? 'Searching…' : `Nothing matches “${q}”`}</p>
-            {!loading && <p className="mt-1 text-xs text-foreground-muted">Try a page name, an order number, a SKU or a customer’s name.</p>}
+            <p className="text-sm font-medium text-foreground">{loading ? t('search.searching') : t('search.nothingMatches', { q })}</p>
+            {!loading && <p className="mt-1 text-xs text-foreground-muted">{t('search.tryHint')}</p>}
           </div>
         )}
       </div>
       {mac !== null && (
         <div className="hidden shrink-0 items-center gap-4 border-t border-border-default px-4 py-2 text-[11px] text-foreground-muted sm:flex">
           <span className="inline-flex items-center gap-1.5">
-            <Keys keys={['↑', '↓']} /> Move
+            <Keys keys={['↑', '↓']} /> {t('search.move')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Keys keys={['Tab']} /> Complete
+            <Keys keys={['Tab']} /> {t('search.complete')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Keys keys={['↵']} /> Open
+            <Keys keys={['↵']} /> {t('search.open')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Keys keys={[mac ? '⌘' : 'Ctrl', '↵']} /> New tab
+            <Keys keys={[mac ? '⌘' : 'Ctrl', '↵']} /> {t('search.newTab')}
           </span>
           <span className="ml-auto inline-flex items-center gap-1.5">
-            <Keys keys={['Esc']} /> Close
+            <Keys keys={['Esc']} /> {tc('actions.close')}
           </span>
         </div>
       )}
@@ -563,13 +579,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
             onBlur={e => {
               if (!desktopBox.current?.contains(e.relatedTarget as Node)) setSurface(null)
             }}
-            placeholder={PLACEHOLDER}
+            placeholder={t('search.placeholder')}
             className={`relative h-full w-full min-w-0 bg-transparent pl-9 pr-20 text-sm focus:outline-none ${
               openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'
             }`}
           />
           <span className="pointer-events-none absolute right-2 flex items-center gap-1.5">
-            {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label="Searching records" />}
+            {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('search.searchingRecords')} />}
             {!openDesktop && mac !== null && <Keys keys={[mac ? '⌘' : 'Ctrl', 'K']} dark />}
           </span>
         </div>
@@ -587,7 +603,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       <button
         type="button"
         onClick={() => setSurface('mobile')}
-        aria-label="Search the admin"
+        aria-label={t('search.label')}
         className="relative hit-44 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
       >
         <Search className="h-5 w-5" aria-hidden />
@@ -595,7 +611,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       {surface === 'mobile' && (
         <div className="lg:hidden">
           <div className="fixed inset-x-0 top-0 z-[1100] flex h-12 items-center gap-1 bg-secondary-500 px-2 dark:bg-secondary-700">
-            <button type="button" onClick={reset} aria-label="Close search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
+            <button type="button" onClick={reset} aria-label={t('search.close')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
@@ -608,7 +624,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
               <input
                 ref={mobileInput}
                 {...comboProps}
-                placeholder={PLACEHOLDER}
+                placeholder={t('search.placeholder')}
                 className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none"
               />
               {query && (
@@ -618,7 +634,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                     setQuery('')
                     mobileInput.current?.focus()
                   }}
-                  aria-label="Clear search"
+                  aria-label={t('search.clear')}
                   className="hit-44 absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSidebarNav from './AdminSidebarNav'
 import AdminMobileNav from './AdminMobileNav'
 import AdminAgentTrigger from './AdminAgentTrigger'
@@ -30,6 +31,9 @@ interface NavLink {
   bottom?: boolean
   locked?: boolean
   badge?: 'whatsapp'
+  iconKey?: string
+  groupLabel?: string
+  groupShort?: string
 }
 
 interface Props {
@@ -73,6 +77,7 @@ export default function AdminShell({
   wallet,
   searchEntries,
 }: Props) {
+  const t = useTranslations('admin.core')
   const [collapsed, setCollapsed] = useState(initialCollapsed)
 
   useEffect(() => {
@@ -96,12 +101,12 @@ export default function AdminShell({
     <>
       {wallet && (
         <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 text-sm font-medium text-gray-300">
-          <span>Wallet</span>
+          <span>{t('nav.items.wallet')}</span>
           {walletBadge()}
         </div>
       )}
       <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 text-sm font-medium text-gray-300">
-        <span>Appearance</span>
+        <span>{t('shell.appearance')}</span>
         <ThemeToggle variant="admin" />
       </div>
       <LanguageSwitcher tone="bar" showLabel className="flex min-h-[44px] justify-between px-4" />
@@ -128,7 +133,7 @@ export default function AdminShell({
             <button
               type="button"
               onClick={toggle}
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
               className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

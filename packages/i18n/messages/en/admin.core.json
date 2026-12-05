@@ -550,6 +550,853 @@
       "actions": "Actions"
     }
   },
+  "nav": {
+    "items": {
+      "setupGuide": "Setup guide",
+      "dashboard": "Dashboard",
+      "traffic": "Traffic",
+      "orders": "Orders",
+      "subscriptions": "Subscriptions",
+      "returns": "Returns",
+      "replacements": "Replacements",
+      "pickupRequests": "Pickup requests",
+      "packingSlips": "Packing slips",
+      "labels": "Labels",
+      "products": "Products",
+      "categories": "Categories",
+      "brands": "Brands",
+      "aiEnrichment": "AI enrichment",
+      "dataSource": "Data source",
+      "drive": "Drive",
+      "inventory": "Inventory",
+      "suppliers": "Suppliers",
+      "purchaseOrders": "Purchase orders",
+      "shelving": "Shelving",
+      "customers": "Customers",
+      "tasks": "Tasks",
+      "reviews": "Reviews",
+      "businessCustomers": "Business customers",
+      "businessRfqs": "Business RFQs",
+      "support": "Support",
+      "campaigns": "Campaigns",
+      "programs": "Programs",
+      "messaging": "Messaging",
+      "templates": "Templates",
+      "coupons": "Coupons",
+      "offers": "Offers",
+      "reviewForms": "Review forms",
+      "socialPosts": "Social posts",
+      "financial": "Financial",
+      "upiConfirmations": "UPI confirmations",
+      "invoices": "Invoices",
+      "quotations": "Quotations",
+      "cashSale": "Cash sale",
+      "gstCompliance": "GST compliance",
+      "aiAgent": "AI agent",
+      "agentLogs": "Agent logs",
+      "siteBuilder": "Site builder",
+      "siteControls": "Site controls",
+      "controls": "Controls",
+      "settings": "Settings",
+      "wallet": "Wallet",
+      "inflationPricing": "Inflation pricing",
+      "proposedTools": "Proposed tools",
+      "homepage": "Homepage"
+    },
+    "groups": {
+      "overview": "Overview",
+      "ordersFulfilment": "Orders & fulfilment",
+      "catalog": "Catalog",
+      "inventory": "Inventory",
+      "customers": "Customers",
+      "conversations": "Conversations",
+      "marketing": "Marketing",
+      "advertising": "Advertising",
+      "salesChannels": "Sales channels",
+      "finance": "Finance",
+      "aiAssistant": "AI assistant",
+      "onlineStore": "Online store",
+      "teamSettings": "Team & settings"
+    },
+    "groupShort": {
+      "overview": "Ovw",
+      "ordersFulfilment": "Ord",
+      "catalog": "Cat",
+      "inventory": "Inv",
+      "customers": "Cus",
+      "conversations": "Chat",
+      "marketing": "Mkt",
+      "advertising": "Ads",
+      "salesChannels": "Chn",
+      "finance": "Fin",
+      "aiAssistant": "AI",
+      "onlineStore": "Web",
+      "teamSettings": "Set"
+    }
+  },
+  "search": {
+    "tabs": {
+      "overview": "Overview",
+      "drafts": "Drafts",
+      "heldBills": "Held bills",
+      "draftReplies": "Draft replies",
+      "allOrders": "All orders",
+      "tasks": "Tasks",
+      "replacementRequests": "Replacement requests",
+      "returnRequests": "Return requests",
+      "subscriptions": "Subscriptions",
+      "reviews": "Reviews",
+      "invoices": "Invoices",
+      "quotations": "Quotations",
+      "products": "Products",
+      "brands": "Brands",
+      "categories": "Categories",
+      "coupons": "Coupons",
+      "forms": "Forms",
+      "messages": "Messages",
+      "customers": "Customers",
+      "allAccounts": "All accounts",
+      "allRfqs": "All RFQs",
+      "campaigns": "Campaigns",
+      "scenarios": "Scenarios",
+      "suggestions": "Suggestions",
+      "applyAndHistory": "Apply and history",
+      "orders": "Orders",
+      "returns": "Returns",
+      "listings": "Listings",
+      "inventory": "Inventory",
+      "settlements": "Settlements",
+      "alerts": "Alerts",
+      "changes": "Changes",
+      "runs": "Runs",
+      "import": "Import",
+      "acquisition": "Acquisition",
+      "behaviour": "Behaviour",
+      "funnel": "Funnel",
+      "search": "Search",
+      "audience": "Audience",
+      "realTime": "Real-time",
+      "bankOffers": "Bank Offers",
+      "offers": "Offers",
+      "eInvoiceIrn": "e-Invoice / IRN",
+      "itcLedger": "ITC Ledger",
+      "purchaseOrders": "Purchase orders",
+      "salesPayouts": "Sales & payouts",
+      "ordersStock": "Orders & stock",
+      "listingsPush": "Listings & push",
+      "suppressed": "Suppressed",
+      "buyBoxPricing": "Buy Box & pricing",
+      "feesMargin": "Fees & margin",
+      "repricer": "Repricer",
+      "changeHistory": "Change history",
+      "jobRuns": "Job runs",
+      "packingSlips": "Packing slips",
+      "suppliers": "Suppliers",
+      "receivables": "Receivables",
+      "payables": "Payables",
+      "transactions": "Transactions",
+      "pL": "P&L",
+      "cashflow": "Cashflow",
+      "codRemittance": "COD Remittance",
+      "razorpaySettlements": "Razorpay settlements",
+      "marketplaces": "Marketplaces",
+      "disputes": "Disputes",
+      "messaging": "Messaging",
+      "aiCosts": "AI costs",
+      "pickupRequests": "Pickup requests",
+      "adGroupsAds": "Ad groups & ads",
+      "keywordsSearchTerms": "Keywords & search terms",
+      "locations": "Locations",
+      "recommendations": "Recommendations",
+      "conversions": "Conversions",
+      "experiments": "Experiments",
+      "audiences": "Audiences",
+      "syncStatus": "Sync status",
+      "newSale": "New sale",
+      "labelGenerator": "Label generator",
+      "product": "Product",
+      "batchProduct": "Batch product",
+      "serialProduct": "Serial product",
+      "scanner": "Scanner",
+      "keywords": "Keywords",
+      "searchTerms": "Search terms",
+      "labels": "Labels",
+      "importFile": "Import file",
+      "history": "History",
+      "auditEvents": "Audit Events",
+      "mailLog": "Mail Log",
+      "smsLog": "SMS Log",
+      "whatsappLog": "WhatsApp Log",
+      "cronJobs": "Cron Jobs",
+      "members": "Members",
+      "stockLedger": "Stock ledger",
+      "valuation": "Valuation",
+      "email": "Email",
+      "calendar": "Calendar",
+      "compose": "Compose",
+      "approvals": "Approvals",
+      "inbox": "Inbox",
+      "insights": "Insights",
+      "catalog": "Catalog",
+      "creators": "Creators",
+      "accounts": "Accounts",
+      "library": "Library",
+      "alertsAndHistory": "Alerts and history",
+      "adSets": "Ad sets",
+      "ads": "Ads",
+      "audiencePlacement": "Audience & placement",
+      "catalogueBrands": "Catalogue brands",
+      "productsSync": "Products & sync",
+      "issues": "Issues",
+      "performance": "Performance",
+      "priceCompetitiveness": "Price competitiveness",
+      "priceInsights": "Price insights",
+      "bestSellers": "Best sellers",
+      "promotions": "Promotions",
+      "shippingReturns": "Shipping & returns",
+      "account": "Account",
+      "brandsCategories": "Brands & categories",
+      "loyalty": "Loyalty",
+      "referEarn": "Refer & Earn",
+      "birthdayRewards": "Birthday rewards",
+      "store": "Store",
+      "paymentsTax": "Payments & tax",
+      "ordersDelivery": "Orders & delivery",
+      "notifications": "Notifications",
+      "storefront": "Storefront",
+      "signInMethods": "Sign-in methods",
+      "dailyEmail": "Daily email",
+      "aiShortcuts": "AI & shortcuts",
+      "home": "Home",
+      "allProducts": "All products",
+      "categoryPages": "Category pages",
+      "brandPages": "Brand pages",
+      "businessHomepage": "Business homepage"
+    },
+    "actions": {
+      "newProduct": "New product",
+      "newCategory": "New category",
+      "newBrand": "New brand",
+      "newInvoice": "New offline invoice",
+      "cashSale": "New cash sale",
+      "newQuotation": "New quotation",
+      "newPo": "New purchase order",
+      "newSupplier": "New supplier",
+      "newCoupon": "New coupon",
+      "newCampaign": "New campaign",
+      "newScenario": "New campaign scenario",
+      "newMessage": "New message",
+      "newReviewForm": "New review form",
+      "newServiceAccount": "New service account"
+    },
+    "placeholder": "Search pages, orders, products…",
+    "label": "Search the admin",
+    "results": "Search results",
+    "quickAction": "Quick action",
+    "notInPlan": "Not in your plan",
+    "toggleSidebar": "Collapse or expand sidebar",
+    "openAgent": "Open AI agent",
+    "askAgent": "Ask the AI agent: “{q}”",
+    "recent": "Recent",
+    "goTo": "Go to",
+    "quickActions": "Quick actions",
+    "jumpTo": "Jump to",
+    "commands": "Commands",
+    "more": "More",
+    "searching": "Searching…",
+    "searchingRecords": "Searching records",
+    "nothingMatches": "Nothing matches “{q}”",
+    "tryHint": "Try a page name, an order number, a SKU or a customer’s name.",
+    "move": "Move",
+    "complete": "Complete",
+    "open": "Open",
+    "newTab": "New tab",
+    "close": "Close search",
+    "clear": "Clear search",
+    "entityTypes": {
+      "orders": "Orders",
+      "products": "Products",
+      "customers": "Customers",
+      "invoices": "Invoices",
+      "quotations": "Quotations",
+      "purchaseOrders": "Purchase orders",
+      "suppliers": "Suppliers",
+      "categories": "Categories",
+      "brands": "Brands",
+      "coupons": "Coupons"
+    },
+    "searchFor": {
+      "orders": "Search orders for “{q}”",
+      "products": "Search products for “{q}”",
+      "customers": "Search customers for “{q}”",
+      "invoices": "Search invoices for “{q}”",
+      "quotations": "Search quotations for “{q}”"
+    }
+  },
+  "layout": {
+    "metaTitle": "Admin Panel - {name}",
+    "metaDescription": "Secure admin panel for {name}",
+    "adminName": "Admin",
+    "logOut": "Log out",
+    "logout": "Logout"
+  },
+  "planLocked": {
+    "notInPlanDescription": "This page is not part of your current plan.",
+    "includedIn": "Included in the <b>{name}</b> plan and above.",
+    "higherPlan": "Available on a higher plan.",
+    "badge": "Not in your plan",
+    "whatYouGet": "What you get",
+    "upgrade": "Upgrade plan",
+    "askOwner": "Ask your store owner to upgrade.",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "updated": "Updated"
+    },
+    "benefits": {
+      "mailer": {
+        "b1": "Email campaigns to your customers, sent now or scheduled",
+        "b2": "Preview who a campaign reaches before it goes out"
+      },
+      "templates": {
+        "b1": "Email, SMS and WhatsApp message templates in one library",
+        "b2": "Submit WhatsApp templates for approval"
+      },
+      "campaigns": {
+        "b1": "Automated campaigns, loyalty and referral programs",
+        "b2": "Reach customers by email, SMS and WhatsApp"
+      },
+      "social": {
+        "b1": "Write, schedule and publish posts to your social accounts",
+        "b2": "A calendar, insights and a social inbox"
+      },
+      "coupons": {
+        "b1": "Discount coupons and bank offers at checkout",
+        "b2": "Limit codes by product, customer, date or usage"
+      },
+      "reviewForms": {
+        "b1": "Google review forms with an incentive for the customer",
+        "b2": "See every submission in one list"
+      },
+      "ads": {
+        "b1": "Connect your ad account and see spend, clicks and sales in the admin",
+        "b2": "Change campaigns, budgets and keywords without leaving the store"
+      },
+      "flipkartAds": {
+        "b1": "Import your Flipkart Ads reports",
+        "b2": "See spend, sales, campaigns and products side by side"
+      },
+      "myntraAds": {
+        "b1": "Import your Myntra Ads reports",
+        "b2": "See spend, sales, campaigns and products side by side"
+      },
+      "ajioAds": {
+        "b1": "Import your AJIO Ads reports",
+        "b2": "See spend, sales, campaigns and products side by side"
+      },
+      "merchantSync": {
+        "b1": "Sync your products to Google Merchant Center",
+        "b2": "Manage shipping settings, return policies and promotions there"
+      },
+      "channels": {
+        "b1": "List your catalogue on the marketplace from the admin",
+        "b2": "Push price and stock to the marketplace",
+        "b3": "Bring marketplace orders into your Orders list"
+      },
+      "crm": {
+        "b1": "A pipeline of deals and customer relationships your team shares"
+      },
+      "tasks": {
+        "b1": "Create, assign and complete team tasks and follow-ups"
+      },
+      "returns": {
+        "b1": "Approve, reject and refund return requests from one list"
+      },
+      "replacements": {
+        "b1": "Process replacement requests and issue the replacement order"
+      },
+      "financial": {
+        "b1": "Payables, receivables and profit and loss",
+        "b2": "Record payments and sync financial data"
+      },
+      "inventory": {
+        "b1": "Stock levels and every stock movement",
+        "b2": "Purchase orders and supplier records"
+      },
+      "shelving": {
+        "b1": "Shelves, bins and stock locations for your warehouse"
+      },
+      "gst": {
+        "b1": "GST reports, GSTR summaries and compliance tools"
+      },
+      "catalogEnrichment": {
+        "b1": "AI suggestions for product fields and descriptions",
+        "b2": "Enrich the catalogue in bulk"
+      },
+      "agent": {
+        "b1": "An AI assistant that does admin work when you ask",
+        "b2": "You approve the actions it proposes"
+      },
+      "businessCustomers": {
+        "b1": "Business partner accounts with approvals and discounts"
+      },
+      "businessRfqs": {
+        "b1": "Receive and answer requests for quotation from business buyers"
+      },
+      "traffic": {
+        "b1": "Storefront traffic and visitor analytics"
+      }
+    }
+  },
+  "shell": {
+    "appearance": "Appearance",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "copyLink": "Copy link",
+    "noResultsFound": "No results found.",
+    "desktopRequired": {
+      "title": "Open this on a computer",
+      "body": "That form needs a larger screen, so you were brought here instead."
+    },
+    "connections": {
+      "state": {
+        "connected": "Connected",
+        "pending": "Choose an account to finish connecting",
+        "none": "Not connected"
+      },
+      "tooltip": "{title}: {state}",
+      "label": "{title} ({state})",
+      "viewOnly": "View only. An admin with write access to this integration can change the connection.",
+      "notConnected": "Not connected. Use the gear (top right) to connect your {provider} account.",
+      "connect": "Connect"
+    },
+    "supportRequests": {
+      "title": "Customers waiting for a person",
+      "openInbox": "Open inbox",
+      "waiting": "Waiting {time}"
+    },
+    "downtime": {
+      "failingSince": "payments are failing at Razorpay since {date}",
+      "failing": "payments are failing at Razorpay",
+      "scheduledFromTo": "payments have scheduled downtime from {from} to {to}",
+      "scheduledFrom": "payments have scheduled downtime from {from}",
+      "stillWork": "{what}. Other payment methods still work.",
+      "stillWorkSevere": "{what} (severe). Other payment methods still work."
+    }
+  },
+  "access": {
+    "restricted": "Access Restricted",
+    "noPermission": "You do not have the <b>{scope}</b> permission to view this page.",
+    "requestSent": "An access request has been sent to the super admin. Contact them to have this scope added to your account.",
+    "backToDashboard": "Back to Dashboard"
+  },
+  "session": {
+    "endingTitle": "Session Ending",
+    "idleTitle": "Still there?",
+    "endingBody": "Your sign-in has reached its maximum length. Continue to start a fresh session window, or you will be signed out.",
+    "idleBody": "You have been inactive for a while. Continue working or you will be signed out on every device.",
+    "logOut": "Log out",
+    "continueWorking": "Continue working"
+  },
+  "supportChat": {
+    "loading": "Loading…",
+    "none": "This customer has no support chats yet."
+  },
+  "notifications": {
+    "label": "Notifications",
+    "markAllRead": "Mark all read",
+    "caughtUp": "You're all caught up.",
+    "justNow": "just now",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago"
+  },
+  "agent": {
+    "assistant": "Admin Assistant",
+    "toggle": "Toggle admin assistant",
+    "open": "Open admin assistant",
+    "imageNotShown": "Image not shown",
+    "untitledChat": "Untitled chat",
+    "yourChats": "Your chats",
+    "newChat": "New chat",
+    "thinking": "Thinking",
+    "retry": "Retry",
+    "sharedBy": "Shared by {name} · read-only",
+    "anotherAdmin": "another admin",
+    "pcs": "pcs",
+    "summariseThis": "Summarise this {kind}",
+    "kinds": {
+      "order": "order",
+      "product": "product",
+      "customer": "customer"
+    },
+    "onEntity": "On {kind} {id}",
+    "onSection": "On {section}",
+    "adminSection": "admin",
+    "filters": "{count, plural, one {{count} filter} other {{count} filters}}",
+    "fullView": "Open in full view",
+    "minimise": "Minimise",
+    "howCanIHelp": "How can I help?",
+    "intro": "I know the page you are on and what it shows. I can look things up and make changes here, each one after your approval.",
+    "message": {
+      "confirmed": "{count, plural, one {Confirmed {count} item for the quotation} other {Confirmed {count} items for the quotation}}",
+      "skippedCount": "{count} skipped",
+      "item": "Item {number}",
+      "skipped": "skipped"
+    },
+    "chat": {
+      "refresh": "refresh",
+      "noPast": "No past conversations.",
+      "privacy": "Only you can see your chats unless you share one.",
+      "privateAgain": "Chat is private again",
+      "sharedCopied": "Shared read-only with other admins · link copied",
+      "sharedReadOnly": "Shared read-only with other admins",
+      "renameTitle": "Rename chat",
+      "renameMessage": "A name for this chat",
+      "deleteTitle": "Delete chat",
+      "deleteMessage": "Delete \"{title}\"? Its messages are removed for good.",
+      "deleteSharedMessage": "Delete \"{title}\"? Its messages are removed for good and the shared link stops working.",
+      "sharedBadge": "Shared",
+      "messageCount": "{count} msg",
+      "stopSharing": "Stop sharing",
+      "share": "Share read-only with other admins",
+      "rename": "Rename",
+      "followUp": "Following up on \"{title}\": ",
+      "continueNew": "Continue in a new chat"
+    },
+    "batch": {
+      "working": "Working through the changes…",
+      "waiting": "{count, plural, one {{count} change waiting} other {{count} changes waiting}}",
+      "rejectAll": "Reject all",
+      "approveAll": "Approve all ({count})"
+    },
+    "meta": {
+      "tokens": "{input} in · {output} out",
+      "copyMessage": "Copy message",
+      "toolCalls": "{count, plural, one {{count} tool call} other {{count} tool calls}}",
+      "failed": "{count} failed"
+    },
+    "composer": {
+      "attachDrive": "Attach from Drive",
+      "removeAttachment": "Remove attachment",
+      "addInstruction": "Add an instruction (optional)",
+      "askAnything": "Ask anything about the store",
+      "attachFile": "Attach file",
+      "attachHint": "Attach image or PDF (max 5MB)",
+      "stop": "Stop",
+      "send": "Send"
+    },
+    "suggest": {
+      "yesterdayOrders": {
+        "label": "Yesterday’s orders",
+        "prompt": "Summarise yesterday orders by status and total revenue"
+      },
+      "restockPlan": {
+        "label": "Restock plan",
+        "prompt": "Show me products with stock <= 5, ordered by how much we have sold them in the last 30 days"
+      },
+      "stuckShipments": {
+        "label": "Stuck shipments",
+        "prompt": "List orders that have been shipped but not delivered for more than 3 days"
+      },
+      "topCustomers": {
+        "label": "Top customers",
+        "prompt": "Show me my top 5 customers by lifetime value"
+      },
+      "summariseOrder": {
+        "label": "Summarise this order",
+        "prompt": "Summarise this order"
+      },
+      "whereIsIt": {
+        "label": "Where is it?",
+        "prompt": "What is the shipping status of this order?"
+      },
+      "statusHistory": {
+        "label": "Status history",
+        "prompt": "When did this order's status change, and who changed it?"
+      },
+      "markShipped": {
+        "label": "Mark as shipped",
+        "prompt": "Mark this order as shipped with AWB "
+      },
+      "cancelOrder": {
+        "label": "Cancel this order",
+        "prompt": "Cancel this order. Reason: "
+      },
+      "draftRefund": {
+        "label": "Draft a refund",
+        "prompt": "Draft a refund for this order"
+      },
+      "stockAndSales": {
+        "label": "Stock and sales",
+        "prompt": "Show stock and the last 30 days of sales for this product"
+      },
+      "changePrice": {
+        "label": "Change the price",
+        "prompt": "Set the price of this product to ₹"
+      },
+      "adjustStock": {
+        "label": "Adjust stock",
+        "prompt": "Adjust the stock of this product by "
+      },
+      "recentEdits": {
+        "label": "Recent edits",
+        "prompt": "Who changed this product recently, and what did they change?"
+      },
+      "similarProducts": {
+        "label": "Similar products",
+        "prompt": "Find products similar to this one"
+      },
+      "summariseCustomer": {
+        "label": "Summarise this customer",
+        "prompt": "Summarise this customer: orders, spend and anything open"
+      },
+      "recentPurchases": {
+        "label": "Recent purchases",
+        "prompt": "What has this customer bought recently?"
+      },
+      "addNote": {
+        "label": "Add a note",
+        "prompt": "Add a note to this customer: "
+      },
+      "whatAmILookingAt": {
+        "label": "What am I looking at?",
+        "prompt": "Summarise the rows on this list as I have it filtered"
+      },
+      "howMany": {
+        "label": "How many?",
+        "prompt": "How many rows am I looking at?"
+      },
+      "changeThese": {
+        "label": "Change these",
+        "prompt": "For every row on this list, "
+      },
+      "ordersNeedingAttention": {
+        "label": "Orders needing attention",
+        "prompt": "Which orders need my attention today?"
+      },
+      "slowMovers": {
+        "label": "Slow movers",
+        "prompt": "Which in-stock products have not sold in the last 60 days?"
+      },
+      "newThisWeek": {
+        "label": "New this week",
+        "prompt": "Show me customers who signed up in the last 7 days, ordered by recency"
+      }
+    },
+    "quotation": {
+      "noteCount": "{requested} {asked} requested → {qty} {unit} = {pcs} pcs",
+      "note": "{requested} {asked} requested → {qty} {unit}",
+      "enterQuantity": "Enter a quantity.",
+      "quantityPositive": "Quantity must be greater than zero.",
+      "invalidQuantity": "Invalid quantity.",
+      "unitOption": "{unit} ({factor} pcs)",
+      "pieces": "{qty} pcs",
+      "equalsPieces": "= {pcs} pcs",
+      "searchPlaceholder": "Search product catalog…",
+      "searching": "Searching…",
+      "itemLink": "item {number}",
+      "summary": "{matched} matched · {review} need review · {unmatched} not found",
+      "resolved": "({done}/{total} resolved)",
+      "fixFirst": "Fix the highlighted quantities first",
+      "create": "Create quotation",
+      "checkQuantity": "Check the quantity on <items></items>",
+      "rounded": "Rounded to the selling unit: <items></items>",
+      "previousItem": "Previous item",
+      "nextItem": "Next item",
+      "skipped": "skipped",
+      "itemOf": "Item {number} of {total}",
+      "change": "change",
+      "skippedNote": "Skipped — will be added to quotation as a pending item",
+      "undo": "Undo",
+      "prev": "Prev",
+      "matches": "{current} / {total} matches",
+      "variant": "Variant",
+      "subVariant": "Sub-variant",
+      "useThis": "Use this",
+      "skip": "Skip",
+      "noMatch": "No catalog match found",
+      "searchBelow": "Search below to add manually",
+      "hideSearch": "Hide search",
+      "searchDifferent": "Search different product",
+      "searchCatalog": "Search product catalog",
+      "quantity": "Quantity"
+    },
+    "a2ui": {
+      "unshown": "This part of the reply could not be shown.",
+      "mediaNotShown": "Media not shown",
+      "audio": "Audio",
+      "details": "Details",
+      "filter": "Filter",
+      "filterOptions": "Filter options",
+      "time": "Time",
+      "date": "Date"
+    }
+  },
+  "drafts": {
+    "anotherAdmin": "another admin",
+    "item": "item",
+    "unknown": "Unknown",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "publishFailed": "Publish failed",
+    "discard": "Discard",
+    "keep": "Keep",
+    "takeOver": "Take over",
+    "requestAccess": "Request access",
+    "networkError": "Network error",
+    "tabLabel": "Drafts",
+    "confirm": {
+      "title": "Create draft to edit",
+      "subtitle": "Edits are staged as a draft",
+      "product": "Product",
+      "sku": "SKU: {sku}",
+      "copyNotice": "A draft copy will be created — the original stays unchanged until you publish.",
+      "alreadyExists": "A draft already exists for this product. Clicking \"Edit Draft\" will open it.",
+      "draftBy": "Draft by {name}",
+      "started": "started {ago}",
+      "readOnlyNotice": "{message}. You can open it read-only.",
+      "reasonPlaceholder": "Reason for taking over (required)",
+      "willBeSaved": "Your edits will be saved as a draft. The live product stays unchanged until you publish.",
+      "openReadOnly": "Open read-only",
+      "creating": "Creating…",
+      "editDraft": "Edit Draft",
+      "createAndEdit": "Create Draft & Edit",
+      "heldByOther": "Someone else is editing this draft",
+      "createFailed": "Failed to create draft",
+      "lockFailed": "Could not update the draft lock",
+      "asked": "Asked {name} for this draft",
+      "theHolder": "the holder",
+      "reasonRequired": "Give a reason for taking over"
+    },
+    "row": {
+      "applyConfirm": "Apply all staged changes for \"{name}\" to the live {entity}?",
+      "discardConfirm": "Discard all unsaved changes for \"{name}\"? This cannot be undone.",
+      "discardFailed": "Discard failed"
+    },
+    "behind": {
+      "changed": "Live changed since you started this draft{count, plural, =0 {} =1 {} other { ({count} changes)}}. Publishing keeps their edits; any field you both changed asks which to keep.",
+      "changedBy": "Live changed since you started this draft — {name} published on {when}{count, plural, =0 {} =1 {} other { ({count} changes)}}. Publishing keeps their edits; any field you both changed asks which to keep.",
+      "changedByTitled": "Live changed since you started this draft — {name} published “{title}” on {when}{count, plural, =0 {} =1 {} other { ({count} changes)}}. Publishing keeps their edits; any field you both changed asks which to keep.",
+      "siblings": "{count, plural, one {{count} other draft is open on this {noun}.} other {{count} other drafts are open on this {noun}.}} Whoever publishes first wins; later publishes merge on top."
+    },
+    "entity": {
+      "title": "Open drafts",
+      "namePlaceholder": "Draft name (optional)",
+      "newDraft": "New draft",
+      "empty": "No one is editing this {noun}. Edit starts your own draft; others can work on theirs at the same time.",
+      "yourDraft": "Your draft",
+      "theirDraft": "{name}’s draft",
+      "anAdmin": "An admin",
+      "updated": "updated {when}",
+      "behind": "{count, plural, =1 {live changed once since it started} other {live changed {count} times since it started}}",
+      "view": "View",
+      "open": "Open"
+    },
+    "merge": {
+      "title": "Live changed while you edited",
+      "description": "{count, plural, one {{count} field you changed was also changed and published by someone else.} other {{count} fields you changed were also changed and published by someone else.}} Choose what to keep — everything else merges as is.",
+      "keepMine": "Keep all mine",
+      "takeTheirs": "Take all theirs",
+      "was": "Was: {value}",
+      "yours": "Yours",
+      "live": "Live",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "whole": {
+      "mailer": "This draft message will be deleted.",
+      "invoice": "This draft invoice will be deleted.",
+      "quotation": "This draft quotation will be deleted.",
+      "purchaseOrder": "This draft purchase order will be cancelled.",
+      "poNew": "This new purchase order will be deleted.",
+      "poReceive": "This receipt draft will be deleted; nothing has been received from it.",
+      "cashSale": "This held bill will be deleted.",
+      "scenario": "This new scenario will be deleted.",
+      "googleAdsCampaign": "This new campaign will be deleted.",
+      "rfqReply": "This unsent reply will be deleted."
+    },
+    "table": {
+      "neverPublished": "This new {type} was never published; it will be deleted.",
+      "changesLost": "Changes in it are lost; the published version isn't affected.",
+      "holderEditing": "{name} is editing this draft — they'll be notified.",
+      "unclaimed": "Unclaimed",
+      "cannotEdit": "{name} (can no longer edit)",
+      "admin": "Admin",
+      "anotherAdmin": "Another admin",
+      "handOver": "Hand over",
+      "release": "Release",
+      "claim": "Claim",
+      "claimed": "You now hold this draft",
+      "cancelPoTitle": "Cancel this purchase order?",
+      "deleteTitle": "Delete this draft?",
+      "cancelPo": "Cancel PO",
+      "tabAll": "In progress ({count})",
+      "tabMine": "Mine ({count})",
+      "tabUnclaimed": "Unclaimed ({count})",
+      "whoIsEditing": "Who is editing",
+      "colDraft": "Draft",
+      "colType": "Type",
+      "colOwner": "Owner",
+      "colStarted": "Started",
+      "colLastActive": "Last active",
+      "colViewers": "Viewers",
+      "noun": "drafts",
+      "activeAgo": "active {ago}",
+      "emptyMineTitle": "You are not editing any drafts.",
+      "emptyMineBody": "Drafts you start or claim show up here until they are published or discarded.",
+      "emptyAllTitle": "No one is editing a draft right now.",
+      "emptyUnclaimedTitle": "No unclaimed drafts.",
+      "emptyUnclaimedBody": "A released draft, or one nobody has opened since locks began, shows up here."
+    },
+    "wizard": {
+      "discardTitle": "Discard draft",
+      "discardMessage": "Discard \"{name}\"? {detail}",
+      "discardFailed": "Could not discard the draft",
+      "discarded": "Draft discarded",
+      "startedBy": "started by {name} · {ago}",
+      "someone": "someone",
+      "editedBy": "being edited by {name}",
+      "resume": "Resume"
+    }
+  },
+  "changeLog": {
+    "less": "less",
+    "more": "more",
+    "showLess": "Show less",
+    "hiddenCount": "+{count} more",
+    "loadingChanges": "Loading changes…",
+    "loadFailed": "Couldn’t load the change log.",
+    "retry": "Retry",
+    "none": "No changes recorded yet.",
+    "loading": "Loading…",
+    "showMore": "Show more",
+    "title": "Change log",
+    "subtitle": "Who changed what, and when",
+    "recent": "Recent changes",
+    "details": "Details",
+    "chips": {
+      "all": "All",
+      "status": "Status",
+      "items": "Items",
+      "priceStock": "Price & stock",
+      "variants": "Variants",
+      "images": "Images",
+      "details": "Details"
+    },
+    "history": {
+      "title": "Status history",
+      "loadFailed": "Couldn’t load the history.",
+      "placed": "Order placed",
+      "none": "No status changes recorded yet.",
+      "older": "Older changes",
+      "fields": {
+        "order": "Order",
+        "payment": "Payment",
+        "shipment": "Shipment"
+      }
+    }
+  },
   "scopes": {
     "groups": {
       "dashboard": "Dashboard",

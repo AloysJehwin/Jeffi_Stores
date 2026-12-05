@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, Headset } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { ago } from '@/components/chat/format'
@@ -8,6 +9,7 @@ import type { SupportSession } from '@/lib/support/types'
 
 /** Dashboard card: chats the assistant handed to a person that nobody has picked up yet. */
 export default function SupportRequestsAlert() {
+  const t = useTranslations('admin.core')
   const [sessions, setSessions] = useState<SupportSession[]>([])
 
   useEffect(() => {
@@ -17,8 +19,8 @@ export default function SupportRequestsAlert() {
         .then(d => d && setSessions(d.sessions ?? []))
         .catch(() => {})
     load()
-    const t = setInterval(load, 15_000)
-    return () => clearInterval(t)
+    const timer = setInterval(load, 15_000)
+    return () => clearInterval(timer)
   }, [])
 
   if (sessions.length === 0) return null
@@ -31,11 +33,11 @@ export default function SupportRequestsAlert() {
           <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
         </span>
         <h2 className="min-w-0 text-sm font-semibold uppercase tracking-wide text-foreground">
-          Customers waiting for a person
+          {t('shell.supportRequests.title')}
           <span className="ml-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{sessions.length}</span>
         </h2>
         <a href={ap('/admin/support')} className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium text-primary-600 hover:underline">
-          Open inbox
+          {t('shell.supportRequests.openInbox')}
         </a>
       </div>
       <div className="space-y-2">
@@ -55,7 +57,7 @@ export default function SupportRequestsAlert() {
               </div>
             </div>
             <div className="flex items-center gap-3 shrink-0 ml-3">
-              <span className="text-xs text-red-600 dark:text-red-400 font-semibold">Waiting {ago(s.handoffAt ?? s.createdAt)}</span>
+              <span className="text-xs text-red-600 dark:text-red-400 font-semibold">{t('shell.supportRequests.waiting', { time: ago(s.handoffAt ?? s.createdAt) })}</span>
               <ChevronRight className="w-4 h-4 text-foreground-muted group-hover:text-red-500 transition-colors" />
             </div>
           </a>

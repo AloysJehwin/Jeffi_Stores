@@ -1,4 +1,5 @@
 import { cookies, headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { appIcons } from '@/lib/shared/app-icons'
 import { logoutAction } from './logout-action'
 import { hasScope } from '@/lib/auth/scopes'
@@ -14,12 +15,14 @@ import { LogOut } from 'lucide-react'
 import { SETTINGS_HUB_TABS, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import { ADMIN_NAV, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
 import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
+import { localizeNavLinks, localizeSearchEntries } from '@/lib/admin/nav-i18n'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
+  const t = await getTranslations('admin.core')
   return {
-    title: `Admin Panel - ${name}`,
-    description: `Secure admin panel for ${name}`,
+    title: t('layout.metaTitle', { name }),
+    description: t('layout.metaDescription', { name }),
     robots: 'noindex, nofollow',
     icons: appIcons('admin'),
   }
@@ -58,11 +61,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return navLinkLocked(link, role, scopes, lockedScopes) ? [{ ...link, locked: true }] : []
   })
 
-  const displayName =
+  const t = await getTranslations('admin.core')
+  const ownName =
     session?.displayName ||
-    (session?.first_name && session?.last_name ? `${session.first_name} ${session.last_name}` : null) ||
-    'Admin'
-  const usernameInitial = (displayName !== 'Admin' ? displayName : session?.email || 'A')[0].toUpperCase()
+    (session?.first_name && session?.last_name ? `${session.first_name} ${session.last_name}` : null)
+  const displayName = ownName || t('layout.adminName')
+  const usernameInitial = (ownName && ownName !== 'Admin' ? ownName : session?.email || 'A')[0].toUpperCase()
 
   const logoutForm = (
     // A review session may not run server actions (middleware), so it signs out through the API.
@@ -70,10 +74,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <button
         type="submit"
         className="h-control whitespace-nowrap inline-flex items-center gap-2 text-white/70 hover:bg-white/10 hover:text-white px-3 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500"
-        title="Log out"
+        title={t('layout.logOut')}
       >
         <LogOut className="w-5 h-5" />
-        <span className="hidden sm:inline">Logout</span>
+        <span className="hidden sm:inline">{t('layout.logout')}</span>
       </button>
     </form>
   )
@@ -82,7 +86,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <form action={logoutAction}>
       <button type="submit" className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
         <LogOut className="w-5 h-5" />
-        Log out
+        {t('layout.logOut')}
       </button>
     </form>
   )
@@ -114,7 +118,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     filteredNavLinks.splice(after >= 0 ? after + 1 : head >= 0 ? head : filteredNavLinks.length, 0, walletLink)
   }
 
-  const searchEntries = buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts })
+  const navLinks = localizeNavLinks(filteredNavLinks, t)
+  const searchEntries = localizeSearchEntries(buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts }), t)
   // What the chat may load by itself; see TrustedMediaContext.
   const mediaHosts = await import('@/lib/shared/s3').then(s3 => s3.publicMediaHosts()).catch(() => [])
 
@@ -123,8 +128,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminShortcutHandler shortcuts={controls.shortcuts} host={host} role={role} scopes={scopes} />
       <AdminShell
         brandName={controls.identity.name}
-        desktopNavLinks={filteredNavLinks}
-        allNavLinks={filteredNavLinks}
+        desktopNavLinks={navLinks}
+        allNavLinks={navLinks}
         displayName={displayName}
         usernameInitial={usernameInitial}
         role={role}
