@@ -3,16 +3,20 @@
 import { Suspense, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
-import { oauthErrorMessage } from '@/lib/auth/social/types'
+import { OAUTH_ERRORS } from '@/lib/auth/social/types'
 import { bp, businessReturnPath } from '@/lib/shared/business-path'
-import AuthSplitShell, { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+
+// AUTH_POINTS.business, translated.
+const POINTS = ['rates', 'rfq', 'support', 'history'] as const
 
 export default function BusinessSignInWrapper() {
   return (
@@ -23,6 +27,8 @@ export default function BusinessSignInWrapper() {
 }
 
 function BusinessSignInPage() {
+  const t = useTranslations('business.signin')
+  const tc = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, isLoading: authLoading } = useAuth()
@@ -49,7 +55,11 @@ function BusinessSignInPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
-  const [error, setError] = useState(oauthErrorMessage(searchParams.get('oauth_error')))
+  // i18n-keys: business.signin.oauth.*
+  const [error, setError] = useState(() => {
+    const code = searchParams.get('oauth_error')
+    return code ? t(`oauth.${Object.prototype.hasOwnProperty.call(OAUTH_ERRORS, code) ? code : 'failed'}`) : ''
+  })
   const [policyAccepted, setPolicyAccepted] = useState(false)
   const [requiresPolicy, setRequiresPolicy] = useState(false)
   const otpInputRef = useRef<HTMLInputElement>(null)
@@ -95,8 +105,8 @@ function BusinessSignInPage() {
 
   useEffect(() => {
     if (resendCooldown <= 0) return
-    const t = setTimeout(() => setResendCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setResendCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
   }, [resendCooldown])
 
   // The token rides via sessionStorage, never the URL.
@@ -130,7 +140,7 @@ function BusinessSignInPage() {
     })
       .then(async res => {
         const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'Google sign-in failed')
+        if (!res.ok) throw new Error(data.error || t('errors.google'))
         if (data.newUser) {
           goToBusinessGoogleSignup(accessToken, data.profile)
           return
@@ -141,7 +151,7 @@ function BusinessSignInPage() {
         }
         go(returnTo, 'hard')
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Google sign-in failed'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('errors.google')))
       .finally(() => setGoogleLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -150,7 +160,7 @@ function BusinessSignInPage() {
     e.preventDefault()
     setError('')
     if (selectedChannel !== 'email' && loginPhone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('errors.mobile'))
       return
     }
     via.current = 'form'
@@ -174,13 +184,13 @@ function BusinessSignInPage() {
         if (res.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
           setStep('otp')
-          throw new Error(data.error || 'Please wait before requesting another OTP')
+          throw new Error(data.error || t('errors.waitOtp'))
         }
         if (data.userNotFound) {
           router.push(`${bp('/business/signup')}?email=${encodeURIComponent(email)}`)
           return
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || t('errors.sendOtp'))
       }
       setStep('otp')
       setRequiresPolicy(!!data.requiresPolicyAcceptance)
@@ -213,7 +223,7 @@ function BusinessSignInPage() {
           router.push(`${bp('/business/signup')}?email=${encodeURIComponent(email)}`)
           return
         }
-        throw new Error(data.error || 'Login failed')
+        throw new Error(data.error || t('errors.login'))
       }
 
       if (data.approvalStatus === 'pending') {
@@ -221,7 +231,7 @@ function BusinessSignInPage() {
         return
       }
       if (data.approvalStatus === 'rejected') {
-        setError('Your business account application was not approved. Please contact support.')
+        setError(t('errors.notApproved'))
         setOtp('')
         submittedOtpRef.current = ''
         return
@@ -272,7 +282,7 @@ function BusinessSignInPage() {
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 429 && typeof data.retryAfter === 'number') setResendCooldown(data.retryAfter)
-        throw new Error(data.error || 'Failed to resend OTP')
+        throw new Error(data.error || t('errors.resendOtp'))
       }
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
       setTimeout(() => otpInputRef.current?.focus(), 0)
@@ -287,7 +297,7 @@ function BusinessSignInPage() {
     setError('')
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError('Google sign-in is not configured')
+      setError(t('errors.googleNotConfigured'))
       return
     }
     via.current = 'google'
@@ -306,7 +316,7 @@ function BusinessSignInPage() {
         body: JSON.stringify({ accessToken: result.accessToken }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Google sign-in failed')
+      if (!res.ok) throw new Error(data.error || t('errors.google'))
 
       if (data.newUser) {
         goToBusinessGoogleSignup(result.accessToken, data.profile)
@@ -347,11 +357,11 @@ function BusinessSignInPage() {
     e.preventDefault()
     setPhoneError('')
     if (!phone || phone.length !== 10) {
-      setPhoneError('Enter a valid 10-digit mobile number')
+      setPhoneError(t('errors.mobile'))
       return
     }
     if (phoneRequiresPolicy && !phonePolicyAccepted) {
-      setPhoneError('Please accept the Privacy Policy and Terms & Conditions')
+      setPhoneError(t('errors.acceptPolicies'))
       return
     }
     setPhoneSaving(true)
@@ -364,7 +374,7 @@ function BusinessSignInPage() {
       })
       if (!res.ok) {
         const d = await res.json()
-        throw new Error(d.error || 'Failed to save phone number')
+        throw new Error(d.error || t('errors.savePhone'))
       }
       if (phoneRequiresPolicy && phonePolicyAccepted) {
         await fetch('/api/user/accept-policies', {
@@ -394,7 +404,7 @@ function BusinessSignInPage() {
           />
         </svg>
       ),
-      label: 'Email',
+      label: t('channels.email'),
     },
     {
       id: 'sms' as const,
@@ -420,33 +430,46 @@ function BusinessSignInPage() {
           />
         </svg>
       ),
-      label: 'Business WhatsApp',
+      label: t('channels.whatsapp'),
     },
   ].filter(o => o.id === 'email' || (o.id === 'sms' ? channelsOn.sms : channelsOn.whatsapp))
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
 
+  const agreement = t.rich('agree', {
+    privacy: chunks => (
+      <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+        {chunks}
+      </a>
+    ),
+    terms: chunks => (
+      <a href="/legal/terms-and-conditions" target="_blank" rel="noopener" className="text-accent-500 hover:underline font-medium">
+        {chunks}
+      </a>
+    ),
+  })
+
   return (
     <>
       <AuthSplitShell
         brandName={config.identity.name}
         logoUrl={config.identity.logoUrl}
-        headline="Your exclusive B2B partner portal"
-        sub="Access custom pricing, request quotes on bulk orders, and manage your business purchases, all in one place."
-        points={AUTH_POINTS.business}
-        footnote="Business accounts are reviewed before trade pricing is unlocked."
+        headline={t('shell.headline')}
+        sub={t('shell.sub')}
+        points={POINTS.map(point => t(`points.${point}`))}
+        footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
           <>
           <span className="hidden sm:inline-flex items-center text-sm text-foreground-secondary bg-surface/90 backdrop-blur px-3 py-2 rounded-lg border border-border-default">
-            New business partner?
+            {t('corner.prompt')}
           </span>
           <Link
             href={bp('/business/signup')}
             className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
           >
-            Sign up
+            {t('corner.action')}
           </Link>
           </>
         }
@@ -456,23 +479,23 @@ function BusinessSignInPage() {
                 href="/"
                 className="text-sm text-foreground-muted hover:text-foreground mb-6 flex items-center gap-1"
               >
-                ← Back to store
+                {t('backToStore')}
               </Link>
-              <h1 className="ui-heading text-3xl font-bold text-foreground">Business Sign In</h1>
+              <h1 className="ui-heading text-3xl font-bold text-foreground">{t('title')}</h1>
               <p className="text-sm text-foreground-secondary mt-2">
-                Access your {config.identity.name} business partner account
+                {t('intro', { store: config.identity.name })}
               </p>
             </div>
 
             {rejectedParam && (
               <div className="mb-5 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                Your business account application was not approved. Please contact support.
+                {t('errors.notApproved')}
               </div>
             )}
 
             {noticeParam === 'already_registered' && (
               <div className="mb-5 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-4 py-3 rounded-lg text-sm">
-                You already have a business account. Please sign in below.
+                {t('alreadyRegistered')}
               </div>
             )}
 
@@ -494,7 +517,7 @@ function BusinessSignInPage() {
                   <div className="w-full border-t border-border-default" />
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-surface text-foreground-muted">or continue with email</span>
+                  <span className="px-3 bg-surface text-foreground-muted">{t('orEmail')}</span>
                 </div>
               </div>
             </SocialSignInButtons>
@@ -502,13 +525,14 @@ function BusinessSignInPage() {
             {step === 'email' && (
               <form onSubmit={handleSendOTP} className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-foreground-secondary mb-1.5">Business Email</label>
+                  <label className="block text-sm font-medium text-foreground-secondary mb-1.5">{t('email.label')}</label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    // i18n-ignore: example address
                     placeholder="you@company.com"
                   />
                 </div>
@@ -516,7 +540,7 @@ function BusinessSignInPage() {
                 {/* Inline channel selector */}
                 {channelOptions.length > 1 && (
                 <div>
-                  <p className="text-sm font-medium text-foreground-secondary mb-1.5">Send OTP via</p>
+                  <p className="text-sm font-medium text-foreground-secondary mb-1.5">{t('email.sendVia')}</p>
                   <div className="flex gap-2">
                     {channelOptions.map(opt => (
                       <button
@@ -544,7 +568,7 @@ function BusinessSignInPage() {
                       htmlFor="b-login-phone"
                       className="block text-sm font-medium text-foreground-secondary mb-1.5"
                     >
-                      Mobile Number
+                      {t('mobile.label')}
                     </label>
                     <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
                       <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-r border-border-secondary">
@@ -557,13 +581,13 @@ function BusinessSignInPage() {
                         maxLength={10}
                         value={loginPhone}
                         onChange={e => setLoginPhone(e.target.value.replace(/\D/g, ''))}
-                        placeholder="10-digit mobile number"
+                        placeholder={t('mobile.placeholder')}
                         autoFocus
                         className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                       />
                     </div>
                     {loginPhone.length > 0 && loginPhone.length !== 10 && (
-                      <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                      <p className="mt-1 text-xs text-red-500">{t('errors.mobile')}</p>
                     )}
                   </div>
                 )}
@@ -576,10 +600,10 @@ function BusinessSignInPage() {
                   {formBusy ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                      Sending…
+                      {t('email.sending')}
                     </>
                   ) : (
-                    'Continue'
+                    tc('actions.continue')
                   )}
                 </button>
               </form>
@@ -589,27 +613,16 @@ function BusinessSignInPage() {
               <form onSubmit={handleLogin} className="space-y-5">
                 <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                   <p className="text-sm text-blue-800 dark:text-blue-300">
-                    {channel === 'email' && (
-                      <>
-                        We&apos;ve sent a 6-digit code to <strong>{email}</strong>
-                      </>
-                    )}
-                    {channel === 'sms' && (
-                      <>
-                        We&apos;ve sent a 6-digit code via SMS to <strong>+91 ••••• {loginPhone.slice(-4)}</strong>
-                      </>
-                    )}
-                    {channel === 'whatsapp' && (
-                      <>
-                        We&apos;ve sent a 6-digit code via Business WhatsApp to{' '}
-                        <strong>+91 ••••• {loginPhone.slice(-4)}</strong>
-                      </>
-                    )}
+                    {channel === 'email' && t.rich('otp.sentEmail', { email, b: chunks => <strong>{chunks}</strong> })}
+                    {channel === 'sms' &&
+                      t.rich('otp.sentSms', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
+                    {channel === 'whatsapp' &&
+                      t.rich('otp.sentWhatsapp', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
                   </p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground-secondary mb-1.5">
-                    Verification Code
+                    {t('otp.code')}
                   </label>
                   <input
                     type="text"
@@ -636,7 +649,7 @@ function BusinessSignInPage() {
                     disabled={formBusy || resendCooldown > 0}
                     className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50"
                   >
-                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                    {resendCooldown > 0 ? t('otp.resendIn', { seconds: resendCooldown }) : t('otp.resend')}
                   </button>
                   <button
                     type="button"
@@ -647,7 +660,7 @@ function BusinessSignInPage() {
                     }}
                     className="text-foreground-secondary hover:text-foreground"
                   >
-                    {channelOptions.length > 1 ? 'Change Channel' : 'Change email'}
+                    {channelOptions.length > 1 ? t('otp.changeChannel') : t('otp.changeEmail')}
                   </button>
                 </div>
                 {requiresPolicy && (
@@ -658,27 +671,7 @@ function BusinessSignInPage() {
                       onChange={e => setPolicyAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                     />
-                    <span>
-                      I agree to the{' '}
-                      <a
-                        href="/legal/privacy-policy"
-                        target="_blank"
-                        rel="noopener"
-                        className="text-accent-500 hover:underline font-medium"
-                      >
-                        Privacy Policy
-                      </a>{' '}
-                      and{' '}
-                      <a
-                        href="/legal/terms-and-conditions"
-                        target="_blank"
-                        rel="noopener"
-                        className="text-accent-500 hover:underline font-medium"
-                      >
-                        Terms &amp; Conditions
-                      </a>
-                      .
-                    </span>
+                    <span>{agreement}</span>
                   </label>
                 )}
                 <button
@@ -689,23 +682,26 @@ function BusinessSignInPage() {
                   {formBusy ? (
                     <>
                       <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                      Signing in…
+                      {t('otp.signingIn')}
                     </>
                   ) : (
-                    'Sign In'
+                    t('otp.submit')
                   )}
                 </button>
               </form>
             )}
 
             <p className="mt-6 text-sm text-center text-foreground-secondary">
-              New business partner?{' '}
-              <Link
-                href={bp('/business/signup')}
-                className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
-              >
-                Apply for access
-              </Link>
+              {t.rich('footer', {
+                link: chunks => (
+                  <Link
+                    href={bp('/business/signup')}
+                    className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
       </AuthSplitShell>
 
@@ -713,17 +709,16 @@ function BusinessSignInPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="ui-raised bg-surface rounded-xl shadow-xl w-full max-w-sm p-6">
             <h2 className="ui-heading text-lg font-semibold text-foreground mb-1">
-              {phoneRequiresPolicy ? 'Almost there' : 'One last step'}
+              {phoneRequiresPolicy ? t('phoneModal.titlePolicies') : t('phoneModal.title')}
             </h2>
             <p className="text-sm text-foreground-secondary mb-5">
-              Please enter your mobile number{phoneRequiresPolicy ? ' and accept our policies' : ''} to complete
-              sign-in.
+              {phoneRequiresPolicy ? t('phoneModal.bodyPolicies') : t('phoneModal.body')}
             </p>
             {phoneError && <p className="mb-3 text-sm text-red-600 dark:text-red-400">{phoneError}</p>}
             <form onSubmit={handleSavePhone} className="space-y-4">
               <div>
                 <label htmlFor="phone-modal-b" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Mobile Number
+                  {t('mobile.label')}
                 </label>
                 <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
                   <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-r border-border-secondary">
@@ -736,13 +731,13 @@ function BusinessSignInPage() {
                     maxLength={10}
                     value={phone}
                     onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    placeholder="10-digit mobile number"
+                    placeholder={t('mobile.placeholder')}
                     autoFocus
                     className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                   />
                 </div>
                 {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                  <p className="mt-1 text-xs text-red-500">{t('errors.mobile')}</p>
                 )}
               </div>
               {phoneRequiresPolicy && (
@@ -753,27 +748,7 @@ function BusinessSignInPage() {
                     onChange={e => setPhonePolicyAccepted(e.target.checked)}
                     className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                   />
-                  <span>
-                    I agree to the{' '}
-                    <a
-                      href="/legal/privacy-policy"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Privacy Policy
-                    </a>{' '}
-                    and{' '}
-                    <a
-                      href="/legal/terms-and-conditions"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Terms &amp; Conditions
-                    </a>
-                    .
-                  </span>
+                  <span>{agreement}</span>
                 </label>
               )}
               <button
@@ -784,10 +759,10 @@ function BusinessSignInPage() {
                 {phoneSaving ? (
                   <>
                     <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Saving…
+                    {t('phoneModal.saving')}
                   </>
                 ) : (
-                  'Continue'
+                  tc('actions.continue')
                 )}
               </button>
             </form>

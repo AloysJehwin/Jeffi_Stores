@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { getStorePolicies, getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -8,10 +9,10 @@ import SubscriptionsTerms from './SubscriptionsTerms'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const identity = await getStoreIdentity()
+  const [identity, t] = await Promise.all([getStoreIdentity(), getTranslations('marketing.legal')])
   return {
-    title: `Legal & Policies | ${identity.name}`,
-    description: `Privacy policy, terms & conditions, shipping, returns, and other legal documents for ${identity.name}.`,
+    title: t('metaTitle', { store: identity.name }),
+    description: t('metaDescription', { store: identity.name }),
   }
 }
 
@@ -76,17 +77,17 @@ const icons: Record<string, React.ReactNode> = {
 // its `legal_main` block with the store's own blocks around it (the same layout wraps every policy); otherwise it is
 // the page.
 export default async function LegalIndexPage({ searchParams }: { searchParams: Promise<{ preview?: string; layout?: string }> }) {
-  const [policies, { slug: storeSlug }] = await Promise.all([getStorePolicies(), getStoreLegalContext()])
+  const [policies, { slug: storeSlug }, t] = await Promise.all([getStorePolicies(), getStoreLegalContext(), getTranslations('marketing.legal')])
   const listed = policies.filter(p => !p.unlisted)
   const main = (
     <div className="bg-surface min-h-screen">
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
-            Policies &amp; Legal
+            {t('indexTitle')}
           </h1>
           <p className="text-foreground-secondary text-sm">
-            Everything you need to know about how we operate, your rights, and our commitments to you.
+            {t('indexIntro')}
           </p>
         </div>
       </div>
@@ -124,14 +125,14 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
                     <p className="text-xs text-foreground-secondary mt-0.5 leading-relaxed line-clamp-2">
                       {policy.description}
                     </p>
-                    <p className="text-xs text-foreground-muted mt-2">Updated {policy.lastUpdated}</p>
+                    <p className="text-xs text-foreground-muted mt-2">{t('updated', { date: policy.lastUpdated })}</p>
                   </div>
                 </Link>
                 <a
                   href={`/api/legal/${policy.slug}/pdf`}
                   download={policyPdfName(storeSlug, policy.slug)}
-                  title="Download PDF"
-                  aria-label={`Download ${policy.title} as PDF`}
+                  title={t('downloadPdf')}
+                  aria-label={t('downloadNamed', { title: policy.title })}
                   className="shrink-0 self-stretch flex items-center justify-center px-3 border-l border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-r-xl"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -150,13 +151,13 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
 
           <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
             <p className="text-sm text-foreground-secondary mb-3">
-              Can&apos;t find what you&apos;re looking for? Our support team can help.
+              {t('cantFind')}
             </p>
             <Link
               href="/support"
               className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
-              Contact Support
+              {t('contactSupport')}
             </Link>
           </div>
         </div>

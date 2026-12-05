@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { NOTE_TAGS } from '@/lib/shared/customer-notes-shared'
 import AdminSelect from '@/components/admin/AdminSelect'
 import StaffQrScanner from './StaffQrScanner'
@@ -19,31 +20,26 @@ export default function StaffNotesFormMobile({
   d: StaffNoteDraft
   staff: { email: string; name: string | null }
 }) {
+  const t = useTranslations('portal.staffNotes')
   if (d.done) return <StaffNoteSaved d={d} />
   return (
     <div>
       {d.scanning && <StaffQrScanner onResult={d.onScanResult} onClose={() => d.setScanning(false)} />}
-      <h1 className="text-2xl font-bold">Customer note</h1>
-      <p className="text-xs text-foreground-muted mt-1">Signed in as {staff.name || staff.email}</p>
+      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <p className="text-xs text-foreground-muted mt-1">{t('signedInAs', { name: staff.name || staff.email })}</p>
 
       <section className="mt-6">
-        <label className="block text-sm font-medium mb-1.5">Customer</label>
+        <label className="block text-sm font-medium mb-1.5">{t('customer')}</label>
         <StaffCustomerPicker d={d} autoFocus />
       </section>
 
       {d.customer && d.orders.length > 0 && (
         <section className="mt-5">
           <AdminSelect
-            label="Link to an order (optional)"
+            label={t('linkOrder')}
             value={d.orderId}
             onChange={d.setOrderId}
-            options={[
-              { value: '', label: 'No specific order' },
-              ...d.orders.map(o => ({
-                value: o.id,
-                label: `${o.orderNumber} · ${o.status.replace(/_/g, ' ')} · Rs. ${o.total.toLocaleString('en-IN')}${o.returnRequestId ? ' · has return' : ''}`,
-              })),
-            ]}
+            options={d.orderOptions}
           />
         </section>
       )}
@@ -56,7 +52,7 @@ export default function StaffNotesFormMobile({
         <input
           value={d.title}
           onChange={e => d.setTitle(e.target.value)}
-          placeholder="Title (optional)"
+          placeholder={t('titlePlaceholder')}
           className={inputClass}
           maxLength={200}
         />
@@ -64,19 +60,19 @@ export default function StaffNotesFormMobile({
           value={d.body}
           onChange={e => d.setBody(e.target.value)}
           rows={3}
-          placeholder="Typed note (optional)"
+          placeholder={t('bodyPlaceholder')}
           className={inputClass}
           maxLength={2000}
         />
         <div className="flex flex-wrap gap-2">
-          {NOTE_TAGS.map(t => (
+          {NOTE_TAGS.map(tag => (
             <button
-              key={t}
+              key={tag}
               type="button"
-              onClick={() => d.toggleTag(t)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(t) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
+              onClick={() => d.toggleTag(tag)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
             >
-              {t}
+              {d.tagLabel(tag)}
             </button>
           ))}
         </div>
@@ -88,9 +84,9 @@ export default function StaffNotesFormMobile({
             className="w-5 h-5 rounded"
           />
           <span>
-            Share with the customer{' '}
+            {t('share')}{' '}
             <span className="block text-[11px] text-foreground-muted">
-              Shows on their order page. Leave off for internal notes.
+              {t('shareHint')}
             </span>
           </span>
         </label>
@@ -105,7 +101,7 @@ export default function StaffNotesFormMobile({
           disabled={d.submitting || !d.canSubmit}
           className="w-full py-3.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-base disabled:opacity-50"
         >
-          {d.submitting ? 'Saving…' : 'Save note'}
+          {d.submitting ? t('saving') : t('save')}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import SubscriptionsTerms from './SubscriptionsTerms'
 
@@ -12,24 +13,26 @@ function DownloadIcon() {
 }
 
 function ContactSupport({ text, className }: { text: string; className: string }) {
+  const t = useTranslations('marketing.legal')
   return (
     <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-6 text-center">
       <p className={className}>{text}</p>
       <span className="inline-flex items-center gap-2 bg-primary-500 text-white px-6 py-2.5 rounded-lg font-semibold text-sm">
-        Contact Support
+        {t('contactSupport')}
       </span>
     </div>
   )
 }
 
 export function LegalIndexSkeleton() {
+  const t = useTranslations('marketing.legal')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading policies">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loadingList')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">Policies &amp; Legal</h1>
+          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{t('indexTitle')}</h1>
           <p className="text-foreground-secondary text-sm">
-            Everything you need to know about how we operate, your rights, and our commitments to you.
+            {t('indexIntro')}
           </p>
         </div>
       </div>
@@ -45,7 +48,7 @@ export function LegalIndexSkeleton() {
                     <Sk className="h-3 w-full mt-1.5" />
                     <Sk className="h-3 w-4/5 mt-1" />
                     <p className="flex items-center gap-1 text-xs text-foreground-muted mt-2">
-                      Updated <Sk className="inline-block h-3 w-16" />
+                      {t('updatedLabel')} <Sk className="inline-block h-3 w-16" />
                     </p>
                   </div>
                 </div>
@@ -57,7 +60,7 @@ export function LegalIndexSkeleton() {
           </div>
           <SubscriptionsTerms />
           <ContactSupport
-            text="Can't find what you're looking for? Our support team can help."
+            text={t('cantFind')}
             className="text-sm text-foreground-secondary mb-3"
           />
         </div>
@@ -67,27 +70,28 @@ export function LegalIndexSkeleton() {
 }
 
 export function LegalDocSkeleton() {
+  const t = useTranslations('marketing.legal')
   return (
-    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label="Loading policy">
+    <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loadingOne')}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <span className="text-xs text-accent-500 font-semibold inline-flex items-center gap-1 mb-3">
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            Legal &amp; Policies
+            {t('back')}
           </span>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div className="min-w-0 flex-1">
               <Sk className="h-9 md:h-10 w-72 max-w-full mb-2" />
               <Sk className="h-4 w-96 max-w-full" />
               <p className="flex items-center gap-1 text-foreground-muted text-xs mt-1">
-                Last updated: <Sk className="inline-block h-3 w-20" />
+                {t('lastUpdatedLabel')} <Sk className="inline-block h-3 w-20" />
               </p>
             </div>
             <span className="shrink-0 inline-flex items-center gap-2 bg-primary-500 text-white px-4 py-2 rounded-lg font-semibold text-sm">
               <DownloadIcon />
-              Download PDF
+              {t('downloadPdf')}
             </span>
           </div>
         </div>
@@ -104,7 +108,7 @@ export function LegalDocSkeleton() {
               </div>
             </div>
           ))}
-          <ContactSupport text="Have questions about our policies?" className="text-xs text-foreground-muted mb-3" />
+          <ContactSupport text={t('questions')} className="text-xs text-foreground-muted mb-3" />
         </div>
       </div>
     </div>

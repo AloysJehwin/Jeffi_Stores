@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from 'next'
+import { getTranslations } from 'next-intl/server'
 
-export const metadata: Metadata = {
-  title: 'Staff Notes',
-  description: 'Capture customer notes and photos on the go',
-  robots: 'noindex, nofollow',
-  manifest: '/staff/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Staff Notes', statusBarStyle: 'default' },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('portal.staffApp')
+  return {
+    title: t('name'),
+    description: t('description'),
+    robots: 'noindex, nofollow',
+    manifest: '/staff/manifest.webmanifest',
+    appleWebApp: { capable: true, title: t('name'), statusBarStyle: 'default' },
+  }
 }
 
 export const viewport: Viewport = {

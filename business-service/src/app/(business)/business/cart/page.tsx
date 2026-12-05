@@ -8,6 +8,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
@@ -25,6 +26,8 @@ interface AppliedCoupon {
 }
 
 export default function CartPage() {
+  const t = useTranslations('business.cart')
+  const tc = useTranslations('common')
   const {
     cartItems,
     savedItems,
@@ -60,7 +63,7 @@ export default function CartPage() {
       })
       const data = await res.json()
       if (!res.ok || !data.intent) {
-        showToast(data?.error || 'Failed to start checkout', 'error')
+        showToast(data?.error || t('errors.startCheckout'), 'error')
         setProceedingToCheckout(false)
         return
       }
@@ -68,7 +71,7 @@ export default function CartPage() {
       if (appliedCoupon) params.set('couponCode', appliedCoupon.code)
       router.push(bp(`/business/checkout/review?${params.toString()}`))
     } catch {
-      showToast('Could not reach the server. Please try again.', 'error')
+      showToast(t('errors.unreachable'), 'error')
       setProceedingToCheckout(false)
     }
   }
@@ -80,7 +83,7 @@ export default function CartPage() {
     try {
       await updateQuantity(cartItemId, newQuantity)
     } catch (error) {
-      showToast(error instanceof Error && error.message ? error.message : 'Failed to update quantity', 'error')
+      showToast(error instanceof Error && error.message ? error.message : t('errors.updateQuantity'), 'error')
     } finally {
       setUpdatingItems(prev => {
         const newSet = new Set(prev)
@@ -92,18 +95,18 @@ export default function CartPage() {
 
   const handleRemove = async (cartItemId: string) => {
     const ok = await confirm({
-      title: 'Remove from Cart',
-      message: 'Are you sure you want to remove this item from your cart?',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Cancel',
+      title: t('confirmRemove.title'),
+      message: t('confirmRemove.message'),
+      confirmLabel: tc('actions.remove'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
     try {
       await removeFromCart(cartItemId)
-      showToast('Item removed from cart', 'success')
+      showToast(t('toast.removed'), 'success')
     } catch (error) {
-      showToast('Failed to remove item', 'error')
+      showToast(t('errors.remove'), 'error')
     }
   }
 
@@ -127,13 +130,13 @@ export default function CartPage() {
               d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
             />
           </svg>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Your cart is empty</h2>
-          <p className="text-foreground-secondary mb-6">Start shopping to add items to your cart</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{t('empty.title')}</h2>
+          <p className="text-foreground-secondary mb-6">{t('empty.body')}</p>
           <Link
             href={bp('/business/products')}
             className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
           >
-            Browse Products
+            {t('empty.browse')}
           </Link>
         </div>
       </div>
@@ -169,7 +172,7 @@ export default function CartPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setCouponError(data.error || 'Invalid coupon')
+        setCouponError(data.error || t('errors.invalidCoupon'))
       } else {
         setAppliedCoupon({
           couponId: data.couponId,
@@ -179,12 +182,15 @@ export default function CartPage() {
         })
         setCouponCode('')
         showToast(
-          `Coupon "${data.code}" applied — saving ₹${data.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          t('toast.couponApplied', {
+            code: data.code,
+            amount: data.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          }),
           'success'
         )
       }
     } catch {
-      setCouponError('Failed to apply coupon')
+      setCouponError(t('errors.applyCoupon'))
     } finally {
       setCouponLoading(false)
     }
@@ -198,7 +204,7 @@ export default function CartPage() {
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">Shopping Cart</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('title')}</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
           {/* Cart Items */}
@@ -219,13 +225,15 @@ export default function CartPage() {
                     d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
                   />
                 </svg>
-                <p className="text-foreground-secondary mb-4">Your cart is empty.</p>
+                <p className="text-foreground-secondary mb-4">{t('noItems.title')}</p>
                 <p className="text-sm text-foreground-muted">
-                  Move an item from below or{' '}
-                  <Link href={bp('/business/products')} className="text-accent-600 hover:text-accent-700 font-medium">
-                    browse products
-                  </Link>
-                  .
+                  {t.rich('noItems.hint', {
+                    link: chunks => (
+                      <Link href={bp('/business/products')} className="text-accent-600 hover:text-accent-700 font-medium">
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
               </div>
             ) : (
@@ -342,7 +350,7 @@ export default function CartPage() {
                             {itemDiscountPct > 0 ? (
                               <>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs text-foreground-muted">Regular:</span>
+                                  <span className="text-xs text-foreground-muted">{t('item.regular')}</span>
                                   <span className="text-sm text-foreground-muted line-through">
                                     ₹
                                     {(Number(price) * unitFactor).toLocaleString('en-IN', {
@@ -358,7 +366,7 @@ export default function CartPage() {
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-xs font-semibold text-accent-600 dark:text-accent-400">
-                                    Business price:
+                                    {t('item.businessPrice')}
                                   </span>
                                   <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
                                     ₹
@@ -369,7 +377,7 @@ export default function CartPage() {
                                     {showUnitLabel ? `/${unitLabel}` : ''}
                                   </span>
                                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 whitespace-nowrap">
-                                    ✦ {itemDiscountPct}% extra off
+                                    {t('item.extraOff', { percent: itemDiscountPct })}
                                   </span>
                                 </div>
                               </>
@@ -397,7 +405,7 @@ export default function CartPage() {
                                       })}
                                     </span>
                                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
-                                      {discountPct}% off
+                                      {t('item.percentOff', { percent: discountPct })}
                                     </span>
                                   </>
                                 )}
@@ -408,7 +416,7 @@ export default function CartPage() {
                           {/* Quantity Controls */}
                           <div className="mt-4 flex items-center gap-3 flex-wrap">
                             {isDigitalLine(item as any) ? (
-                              <span className="text-sm text-foreground-secondary">Qty 1 · Digital</span>
+                              <span className="text-sm text-foreground-secondary">{t('item.digitalQty')}</span>
                             ) : isCustomQty ? (
                               <div className="flex items-center gap-2">
                                 <input
@@ -447,7 +455,7 @@ export default function CartPage() {
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) - 1)}
                                   disabled={isUpdating || Number(item.quantity) <= 1}
-                                  aria-label={`Decrease quantity for ${item.products.name}`}
+                                  aria-label={t('item.decrease', { name: item.products.name })}
                                   className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <svg
@@ -463,7 +471,7 @@ export default function CartPage() {
                                 {isUpdating ? (
                                   <span
                                     role="status"
-                                    aria-label="Loading"
+                                    aria-label={t('item.loading')}
                                     className="px-4 py-2 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
                                   >
                                     <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full"></div>
@@ -491,7 +499,7 @@ export default function CartPage() {
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) + 1)}
                                   disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
-                                  aria-label={`Increase quantity for ${item.products.name}`}
+                                  aria-label={t('item.increase', { name: item.products.name })}
                                   className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <svg
@@ -520,29 +528,29 @@ export default function CartPage() {
                               onClick={async () => {
                                 try {
                                   await saveForLater(item.id)
-                                  showToast('Saved for later', 'success')
+                                  showToast(t('toast.saved'), 'success')
                                 } catch {
-                                  showToast('Failed to save', 'error')
+                                  showToast(t('errors.save'), 'error')
                                 }
                               }}
-                              aria-label={`Save ${item.products.name} for later`}
+                              aria-label={t('item.saveAria', { name: item.products.name })}
                               className="text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
                             >
-                              Save for later
+                              {t('item.save')}
                             </button>
 
                             <button
                               onClick={() => handleRemove(item.id)}
-                              aria-label={`Remove ${item.products.name} from cart`}
+                              aria-label={t('item.removeAria', { name: item.products.name })}
                               className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
                             >
-                              Remove
+                              {tc('actions.remove')}
                             </button>
                           </div>
 
                           {/* Item Total */}
                           <div className="mt-4">
-                            <span className="text-sm text-foreground-secondary">Subtotal: </span>
+                            <span className="text-sm text-foreground-secondary">{t('item.subtotal')} </span>
                             <span className="text-lg font-bold text-foreground">
                               ₹
                               {itemTotal.toLocaleString('en-IN', {
@@ -574,7 +582,7 @@ export default function CartPage() {
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default mt-6 animate-fade-in-up">
                 <div className="p-4 sm:p-6 border-b border-border-default flex items-center justify-between">
                   <h2 className="font-semibold text-foreground">
-                    Saved for later <span className="text-foreground-muted font-normal">({savedItems.length})</span>
+                    {t('saved.title')} <span className="text-foreground-muted font-normal">({savedItems.length})</span>
                   </h2>
                 </div>
                 <div className="divide-y divide-border-default">
@@ -670,9 +678,9 @@ export default function CartPage() {
                                 setUpdatingItems(prev => new Set(prev).add(item.id))
                                 try {
                                   await moveToCart(item.id)
-                                  showToast('Moved to cart', 'success')
+                                  showToast(t('toast.moved'), 'success')
                                 } catch {
-                                  showToast('Failed to move', 'error')
+                                  showToast(t('errors.move'), 'error')
                                 } finally {
                                   setUpdatingItems(prev => {
                                     const next = new Set(prev)
@@ -684,15 +692,15 @@ export default function CartPage() {
                               disabled={isUpdating}
                               className="text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 transition-colors disabled:opacity-50"
                             >
-                              Move to cart
+                              {t('item.moveToCart')}
                             </button>
                             <button
                               onClick={() => handleRemove(item.id)}
                               disabled={isUpdating}
-                              aria-label={`Remove ${item.products.name} from cart`}
+                              aria-label={t('item.removeAria', { name: item.products.name })}
                               className="text-sm font-medium text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
                             >
-                              Remove
+                              {tc('actions.remove')}
                             </button>
                           </div>
                         </div>
@@ -710,7 +718,7 @@ export default function CartPage() {
           {cartItems.length > 0 && (
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-20">
               <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-foreground mb-6">Order Summary</h2>
+                <h2 className="text-xl font-bold text-foreground mb-6">{t('summary.title')}</h2>
 
                 {/* Coupon Input */}
                 <div className="mb-5">
@@ -718,7 +726,7 @@ export default function CartPage() {
                     <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
                       <div>
                         <p className="text-sm font-semibold text-green-700 dark:text-green-400">
-                          {appliedCoupon.code} applied
+                          {t('summary.applied', { code: appliedCoupon.code })}
                         </p>
                         {appliedCoupon.description && (
                           <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>
@@ -728,7 +736,7 @@ export default function CartPage() {
                         onClick={handleRemoveCoupon}
                         className="text-xs text-red-500 hover:text-red-600 font-medium ml-3"
                       >
-                        Remove
+                        {tc('actions.remove')}
                       </button>
                     </div>
                   ) : (
@@ -742,7 +750,7 @@ export default function CartPage() {
                             setCouponError('')
                           }}
                           onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
-                          placeholder="Coupon code"
+                          placeholder={t('summary.couponPlaceholder')}
                           className="flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
                         />
                         <button
@@ -750,7 +758,7 @@ export default function CartPage() {
                           disabled={couponLoading || !couponCode.trim()}
                           className="px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
-                          {couponLoading ? '...' : 'Apply'}
+                          {couponLoading ? '...' : t('summary.apply')}
                         </button>
                       </div>
                       {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
@@ -760,14 +768,14 @@ export default function CartPage() {
 
                 <div className="space-y-3 mb-6">
                   <div className="flex justify-between text-foreground-secondary">
-                    <span>Subtotal ({cartCount} items)</span>
+                    <span>{t('summary.subtotal', { count: cartCount })}</span>
                     <span>
                       ₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   {gstEnabled && (
                     <div className="flex justify-between text-foreground-muted text-sm">
-                      <span>Incl. GST</span>
+                      <span>{t('summary.inclGst')}</span>
                       <span>
                         ₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
@@ -775,7 +783,7 @@ export default function CartPage() {
                   )}
                   {discount > 0 && (
                     <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-                      <span>Coupon ({appliedCoupon!.code})</span>
+                      <span>{t('summary.coupon', { code: appliedCoupon!.code })}</span>
                       <span>
                         -₹{discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
@@ -783,19 +791,19 @@ export default function CartPage() {
                   )}
                   <div className="border-t border-border-default pt-3">
                     <div className="flex justify-between text-lg font-bold text-foreground">
-                      <span>Total</span>
+                      <span>{t('summary.total')}</span>
                       <span>
                         ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     {discount > 0 && (
                       <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                        You save ₹
-                        {discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with
-                        this coupon
+                        {t('summary.youSave', {
+                          amount: discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                        })}
                       </p>
                     )}
-                    {gstEnabled && <p className="text-xs text-foreground-muted mt-1">Price inclusive of all taxes</p>}
+                    {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>}
                   </div>
                 </div>
 
@@ -806,7 +814,7 @@ export default function CartPage() {
                     disabled={proceedingToCheckout || cartCount === 0}
                     className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
                   >
-                    {proceedingToCheckout ? 'Starting…' : 'Proceed to Checkout'}
+                    {proceedingToCheckout ? t('summary.starting') : t('summary.proceed')}
                     <svg
                       aria-hidden="true"
                       className="w-5 h-5 ml-2"
@@ -823,7 +831,7 @@ export default function CartPage() {
                       href={bp('/business/signin?redirect=/checkout')}
                       className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
                     >
-                      Login to Checkout
+                      {t('summary.login')}
                       <svg
                         aria-hidden="true"
                         className="w-5 h-5 ml-2"
@@ -835,13 +843,16 @@ export default function CartPage() {
                       </svg>
                     </Link>
                     <p className="text-sm text-foreground-secondary text-center">
-                      New customer?{' '}
-                      <Link
-                        href={bp('/business/signup')}
-                        className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
-                      >
-                        Create an account
-                      </Link>
+                      {t.rich('summary.newCustomer', {
+                        link: chunks => (
+                          <Link
+                            href={bp('/business/signup')}
+                            className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                      })}
                     </p>
                   </div>
                 )}
@@ -850,7 +861,7 @@ export default function CartPage() {
                   href={bp('/business/products')}
                   className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
-                  Continue Shopping
+                  {t('summary.continueShopping')}
                 </Link>
 
                 <RequestQuoteButton
@@ -894,7 +905,7 @@ export default function CartPage() {
                       stockStatus: itemStockStatus !== 'Out of Stock' ? ('in' as const) : ('out' as const),
                     }
                   })}
-                  label="Request Quote for Cart"
+                  label={t('summary.requestQuote')}
                   className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
                 />
               </div>

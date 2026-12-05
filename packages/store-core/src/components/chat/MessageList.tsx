@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import type { SupportMessage } from '@/lib/support/types'
 import MessageBubble from './MessageBubble'
 import { dayLabel, sameDay } from './format'
@@ -30,6 +31,8 @@ const NEAR_BOTTOM = 96
  * scrolls (never the page), and it follows new messages only when you are already at the bottom.
  */
 export default function MessageList({ messages, isMine, labelFor, showTicks, onRetry, onDecide, onChip, orderHref, footer, empty, className = '' }: Props) {
+  const t = useTranslations('ui.chat.list')
+  const locale = useLocale()
   const box = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
   const seen = useRef(0)
@@ -91,7 +94,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
               {newDay && (
                 <div className="flex justify-center py-2 sticky top-0 z-[1] pointer-events-none">
                   <span className="text-[11px] font-medium text-foreground-secondary bg-surface-secondary/95 backdrop-blur border border-border-default rounded-full px-3 py-0.5 shadow-sm">
-                    {dayLabel(m.at)}
+                    {dayLabel(m.at, undefined, locale, { today: t('today'), yesterday: t('yesterday') })}
                   </span>
                 </div>
               )}
@@ -119,7 +122,7 @@ export default function MessageList({ messages, isMine, labelFor, showTicks, onR
           className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-primary-500 text-white text-xs font-semibold px-3 py-1.5 shadow-lg"
         >
           <ArrowDown className="w-3.5 h-3.5" />
-          {unseen} new message{unseen === 1 ? '' : 's'}
+          {t('newMessages', { count: unseen })}
         </button>
       )}
     </div>

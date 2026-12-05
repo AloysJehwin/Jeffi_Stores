@@ -1080,32 +1080,6 @@
       "line": "આભાર, પેમેન્ટ થઈ ગયું છે અને <strong>{host}</strong> ફરી લાઇવ છે.",
       "paidUntil": "આ તારીખ સુધી પેમેન્ટ",
       "cta": "સાઇટ સેટિંગ્સ ખોલો"
-    },
-    "lead": {
-      "visitor": "એક મુલાકાતી",
-      "subject": "{name} તરફથી નવી પૂછપરછ · {business}",
-      "preheader": "{name} એ {host} દ્વારા {business} નો સંપર્ક કર્યો છે.",
-      "title": "તમારા માટે નવી પૂછપરછ છે",
-      "contacted": "{name} એ તમારી સાઇટ <strong>{host}</strong> દ્વારા {business} નો સંપર્ક કર્યો છે.",
-      "answer": {
-        "both": "{name} ને જવાબ આપવા આ ઇમેઇલનો રિપ્લાય કરો, અથવા તેમને કૉલ કે WhatsApp કરો.",
-        "call": "{name} ને જવાબ આપવા આ ઇમેઇલનો રિપ્લાય કરો, અથવા તેમને કૉલ કરો.",
-        "whatsapp": "{name} ને જવાબ આપવા આ ઇમેઇલનો રિપ્લાય કરો, અથવા તેમને WhatsApp કરો.",
-        "replyOnly": "{name} ને જવાબ આપવા આ ઇમેઇલનો રિપ્લાય કરો."
-      },
-      "noEmail": {
-        "both": "{name} એ ઇમેઇલ આપ્યો નથી: {phone} પર કૉલ કે WhatsApp કરો.",
-        "call": "{name} એ ઇમેઇલ આપ્યો નથી: {phone} પર કૉલ કરો.",
-        "whatsapp": "{name} એ ઇમેઇલ આપ્યો નથી: {phone} પર WhatsApp કરો."
-      },
-      "row": {
-        "name": "નામ",
-        "phone": "ફોન",
-        "email": "ઇમેઇલ",
-        "message": "સંદેશ",
-        "received": "મળ્યાનો સમય"
-      },
-      "cta": "તમારી પૂછપરછ જુઓ"
     }
   },
   "campaign": {

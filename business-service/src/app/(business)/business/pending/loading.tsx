@@ -1,12 +1,8 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
-const STEPS = [
-  'Our team reviews your business details and GST number.',
-  "Once approved, you'll receive an email notification.",
-  'Sign back in to access exclusive business pricing and quote tools.',
-]
-
 export default function Loading() {
+  const t = useTranslations('business.pending')
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center px-4 py-12" role="status" aria-busy="true">
       <div className="max-w-lg w-full text-center">
@@ -16,16 +12,19 @@ export default function Loading() {
           </svg>
         </div>
 
-        <h1 className="ui-heading text-2xl font-bold text-foreground mb-3">Application Under Review</h1>
+        <h1 className="ui-heading text-2xl font-bold text-foreground mb-3">{t('title')}</h1>
         <p className="text-foreground-secondary leading-relaxed mb-6">
-          Thank you for applying to the <Sk className="inline-block h-4 w-24 align-middle" /> Business Partner program. Our
-          team is reviewing your application and will get back to you within <strong>24–48 hours</strong>.
+          {t.rich('body', {
+            name: () => <Sk className="inline-block h-4 w-24 align-middle" />,
+            store: '',
+            b: chunks => <strong>{chunks}</strong>,
+          })}
         </p>
 
         <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 mb-8 text-left">
-          <h2 className="ui-heading text-sm font-semibold text-foreground mb-3">What happens next?</h2>
+          <h2 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('next')}</h2>
           <ol className="space-y-3">
-            {STEPS.map((item, i) => (
+            {[t('steps.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <span className="w-5 h-5 rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                   {i + 1}
@@ -37,9 +36,9 @@ export default function Loading() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <span className="px-6 py-3 bg-accent-500 text-white font-semibold rounded-lg text-sm">Browse Products</span>
+          <span className="px-6 py-3 bg-accent-500 text-white font-semibold rounded-lg text-sm">{t('browse')}</span>
           <span className="px-6 py-3 border border-border-default text-foreground-secondary rounded-lg text-sm font-medium">
-            Sign In Again
+            {t('signInAgain')}
           </span>
         </div>
       </div>

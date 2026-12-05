@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 // Renders the PDF to <canvas> with pdf.js — the app's CSP / X-Frame-Options forbid framing PDFs.
 const WORKER_SRC = '/api/vault/pdf-worker'
 
 export default function PdfPreview({ url }: { url: string }) {
+  const t = useTranslations('ui.controls')
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -48,7 +50,7 @@ export default function PdfPreview({ url }: { url: string }) {
     <div className="relative">
       <div ref={host} className="min-h-[420px]" />
       {status === 'loading' && <div className="absolute inset-0 flex items-start justify-center pt-40"><Loader2 className="w-6 h-6 animate-spin text-foreground-muted" /></div>}
-      {status === 'error' && <p className="absolute inset-x-0 top-40 text-center text-sm text-foreground-muted">Could not load the preview.</p>}
+      {status === 'error' && <p className="absolute inset-x-0 top-40 text-center text-sm text-foreground-muted">{t('previewFailed')}</p>}
     </div>
   )
 }

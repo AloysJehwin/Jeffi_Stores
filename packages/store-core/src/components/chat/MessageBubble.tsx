@@ -2,12 +2,13 @@
 
 import { Fragment, memo, useState } from 'react'
 import { RotateCw } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { renderTextWithLinks } from '@/components/ui/Linkify'
-import { languageLabel, type SupportMessage } from '@/lib/support/types'
+import type { SupportMessage } from '@/lib/support/types'
 import AttachmentView from './AttachmentView'
 import PayloadView from './PayloadView'
 import Ticks from './Ticks'
-import { fullTimeLabel, timeLabel } from './format'
+import { fullTimeLabel, languageName, timeLabel } from './format'
 
 // The assistant writes light markdown: **bold** is the only part worth rendering in a bubble.
 function rich(text: string) {
@@ -29,12 +30,14 @@ interface Props {
 }
 
 function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, orderHref }: Props) {
+  const t = useTranslations('ui.chat.bubble')
+  const locale = useLocale()
   const [showOriginal, setShowOriginal] = useState(false)
 
   if (m.sender === 'system') {
     return (
       <div className="flex justify-center my-1">
-        <span title={fullTimeLabel(m.at)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 max-w-[85%] text-center">
+        <span title={fullTimeLabel(m.at, locale)} className="text-[11px] text-foreground-muted bg-surface-secondary border border-border-default rounded-full px-3 py-1 max-w-[85%] text-center">
           {m.text}
         </span>
       </div>
@@ -62,21 +65,21 @@ function MessageBubble({ m, mine, label, showTicks, onRetry, onDecide, onChip, o
           <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10px] ${mine ? 'text-white/75' : 'text-foreground-muted'} ${onlyMedia ? 'px-1.5' : ''}`}>
             {m.original && (
               <button type="button" onClick={() => setShowOriginal(v => !v)} className="underline-offset-2 hover:underline mr-auto pr-2 text-left">
-                {showOriginal ? 'Show translation' : `Translated from ${languageLabel(m.original.lang)} · Show original`}
+                {showOriginal ? t('showTranslation') : t('translatedFrom', { language: languageName(m.original.lang, locale) })}
               </button>
             )}
-            <time dateTime={m.at} title={fullTimeLabel(m.at)}>
-              {timeLabel(m.at)}
+            <time dateTime={m.at} title={fullTimeLabel(m.at, locale)}>
+              {timeLabel(m.at, locale)}
             </time>
             {showTicks && <Ticks status={m.status} />}
           </div>
         </div>
         {m.status === 'failed' && mine && (
           <p className="text-[11px] text-red-500 mt-0.5 flex items-center gap-1">
-            {m.error || 'Not sent'}
+            {m.error || t('notSent')}
             {onRetry && (
               <button type="button" onClick={() => onRetry(m)} className="inline-flex items-center gap-0.5 font-semibold hover:underline">
-                <RotateCw className="w-3 h-3" /> Retry
+                <RotateCw className="w-3 h-3" /> {t('retry')}
               </button>
             )}
           </p>

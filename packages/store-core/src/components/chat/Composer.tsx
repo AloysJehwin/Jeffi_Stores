@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { FileText, HardDrive, Mic, Paperclip, SendHorizontal, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
 import type { AttachmentKind } from '@/lib/support/types'
 import { fileSize } from './format'
@@ -68,9 +69,11 @@ const coarse = () => typeof window !== 'undefined' && window.matchMedia?.('(poin
 
 /** The message box pinned under a chat: grows with the text, takes files by button, paste or drop. */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { text, setText, onSend, upload, onPickFromDrive, onTyping, disabled, notice, placeholder = 'Type a message', accessory, inField, maxFiles = 10, accept, allowVoice, note, onVoiceError },
+  { text, setText, onSend, upload, onPickFromDrive, onTyping, disabled, notice, placeholder, accessory, inField, maxFiles = 10, accept, allowVoice, note, onVoiceError },
   ref
 ) {
+  const t = useTranslations('ui.chat.composer')
+  const te = useTranslations('ui.chat.errors')
   const [pending, setPending] = useState<Pending[]>([])
   const [drag, setDrag] = useState(false)
   const [recording, setRecording] = useState(false)
@@ -89,7 +92,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       setPending(p => [...p, { key, name: file.name, size: file.size, kind, previewUrl, progress: 0 }])
       upload(file, pct => setPending(p => p.map(x => (x.key === key ? { ...x, progress: pct } : x))))
         .then(ready => setPending(p => p.map(x => (x.key === key ? { ...x, progress: 100, ready: { ...ready, previewUrl } } : x))))
-        .catch(err => setPending(p => p.map(x => (x.key === key ? { ...x, error: err instanceof Error ? err.message : 'Upload failed' } : x))))
+        .catch(err => setPending(p => p.map(x => (x.key === key ? { ...x, error: err instanceof Error ? err.message : te('uploadFailed') } : x))))
     }
   }
 
@@ -167,7 +170,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               </p>
               <button
                 type="button"
-                aria-label={`Remove ${p.name}`}
+                aria-label={t('removeFile', { name: p.name })}
                 onClick={() => setPending(x => x.filter(y => y.key !== p.key))}
                 className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-foreground text-surface flex items-center justify-center shadow"
               >
@@ -207,8 +210,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               type="button"
               disabled={disabled}
               onClick={() => picker.current?.click()}
-              title="Attach files"
-              aria-label="Attach files"
+              title={t('attachFiles')}
+              aria-label={t('attachFiles')}
               className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
             >
               <Paperclip className="w-5 h-5" />
@@ -220,8 +223,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             type="button"
             disabled={disabled}
             onClick={pickDrive}
-            title="Attach from Drive"
-            aria-label="Attach from Drive"
+            title={t('attachFromDrive')}
+            aria-label={t('attachFromDrive')}
             className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
           >
             <HardDrive className="w-5 h-5" />
@@ -234,7 +237,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             value={text}
             maxRows={7}
             disabled={disabled}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t('placeholder')}
             onChange={e => {
               setText(e.target.value)
               onTyping?.()
@@ -261,8 +264,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             type="button"
             onClick={() => setRecording(true)}
             disabled={disabled || pending.length >= maxFiles}
-            aria-label="Record a voice note"
-            title="Record a voice note"
+            aria-label={t('recordVoice')}
+            title={t('recordVoice')}
             className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40"
           >
             <Mic className="w-[18px] h-[18px]" />
@@ -273,7 +276,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             type="button"
             onClick={send}
             disabled={!canSend}
-            aria-label={note ? 'Save note' : 'Send'}
+            aria-label={note ? t('saveNote') : t('send')}
             className={`shrink-0 h-10 w-10 rounded-full text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}
           >
             <SendHorizontal className="w-[18px] h-[18px]" />

@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, RotateCcw, Undo2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { Breakpoint } from '@jeffi/site-blocks/design'
 import type { AlignKind } from '@/lib/site/code/arrange'
 import type { FreeLayer, FreeRect } from '@/lib/site/code/free'
-import { BREAKPOINT_NAME } from './StylePanel'
 
 // A free layer's place in its frame at the breakpoint being edited, in %: typed, or dragged on the canvas. Below the
 // breakpoint it is placed at, it sits in the flow at its place in the page unless placed there too.
+// i18n-keys: ui.siteEditor.align.*
+// i18n-keys: ui.siteEditor.free.fields.*
+// i18n-keys: ui.siteEditor.breakpoints.*
 
 export interface FreePanelProps {
   layer: FreeLayer
@@ -32,42 +35,38 @@ export const ALIGNS: { kind: AlignKind; label: string; Icon: typeof AlignStartVe
   { kind: 'bottom', label: 'Align bottom', Icon: AlignEndHorizontal },
 ]
 
-const FIELDS: [keyof FreeRect, string][] = [
-  ['left', 'Left'],
-  ['top', 'Top'],
-  ['width', 'Width'],
-  ['height', 'Height'],
-]
+const FIELDS: (keyof FreeRect)[] = ['left', 'top', 'width', 'height']
 
 export default function FreePanel({ layer, bp, canWrite, onRect, onRestack, onFlow, onRotate, onAlign }: FreePanelProps) {
+  const t = useTranslations('ui.siteEditor')
+  const screen = (b: Breakpoint) => t(`breakpoints.${b}`)
   const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   const inherited = layer.from !== bp
   return (
     <section className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Free placement</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('freePlacement.title')}</p>
       <p className="text-[11px] text-foreground-muted">
-        {inherited ? `Placed on ${BREAKPOINT_NAME[layer.from]}; changing it here places it on ${BREAKPOINT_NAME[bp]} too.` : `Placed on ${BREAKPOINT_NAME[bp]}.`} Drag it or its handles on the
-        canvas; arrow keys nudge it. Narrower screens show it in the flow unless placed there too.
+        {inherited ? t('free.inherited', { from: screen(layer.from), screen: screen(bp) }) : t('free.placed', { screen: screen(bp) })} {t('free.help')}
       </p>
       <div className="grid grid-cols-2 gap-2">
-        {FIELDS.map(([k, label]) => (
-          <PctField key={`${k}:${layer.rect[k] ?? ''}`} label={label} value={layer.rect[k]} disabled={!canWrite} onCommit={v => onRect({ ...layer.rect, [k]: v })} />
+        {FIELDS.map(k => (
+          <PctField key={`${k}:${layer.rect[k] ?? ''}`} label={t(`free.fields.${k}`)} optional={k === 'height'} value={layer.rect[k]} disabled={!canWrite} onCommit={v => onRect({ ...layer.rect, [k]: v })} />
         ))}
       </div>
       {onRotate && (
         <div className="flex items-center gap-1.5">
           <RotateField key={layer.rotate ?? 0} value={layer.rotate ?? 0} disabled={!canWrite} onCommit={onRotate} />
           {canWrite && (layer.rotate ?? 0) !== 0 && (
-            <button type="button" className={btn} onClick={() => onRotate(0)} aria-label="Reset rotation">
-              <RotateCcw className="h-3.5 w-3.5" /> Reset
+            <button type="button" className={btn} onClick={() => onRotate(0)} aria-label={t('free.resetRotation')}>
+              <RotateCcw className="h-3.5 w-3.5" /> {t('free.reset')}
             </button>
           )}
         </div>
       )}
       {canWrite && onAlign && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Align to the frame">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('free.alignFrame')}>
           {ALIGNS.map(a => (
-            <button key={a.kind} type="button" className={btn} onClick={() => onAlign(a.kind)} aria-label={`${a.label} (to the frame)`} title={a.label}>
+            <button key={a.kind} type="button" className={btn} onClick={() => onAlign(a.kind)} aria-label={t('free.toFrame', { align: t(`align.${a.kind}`) })} title={t(`align.${a.kind}`)}>
               <a.Icon className="h-3.5 w-3.5" />
             </button>
           ))}
@@ -75,20 +74,20 @@ export default function FreePanel({ layer, bp, canWrite, onRect, onRestack, onFl
       )}
       {canWrite && (
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={btn} onClick={() => onRestack('front')} aria-label="Bring to front">
-            <ArrowUpToLine className="h-3.5 w-3.5" /> Front
+          <button type="button" className={btn} onClick={() => onRestack('front')} aria-label={t('free.bringFront')}>
+            <ArrowUpToLine className="h-3.5 w-3.5" /> {t('free.front')}
           </button>
-          <button type="button" className={btn} onClick={() => onRestack('forward')} aria-label="Bring forward">
+          <button type="button" className={btn} onClick={() => onRestack('forward')} aria-label={t('free.forward')}>
             <ChevronUp className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn} onClick={() => onRestack('backward')} aria-label="Send backward">
+          <button type="button" className={btn} onClick={() => onRestack('backward')} aria-label={t('free.backward')}>
             <ChevronDown className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={btn} onClick={() => onRestack('back')} aria-label="Send to back">
-            <ArrowDownToLine className="h-3.5 w-3.5" /> Back
+          <button type="button" className={btn} onClick={() => onRestack('back')} aria-label={t('free.sendBack')}>
+            <ArrowDownToLine className="h-3.5 w-3.5" /> {t('free.back')}
           </button>
           <button type="button" className={btn} onClick={onFlow}>
-            <Undo2 className="h-3.5 w-3.5" /> Back in the flow
+            <Undo2 className="h-3.5 w-3.5" /> {t('free.toFlow')}
           </button>
         </div>
       )}
@@ -96,13 +95,14 @@ export default function FreePanel({ layer, bp, canWrite, onRect, onRestack, onFl
   )
 }
 
-/** A percentage, written in on blur or Enter; Height may be left empty (as tall as its content). */
-function PctField({ label, value, disabled, onCommit }: { label: string; value: number | undefined; disabled: boolean; onCommit: (v: number | undefined) => void }) {
+/** A percentage, written in on blur or Enter; Height (`optional`) may be left empty (as tall as its content). */
+function PctField({ label, optional, value, disabled, onCommit }: { label: string; optional?: boolean; value: number | undefined; disabled: boolean; onCommit: (v: number | undefined) => void }) {
+  const t = useTranslations('ui.siteEditor')
   const [draft, setDraft] = useState(value === undefined ? '' : String(value))
   const commit = () => {
-    const t = draft.trim()
-    if (t === '' && label === 'Height') return value !== undefined && onCommit(undefined)
-    const n = Number(t)
+    const typed = draft.trim()
+    if (typed === '' && optional) return value !== undefined && onCommit(undefined)
+    const n = Number(typed)
     if (Number.isFinite(n) && n !== value) onCommit(Math.max(-100, Math.min(200, n)))
   }
   return (
@@ -113,7 +113,7 @@ function PctField({ label, value, disabled, onCommit }: { label: string; value: 
         aria-label={`${label} (%)`}
         className="h-8 w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
         value={draft}
-        placeholder={label === 'Height' ? 'auto' : undefined}
+        placeholder={optional ? t('free.auto') : undefined}
         disabled={disabled}
         onChange={e => setDraft(e.target.value)}
         onBlur={commit}
@@ -126,6 +126,7 @@ function PctField({ label, value, disabled, onCommit }: { label: string; value: 
 
 /** Whole degrees, written in on blur or Enter; the knob above the layer on the canvas turns it in 15° steps. */
 function RotateField({ value, disabled, onCommit }: { value: number; disabled: boolean; onCommit: (deg: number) => void }) {
+  const t = useTranslations('ui.siteEditor')
   const [draft, setDraft] = useState(String(value))
   const commit = () => {
     const n = Math.round(Number(draft.trim()))
@@ -133,10 +134,10 @@ function RotateField({ value, disabled, onCommit }: { value: number; disabled: b
   }
   return (
     <label className="flex items-center gap-1.5">
-      <span className="w-12 text-xs text-foreground-secondary">Rotate</span>
+      <span className="w-12 text-xs text-foreground-secondary">{t('free.rotate')}</span>
       <input
         inputMode="numeric"
-        aria-label="Rotation (degrees)"
+        aria-label={t('free.rotation')}
         className="h-8 w-16 rounded-md border border-border-default bg-surface px-2 text-xs text-foreground disabled:opacity-60"
         value={draft}
         disabled={disabled}

@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -45,19 +47,10 @@ const statusColor: Record<string, string> = {
   returned: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300',
 }
 
-const statusLabel: Record<string, string> = {
-  cancel_requested: 'Cancel Requested',
-  out_for_delivery: 'Out for Delivery',
-  granted: 'Access granted',
-  return_requested: 'Return Requested',
-  return_approved: 'Return Approved',
-  return_received: 'Return Received',
-  return_rejected: 'Return Rejected',
-}
-
-function getStatusLabel(s: string) {
-  return statusLabel[s] ?? s.charAt(0).toUpperCase() + s.slice(1)
-}
+const KNOWN_STATUSES = [
+  'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancelled',
+  'return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned',
+]
 
 function getStatusColor(s: string) {
   return statusColor[s] ?? 'bg-surface-secondary text-foreground'
@@ -66,6 +59,16 @@ function getStatusColor(s: string) {
 const PH = { 'X-Auth-Portal': 'business' }
 
 export default function AccountPage() {
+  const t = useTranslations('business')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  // i18n-keys: business.order.status.*
+  const getStatusLabel = (s: string) =>
+    s === 'cancel_requested'
+      ? t('account.home.cancelRequested')
+      : KNOWN_STATUSES.includes(s)
+        ? t(`order.status.${s}`)
+        : s.charAt(0).toUpperCase() + s.slice(1)
   const { user, isLoading, logout } = useAuth()
   const router = useRouter()
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
@@ -118,7 +121,7 @@ export default function AccountPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (formData.phone && formData.phone.length !== 10) {
-      setMessage('Enter a valid 10-digit mobile number')
+      setMessage(t('account.home.invalidPhone'))
       return
     }
     setIsSaving(true)
@@ -131,11 +134,11 @@ export default function AccountPage() {
         body: JSON.stringify(formData),
       })
       if (!response.ok) throw new Error()
-      setMessage('Profile updated successfully!')
+      setMessage(t('account.home.profileUpdated'))
       setIsEditing(false)
       window.location.reload()
     } catch {
-      setMessage('Failed to update profile')
+      setMessage(t('account.home.profileFailed'))
     } finally {
       setIsSaving(false)
     }
@@ -145,7 +148,7 @@ export default function AccountPage() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 10 * 1024 * 1024) {
-      setMessage('Photo must be under 10 MB')
+      setMessage(t('account.home.photoTooBig'))
       return
     }
     const url = URL.createObjectURL(file)
@@ -191,22 +194,22 @@ export default function AccountPage() {
       ctx.drawImage(img, offsetX, offsetY, scaledW, scaledH)
       ctx.restore()
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Canvas export failed'))), 'image/jpeg', 0.9)
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error(t('account.home.photoExportFailed')))), 'image/jpeg', 0.9)
       })
       const fd = new FormData()
       fd.append('file', blob, 'avatar.jpg')
       const res = await fetch('/api/user/avatar', { method: 'POST', body: fd, credentials: 'include', headers: PH })
-      if (!res.ok) throw new Error((await res.json()).error || 'Upload failed')
+      if (!res.ok) throw new Error((await res.json()).error || t('account.home.uploadFailed'))
       const data = await res.json()
       setAvatarUrl(data.avatarUrl + `?t=${Date.now()}`)
       setCropSrc(null)
       document.body.style.overflow = ''
     } catch (err: any) {
-      setMessage(err.message || 'Failed to upload photo')
+      setMessage(err.message || t('account.home.photoFailed'))
     } finally {
       setAvatarUploading(false)
     }
-  }, [cropSrc, cropScale, cropPos])
+  }, [cropSrc, cropScale, cropPos, t])
 
   const handleCropMouseDown = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -286,10 +289,10 @@ export default function AccountPage() {
             onClick={() => fileInputRef.current?.click()}
             disabled={avatarUploading}
             className="relative w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 group ring-2 ring-white/30"
-            aria-label="Change profile photo"
+            aria-label={t('account.home.changePhoto')}
           >
             {avatarUrl ? (
-              <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+              <img src={avatarUrl} alt={t('account.home.profile')} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full bg-white/20 flex items-center justify-center text-2xl font-bold text-white">
                 {user.firstName?.[0]?.toUpperCase() || 'U'}
@@ -325,7 +328,7 @@ export default function AccountPage() {
           <button
             onClick={logout}
             className="flex-shrink-0 p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
-            title="Sign out"
+            title={t('account.home.signOutTitle')}
           >
             <svg
               className="w-4 h-4 text-white/80"
@@ -346,7 +349,7 @@ export default function AccountPage() {
         <div className="grid grid-cols-3 gap-2 mt-5">
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats?.total_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">Total Orders</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{t('account.home.totalOrders')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-sm font-bold text-white leading-tight">
@@ -356,11 +359,11 @@ export default function AccountPage() {
                 ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
                 : '—'}
             </p>
-            <p className="text-[10px] text-white/70 mt-0.5">Total Spent</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{t('account.home.totalSpent')}</p>
           </div>
           <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
             <p className="text-lg font-bold text-white">{dashLoaded ? (dashboard?.stats?.active_orders ?? '—') : heroSk}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">Active</p>
+            <p className="text-[10px] text-white/70 mt-0.5">{tc('status.active')}</p>
           </div>
         </div>
       </div>
@@ -389,7 +392,7 @@ export default function AccountPage() {
                 <p className="text-xl font-bold text-foreground leading-none">
                   {dashLoaded ? (dashboard?.stats?.total_orders ?? '—') : deskSk}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Total Orders</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('account.home.totalOrders')}</p>
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
@@ -416,7 +419,7 @@ export default function AccountPage() {
                     ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
                     : '—'}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Total Spent</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('account.home.totalSpent')}</p>
               </div>
             </div>
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 flex items-center gap-3">
@@ -439,7 +442,7 @@ export default function AccountPage() {
                 <p className="text-xl font-bold text-accent-600 dark:text-accent-400 leading-none">
                   {dashLoaded ? (dashboard?.stats?.active_orders ?? '—') : deskSk}
                 </p>
-                <p className="text-xs text-foreground-muted mt-0.5">Active Orders</p>
+                <p className="text-xs text-foreground-muted mt-0.5">{t('account.home.activeOrders')}</p>
               </div>
             </div>
           </div>
@@ -448,7 +451,7 @@ export default function AccountPage() {
           {searchHistory.length > 0 && (
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Recent Searches</h2>
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.recentSearches')}</h2>
                 <button
                   onClick={() => {
                     fetch('/api/user/search-history', { method: 'DELETE', credentials: 'include', headers: PH }).catch(
@@ -458,7 +461,7 @@ export default function AccountPage() {
                   }}
                   className="text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
-                  Clear all
+                  {t('account.home.clearAll')}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -487,20 +490,20 @@ export default function AccountPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Profile</h2>
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.profile')}</h2>
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
                     className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
-                    Edit
+                    {tc('actions.edit')}
                   </button>
                 )}
               </div>
 
               {message && (
                 <div
-                  className={`mb-3 p-2.5 rounded-lg text-xs ${message.includes('success') ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'}`}
+                  className={`mb-3 p-2.5 rounded-lg text-xs ${message === t('account.home.profileUpdated') ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'}`}
                 >
                   {message}
                 </div>
@@ -513,10 +516,10 @@ export default function AccountPage() {
                       onClick={() => fileInputRef.current?.click()}
                       disabled={avatarUploading}
                       className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 group"
-                      aria-label="Change profile photo"
+                      aria-label={t('account.home.changePhoto')}
                     >
                       {avatarUrl ? (
-                        <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                        <img src={avatarUrl} alt={t('account.home.profile')} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-accent-100 dark:bg-accent-900/40 flex items-center justify-center text-lg font-bold text-accent-600 dark:text-accent-400">
                           {user.firstName?.[0]?.toUpperCase() || 'U'}
@@ -552,15 +555,15 @@ export default function AccountPage() {
                   </div>
                   <div className="pt-2 border-t border-border-default space-y-2">
                     <div className="flex justify-between">
-                      <span className="text-xs text-foreground-muted">Phone</span>
+                      <span className="text-xs text-foreground-muted">{t('account.home.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
                         {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-xs text-foreground-muted">Member since</span>
+                      <span className="text-xs text-foreground-muted">{t('account.home.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -569,7 +572,7 @@ export default function AccountPage() {
                 <form onSubmit={handleSave} className="space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-foreground-secondary mb-1">First Name *</label>
+                      <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.firstName')}</label>
                       <input
                         type="text"
                         required
@@ -579,7 +582,7 @@ export default function AccountPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-foreground-secondary mb-1">Last Name</label>
+                      <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.lastName')}</label>
                       <input
                         type="text"
                         value={formData.lastName}
@@ -589,7 +592,7 @@ export default function AccountPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground-secondary mb-1">Phone</label>
+                    <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.phone')}</label>
                     <div className="flex">
                       <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
                         +91
@@ -614,10 +617,10 @@ export default function AccountPage() {
                       {isSaving ? (
                         <>
                           <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-1.5"></div>
-                          Saving...
+                          {tc('status.saving')}
                         </>
                       ) : (
-                        'Save'
+                        tc('actions.save')
                       )}
                     </button>
                     <button
@@ -633,7 +636,7 @@ export default function AccountPage() {
                       }}
                       className="flex-1 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
                     >
-                      Cancel
+                      {tc('actions.cancel')}
                     </button>
                   </div>
                 </form>
@@ -643,12 +646,12 @@ export default function AccountPage() {
             {/* Default address */}
             <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="ui-heading text-sm font-semibold text-foreground">Default Address</h2>
+                <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.defaultAddress')}</h2>
                 <Link
                   href={bp('/business/account/addresses')}
                   className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-2.5 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
-                  Manage
+                  {t('account.home.manage')}
                 </Link>
               </div>
               {!dashLoaded ? (
@@ -661,7 +664,7 @@ export default function AccountPage() {
                     <p className="text-xs">{dashboard.defaultAddress.address_line2}</p>
                   )}
                   {dashboard.defaultAddress.landmark && (
-                    <p className="text-xs text-foreground-muted">Near {dashboard.defaultAddress.landmark}</p>
+                    <p className="text-xs text-foreground-muted">{t('account.home.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
                     {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
@@ -671,12 +674,12 @@ export default function AccountPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-24 text-center">
-                  <p className="text-xs text-foreground-muted mb-2">No default address saved</p>
+                  <p className="text-xs text-foreground-muted mb-2">{t('account.home.noAddress')}</p>
                   <Link
                     href={bp('/business/account/addresses')}
                     className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                   >
-                    Add an address
+                    {t('account.home.addAddress')}
                   </Link>
                 </div>
               )}
@@ -686,12 +689,12 @@ export default function AccountPage() {
           {/* Recent Orders */}
           <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="ui-heading text-sm font-semibold text-foreground">Recent Orders</h2>
+              <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.recentOrders')}</h2>
               <Link
                 href={bp('/business/account/orders')}
                 className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
-                View all
+                {tc('actions.viewAll')}
               </Link>
             </div>
             {!dashLoaded ? (
@@ -702,12 +705,12 @@ export default function AccountPage() {
               </div>
             ) : dashboard?.recentOrders.length === 0 || !dashboard ? (
               <div className="text-center py-6">
-                <p className="text-sm text-foreground-muted mb-3">No orders yet</p>
+                <p className="text-sm text-foreground-muted mb-3">{t('account.home.noOrders')}</p>
                 <Link
                   href={bp('/business/products')}
                   className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium underline underline-offset-2"
                 >
-                  Start shopping
+                  {t('account.home.startShopping')}
                 </Link>
               </div>
             ) : (
@@ -749,11 +752,11 @@ export default function AccountPage() {
                       <p className="text-sm font-medium text-foreground truncate">
                         {order.items[0]?.product_name}
                         {order.items.length > 1 && (
-                          <span className="text-foreground-muted"> +{order.items.length - 1} more</span>
+                          <span className="text-foreground-muted"> {t('account.home.moreItems', { count: order.items.length - 1 })}</span>
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {new Date(order.created_at).toLocaleDateString('en-IN', {
+                        {formatDate(order.created_at, locale, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -789,7 +792,7 @@ export default function AccountPage() {
                   d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
                 />
               </svg>
-              Sign Out
+              {t('account.home.signOut')}
             </button>
           </div>
         </div>
@@ -813,13 +816,13 @@ export default function AccountPage() {
                   document.body.style.overflow = ''
                 }}
                 className="text-foreground-muted hover:text-foreground transition-colors"
-                aria-label="Cancel"
+                aria-label={tc('actions.cancel')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-              <span className="font-semibold text-foreground text-sm">Adjust Photo</span>
+              <span className="font-semibold text-foreground text-sm">{t('account.home.adjustPhoto')}</span>
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
@@ -828,10 +831,10 @@ export default function AccountPage() {
                 {avatarUploading ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Saving…
+                    {t('account.home.savingPhoto')}
                   </>
                 ) : (
-                  'Save'
+                  tc('actions.save')
                 )}
               </button>
             </div>
@@ -848,7 +851,7 @@ export default function AccountPage() {
               >
                 <img
                   src={cropSrc}
-                  alt="Crop preview"
+                  alt={t('account.home.cropAlt')}
                   draggable={false}
                   style={
                     {
@@ -904,7 +907,7 @@ export default function AccountPage() {
                   </svg>
                 </div>
                 <p className="text-center text-xs text-foreground-muted">
-                  Drag to reposition · Scroll or pinch to zoom
+                  {t('account.home.cropHint')}
                 </p>
               </div>
             </div>

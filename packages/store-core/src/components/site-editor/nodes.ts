@@ -37,6 +37,19 @@ export function nodeName(n: CodeNode): string {
   }
 }
 
+// `nodeName` for the screen; component and tag names with no catalog word show as they are. i18n-keys: ui.siteEditor.nodes.*
+const NAME_KEYS: Record<string, string> = {
+  'Heading 1': 'heading1', 'Heading 2': 'heading2', 'Heading 3': 'heading3', 'Heading 4': 'heading4', 'Heading 5': 'heading5', 'Heading 6': 'heading6',
+  Paragraph: 'paragraph', Link: 'link', Picture: 'picture', Button: 'button', Section: 'section', Header: 'header', Footer: 'footer', Box: 'box', Text: 'text',
+  List: 'list', 'List item': 'listItem', Bold: 'bold', Italic: 'italic', Navigation: 'navigation', Card: 'card', Figure: 'figure', Caption: 'caption',
+  Quote: 'quote', 'Small text': 'smallText', 'Line break': 'lineBreak', Divider: 'divider', Label: 'label', Main: 'main', Aside: 'aside', Video: 'video',
+  Icon: 'icon', Group: 'group', 'Store data': 'storeData', 'Shown when…': 'shownWhen', 'Repeated for each item': 'repeated',
+}
+export const shownNodeName = (t: (key: string) => string, n: CodeNode) => {
+  const name = nodeName(n)
+  return Object.hasOwn(NAME_KEYS, name) ? t(`nodes.${NAME_KEYS[name]}`) : name
+}
+
 /** The words a node shows when they are written out (a few, for a label). */
 export function nodeWords(n: CodeNode, max = 40): string {
   const out: string[] = []

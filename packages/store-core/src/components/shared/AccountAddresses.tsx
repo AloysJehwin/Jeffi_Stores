@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { bp } from '@/lib/shared/business-path'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
@@ -46,6 +48,9 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
   const { showToast } = useToast()
   const confirm = useConfirm()
   const router = useRouter()
+  const localize = useLocalizedHref()
+  const t = useTranslations('ui.address')
+  const tc = useTranslations('common')
   const [addresses, setAddresses] = useState<Address[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -68,10 +73,13 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
     [addresses, filterType]
   )
 
+  // i18n-keys: ui.address.typeTag.*
+  const typeTag = (type: string) => (t.has(`typeTag.${type}`) ? t(`typeTag.${type}`) : type)
+
   useEffect(() => {
     if (!isLoading && !user) {
       router.push(
-        isBusiness ? bp('/business/signin?redirect=/account/addresses') : '/login?redirect=/account/addresses'
+        localize(isBusiness ? bp('/business/signin?redirect=/account/addresses') : '/login?redirect=/account/addresses')
       )
     }
     if (user) {
@@ -126,7 +134,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (formData.phone.length !== 10) {
-      showToast('Enter a valid 10-digit mobile number', 'error')
+      showToast(t('phoneInvalid'), 'error')
       return
     }
     setIsSaving(true)
@@ -150,10 +158,10 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
         setLocalities([])
       } else {
         const data = await response.json()
-        showToast(data.error || 'Failed to save address', 'error')
+        showToast(data.error || t('list.saveFailed'), 'error')
       }
     } catch {
-      showToast('Failed to save address', 'error')
+      showToast(t('list.saveFailed'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -181,10 +189,10 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
 
   const handleDelete = async (addressId: string) => {
     const ok = await confirm({
-      title: 'Delete Address',
-      message: 'Are you sure you want to delete this address? This action cannot be undone.',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
+      title: t('list.deleteTitle'),
+      message: t('list.deleteMessage'),
+      confirmLabel: tc('actions.delete'),
+      cancelLabel: tc('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
@@ -196,13 +204,13 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
       })
       if (response.ok) {
         await fetchAddresses()
-        showToast('Address deleted successfully', 'success')
+        showToast(t('list.deleted'), 'success')
       } else {
         const data = await response.json()
-        showToast(data.error || 'Failed to delete address', 'error')
+        showToast(data.error || t('list.deleteFailed'), 'error')
       }
     } catch {
-      showToast('Failed to delete address', 'error')
+      showToast(t('list.deleteFailed'), 'error')
     }
   }
 
@@ -221,17 +229,17 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
           {/* Type filter + Add button row */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-1.5">
-              {(['all', 'shipping', 'billing'] as const).map(t => (
+              {(['all', 'shipping', 'billing'] as const).map(type => (
                 <button
-                  key={t}
-                  onClick={() => setFilterType(t)}
+                  key={type}
+                  onClick={() => setFilterType(type)}
                   className={`ui-btn px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
-                    filterType === t
+                    filterType === type
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
                   }`}
                 >
-                  {t === 'all' ? 'All' : t}
+                  {type === 'all' ? t('list.all') : typeTag(type)}
                 </button>
               ))}
             </div>
@@ -248,7 +256,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
               }}
               className="ui-btn px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
             >
-              {showForm ? 'Cancel' : '+ Add New Address'}
+              {showForm ? tc('actions.cancel') : t('addNewButton')}
             </button>
           </div>
 
@@ -284,8 +292,8 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                   d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                 />
               </svg>
-              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">No addresses saved</h3>
-              <p className="text-foreground-secondary">Add an address to make checkout faster.</p>
+              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('list.empty')}</h3>
+              <p className="text-foreground-secondary">{t('list.emptyHint')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -296,22 +304,22 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 >
                   {address.is_default && (
                     <span className="ui-badge absolute top-4 right-4 px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">
-                      Default
+                      {t('defaultTag')}
                     </span>
                   )}
                   <div className="mb-4">
                     <span className="inline-block px-3 py-1 bg-surface-secondary text-foreground-secondary text-xs font-semibold rounded mb-3 capitalize">
-                      {address.address_type}
+                      {typeTag(address.address_type)}
                     </span>
                     <p className="text-foreground font-medium">{address.full_name}</p>
                     <p className="text-foreground">{address.address_line1}</p>
                     {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
-                    {address.landmark && <p className="text-foreground-secondary text-sm">Near: {address.landmark}</p>}
+                    {address.landmark && <p className="text-foreground-secondary text-sm">{t('nearLine', { landmark: address.landmark })}</p>}
                     <p className="text-foreground-secondary">
                       {address.city}, {address.state} {address.postal_code}
                     </p>
                     <p className="text-foreground-secondary">{address.country}</p>
-                    <p className="text-foreground-secondary mt-2">Phone: {address.phone}</p>
+                    <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -319,14 +327,14 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                       onClick={() => handleEdit(address)}
                       className="px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
                     >
-                      Edit
+                      {tc('actions.edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(address.id)}
                       className="px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
                     >
-                      Delete
+                      {tc('actions.delete')}
                     </button>
                   </div>
                 </div>

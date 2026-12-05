@@ -1080,32 +1080,6 @@
       "line": "Thanks, the payment went through and <strong>{host}</strong> is live again.",
       "paidUntil": "Paid until",
       "cta": "Open your site settings"
-    },
-    "lead": {
-      "visitor": "A visitor",
-      "subject": "New enquiry from {name} · {business}",
-      "preheader": "{name} contacted {business} through {host}.",
-      "title": "You have a new enquiry",
-      "contacted": "{name} contacted {business} through your site <strong>{host}</strong>.",
-      "answer": {
-        "both": "Reply to this email to answer {name}, or call or WhatsApp them.",
-        "call": "Reply to this email to answer {name}, or call them.",
-        "whatsapp": "Reply to this email to answer {name}, or WhatsApp them.",
-        "replyOnly": "Reply to this email to answer {name}."
-      },
-      "noEmail": {
-        "both": "{name} left no email: call or WhatsApp them on {phone}.",
-        "call": "{name} left no email: call them on {phone}.",
-        "whatsapp": "{name} left no email: WhatsApp them on {phone}."
-      },
-      "row": {
-        "name": "Name",
-        "phone": "Phone",
-        "email": "Email",
-        "message": "Message",
-        "received": "Received"
-      },
-      "cta": "Open your enquiries"
     }
   },
   "campaign": {

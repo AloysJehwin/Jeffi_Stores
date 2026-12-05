@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL } from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -352,6 +353,7 @@ export default async function BusinessProductsPage({
   const end = Math.min(page * PAGE_SIZE, total)
 
   const allCats = categories as any[]
+  const t = await getTranslations('business.products')
 
   return (
     <div className="bg-surface min-h-screen">
@@ -367,8 +369,8 @@ export default async function BusinessProductsPage({
 
           <div className="lg:col-span-3 py-6">
             <div className="mb-4">
-              <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">All Products</h1>
-              <p className="text-foreground-secondary text-sm mt-1">Browse our complete range of products</p>
+              <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('title')}</h1>
+              <p className="text-foreground-secondary text-sm mt-1">{t('subtitle')}</p>
             </div>
 
             {products.length > 0 ? (
@@ -420,20 +422,20 @@ export default async function BusinessProductsPage({
                     d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
                   />
                 </svg>
-                <h3 className="text-xl font-semibold text-foreground mb-2">No Products Found</h3>
+                <h3 className="text-xl font-semibold text-foreground mb-2">{t('emptyTitle')}</h3>
                 <p className="text-foreground-secondary mb-6">
-                  We couldn&apos;t find any products matching your filters. Try adjusting your search criteria.
+                  {t('emptyBody')}
                 </p>
                 <Link
                   href={basePath}
                   className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
                 >
-                  View All Products
+                  {t('viewAll')}
                 </Link>
               </div>
             )}
 
-            <RecentlyViewed title="Recently viewed" minItems={2} limit={6} basePath={basePath} />
+            <RecentlyViewed title={t('recentlyViewed')} minItems={2} limit={6} basePath={basePath} />
           </div>
         </div>
       </div>

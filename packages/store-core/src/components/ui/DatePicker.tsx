@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocale, useTranslations } from 'next-intl'
+import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
 import { portalRoot } from '@/lib/shared/portal-root'
 
 interface DatePickerProps {
@@ -21,21 +23,23 @@ interface DatePickerProps {
   'aria-label'?: string
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
+const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
+
+// Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
+function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
+  const cut = width === 'short' && locale === 'en'
+  const name = formatDate(Date.UTC(2023, month, 15), locale, { month: cut ? 'long' : width }, 'UTC')
+  return cut ? name.slice(0, 3) : name
+}
+
+// 1 January 2023 was a Sunday.
+function dayName(day: number, locale: string): string {
+  const date = Date.UTC(2023, 0, 1 + day)
+  return locale === 'en'
+    ? formatDate(date, locale, { weekday: 'long' }, 'UTC').slice(0, 2)
+    : formatDate(date, locale, { weekday: 'narrow' }, 'UTC')
+}
 
 function parseDateVal(val: string): { year: number; month: number; day: number } | null {
   if (!val) return null
@@ -65,10 +69,11 @@ function addDays(d: Date, n: number): Date {
 }
 
 /** A YYYY-MM-DD date as the picker shows it ("26 Oct 2026"), so text beside a picker can match it. */
-export function formatDisplay(val: string): string {
+export function formatDisplay(val: string, locale = 'en'): string {
   const p = parseDateVal(val)
   if (!p) return ''
-  return `${String(p.day).padStart(2, '0')} ${MONTHS[p.month].slice(0, 3)} ${p.year}`
+  if (locale !== 'en') return formatDate(Date.UTC(p.year, p.month, p.day), locale, DATE_FORMAT, 'UTC')
+  return `${String(p.day).padStart(2, '0')} ${monthName(p.month, locale, 'short')} ${p.year}`
 }
 
 export default function DatePicker({
@@ -78,12 +83,15 @@ export default function DatePicker({
   min,
   max,
   className = '',
-  placeholder = 'Select date',
+  placeholder,
   triggerClassName,
   clearable,
   size = 'md',
   'aria-label': ariaLabel,
 }: DatePickerProps) {
+  const t = useTranslations('ui.datePicker')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const parsed = parseDateVal(value)
   const today = new Date()
 
@@ -261,7 +269,7 @@ export default function DatePicker({
     return false
   }
 
-  const displayVal = formatDisplay(value)
+  const displayVal = formatDisplay(value, locale)
   // The one day the Tab key reaches: the focused day, else the chosen one, else the first that can be picked.
   const inView = (ymd: string | null) => {
     const p = ymd ? parseDateVal(ymd) : null
@@ -289,7 +297,7 @@ export default function DatePicker({
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
-          {displayVal || placeholder}
+          {displayVal || (placeholder ?? t('selectDate'))}
         </span>
         <svg
           className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`}
@@ -315,7 +323,7 @@ export default function DatePicker({
             style={{ position: 'fixed', top: popupPos.top, left: popupPos.left }}
             data-datepicker-popup
             role="dialog"
-            aria-label={ariaLabel ?? 'Choose a date'}
+            aria-label={ariaLabel ?? t('chooseDate')}
             onKeyDown={e => {
               if (e.key !== 'Escape') return
               e.stopPropagation()
@@ -329,7 +337,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={prevMonth}
-                    aria-label="Previous month"
+                    aria-label={t('previousMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -341,12 +349,12 @@ export default function DatePicker({
                     onClick={() => setMode('month')}
                     className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
-                    {MONTHS[viewMonth]} {viewYear}
+                    {formatDate(Date.UTC(viewYear, viewMonth, 15), locale, { month: 'long', year: 'numeric' }, 'UTC')}
                   </button>
                   <button
                     type="button"
                     onClick={nextMonth}
-                    aria-label="Next month"
+                    aria-label={t('nextMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -356,9 +364,9 @@ export default function DatePicker({
                 </div>
 
                 <div className="grid grid-cols-7 mb-1">
-                  {DAYS.map(d => (
+                  {DAY_INDEXES.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
-                      {d}
+                      {dayName(d, locale)}
                     </div>
                   ))}
                 </div>
@@ -401,14 +409,14 @@ export default function DatePicker({
                   <div className="mt-2 flex items-center justify-between border-t border-border-default pt-2">
                     <button type="button" disabled={!value} onClick={() => { onChange(''); close(true) }}
                       className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
-                      Clear
+                      {tc('actions.clear')}
                     </button>
                     <button type="button" onClick={() => {
                       const t = toDateStr(today.getFullYear(), today.getMonth(), today.getDate())
                       if ((min && t < min) || (max && t > max)) return
                       onChange(t); close(true)
                     }} className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
-                      Today
+                      {t('today')}
                     </button>
                   </div>
                 )}
@@ -421,7 +429,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 1)}
-                    aria-label="Previous year"
+                    aria-label={t('previousYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -438,7 +446,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 1)}
-                    aria-label="Next year"
+                    aria-label={t('nextYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -447,7 +455,7 @@ export default function DatePicker({
                   </button>
                 </div>
                 <div className="grid grid-cols-3 gap-1">
-                  {MONTHS.map((name, m) => (
+                  {MONTH_INDEXES.map(m => (
                     <button
                       key={m}
                       type="button"
@@ -458,7 +466,7 @@ export default function DatePicker({
                           : 'text-foreground hover:bg-surface-secondary'
                       }`}
                     >
-                      {name.slice(0, 3)}
+                      {monthName(m, locale, 'short')}
                     </button>
                   ))}
                 </div>
@@ -471,7 +479,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 12)}
-                    aria-label="Earlier years"
+                    aria-label={t('earlierYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -484,7 +492,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 12)}
-                    aria-label="Later years"
+                    aria-label={t('laterYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

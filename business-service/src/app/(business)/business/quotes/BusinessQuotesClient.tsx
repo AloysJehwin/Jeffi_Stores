@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { bp } from '@/lib/shared/business-path'
@@ -47,7 +49,12 @@ const STATUS_STYLES: Record<string, string> = {
   rejected: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
 }
 
+const RFQ_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted', 'rejected']
+
 export default function BusinessQuotesClient() {
+  const t = useTranslations('business')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const { user, isLoading } = useAuth()
   const router = useRouter()
   const [rfqs, setRfqs] = useState<RFQ[]>([])
@@ -108,7 +115,8 @@ export default function BusinessQuotesClient() {
                     : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
                 }`}
               >
-                {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                {/* i18n-keys: business.quotes.status.* */}
+                {s === 'all' ? t('quotes.filterAll') : t(`quotes.status.${s}`)}
               </button>
             ))}
           </div>
@@ -130,15 +138,15 @@ export default function BusinessQuotesClient() {
                   d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
                 />
               </svg>
-              <p className="text-foreground-secondary font-medium">No quote requests yet</p>
+              <p className="text-foreground-secondary font-medium">{t('quotes.empty.title')}</p>
               <p className="text-sm text-foreground-muted mt-1">
-                Use the &ldquo;Request Quote&rdquo; button on any product page or cart to get started.
+                {t('quotes.empty.hint')}
               </p>
               <Link
                 href={bp('/business/products')}
                 className="mt-4 inline-block text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
               >
-                Browse Products
+                {t('quotes.empty.browse')}
               </Link>
             </div>
           ) : loading ? (
@@ -147,7 +155,7 @@ export default function BusinessQuotesClient() {
             <div className="space-y-3">
               {filterStatus !== 'all' && filteredRfqs.length === 0 && (
                 <p className="text-sm text-foreground-secondary text-center py-8">
-                  No quotes with this status on this page.
+                  {t('quotes.empty.filtered')}
                 </p>
               )}
               {filteredRfqs.map(rfq => {
@@ -156,15 +164,6 @@ export default function BusinessQuotesClient() {
                   : rfq.requested_total
                     ? Number(rfq.requested_total)
                     : null
-
-                const statusMsg: Record<string, string> = {
-                  pending: 'Awaiting review by our team',
-                  reviewed: 'Under review — quotation being prepared',
-                  negotiating: 'Negotiating — check messages for updates',
-                  offer_accepted: 'Offer accepted — quotation on its way',
-                  converted: 'Quotation issued',
-                  rejected: 'Not accepted — contact support for details',
-                }
 
                 return (
                   <div
@@ -184,7 +183,7 @@ export default function BusinessQuotesClient() {
                           <span
                             className={`px-2 py-0.5 text-xs font-semibold rounded-full ${STATUS_STYLES[rfq.status] || STATUS_STYLES.pending}`}
                           >
-                            {humanizeLabel(rfq.status)}
+                            {RFQ_STATUSES.includes(rfq.status) ? t(`quotes.status.${rfq.status}`) : humanizeLabel(rfq.status)}
                           </span>
                           {rfq.order_id && rfq.payment_status && (
                             <span
@@ -197,10 +196,10 @@ export default function BusinessQuotesClient() {
                               }`}
                             >
                               {rfq.payment_status === 'paid'
-                                ? 'Paid'
+                                ? t('quotes.payment.paid')
                                 : rfq.payment_status === 'partial'
-                                  ? 'Partially paid'
-                                  : 'Unpaid'}
+                                  ? t('quotes.payment.partial')
+                                  : t('quotes.payment.unpaid')}
                             </span>
                           )}
                         </div>
@@ -208,7 +207,7 @@ export default function BusinessQuotesClient() {
                       {/* Amount — top-right */}
                       {rfq.order_id && rfq.invoice_total ? (
                         <div className="text-right flex-shrink-0">
-                          <p className="text-xs text-foreground-muted leading-none mb-0.5">Invoice total</p>
+                          <p className="text-xs text-foreground-muted leading-none mb-0.5">{t('quotes.invoiceTotal')}</p>
                           <p className="text-base font-bold text-foreground">
                             ₹{Number(rfq.invoice_total).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                           </p>
@@ -216,7 +215,7 @@ export default function BusinessQuotesClient() {
                       ) : displayTotal !== null && displayTotal > 0 ? (
                         <div className="text-right flex-shrink-0">
                           <p className="text-xs text-foreground-muted leading-none mb-0.5">
-                            {rfq.quotation_total ? 'Quoted value' : 'Requested value'}
+                            {rfq.quotation_total ? t('quotes.quotedValue') : t('quotes.requestedValue')}
                           </p>
                           <p className="text-base font-bold text-foreground">
                             ₹{displayTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -227,16 +226,16 @@ export default function BusinessQuotesClient() {
 
                     {/* Meta */}
                     <p className="text-sm text-foreground-secondary mb-1">
-                      {rfq.item_count} item{rfq.item_count !== 1 ? 's' : ''}
+                      {t('quotes.itemCount', { count: Number(rfq.item_count) })}
                       {' · '}
-                      {new Date(rfq.created_at).toLocaleDateString('en-IN', {
+                      {formatDate(rfq.created_at, locale, {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
                     </p>
                     {rfq.notes && <p className="text-xs text-foreground-muted mb-1 line-clamp-1">{rfq.notes}</p>}
-                    <p className="text-xs text-foreground-muted italic mb-3">{statusMsg[rfq.status] ?? ''}</p>
+                    <p className="text-xs text-foreground-muted italic mb-3">{/* i18n-keys: business.quotes.message.* */}{RFQ_STATUSES.includes(rfq.status) ? t(`quotes.message.${rfq.status}`) : ''}</p>
 
                     {/* Action buttons — full width on mobile */}
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -244,7 +243,7 @@ export default function BusinessQuotesClient() {
                         href={bp(`/business/quotes/${rfq.id}`)}
                         className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                       >
-                        View Details →
+                        {t('quotes.viewDetails')}
                       </Link>
                       {rfq.status === 'converted' && rfq.quotation_view_token && (
                         <a
@@ -253,7 +252,7 @@ export default function BusinessQuotesClient() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-xs font-medium transition-colors"
                         >
-                          View Quotation
+                          {t('quotes.viewQuotation')}
                           {rfq.quote_number && (
                             <span className="opacity-70 truncate max-w-[120px]">({rfq.quote_number})</span>
                           )}
@@ -279,7 +278,7 @@ export default function BusinessQuotesClient() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
                         >
-                          View Invoice
+                          {t('quotes.viewInvoice')}
                           {rfq.invoice_number && (
                             <span className="opacity-80 truncate max-w-[120px]">({rfq.invoice_number})</span>
                           )}
@@ -314,7 +313,7 @@ export default function BusinessQuotesClient() {
                                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                               />
                             </svg>
-                            Pending review
+                            {t('quotes.badge.pending')}
                           </span>
                         ) : rfq.status === 'reviewed' ? (
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400 text-xs font-medium bg-blue-50 dark:bg-blue-900/20 self-start">
@@ -331,7 +330,7 @@ export default function BusinessQuotesClient() {
                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
                               />
                             </svg>
-                            In progress
+                            {t('quotes.badge.reviewed')}
                           </span>
                         ) : rfq.status === 'rejected' ? (
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-medium bg-red-50 dark:bg-red-900/20 self-start">
@@ -348,7 +347,7 @@ export default function BusinessQuotesClient() {
                                 d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
                               />
                             </svg>
-                            Not accepted
+                            {t('quotes.badge.rejected')}
                           </span>
                         ) : null)}
                     </div>
@@ -361,7 +360,7 @@ export default function BusinessQuotesClient() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-border-default">
               <p className="text-sm text-foreground-secondary">
-                Page {page} of {totalPages} · {total} total
+                {t('quotes.pageInfo', { page, totalPages, total })}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -369,14 +368,14 @@ export default function BusinessQuotesClient() {
                   disabled={page === 1}
                   className="px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  Previous
+                  {t('quotes.previous')}
                 </button>
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  Next
+                  {tc('actions.next')}
                 </button>
               </div>
             </div>

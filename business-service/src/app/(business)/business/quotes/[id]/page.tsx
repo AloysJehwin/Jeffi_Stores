@@ -3,6 +3,8 @@
 import { use, useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
@@ -91,19 +93,12 @@ const STATUS_STYLES: Record<string, string> = {
   rejected: 'bg-red-400/20 text-red-600 dark:text-red-300',
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending Review',
-  reviewed: 'Under Review',
-  negotiating: 'Negotiating',
-  offer_accepted: 'Offer Accepted',
-  converted: 'Quotation Ready',
-  rejected: 'Rejected',
-}
+const KNOWN_STATUSES = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted', 'rejected']
 
 const EDITABLE_STATUSES = ['pending', 'reviewed', 'negotiating']
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleString('en-IN', {
+function fmtTime(iso: string, locale: string) {
+  return formatDate(iso, locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -117,6 +112,11 @@ function fmt(n: number | string | null | undefined): string {
 
 export default function BusinessRFQDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const t = useTranslations('business')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  // i18n-keys: business.quote.status.*
+  const statusText = (s: string) => (KNOWN_STATUSES.includes(s) ? t(`quote.status.${s}`) : s)
   const [rfq, setRfq] = useState<RFQ | null>(null)
   const [items, setItems] = useState<RFQItem[]>([])
   const [linkedOrder, setLinkedOrder] = useState<LinkedOrder | null>(null)
@@ -218,14 +218,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       })
       if (!res.ok) {
         const d = await res.json()
-        setSaveError(d.error || 'Failed to save')
+        setSaveError(d.error || t('quote.errors.save'))
         return
       }
       setSaved(true)
       setEditing(false)
       load()
     } catch {
-      setSaveError('Network error, please try again')
+      setSaveError(t('quote.errors.networkRetry'))
     } finally {
       setSaving(false)
     }
@@ -244,7 +244,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       })
       const data = await res.json()
       if (!res.ok) {
-        setMsgError(data.error || 'Failed to send')
+        setMsgError(data.error || t('quote.errors.send'))
         return
       }
       setMessages(prev => [...prev, data.message])
@@ -253,7 +253,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
         setRfq(r => (r ? { ...r, status: 'negotiating' } : r))
       }
     } catch {
-      setMsgError('Network error')
+      setMsgError(t('quote.errors.network'))
     } finally {
       setSendingMsg(false)
     }
@@ -280,7 +280,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       })
       const data = await res.json()
       if (!res.ok) {
-        setMsgError(data.error || 'Failed to respond')
+        setMsgError(data.error || t('quote.errors.respond'))
         return
       }
       setShowCounterInput(false)
@@ -288,7 +288,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       setCounterPrices({})
       load()
     } catch {
-      setMsgError('Network error')
+      setMsgError(t('quote.errors.network'))
     } finally {
       setRespondingAction(null)
     }
@@ -306,7 +306,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setResubmitError(data?.error || 'Failed to resubmit')
+        setResubmitError(data?.error || t('quote.errors.resubmit'))
         return
       }
       const newId = data?.rfq?.id
@@ -314,7 +314,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
         router.push(bp(`/business/quotes/${newId}`))
       }
     } catch (e: any) {
-      setResubmitError(e?.message || 'Network error')
+      setResubmitError(e?.message || t('quote.errors.network'))
     } finally {
       setResubmitting(false)
     }
@@ -323,7 +323,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   if (!loading && !rfq)
     return (
       <div className="bg-surface min-h-screen flex items-center justify-center text-foreground-muted">
-        Quote not found.
+        {t('quote.notFound')}
       </div>
     )
 
@@ -379,7 +379,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-foreground-secondary mb-5">
           <Link href={bp('/business/quotes')} className="text-accent-500 hover:text-accent-600 transition-colors">
-            My Quotes
+            {t('quote.myQuotes')}
           </Link>
           <span>/</span>
           <span className="text-foreground font-mono">{rfq.rfq_number}</span>
@@ -394,15 +394,12 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                 <span
                   className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${STATUS_STYLES[rfq.status] || 'bg-zinc-500/20 text-zinc-300'}`}
                 >
-                  {STATUS_LABEL[rfq.status] || rfq.status}
+                  {statusText(rfq.status)}
                 </span>
               </div>
               <p className="text-zinc-400 text-xs mt-1">
-                Submitted{' '}
-                {new Date(rfq.created_at).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
+                {t('quote.submittedOn', {
+                  date: formatDate(rfq.created_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
                 })}
               </p>
             </div>
@@ -414,7 +411,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   rel="noopener noreferrer"
                   className="px-4 py-2 border border-accent-500 text-accent-400 text-sm font-semibold rounded-lg hover:bg-accent-900/20 transition-colors shrink-0"
                 >
-                  View Quotation →
+                  {t('quote.viewQuotation')}
                 </a>
               )}
             </div>
@@ -424,7 +421,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               className={`mt-4 rounded-lg p-3 text-sm ${rfq.status === 'rejected' ? 'bg-red-900/30 border border-red-800 text-red-300' : 'bg-blue-900/30 border border-blue-800 text-blue-300'}`}
             >
               <p className="font-semibold mb-1">
-                {rfq.status === 'rejected' ? 'Reason for rejection:' : 'Note from our team:'}
+                {rfq.status === 'rejected' ? t('quote.rejectionReason') : t('quote.teamNote')}
               </p>
               <p className="font-normal">{rfq.admin_note}</p>
             </div>
@@ -432,15 +429,15 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
           {rfq.status === 'rejected' && (
             <div className="mt-4 rounded-lg border border-amber-800 bg-amber-900/20 p-4 text-sm">
-              <p className="font-semibold text-amber-200 mb-1">Need to revise and try again?</p>
+              <p className="font-semibold text-amber-200 mb-1">{t('quote.resubmit.title')}</p>
               <p className="text-amber-300/90 mb-3">
-                You can submit a new quote request with the same items. Our team will review it as a fresh ticket.
+                {t('quote.resubmit.body')}
               </p>
               <textarea
                 value={resubmitNotes}
                 onChange={e => setResubmitNotes(e.target.value)}
                 rows={2}
-                placeholder="Optional: any updated context or reason for the resubmission..."
+                placeholder={t('quote.resubmit.placeholder')}
                 className="w-full px-3 py-2 rounded-lg border border-amber-700 bg-amber-950/40 text-amber-100 placeholder:text-amber-400/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 mb-3"
               />
               {resubmitError && <p className="text-xs text-red-300 mb-2">{resubmitError}</p>}
@@ -449,7 +446,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                 disabled={resubmitting}
                 className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-zinc-900 text-sm font-semibold transition-colors disabled:opacity-60"
               >
-                {resubmitting ? 'Submitting…' : 'Request New Quote'}
+                {resubmitting ? t('quote.resubmit.submitting') : t('quote.resubmit.button')}
               </button>
             </div>
           )}
@@ -467,7 +464,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            Changes saved successfully.
+            {t('quote.saved')}
           </div>
         )}
 
@@ -478,13 +475,13 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {/* Items table */}
             <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
               <div className="px-5 py-4 border-b border-border-default flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Requested Items</h2>
+                <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.requestedItems')}</h2>
                 {canEdit && !editing && (
                   <button
                     onClick={startEdit}
                     className="text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium px-3 py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
-                    Edit Request
+                    {t('quote.editRequest')}
                   </button>
                 )}
               </div>
@@ -602,7 +599,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               {/* Offer badge */}
                               {hasOffer && (
                                 <span className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/30 px-2 py-0.5 rounded-full">
-                                  Offer received
+                                  {t('quote.item.offerReceived')}
                                 </span>
                               )}
                             </div>
@@ -616,7 +613,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           {shownCatalogPrice != null && (
                             <div className="bg-surface-secondary rounded-xl px-3 py-2.5">
                               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                                Our Price
+                                {t('quote.item.ourPrice')}
                               </p>
                               <p className="text-sm font-bold text-foreground leading-none">
                                 ₹{fmt(shownCatalogPrice)}
@@ -630,12 +627,12 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 )}
                                 {!businessUnitPrice && catalogMrp && catalogMrp > Number(catalogUnit ?? 0) && (
                                   <span className="text-[10px] text-foreground-muted line-through">
-                                    MRP ₹{fmt(catalogMrp)}
+                                    {t('quote.item.mrp', { price: fmt(catalogMrp) })}
                                   </span>
                                 )}
                                 {discountPct > 0 && (
                                   <span className="text-[10px] font-bold text-green-600 dark:text-green-400">
-                                    {discountPct}% off
+                                    {t('quote.item.percentOff', { percent: discountPct })}
                                   </span>
                                 )}
                               </div>
@@ -647,7 +644,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             className={`rounded-xl px-3 py-2.5 ${targetPrice != null ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800' : 'bg-surface-secondary'}`}
                           >
                             <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                              Your Target
+                              {t('quote.item.yourTarget')}
                             </p>
                             {targetPrice != null ? (
                               <>
@@ -656,7 +653,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 </p>
                                 {reqDiscountPct != null && reqDiscountPct > 0 && (
                                   <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-500 mt-1">
-                                    {reqDiscountPct}% discount
+                                    {t('quote.item.percentDiscount', { percent: reqDiscountPct })}
                                   </p>
                                 )}
                               </>
@@ -670,7 +667,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             className={`rounded-xl px-3 py-2.5 ${hasOffer ? 'bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800' : 'bg-surface-secondary'}`}
                           >
                             <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                              {item.quoted_rate != null ? 'Quoted Price' : 'Offered'}
+                              {item.quoted_rate != null ? t('quote.item.quotedPrice') : t('quote.item.offered')}
                             </p>
                             {hasOffer ? (
                               <>
@@ -679,7 +676,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 </p>
                                 {offeredDiscountPct != null && offeredDiscountPct > 0 && (
                                   <p className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 mt-1">
-                                    {offeredDiscountPct}% off
+                                    {t('quote.item.percentOff', { percent: offeredDiscountPct })}
                                   </p>
                                 )}
                               </>
@@ -691,7 +688,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           {/* Line Total */}
                           <div className="bg-surface-secondary rounded-xl px-3 py-2.5">
                             <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                              Line Total
+                              {t('quote.item.lineTotal')}
                             </p>
                             {shownCatalogPrice != null ? (
                               <p className="text-sm font-bold text-foreground leading-none">
@@ -705,9 +702,10 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             )}
                             {targetPrice != null && (
                               <p className="text-[10px] text-foreground-muted mt-1">
-                                Target: ₹
-                                {(Number(targetPrice) * item.quantity).toLocaleString('en-IN', {
-                                  maximumFractionDigits: 0,
+                                {t('quote.item.target', {
+                                  amount: (Number(targetPrice) * item.quantity).toLocaleString('en-IN', {
+                                    maximumFractionDigits: 0,
+                                  }),
                                 })}
                               </p>
                             )}
@@ -720,7 +718,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                   {/* Summary footer */}
                   {totalRequested > 0 && (
                     <div className="px-5 py-3 bg-surface-secondary/40 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-foreground-secondary">Total Target Value</span>
+                      <span className="text-sm font-semibold text-foreground-secondary">{t('quote.totalTarget')}</span>
                       <span className="font-bold text-foreground">₹{fmt(totalRequested)}</span>
                     </div>
                   )}
@@ -740,7 +738,10 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                         <div className="pl-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
                           <div>
                             <label className="block text-xs font-medium text-foreground-muted mb-1">
-                              Quantity <span className="text-foreground-secondary">({orig.unit})</span>
+                              {t.rich('quote.edit.quantity', {
+                                unit: orig.unit,
+                                hint: chunks => <span className="text-foreground-secondary">{chunks}</span>,
+                              })}
                             </label>
                             <input
                               type="number"
@@ -760,13 +761,13 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           </div>
                           <div>
                             <label className="block text-xs font-medium text-foreground-muted mb-1">
-                              Target Price (₹)
+                              {t('quote.edit.targetPrice')}
                             </label>
                             <input
                               type="number"
                               min={0}
                               step={0.01}
-                              placeholder="Optional"
+                              placeholder={t('quote.edit.optional')}
                               value={item.requested_price ?? ''}
                               onChange={e =>
                                 setEditItems(prev =>
@@ -782,13 +783,13 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               }
                               className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                             />
-                            <p className="text-[11px] text-foreground-muted mt-1">Max 30% discount off listed price</p>
+                            <p className="text-[11px] text-foreground-muted mt-1">{t('quote.edit.maxDiscount')}</p>
                           </div>
                           <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-xs font-medium text-foreground-muted mb-1">Item Notes</label>
+                            <label className="block text-xs font-medium text-foreground-muted mb-1">{t('quote.edit.itemNotes')}</label>
                             <input
                               type="text"
-                              placeholder="Optional"
+                              placeholder={t('quote.edit.optional')}
                               value={item.notes}
                               onChange={e =>
                                 setEditItems(prev =>
@@ -810,7 +811,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {!editing && (messages.length > 0 || canMessage || rfq.status === 'offer_accepted') && (
               <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-border-default">
-                  <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Messages</h2>
+                  <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.messages')}</h2>
                 </div>
 
                 {messages.length > 0 && (
@@ -822,7 +823,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           <div
                             className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[10px] font-bold ${isAdmin ? 'bg-accent-500 text-white' : 'bg-zinc-600 text-white'}`}
                           >
-                            {isAdmin ? 'JS' : 'Me'}
+                            {isAdmin ? 'JS' : t('quote.thread.me')}
                           </div>
 
                           <div className={`flex-1 max-w-[80%] space-y-1.5 ${isAdmin ? '' : 'items-end flex flex-col'}`}>
@@ -835,7 +836,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             {msg.counter_items && msg.counter_items.length > 0 && (
                               <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-xl p-3 space-y-1.5 w-full">
                                 <p className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wide">
-                                  Offered Prices
+                                  {t('quote.thread.offeredPrices')}
                                 </p>
                                 {msg.counter_items.map(ci => {
                                   const item = items.find(it => it.id === ci.rfq_item_id)
@@ -856,7 +857,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               </div>
                             )}
 
-                            <p className="text-[11px] text-foreground-muted px-1">{fmtTime(msg.created_at)}</p>
+                            <p className="text-[11px] text-foreground-muted px-1">{fmtTime(msg.created_at, locale)}</p>
                           </div>
                         </div>
                       )
@@ -865,7 +866,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                 )}
 
                 {messages.length === 0 && !rfq.status.includes('offer_accepted') && (
-                  <div className="px-5 py-6 text-center text-sm text-foreground-muted">No messages yet.</div>
+                  <div className="px-5 py-6 text-center text-sm text-foreground-muted">{t('quote.thread.none')}</div>
                 )}
 
                 {/* Offer accepted state */}
@@ -884,9 +885,9 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                         </svg>
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">Offer accepted</p>
+                        <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">{t('quote.thread.accepted')}</p>
                         <p className="text-xs text-teal-600/80 dark:text-teal-500 mt-0.5">
-                          Our team is preparing your quotation. You&apos;ll be notified once it&apos;s ready.
+                          {t('quote.thread.acceptedBody')}
                         </p>
                       </div>
                     </div>
@@ -915,7 +916,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                             />
                           </svg>
                           <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                            You have a pending offer
+                            {t('quote.thread.pendingOffer')}
                           </p>
                         </div>
 
@@ -939,12 +940,12 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 className="flex items-center justify-between gap-3 bg-white dark:bg-zinc-800 rounded-lg px-3 py-2"
                               >
                                 <span className="text-xs text-foreground-secondary truncate">
-                                  {item?.description || 'Item'}
+                                  {item?.description || t('quote.thread.itemFallback')}
                                 </span>
                                 <div className="flex items-center gap-2 shrink-0">
                                   {savingPct != null && savingPct > 0 && (
                                     <span className="text-[10px] font-semibold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 px-1.5 py-0.5 rounded-full">
-                                      {savingPct}% off
+                                      {t('quote.item.percentOff', { percent: savingPct })}
                                     </span>
                                   )}
                                   <span className="text-sm font-bold text-foreground">₹{fmt(ci.offered_price)}</span>
@@ -975,7 +976,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
                               )}
-                              Accept Offer
+                              {t('quote.thread.accept')}
                             </button>
                             <button
                               onClick={() => {
@@ -1002,14 +1003,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
                                 />
                               </svg>
-                              Negotiate / Counter
+                              {t('quote.thread.negotiate')}
                             </button>
                           </div>
                         ) : (
                           <div className="space-y-3 pt-1">
                             <div className="space-y-1.5">
                               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                                Your counter prices
+                                {t('quote.thread.counterPrices')}
                               </p>
                               {(latestCounter.counter_items || []).map(ci => {
                                 const item = items.find(it => it.id === ci.rfq_item_id)
@@ -1020,10 +1021,10 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                   >
                                     <div className="min-w-0 flex-1">
                                       <span className="text-xs text-foreground-secondary truncate block">
-                                        {item?.description || 'Item'}
+                                        {item?.description || t('quote.thread.itemFallback')}
                                       </span>
                                       <span className="text-[10px] text-foreground-muted">
-                                        Admin offered ₹{fmt(ci.offered_price)}
+                                        {t('quote.thread.adminOffered', { price: fmt(ci.offered_price) })}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1 shrink-0">
@@ -1048,7 +1049,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               autoFocus
                               value={counterReplyText}
                               onChange={e => setCounterReplyText(e.target.value)}
-                              placeholder="Explain your counter offer or ask a question…"
+                              placeholder={t('quote.thread.counterPlaceholder')}
                               className="w-full px-3 py-2 border border-border-secondary rounded-xl bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
                             />
                             <div className="flex gap-2">
@@ -1060,7 +1061,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 {respondingAction === 'decline' ? (
                                   <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                 ) : null}
-                                Send Counter Offer
+                                {t('quote.thread.sendCounter')}
                               </button>
                               <button
                                 onClick={() => {
@@ -1071,7 +1072,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                                 disabled={respondingAction != null}
                                 className="px-3 py-2 border border-border-secondary text-foreground-secondary hover:bg-surface-secondary text-sm rounded-lg transition-colors"
                               >
-                                Cancel
+                                {tc('actions.cancel')}
                               </button>
                             </div>
                           </div>
@@ -1079,7 +1080,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                       </div>
                     ) : (
                       <p className="text-sm text-foreground-muted text-center py-2">
-                        Awaiting a response from our team.
+                        {t('quote.thread.awaiting')}
                       </p>
                     )}
                   </div>
@@ -1095,7 +1096,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               rfq.notes ? (
                 <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
                   <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-3">
-                    Your Notes
+                    {t('quote.yourNotes')}
                   </h2>
                   <p className="text-sm text-foreground">{rfq.notes}</p>
                 </div>
@@ -1103,11 +1104,11 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             ) : (
               <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-3">
-                  Overall Notes
+                  {t('quote.overallNotes')}
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Any additional notes…"
+                  placeholder={t('quote.notesPlaceholder')}
                   value={editNotes}
                   onChange={e => setEditNotes(e.target.value)}
                   className="w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500 resize-none"
@@ -1119,22 +1120,22 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
             {linkedOrder && (
               <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-border-default">
-                  <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Invoice / Order</p>
+                  <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.linked.title')}</p>
                   <p className="text-sm font-mono font-semibold text-foreground mt-0.5">
                     {linkedOrder.invoice_number || linkedOrder.order_number}
                   </p>
                 </div>
                 <div className="px-5 py-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-foreground-muted">Payment</span>
+                    <span className="text-xs text-foreground-muted">{t('quote.linked.payment')}</span>
                     <span
                       className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${linkedOrder.payment_status === 'paid' ? 'bg-green-400/20 text-green-600 dark:text-green-300' : 'bg-yellow-400/20 text-yellow-600 dark:text-yellow-300'}`}
                     >
-                      {linkedOrder.payment_status === 'paid' ? 'Paid' : 'Awaiting Payment'}
+                      {linkedOrder.payment_status === 'paid' ? t('quote.linked.paid') : t('quote.linked.awaiting')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-foreground-muted">Total</span>
+                    <span className="text-xs text-foreground-muted">{t('quote.linked.total')}</span>
                     <span className="text-sm font-bold text-foreground">
                       ₹{Number(linkedOrder.total_amount).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </span>
@@ -1154,14 +1155,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                           d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                         />
                       </svg>
-                      <p className="text-xs font-medium">Payment received. Thank you!</p>
+                      <p className="text-xs font-medium">{t('quote.linked.received')}</p>
                     </div>
                   )}
                   <Link
                     href={bp(`/business/account/orders/${linkedOrder.id}`)}
                     className="block w-full text-center text-xs text-accent-500 hover:text-accent-600 font-semibold px-3 py-2 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
-                    View Order →
+                    {t('quote.linked.viewOrder')}
                   </Link>
                   {linkedOrder.view_token && (
                     <a
@@ -1170,7 +1171,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                       rel="noopener noreferrer"
                       className="block w-full text-center text-xs bg-accent-500 hover:bg-accent-600 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
                     >
-                      View Invoice →
+                      {t('quote.linked.viewInvoice')}
                     </a>
                   )}
                 </div>
@@ -1179,7 +1180,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
 
             {/* Status timeline */}
             <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
-              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">Status</h2>
+              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
               <ol className="relative border-l border-border-default space-y-4 ml-2">
                 {(['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted'] as const).map(s => {
                   const statuses = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted', 'rejected']
@@ -1195,7 +1196,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                       <p
                         className={`text-xs font-medium ${active ? 'text-accent-500' : done ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
                       >
-                        {STATUS_LABEL[s]}
+                        {statusText(s)}
                       </p>
                     </li>
                   )
@@ -1203,7 +1204,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                 {rfq.status === 'rejected' && (
                   <li className="ml-4">
                     <span className="absolute -left-1.5 w-3 h-3 rounded-full border-2 border-red-500 bg-red-500" />
-                    <p className="text-xs font-medium text-red-600 dark:text-red-400">Rejected</p>
+                    <p className="text-xs font-medium text-red-600 dark:text-red-400">{t('quote.status.rejected')}</p>
                   </li>
                 )}
               </ol>
@@ -1216,14 +1217,14 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
           <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default px-4 py-3 flex items-center gap-3 shadow-lg">
             {saveError && <p className="text-xs text-red-600 dark:text-red-400 flex-1">{saveError}</p>}
             {!saveError && (
-              <span className="flex-1 text-xs text-foreground-muted">Review your changes before saving</span>
+              <span className="flex-1 text-xs text-foreground-muted">{t('quote.saveBar.review')}</span>
             )}
             <button
               onClick={cancelEdit}
               disabled={saving}
               className="px-4 py-2 rounded-lg border border-border-secondary text-foreground-secondary text-sm font-medium hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               onClick={handleSave}
@@ -1233,7 +1234,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
               {saving && (
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               )}
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving ? t('quote.saveBar.saving') : t('quote.saveBar.save')}
             </button>
           </div>
         )}

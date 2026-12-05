@@ -3,7 +3,10 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
-import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { bp } from '@/lib/shared/business-path'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -38,21 +41,6 @@ function getStatusColor(status: string) {
   }
 }
 
-function getStatusLabel(status: string) {
-  switch (status) {
-    case 'completed':
-      return 'Completed'
-    case 'pending':
-      return 'Pending'
-    case 'failed':
-      return 'Failed'
-    case 'refunded':
-      return 'Refunded'
-    default:
-      return status
-  }
-}
-
 function getMethodLabel(method: string, gateway: string) {
   if (gateway === 'razorpay') return 'Razorpay'
   if (method === 'cod') return 'Cash on Delivery'
@@ -61,9 +49,19 @@ function getMethodLabel(method: string, gateway: string) {
   return method ? method.charAt(0).toUpperCase() + method.slice(1) : 'N/A'
 }
 
+// getMethodLabel stays English (it is the filter value); these are translated for display.
+const METHOD_KEYS: Record<string, string> = { 'Cash on Delivery': 'cod', 'Bank Transfer': 'bankTransfer', 'N/A': 'unknown' }
+
 function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const { user, isLoading: authLoading } = useAuth()
   const router = useRouter()
+  const localize = useLocalizedHref()
+  const locale = useLocale()
+  const tt = useTranslations('ui.transactions')
+  // i18n-keys: ui.transactions.status.*
+  const statusLabel = (status: string) => (tt.has(`status.${status}`) ? tt(`status.${status}`) : status)
+  // i18n-keys: ui.transactions.method.*
+  const methodLabel = (label: string) => (METHOD_KEYS[label] ? tt(`method.${METHOD_KEYS[label]}`) : label)
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterMethod, setFilterMethod] = useState<string>('all')
 
@@ -81,7 +79,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
         headers: isBusiness ? { 'X-Auth-Portal': 'business' } : {},
         signal,
       })
-      if (!res.ok) throw new Error('Could not load transactions')
+      if (!res.ok) throw new Error(tt('loadFailed'))
       const data = await res.json()
       return { rows: (data.transactions || []) as Transaction[], total: Number(data.total ?? 0) }
     },
@@ -108,9 +106,11 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   useEffect(() => {
     if (!authLoading && !user) {
       router.push(
-        isBusiness
-          ? bp('/business/signin?callbackUrl=/business/account/transactions')
-          : '/login?redirect=/account/transactions'
+        localize(
+          isBusiness
+            ? bp('/business/signin?callbackUrl=/business/account/transactions')
+            : '/login?redirect=/account/transactions'
+        )
       )
     }
   }, [user, authLoading, router, isBusiness])
@@ -139,7 +139,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
                   }`}
                 >
-                  {s === 'all' ? 'All' : getStatusLabel(s)}
+                  {s === 'all' ? tt('all') : statusLabel(s)}
                 </button>
               ))}
             </div>
@@ -149,10 +149,10 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                 onChange={e => setFilterMethod(e.target.value)}
                 className="text-xs px-3 py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
-                <option value="all">All Methods</option>
+                <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (
                   <option key={m} value={m}>
-                    {m}
+                    {methodLabel(m)}
                   </option>
                 ))}
               </select>
@@ -176,16 +176,16 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                   d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"
                 />
               </svg>
-              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">No transactions yet</h3>
+              <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{tt('empty')}</h3>
               <p className="text-foreground-secondary mb-6">
-                Your payment transactions will appear here once you place an order.
+                {tt('emptyHint')}
               </p>
-              <Link
+              <LocaleLink
                 href={browsePath}
                 className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
-                Browse Products
-              </Link>
+                {tt('browse')}
+              </LocaleLink>
             </div>
           ) : (
             <div className="space-y-4">
@@ -201,10 +201,10 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                         <span
                           className={`ui-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(txn.status)}`}
                         >
-                          {getStatusLabel(txn.status)}
+                          {statusLabel(txn.status)}
                         </span>
                         <span className="ui-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary">
-                          {getMethodLabel(txn.paymentMethod, txn.paymentGateway)}
+                          {methodLabel(getMethodLabel(txn.paymentMethod, txn.paymentGateway))}
                         </span>
                       </div>
 
@@ -212,43 +212,31 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                         <span className="text-lg font-bold text-foreground">
                           {txn.amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                         </span>
-                        <Link
+                        <LocaleLink
                           href={orderPath(txn.orderId)}
                           className="text-sm text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium"
                         >
-                          Order #{txn.orderNumber}
-                        </Link>
+                          {tt('orderLink', { number: txn.orderNumber })}
+                        </LocaleLink>
                       </div>
 
                       {txn.transactionId && (
                         <p className="text-xs text-foreground-muted mt-1 font-mono truncate">
-                          TXN: {txn.transactionId}
+                          {tt('reference', { id: txn.transactionId })}
                         </p>
                       )}
                     </div>
 
                     {/* Right side */}
                     <div className="text-sm text-foreground-muted sm:text-right flex-shrink-0">
-                      <p>
-                        {new Date(txn.createdAt).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </p>
-                      <p className="text-xs">
-                        {new Date(txn.createdAt).toLocaleTimeString('en-IN', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: 'Asia/Kolkata',
-                        })}
-                      </p>
+                      <p>{formatDate(txn.createdAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      <p className="text-xs">{formatDate(txn.createdAt, locale, { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>
                 </div>
               ))}
 
-              <InfiniteFooter shown={transactions.length} control={list} noun="transactions" />
+              <InfiniteFooter shown={transactions.length} control={list} noun={tt('noun')} />
             </div>
           )}
         </div>

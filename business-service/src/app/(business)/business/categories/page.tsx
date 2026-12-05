@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import { bp } from '@/lib/shared/business-path'
@@ -28,6 +29,7 @@ export default async function BusinessCategoriesPage() {
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
   const categories = await getAllCategories()
   const productCounts = await getCategoryProductCounts()
+  const t = await getTranslations('business.categories')
 
   const mainCategories = categories.filter(c => !c.parent_category_id)
   const getSubcategories = (parentId: string) => categories.filter(c => c.parent_category_id === parentId)
@@ -37,9 +39,9 @@ export default async function BusinessCategoriesPage() {
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
           <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">
-            All Categories
+            {t('title')}
           </h1>
-          <p className="text-foreground-secondary">Browse our complete range of product categories</p>
+          <p className="text-foreground-secondary">{t('subtitle')}</p>
         </div>
       </div>
 
@@ -71,7 +73,7 @@ export default async function BusinessCategoriesPage() {
                           {category.name}
                         </h2>
                         <p className="text-sm text-foreground-muted mt-1">
-                          {totalProducts} {totalProducts === 1 ? 'product' : 'products'}
+                          {t('productCount', { count: totalProducts })}
                         </p>
                       </div>
                     </div>
@@ -83,7 +85,7 @@ export default async function BusinessCategoriesPage() {
 
                   {subcategories.length > 0 && (
                     <div className="border-t border-border-default pt-4">
-                      <p className="text-xs font-medium text-foreground-muted mb-2">Subcategories:</p>
+                      <p className="text-xs font-medium text-foreground-muted mb-2">{t('subcategoriesLabel')}</p>
                       <div className="flex flex-wrap gap-2">
                         {subcategories.slice(0, 5).map(sub => (
                           <span
@@ -95,7 +97,7 @@ export default async function BusinessCategoriesPage() {
                         ))}
                         {subcategories.length > 5 && (
                           <span className="text-xs text-accent-600 dark:text-accent-400 font-medium">
-                            +{subcategories.length - 5} more
+                            {t('more', { count: subcategories.length - 5 })}
                           </span>
                         )}
                       </div>
@@ -103,7 +105,7 @@ export default async function BusinessCategoriesPage() {
                   )}
 
                   <div className="mt-4 flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
-                    Browse Products
+                    {t('browseProducts')}
                     <svg
                       className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
                       fill="none"

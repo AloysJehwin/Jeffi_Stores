@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { bp } from '@/lib/shared/business-path'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getPageSections, loadSectionData } from '@/lib/catalog/homepage-model'
@@ -18,9 +19,10 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const identity = await getStoreIdentity()
+  const t = await getTranslations('business.home')
   return {
-    title: `For Businesses — ${identity.name}`,
-    description: 'Bulk pricing, GST-compliant invoices, RFQ flow, and dedicated support for procurement teams.',
+    title: t('metaTitle', { name: identity.name }),
+    description: t('metaDescription'),
   }
 }
 

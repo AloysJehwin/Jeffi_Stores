@@ -5,8 +5,9 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ChevronRight, Database, GripVertical, Lock, Move } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { CodeNode, PageDoc } from '@jeffi/site-blocks'
-import { insideData, nodeName, nodeWords, pathTo } from './nodes'
+import { insideData, nodeWords, pathTo, shownNodeName } from './nodes'
 
 // The page as layers: its sections in order, each code section's elements as a tree. Drag a row to reorder it among
 // its siblings (dnd-kit, pointer or keyboard); a section moves among the page's sections. Nodes that fill a slot (a
@@ -62,8 +63,9 @@ const rowCls = (on: boolean) =>
   `group flex min-w-0 items-center gap-1 rounded-md py-1 pr-1.5 text-left text-[13px] ${on ? 'bg-accent-50 text-accent-700' : 'text-foreground hover:bg-surface-secondary'}`
 
 function Chevron({ open, hidden, onClick }: { open: boolean; hidden: boolean; onClick: () => void }) {
+  const t = useTranslations('ui.siteEditor')
   return (
-    <button type="button" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open} onClick={onClick} className={`shrink-0 text-foreground-muted ${hidden ? 'invisible' : ''}`}>
+    <button type="button" aria-label={open ? t('layers.collapse') : t('layers.expand')} aria-expanded={open} onClick={onClick} className={`shrink-0 text-foreground-muted ${hidden ? 'invisible' : ''}`}>
       <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-90' : ''}`} />
     </button>
   )
@@ -84,6 +86,7 @@ function Inside({ block, node, depth }: { block: string; node: CodeNode; depth: 
 
 function NodeRow({ block, node, depth, sortable }: { block: string; node: CodeNode; depth: number; sortable: boolean }) {
   const c = useLayers()
+  const t = useTranslations('ui.siteEditor')
   const id = node.id!
   const k = `${block}:${id}`
   const open = c.open.has(k)
@@ -94,29 +97,31 @@ function NodeRow({ block, node, depth, sortable }: { block: string; node: CodeNo
   const rotated = free === 'free' ? (c.rotation?.(block, id) ?? 0) : 0
   const picked = c.sel?.block === block && (c.sel.id === id || !!c.sel.more?.includes(id))
   // Named only when there is more to say than its text: a free layer, or a rotated one.
-  const name = free === 'free' ? `${[nodeName(node), words].filter(Boolean).join(' ')}, free layer${rotated ? `, rotated ${rotated} degrees` : ''}` : undefined
+  const shownName = shownNodeName(t, node)
+  const spoken = [shownName, words].filter(Boolean).join(' ')
+  const name = free !== 'free' ? undefined : rotated ? t('layers.freeLayerRotated', { name: spoken, degrees: String(rotated) }) : t('layers.freeLayer', { name: spoken })
   return (
     <div ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? 0.5 : 1 }}>
       <div className={rowCls(picked)} style={{ paddingLeft: 6 + depth * 12 }}>
         <Chevron open={open} hidden={empty} onClick={() => c.toggle(k)} />
         <button type="button" aria-label={name} onClick={e => c.onSelect(block, id, e.shiftKey)} className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-left">
-          <span className="shrink-0 font-medium">{nodeName(node)}</span>
+          <span className="shrink-0 font-medium">{shownName}</span>
           {words && <span className="truncate text-xs text-foreground-muted">{words}</span>}
         </button>
-        {'locked' in node && node.locked && <Lock aria-label="Needed on the page" className="h-3 w-3 shrink-0 text-foreground-muted" />}
-        {insideData(c.trees[block], id) && <Database aria-label="Drawn from store data" className="h-3 w-3 shrink-0 text-foreground-muted" />}
+        {'locked' in node && node.locked && <Lock aria-label={t('layers.needed')} className="h-3 w-3 shrink-0 text-foreground-muted" />}
+        {insideData(c.trees[block], id) && <Database aria-label={t('layers.fromData')} className="h-3 w-3 shrink-0 text-foreground-muted" />}
         {free && c.onToggleFree && (
           <button
             type="button"
-            aria-label="Free placement"
+            aria-label={t('freePlacement.title')}
             aria-pressed={free === 'free'}
             disabled={!c.canWrite}
             title={
               free === 'free'
-                ? 'Placed freely on this screen size: click to put it back in the flow'
+                ? t('layers.placedHere')
                 : free === 'wider'
-                  ? 'Placed freely on a wider screen; here it sits in the flow. Click to place it on this screen size too'
-                  : 'Place it anywhere in its section on this screen size'
+                  ? t('layers.placedWider')
+                  : t('layers.placeAnywhere')
             }
             onClick={() => c.onToggleFree?.(block, id)}
             className={`shrink-0 rounded p-0.5 ${free === 'free' ? 'text-accent-600' : free === 'wider' ? 'text-accent-400' : 'text-foreground-muted opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
@@ -125,7 +130,7 @@ function NodeRow({ block, node, depth, sortable }: { block: string; node: CodeNo
           </button>
         )}
         {sortable && c.canWrite && (
-          <span {...s.attributes} {...s.listeners} aria-label={`Drag ${nodeName(node)}`} className="shrink-0 cursor-grab text-foreground-muted opacity-0 group-hover:opacity-100 focus:opacity-100">
+          <span {...s.attributes} {...s.listeners} aria-label={t('layers.drag', { name: shownName })} className="shrink-0 cursor-grab text-foreground-muted opacity-0 group-hover:opacity-100 focus:opacity-100">
             <GripVertical className="h-3.5 w-3.5" />
           </span>
         )}
@@ -157,6 +162,7 @@ function NodeList({ block, parent, depth }: { block: string; parent: CodeNode; d
 
 function SectionRow({ id, label, locked }: { id: string; label: string; locked: boolean }) {
   const c = useLayers()
+  const t = useTranslations('ui.siteEditor')
   const s = useSortable({ id, disabled: !c.canWrite })
   const tree = c.trees[id]
   const k = `s:${id}`
@@ -169,10 +175,10 @@ function SectionRow({ id, label, locked }: { id: string; label: string; locked: 
           {label}
         </button>
         {/* A classic block is one unit: it moves and goes as a whole, and its fields open on the right. */}
-        {!tree && <span className="shrink-0 rounded border border-border-default px-1 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">Classic</span>}
-        {locked && <Lock aria-label="The page needs this section" className="h-3 w-3 shrink-0 text-foreground-muted" />}
+        {!tree && <span className="shrink-0 rounded border border-border-default px-1 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">{t('layers.classic')}</span>}
+        {locked && <Lock aria-label={t('layers.sectionNeeded')} className="h-3 w-3 shrink-0 text-foreground-muted" />}
         {c.canWrite && (
-          <span {...s.attributes} {...s.listeners} aria-label={`Drag ${label}`} className="shrink-0 cursor-grab text-foreground-muted opacity-0 group-hover:opacity-100 focus:opacity-100">
+          <span {...s.attributes} {...s.listeners} aria-label={t('layers.drag', { name: label })} className="shrink-0 cursor-grab text-foreground-muted opacity-0 group-hover:opacity-100 focus:opacity-100">
             <GripVertical className="h-3.5 w-3.5" />
           </span>
         )}
@@ -183,6 +189,7 @@ function SectionRow({ id, label, locked }: { id: string; label: string; locked: 
 }
 
 export default function Layers({ doc, label, locked, onMoveSection, ...rest }: LayersProps) {
+  const t = useTranslations('ui.siteEditor')
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   const { sel, trees } = rest
@@ -204,7 +211,7 @@ export default function Layers({ doc, label, locked, onMoveSection, ...rest }: L
 
   return (
     <LayersCtx.Provider value={{ ...rest, open, toggle, sensors }}>
-      <nav aria-label="Layers" className="space-y-0.5">
+      <nav aria-label={t('layers.title')} className="space-y-0.5">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onSectionsEnd}>
           <SortableContext items={doc.order} strategy={verticalListSortingStrategy}>
             {doc.order.map(id => (

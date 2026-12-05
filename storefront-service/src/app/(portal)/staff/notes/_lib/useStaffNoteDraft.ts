@@ -2,14 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import type { CustomerHit, OrderHit } from '@/lib/shared/customer-notes'
-import type { CustomerNote } from '@/lib/shared/customer-notes-shared'
+import type { CustomerNote, NoteTag } from '@/lib/shared/customer-notes-shared'
+import { ORDER_STATUSES } from '@/lib/orders/status-flow'
 
 export const MAX_FILES = 8
+
+// Tags and order statuses are stored values; their catalog keys are camelCase.
+const catalogKey = (value: string) => value.replace(/[-_](\w)/g, (_, c) => c.toUpperCase())
 
 // All state and actions for the staff capture form, shared by the mobile and desktop variants so
 // the two layouts never drift in behaviour.
 export function useStaffNoteDraft(logoutEndpoint: string) {
+  const t = useTranslations('portal.staffNotes')
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CustomerHit[]>([])
@@ -34,7 +41,7 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
       setResults([])
       return
     }
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setSearching(true)
       try {
         const res = await fetch(`/api/staff/customers/search?q=${encodeURIComponent(query.trim())}`, {
@@ -50,7 +57,7 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
         setSearching(false)
       }
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query, customer, router])
 
   const loadRecent = useCallback(async (customerId: string) => {
@@ -82,6 +89,20 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
 
   const selectedOrder = orders.find(o => o.id === orderId) || null
 
+  // i18n-keys: portal.staffNotes.tags.*
+  const tagLabel = (tag: NoteTag) => t(`tags.${catalogKey(tag)}`)
+  const orderOptions = [
+    { value: '', label: t('noOrder') },
+    ...orders.map(o => {
+      // i18n-keys: portal.staffNotes.orderStatus.*
+      const status = ORDER_STATUSES.includes(o.status)
+        ? t(`orderStatus.${catalogKey(o.status)}`)
+        : o.status.replace(/_/g, ' ')
+      const values = { number: o.orderNumber, status, total: formatNumber(o.total) }
+      return { value: o.id, label: o.returnRequestId ? t('orderOptionReturn', values) : t('orderOption', values) }
+    }),
+  ]
+
   function addPhotos(list: FileList | File[] | null) {
     if (!list) return
     setPhotos(prev => [...prev, ...Array.from(list)].slice(0, MAX_FILES))
@@ -89,8 +110,8 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
   function removePhoto(i: number) {
     setPhotos(prev => prev.filter((_, j) => j !== i))
   }
-  function toggleTag(t: string) {
-    setTags(prev => (prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]))
+  function toggleTag(tag: string) {
+    setTags(prev => (prev.includes(tag) ? prev.filter(x => x !== tag) : [...prev, tag]))
   }
   function selectCustomer(c: CustomerHit) {
     setCustomer(c)
@@ -123,11 +144,11 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
 
   async function submit() {
     if (!customer) {
-      setError('Pick a customer first')
+      setError(t('errors.pickCustomer'))
       return
     }
     if (!canSubmit) {
-      setError('Add a photo, a recording, or a note')
+      setError(t('errors.addContent'))
       return
     }
     setSubmitting(true)
@@ -156,13 +177,13 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
         return
       }
       if (!res.ok) {
-        setError(data.error || 'Failed to save')
+        setError(data.error || t('errors.saveFailed'))
         return
       }
       setDone({ warnings: data.warnings || [] })
       loadRecent(customer.id)
     } catch {
-      setError('Network error. Please try again.')
+      setError(t('errors.network'))
     } finally {
       setSubmitting(false)
     }
@@ -182,6 +203,7 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
     selectCustomer,
     clearCustomer,
     orders,
+    orderOptions,
     orderId,
     setOrderId,
     selectedOrder,
@@ -190,6 +212,7 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
     body,
     setBody,
     tags,
+    tagLabel,
     toggleTag,
     shared,
     setShared,

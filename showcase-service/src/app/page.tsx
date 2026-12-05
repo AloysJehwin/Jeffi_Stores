@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { cssVarsRule, googleFontsHref, normalizeDoc, normalizeTheme, themeCssVars } from '@jeffi/site-blocks'
 import PhotoCredits from '@/components/visitor/site/PhotoCredits'
 import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
@@ -14,28 +16,23 @@ import Tracker from './Tracker'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await currentSite().catch(() => null)
-  if (!site || site.status === 'draft') return { title: 'Site not found', robots: { index: false, follow: false } }
-  return siteMetadata(site, await siteOrigin())
+  const [site, t] = await Promise.all([currentSite().catch(() => null), getTranslations('showcase')])
+  if (!site || site.status === 'draft') return { title: t('notFound.metaTitle'), robots: { index: false, follow: false } }
+  return siteMetadata(site, await siteOrigin(), t)
 }
 
 // A no-script form post comes back here with ?lead=sent, or ?lead=error&why=… (api/leads answers it with a redirect).
 // Only these fixed texts show: the query never puts its own words on the page.
-const WHY: Record<string, string> = {
-  name: 'Please enter your name.',
-  phone: 'Please check the phone number.',
-  email: 'Please check the email address.',
-  message: 'Please shorten your message to 2000 characters.',
-  contact: 'Please add a phone number or an email so we can reply.',
-  limit: 'Too many messages were sent from here. Please try again later.',
-}
+const WHY = ['name', 'phone', 'email', 'message', 'contact', 'limit']
 
 function LeadNotice({ state, why }: { state?: string; why?: string }) {
+  const t = useTranslations('showcase')
   if (state !== 'sent' && state !== 'error') return null
-  const reason = typeof why === 'string' && Object.hasOwn(WHY, why) ? WHY[why] : 'Please check the form and try again.'
+  // i18n-keys: showcase.leadNotice.why.*
+  const reason = t(`leadNotice.why.${typeof why === 'string' && WHY.includes(why) ? why : 'other'}`)
   return (
     <div role="status" className={`px-4 py-3 text-center text-sm font-medium ${state === 'sent' ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
-      {state === 'sent' ? 'Thanks, your message was sent. We will get back to you soon.' : `Your message could not be sent. ${reason}`}
+      {state === 'sent' ? t('leadNotice.sent') : t('leadNotice.failed', { reason })}
     </div>
   )
 }
@@ -50,7 +47,7 @@ export default async function ShowcasePage({ searchParams }: { searchParams: Pro
   const origin = await siteOrigin()
   const theme = normalizeTheme(site.theme)
   const data = showcaseSiteData(liveView(site))
-  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
+  const css = `${cssVarsRule('.showcase-site.showcase-site', themeCssVars(theme))}.showcase-site{font-family:var(--font-body),var(--font-script,system-ui),system-ui,sans-serif;background:var(--color-surface);color:var(--color-foreground);min-height:100vh}`
   const doc = normalizeDoc(site.page)
   const body = await runWithSiteData(data, async () => <SiteSections doc={doc} data={data} />)
 

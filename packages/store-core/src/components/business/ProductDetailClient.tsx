@@ -15,6 +15,8 @@ import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -164,6 +166,7 @@ const DeliveryInfo = ({
   isCodAllowed,
   freeShippingThreshold = 500,
 }: PolicyProps) => {
+  const t = useTranslations('business.product')
   const items = [
     {
       icon: (
@@ -180,8 +183,8 @@ const DeliveryInfo = ({
           <path d="M13 16V5a1 1 0 00-1-1H4a1 1 0 00-1 1v11m10 0h-3M6 16H3m4-7h6l3 5" />
         </svg>
       ),
-      label: 'Free Delivery',
-      sub: `On orders above ₹${freeShippingThreshold.toLocaleString('en-IN')}`,
+      label: t('delivery.freeTitle'),
+      sub: t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) }),
       color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
       href: '/legal/shipping-policy',
     },
@@ -199,8 +202,8 @@ const DeliveryInfo = ({
           <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
       ),
-      label: returnAllowed ? 'Easy Returns' : 'Non-Returnable',
-      sub: returnAllowed ? `${returnDays}-day return policy` : 'This product cannot be returned',
+      label: returnAllowed ? t('delivery.returnsTitle') : t('delivery.nonReturnableTitle'),
+      sub: returnAllowed ? t('delivery.returnsSub', { days: returnDays }) : t('delivery.nonReturnableSub'),
       color: returnAllowed
         ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
@@ -220,8 +223,8 @@ const DeliveryInfo = ({
           <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
         </svg>
       ),
-      label: replacementAllowed ? 'Free Replacement' : 'Non-Replaceable',
-      sub: replacementAllowed ? `${replacementDays}-day guarantee` : 'This product cannot be replaced',
+      label: replacementAllowed ? t('delivery.replacementTitle') : t('delivery.nonReplaceableTitle'),
+      sub: replacementAllowed ? t('delivery.replacementSub', { days: replacementDays }) : t('delivery.nonReplaceableSub'),
       color: replacementAllowed
         ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
@@ -241,8 +244,8 @@ const DeliveryInfo = ({
           <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
       ),
-      label: '100% Genuine',
-      sub: 'Verified authentic products',
+      label: t('delivery.genuineTitle'),
+      sub: t('delivery.genuineSub'),
       color: 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
       href: '/legal/warranty-policy',
     },
@@ -292,20 +295,21 @@ const DeliveryInfo = ({
           />
         </svg>
         <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors w-10 leading-tight shrink-0">
-          Secure Payment
+          {t('payment.secure')}
         </span>
         <div className="flex items-center gap-1 flex-wrap ml-2">
-          {['UPI', 'Cards', 'Net Banking', 'Wallets'].map(m => (
+          {/* i18n-keys: business.product.payment.* */}
+          {['upi', 'cards', 'netBanking', 'wallets'].map(m => (
             <span
               key={m}
               className="text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
             >
-              {m}
+              {t(`payment.${m}`)}
             </span>
           ))}
           {isCodAllowed && (
             <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
-              Cash on Delivery
+              {t('payment.cashOnDelivery')}
             </span>
           )}
         </div>
@@ -319,6 +323,7 @@ export default function ProductDetailClient({
   initialSkuParam,
   freeShippingThreshold = 500,
 }: ProductDetailClientProps) {
+  const t = useTranslations('business.product')
   const [variantImages, setVariantImages] = useState<ProductImage[] | undefined>(undefined)
   const media = useMemo(() => product.media ?? [], [product.media])
   const asImage = (m: ProductMediaItem) => ({
@@ -410,16 +415,16 @@ export default function ProductDetailClient({
 
   const handleShare = useCallback(async () => {
     const url = window.location.href
-    const shareData = { title: product.name, text: `Check out ${product.name}`, url }
+    const shareData = { title: product.name, text: t('shareText', { name: product.name }), url }
     if (navigator.share) {
       try {
         await navigator.share(shareData)
       } catch {}
     } else {
       await navigator.clipboard.writeText(url)
-      showToast('Link copied to clipboard!', 'success')
+      showToast(t('linkCopied'), 'success')
     }
-  }, [product.name])
+  }, [product.name, t])
 
   const handleVariantChange = (variant: Variant | null) => {
     if (variant?.variant_images && variant.variant_images.length > 0) {
@@ -441,19 +446,19 @@ export default function ProductDetailClient({
             discountPct={
               businessDiscountPct > 0 ? null : product.discount_pct != null ? Number(product.discount_pct) : null
             }
-            ribbonLabel={businessDiscountPct > 0 ? 'Business offer' : undefined}
+            ribbonLabel={businessDiscountPct > 0 ? t('businessOffer') : undefined}
           />
         </div>
 
         {extras.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Videos, 3D &amp; more</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('extrasTitle')}</p>
             <ProductMediaGallery items={extras} ar aspect="aspect-video" />
           </div>
         )}
         {docs.length > 0 && (
           <div className="mt-4">
-            <DocumentList items={docs} title="Documents & downloads" />
+            <DocumentList items={docs} title={t('documentsTitle')} />
           </div>
         )}
         <div className="hidden lg:block mt-4">{!isDigital && <DeliveryInfo {...policy} />}</div>
@@ -466,7 +471,7 @@ export default function ProductDetailClient({
           <div className="flex items-center gap-2 shrink-0 mt-1">
             <button
               onClick={handleShare}
-              aria-label="Share product"
+              aria-label={t('share')}
               className="w-10 h-10 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -493,7 +498,7 @@ export default function ProductDetailClient({
           mrp={rawMrp}
           gstPercentage={product.gst_percentage ? Number(product.gst_percentage) : null}
           variants={hasVariants ? product.product_variants : []}
-          variantType={product.variant_type || 'Variant'}
+          variantType={product.variant_type || t('variantFallback')}
           initialSkuParam={initialSkuParam}
           discountPct={product.discount_pct != null ? Number(product.discount_pct) : null}
           extraDeliveryDays={Number(product.extra_delivery_days ?? 0)}

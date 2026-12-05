@@ -2,13 +2,16 @@
 
 import { useState, type ReactNode } from 'react'
 import { ClipboardPaste, Copy, ImageIcon, Ungroup, Languages, Loader2, Plus, Scissors, Sparkles, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { LANGUAGES } from '@/lib/site/studio/languages'
 import type { CodeNode } from '@jeffi/site-blocks'
 import { findNode } from '@jeffi/site-blocks/design'
-import { NEW_KINDS, insideData, litProp, nodeName, pathTo, textChildren, wordsOnly, type NewKind } from './nodes'
+import { NEW_KINDS, insideData, litProp, pathTo, shownNodeName, textChildren, wordsOnly, type NewKind } from './nodes'
 
 // The selected element: where it sits, and its written-out words. Typing is one undoable step per field until it
 // loses focus (a gesture).
+// i18n-keys: ui.siteEditor.inspector.languages.*
+// i18n-keys: ui.siteEditor.inspector.newKinds.*
 
 export interface InspectorProps {
   tree: CodeNode
@@ -41,12 +44,14 @@ const isPicture = (n: CodeNode) => (n.t === 'cmp' && n.name === 'Image') || (n.t
 const isLink = (n: CodeNode) => (n.t === 'cmp' && n.name === 'Link') || (n.t === 'el' && n.tag === 'a')
 
 export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone, onAttr, onAdd, onDuplicate, onDelete, onCopy, onCut, onPaste, onUngroup, renderImagePicker, ai, children }: InspectorProps) {
+  const t = useTranslations('ui.siteEditor')
+  const tc = useTranslations('common')
   const node = findNode(tree, id)?.node
-  if (!node) return <p className="text-sm text-foreground-muted">That element is gone. Pick another on the canvas.</p>
+  if (!node) return <p className="text-sm text-foreground-muted">{t('inspector.gone')}</p>
   const crumbs = pathTo(tree, id)
   const data = insideData(tree, id)
   const whole = wordsOnly(node)
-  const fields = whole ? [{ id, value: node.children[0]?.t === 'text' ? node.children[0].value : '' }] : textChildren(node).map(t => ({ id: t.id!, value: t.value }))
+  const fields = whole ? [{ id, value: node.children[0]?.t === 'text' ? node.children[0].value : '' }] : textChildren(node).map(x => ({ id: x.id!, value: x.value }))
   const field = 'w-full rounded-lg border border-border-default bg-surface px-2.5 py-2 text-sm text-foreground focus:border-accent-500 focus:outline-none disabled:opacity-60'
   const root = id === tree.id
   const locked = 'locked' in node && !!node.locked
@@ -54,29 +59,29 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Where it sits" className="flex flex-wrap items-center gap-1 text-[11px] text-foreground-muted">
+      <nav aria-label={t('inspector.whereItSits')} className="flex flex-wrap items-center gap-1 text-[11px] text-foreground-muted">
         {crumbs.map((c, i) => (
           <span key={c.id} className="inline-flex items-center gap-1">
             {i > 0 && <span aria-hidden>›</span>}
             <button type="button" onClick={() => c.id && onSelect(c.id)} className={`rounded px-1 py-0.5 hover:bg-surface-secondary ${c.id === id ? 'font-semibold text-foreground' : ''}`}>
-              {nodeName(c)}
+              {shownNodeName(t, c)}
             </button>
           </span>
         ))}
       </nav>
       <div>
-        <p className="text-sm font-semibold text-foreground">{nodeName(node)}</p>
-        {data && <p className="mt-1 text-xs text-foreground-muted">Drawn for each item of your store data: a change here applies to every item.</p>}
-        {node.t !== 'text' && 'locked' in node && node.locked && <p className="mt-1 text-xs text-foreground-muted">The page needs this part to work, so it can be moved but not removed.</p>}
-        {'ro' in node && node.ro && <p className="mt-1 text-xs text-foreground-muted">Its style is worked out from data, so change it with AI or in code.</p>}
+        <p className="text-sm font-semibold text-foreground">{shownNodeName(t, node)}</p>
+        {data && <p className="mt-1 text-xs text-foreground-muted">{t('inspector.forEachItem')}</p>}
+        {node.t !== 'text' && 'locked' in node && node.locked && <p className="mt-1 text-xs text-foreground-muted">{t('inspector.lockedPart')}</p>}
+        {'ro' in node && node.ro && <p className="mt-1 text-xs text-foreground-muted">{t('inspector.styleFromData')}</p>}
       </div>
       {fields.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Text</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.text')}</p>
           {fields.map(f => (
             <textarea
               key={f.id}
-              aria-label="Text"
+              aria-label={t('inspector.text')}
               rows={Math.min(6, Math.max(1, Math.ceil(f.value.length / 34)))}
               className={field}
               disabled={!canWrite}
@@ -85,29 +90,29 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
               onBlur={onDone}
             />
           ))}
-          {whole && <p className="text-[11px] text-foreground-muted">Or double-click the words on the canvas to type in place.</p>}
+          {whole && <p className="text-[11px] text-foreground-muted">{t('inspector.typeInPlace')}</p>}
           {ai && canWrite && fields.length === 1 && fields[0].value.trim() && (
             <div className="flex flex-wrap items-center gap-1.5">
-              {ai.busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label="Working" />}
+              {ai.busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('inspector.working')} />}
               <button type="button" className={btn} disabled={ai.busy} onClick={() => ai.text(fields[0].id, fields[0].value, 'rewrite')}>
-                <Sparkles className="h-3.5 w-3.5" /> Rewrite
+                <Sparkles className="h-3.5 w-3.5" /> {t('inspector.rewrite')}
               </button>
               <button type="button" className={btn} disabled={ai.busy} onClick={() => ai.text(fields[0].id, fields[0].value, 'shorten')}>
-                <Scissors className="h-3.5 w-3.5" /> Shorten
+                <Scissors className="h-3.5 w-3.5" /> {t('inspector.shorten')}
               </button>
               <label className="inline-flex items-center gap-1 text-xs text-foreground-secondary">
                 <Languages className="h-3.5 w-3.5" />
                 <select
-                  aria-label="Translate into"
+                  aria-label={t('inspector.translateInto')}
                   className="h-7 rounded-md border border-border-default bg-surface px-1 text-xs"
                   disabled={ai.busy}
                   value=""
                   onChange={e => e.target.value && ai.text(fields[0].id, fields[0].value, 'translate', e.target.value)}
                 >
-                  <option value="">Translate…</option>
+                  <option value="">{t('inspector.translate')}</option>
                   {LANGUAGES.map(l => (
                     <option key={l} value={l}>
-                      {l}
+                      {t(`inspector.languages.${l.toLowerCase()}`)}
                     </option>
                   ))}
                 </select>
@@ -118,66 +123,67 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
       )}
       {isPicture(node) && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Picture</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.picture')}</p>
           {litProp(node, 'src') === null ? (
-            <p className="text-xs text-foreground-muted">This picture comes from your store data.</p>
+            <p className="text-xs text-foreground-muted">{t('inspector.storePicture')}</p>
           ) : renderImagePicker ? (
             renderImagePicker({ value: litProp(node, 'src') ?? '', disabled: !canWrite, onPick: url => onAttr(id, 'src', url) })
           ) : (
-            <AttrField label="Picture address" value={litProp(node, 'src') ?? ''} placeholder="https://" disabled={!canWrite} onCommit={v => onAttr(id, 'src', v)} />
+            <AttrField label={t('inspector.pictureAddress')} value={litProp(node, 'src') ?? ''} placeholder="https://" disabled={!canWrite} onCommit={v => onAttr(id, 'src', v)} /> // i18n-ignore
           )}
           {ai && canWrite && litProp(node, 'src') !== null && (
             <button type="button" className={btn} disabled={ai.busy} onClick={ai.picture}>
-              {ai.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />} Find a picture for this spot
+              {ai.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />} {t('inspector.findPicture')}
             </button>
           )}
-          {litProp(node, 'alt') !== null && <AttrField label="Description (read aloud)" value={litProp(node, 'alt') ?? ''} disabled={!canWrite} onCommit={v => onAttr(id, 'alt', v)} />}
+          {litProp(node, 'alt') !== null && <AttrField label={t('inspector.description')} value={litProp(node, 'alt') ?? ''} disabled={!canWrite} onCommit={v => onAttr(id, 'alt', v)} />}
         </div>
       )}
       {isLink(node) && litProp(node, 'href') !== null && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Link</p>
-          <AttrField label="Goes to" value={litProp(node, 'href') ?? ''} placeholder="/products" disabled={!canWrite} onCommit={v => onAttr(id, 'href', v)} />
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.link')}</p>
+          {/* i18n-ignore: the placeholder is a path */}
+          <AttrField label={t('inspector.goesTo')} value={litProp(node, 'href') ?? ''} placeholder="/products" disabled={!canWrite} onCommit={v => onAttr(id, 'href', v)} />
         </div>
       )}
       {canWrite && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Element</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('inspector.element')}</p>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" className={btn} disabled={root || locked} onClick={onDuplicate} title={locked ? 'A page has this part once' : undefined}>
-              <Copy className="h-3.5 w-3.5" /> Duplicate
+            <button type="button" className={btn} disabled={root || locked} onClick={onDuplicate} title={locked ? t('inspector.onceOnly') : undefined}>
+              <Copy className="h-3.5 w-3.5" /> {t('actions.duplicate')}
             </button>
-            <button type="button" className={btn} disabled={root || locked} onClick={onDelete} title={locked ? 'The page needs this part' : undefined}>
-              <Trash2 className="h-3.5 w-3.5" /> Delete
+            <button type="button" className={btn} disabled={root || locked} onClick={onDelete} title={locked ? t('inspector.needsPart') : undefined}>
+              <Trash2 className="h-3.5 w-3.5" /> {tc('actions.delete')}
             </button>
             {onUngroup && (
-              <button type="button" className={btn} onClick={onUngroup} title="Ungroup (⇧⌘G)">
-                <Ungroup className="h-3.5 w-3.5" /> Ungroup
+              <button type="button" className={btn} onClick={onUngroup} title={t('actions.ungroupHint')}>
+                <Ungroup className="h-3.5 w-3.5" /> {t('actions.ungroup')}
               </button>
             )}
             {onCopy && (
-              <button type="button" className={btn} disabled={root} onClick={onCopy} title="Copy (⌘C)">
-                <Copy className="h-3.5 w-3.5" /> Copy
+              <button type="button" className={btn} disabled={root} onClick={onCopy} title={t('actions.copyHint')}>
+                <Copy className="h-3.5 w-3.5" /> {t('actions.copy')}
               </button>
             )}
             {onCut && (
-              <button type="button" className={btn} disabled={root || locked} onClick={onCut} title="Cut (⌘X)">
-                <Scissors className="h-3.5 w-3.5" /> Cut
+              <button type="button" className={btn} disabled={root || locked} onClick={onCut} title={t('actions.cutHint')}>
+                <Scissors className="h-3.5 w-3.5" /> {t('actions.cut')}
               </button>
             )}
             {onPaste && (
-              <button type="button" className={btn} onClick={onPaste} title="Paste (⌘V)">
-                <ClipboardPaste className="h-3.5 w-3.5" /> Paste
+              <button type="button" className={btn} onClick={onPaste} title={t('actions.pasteHint')}>
+                <ClipboardPaste className="h-3.5 w-3.5" /> {t('actions.paste')}
               </button>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
-              <Plus className="h-3.5 w-3.5" /> Add {root ? 'inside' : 'after'}:
+              <Plus className="h-3.5 w-3.5" /> {root ? t('inspector.addInside') : t('inspector.addAfter')}
             </span>
             {NEW_KINDS.map(k => (
               <button key={k.kind} type="button" className={btn} onClick={() => onAdd(k.kind)}>
-                {k.label}
+                {t(`inspector.newKinds.${k.kind}`)}
               </button>
             ))}
           </div>
