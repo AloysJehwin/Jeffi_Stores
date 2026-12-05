@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RefreshCw, Shuffle, Sparkles } from 'lucide-react'
 import { paletteFrom } from '@jeffi/site-blocks'
 import { choiceCardCls, SelectedMark } from '../../_ui'
@@ -30,10 +31,11 @@ function DirectionCard({
   onNew: () => void
   disabled: boolean
 }) {
-  const t = d.theme
-  const p = paletteFrom(t.primary)
-  const a = paletteFrom(t.accent)
-  const n = paletteFrom(t.neutral)
+  const t = useTranslations('controller.ecom')
+  const th = d.theme
+  const p = paletteFrom(th.primary)
+  const a = paletteFrom(th.accent)
+  const n = paletteFrom(th.neutral)
   const swatches = [p[600], p[500], p[100], a[500], n[700], n[50]]
   return (
     <div className={`${choiceCardCls(selected)} flex flex-col overflow-hidden bg-surface-elevated`}>
@@ -42,16 +44,16 @@ function DirectionCard({
           <MiniUi
             title={storeName}
             className="min-h-[8.5rem]"
-            look={{ display: t.fontDisplay, body: t.fontBody, bg: n[50], ink: n[900], primary: p[500], accent: a[500], radius: t.radius, buttonShape: t.buttonShape, buttonStyle: t.buttonStyle, cardStyle: t.cardStyle, shadow: t.shadow, headingCase: t.headingCase, headingTracking: t.headingTracking }}
+            look={{ display: th.fontDisplay, body: th.fontBody, bg: n[50], ink: n[900], primary: p[500], accent: a[500], radius: th.radius, buttonShape: th.buttonShape, buttonStyle: th.buttonStyle, cardStyle: th.cardStyle, shadow: th.shadow, headingCase: th.headingCase, headingTracking: th.headingTracking }}
           />
         </div>
-        <div className="flex h-7" aria-label={`Palette: ${t.primary}, ${t.accent}, ${t.neutral}`}>
+        <div className="flex h-7" aria-label={t('studio.directions.palette', { primary: th.primary, accent: th.accent, neutral: th.neutral })}>
           {swatches.map((c, i) => (
             <span key={i} className="flex-1" style={{ background: c }} />
           ))}
         </div>
         <div className="flex-1 p-4 pr-10">
-          {d.reference && <span className="mb-1.5 inline-block rounded-full org-sand px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary">From {d.reference}</span>}
+          {d.reference && <span className="mb-1.5 inline-block rounded-full org-sand px-2 py-0.5 text-[11px] font-semibold text-foreground-secondary">{t('studio.directions.from', { reference: d.reference })}</span>}
           <div className="text-sm font-semibold text-foreground">{d.name}</div>
           <p className="mt-1 line-clamp-5 text-xs text-foreground-secondary" title={d.layoutFeel}>
             {d.layoutFeel}
@@ -64,10 +66,10 @@ function DirectionCard({
       {selected && <SelectedMark className="absolute right-3 top-3" />}
       <div className="flex border-t border-border-default">
         <button type="button" onClick={onShuffle} disabled={disabled || !!busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
-          {busy === 'shuffle' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shuffle className="h-3.5 w-3.5" />} Shuffle colours
+          {busy === 'shuffle' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Shuffle className="h-3.5 w-3.5" />} {t('studio.directions.shuffle')}
         </button>
         <button type="button" onClick={onNew} disabled={disabled || !!busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-2.5 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
-          {busy === 'new' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} New direction
+          {busy === 'new' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} {t('studio.directions.newDirection')}
         </button>
       </div>
     </div>
@@ -100,6 +102,7 @@ export default function DirectionsStep({
   const [busy, setBusy] = useState<{ i: number; kind: 'shuffle' | 'new' } | null>(null)
   const [ask, setAsk] = useState('')
   const [asking, setAsking] = useState(false)
+  const t = useTranslations('controller.ecom')
   const run = async (i: number, kind: 'shuffle' | 'new') => {
     setBusy({ i, kind })
     try {
@@ -146,7 +149,7 @@ export default function DirectionsStep({
           }}
         >
           <label htmlFor="studio-ask" className="sr-only">
-            Describe the look you want
+            {t('studio.directions.askLabel')}
           </label>
           <input
             id="studio-ask"
@@ -154,18 +157,18 @@ export default function DirectionsStep({
             maxLength={300}
             value={ask}
             onChange={e => setAsk(e.target.value)}
-            placeholder="Or say what you want: darker, a serif, more green…"
+            placeholder={t('studio.directions.askPlaceholder')}
           />
           <button type="submit" disabled={asking || !ask.trim()} className={`${secondaryBtn} ${fieldRow}`}>
             {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {asking ? 'Designing…' : 'Show new looks'}
+            {asking ? t('studio.directions.designing') : t('studio.directions.showNew')}
           </button>
         </form>
       )}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onBack} className={ghostBtn}>
-          <ArrowLeft className="h-4 w-4" /> Pages
+          <ArrowLeft className="h-4 w-4" /> {t('studio.phase.plan')}
         </button>
         {footer}
       </div>

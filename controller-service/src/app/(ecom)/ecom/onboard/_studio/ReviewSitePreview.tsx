@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { studioGet, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
+import { pageName } from './PlanStep'
 
 // The Review step's look at the site the studio built: the preview when it is done, its progress while it builds
 // (polled; the build runs on the server whatever step the owner is on), a short note and a way back when it failed.
@@ -11,6 +13,7 @@ import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 const POLL_MS = 5000
 
 export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
+  const t = useTranslations('controller.ecom')
   const [view, setView] = useState<StudioView | null>(null)
   const [error, setError] = useState(false)
   const [page, setPage] = useState('store:home')
@@ -53,19 +56,19 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
 
   let body: React.ReactNode
   if (!view && !error) {
-    body = <Note spin>Loading your site…</Note>
+    body = <Note spin>{t('studio.review.loading')}</Note>
   } else if (!s) {
-    body = <Note>Your site hasn’t been designed yet. <Back onEdit={onEdit} /></Note>
+    body = <Note>{t.rich('studio.review.notDesigned', { back: chunks => <Back onEdit={onEdit}>{chunks}</Back> })}</Note>
   } else if (building && !homeReady) {
     body = (
       <Note spin>
-        Your site is still being built{total ? ` (${planned.length} of ${total} pages)` : ''}. It will appear here when it’s ready.
+        {total ? t('studio.review.buildingCount', { done: planned.length, total }) : t('studio.review.building')}
       </Note>
     )
   } else if (failed) {
     body = (
       <Note warn>
-        Your site didn’t finish building. <Back onEdit={onEdit} label="Go back to Your site" /> to continue it.
+        {t.rich('studio.review.failed', { back: chunks => <Back onEdit={onEdit}>{chunks}</Back> })}
       </Note>
     )
   } else {
@@ -74,17 +77,17 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {planned.length > 1 && (
-              <select value={page} onChange={e => setPage(e.target.value)} aria-label="Page to preview" className="min-w-0 max-w-full rounded-full border border-border-default bg-surface-elevated px-3 py-1.5 text-sm text-foreground">
+              <select value={page} onChange={e => setPage(e.target.value)} aria-label={t('studio.review.pageSelect')} className="min-w-0 max-w-full rounded-full border border-border-default bg-surface-elevated px-3 py-1.5 text-sm text-foreground">
                 {planned.map(p => (
                   <option key={p.key} value={p.key}>
-                    {p.label}
+                    {pageName(t, p.label)}
                   </option>
                 ))}
               </select>
             )}
             {building && (
               <span className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Still building: {planned.length} of {total} pages
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('studio.review.stillBuilding', { done: planned.length, total })}
               </span>
             )}
           </div>
@@ -97,7 +100,7 @@ export default function ReviewSitePreview({ onEdit }: { onEdit: () => void }) {
 
   return (
     <div className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <div className="mb-3 text-sm font-semibold text-foreground">Your site</div>
+      <div className="mb-3 text-sm font-semibold text-foreground">{t('studio.yourSite')}</div>
       {body}
     </div>
   )
@@ -112,10 +115,10 @@ function Note({ children, spin, warn }: { children: React.ReactNode; spin?: bool
   )
 }
 
-function Back({ onEdit, label = 'Open Your site' }: { onEdit: () => void; label?: string }) {
+function Back({ onEdit, children }: { onEdit: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onEdit} className="font-semibold text-foreground underline underline-offset-2">
-      {label}
+      {children}
     </button>
   )
 }

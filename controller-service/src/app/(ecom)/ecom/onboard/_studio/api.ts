@@ -50,6 +50,18 @@ export class StudioError extends Error {
 
 const BASE = '/api/ecom/onboard/studio'
 
+// What a response with no error of its own throws; pages show these two in the owner's language (studioErrorText).
+export const LOAD_FAILED = 'Could not load the studio'
+export const TRY_AGAIN = 'Something went wrong. Try again.'
+
+// i18n-keys: controller.ecom.studio.errors.*
+/** An error message to show: the fallbacks above translated, the server's own as written. */
+export function studioErrorText(t: (key: any) => string, message: string): string {
+  if (message === LOAD_FAILED) return t('studio.errors.load')
+  if (message === TRY_AGAIN) return t('studio.errors.generic')
+  return message
+}
+
 /**
  * Which of the owner's studios this page works on: a Showcase's on its builder and editor pages (/onboard/showcase,
  * /dashboard/showcase/…), else the store's. Every call below says so (`?product=showcase&site=`), so they never mix.
@@ -96,14 +108,14 @@ export const isPriceChanged = (e: unknown) => e instanceof StudioError && e.code
 export async function studioGet(opts: { fresh?: boolean } = {}): Promise<StudioView> {
   const res = await fetch(studioUrl('', opts.fresh ? { fresh: '1' } : {}), { cache: 'no-store' })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new StudioError(data.error || 'Could not load the studio', res.status, data.code, data)
+  if (!res.ok) throw new StudioError(data.error || LOAD_FAILED, res.status, data.code, data)
   return data as StudioView
 }
 
 export async function studioPost<T = StudioView>(path: string, body: object = {}): Promise<T> {
   const res = await fetch(studioUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new StudioError(data.error || 'Something went wrong. Try again.', res.status, data.code, data)
+  if (!res.ok) throw new StudioError(data.error || TRY_AGAIN, res.status, data.code, data)
   return data as T
 }
 
@@ -117,7 +129,7 @@ export async function studioStream(path: string, body: object, onEvent: (event: 
   })
   if (!res.ok || !res.body || !(res.headers.get('content-type') || '').includes('text/event-stream')) {
     const data = await res.json().catch(() => ({}))
-    throw new StudioError(data.error || 'Something went wrong. Try again.', res.status, data.code, data)
+    throw new StudioError(data.error || TRY_AGAIN, res.status, data.code, data)
   }
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

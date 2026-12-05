@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LayoutTemplate } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { themeOfDirection, themeName } from '@/lib/site/themes/catalog'
@@ -13,6 +14,7 @@ import ThemeGallery, { fetchThemes, type ThemeAvailable } from './ThemeGallery'
 // makes the page at once, free; the AI studio below then shows it, to arrange, edit and change with AI.
 
 export default function ShowcaseThemes({ name, view, onApplied }: { name: string; view: StudioView | null; onApplied: (v: StudioView) => void }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [available, setAvailable] = useState<ThemeAvailable | null>(null)
   const [open, setOpen] = useState(false)
@@ -34,18 +36,12 @@ export default function ShowcaseThemes({ name, view, onApplied }: { name: string
       <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-elevated px-4 py-3 sm:flex-row sm:items-center">
         <LayoutTemplate className="h-5 w-5 shrink-0 text-foreground-muted" aria-hidden />
         <p className="min-w-0 flex-1 text-sm text-foreground-secondary">
-          {wearing ? (
-            <>
-              Your page wears the <span className="font-semibold text-foreground">{themeName(wearing.style, wearing.palette)}</span> theme.
-            </>
-          ) : (
-            <>
-              <span className="font-semibold text-foreground">Or start from a ready-made theme:</span> five styles in five colour palettes, ready at once with your details. Free, and your free AI design stays for later.
-            </>
-          )}
+          {wearing
+            ? t.rich('studio.themes.pageWears', { theme: themeName(wearing.style, wearing.palette), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })
+            : t.rich('studio.themes.offer', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
         </p>
         <button type="button" onClick={() => setOpen(true)} className={`${secondaryBtn} px-4 py-2 max-sm:w-full`}>
-          {wearing ? 'Change theme' : 'Browse themes'}
+          {wearing ? t('studio.themes.change') : t('studio.themes.browse')}
         </button>
       </div>
     )
@@ -61,7 +57,7 @@ export default function ShowcaseThemes({ name, view, onApplied }: { name: string
           setOwn(v)
           setOpen(false)
           onApplied(v)
-          showToast(`Your page is ready in the ${label} theme. Change anything you like below.`, 'success')
+          showToast(t('studio.themes.pageReady', { theme: label }), 'success')
         }}
         onCancel={() => setOpen(false)}
       />

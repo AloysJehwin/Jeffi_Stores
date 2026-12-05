@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 import { FONT_CHOICES } from '@jeffi/site-blocks'
 import { choiceCardCls, SelectedMark } from '../../_ui'
@@ -30,6 +31,14 @@ export interface MiniUiLook {
   shadow: string
   headingCase: string
   headingTracking: string
+}
+
+const BLURB_IDS = ['minimalist', 'brutalist', 'editorial', 'luxury', 'playful', 'poster', 'crafted', 'bazaar', 'soft', 'glass']
+
+// i18n-keys: controller.ecom.studio.styleBlurb.*
+/** A style's one-line description (lib/site/studio/ui-styles) in the owner's language. */
+export function styleBlurb(t: (key: any) => string, style: { id: string; blurb: string }): string {
+  return BLURB_IDS.includes(style.id) ? t(`studio.styleBlurb.${style.id}`) : style.blurb
 }
 
 const RADIUS: Record<string, number> = { none: 0, sm: 4, md: 8, lg: 14, full: 18 }
@@ -72,6 +81,7 @@ export function MiniUi({ look, title, className = '' }: { look: MiniUiLook; titl
       <div className="grid grid-cols-[1fr_auto] items-end gap-3 px-3 pb-3 pt-2.5">
         <div className="min-w-0">
           <div className="text-[9px] font-semibold uppercase tracking-[0.18em]" style={{ color: look.accent, fontFamily: `'${look.body}', sans-serif` }}>
+            {/* i18n-ignore: sample storefront words, drawn in the look's Latin fonts */}
             New in
           </div>
           <div className="truncate text-xl leading-tight" style={heading}>
@@ -81,6 +91,7 @@ export function MiniUi({ look, title, className = '' }: { look: MiniUiLook; titl
             Aa Bb Cc · {look.display} + {look.body}
           </div>
           <span className="mt-2 inline-block px-2.5 py-1 text-[10px] font-semibold" style={button}>
+            {/* i18n-ignore: sample storefront words */}
             Shop now
           </span>
         </div>
@@ -98,16 +109,17 @@ const styleLook = (s: UiStyle): MiniUiLook => ({ display: s.fonts[0][0], body: s
 
 /** The design-style question: each style as a live preview card, or "let the AI choose". */
 export function StylePicker({ value, onChange, storeName }: { value: string | null; onChange: (id: string | null) => void; storeName: string }) {
+  const t = useTranslations('controller.ecom')
   const href = fontsLink(UI_STYLE_FONTS)
   return (
     <div>
       {href && <link rel="stylesheet" href={href} />}
-      <div role="radiogroup" aria-label="Design style" className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div role="radiogroup" aria-label={t('studio.stylePicker.label')} className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={`${choiceCardCls(value === null)} relative flex min-h-[9.5rem] flex-col items-start justify-between p-4 text-left`}>
           <Sparkles className="h-5 w-5 org-brown" />
           <span>
-            <span className="block text-sm font-semibold text-foreground">Let the AI choose</span>
-            <span className="mt-0.5 block text-xs text-foreground-secondary">Three different styles to compare</span>
+            <span className="block text-sm font-semibold text-foreground">{t('studio.stylePicker.aiChoose')}</span>
+            <span className="mt-0.5 block text-xs text-foreground-secondary">{t('studio.stylePicker.aiChooseHint')}</span>
           </span>
           {value === null && <SelectedMark className="absolute right-3 top-3" />}
         </button>
@@ -116,7 +128,7 @@ export function StylePicker({ value, onChange, storeName }: { value: string | nu
             <MiniUi look={styleLook(s)} title={storeName} />
             <span className="block px-3 py-2">
               <span className="block text-sm font-semibold text-foreground">{s.name}</span>
-              <span className="block text-xs text-foreground-secondary">{s.blurb}</span>
+              <span className="block text-xs text-foreground-secondary">{styleBlurb(t, s)}</span>
             </span>
             {value === s.id && <SelectedMark className="absolute right-2 top-2" />}
           </button>
@@ -134,39 +146,42 @@ const host = (url: string) => {
   }
 }
 
+// i18n-keys: controller.ecom.studio.references.density.*
 /** What the studio took from the sites the owner likes: colours, type and layout, as a small preview each. */
 export function ReferenceStrip({ references }: { references: BriefReference[] }) {
+  const t = useTranslations('controller.ecom')
   if (!references.length) return null
   const href = fontsLink(references.flatMap(r => [r.fonts.display, r.fonts.body].filter((f): f is string => !!f)))
   return (
     <div className="mt-4 rounded-2xl border border-border-default bg-surface-elevated p-4">
       {href && <link rel="stylesheet" href={href} />}
-      <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">From the sites you like</div>
+      <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('studio.references.title')}</div>
       <ul className="mt-2 space-y-3">
         {references.map(r => (
           <li key={r.url} className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="min-w-[8rem] text-sm font-semibold text-foreground">{host(r.url)}</span>
             {r.colors.length > 0 ? (
-              <span className="flex" aria-label={`Colours: ${r.colors.slice(0, 5).join(', ')}`}>
+              <span className="flex" aria-label={t('studio.references.colours', { colours: r.colors.slice(0, 5).join(', ') })}>
                 {r.colors.slice(0, 5).map(c => (
                   <span key={c} className="-ml-1 h-6 w-6 rounded-full border-2 border-surface-elevated first:ml-0" style={{ background: c }} title={c} />
                 ))}
               </span>
             ) : (
-              <span className="text-xs text-foreground-muted">No colours read</span>
+              <span className="text-xs text-foreground-muted">{t('studio.references.noColours')}</span>
             )}
             {r.fonts.display ? (
               <span className="flex items-baseline gap-1.5">
                 <span className="text-lg leading-none text-foreground" style={{ fontFamily: `'${r.fonts.display}', serif` }}>
+                  {/* i18n-ignore: a type specimen */}
                   Aa
                 </span>
                 <span className="text-xs text-foreground-muted">{r.fonts.display}</span>
               </span>
             ) : null}
             <span className="flex flex-wrap gap-1.5">
-              {[r.density, r.imageLed ? 'picture-led' : 'type-led', ...(r.uppercaseLabels ? ['uppercase labels'] : [])].map(t => (
-                <span key={t} className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-foreground-secondary">
-                  {t}
+              {[t(`studio.references.density.${r.density}`), r.imageLed ? t('studio.references.pictureLed') : t('studio.references.typeLed'), ...(r.uppercaseLabels ? [t('studio.references.uppercaseLabels')] : [])].map(tag => (
+                <span key={tag} className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-foreground-secondary">
+                  {tag}
                 </span>
               ))}
             </span>
@@ -174,7 +189,7 @@ export function ReferenceStrip({ references }: { references: BriefReference[] })
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-foreground-muted">The AI takes their colours, type and layout feel, never their words or pictures. One look is built from them.</p>
+      <p className="mt-2 text-[11px] text-foreground-muted">{t('studio.references.note')}</p>
     </div>
   )
 }

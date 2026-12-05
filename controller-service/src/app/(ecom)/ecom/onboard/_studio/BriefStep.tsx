@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Loader2, Sparkles } from 'lucide-react'
 import { ChoiceChips } from '../../_ui'
 import { fieldInput, ghostBtn, primaryBtn, secondaryBtn } from '../ui'
@@ -16,16 +17,30 @@ type Key = BriefKey
 /** Wording for another kind of site (a Showcase's): per question, and the finish button. */
 export type BriefCopy = Partial<Record<Key, { title?: string; hint?: string; placeholder?: string }>> & { finish?: string; finishing?: string }
 
-const ALL: { key: Key; title: string; hint: string; placeholder?: string; optional?: boolean; help?: boolean }[] = [
-  { key: 'sell', title: 'What do you sell?', hint: 'The products, materials and range.', placeholder: 'e.g. Handwoven Kanchipuram silk sarees, dupattas and blouse pieces', help: true },
-  { key: 'audience', title: 'Who buys from you?', hint: 'Who your customers are and why they come to you.', placeholder: 'e.g. Brides and their families shopping for weddings', optional: true, help: true },
-  { key: 'mood', title: 'How should your site feel?', hint: 'Pick a few words or write your own.', placeholder: 'e.g. Rich and traditional, with lots of gold', optional: true, help: true },
-  { key: 'uiStyle', title: 'Pick a design style', hint: 'Every page follows it. Each card previews its type, buttons and cards; or let the AI show you three different ones.', optional: true },
-  { key: 'references', title: 'Any sites you like?', hint: 'Up to three. The AI takes their feel, never their words or pictures.', optional: true },
-  { key: 'notes', title: 'Anything else?', hint: 'What makes your store special. Your logo is used too.', placeholder: 'e.g. Family weavers since 1962; every saree has a silk mark', optional: true, help: true },
+// The words are studio.brief.questions.<key>: title, hint and, where `example`, placeholder.
+const ALL: { key: Key; example?: boolean; optional?: boolean; help?: boolean }[] = [
+  { key: 'sell', example: true, help: true },
+  { key: 'audience', example: true, optional: true, help: true },
+  { key: 'mood', example: true, optional: true, help: true },
+  { key: 'uiStyle', optional: true },
+  { key: 'references', optional: true },
+  { key: 'notes', example: true, optional: true, help: true },
 ]
 
-const MOODS = ['Warm & festive', 'Minimal & modern', 'Bold & playful', 'Luxurious', 'Earthy & natural', 'Clean & techy', 'Traditional', 'Youthful']
+// The English words are what the answer stores and the AI reads; the chips show them translated.
+// i18n-keys: controller.ecom.studio.brief.moods.*
+// i18n-keys: controller.ecom.studio.brief.questions.*
+const MOOD_KEYS: Record<string, string> = {
+  'Warm & festive': 'warmFestive',
+  'Minimal & modern': 'minimalModern',
+  'Bold & playful': 'boldPlayful',
+  Luxurious: 'luxurious',
+  'Earthy & natural': 'earthyNatural',
+  'Clean & techy': 'cleanTechy',
+  Traditional: 'traditional',
+  Youthful: 'youthful',
+}
+const MOODS = Object.keys(MOOD_KEYS)
 const HTTPS_URL = /^https:\/\/[^\s/$.?#][^\s]*$/i
 
 export default function BriefStep({
@@ -47,7 +62,14 @@ export default function BriefStep({
   finishing: boolean
   copy?: BriefCopy
 }) {
-  const QUESTIONS = copy ? ALL.map(x => ({ ...x, ...copy[x.key] })) : ALL
+  const t = useTranslations('controller.ecom')
+  const asked = ALL.map(x => ({
+    ...x,
+    title: t(`studio.brief.questions.${x.key}.title`),
+    hint: t(`studio.brief.questions.${x.key}.hint`),
+    placeholder: x.example ? t(`studio.brief.questions.${x.key}.placeholder`) : undefined,
+  }))
+  const QUESTIONS = copy ? asked.map(x => ({ ...x, ...copy[x.key] })) : asked
   const [i, setI] = useState(0)
   const [a, setA] = useState<Partial<StudioAnswers>>(() => ({ ...answers, references: [0, 1, 2].map(n => answers.references?.[n] ?? '') }))
   const [helping, setHelping] = useState(false)
@@ -79,8 +101,8 @@ export default function BriefStep({
         ))}
       </div>
       <div className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
-        Question {i + 1} of {QUESTIONS.length}
-        {q.optional && <span className="ml-2 normal-case tracking-normal font-normal">(optional)</span>}
+        {t('studio.brief.progress', { current: i + 1, total: QUESTIONS.length })}
+        {q.optional && <span className="ml-2 normal-case tracking-normal font-normal">{t('studio.brief.optional')}</span>}
       </div>
       <label htmlFor={`studio-q-${q.key}`} className="mt-1 block font-display text-2xl font-black text-foreground">
         {q.title}
@@ -98,25 +120,26 @@ export default function BriefStep({
                 id={n === 0 ? 'studio-q-references' : undefined}
                 type="url"
                 inputMode="url"
-                aria-label={`Site you like ${n + 1}`}
+                aria-label={t('studio.brief.siteLabel', { number: n + 1 })}
                 className={fieldInput}
+                // i18n-ignore
                 placeholder="https://"
                 value={a.references?.[n] ?? ''}
                 onChange={e => setA(x => ({ ...x, references: [0, 1, 2].map(m => (m === n ? e.target.value : x.references?.[m] ?? '')) }))}
               />
             ))}
-            {!refsOk && <p className="text-xs text-red-600">Links must start with https://</p>}
+            {!refsOk && <p className="text-xs text-red-600">{t('studio.brief.httpsError')}</p>}
           </div>
         ) : (
           <>
             {q.key === 'mood' && (
               <ChoiceChips
                 multiple
-                ariaLabel="Mood"
+                ariaLabel={t('studio.brief.moodLabel')}
                 className="mb-3"
                 value={MOODS.filter(m => moodWords.includes(m))}
                 onChange={picked => setA(x => ({ ...x, mood: [...picked, ...moodWords.filter(w => !MOODS.includes(w))].join(', ') }))}
-                options={MOODS.map(m => ({ value: m, label: m }))}
+                options={MOODS.map(m => ({ value: m, label: t(`studio.brief.moods.${MOOD_KEYS[m]}`) }))}
               />
             )}
             <textarea
@@ -132,8 +155,8 @@ export default function BriefStep({
         {q.key === 'notes' && logoUrl && (
           <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-secondary/60 px-3 py-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoUrl} alt="Your logo" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
-            <span className="text-xs text-foreground-secondary">Your logo is part of the design.</span>
+            <img src={logoUrl} alt={t('studio.brief.logoAlt')} className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
+            <span className="text-xs text-foreground-secondary">{t('studio.brief.logoNote')}</span>
           </div>
         )}
       </div>
@@ -142,34 +165,34 @@ export default function BriefStep({
         {q.help && (
           <button type="button" onClick={help} disabled={helping || finishing} className={secondaryBtn}>
             {helping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {helping ? 'Thinking…' : 'Help me answer'}
+            {helping ? t('studio.brief.thinking') : t('studio.brief.help')}
           </button>
         )}
         {q.optional && !last && (
           <button type="button" onClick={() => go(i + 1)} disabled={finishing} className={ghostBtn}>
-            Skip
+            {t('studio.brief.skip')}
           </button>
         )}
         <div className="ml-auto flex items-center gap-2">
           {i > 0 && (
-            <button type="button" onClick={() => go(i - 1)} disabled={finishing} className={ghostBtn} aria-label="Previous question">
+            <button type="button" onClick={() => go(i - 1)} disabled={finishing} className={ghostBtn} aria-label={t('studio.brief.previous')}>
               <ArrowLeft className="h-4 w-4" />
             </button>
           )}
           {last ? (
             <button type="button" onClick={() => onFinish(clean(a))} disabled={finishing || !refsOk || value('sell').trim().length < 3} className={primaryBtn}>
               {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {finishing ? (copy?.finishing ?? 'Planning your pages…') : (copy?.finish ?? 'Plan my pages')}
+              {finishing ? (copy?.finishing ?? t('studio.brief.planning')) : (copy?.finish ?? t('studio.brief.plan'))}
               {!finishing && <ArrowRight className="h-4 w-4" />}
             </button>
           ) : (
             <button type="button" onClick={() => go(i + 1)} disabled={!canNext} className={primaryBtn}>
-              Next <ArrowRight className="h-4 w-4" />
+              {t('studio.brief.next')} <ArrowRight className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
-      {finishing && <p className="mt-3 text-xs text-foreground-muted">Reading your answers and the sites you like. This takes up to a minute.</p>}
+      {finishing && <p className="mt-3 text-xs text-foreground-muted">{t('studio.brief.finishingNote')}</p>}
     </div>
   )
 }

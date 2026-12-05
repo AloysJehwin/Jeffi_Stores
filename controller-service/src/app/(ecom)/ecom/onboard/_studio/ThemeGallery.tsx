@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, Check, Eye, Loader2, X } from 'lucide-react'
 import { paletteFrom } from '@jeffi/site-blocks'
 import { useToast } from '@/contexts/ToastContext'
@@ -9,9 +10,9 @@ import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { THEME_PALETTES, THEME_STYLES, themeIdOf, themeName, themeOfDirection, themeStyle, themeTokens, type ThemeAvailable, type ThemePalette, type ThemeStyleId } from '@/lib/site/themes/catalog'
 import { choiceCardCls } from '../../_ui'
 import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { StudioError, studioPost, studioProduct, studioUrl, type StudioView } from './api'
+import { StudioError, studioErrorText, studioPost, studioProduct, studioUrl, type StudioView } from './api'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
-import { MiniUi, fontsLink, type MiniUiLook } from './StylePreview'
+import { MiniUi, fontsLink, styleBlurb, type MiniUiLook } from './StylePreview'
 
 // Ready-made themes: five styles, five palettes each, every one a full site ready at once with the owner's details
 // (lib/site/themes). Try one in the live preview before applying it; applying replaces the site (asked first when
@@ -78,6 +79,7 @@ function StyleCard({
   onPreview: () => void
   onApply: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   const st = themeStyle(style)
   const palettes = THEME_PALETTES[style]
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -98,15 +100,15 @@ function StyleCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h4 className="text-sm font-semibold text-foreground">{st.name}</h4>
-            <p className="text-xs text-foreground-secondary">{st.blurb}</p>
+            <p className="text-xs text-foreground-secondary">{styleBlurb(t, st)}</p>
           </div>
           {!ready ? (
-            <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-foreground-muted">Coming soon</span>
+            <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-foreground-muted">{t('studio.themes.comingSoon')}</span>
           ) : current ? (
-            <span className="shrink-0 rounded-full org-sage org-sage-text px-2 py-0.5 text-[11px] font-semibold">Your theme</span>
+            <span className="shrink-0 rounded-full org-sage org-sage-text px-2 py-0.5 text-[11px] font-semibold">{t('studio.themes.yourTheme')}</span>
           ) : null}
         </div>
-        <div role="radiogroup" aria-label={`${st.name} colours`} className="mt-3 flex flex-wrap gap-1.5" onKeyDown={onKey}>
+        <div role="radiogroup" aria-label={t('studio.themes.colours', { style: st.name })} className="mt-3 flex flex-wrap gap-1.5" onKeyDown={onKey}>
           {palettes.map((p, i) => {
             const on = p.id === palette.id
             return (
@@ -130,16 +132,15 @@ function StyleCard({
           })}
         </div>
         <p className="mt-1.5 text-xs text-foreground-muted" aria-live="polite">
-          {palette.name}
-          {wearing ? ' · on your site now' : ''}
+          {wearing ? t('studio.themes.onSiteNow', { palette: palette.name }) : palette.name}
         </p>
       </div>
       <div className="flex border-t border-border-default">
         <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 px-2 py-3 text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
-          <Eye className="h-3.5 w-3.5" /> Preview
+          <Eye className="h-3.5 w-3.5" /> {t('studio.themes.preview')}
         </button>
         <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover flex flex-1 items-center justify-center gap-1.5 border-l border-border-default px-2 py-3 text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Use this theme
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {t('studio.themes.use')}
         </button>
       </div>
     </li>
@@ -165,6 +166,7 @@ export default function ThemeGallery({
   /** Back to the site (when there is one). */
   onCancel?: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const s = view?.session ?? null
@@ -189,7 +191,7 @@ export default function ThemeGallery({
       onView(v)
       return v.session?.id ?? null
     } catch (e) {
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
       return null
     } finally {
       setBusy(null)
@@ -209,9 +211,9 @@ export default function ThemeGallery({
     if (
       replace &&
       !(await confirm({
-        title: `Use the ${label} theme?`,
-        message: 'It replaces the pages you have now, along with any changes made to them. Your free AI generation stays available.',
-        confirmLabel: 'Use this theme',
+        title: t('studio.themes.confirmTitle', { theme: label }),
+        message: t('studio.themes.confirmMessage'),
+        confirmLabel: t('studio.themes.use'),
         variant: 'danger',
       }))
     )
@@ -229,7 +231,7 @@ export default function ThemeGallery({
         await choose(style, palette, true)
         return
       }
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
     } finally {
       setBusy(null)
     }
@@ -242,20 +244,20 @@ export default function ThemeGallery({
       {FONTS && <link rel="stylesheet" href={FONTS} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
-          <h3 className="font-display text-xl font-black text-foreground">Pick a ready-made theme</h3>
+          <h3 className="font-display text-xl font-black text-foreground">{t('studio.themes.title')}</h3>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Five styles, five colour palettes each. Your name, logo and contact details fill it in{studioProduct() === 'showcase' ? ', with your work and services' : ', with sample products until yours arrive'}. Then change anything: move sections, edit the words, or ask the AI. Free, and your free AI generation stays for later.
+            {studioProduct() === 'showcase' ? t('studio.themes.introShowcase') : t('studio.themes.introStore')}
           </p>
         </div>
         {onCancel && (
           <button type="button" onClick={onCancel} className={ghostBtn}>
-            <ArrowLeft className="h-4 w-4" /> Back to your site
+            <ArrowLeft className="h-4 w-4" /> {t('studio.themes.backToSite')}
           </button>
         )}
       </div>
 
       {available && !anyReady && (
-        <p className={`${noteCls} bg-surface-secondary/60 text-foreground-secondary`}>The themes are being prepared and will be here soon. Until then, design your site with AI or start from our standard pages.</p>
+        <p className={`${noteCls} bg-surface-secondary/60 text-foreground-secondary`}>{t('studio.themes.preparing')}</p>
       )}
 
       {preview && previewId && (
@@ -263,14 +265,14 @@ export default function ThemeGallery({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">{themeName(preview.style, preview.palette)}</div>
-              <div className="text-xs text-foreground-secondary">A preview with your details. Click through it to see other pages.</div>
+              <div className="text-xs text-foreground-secondary">{t('studio.themes.previewNote')}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DeviceToggle value={device} onChange={setDevice} />
               <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2`}>
-                {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Use this theme
+                {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {t('studio.themes.use')}
               </button>
-              <button type="button" onClick={() => setPreview(null)} aria-label="Close the preview" className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground">
+              <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -278,13 +280,13 @@ export default function ThemeGallery({
           <StudioPreview sessionId={preview.sessionId} page={page} device={device} version={0} query={{ theme: previewId }} onOpenPage={key => setPage(key)} />
           {page !== home && (
             <button type="button" onClick={() => setPage(home)} className={`${secondaryBtn} mt-3 px-4 py-2`}>
-              <ArrowLeft className="h-4 w-4" /> Back to the home page
+              <ArrowLeft className="h-4 w-4" /> {t('studio.themes.backHome')}
             </button>
           )}
         </div>
       )}
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Themes">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('studio.themes.listLabel')}>
         {THEME_STYLES.map(style => (
           <StyleCard
             key={style}

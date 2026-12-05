@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Monitor, Smartphone } from 'lucide-react'
 import { Segmented } from '../../_ui'
 import { previewSrc } from './api'
@@ -40,15 +41,16 @@ export function usePreviewDevice(): [Device, (d: Device) => void] {
 }
 
 export function DeviceToggle({ value, onChange }: { value: Device; onChange: (d: Device) => void }) {
+  const t = useTranslations('controller.ecom')
   return (
     <Segmented<Device>
-      ariaLabel="Preview size"
+      ariaLabel={t('studio.preview.size')}
       size="sm"
       value={value}
       onChange={onChange}
       options={[
-        { value: 'desktop', label: 'Desktop', icon: Monitor },
-        { value: 'phone', label: 'Phone', icon: Smartphone },
+        { value: 'desktop', label: t('studio.preview.desktop'), icon: Monitor },
+        { value: 'phone', label: t('studio.preview.phone'), icon: Smartphone },
       ]}
     />
   )
@@ -81,6 +83,7 @@ export default function StudioPreview({
   /** More for the preview route's query (a theme tried before it is applied). */
   query?: Record<string, string>
 }) {
+  const t = useTranslations('controller.ecom')
   const box = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [width, setWidth] = useState(0)
@@ -109,12 +112,12 @@ export default function StudioPreview({
       const d = e.data
       if (!d || d.type !== 'studio-preview') return
       if (d.event === 'ready') setReady(true)
-      else if (d.event === 'pick' && typeof d.blockId === 'string') onPick?.({ page: String(d.page), blockId: d.blockId, label: String(d.label || 'Section') })
+      else if (d.event === 'pick' && typeof d.blockId === 'string') onPick?.({ page: String(d.page), blockId: d.blockId, label: String(d.label || t('studio.preview.section')) })
       else if (d.event === 'open' && typeof d.page === 'string') onOpenPage?.(d.page)
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [onPick, onOpenPage])
+  }, [onPick, onOpenPage, t])
 
   const w = WIDTH[device]
   const phone = device === 'phone'
@@ -140,7 +143,7 @@ export default function StudioPreview({
               ref={frame}
               key={src}
               src={src}
-              title="Preview of your site"
+              title={t('studio.preview.frameTitle')}
               className="absolute left-0 top-0 max-w-none origin-top-left border-0 bg-white"
               style={{ width: w, height: frameH, transform: `scale(${scale})` }}
             />
@@ -149,7 +152,7 @@ export default function StudioPreview({
             <div className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
               {overlay ?? (
                 <span className="inline-flex items-center gap-2 text-sm text-foreground-secondary">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading preview…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t('studio.preview.loading')}
                 </span>
               )}
             </div>
