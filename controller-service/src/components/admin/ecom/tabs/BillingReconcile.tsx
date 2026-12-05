@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 
 type ReconcileRow = { awb: string; billedAmount: number }
@@ -30,6 +31,7 @@ function parseBillingCsv(text: string): ReconcileRow[] {
 
 // Platform-admin true-up of a tenant wallet against the platform Delhivery account's billing CSV.
 export default function BillingReconcile({ tenantId }: { tenantId: string }) {
+  const t = useTranslations('controller.console')
   const [period, setPeriod] = useState('')
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -44,7 +46,7 @@ export default function BillingReconcile({ tenantId }: { tenantId: string }) {
     try {
       const rows = parseBillingCsv(await file.text())
       if (rows.length === 0) {
-        setMsg({ ok: false, text: 'No AWB / charge rows found. Check the CSV has waybill and amount columns.' })
+        setMsg({ ok: false, text: t('walletAdmin.reconcile.noRows') })
         return
       }
       const res = await fetch(`/api/admin/ecom/${tenantId}/wallet/reconcile-billing`, {
@@ -54,13 +56,13 @@ export default function BillingReconcile({ tenantId }: { tenantId: string }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setMsg({ ok: false, text: data.error || 'Reconciliation failed' })
+        setMsg({ ok: false, text: data.error || t('walletAdmin.reconcile.failed') })
         return
       }
       setSummary(data.summary || {})
-      setMsg({ ok: true, text: `Reconciled ${rows.length} row${rows.length !== 1 ? 's' : ''} for ${data.period}.` })
+      setMsg({ ok: true, text: t('walletAdmin.reconcile.done', { count: rows.length, period: String(data.period) }) })
     } catch {
-      setMsg({ ok: false, text: 'Could not read or upload the CSV.' })
+      setMsg({ ok: false, text: t('walletAdmin.reconcile.csvError') })
     } finally {
       setBusy(false)
     }
@@ -71,20 +73,18 @@ export default function BillingReconcile({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-foreground-muted">
-        Upload the platform Delhivery billing CSV for a month. Each of this tenant&apos;s AWBs is netted to the billed
-        amount (weight disputes, RTO, COD fee). AWBs not found in this tenant&apos;s wallet are reported as unmatched,
-        never debited. Re-uploading the same period is safe.
+        {t('walletAdmin.reconcile.intro')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={period}
           onChange={e => setPeriod(e.target.value)}
           type="text"
-          placeholder="Billing period e.g. 2026-08"
-          aria-label="Billing period"
+          placeholder={t('walletAdmin.reconcile.periodPlaceholder')}
+          aria-label={t('walletAdmin.reconcile.periodLabel')}
           className="field-md w-full sm:w-56 border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted"
         />
-        <ActionButton variant="primary" action={{ label: busy ? 'Reconciling…' : 'Upload billing CSV', icon: Upload, busy, disabled: !ready, onClick: () => file.current?.click() }} />
+        <ActionButton variant="primary" action={{ label: busy ? t('walletAdmin.reconcile.reconciling') : t('walletAdmin.reconcile.upload'), icon: Upload, busy, disabled: !ready, onClick: () => file.current?.click() }} />
         <input
           ref={file}
           type="file"
@@ -100,9 +100,10 @@ export default function BillingReconcile({ tenantId }: { tenantId: string }) {
       </div>
       {summary && (
         <div className="flex flex-wrap gap-3 text-xs text-foreground-secondary">
+          {/* i18n-keys: controller.console.walletAdmin.reconcile.outcomes.* */}
           {Object.entries(summary).map(([k, v]) => (
             <span key={k} className="capitalize">
-              <span className="font-medium text-foreground">{v}</span> {k}
+              <span className="font-medium text-foreground">{v}</span> {t.has(`walletAdmin.reconcile.outcomes.${k}`) ? t(`walletAdmin.reconcile.outcomes.${k}`) : k}
             </span>
           ))}
         </div>

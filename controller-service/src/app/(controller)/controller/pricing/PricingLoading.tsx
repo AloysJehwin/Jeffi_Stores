@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { PricingSettings } from '@/lib/compute/spec'
 
@@ -46,21 +47,21 @@ function TableLoading({ heads, rows }: { heads: [string, 'left' | 'right' | 'cen
 
 /** Server pricing while it loads: margins, the size and plan tables, settings and the price list. */
 export function PricingLoading() {
+  const t = useTranslations('controller.console')
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading server pricing">
+    <div className="space-y-6" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
       <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Margins</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
         <p className="mt-0.5 text-xs text-foreground-muted">
-          Markup on the AWS cost of a store&apos;s whole infrastructure. Its plan&apos;s server margin applies with the database on its own
-          server, the RDS margin with RDS (blank: the server margin). Examples are the monthly price with GST and the plan fee.
+          {t('pricing.server.marginsHint')}
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 border-b border-border-default pb-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="min-w-0">
-            <div className="text-sm text-foreground">Default margin</div>
-            <div className="text-xs text-foreground-muted">For plans without a margin of their own</div>
+            <div className="text-sm text-foreground">{t('pricing.server.defaultMargin')}</div>
+            <div className="text-xs text-foreground-muted">{t('pricing.server.defaultMarginHint')}</div>
           </div>
           <div className="space-y-1.5">
-            <span className="block text-xs text-foreground-muted">All plans</span>
+            <span className="block text-xs text-foreground-muted">{t('pricing.server.allPlans')}</span>
             <Sk className="h-control w-full rounded-lg" />
           </div>
         </div>
@@ -72,30 +73,31 @@ export function PricingLoading() {
                 <Sk className="h-3 w-16" />
               </div>
               <div className="space-y-1.5">
-                <span className="block text-xs text-foreground-muted">On its own server</span>
+                <span className="block text-xs text-foreground-muted">{t('pricing.server.ownServer')}</span>
                 <Sk className="h-control w-full rounded-lg" />
               </div>
               <div className="space-y-1.5">
-                <span className="block text-xs text-foreground-muted">With RDS</span>
+                <span className="block text-xs text-foreground-muted">{t('pricing.server.withRds')}</span>
                 <Sk className="h-control w-full rounded-lg" />
               </div>
             </div>
           ))}
         </div>
       </section>
-      <TableLoading heads={[['Size', 'left'], ['AWS cost / month', 'right'], ['', 'right'], ['', 'right'], ['', 'right']]} rows={6} />
-      <TableLoading heads={[['Plan', 'left'], ['Minimum size', 'left'], ['Plan fee / month (incl. GST)', 'right']]} rows={4} />
+      <TableLoading heads={[[t('pricing.server.size'), 'left'], [t('pricing.server.awsCostMonth'), 'right'], ['', 'right'], ['', 'right'], ['', 'right']]} rows={6} />
+      <TableLoading heads={[[t('pricing.server.plan'), 'left'], [t('pricing.server.minimumSize'), 'left'], [t('pricing.server.planFeeMonth'), 'right']]} rows={4} />
       <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* i18n-keys: controller.console.pricing.settings.* */}
           {SETTINGS.map(s => (
             <div key={s.key}>
-              <span className="mb-1 block text-xs text-foreground-muted">{s.label}</span>
+              <span className="mb-1 block text-xs text-foreground-muted">{t(`pricing.settings.${s.key}`)}</span>
               <Sk className="h-control w-full rounded-lg" />
             </div>
           ))}
         </div>
       </section>
-      <TableLoading heads={[['Resource', 'left'], ['USD / hour', 'right'], ['Multi-AZ / hour', 'right'], ['USD / GB-month', 'right'], ['Multi-AZ / GB-month', 'right'], ['Offered', 'center']]} rows={6} />
+      <TableLoading heads={[[t('pricing.server.resource'), 'left'], [t('pricing.server.usdHour'), 'right'], [t('pricing.server.multiAzHour'), 'right'], [t('pricing.server.usdGbMonth'), 'right'], [t('pricing.server.multiAzGbMonth'), 'right'], [t('pricing.server.offered'), 'center']]} rows={6} />
     </div>
   )
 }

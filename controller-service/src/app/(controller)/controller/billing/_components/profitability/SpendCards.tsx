@@ -1,35 +1,57 @@
+import { useTranslations } from 'next-intl'
 import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { Badge } from '@/components/admin/kit/core'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { numStr } from '@/components/admin/kit/format'
-import { SPEND_GROUPS, SPEND_GROUP_LABEL, type Basis, type Spend } from '@controller/lib/overviews/profitability'
+import { SPEND_GROUPS, billerLabel, type Basis, type Spend } from '@controller/lib/overviews/profitability'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 import { SERIES_COLORS, asPct } from '../../../_components/overview/palette'
+import { spendGroupText } from './groups'
 import { inr } from './palette'
 
 const th = 'pb-2 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
 const td = 'py-2 text-sm tabular-nums text-foreground'
 
+/** A spend line's name in the reader's language; provider and service names stay as sent. */
+// i18n-keys: controller.console.profitability.lines.*
+// i18n-keys: controller.console.profitability.channels.*
+function lineLabel(t: Translate, l: Spend['lines'][number]): string {
+  if (l.key === 'servers') return t('profitability.lines.servers')
+  if (l.key === 'flagship_messages') return t('profitability.lines.flagshipMessages')
+  if (l.key === 'domains') return t('profitability.lines.domains')
+  if (l.key.startsWith('messages:')) {
+    const kind = `profitability.channels.${l.key.slice('messages:'.length)}`
+    return t.has(kind) ? t('profitability.lines.storeChannel', { channel: t(kind) }) : l.label
+  }
+  if (l.key === 'calls:twilio') return t('profitability.lines.twilioTestCalls')
+  if (l.key.startsWith('calls:')) return t('profitability.lines.outreachCalls', { provider: billerLabel(l.key.slice('calls:'.length)) })
+  if (l.key.startsWith('bill:') && l.key.endsWith(':*')) return t('profitability.lines.otherServices', { biller: billerLabel(l.key.split(':')[2]) })
+  return l.label
+}
+
 export function BasisBadge({ basis }: { basis: Basis }) {
-  if (basis === 'billed') return <Badge tone="green">Billed</Badge>
-  return basis === 'recorded' ? <Badge tone="blue">Recorded</Badge> : <Badge tone="amber">Estimated</Badge>
+  const t = useTranslations('controller.console')
+  if (basis === 'billed') return <Badge tone="green">{t('profitability.expenses.billed')}</Badge>
+  return basis === 'recorded' ? <Badge tone="blue">{t('profitability.expenses.recorded')}</Badge> : <Badge tone="amber">{t('profitability.expenses.estimated')}</Badge>
 }
 
 /** Every expense line, grouped, with this period, the last and the change. */
 export function SpendLinesCard({ spend, className = '' }: { spend: Spend; className?: string }) {
+  const t = useTranslations('controller.console')
   return (
-    <DashCard className={`h-full ${className}`} title="Every expense" hint="this period against the previous one">
+    <DashCard className={`h-full ${className}`} title={t('profitability.cards.everyExpense')} hint={t('profitability.expenses.hint')}>
       {spend.lines.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">No spend recorded in this period.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('profitability.noSpend')}</p>
       ) : (
         <div className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[520px]">
             <thead>
               <tr>
-                <th className={th}>Expense</th>
-                <th className={`${th} w-28`}>Basis</th>
-                <th className={`${th} w-28 text-right`}>This period</th>
-                <th className={`${th} w-28 text-right`}>Previous</th>
-                <th className={`${th} w-20 text-right`}>Change</th>
+                <th className={th}>{t('profitability.expenses.expense')}</th>
+                <th className={`${th} w-28`}>{t('profitability.expenses.basis')}</th>
+                <th className={`${th} w-28 text-right`}>{t('profitability.expenses.thisPeriod')}</th>
+                <th className={`${th} w-28 text-right`}>{t('profitability.expenses.previous')}</th>
+                <th className={`${th} w-20 text-right`}>{t('profitability.expenses.change')}</th>
               </tr>
             </thead>
             {SPEND_GROUPS.map(g => {
@@ -39,7 +61,7 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
                 <tbody key={g} className="divide-y divide-border-default">
                   <tr>
                     <th colSpan={2} scope="rowgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-foreground">
-                      {SPEND_GROUP_LABEL[g]}
+                      {spendGroupText(t, g)}
                     </th>
                     <td className="pt-3 pb-1 text-right text-xs font-semibold tabular-nums text-foreground">{inr(spend.groups[g].cur)}</td>
                     <td className="pt-3 pb-1 text-right text-xs tabular-nums text-foreground-muted">{inr(spend.groups[g].prev)}</td>
@@ -50,7 +72,7 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
                   {rows.map(l => (
                     <tr key={l.key}>
                       <td className={`${td} pr-2`}>
-                        <span className="block">{l.label}</span>
+                        <span className="block">{lineLabel(t, l)}</span>
                         {l.hint && <span className="block text-[11px] text-foreground-muted">{l.hint}</span>}
                       </td>
                       <td className={td}>
@@ -71,7 +93,7 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
       )}
       {spend.credits.lines.length > 0 && (
         <div className="mt-4 rounded-xl bg-surface-secondary p-3">
-          <p className="text-xs font-semibold text-foreground">Credits applied</p>
+          <p className="text-xs font-semibold text-foreground">{t('profitability.expenses.credits')}</p>
           <ul className="mt-1 divide-y divide-border-default">
             {spend.credits.lines.map(c => (
               <li key={c.key} className="flex items-center justify-between gap-2 py-1.5 text-sm">
@@ -81,15 +103,13 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
             ))}
           </ul>
           <p className="mt-2 flex justify-between text-sm font-semibold text-foreground">
-            <span>Paid after credits</span>
+            <span>{t('profitability.expenses.paidAfterCredits')}</span>
             <span className="tabular-nums">{inr(spend.cash_out.cur)}</span>
           </p>
         </div>
       )}
       <p className="mt-3 text-[11px] text-foreground-muted">
-        Billed: the provider&apos;s own bill (synced, or entered by hand); where one covers a period it replaces the line below it. Recorded: the AI
-        gateway&apos;s cost per call, and domain costs. Estimated: store servers at each plan&apos;s infra margin, and messages less the{' '}
-        {spend.messaging_margin_pct}% message margin.
+        {t('profitability.expenses.footnote', { pct: spend.messaging_margin_pct })}
       </p>
     </DashCard>
   )
@@ -97,22 +117,23 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
 
 /** AI spend per provider: calls, cost, change, and whose calls they were. Self-hosted providers sit apart. */
 export function AiProvidersCard({ spend }: { spend: Spend }) {
+  const t = useTranslations('controller.console')
   const { providers, store_dbs } = spend.ai
   return (
-    <DashCard className="h-full" title="AI providers" hint={`${inr(spend.ai.paid.cur)} paid · ${inr(spend.ai.for_stores)} on store calls`}>
+    <DashCard className="h-full" title={t('profitability.cards.aiProviders')} hint={t('profitability.ai.paidStores', { paid: inr(spend.ai.paid.cur), stores: inr(spend.ai.for_stores) })}>
       {providers.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">No AI calls in this period.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('profitability.ai.noCalls')}</p>
       ) : (
         <div className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[560px]">
             <thead>
               <tr>
-                <th className={th}>Provider</th>
-                <th className={`${th} w-20 text-right`}>Calls</th>
-                <th className={`${th} w-24 text-right`}>Per call</th>
-                <th className={`${th} w-24 text-right`}>Bill</th>
-                <th className={`${th} w-24 text-right`}>Stores</th>
-                <th className={`${th} w-24 text-right`}>Platform</th>
+                <th className={th}>{t('profitability.ai.provider')}</th>
+                <th className={`${th} w-20 text-right`}>{t('profitability.ai.calls')}</th>
+                <th className={`${th} w-24 text-right`}>{t('profitability.ai.perCall')}</th>
+                <th className={`${th} w-24 text-right`}>{t('profitability.ai.bill')}</th>
+                <th className={`${th} w-24 text-right`}>{t('profitability.ai.stores')}</th>
+                <th className={`${th} w-24 text-right`}>{t('profitability.ai.platform')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -121,7 +142,7 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
                   <td className={`${td} pr-2`}>
                     <span className={`block ${p.self_hosted ? 'text-foreground-muted' : ''}`}>{p.label}</span>
                     <span className="block text-[11px] text-foreground-muted">
-                      {p.self_hosted ? 'price-list cost, no provider bill: not in spend' : <DeltaChip value={asPct((p.billed ?? p.cost).delta)} invert />}
+                      {p.self_hosted ? t('profitability.ai.selfHosted') : <DeltaChip value={asPct((p.billed ?? p.cost).delta)} invert />}
                     </span>
                   </td>
                   <td className={`${td} text-right`}>{numStr(p.calls)}</td>
@@ -136,10 +157,10 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
         </div>
       )}
       <p className="mt-3 text-[11px] text-foreground-muted">
-        Per call: the gateway&apos;s price list times usage. Bill: the provider&apos;s own bill, which counts in spend where it covers the period.
-        Stores: per-call cost of calls charged to a store&apos;s wallet, or made in its own database. Platform: the flagship&apos;s own and free builds.
-        {store_dbs.read + store_dbs.shared > 0 && ` Store databases read: ${store_dbs.read}${store_dbs.shared ? `, ${store_dbs.shared} shared with the flagship` : ''}.`}
-        {store_dbs.failed.length > 0 && ` Could not read: ${store_dbs.failed.map(f => `${f.slug} (${f.error})`).join(', ')}.`}
+        {t('profitability.ai.footnote')}
+        {store_dbs.read + store_dbs.shared > 0 &&
+          ` ${store_dbs.shared ? t('profitability.ai.storeDbsShared', { read: store_dbs.read, shared: store_dbs.shared }) : t('profitability.ai.storeDbs', { read: store_dbs.read })}`}
+        {store_dbs.failed.length > 0 && ` ${t('profitability.ai.couldNotRead', { list: store_dbs.failed.map(f => `${f.slug} (${f.error})`).join(', ') })}`}
       </p>
     </DashCard>
   )
@@ -147,14 +168,15 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
 
 /** Paid AI spend per provider over the period. */
 export function AiTrendCard({ spend, className = '' }: { spend: Spend; className?: string }) {
+  const t = useTranslations('controller.console')
   const label = (k: string) => spend.ai.providers.find(p => p.provider === k)?.label ?? k
   const series: SeriesDef[] = spend.ai.series_keys.map((k, i) => ({ key: k, label: label(k), color: SERIES_COLORS[i % SERIES_COLORS.length], kind: i === 0 ? 'area' : 'line', axis: 'money', on: true }))
   return (
-    <DashCard className={`h-full ${className}`} title="AI spend by provider" hint={`by ${spend.bucket}`}>
+    <DashCard className={`h-full ${className}`} title={t('profitability.cards.aiByProvider')} hint={t(`profitability.profit.by.${spend.bucket}`)}>
       {series.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">No paid AI calls in this period.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('profitability.ai.noPaidCalls')}</p>
       ) : (
-        <TrendChart height={220} bucket={spend.bucket} series={series} ariaLabel="AI spend by provider over time" points={spend.ai.series.map(({ bucket, ...rest }) => ({ label: bucket, ...rest }))} />
+        <TrendChart height={220} bucket={spend.bucket} series={series} ariaLabel={t('profitability.ai.trendAria')} points={spend.ai.series.map(({ bucket, ...rest }) => ({ label: bucket, ...rest }))} />
       )}
     </DashCard>
   )
@@ -162,18 +184,19 @@ export function AiTrendCard({ spend, className = '' }: { spend: Spend; className
 
 /** Paid AI spend per feature: what the calls were for. */
 export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: number }) {
+  const t = useTranslations('controller.console')
   const rows = spend.ai.features.slice(0, limit)
   return (
-    <DashCard className="h-full" title="AI spend by feature" hint="what the paid calls were for">
+    <DashCard className="h-full" title={t('profitability.cards.aiByFeature')} hint={t('profitability.ai.featureHint')}>
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">No paid AI calls in this period.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('profitability.ai.noPaidCalls')}</p>
       ) : (
         <table className="w-full table-fixed">
           <thead>
             <tr>
-              <th className={th}>Feature</th>
-              <th className={`${th} w-16 text-right`}>Calls</th>
-              <th className={`${th} w-24 text-right`}>Cost</th>
+              <th className={th}>{t('profitability.ai.feature')}</th>
+              <th className={`${th} w-16 text-right`}>{t('profitability.ai.calls')}</th>
+              <th className={`${th} w-24 text-right`}>{t('profitability.ai.cost')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">

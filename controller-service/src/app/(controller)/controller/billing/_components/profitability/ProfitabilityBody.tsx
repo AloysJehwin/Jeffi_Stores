@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
 import { GroupLabel } from '@/components/admin/kit/stats'
 import type { Period } from '@/lib/overview/period'
 import { PeriodBarLoading } from '../../../_components/skeletons'
 import { CardLoading } from '../../../_components/overview/skeletons'
 import OverviewPeriodBar from '../../../_components/overview/OverviewPeriodBar'
-import { GROUPS } from './groups'
+import { groupLabel } from './groups'
 import {
   AiFeaturesSection,
   AiProvidersSection,
@@ -34,6 +35,7 @@ export function ProfitabilityStorePicker({ tenant }: { tenant: string }) {
 /** The period bar, then every section. They remount on a new period or store (key), so each shows its skeleton
  *  while it reloads. `tenant` is '' for all stores; one store's view opens with which store it is. */
 export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: string }) {
+  const t = useTranslations('controller.console')
   const k = `${period.from}:${period.to}:${tenant}`
   const p = { period, tenant }
   return (
@@ -50,51 +52,51 @@ export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: 
         <KpisSection {...p} />
       </Suspense>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Suspense key={`flow:${k}`} fallback={<CardLoading title="Income vs spend" chart className="xl:col-span-2" />}>
+        <Suspense key={`flow:${k}`} fallback={<CardLoading title={t('profitability.cards.incomeVsSpend')} chart className="xl:col-span-2" />}>
           <FlowSection {...p} className="xl:col-span-2" />
         </Suspense>
-        <Suspense key={`mix:${k}`} fallback={<CardLoading title="Where the money goes" rows={5} />}>
+        <Suspense key={`mix:${k}`} fallback={<CardLoading title={t('profitability.cards.whereMoneyGoes')} rows={5} />}>
           <SpendMixSection {...p} />
         </Suspense>
       </div>
 
-      <GroupLabel {...GROUPS.income} />
+      <GroupLabel {...groupLabel(t, 'income')} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Suspense key={`streams:${k}`} fallback={<CardLoading title="Income by stream" rows={6} />}>
+        <Suspense key={`streams:${k}`} fallback={<CardLoading title={t('profitability.cards.incomeByStream')} rows={6} />}>
           <IncomeStreamsSection {...p} />
         </Suspense>
-        <Suspense key={`cash:${k}`} fallback={<CardLoading title="Cash and income groups" rows={4} />}>
+        <Suspense key={`cash:${k}`} fallback={<CardLoading title={t('profitability.cards.cashGroups')} rows={4} />}>
           <WalletCashSection {...p} />
         </Suspense>
       </div>
 
-      <GroupLabel {...GROUPS.spend} />
+      <GroupLabel {...groupLabel(t, 'spend')} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Suspense key={`lines:${k}`} fallback={<CardLoading title="Every expense" rows={8} className="xl:col-span-2" />}>
+        <Suspense key={`lines:${k}`} fallback={<CardLoading title={t('profitability.cards.everyExpense')} rows={8} className="xl:col-span-2" />}>
           <SpendLinesSection {...p} className="xl:col-span-2" />
         </Suspense>
-        <Suspense key={`providers:${k}`} fallback={<CardLoading title="AI providers" rows={6} />}>
+        <Suspense key={`providers:${k}`} fallback={<CardLoading title={t('profitability.cards.aiProviders')} rows={6} />}>
           <AiProvidersSection {...p} />
         </Suspense>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Suspense key={`aitrend:${k}`} fallback={<CardLoading title="AI spend by provider" chart className="xl:col-span-2" />}>
+        <Suspense key={`aitrend:${k}`} fallback={<CardLoading title={t('profitability.cards.aiByProvider')} chart className="xl:col-span-2" />}>
           <AiTrendSection {...p} className="xl:col-span-2" />
         </Suspense>
-        <Suspense key={`features:${k}`} fallback={<CardLoading title="AI spend by feature" rows={6} />}>
+        <Suspense key={`features:${k}`} fallback={<CardLoading title={t('profitability.cards.aiByFeature')} rows={6} />}>
           <AiFeaturesSection {...p} />
         </Suspense>
       </div>
 
       {!tenant && (
         <>
-          <GroupLabel {...GROUPS.stores} />
-          <Suspense key={`stores:${k}`} fallback={<CardLoading title="Profit by store" rows={6} />}>
+          <GroupLabel {...groupLabel(t, 'stores')} />
+          <Suspense key={`stores:${k}`} fallback={<CardLoading title={t('profitability.cards.profitByStore')} rows={6} />}>
             <StoreProfitSection period={period} />
           </Suspense>
         </>
       )}
-      <Suspense key={`bills:${k}`} fallback={<CardLoading title="Bills" rows={6} />}>
+      <Suspense key={`bills:${k}`} fallback={<CardLoading title={t('profitability.cards.bills')} rows={6} />}>
         <BillsSection {...p} />
       </Suspense>
     </div>

@@ -2,15 +2,16 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, Search, Store } from 'lucide-react'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 import { profitHref } from './palette'
 
-const ALL = { id: '', name: 'All stores', slug: 'the whole platform', status: '' }
-
 /** The store this page is about, at the right of the tab line: the field with an attached dropdown, "All stores" first,
  *  then stores as you type. */
+// i18n-keys: controller.console.profitability.storeStatus.*
 export default function StorePicker({ stores, selected }: { stores: StoreOption[]; selected: StoreOption | null }) {
+  const t = useTranslations('controller.console')
   const router = useRouter()
   const sp = useSearchParams()
   const [pending, start] = useTransition()
@@ -20,11 +21,12 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
   const listId = useId()
   const box = useRef<HTMLDivElement>(null)
 
+  const all = useMemo(() => ({ id: '', name: t('billing.allStores'), slug: t('profitability.picker.wholePlatform'), status: '' }), [t])
   const items = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    const hit = t ? stores.filter(s => s.name.toLowerCase().includes(t) || s.slug.toLowerCase().includes(t)) : stores
-    return [ALL, ...hit].slice(0, 50)
-  }, [q, stores])
+    const needle = q.trim().toLowerCase()
+    const hit = needle ? stores.filter(s => s.name.toLowerCase().includes(needle) || s.slug.toLowerCase().includes(needle)) : stores
+    return [all, ...hit].slice(0, 50)
+  }, [q, stores, all])
 
   useEffect(() => {
     if (!open) return
@@ -62,13 +64,13 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
           {open ? <Search className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden /> : <Store className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />}
           <input
             role="combobox"
-            aria-label="Store"
+            aria-label={t('profitability.picker.store')}
             aria-expanded={open}
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={open && items[active] ? `${listId}-${active}` : undefined}
-            value={open ? q : selected?.name ?? ALL.name}
-            placeholder="Search stores"
+            value={open ? q : selected?.name ?? all.name}
+            placeholder={t('profitability.picker.search')}
             onFocus={() => {
               setOpen(true)
               setActive(0)
@@ -81,11 +83,11 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
             onKeyDown={onKey}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-muted"
           />
-          {pending ? <span className="text-[11px] text-foreground-muted">Loading…</span> : <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />}
+          {pending ? <span className="text-[11px] text-foreground-muted">{t('profitability.picker.loading')}</span> : <ChevronDown className="h-4 w-4 shrink-0 text-foreground-muted" aria-hidden />}
         </div>
         {open && (
-          <ul id={listId} role="listbox" aria-label="Stores" className="absolute right-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
-            {items.length === 1 && q.trim() && <li className="px-3 py-2 text-xs text-foreground-muted">No store matches “{q.trim()}”</li>}
+          <ul id={listId} role="listbox" aria-label={t('profitability.picker.stores')} className="absolute right-0 z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+            {items.length === 1 && q.trim() && <li className="px-3 py-2 text-xs text-foreground-muted">{t('profitability.picker.noMatch', { query: q.trim() })}</li>}
             {items.map((s, i) => (
               <li
                 key={s.id || 'all'}
@@ -103,7 +105,9 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
                   <span className="block truncate font-medium text-foreground" title={s.name}>{s.name}</span>
                   <span className="block truncate text-[11px] text-foreground-muted" title={s.slug}>{s.slug}</span>
                 </span>
-                {s.status && s.status !== 'active' && <span className="shrink-0 text-[11px] capitalize text-foreground-muted">{s.status}</span>}
+                {s.status && s.status !== 'active' && (
+                  <span className="shrink-0 text-[11px] capitalize text-foreground-muted">{t.has(`profitability.storeStatus.${s.status}`) ? t(`profitability.storeStatus.${s.status}`) : s.status}</span>
+                )}
               </li>
             ))}
           </ul>
