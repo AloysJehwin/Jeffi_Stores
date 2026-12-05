@@ -1,0 +1,171 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Public API · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html" aria-current="page">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>Public API service</h1>
+<p class="lede">The front door for developers. It checks API keys, applies rate limits and idempotency, and forwards each call to the messaging or document service with a short-lived service token. It also carries the admin API that the <code>jeffi</code> terminal and browser extension use. It is a Fastify service in TypeScript, shared by every tenant.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<div class="grid">
+<div class="card"><h3>Messaging API</h3><p>Send WhatsApp, SMS and email; batches and bulk jobs; read and edit templates.</p></div>
+<div class="card"><h3>Documents API</h3><p>Render invoices and other documents, one at a time or in bulk, and fetch the PDFs.</p></div>
+<div class="card"><h3>Admin API</h3><p>Forwards <code>/v1/admin/*</code> to a store's admin service for the terminal, the extension and service accounts.</p></div>
+<div class="card"><h3>Docs</h3><p>An OpenAPI reference at <code>/docs</code>, per host. A store's own host documents only its admin API.</p></div>
+</div>
+<p>Who calls it: developers and their systems, using keys from an <strong>API workspace</strong>. An owner creates the workspace and its keys in the ecom portal, picks the services it uses (messaging, documents), and pays from its wallet. Sending and rendering wait until the platform approves the service for that workspace. Reads and previews do not wait.</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<dl class="kv">
+<dt>Deployment</dt><dd><code>jeffi-stores-public-api-service</code> in namespace <code>jeffi</code>. Shared by every tenant and never provisioned per store.</dd>
+<dt>Port</dt><dd>3100</dd>
+<dt>Replicas</dt><dd>An autoscaler from 1 to 2 pods. It removes at most one pod every 2 minutes, after a 5-minute calm.</dd>
+<dt>Resources</dt><dd>Requests 25m CPU and 128 MiB. Limits 500m CPU and 256 MiB. Node heap capped at 192 MB.</dd>
+<dt>Probes</dt><dd><code>/healthz</code> for startup and liveness, <code>/readyz</code> for readiness.</dd>
+<dt>Redis</dt><dd>The platform Redis, for rate limit counters and admin API idempotency keys.</dd>
+</dl>
+<table>
+<thead><tr><th>Host and path</th><th>Goes to</th></tr></thead>
+<tbody>
+<tr><td><code>public.jeffistores.in/webhooks/*</code></td><td>The platform messaging service, directly (provider status callbacks).</td></tr>
+<tr><td><code>public.jeffistores.in</code></td><td>This service: the full <code>/v1</code> API and its docs.</td></tr>
+<tr><td><code>public-{slug}.jeffistores.in</code></td><td>This service, for that store's <code>/v1/admin</code> routes and its docs only.</td></tr>
+</tbody>
+</table>
+<p>All three routes strip any client certificate at Traefik.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Routes under <code>/v1</code></th><th>Scope needed</th><th>Forwarded to</th></tr></thead>
+<tbody>
+<tr><td><code>POST /messages</code>, <code>/messages/batch</code>, <code>/media</code>, <code>/messages/bulk</code> and its job routes, <code>GET /messages/{id}</code></td><td><code>messages:send</code></td><td>Messaging</td></tr>
+<tr><td><code>/templates</code>, <code>/templates/{channel}/{slug}</code>, preview, validate, publish, sync approval</td><td><code>templates:read</code>, <code>templates:write</code></td><td>Messaging</td></tr>
+<tr><td><code>POST /documents/{type}</code>, <code>/documents/bulk</code> and its job routes, <code>GET /documents</code>, <code>/documents/{id}/pdf</code>, designs</td><td><code>documents:render</code>, <code>documents:read</code></td><td>Documents</td></tr>
+<tr><td><code>GET /wallet</code></td><td><code>wallet:read</code></td><td>Control plane</td></tr>
+<tr><td><code>/v1/admin/*</code></td><td>An admin API token</td><td>The store's admin service</td></tr>
+<tr><td><code>/v1/platform/*</code></td><td></td><td>Refused with 410. Platform operations moved to the controller.</td></tr>
+</tbody>
+</table>
+<p>Design thumbnails and the public document viewer need no key; they are passed to the document service.</p>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>server.ts</code></td><td>Key auth, scope and approval checks, rate limits, the forwarding proxy and the docs.</td></tr>
+<tr><td><code>keys.ts</code></td><td>Looks up API keys in the control plane and records daily usage per key.</td></tr>
+<tr><td><code>idempotency.ts</code></td><td>The <code>Idempotency-Key</code> header for <code>POST</code> and <code>PATCH</code>.</td></tr>
+<tr><td><code>admin-gateway.ts</code></td><td>The admin API: token lookup, the store's admin address, the signed gateway header, and the terminal's device sign-in.</td></tr>
+<tr><td><code>openapi.ts</code>, <code>admin-docs.ts</code></td><td>The API reference, per host.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<table>
+<thead><tr><th>Set</th><th>Table</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td>Platform only (1)</td><td><code>public_api_idempotency</code></td><td>Stored responses for idempotent <code>/v1</code> calls.</td></tr>
+</tbody>
+</table>
+<p>It reads the control plane, owned by the controller: <code>api_keys</code>, <code>api_key_usage_daily</code>, <code>admin_api_tokens</code>, <code>tenants</code>, <code>tenant_service_approvals</code> and the wallet. It opens no store database. Everything it knows about a store comes from the control plane.</p>
+<h3>API keys</h3>
+<ul>
+<li>A key starts with <code>jk_live_</code>. The full key is shown once, when it is made. Only its SHA-256 hash is stored. The dashboard lists the first 16 characters.</li>
+<li>Each key has scopes (<code>messages:send</code>, <code>templates:read</code>, <code>templates:write</code>, <code>documents:render</code>, <code>documents:read</code>, <code>wallet:read</code>), its own rate limit per minute, and a status. A revoked key is refused.</li>
+<li>Admin API tokens (<code>jfc_</code> for the terminal and extension, <code>jsa_</code> for service accounts) are a separate kind, held in <code>admin_api_tokens</code>.</li>
+</ul>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<h3>Service auth and the tenant claim</h3>
+<p>For each call it signs a service token with <code>@jeffi/service-auth</code>: the tenant id, the tenant slug and the API key id, valid for 60 seconds, signed with <code>SERVICE_AUTH_SECRET</code>. The docs call the tenant id in it the tenant_id claim. The messaging and document services check the signature and the expiry, then resolve which database holds that tenant's rows through <code>@jeffi/tenancy</code>. So a key can only ever touch its own tenant's data.</p>
+<p><code>MESSAGING_URL</code> and <code>DOCUMENTS_URL</code> point at the platform messaging and document pods. Those pods serve the platform tenant and services-only tenants, and refuse tokens for store tenants, whose data sits in their own pods.</p>
+
+<h3>The admin API</h3>
+<p>A <code>/v1/admin</code> call is sent to the store's own admin service (<code>TENANT_ADMIN_URL_TEMPLATE</code>), or the flagship's (<code>PLATFORM_ADMIN_URL</code>) on <code>public.</code>. It carries a signed <code>x-jeffi-gateway</code> header naming the token's holder and scopes. The store checks the token again against the holder's current access. The header is signed with <code>ADMIN_GATEWAY_SECRET</code>, which only this service and the store apps hold. The code notes that this secret is unset in production, where nothing signs or verifies the header, so the admin gateway is off there.</p>
+
+<h3>Limits and retries</h3>
+<ul>
+<li><strong>Rate limits</strong> per key, from the key's own setting, counted in Redis. Admin tokens default to 120 calls a minute (<code>ADMIN_GATEWAY_RATE_PER_MIN</code>). Answers carry <code>x-ratelimit-*</code> and <code>retry-after</code> headers.</li>
+<li><strong>Idempotency.</strong> The same <code>Idempotency-Key</code> with the same request replays the stored response for 24 hours. The same key with a different request gets 422. A copy still running gets 409. A send also passes a dedupe key to messaging, so a retry after a lost answer never sends twice.</li>
+<li><strong>Usage.</strong> Each successful call adds to that key's daily counts: requests, messages, documents and spend.</li>
+</ul>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  DEV["Developer system"] -->|"Bearer jk_live_ key"| PA["Public API"]
+  CLI["jeffi terminal or extension"] -->|"jfc_ or jsa_ token"| PA
+  PA --> CP[("Control plane: keys, tokens, approvals")]
+  PA --> R[("Redis: rate limits")]
+  PA -->|service token| M["Platform messaging"]
+  PA -->|service token| D["Platform documents"]
+  PA -->|"x-jeffi-gateway header"| A["Store admin service"]
+  TW["Twilio callbacks"] -->|"/webhooks/"| M
+</pre>
+<figcaption>Two kinds of credential come in. The public API turns each into a short-lived, signed identity for the service behind it.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: an API send</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant Dev as Developer system
+  participant PA as Public API
+  participant CP as Control plane
+  participant R as Redis
+  participant M as Messaging service
+  Dev->>PA: POST /v1/messages with key and Idempotency-Key
+  PA->>CP: Look up the key hash, scopes, services and approvals
+  PA->>R: Count against the key's rate limit
+  PA->>CP: Claim the idempotency key
+  PA->>PA: Check messages:send scope and messaging approval
+  PA->>M: POST /messages with a 60-second service token and a dedupe key
+  M->>M: Site Controls, template, sender, wallet debit, provider
+  M-->>PA: Message with status and charge
+  PA->>CP: Store the response, add to the key's daily usage
+  PA-->>Dev: 200 with the message
+</pre>
+<figcaption>A repeat of the same call within 24 hours gets the stored response, and nothing is sent again.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. The pod reads its secrets from <code>jeffi/public-api/production</code> (<code>SM_SECRET_ID</code>).</p>
+<dl class="kv">
+<dt>Service</dt><dd><code>PORT</code>, <code>LOG_LEVEL</code>, <code>PUBLIC_API_URL</code>, <code>SERVICE_AUTH_SECRET</code></dd>
+<dt>Backends</dt><dd><code>MESSAGING_URL</code>, <code>DOCUMENTS_URL</code>, <code>PLATFORM_ADMIN_URL</code>, <code>PLATFORM_CONTROLLER_URL</code>, <code>TENANT_ADMIN_URL_TEMPLATE</code></dd>
+<dt>Data</dt><dd><code>CONTROL_PLANE_DATABASE_URL</code>, <code>DB_IAM_AUTH</code>, <code>REDIS_URL</code> (password from Secret <code>redis</code>)</dd>
+<dt>Admin gateway</dt><dd><code>ADMIN_GATEWAY_SECRET</code>, <code>ADMIN_GATEWAY_RATE_PER_MIN</code>, <code>ADMIN_GATEWAY_LOCAL_URL</code> (development)</dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>Stateless.</strong> Rate limits live in Redis and idempotency in the database, so any pod can take any call. The idempotency claim is one atomic step, safe across pods.</li>
+<li><strong>Abandoned calls.</strong> A claim held by a pod that died is released after 5 minutes, so the caller can retry.</li>
+<li><strong>Database trouble</strong> lets a request run without idempotency rather than refusing it.</li>
+<li><strong>Streaming.</strong> PDFs, images and zips are streamed through, not held in memory.</li>
+<li><strong>Long admin calls</strong> may wait up to 120 seconds for headers and 300 seconds for the body.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/public-api-service">public-api-service/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/public-api-service/src/server.ts">public-api-service/src/server.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/public-api-service/src/keys.ts">public-api-service/src/keys.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/public-api-service/src/idempotency.ts">public-api-service/src/idempotency.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/public-api-service/src/admin-gateway.ts">public-api-service/src/admin-gateway.ts</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/service-auth/src/index.ts">packages/service-auth/src/index.ts</a>, service tokens and the gateway header</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/api-contracts/src/index.ts">packages/api-contracts/src/index.ts</a>, request shapes and scopes</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/47-public-api-service.yaml">deploy/k8s/platform/47-public-api-service.yaml</a></li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>

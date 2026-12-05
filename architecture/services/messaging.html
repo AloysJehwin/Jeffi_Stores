@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Messaging · Jeffi Stores architecture</title><link rel="stylesheet" href="../assets/site.css"><script type="module" src="../assets/site.js"></script></head><body><header class="site-header"><a class="brand" href="../index.html">Jeffi Stores architecture</a><nav class="site-nav"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html" aria-current="page">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav></header><main class="page">
+<h1>Messaging service</h1>
+<p class="lede">Sends WhatsApp, SMS, email and app push messages for every store and for API customers. It picks the template and the sender number, charges the store's wallet, calls the provider and records delivery. It is a Fastify service in TypeScript.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<div class="grid">
+<div class="card"><h3>Send</h3><p>One message, a batch, or a bulk job. Every send is priced, paid from the wallet first, and recorded with its delivery events.</p></div>
+<div class="card"><h3>Templates</h3><p>A versioned template library per store, platform defaults, translations, and WhatsApp template approval with Twilio and Meta.</p></div>
+<div class="card"><h3>Sender numbers</h3><p>Each store sends from its own numbers, split by audience: customers, staff, and (for the flagship) store owners.</p></div>
+<div class="card"><h3>Delivery</h3><p>Provider status callbacks and a delivery poller update each message. The final price is trued up on the wallet.</p></div>
+</div>
+<p>Who calls it:</p>
+<ul>
+<li><strong>Store apps</strong> (storefront, admin, business) through store-core's messaging client: order updates, sign-in codes, campaigns, support replies.</li>
+<li><strong>The controller</strong>, for platform mail and owner messages.</li>
+<li><strong>The public API</strong>, which forwards API customers' sends (<a href="../services/public-api.html">Public API</a>).</li>
+<li><strong>Twilio</strong>, on the status callback webhook.</li>
+</ul>
+<p>Incoming WhatsApp and SMS messages do not land here. They go to the store app's own webhook routes. Each store's message logs for its admin screens (<code>message_logs</code>, <code>email_logs</code>) are admin-service tables.</p>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<table>
+<thead><tr><th></th><th>Platform</th><th>Each store</th></tr></thead>
+<tbody>
+<tr><td>Deployment</td><td><code>jeffi-stores-messaging-service</code> in namespace <code>jeffi</code>, on core nodes</td><td><code>{slug}-messaging-service</code> in namespace <code>tenant-{slug}</code></td></tr>
+<tr><td>Serves</td><td>The platform tenant and services-only tenants. It skips store tenants (<code>SERVICE_SKIP_STORE_TENANTS=true</code>).</td><td>That one store only (<code>SERVICE_TENANT_SLUG</code>)</td></tr>
+<tr><td>Port</td><td>3101</td><td>3101</td></tr>
+<tr><td>Replicas</td><td>1, no autoscaler</td><td>Set by the store's compute spec</td></tr>
+</tbody>
+</table>
+<dl class="kv">
+<dt>Why one pod</dt><dd>The WhatsApp template pollers and the delivery poller run inside the process. The manifest keeps one replica so they run once. The pollers also take a Postgres advisory lock (<code>leader.ts</code>), so if a second pod ever runs, only one of them polls.</dd>
+<dt>Resources (platform)</dt><dd>Requests 50m CPU and 192 MiB. Limits 500m CPU and 384 MiB. Node heap capped at 320 MB.</dd>
+<dt>Probes</dt><dd><code>/healthz</code> for startup and liveness, <code>/readyz</code> for readiness.</dd>
+<dt>Security</dt><dd>Runs as a non-root user with a read-only root filesystem and all capabilities dropped. No Kubernetes API token is mounted.</dd>
+<dt>Public URL</dt><dd>Twilio status callbacks for every tenant arrive at <code>public.jeffistores.in/webhooks/*</code>. Short links are served at <code>/s/{code}</code>.</dd>
+<dt>Database login</dt><dd>IAM database authentication (<code>DB_IAM_AUTH=true</code>), with the RDS CA bundle from ConfigMap <code>rds-ca</code>.</dd>
+</dl>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<table>
+<thead><tr><th>Route</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>POST /messages</code></td><td>Send one message.</td></tr>
+<tr><td><code>POST /messages/batch</code></td><td>Send several messages in one call.</td></tr>
+<tr><td><code>POST /messages/bulk</code></td><td>Create a bulk job. A background worker sends its items.</td></tr>
+<tr><td><code>POST /push</code></td><td>Send an app push notification.</td></tr>
+<tr><td><code>GET|POST /templates</code>, <code>/v2/templates</code>, <code>/v2/settings</code></td><td>Read and edit templates and the API template settings.</td></tr>
+<tr><td><code>/wa/submit-approval</code>, <code>/wa/sync-approval</code>, <code>/wa/meta/templates</code></td><td>Submit WhatsApp templates for approval and sync their status.</td></tr>
+<tr><td><code>POST /system-templates/install</code></td><td>Copy the seed catalogue and its translations into a tenant. Internal callers only.</td></tr>
+<tr><td><code>GET /s/{code}</code></td><td>Short link redirect. Public.</td></tr>
+<tr><td><code>POST /webhooks/twilio/status</code></td><td>Twilio delivery status. Checked against Twilio's signature.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Module</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>send.ts</code></td><td>The send path: Site Controls check, template and language, sender, price, wallet debit, provider call, retry.</td></tr>
+<tr><td><code>templates-v2.ts</code>, <code>render.ts</code>, <code>mail-shell.ts</code></td><td>Template lookup across the store's own copy and platform defaults, variable filling, and the email layout.</td></tr>
+<tr><td><code>providers/policy.ts</code></td><td>Which provider carries a tenant's SMS and WhatsApp. A per-tenant row in <code>platform_provider_settings</code> wins, then the platform default, then the store's own Site Controls choice, else Twilio.</td></tr>
+<tr><td><code>providers/senders.ts</code>, <code>cipher.ts</code></td><td>The store's own number for the channel and audience, from the control plane's <code>tenant_messaging_senders</code>. Its settings are stored encrypted and decrypted here.</td></tr>
+<tr><td><code>providers/twilio.ts</code>, <code>aws.ts</code>, <code>meta.ts</code>, <code>email.ts</code></td><td>Twilio, AWS End User Messaging, the Meta WhatsApp Cloud API, and SES over SMTP.</td></tr>
+<tr><td><code>queue/</code></td><td>One send per dedupe key (<code>message_dispatch</code>) and the retry queue.</td></tr>
+<tr><td><code>delivery.ts</code>, <code>wa-approval.ts</code>, <code>wa-meta.ts</code></td><td>Background pollers: delivery status, and WhatsApp template approval for Twilio and Meta.</td></tr>
+<tr><td><code>governance.ts</code></td><td>The platform's control of API customers' templates: which standard templates they get, whether they may edit them, and whether edits need review.</td></tr>
+<tr><td><code>pricing-sheet.ts</code></td><td>The message price sheet the platform administrator edits, and the USD to INR rate. Cached for a minute.</td></tr>
+<tr><td><code>pools.ts</code></td><td>Which database holds a tenant's rows: its own store database, or the flagship for the platform tenant and API-only tenants.</td></tr>
+</tbody>
+</table>
+<p>Background work (off when <code>MESSAGING_API_ONLY=1</code>): the WhatsApp approval sync, the Meta template sync, the delivery sync every 60 seconds, the send retry worker every 10 seconds, and the bulk job worker (concurrency from <code>MESSAGING_BULK_CONCURRENCY</code>, default 2).</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<table>
+<thead><tr><th>Set</th><th>Tables</th></tr></thead>
+<tbody>
+<tr><td>Tenant set (10, <code>database/tables/</code>), in every store database</td><td>The store's templates: <code>template_family</code>, <code>template</code>, <code>template_variant</code>, <code>template_version</code>, <code>template_asset</code>, <code>template_variable</code>, <code>brand_theme</code>. India SMS registration: <code>sms_dlt</code>, <code>sms_dlt_template</code>. WhatsApp: <code>wa_meta_templates</code>.</td></tr>
+<tr><td>Platform only (19, <code>database/platform-only/</code>), in the flagship database</td><td>The send log: <code>messages</code>, <code>message_events</code>, <code>message_dispatch</code>. Bulk jobs: <code>bulk_jobs</code>, <code>bulk_job_items</code>. Platform defaults: <code>platform_template_family</code>, <code>platform_template</code>, <code>platform_template_variant</code>, <code>platform_template_version</code>. API customers' templates: <code>pub_template_family</code>, <code>pub_template</code>, <code>pub_template_variant</code>, <code>pub_template_version</code>, <code>pub_template_asset</code>, <code>pub_short_link</code>. Also <code>short_link</code>, <code>waba_capacity</code>, <code>wa_pricing</code> and <code>messaging_tenant_settings</code>.</td></tr>
+</tbody>
+</table>
+<p>It reads these control-plane tables, owned by the controller: <code>tenant_messaging_senders</code> (numbers), <code>platform_provider_settings</code> (provider choice), <code>platform_infra</code> (price sheet and exchange rate) and <code>tenant_wallets</code> / <code>wallet_ledger</code> through <code>@jeffi/wallet</code>. From each store's database it reads the Site Controls switches in <code>site_settings</code>.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<h3>Auth</h3>
+<p>Every route except webhooks, short links and health checks needs a service token (<code>Authorization: Bearer</code>). The token is a short-lived HMAC token from <code>@jeffi/service-auth</code>, signed with <code>SERVICE_AUTH_SECRET</code>. It carries the tenant id. A store's pod refuses tokens for any other tenant, with one exception: the platform may send a store's staff sign-in code from that store's numbers (the <code>senderTenant</code> claim, internal tokens only).</p>
+<p>A rate limit of 3000 requests per minute per tenant (<code>RATE_LIMIT_PER_MIN</code>) guards against floods. Internal tokens skip it. API keys are limited per key at the public API.</p>
+
+<h3>Rules on every send</h3>
+<ul>
+<li><strong>Site Controls.</strong> A store can turn SMS or WhatsApp off in its own settings (<code>feature_sms_enabled</code>, <code>feature_whatsapp_enabled</code>). A send on a channel that is off fails with 409 <code>channel_disabled</code>.</li>
+<li><strong>Add-on and number.</strong> SMS and WhatsApp stay locked for a store until its messaging add-on covers the channel and the platform has assigned it a sender number. The flagship is read from its own row like any store.</li>
+<li><strong>Wallet first.</strong> The price comes from the price sheet, per channel and provider. The wallet is debited before the provider call, keyed on the message id, so a retry never charges twice. A short balance fails with 402 <code>insufficient_balance</code>. Re-hosted images are charged as a separate media line.</li>
+<li><strong>True-up.</strong> When Twilio reports the exact price, the price sheet decides whether it replaces the fixed price. If it does, the wallet is trued up to the exact amount plus margin.</li>
+</ul>
+
+<h3>Providers</h3>
+<table>
+<thead><tr><th>Channel</th><th>Providers</th></tr></thead>
+<tbody>
+<tr><td>WhatsApp</td><td>Twilio, AWS End User Messaging, or the Meta WhatsApp Cloud API when a store connects its own number.</td></tr>
+<tr><td>SMS</td><td>Twilio or AWS End User Messaging. India SMS carries DLT registration details.</td></tr>
+<tr><td>Email</td><td>Amazon SES over SMTP.</td></tr>
+<tr><td>Push</td><td>Firebase Cloud Messaging, through <code>@jeffi/push</code>.</td></tr>
+</tbody>
+</table>
+<p><span class="tag">Twilio</span> <span class="tag">AWS End User Messaging</span> <span class="tag">Meta WhatsApp Cloud API</span> <span class="tag">Amazon SES</span> <span class="tag">Firebase Cloud Messaging</span> <span class="tag">Amazon S3</span></p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  ST["Store apps"] --> M["Messaging service"]
+  C["Controller"] --> M
+  PA["Public API"] --> M
+  M --> W[("Wallet in control plane")]
+  M --> SND[("tenant_messaging_senders")]
+  M --> SDB[("Store database: templates, Site Controls")]
+  M --> F[("Flagship: messages, events, bulk jobs")]
+  M --> TW["Twilio"]
+  M --> AWS["AWS End User Messaging"]
+  M --> META["Meta Cloud API"]
+  M --> SES["Amazon SES"]
+  M --> FCM["Firebase Cloud Messaging"]
+  TW -->|status callback| M
+</pre>
+<figcaption>Who calls the messaging service, what it reads, and where it sends.</figcaption>
+</figure>
+</section>
+
+<section id="request">
+<h2>One request end to end: a WhatsApp order update</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Store admin service
+  participant M as Messaging service
+  participant S as Store database
+  participant CP as Control plane
+  participant T as Twilio
+  A->>M: POST /messages with a service token
+  M->>M: Verify the token and the tenant
+  M->>M: Claim the dedupe key
+  M->>S: Read Site Controls switches
+  M->>CP: Read add-on, sender number and provider policy
+  M->>S: Load the template and its approved WhatsApp copy
+  M->>CP: Wallet debit at the price-sheet price
+  alt balance too low
+    M-->>A: 402 insufficient_balance
+  else paid
+    M->>T: Send from the store's customer number
+    T-->>M: Accepted
+    M-->>A: Message with status sent
+    T->>M: POST /webhooks/twilio/status
+    M->>M: Check the signature, record the event
+    M->>CP: True up to the exact price
+  end
+</pre>
+<figcaption>A send that a transient error interrupts before the provider takes it is queued and retried after 30 seconds, 2 minutes, 10 minutes, 30 minutes and 2 hours, charged once.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only. The platform pod reads its secrets from <code>jeffi/messaging/production</code> (<code>SM_SECRET_ID</code>).</p>
+<dl class="kv">
+<dt>Service</dt><dd><code>PORT</code>, <code>SERVICE_AUTH_SECRET</code>, <code>SERVICE_TENANT_SLUG</code>, <code>SERVICE_SKIP_STORE_TENANTS</code>, <code>RATE_LIMIT_PER_MIN</code>, <code>LOG_LEVEL</code>, <code>MESSAGING_API_ONLY</code>, <code>MESSAGING_BULK_CONCURRENCY</code>, <code>MESSAGING_SEND_RETRY</code>, <code>MESSAGING_DEDUPE_BATCH</code>, <code>WA_APPROVAL_SYNC_MS</code></dd>
+<dt>Database</dt><dd><code>MESSAGING_DATABASE_URL</code>, <code>DB_IAM_AUTH</code></dd>
+<dt>URLs</dt><dd><code>PUBLIC_BASE_URL</code>, <code>SHORT_LINK_BASE</code>, <code>PLATFORM_DOMAIN</code></dd>
+<dt>Twilio</dt><dd><code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_API_KEY_SID</code>, <code>TWILIO_API_KEY_SECRET</code>, <code>TWILIO_FROM_NUMBER</code>, <code>TWILIO_WHATSAPP_FROM</code></dd>
+<dt>AWS messaging</dt><dd><code>AWS_MESSAGING_REGION</code>, <code>AWS_REGION</code>, <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_SMS_CONFIGURATION_SET</code>, <code>AWS_SMS_ORIGINATION</code>, <code>AWS_SMS_DLT_ENTITY_ID</code>, <code>AWS_WHATSAPP_WABA_ID</code>, <code>AWS_WHATSAPP_PHONE_NUMBER_ID</code>, <code>AWS_WHATSAPP_META_API_VERSION</code></dd>
+<dt>Meta</dt><dd><code>META_APP_ID</code>, <code>META_GRAPH_VERSION</code>, <code>META_WHATSAPP_TOKEN</code>, <code>META_WHATSAPP_WABA_ID</code>, <code>META_WHATSAPP_PHONE_NUMBER_ID</code></dd>
+<dt>Email, push, media</dt><dd><code>SES_SMTP_HOST</code>, <code>SES_SMTP_USER</code>, <code>SES_SMTP_PASSWORD</code>, <code>FCM_SERVICE_ACCOUNT_JSON</code>, <code>S3_BUCKET_NAME</code></dd>
+<dt>Sender settings</dt><dd><code>SOCIAL_TOKEN_ENC_KEY</code> decrypts the sender rows the controller stores.</dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>One send per key.</strong> A send claims its dedupe key before it is charged or sent. A repeat of the same key returns the earlier message.</li>
+<li><strong>Safe retries only.</strong> A send is retried only when the provider certainly did not take it. Timeouts, resets and other 5xx answers are treated as ambiguous and are not retried, so a customer never gets the same message twice.</li>
+<li><strong>Bulk jobs</strong> stop when the wallet runs out, instead of failing every remaining item.</li>
+<li><strong>Caches.</strong> Site Controls, add-on locks and provider policy are cached for 30 seconds. The price sheet is cached for a minute, and a failed read keeps the last values.</li>
+<li><strong>Drain.</strong> On shutdown the pollers and the queue take no new work, and in-flight sends finish first. Traefik's idle timeout is shorter than the service's keep-alive, so Traefik always drops an idle socket first.</li>
+<li><strong>Scaling out.</strong> Stores scale apart from each other because each store has its own messaging pod. The platform pod stays at one replica.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/messaging-service">messaging-service/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/messaging-service/src/server.ts">messaging-service/src/server.ts</a>, routes and background work</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/messaging-service/src/send.ts">messaging-service/src/send.ts</a>, the send path</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/messaging-service/src/providers">messaging-service/src/providers/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/messaging-service/src/queue">messaging-service/src/queue/</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/messaging-service/database">messaging-service/database/</a>, the tables</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/45-messaging-service.yaml">deploy/k8s/platform/45-messaging-service.yaml</a></li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/MESSAGING_NUMBERS.md">docs/MESSAGING_NUMBERS.md</a>, numbers per audience</li>
+</ul>
+</section>
+</main><footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer></body></html>
