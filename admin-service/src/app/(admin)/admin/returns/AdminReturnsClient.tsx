@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -63,34 +65,41 @@ interface ReturnRow {
   }>
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  pending_approval: 'Pending Approval',
-  approved: 'Approved',
-  received: 'Received',
+const STATUS_KEYS: Record<string, string> = {
+  pending_approval: 'pendingApproval',
+  approved: 'approved',
+  received: 'received',
+  completed: 'completed',
+  rejected: 'rejected',
 }
 
 const STATUS_TONE: Record<string, Tone> = { pending_approval: 'amber', approved: 'blue', received: 'blue' }
 
-const REASON_LABELS: Record<string, string> = {
-  defective: 'Defective',
-  wrong_item: 'Wrong item',
-  not_as_described: 'Not as described',
-  damaged: 'Damaged in transit',
-  other: 'Other',
+const REASON_KEYS: Record<string, string> = {
+  defective: 'defective',
+  wrong_item: 'wrongItem',
+  not_as_described: 'notAsDescribed',
+  damaged: 'damaged',
+  other: 'other',
 }
 
 const CONDITION_OPTIONS = [
-  { value: 'good', label: 'Good condition', description: 'Item can be restocked', color: 'green' },
-  { value: 'defective', label: 'Defective', description: 'Item cannot be restocked', color: 'red' },
-  { value: 'damaged', label: 'Damaged', description: 'Item cannot be restocked', color: 'red' },
+  { value: 'good', color: 'green' },
+  { value: 'defective', color: 'red' },
+  { value: 'damaged', color: 'red' },
 ]
 
-function customerName(row: ReturnRow) {
+const DMY = { day: 'numeric', month: 'numeric', year: 'numeric' } as const
+
+function customerName(row: ReturnRow, unknown: string) {
   const full = `${row.first_name || ''} ${row.last_name || ''}`.trim()
-  return full || row.customer_name || 'Unknown'
+  return full || row.customer_name || unknown
 }
 
 function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => void }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const canWrite = useCanWrite('returns:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')
@@ -101,7 +110,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
 
   async function handleValuate() {
     if (!condition) {
-      setError('Please select a condition.')
+      setError(t('returns.card.selectCondition'))
       return
     }
     setIsSubmitting(true)
@@ -113,8 +122,8 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         body: JSON.stringify({ condition, notes: notes.trim() || undefined, restock: condition === 'good' }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed')
-      toast.success('Valuation saved.')
+      if (!res.ok) throw new Error(data.error || t('returns.card.failed'))
+      toast.success(t('returns.card.saved'))
       onValuated()
     } catch (err: any) {
       toast.error(err.message)
@@ -140,48 +149,51 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
           <span
             className={badgeCls(STATUS_TONE[row.status] ?? 'muted')}
           >
-            {STATUS_LABELS[row.status] || row.status}
+            {/* i18n-keys: admin.commerce.returns.status.* */}
+            {STATUS_KEYS[row.status] ? t(`returns.status.${STATUS_KEYS[row.status]}`) : row.status}
           </span>
           <span className={`${badgeCls()} capitalize`}>
-            {row.type}
+            {/* i18n-keys: admin.commerce.returns.type.* */}
+            {row.type === 'refund' || row.type === 'replacement' ? t(`returns.type.${row.type}`) : row.type}
           </span>
         </div>
-        <span className="text-xs text-foreground-muted shrink-0">{new Date(row.created_at).toLocaleDateString('en-IN')}</span>
+        <span className="text-xs text-foreground-muted shrink-0">{f.date(row.created_at, DMY)}</span>
       </div>
 
       <div className="p-4 space-y-4">
         {/* Customer + reason */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm [&>*]:min-w-0">
           <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">Customer</p>
-            <p className="font-medium text-foreground">{customerName(row)}</p>
+            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.customer')}</p>
+            <p className="font-medium text-foreground">{customerName(row, t('returns.card.unknown'))}</p>
             <p className="text-foreground-muted text-xs break-words">{row.user_email || row.customer_email || ''}</p>
           </div>
           <div>
-            <p className="text-foreground-secondary text-xs mb-0.5">Reason</p>
-            <p className="font-medium text-foreground">{REASON_LABELS[row.reason] || row.reason}</p>
+            <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.cols.reason')}</p>
+            {/* i18n-keys: admin.commerce.returns.reason.* */}
+            <p className="font-medium text-foreground">{REASON_KEYS[row.reason] ? t(`returns.reason.${REASON_KEYS[row.reason]}`) : row.reason}</p>
           </div>
           {row.rvp_awb_number && (
             <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>
+              <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
               <p className="font-mono text-sm text-foreground">{row.rvp_awb_number}</p>
               {row.rvp_created_at && (
                 <p className="text-xs text-foreground-muted">
-                  {new Date(row.rvp_created_at).toLocaleDateString('en-IN')}
+                  {f.date(row.rvp_created_at, DMY)}
                 </p>
               )}
             </div>
           )}
           {row.return_tracking_number && (
             <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">Return tracking</p>
+              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
               <p className="font-mono text-sm text-foreground break-words">{row.return_tracking_number}</p>
             </div>
           )}
           {row.received_at && (
             <div>
-              <p className="text-foreground-secondary text-xs mb-0.5">Received at</p>
-              <p className="font-medium text-foreground">{new Date(row.received_at).toLocaleDateString('en-IN')}</p>
+              <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.receivedAt')}</p>
+              <p className="font-medium text-foreground">{f.date(row.received_at, DMY)}</p>
             </div>
           )}
         </div>
@@ -190,10 +202,11 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         {row.items && row.items.length > 0 && (
           <div>
             <p className="text-xs text-foreground-secondary mb-2">
-              Items being returned ({row.items.length}) ·{' '}
-              <span className="font-medium text-foreground">
-                Total refund: ₹{row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}
-              </span>
+              {t.rich('returns.card.itemsReturned', {
+                count: row.items.length,
+                amount: `₹${row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}`,
+                total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+              })}
             </p>
             <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
               {row.items.map(item => (
@@ -204,7 +217,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                   </div>
                   <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
-                      Qty {fmtQty(item.quantity)} × ₹{parseFloat(String(item.unit_price)).toFixed(0)}
+                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
                     </p>
                     <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
                   </div>
@@ -217,7 +230,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         {/* Customer description */}
         {row.description && (
           <div>
-            <p className="text-xs text-foreground-secondary mb-1">Customer description</p>
+            <p className="text-xs text-foreground-secondary mb-1">{t('returns.card.description')}</p>
             <p className="text-sm text-foreground bg-surface-secondary rounded-lg border border-border-default px-3 py-2 break-words">
               {row.description}
             </p>
@@ -227,7 +240,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         {/* Customer images */}
         {row.image_urls && row.image_urls.length > 0 && (
           <div>
-            <p className="text-xs text-foreground-secondary mb-2">Customer photos ({row.image_urls.length})</p>
+            <p className="text-xs text-foreground-secondary mb-2">{t('returns.card.photos', { count: row.image_urls.length })}</p>
             <div className="flex gap-2 flex-wrap">
               {row.image_urls.map((url, i) => (
                 <button
@@ -237,7 +250,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                   className="w-20 h-20 rounded-lg overflow-hidden border border-border-default hover:border-accent-500 transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Return photo ${i + 1}`} className="w-full h-full object-cover" />
+                  <img src={url} alt={t('returns.card.photoN', { n: i + 1 })} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -251,18 +264,21 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
               <div className="flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/5 px-3 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
                 <span className="text-foreground">
-                  Valuation complete — <strong className="capitalize">{row.valuation_condition}</strong>
-                  {row.valuation_condition === 'good' ? ' (will restock)' : ' (no restock)'}
+                  {t.rich(row.valuation_condition === 'good' ? 'returns.card.completeRestock' : 'returns.card.completeNoRestock', {
+                    // i18n-keys: admin.commerce.returns.condition.*
+                    condition: CONDITION_OPTIONS.some(o => o.value === row.valuation_condition) ? t(`returns.condition.${row.valuation_condition}`) : (row.valuation_condition ?? ''),
+                    b: chunks => <strong className="capitalize">{chunks}</strong>,
+                  })}
                   {row.valuated_at && (
                     <span className="ml-1 text-foreground-muted">
-                      · {new Date(row.valuated_at).toLocaleDateString('en-IN')}
+                      · {f.date(row.valuated_at, DMY)}
                     </span>
                   )}
                 </span>
               </div>
             ) : canWrite ? (
               <div className="space-y-3">
-                <p className="text-sm font-medium text-foreground">Item Valuation</p>
+                <p className="text-sm font-medium text-foreground">{t('returns.card.itemValuation')}</p>
 
                 {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
 
@@ -280,21 +296,22 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-500'
                       }`}
                     >
-                      <span className="block">{opt.label}</span>
-                      <span className="block text-xs mt-0.5 opacity-75">{opt.description}</span>
+                      {/* i18n-keys: admin.commerce.returns.options.* */}
+                      <span className="block">{t(`returns.options.${opt.value}.label`)}</span>
+                      <span className="block text-xs mt-0.5 opacity-75">{t(`returns.options.${opt.value}.description`)}</span>
                     </button>
                   ))}
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">
-                    Valuation notes (optional)
+                    {t('returns.card.notes')}
                   </label>
                   <TextArea
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
                     rows={2}
-                    placeholder="e.g. screen cracked, packaging torn..."
+                    placeholder={t('returns.card.notesPlaceholder')}
                     className="resize-none"
                     />
                 </div>
@@ -305,7 +322,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                   disabled={isSubmitting || !condition}
                   className="control-md w-full justify-center bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Saving...' : 'Complete Valuation'}
+                  {isSubmitting ? tc('status.saving') : t('returns.card.complete')}
                 </button>
               </div>
             ) : null}
@@ -314,10 +331,10 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
       </div>
 
       {/* Lightbox */}
-      <Dialog open={!!lightboxUrl} onClose={() => setLightboxUrl(null)} title="Return photo" size="xl">
+      <Dialog open={!!lightboxUrl} onClose={() => setLightboxUrl(null)} title={t('returns.card.photo')} size="xl">
         {lightboxUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={lightboxUrl} alt="Return photo" className="mx-auto max-h-[70vh] rounded-lg object-contain" />
+          <img src={lightboxUrl} alt={t('returns.card.photo')} className="mx-auto max-h-[70vh] rounded-lg object-contain" />
         )}
       </Dialog>
     </div>
@@ -325,20 +342,21 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
 }
 
 const STATUS_TABS = [
-  { key: 'all', label: 'All active' },
-  { key: 'pending_approval', label: 'Pending approval' },
-  { key: 'history', label: 'History' },
+  { key: 'all', labelKey: 'allActive' },
+  { key: 'pending_approval', labelKey: 'pendingApproval' },
+  { key: 'history', labelKey: 'history' },
 ]
 
 const OUTCOMES = ['all', 'approved', 'rejected']
 const PAGE_SIZE = 20
 
 export default function AdminReturnsClient() {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   // The bucket and history outcome live in the URL beside the list filters.
-  const activeTab = STATUS_TABS.some(t => t.key === sp.get('bucket')) ? (sp.get('bucket') as string) : 'all'
+  const activeTab = STATUS_TABS.some(s => s.key === sp.get('bucket')) ? (sp.get('bucket') as string) : 'all'
   const historyFilter = OUTCOMES.includes(sp.get('outcome') || '') ? (sp.get('outcome') as string) : 'all'
   const filters = useFilterQuery(RETURN_FIELDS)
   const setView = (patch: Record<string, string | null>) => {
@@ -383,7 +401,8 @@ export default function AdminReturnsClient() {
                   : 'text-foreground-secondary hover:text-foreground'
               }`}
             >
-              {tab.label}
+              {/* i18n-keys: admin.commerce.returns.bucket.* */}
+              {t(`returns.bucket.${tab.labelKey}`)}
             </button>
           ))}
         </div>
@@ -391,9 +410,9 @@ export default function AdminReturnsClient() {
         {activeTab === 'history' && (
           <div className="flex w-fit h-control items-stretch gap-1 rounded-lg border border-border-default bg-surface-secondary p-0.5">
             {[
-              { key: 'all', label: 'All' },
-              { key: 'approved', label: 'Approved' },
-              { key: 'rejected', label: 'Rejected' },
+              { key: 'all', label: t('returns.outcome.all') },
+              { key: 'approved', label: t('returns.outcome.approved') },
+              { key: 'rejected', label: t('returns.outcome.rejected') },
             ].map(f => (
               <button
                 key={f.key}
@@ -412,7 +431,7 @@ export default function AdminReturnsClient() {
         )}
       </div>
 
-      <ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun="Returns" tab="list" exportable />
+      <ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable />
 
       {list.loading ? (
         <RequestCardsLoading />
@@ -421,14 +440,14 @@ export default function AdminReturnsClient() {
       ) : returns.length === 0 ? (
         <EmptyState
           title={filters
-            ? 'No returns match these filters'
+            ? t('returns.empty.filtered')
             : activeTab === 'history'
               ? historyFilter === 'approved'
-                ? 'No approved returns'
+                ? t('returns.empty.approved')
                 : historyFilter === 'rejected'
-                  ? 'No rejected returns'
-                  : 'No completed or rejected returns'
-              : 'No active return requests'}
+                  ? t('returns.empty.rejected')
+                  : t('returns.empty.history')
+              : t('returns.empty.active')}
         />
       ) : (
         <div className="space-y-3">
@@ -437,7 +456,7 @@ export default function AdminReturnsClient() {
           ))}
         </div>
       )}
-      <InfiniteFooter shown={returns.length} control={list} noun="requests" />
+      <InfiniteFooter shown={returns.length} control={list} noun={t('returns.requestsNoun')} />
     </div>
   )
 }

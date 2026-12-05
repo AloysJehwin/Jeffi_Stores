@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { EmptyState, badgeCls, fieldInputCls } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
@@ -23,13 +25,7 @@ interface AdminOffer {
   looksInternal: boolean
 }
 
-const METHOD_LABELS: Record<string, string> = {
-  card: 'Card',
-  emi: 'EMI',
-  upi: 'UPI',
-  netbanking: 'Netbanking',
-  wallet: 'Wallet',
-}
+const NAMED_METHODS = ['card', 'emi', 'upi', 'netbanking', 'wallet']
 
 function daysLeft(iso: string | null): number | null {
   if (!iso) return null
@@ -38,6 +34,9 @@ function daysLeft(iso: string | null): number | null {
 
 export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boolean }) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const hasWriteScope = useCanWrite('coupons:write')
   const canWrite = canWriteProp && hasWriteScope
   const [offers, setOffers] = useState<AdminOffer[]>([])
@@ -56,11 +55,11 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
       setOffers(d.offers || [])
       setProblem(d.problem ?? null)
     } catch {
-      showToast('Could not load offers from Razorpay', 'error')
+      showToast(t('offers.bank.loadFailed'), 'error')
     } finally {
       setLoading(false)
     }
-  }, [showToast])
+  }, [showToast, t])
 
   useEffect(() => {
     load()
@@ -77,13 +76,13 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(d.error || 'Update failed', 'error')
+        showToast(d.error || t('offers.bank.updateFailed'), 'error')
         return
       }
-      showToast('Offer updated', 'success')
+      showToast(t('offers.bank.updated'), 'success')
       await load()
     } catch {
-      showToast('Update failed', 'error')
+      showToast(t('offers.bank.updateFailed'), 'error')
     } finally {
       setSaving(null)
     }
@@ -96,9 +95,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-foreground">
-            Offers are created in the Razorpay dashboard, not here — Razorpay&apos;s API does not allow creating them.
-            This page controls which of your account&apos;s offers appear on product pages, how they read, and in what
-            order.
+            {t('offers.bank.intro')}
           </p>
           <ExportButton exportKey="offers.bank" />
         </div>
@@ -107,8 +104,8 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
         ) : (
           <p className="text-xs text-foreground-muted mt-2">
             {problem
-              ? 'Could not read offers from Razorpay — see below.'
-              : `${offers.length} active on the account · ${visibleCount} shown on the storefront`}
+              ? t('offers.bank.readFailed')
+              : t('offers.bank.summary', { active: offers.length, shown: visibleCount })}
           </p>
         )}
       </div>
@@ -119,17 +116,17 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
             {problem.reason === 'test_mode'
-              ? 'Offers cannot be listed on test keys'
+              ? t('offers.bank.testMode')
               : problem.reason === 'no_keys'
-                ? 'Razorpay keys are not configured'
-                : 'Could not reach Razorpay'}
+                ? t('offers.bank.noKeys')
+                : t('offers.bank.unreachable')}
           </p>
           <p className="text-xs text-foreground-secondary mt-1">{problem.detail}</p>
         </div>
       )}
 
       {!loading && !problem && offers.length === 0 && (
-        <EmptyState title="No active offers on this Razorpay account." />
+        <EmptyState title={t('offers.bank.empty')} />
       )}
 
       <div className="space-y-3">
@@ -146,28 +143,30 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                     </span>
                     {o.titleOverride && (
                       <span className={badgeCls('muted')}>
-                        edited
+                        {t('offers.bank.edited')}
                       </span>
                     )}
                     {o.looksInternal && (
                       <span className={badgeCls('amber')}>
-                        looks internal
+                        {t('offers.bank.looksInternal')}
                       </span>
                     )}
                   </div>
 
                   {o.titleOverride && (
-                    <div className="text-xs text-foreground-muted mt-1 break-words">Razorpay: {o.title}</div>
+                    <div className="text-xs text-foreground-muted mt-1 break-words">{t('offers.bank.razorpayText', { title: o.title })}</div>
                   )}
 
                   <div className="flex items-center gap-3 mt-2 text-xs text-foreground-muted flex-wrap">
                     <span className="font-mono">{o.id}</span>
                     {o.issuers.length > 0 && <span>{o.issuers.join(', ')}</span>}
-                    {o.methods.length > 0 && <span>{o.methods.map(m => METHOD_LABELS[m] ?? m).join(' · ')}</span>}
+                    {/* i18n-keys: admin.commerce.offers.bank.method.* */}
+                    {o.methods.length > 0 && <span>{o.methods.map(m => (NAMED_METHODS.includes(m) ? t(`offers.bank.method.${m}`) : m)).join(' · ')}</span>}
                     {o.endsAt && (
                       <span className={expiringSoon ? 'text-amber-600 dark:text-amber-400' : ''}>
-                        ends {new Date(o.endsAt).toLocaleDateString('en-IN')}
-                        {d !== null && d >= 0 ? ` · ${d}d` : ' · expired'}
+                        {d !== null && d >= 0
+                          ? t('offers.bank.endsIn', { date: f.date(o.endsAt, { day: 'numeric', month: 'numeric', year: 'numeric' }), days: d })
+                          : t('offers.bank.endsExpired', { date: f.date(o.endsAt, { day: 'numeric', month: 'numeric', year: 'numeric' }) })}
                       </span>
                     )}
                   </div>
@@ -179,7 +178,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                       checked={o.isVisible}
                       disabled={saving === o.id}
                       onChange={on => patch(o.id, { isVisible: on })}
-                      label={o.isVisible ? 'Shown' : 'Hidden'}
+                      label={o.isVisible ? t('offers.bank.shown') : t('offers.bank.hidden')}
                     />
                   )}
                 </div>
@@ -215,13 +214,13 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                         }}
                         className="control-md bg-accent-500 hover:bg-accent-600 text-white font-medium"
                       >
-                        Save
+                        {tc('actions.save')}
                       </button>
                       <button
                         onClick={() => setEditing(null)}
                         className="control-md border border-border-default text-foreground hover:bg-surface-secondary"
                       >
-                        Cancel
+                        {tc('actions.cancel')}
                       </button>
                     </>
                   ) : (
@@ -233,18 +232,18 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                         }}
                         className="text-sm text-accent-500 hover:underline"
                       >
-                        {o.titleOverride ? 'Edit wording' : 'Override wording'}
+                        {o.titleOverride ? t('offers.bank.editWording') : t('offers.bank.overrideWording')}
                       </button>
                       {o.titleOverride && (
                         <button
                           onClick={() => patch(o.id, { titleOverride: null })}
                           className="text-sm text-foreground-muted hover:text-foreground"
                         >
-                          Reset to Razorpay wording
+                          {t('offers.bank.reset')}
                         </button>
                       )}
                       <label className="ml-auto flex items-center gap-2 text-xs text-foreground-muted">
-                        Order
+                        {t('offers.bank.order')}
                         <input
                           type="number"
                           min={0}
@@ -264,7 +263,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
 
               {o.terms && (
                 <details className="mt-3">
-                  <summary className="text-xs text-foreground-muted cursor-pointer">Terms from Razorpay</summary>
+                  <summary className="text-xs text-foreground-muted cursor-pointer">{t('offers.bank.terms')}</summary>
                   <p className="text-xs text-foreground-muted mt-2 whitespace-pre-wrap break-words">{o.terms}</p>
                 </details>
               )}

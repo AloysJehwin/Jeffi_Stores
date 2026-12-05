@@ -2,16 +2,20 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
-import { SUBSCRIPTION_STATUS, fmtDate, inr } from '../_status'
+import { formatters, intervalText, statusMap } from '../_status'
 import type { AdminSubscriptionListItem as SubscriptionRow } from '@/lib/queries/subscriptions'
 
 function Status({ s }: { s: SubscriptionRow }) {
+  const t = useTranslations('admin.commerce')
+  const { fmtDate } = formatters(useLocale())
+  const map = statusMap(t)
   return (
     <>
-      <StatusBadge status={s.status} map={SUBSCRIPTION_STATUS} label={s.statusLabel} />
-      {s.cancelAtCycleEnd && s.status === 'active' && <p className="mt-1 text-xs text-foreground-muted">Ends {fmtDate(s.currentEnd)}</p>}
+      <StatusBadge status={s.status} map={map} label={map[s.status]?.label ?? s.statusLabel} />
+      {s.cancelAtCycleEnd && s.status === 'active' && <p className="mt-1 text-xs text-foreground-muted">{t('subscriptions.table.ends', { date: fmtDate(s.currentEnd) })}</p>}
     </>
   )
 }
@@ -33,6 +37,9 @@ export default function SubscriptionsTable({
   status?: string
   search?: string
 }) {
+  const t = useTranslations('admin.commerce')
+  const { inr, fmtDate } = formatters(useLocale())
+  const plan = (s: SubscriptionRow) => intervalText(t, s.interval, s.intervalLabel)
   const href = (s: SubscriptionRow) => ap(`/admin/subscriptions/${s.id}/view`)
   // Clone every param so advancing page keeps tab/filters; otherwise the parent Suspense re-keys.
   const sp = useSearchParams()
@@ -47,7 +54,7 @@ export default function SubscriptionsTable({
   const cols: DataCol<SubscriptionRow>[] = [
     {
       key: 'customer',
-      label: 'Customer',
+      label: t('subscriptions.cols.customer'),
       sortParam: 'customer',
       render: s => (
         <>
@@ -60,31 +67,31 @@ export default function SubscriptionsTable({
     },
     {
       key: 'product',
-      label: 'Product',
+      label: t('subscriptions.cols.product'),
       sortParam: 'product',
       render: s => (
         <>
           {s.productName}
-          {s.isDigital && <span className="ml-2 text-xs text-foreground-muted">Digital</span>}
+          {s.isDigital && <span className="ml-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
         </>
       ),
     },
     {
       key: 'plan',
-      label: 'Plan',
+      label: t('subscriptions.cols.plan'),
       sortParam: 'plan',
       hideBelow: 'lg',
       render: s => (
         <>
-          {s.intervalLabel}
+          {plan(s)}
           {s.quantity > 1 && <span className="text-foreground-muted"> × {s.quantity}</span>}
         </>
       ),
     },
-    { key: 'amount', label: 'Per cycle', num: true, sortParam: 'amount', render: s => inr(s.amount) },
-    { key: 'cycle', label: 'Cycle', sortParam: 'cycle', sortType: 'number', hideBelow: 'lg', render: s => `${s.currentCycle}${s.totalCycles ? ` of ${s.totalCycles}` : ''}` },
-    { key: 'next', label: 'Next charge', sortParam: 'next', sortType: 'date', hideBelow: 'xl', render: s => (s.status === 'active' && !s.cancelAtCycleEnd ? fmtDate(s.currentEnd) : '—') },
-    { key: 'status', label: 'Status', sortParam: 'status', render: s => <Status s={s} /> },
+    { key: 'amount', label: t('subscriptions.cols.perCycle'), num: true, sortParam: 'amount', render: s => inr(s.amount) },
+    { key: 'cycle', label: t('subscriptions.cols.cycle'), sortParam: 'cycle', sortType: 'number', hideBelow: 'lg', render: s => (s.totalCycles ? t('subscriptions.table.cycleOf', { current: s.currentCycle, total: s.totalCycles }) : `${s.currentCycle}`) },
+    { key: 'next', label: t('subscriptions.cols.nextCharge'), sortParam: 'next', sortType: 'date', hideBelow: 'xl', render: s => (s.status === 'active' && !s.cancelAtCycleEnd ? fmtDate(s.currentEnd) : '—') },
+    { key: 'status', label: t('subscriptions.cols.status'), sortParam: 'status', render: s => <Status s={s} /> },
   ]
 
   return (
@@ -99,7 +106,7 @@ export default function SubscriptionsTable({
       page={page}
       pageSize={pageSize}
       pageHref={pageHref}
-      empty="No subscriptions found"
+      empty={t('subscriptions.table.empty')}
       mobileCard={s => (
         <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="flex justify-between gap-2">
@@ -110,8 +117,9 @@ export default function SubscriptionsTable({
           </div>
           <p className="text-sm text-foreground-secondary">{s.productName}</p>
           <p className="mt-1 text-xs text-foreground-muted">
-            {s.intervalLabel} · {inr(s.amount)} · cycle {s.currentCycle}
-            {s.totalCycles ? ` of ${s.totalCycles}` : ''}
+            {s.totalCycles
+              ? t('subscriptions.table.mobileMetaOf', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle, total: s.totalCycles })
+              : t('subscriptions.table.mobileMeta', { plan: plan(s), amount: inr(s.amount), current: s.currentCycle })}
           </p>
         </Link>
       )}
