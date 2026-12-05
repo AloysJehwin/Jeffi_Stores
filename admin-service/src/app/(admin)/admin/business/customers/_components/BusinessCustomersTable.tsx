@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
-import { APPROVAL_STATUS, fmtDay } from '../../_status'
+import { approvalStatus, fmtDay } from '../../_status'
 import BusinessCustomersMobileList from './BusinessCustomersMobileList'
 
 export interface BusinessCustomerRow {
@@ -20,10 +21,12 @@ export interface BusinessCustomerRow {
 
 // Page links fall back to the current URL with ?page set, which carries tab/status/search as before.
 export default function BusinessCustomersTable({ customers, total, page, pageSize, loadPage }: { customers: BusinessCustomerRow[]; total: number; page: number; pageSize: number; loadPage?: LoadPage<BusinessCustomerRow> }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const cols: DataCol<BusinessCustomerRow>[] = [
     {
       key: 'company',
-      label: 'Company',
+      label: t('business.col.company'),
       sortParam: 'company',
       render: c => (
         <Link href={c.href} className="font-medium text-foreground hover:text-accent-500 transition-colors">
@@ -33,7 +36,7 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
     },
     {
       key: 'contact',
-      label: 'Contact',
+      label: t('business.col.contact'),
       sortParam: 'contact',
       render: c => (
         <div className="min-w-0">
@@ -44,10 +47,10 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
         </div>
       ),
     },
-    { key: 'gst', label: 'GST', sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary">{c.gst_number}</span> },
-    { key: 'industry', label: 'Industry', sortParam: 'industry', hideBelow: 'lg', render: c => <span className="text-foreground-secondary">{c.industry}</span> },
-    { key: 'status', label: 'Status', sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={APPROVAL_STATUS} /> },
-    { key: 'joined', label: 'Joined', sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at)}</span> },
+    { key: 'gst', label: t('business.col.gst'), sortParam: 'gst', hideBelow: 'lg', render: c => <span className="font-mono text-xs text-foreground-secondary">{c.gst_number}</span> },
+    { key: 'industry', label: t('business.col.industry'), sortParam: 'industry', hideBelow: 'lg', render: c => <span className="text-foreground-secondary">{c.industry}</span> },
+    { key: 'status', label: t('business.col.status'), sortParam: 'status', render: c => <StatusBadge status={c.approval_status} map={approvalStatus(t)} /> },
+    { key: 'joined', label: t('business.col.joined'), sortParam: 'created_at', sortType: 'date', render: c => <span className="text-xs text-foreground-secondary">{fmtDay(c.created_at, locale)}</span> },
   ]
 
   return (
@@ -62,8 +65,8 @@ export default function BusinessCustomersTable({ customers, total, page, pageSiz
       page={page}
       pageSize={pageSize}
       mobile={rows => <BusinessCustomersMobileList customers={rows} />}
-      empty={{ title: 'No business customers found.' }}
-      rowActions={c => [{ key: 'view', kind: 'view', label: 'View customer', href: c.href }]}
+      empty={{ title: t('business.customers.empty') }}
+      rowActions={c => [{ key: 'view', kind: 'view', label: t('business.customers.view'), href: c.href }]}
     />
   )
 }

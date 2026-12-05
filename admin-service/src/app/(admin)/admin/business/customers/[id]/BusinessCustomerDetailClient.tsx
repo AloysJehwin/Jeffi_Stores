@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
@@ -9,7 +10,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, fieldInputCls, useActionToast } from '@/components/admin/kit'
-import { APPROVAL_STATUS, fmtDay } from '../../_status'
+import { approvalStatus, fmtDay } from '../../_status'
 import { ChangeLog } from '@/components/admin/change-log'
 import DetailLoading from './view/loading'
 
@@ -42,6 +43,8 @@ interface Category {
 }
 
 export default function BusinessCustomerDetailClient({ id }: { id: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const canWrite = useCanWrite('business_customers:write')
   const confirm = useConfirm()
   const [customer, setCustomer] = useState<Customer | null>(null)
@@ -81,9 +84,9 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
     })
     if (res.ok) {
       setCustomer(c => (c ? { ...c, approval_status: 'approved' } : c))
-      showToast('Account approved')
+      showToast(t('business.customers.detail.approved'))
     } else {
-      showToast('Failed to approve', 'error')
+      showToast(t('business.customers.detail.approveFailed'), 'error')
     }
     setActionLoading(false)
   }
@@ -99,9 +102,9 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
     if (res.ok) {
       setCustomer(c => (c ? { ...c, approval_status: 'rejected', rejection_note: rejectionNote } : c))
       setShowRejectForm(false)
-      showToast('Account rejected')
+      showToast(t('business.customers.detail.rejected'))
     } else {
-      showToast('Failed to reject', 'error')
+      showToast(t('business.customers.detail.rejectFailed'), 'error')
     }
     setActionLoading(false)
   }
@@ -109,7 +112,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   // 0 deletes the discount, from Remove or typed into the field. False when the admin backs out.
   const handleDiscountChange = async (categoryId: string, pct: number) => {
     const old = pct === 0 ? discounts.find(d => d.category_id === categoryId) : undefined
-    if (old && !(await confirm({ title: 'Remove this discount?', message: `The ${old.discount_pct}% discount on ${old.category_name} is removed.`, confirmLabel: 'Remove', variant: 'danger' }))) return false
+    if (old && !(await confirm({ title: t('business.customers.detail.removeDiscountTitle'), message: t('business.customers.detail.removeDiscountMessage', { pct: String(old.discount_pct), category: old.category_name }), confirmLabel: t('business.customers.detail.remove'), variant: 'danger' }))) return false
     setSavingDiscount(categoryId)
     const res = await fetch('/api/admin/business/discounts', {
       method: 'POST',
@@ -131,9 +134,9 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           ]
         })
       }
-      showToast('Discount saved')
+      showToast(t('business.customers.detail.discountSaved'))
     } else {
-      showToast('Failed to save discount', 'error')
+      showToast(t('business.customers.detail.discountFailed'), 'error')
     }
     setSavingDiscount(null)
     return true
@@ -152,7 +155,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   if (!customer) {
     return (
       <div className="p-4 sm:p-6">
-        <EmptyState title="Customer not found." />
+        <EmptyState title={t('business.customers.detail.notFound')} />
       </div>
     )
   }
@@ -174,14 +177,14 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
         multiline
         context={`Sent to ${customer.company_name || contact} explaining why their business account application was declined. Polite, brief, factual.`}
       >
-        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder="Rejection reason (optional)" rows={3} className="resize-none pr-8" />
+        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pr-8" />
       </AIEnrichButton>
       <div className="flex gap-2">
         <button onClick={handleReject} disabled={actionLoading} className="control-md flex-1 bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
-          Confirm Reject
+          {t('business.confirmReject')}
         </button>
         <button onClick={() => setShowRejectForm(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-          Cancel
+          {t('business.cancel')}
         </button>
       </div>
     </div>
@@ -201,40 +204,40 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
     <EntityPage
       header={
         <DetailHeader
-          back={{ href: ap('/admin/business/customers'), label: 'Business Customers' }}
+          back={{ href: ap('/admin/business/customers'), label: t('business.customers.title') }}
           media={<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-sm font-bold text-foreground">{initials}</div>}
           title={customer.company_name}
-          status={<StatusBadge status={customer.approval_status} map={APPROVAL_STATUS} />}
+          status={<StatusBadge status={customer.approval_status} map={approvalStatus(t)} />}
           subtitle={customer.email}
           identifiers={[
-            ...(customer.phone ? [{ label: 'Phone', value: `+91 ${customer.phone}` }] : []),
-            { label: 'Joined', value: fmtDay(customer.created_at) },
+            ...(customer.phone ? [{ label: t('business.col.phone'), value: `+91 ${customer.phone}` }] : []),
+            { label: t('business.col.joined'), value: fmtDay(customer.created_at, locale) },
           ]}
         />
       }
       kpis={
         <KpiGrid>
-          <Kpi label="GST number" value={customer.gst_number || '-'} />
-          <Kpi label="Industry" value={customer.industry || '-'} />
-          <Kpi label="Contact" value={contact || '-'} />
-          <Kpi label="Discounts set" value={String(discounts.length)} highlight={discounts.length > 0} />
+          <Kpi label={t('business.gstNumber')} value={customer.gst_number || '-'} />
+          <Kpi label={t('business.col.industry')} value={customer.industry || '-'} />
+          <Kpi label={t('business.col.contact')} value={contact || '-'} />
+          <Kpi label={t('business.customers.detail.discountsSet')} value={String(discounts.length)} highlight={discounts.length > 0} />
         </KpiGrid>
       }
       main={
         <>
-          <Card title="Business profile">
+          <Card title={t('business.customers.detail.profile')}>
             <Fields>
-              <Field label="Company name" value={customer.company_name} />
-              <Field label="GST number" value={customer.gst_number} mono copy={customer.gst_number || undefined} />
-              <Field label="Industry" value={customer.industry} />
-              <Field label="Phone" value={customer.phone ? `+91 ${customer.phone}` : null} />
-              <Field label="Email" value={customer.email} />
-              <Field label="Contact person" value={contact} />
-              <Field span={2} label="Business address" value={customer.business_address} />
+              <Field label={t('business.customers.detail.companyName')} value={customer.company_name} />
+              <Field label={t('business.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number || undefined} />
+              <Field label={t('business.col.industry')} value={customer.industry} />
+              <Field label={t('business.col.phone')} value={customer.phone ? `+91 ${customer.phone}` : null} />
+              <Field label={t('business.col.email')} value={customer.email} />
+              <Field label={t('business.customers.detail.contactPerson')} value={contact} />
+              <Field span={2} label={t('business.customers.detail.businessAddress')} value={customer.business_address} />
             </Fields>
           </Card>
 
-          <Card title="Category discounts" hint="Percent off the customer price per category">
+          <Card title={t('business.customers.detail.categoryDiscounts')} hint={t('business.customers.detail.discountsHint')}>
             {discounts.length > 0 ? (
               <div className="divide-y divide-border-default">
                 {discounts.map(d => (
@@ -257,11 +260,11 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                         className={`${fieldInputCls} w-20 text-right tabular-nums`}
                       />
                       <span className="text-sm text-foreground-secondary">%</span>
-                      {savingDiscount === d.category_id && <span className="text-xs text-accent-500">Saving...</span>}
+                      {savingDiscount === d.category_id && <span className="text-xs text-accent-500">{t('business.customers.detail.saving')}</span>}
                       <RequireWrite scope="business_customers:write">
                         <IconButton
                           icon={ACTION_ICONS.delete.icon}
-                          label="Remove"
+                          label={t('business.customers.detail.remove')}
                           variant="danger"
                           onClick={() => handleDiscountChange(d.category_id, 0)}
                         />
@@ -271,7 +274,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-foreground-muted">No category discounts set yet.</p>
+              <p className="text-sm text-foreground-muted">{t('business.customers.detail.noDiscounts')}</p>
             )}
 
             {availableCategories.length > 0 && (
@@ -279,22 +282,22 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                 <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-border-default pt-4">
                   <div className="w-full sm:min-w-[200px] sm:flex-1 sm:w-auto">
                     <AdminSelect
-                      label="Category"
+                      label={t('business.customers.detail.category')}
                       value={newCategoryId}
                       onChange={setNewCategoryId}
-                      placeholder="Select category..."
+                      placeholder={t('business.customers.detail.selectCategory')}
                       options={availableCategories.map(c => ({ value: c.id, label: c.name }))}
                       sm
                     />
                   </div>
                   <div className="flex w-full gap-2 sm:w-auto">
                     <div className="w-28">
-                      <label className="mb-2 block text-sm font-medium text-foreground-secondary">Discount %</label>
+                      <label className="mb-2 block text-sm font-medium text-foreground-secondary">{t('business.customers.detail.discountPct')}</label>
                       <input
                         type="number"
                         value={newDiscountPct}
                         onChange={e => setNewDiscountPct(e.target.value)}
-                        placeholder="e.g. 10"
+                        placeholder={t('business.customers.detail.discountExample')}
                         min={0}
                         max={100}
                         step={0.5}
@@ -302,7 +305,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                       />
                     </div>
                     <button onClick={handleAddDiscount} disabled={!newCategoryId || !newDiscountPct} className="control-md flex-1 self-end bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50 sm:flex-none">
-                      Add
+                      {t('business.customers.detail.add')}
                     </button>
                   </div>
                 </div>
@@ -313,13 +316,13 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       }
       aside={
         <>
-        <Card title="Approval">
+        <Card title={t('business.customers.detail.approval')}>
           {customer.approval_status === 'pending' && (
             <div className="space-y-3">
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">This account is awaiting your review.</div>
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">{t('business.customers.detail.awaitingReview')}</div>
               <RequireWrite scope="business_customers:write">
-                {approveButton('Approve Account')}
-                {!showRejectForm ? rejectButton('Reject Account') : rejectForm}
+                {approveButton(t('business.customers.detail.approveAccount'))}
+                {!showRejectForm ? rejectButton(t('business.customers.detail.rejectAccount')) : rejectForm}
               </RequireWrite>
             </div>
           )}
@@ -327,19 +330,19 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           {customer.approval_status === 'approved' && (
             <div className="space-y-3">
               <div className="rounded-lg border border-green-500/40 bg-green-500/5 p-3 text-sm text-green-700 dark:text-green-400">
-                Approved{customer.approved_at ? ` on ${fmtDay(customer.approved_at)}` : ''}
+                {customer.approved_at ? t('business.customers.detail.approvedOn', { date: fmtDay(customer.approved_at, locale) }) : t('business.status.approved')}
               </div>
-              <RequireWrite scope="business_customers:write">{!showRejectForm ? rejectButton('Revoke & Reject') : rejectForm}</RequireWrite>
+              <RequireWrite scope="business_customers:write">{!showRejectForm ? rejectButton(t('business.customers.detail.revokeReject')) : rejectForm}</RequireWrite>
             </div>
           )}
 
           {customer.approval_status === 'rejected' && (
             <div className="space-y-3">
               <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-600 dark:text-red-400">
-                Account rejected
+                {t('business.customers.detail.rejected')}
                 {customer.rejection_note && <p className="mt-1 font-normal text-foreground-secondary">{customer.rejection_note}</p>}
               </div>
-              <RequireWrite scope="business_customers:write">{approveButton('Approve Instead')}</RequireWrite>
+              <RequireWrite scope="business_customers:write">{approveButton(t('business.customers.detail.approveInstead'))}</RequireWrite>
             </div>
           )}
         </Card>

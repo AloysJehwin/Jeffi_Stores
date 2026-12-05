@@ -2,12 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
-import { RFQ_STATUS, fmtDay } from '../../_status'
+import { rfqStatus, fmtDay } from '../../_status'
 
 interface RfqItem {
   id: string
@@ -33,30 +35,33 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
   const router = useRouter()
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  const statuses = rfqStatus(t)
   const [selected, setSelected] = useState<RfqItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
   if (rfqs.length === 0) {
-    return <EmptyState title="No RFQs found." />
+    return <EmptyState title={t('business.rfqs.empty')} />
   }
 
   const actions = (r: RfqItem): MobileAction[] => [
-    { key: 'view', label: 'View RFQ', onSelect: () => router.push(r.href) },
+    { key: 'view', label: t('business.rfqs.view'), onSelect: () => router.push(r.href) },
   ]
 
   return (
     <div className="space-y-3">
       {rfqs.map(r => (
-        <MobileListCard key={r.id} ariaLabel={`Open ${r.rfq_number}`} onTap={() => setSelected(r)}>
+        <MobileListCard key={r.id} ariaLabel={t('business.openItem', { name: r.rfq_number })} onTap={() => setSelected(r)}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-mono text-xs font-semibold text-foreground truncate">{r.rfq_number}</p>
               <p className="text-sm text-foreground truncate mt-0.5">{r.company_name || '—'}</p>
             </div>
-            <StatusBadge status={r.status} map={RFQ_STATUS} />
+            <StatusBadge status={r.status} map={statuses} />
           </div>
           <div className="mt-2 text-xs text-foreground-secondary">
-            {r.item_count} items · {fmtDay(r.created_at)}
+            {t('business.rfqs.mobileSummary', { count: Number(r.item_count), n: formatNumber(Number(r.item_count)), date: fmtDay(r.created_at, locale) })}
           </div>
         </MobileListCard>
       ))}
@@ -72,18 +77,18 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
             onClick={() => setActionsOpen(true)}
             className="control-md w-full bg-accent-500 font-semibold text-white hover:bg-accent-600"
           >
-            Actions
+            {t('business.actions')}
           </button>
         }
       >
         {selected && (
           <div className="px-5 py-3">
-            <Field label="Company" value={selected.company_name || '—'} />
-            <Field label="Contact" value={`${selected.first_name} ${selected.last_name || ''}`.trim()} />
-            <Field label="Email" value={selected.email} />
-            <Field label="Items" value={selected.item_count} />
-            <Field label="Status" value={<StatusBadge status={selected.status} map={RFQ_STATUS} />} />
-            <Field label="Submitted" value={fmtDay(selected.created_at)} />
+            <Field label={t('business.col.company')} value={selected.company_name || '—'} />
+            <Field label={t('business.col.contact')} value={`${selected.first_name} ${selected.last_name || ''}`.trim()} />
+            <Field label={t('business.col.email')} value={selected.email} />
+            <Field label={t('business.col.items')} value={selected.item_count} />
+            <Field label={t('business.col.status')} value={<StatusBadge status={selected.status} map={statuses} />} />
+            <Field label={t('business.col.submitted')} value={fmtDay(selected.created_at, locale)} />
           </div>
         )}
       </MobileDetailSheet>

@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { RFQS_INSIGHTS } from './rfqs-insights'
+import { rfqsInsights } from './rfqs-insights'
 import Link from 'next/link'
 import {
   usePeriod,
@@ -42,23 +43,19 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'received', label: 'Received', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'converted', label: 'Converted', color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: true },
+const SERIES: Omit<SeriesDef, 'label'>[] = [
+  { key: 'received', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+  { key: 'converted', color: 'rgb(16 185 129)', kind: 'line', axis: 'count', on: true },
 ]
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'Pending',
-  reviewed: 'Reviewed',
-  negotiating: 'Negotiating',
-  offer_accepted: 'Offer accepted',
-  converted: 'Converted',
-  rejected: 'Rejected',
-}
-
-const waited = (h: number | null) => (h == null ? '-' : h < 24 ? `${Math.round(h)} h` : `${Math.floor(h / 24)} d`)
-
+// i18n-keys: admin.customers.business.rfqs.overview.status.*
+// i18n-keys: admin.customers.business.rfqs.kpi.*
 export default function RfqsOverview() {
+  const t = useTranslations('admin.customers')
+  const series: SeriesDef[] = SERIES.map(s => ({ ...s, label: s.key === 'received' ? t('business.rfqs.overview.received') : t('business.col.converted') }))
+  const statusLabel = (status: string) => (t.has(`business.rfqs.overview.status.${status}`) ? t(`business.rfqs.overview.status.${status}`) : status)
+  const waited = (h: number | null) =>
+    h == null ? '-' : h < 24 ? t('business.rfqs.overview.waitedHours', { n: Math.round(h) }) : t('business.rfqs.overview.waitedDays', { n: Math.floor(h / 24) })
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the RFQ list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(RFQ_FIELDS, { omit: ['from', 'to'] })
@@ -75,8 +72,8 @@ export default function RfqsOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={RFQS_INSIGHTS} />} />
-      <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} period noun="RFQs" tab="overview" exportable />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={rfqsInsights(t)} />} />
+      <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} period noun={t('business.rfqs.noun')} tab="overview" exportable />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading || !data ? (
         !error && <RfqsOverviewSkeleton />
@@ -86,7 +83,7 @@ export default function RfqsOverview() {
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
-                label={k.label}
+                label={t.has(`business.rfqs.kpi.${k.key}`) ? t(`business.rfqs.kpi.${k.key}`) : k.label}
                 value={formatKpi(k.value, k.format)}
                 delta={k.delta}
                 invert={k.invert}
@@ -98,19 +95,19 @@ export default function RfqsOverview() {
           <SplitRow
             scroll="narrow"
             wide={
-              <Section title="RFQs received and converted">
+              <Section title={t('business.rfqs.overview.chartTitle')}>
                 <TrendChart
                   points={data.series}
                   bucket={data.bucket}
-                  series={SERIES}
-                  ariaLabel="RFQs received and converted"
+                  series={series}
+                  ariaLabel={t('business.rfqs.overview.chartTitle')}
                 />
               </Section>
             }
             narrow={
-              <Section title="All RFQs by status">
+              <Section title={t('business.rfqs.overview.byStatus')}>
                 {data.by_status.length === 0 ? (
-                  <p className="text-sm text-foreground-muted">No RFQs yet.</p>
+                  <p className="text-sm text-foreground-muted">{t('business.rfqs.overview.none')}</p>
                 ) : (
                   <ul className="space-y-2">
                     {data.by_status.map(s => (
@@ -119,7 +116,7 @@ export default function RfqsOverview() {
                           href={statusHref(s.status)}
                           className="flex items-center justify-between text-sm hover:text-accent-500"
                         >
-                          <span>{STATUS_LABEL[s.status] ?? s.status}</span>
+                          <span>{statusLabel(s.status)}</span>
                           <span className="tabular-nums">{count(s.count)}</span>
                         </Link>
                       </li>
@@ -130,17 +127,17 @@ export default function RfqsOverview() {
             }
           />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Section title="Top B2B customers">
+            <Section title={t('business.topCustomers')}>
               <Table
                 rows={data.top_customers}
                 rowKey={r => r.user_id}
-                empty="No RFQs in this period"
+                empty={t('business.rfqs.overview.noPeriod')}
                 cols={[
-                  { key: 'name', label: 'Customer', wrap: true, render: r => r.name },
-                  { key: 'received', label: 'RFQs', num: true, hideUnder: 'sm', render: r => count(r.received), sort: r => r.received },
+                  { key: 'name', label: t('business.col.customer'), wrap: true, render: r => r.name },
+                  { key: 'received', label: t('business.col.rfqs'), num: true, hideUnder: 'sm', render: r => count(r.received), sort: r => r.received },
                   {
                     key: 'conv',
-                    label: 'Converted',
+                    label: t('business.col.converted'),
                     hideUnder: 'sm',
                     num: true,
                     render: r => pct(r.conversion_rate),
@@ -148,25 +145,25 @@ export default function RfqsOverview() {
                   },
                   {
                     key: 'quoted',
-                    label: 'Quoted',
+                    label: t('business.col.quoted'),
                     hideUnder: 'sm',
                     num: true,
                     render: r => money(r.quoted_value),
                     sort: r => r.quoted_value,
                   },
-                  { key: 'won', label: 'Won', num: true, render: r => money(r.won_value), sort: r => r.won_value },
+                  { key: 'won', label: t('business.col.won'), num: true, render: r => money(r.won_value), sort: r => r.won_value },
                 ]}
               />
             </Section>
-            <Section title="Waiting for a reply">
+            <Section title={t('business.rfqs.overview.waiting')}>
               <Table
                 rows={data.awaiting}
                 rowKey={r => r.id}
-                empty="Every open RFQ has a reply"
+                empty={t('business.rfqs.overview.allReplied')}
                 cols={[
                   {
                     key: 'rfq',
-                    label: 'RFQ',
+                    label: t('business.col.rfq'),
                     render: r => (
                       <Link
                         href={ap(`/admin/business/rfqs/${r.id}/view`)}
@@ -176,15 +173,15 @@ export default function RfqsOverview() {
                       </Link>
                     ),
                   },
-                  { key: 'company', label: 'Company', hideUnder: 'sm', wrap: true, render: r => r.company_name || '-' },
+                  { key: 'company', label: t('business.col.company'), hideUnder: 'sm', wrap: true, render: r => r.company_name || '-' },
                   {
                     key: 'status',
-                    label: 'Status',
-                    render: r => <Badge tone="amber">{STATUS_LABEL[r.status] ?? r.status}</Badge>,
+                    label: t('business.col.status'),
+                    render: r => <Badge tone="amber">{statusLabel(r.status)}</Badge>,
                   },
                   {
                     key: 'wait',
-                    label: 'Waiting',
+                    label: t('business.col.waiting'),
                     num: true,
                     render: r => waited(r.waiting_hours),
                     sort: r => r.waiting_hours ?? 0,

@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { ChartCard } from '@/components/admin/kit/charts'
 
 export interface RfqTrendPoint {
@@ -9,14 +11,16 @@ const VIEW_W = 560
 const VIEW_H = 140
 const PAD = { top: 10, right: 8, bottom: 20, left: 28 }
 
-function shortMonth(m: string): string {
+function shortMonth(m: string, locale: string): string {
   if (!m) return ''
   const [y, mm] = m.split('-')
-  const d = new Date(Number(y), Number(mm) - 1, 1)
-  return d.toLocaleDateString('en-IN', { month: 'short' })
+  const d = new Date(Date.UTC(Number(y), Number(mm) - 1, 1))
+  return formatDate(d, locale, { month: 'short' }, 'UTC')
 }
 
 export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const points = data.filter(Boolean)
   const hasData = points.length > 0 && points.some(p => p.count > 0)
 
@@ -32,9 +36,9 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
   const xStep = points.length <= 8 ? 1 : Math.ceil(points.length / 7)
 
   return (
-    <ChartCard title="RFQs Received" hint="last 12 months">
+    <ChartCard title={t('business.rfqs.trend.title')} hint={t('business.rfqs.trend.hint')}>
       {!hasData ? (
-        <div className="flex h-40 items-center justify-center text-sm text-foreground-muted">No RFQs yet</div>
+        <div className="flex h-40 items-center justify-center text-sm text-foreground-muted">{t('business.rfqs.trend.empty')}</div>
       ) : (
         <div className="overflow-x-auto">
           <svg
@@ -42,21 +46,21 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
             className="h-40 w-full min-w-[320px]"
             preserveAspectRatio="none"
             role="img"
-            aria-label="RFQs received per month"
+            aria-label={t('business.rfqs.trend.aria')}
           >
-            {yTicks.map((t, i) => (
+            {yTicks.map((tick, i) => (
               <g key={i}>
                 <line
                   x1={PAD.left}
                   x2={VIEW_W - PAD.right}
-                  y1={y(t)}
-                  y2={y(t)}
+                  y1={y(tick)}
+                  y2={y(tick)}
                   className="stroke-border-default"
                   strokeWidth={1}
                   strokeDasharray={i === 0 ? undefined : '3 3'}
                 />
-                <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
-                  {t}
+                <text x={PAD.left - 4} y={y(tick) + 3} textAnchor="end" className="fill-foreground-muted" fontSize={9}>
+                  {tick}
                 </text>
               </g>
             ))}
@@ -72,7 +76,7 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
                 className="fill-accent-500"
               >
                 <title>
-                  {shortMonth(p.month)} {p.month.split('-')[0]}: {p.count}
+                  {shortMonth(p.month, locale)} {p.month.split('-')[0]}: {p.count}
                 </title>
               </rect>
             ))}
@@ -88,7 +92,7 @@ export default function RfqTrendChart({ data }: { data: RfqTrendPoint[] }) {
                     className="fill-foreground-muted"
                     fontSize={9}
                   >
-                    {shortMonth(p.month)}
+                    {shortMonth(p.month, locale)}
                   </text>
                 )
             )}

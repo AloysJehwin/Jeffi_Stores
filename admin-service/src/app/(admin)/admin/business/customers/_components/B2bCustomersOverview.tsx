@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { B2B_CUSTOMERS_INSIGHTS } from './b2b-customers-insights'
+import { b2bCustomersInsights } from './b2b-customers-insights'
 import Link from 'next/link'
 import {
   usePeriod,
@@ -35,12 +36,25 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'sales', label: 'B2B sales', color: 'rgb(16 185 129)', kind: 'area', axis: 'money', on: true },
-  { key: 'orders', label: 'Orders', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count', on: true },
+const SERIES: Omit<SeriesDef, 'label'>[] = [
+  { key: 'sales', color: 'rgb(16 185 129)', kind: 'area', axis: 'money', on: true },
+  { key: 'orders', color: 'rgb(224 123 63)', kind: 'bar', axis: 'count', on: true },
 ]
 
+// Server KPI key to message key.
+// i18n-keys: admin.customers.business.customers.kpi.*
+const KPI_KEY: Record<string, string> = {
+  sales: 'sales', orders: 'orders', aov: 'avgOrder', buyers: 'activeBuyers', accounts: 'approvedAccounts',
+  applications: 'newApplications', outstanding: 'creditOutstanding', overdue: 'over30Days',
+}
+
 export default function B2bCustomersOverview() {
+  const t = useTranslations('admin.customers')
+  const kpiLabel = (key: string, fallback: string) => {
+    const path = `business.customers.kpi.${KPI_KEY[key] ?? key}`
+    return t.has(path) ? t(path) : fallback
+  }
+  const series: SeriesDef[] = SERIES.map(s => ({ ...s, label: s.key === 'sales' ? t('business.customers.kpi.sales') : t('business.col.orders') }))
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the account list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(B2B_FIELDS, { aliases: B2B_ALIASES, omit: ['from', 'to'] })
@@ -50,14 +64,14 @@ export default function B2bCustomersOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={B2B_CUSTOMERS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={b2bCustomersInsights(t)} />} />
       <ListFilters
         entity="business_customers"
         fields={B2B_FIELDS}
         aliases={B2B_ALIASES}
         search={B2B_SEARCH}
         period
-        noun="Accounts"
+        noun={t('business.customers.noun')}
         tab="overview"
         exportable
       />
@@ -70,7 +84,7 @@ export default function B2bCustomersOverview() {
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
-                label={k.label}
+                label={kpiLabel(k.key, k.label)}
                 value={formatKpi(k.value, k.format)}
                 delta={k.delta}
                 invert={k.invert}
@@ -79,21 +93,21 @@ export default function B2bCustomersOverview() {
             ))}
           </KpiGrid>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-          <Section title="B2B sales">
-            <TrendChart points={data.series} bucket={data.bucket} series={SERIES} ariaLabel="B2B sales and orders" />
+          <Section title={t('business.customers.kpi.sales')}>
+            <TrendChart points={data.series} bucket={data.bucket} series={series} ariaLabel={t('business.customers.overview.salesAndOrders')} />
           </Section>
           <SplitRow
             scroll="narrow"
             wide={
-              <Section title="Top B2B customers">
+              <Section title={t('business.topCustomers')}>
                 <Table
                   rows={data.top_customers}
                   rowKey={r => r.key}
-                  empty="No B2B orders in this period"
+                  empty={t('business.customers.overview.noOrders')}
                   cols={[
                     {
                       key: 'name',
-                      label: 'Customer',
+                      label: t('business.col.customer'),
                       render: r =>
                         r.user_id ? (
                           <Link
@@ -106,11 +120,11 @@ export default function B2bCustomersOverview() {
                           r.name
                         ),
                     },
-                    { key: 'orders', label: 'Orders', num: true, render: r => count(r.orders), sort: r => r.orders },
-                    { key: 'sales', label: 'Sales', num: true, render: r => money(r.sales), sort: r => r.sales },
+                    { key: 'orders', label: t('business.col.orders'), num: true, render: r => count(r.orders), sort: r => r.orders },
+                    { key: 'sales', label: t('business.col.sales'), num: true, render: r => money(r.sales), sort: r => r.sales },
                     {
                       key: 'out',
-                      label: 'Outstanding',
+                      label: t('business.col.outstanding'),
                       num: true,
                       render: r => money(r.outstanding),
                       sort: r => r.outstanding,
@@ -120,9 +134,9 @@ export default function B2bCustomersOverview() {
               </Section>
             }
             narrow={
-              <Section title="Applications to review">
+              <Section title={t('business.customers.overview.applications')}>
                 {data.pending.length === 0 ? (
-                  <p className="text-sm text-foreground-muted">No applications waiting.</p>
+                  <p className="text-sm text-foreground-muted">{t('business.customers.overview.noApplications')}</p>
                 ) : (
                   <ul className="divide-y divide-border-default">
                     {data.pending.map(p => (
@@ -139,7 +153,7 @@ export default function B2bCustomersOverview() {
                   </ul>
                 )}
                 <p className="mt-3 text-xs text-foreground-muted">
-                  {count(data.accounts.approved)} approved, {count(data.accounts.rejected)} rejected
+                  {t('business.customers.overview.accountsSummary', { approved: count(data.accounts.approved), rejected: count(data.accounts.rejected) })}
                 </p>
               </Section>
             }
