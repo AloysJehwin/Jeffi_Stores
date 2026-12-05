@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 
 interface Tag {
@@ -40,6 +41,7 @@ function tagClasses(color: string) {
 }
 
 export default function CustomerTags({ customerId, initialTags, canWrite: canWriteProp = false }: CustomerTagsProps) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const canWriteScope = useCanWrite('customers:write')
   const canWrite = canWriteProp && canWriteScope
@@ -95,40 +97,40 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
         method: 'DELETE',
         credentials: 'include',
       })
-      setTags(prev => prev.filter(t => t.tag !== tag))
+      setTags(prev => prev.filter(row => row.tag !== tag))
       router.refresh()
     } finally {
       setBusy(false)
     }
   }
 
-  const assignedSet = new Set(tags.map(t => t.tag))
+  const assignedSet = new Set(tags.map(row => row.tag))
   const available = definitions.filter(d => !assignedSet.has(d.tag))
 
   return (
     <div>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Tags</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('customers.field.tags')}</h2>
 
       {/* Assigned tags */}
       <div className="flex flex-wrap gap-1.5 mb-3">
         {tags.length === 0 ? (
-          <p className="text-xs text-foreground-muted italic">No tags yet</p>
+          <p className="text-xs text-foreground-muted italic">{t('customers.tags.none')}</p>
         ) : (
-          tags.map(t => {
-            const def = definitions.find(d => d.tag === t.tag)
+          tags.map(row => {
+            const def = definitions.find(d => d.tag === row.tag)
             const cls = tagClasses(def?.color ?? 'accent')
             return (
               <span
-                key={t.id}
+                key={row.id}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${cls.badge}`}
               >
-                {t.tag}
+                {row.tag}
                 {canWrite && (
                   <button
                     type="button"
-                    onClick={() => remove(t.tag)}
+                    onClick={() => remove(row.tag)}
                     disabled={busy}
-                    aria-label={`Remove tag ${t.tag}`}
+                    aria-label={t('customers.tags.remove', { tag: row.tag })}
                     className="ml-0.5 opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"
                   >
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -154,13 +156,13 @@ export default function CustomerTags({ customerId, initialTags, canWrite: canWri
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            {available.length === 0 ? 'All tags assigned' : 'Add tag'}
+            {available.length === 0 ? t('customers.tags.allAssigned') : t('customers.tags.add')}
           </button>
 
           {open && available.length > 0 && (
             <div className="absolute z-50 top-full mt-1 left-0 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-2 min-w-[180px] max-w-xs">
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wider px-2 pb-1.5">
-                Select a tag
+                {t('customers.tags.select')}
               </p>
               <div className="flex flex-col gap-0.5">
                 {available.map(def => {

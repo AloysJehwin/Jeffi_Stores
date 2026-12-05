@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect, { type SelectOption } from '@/components/admin/AdminSelect'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import {
@@ -44,6 +45,8 @@ import {
   type BlockType,
 } from './actions'
 import { groupVariables, useTemplateVariables, type ComposerVariable } from './variables'
+import { CAMPAIGN_VARIABLES, MESSAGING_VARIABLES } from './campaign-variables'
+import { TEMPLATE_VARS } from '@/lib/shared/template-vars'
 
 export interface EmailComposerProps {
   value: string
@@ -73,23 +76,48 @@ const INPUT =
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-const BLOCK_OPTIONS: SelectOption[] = [
-  { value: 'paragraph', label: 'Paragraph' },
-  { value: 'h1', label: 'Heading 1' },
-  { value: 'h2', label: 'Heading 2' },
-  { value: 'h3', label: 'Heading 3' },
+const BLOCK_TYPES: BlockType[] = ['paragraph', 'h1', 'h2', 'h3']
+
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+// html.ts answers in English; the dialogs show it translated.
+// i18n-keys: admin.customers.composer.linkError.*
+const LINK_ERRORS: Record<string, string> = {
+  'Enter a URL': 'empty', // i18n-ignore
+  'That link type is not allowed in email': 'type', // i18n-ignore
+  'Use an http(s), mailto: or tel: link': 'scheme', // i18n-ignore
+  'That does not look like a web address': 'address', // i18n-ignore
+}
+const linkError = (t: T, error: string) => (LINK_ERRORS[error] ? t(`composer.linkError.${LINK_ERRORS[error]}`) : error)
+
+// Built-in tokens are translated in the picker; a caller's or store's own show as written.
+// i18n-keys: admin.customers.composer.vars.*
+const KNOWN_VARS = [
+  { group: 'store', list: TEMPLATE_VARS },
+  { group: 'campaign', list: CAMPAIGN_VARIABLES },
+  { group: 'message', list: MESSAGING_VARIABLES },
 ]
+function localiseVariable(v: ComposerVariable, t: T): ComposerVariable {
+  const known = KNOWN_VARS.find(g => g.list.some(k => k.key === v.key && k.label === v.label && k.description === v.description))
+  if (!known) return v
+  const base = `composer.vars.${known.group}.${v.key}`
+  return { ...v, label: t(`${base}.label`), description: t(`${base}.description`) }
+}
 
 export default function EmailComposer({
   value,
   onChange,
-  placeholder = 'Write your email…',
+  placeholder,
   minHeight = 320,
   className = '',
   allowSource = true,
   extraVariables,
   ctaHref,
 }: EmailComposerProps) {
+  const t = useTranslations('admin.customers')
+  const tRef = useRef(t)
+  tRef.current = t
+  const placeholderText = placeholder ?? t('composer.placeholder')
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const lastEmitted = useRef(value)
@@ -98,7 +126,10 @@ export default function EmailComposer({
   const [popover, setPopover] = useState<PopoverState>(null)
   const openLinkRef = useRef<() => void>(() => {})
 
-  const extensions = useMemo(() => buildExtensions(placeholder), [placeholder])
+  const extensions = useMemo(
+    () => buildExtensions(placeholderText, key => tRef.current('composer.chipTitle', { token: `{${key}}` })),
+    [placeholderText]
+  )
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -109,7 +140,7 @@ export default function EmailComposer({
         class: 'ec-content focus:outline-none',
         role: 'textbox',
         'aria-multiline': 'true',
-        'aria-label': 'Email body',
+        'aria-label': t('composer.bodyAria'),
       },
       transformPastedHTML: html => prepareInputHtml(html),
       handleKeyDown: (_view, e) => {
@@ -164,14 +195,14 @@ export default function EmailComposer({
         />
       ) : mode === 'source' ? (
         <div className={`${BAR} flex items-center gap-2 px-2.5`}>
-          <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">HTML source</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('composer.source.heading')}</span>
           <button
             type="button"
             onClick={() => toVisual()}
             className={`${BTN} control-sm ml-auto px-3 text-xs font-semibold`}
           >
             <PencilLine className="w-4 h-4" />
-            Visual editor
+            {t('composer.source.visual')}
           </button>
         </div>
       ) : (
@@ -181,20 +212,20 @@ export default function EmailComposer({
       {mode === 'source' && confirmVisual && (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs bg-amber-500/5 text-amber-700 dark:text-amber-400 border-b border-amber-500/40">
           <span className="flex-1">
-            This HTML has layout markup (tables, divs or images) the visual editor will simplify or drop.
+            {t('composer.source.warning')}
           </span>
           <button type="button" onClick={() => setConfirmVisual(false)} className="underline">
-            Keep HTML
+            {t('composer.source.keep')}
           </button>
           <button type="button" onClick={() => toVisual(true)} className="font-semibold underline">
-            Switch anyway
+            {t('composer.source.switch')}
           </button>
         </div>
       )}
 
       {mode === 'source' ? (
         <textarea
-          aria-label="Email HTML source"
+          aria-label={t('composer.source.aria')}
           value={value}
           onChange={e => {
             lastEmitted.current = e.target.value
@@ -277,6 +308,7 @@ function Toolbar({
   ctaHref?: string
   onSource?: () => void
 }) {
+  const t = useTranslations('admin.customers')
   const rootRef = useRef<HTMLDivElement>(null)
   const chain = () => editor.chain().focus()
   const ts = editor.getAttributes('textStyle') as { fontFamily?: string; fontSize?: string; color?: string }
@@ -288,15 +320,17 @@ function Toolbar({
     setPopover({ kind, left: root ? btn.left - root.left : 0 })
   }
 
+  // i18n-keys: admin.customers.composer.blockType.*
+  const blockOptions: SelectOption[] = BLOCK_TYPES.map(value => ({ value, label: t(`composer.blockType.${value}`) }))
   const fontOptions: SelectOption[] = [
-    { value: '', label: 'Default font' },
-    ...FONT_FAMILIES.map(f => ({ value: f.value, label: f.label })),
+    { value: '', label: t('composer.font.default') },
+    ...FONT_FAMILIES.map(f => ({ value: f.value, label: f.label === 'System sans' ? t('composer.font.system') : f.label })), // i18n-ignore
     ...(ts.fontFamily && !FONT_FAMILIES.some(f => f.value === ts.fontFamily)
       ? [{ value: ts.fontFamily, label: ts.fontFamily.split(',')[0].replace(/['"]/g, '') }]
       : []),
   ]
   const sizeOptions: SelectOption[] = [
-    { value: '', label: 'Size' },
+    { value: '', label: t('composer.font.size') },
     ...FONT_SIZES.map(s => ({ value: s, label: String(parseInt(s, 10)) })),
     ...(ts.fontSize && !FONT_SIZES.includes(ts.fontSize) ? [{ value: ts.fontSize, label: ts.fontSize }] : []),
   ]
@@ -304,10 +338,10 @@ function Toolbar({
   return (
     <div ref={rootRef} className={`relative ${BAR}`}>
       <div className="overflow-hidden">
-        <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-y-1.5 -ml-px">
-          <Group label="History">
+        <div role="toolbar" aria-label={t('composer.toolbar.formatting')} className="flex flex-wrap items-center gap-y-1.5 -ml-px">
+          <Group label={t('composer.toolbar.history')}>
             <ToolBtn
-              label="Undo"
+              label={t('composer.tool.undo')}
               shortcut={`${MOD}Z`}
               disabled={!editor.can().undo()}
               onClick={() => chain().undo().run()}
@@ -315,7 +349,7 @@ function Toolbar({
               <Undo2 className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Redo"
+              label={t('composer.tool.redo')}
               shortcut={`${MOD}Shift+Z`}
               disabled={!editor.can().redo()}
               onClick={() => chain().redo().run()}
@@ -323,12 +357,12 @@ function Toolbar({
               <Redo2 className="w-4 h-4" />
             </ToolBtn>
           </Group>
-          <Group label="Text style" className="gap-1.5 flex-wrap">
+          <Group label={t('composer.toolbar.textStyle')} className="gap-1.5 flex-wrap">
             <AdminSelect
               sm
               className="w-32"
               value={currentBlockType(editor)}
-              options={BLOCK_OPTIONS}
+              options={blockOptions}
               onChange={v => setBlockType(editor, v as BlockType)}
             />
             <AdminSelect
@@ -346,9 +380,9 @@ function Toolbar({
               onChange={v => (v ? chain().setFontSize(v).run() : chain().unsetFontSize().run())}
             />
           </Group>
-          <Group label="Character formatting">
+          <Group label={t('composer.toolbar.character')}>
             <ToolBtn
-              label="Bold"
+              label={t('composer.tool.bold')}
               shortcut={`${MOD}B`}
               active={editor.isActive('bold')}
               onClick={() => chain().toggleBold().run()}
@@ -356,7 +390,7 @@ function Toolbar({
               <Bold className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Italic"
+              label={t('composer.tool.italic')}
               shortcut={`${MOD}I`}
               active={editor.isActive('italic')}
               onClick={() => chain().toggleItalic().run()}
@@ -364,7 +398,7 @@ function Toolbar({
               <Italic className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Underline"
+              label={t('composer.tool.underline')}
               shortcut={`${MOD}U`}
               active={editor.isActive('underline')}
               onClick={() => chain().toggleUnderline().run()}
@@ -372,29 +406,30 @@ function Toolbar({
               <Underline className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Strikethrough"
+              label={t('composer.tool.strikethrough')}
               shortcut={`${MOD}Shift+S`}
               active={editor.isActive('strike')}
               onClick={() => chain().toggleStrike().run()}
             >
               <Strikethrough className="w-4 h-4" />
             </ToolBtn>
-            <ToolBtn label="Text colour" active={popover?.kind === 'color'} onClick={e => toggle('color', e)}>
+            <ToolBtn label={t('composer.tool.textColour')} active={popover?.kind === 'color'} onClick={e => toggle('color', e)}>
               <Palette className="w-4 h-4" style={ts.color ? { color: ts.color } : undefined} />
             </ToolBtn>
           </Group>
-          <Group label="Alignment">
+          <Group label={t('composer.toolbar.alignment')}>
+            {/* i18n-keys: admin.customers.composer.align.* */}
             {(
               [
-                ['left', 'Align left', 'Shift+L', TextAlignStart],
-                ['center', 'Align centre', 'Shift+E', TextAlignCenter],
-                ['right', 'Align right', 'Shift+R', TextAlignEnd],
-                ['justify', 'Justify', 'Shift+J', TextAlignJustify],
+                ['left', 'Shift+L', TextAlignStart],
+                ['center', 'Shift+E', TextAlignCenter],
+                ['right', 'Shift+R', TextAlignEnd],
+                ['justify', 'Shift+J', TextAlignJustify],
               ] as const
-            ).map(([align, label, keys, Icon]) => (
+            ).map(([align, keys, Icon]) => (
               <ToolBtn
                 key={align}
-                label={label}
+                label={t(`composer.align.${align}`)}
                 shortcut={`${MOD}${keys}`}
                 active={editor.isActive({ textAlign: align })}
                 onClick={() => chain().setTextAlign(align).run()}
@@ -403,9 +438,9 @@ function Toolbar({
               </ToolBtn>
             ))}
           </Group>
-          <Group label="Blocks">
+          <Group label={t('composer.toolbar.blocks')}>
             <ToolBtn
-              label="Bulleted list"
+              label={t('composer.tool.bulletList')}
               shortcut={`${MOD}Shift+8`}
               active={editor.isActive('bulletList')}
               onClick={() => chain().toggleBulletList().run()}
@@ -413,7 +448,7 @@ function Toolbar({
               <List className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Numbered list"
+              label={t('composer.tool.numberedList')}
               shortcut={`${MOD}Shift+7`}
               active={editor.isActive('orderedList')}
               onClick={() => chain().toggleOrderedList().run()}
@@ -421,43 +456,43 @@ function Toolbar({
               <ListOrdered className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Quote"
+              label={t('composer.tool.quote')}
               shortcut={`${MOD}Shift+B`}
               active={editor.isActive('blockquote')}
               onClick={() => chain().toggleBlockquote().run()}
             >
               <Quote className="w-4 h-4" />
             </ToolBtn>
-            <ToolBtn label="Divider" onClick={() => chain().setHorizontalRule().run()}>
+            <ToolBtn label={t('composer.tool.divider')} onClick={() => chain().setHorizontalRule().run()}>
               <Minus className="w-4 h-4" />
             </ToolBtn>
           </Group>
-          <Group label="Insert">
+          <Group label={t('composer.toolbar.insert')}>
             <ToolBtn
-              label={inLink ? 'Edit link' : 'Link'}
+              label={inLink ? t('composer.link.edit') : t('composer.tool.link')}
               shortcut={`${MOD}K`}
               active={inLink || popover?.kind === 'link'}
               onClick={e => toggle('link', e)}
             >
               <Link2 className="w-4 h-4" />
             </ToolBtn>
-            <ToolBtn label="Remove link" disabled={!inLink} onClick={() => removeLink(editor)}>
+            <ToolBtn label={t('composer.link.remove')} disabled={!inLink} onClick={() => removeLink(editor)}>
               <Unlink className="w-4 h-4" />
             </ToolBtn>
             <ToolBtn
-              label="Insert button"
+              label={t('composer.button.title')}
               className="px-2.5 text-xs font-semibold"
               active={popover?.kind === 'button'}
               onClick={e => toggle('button', e)}
             >
               <MousePointerClick className="w-4 h-4" />
-              Button
+              {t('composer.tool.button')}
             </ToolBtn>
-            <ToolBtn label="Clear formatting" onClick={() => clearFormatting(editor)}>
+            <ToolBtn label={t('composer.tool.clear')} onClick={() => clearFormatting(editor)}>
               <RemoveFormatting className="w-4 h-4" />
             </ToolBtn>
           </Group>
-          <div role="group" aria-label="Variables and source" className="flex items-center gap-0.5 px-1.5 ml-auto">
+          <div role="group" aria-label={t('composer.toolbar.variablesSource')} className="flex items-center gap-0.5 px-1.5 ml-auto">
             <button
               type="button"
               aria-haspopup="dialog"
@@ -467,10 +502,10 @@ function Toolbar({
               className={`${BTN} control-sm px-2.5 text-xs font-semibold !text-violet-600 dark:!text-violet-400 hover:!bg-violet-500/5 dark:hover:!bg-violet-900/30 ${popover?.kind === 'vars' ? BTN_ON : ''}`}
             >
               <Braces className="w-4 h-4" />
-              Insert variable
+              {t('composer.tool.insertVariable')}
             </button>
             {onSource && (
-              <ToolBtn label="Edit HTML source" onClick={onSource}>
+              <ToolBtn label={t('composer.tool.editSource')} onClick={onSource}>
                 <CodeXml className="w-4 h-4" />
               </ToolBtn>
             )}
@@ -485,7 +520,7 @@ function Toolbar({
               <button
                 key={c}
                 type="button"
-                aria-label={`Colour ${c}`}
+                aria-label={t('composer.colour.swatch', { colour: c })}
                 onClick={() => {
                   chain().setColor(c).run()
                   setPopover(null)
@@ -497,10 +532,10 @@ function Toolbar({
           </div>
           <div className="flex items-center gap-2 mt-2">
             <label className="flex items-center gap-1.5 text-xs text-foreground-muted">
-              Custom
+              {t('composer.colour.custom')}
               <input
                 type="color"
-                aria-label="Custom colour"
+                aria-label={t('composer.colour.customAria')}
                 value={ts.color && /^#[0-9a-f]{6}$/i.test(ts.color) ? ts.color : '#111827'}
                 onChange={e => chain().setColor(e.target.value).run()}
                 className="w-8 h-8 p-0 border-0 bg-transparent"
@@ -514,7 +549,7 @@ function Toolbar({
               }}
               className="ml-auto text-xs text-foreground-muted hover:text-foreground"
             >
-              Reset
+              {t('composer.colour.reset')}
             </button>
           </div>
         </Pop>
@@ -589,7 +624,8 @@ function ButtonDialog({
   defaultUrl?: string
   onClose: () => void
 }) {
-  const [text, setText] = useState('Shop Now')
+  const t = useTranslations('admin.customers')
+  const [text, setText] = useState('Shop Now') // i18n-ignore: goes into the email
   const [url, setUrl] = useState(defaultUrl || 'https://')
   const [error, setError] = useState('')
   return (
@@ -601,11 +637,11 @@ function ButtonDialog({
           if (!res.ok) return setError(res.error)
           onClose()
         }}
-        aria-label="Insert button"
+        aria-label={t('composer.button.title')}
       >
-        <h3 className="text-xs font-semibold text-foreground mb-2">Insert button</h3>
+        <h3 className="text-xs font-semibold text-foreground mb-2">{t('composer.button.title')}</h3>
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-btn-text">
-          Button text
+          {t('composer.button.text')}
         </label>
         <input
           id="ec-btn-text"
@@ -616,7 +652,7 @@ function ButtonDialog({
           className={`${INPUT} mb-2`}
         />
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-btn-url">
-          Link
+          {t('composer.button.link')}
         </label>
         <input
           id="ec-btn-url"
@@ -627,17 +663,17 @@ function ButtonDialog({
             setUrl(e.target.value)
             setError('')
           }}
-          placeholder="https://example.com, mailto:, tel: or {variable}"
+          placeholder={t('composer.link.urlPlaceholder', { token: '{variable}' })}
           aria-invalid={!!error}
           className={INPUT}
         />
         {error && (
           <p role="alert" className="text-[11px] text-red-600 dark:text-red-400 mt-1">
-            {error}
+            {linkError(t, error)}
           </p>
         )}
         <p className="text-[10px] text-foreground-muted mt-1">
-          To change it later, click the button text and use Link.
+          {t('composer.button.hint')}
         </p>
         <div className="flex items-center justify-end gap-2 mt-3">
           <button
@@ -645,13 +681,13 @@ function ButtonDialog({
             onClick={onClose}
             className="px-2.5 py-1 text-xs text-foreground-muted hover:text-foreground"
           >
-            Cancel
+            {t('composer.cancel')}
           </button>
           <button
             type="submit"
             className="px-3 py-1 text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
           >
-            Insert
+            {t('composer.button.insert')}
           </button>
         </div>
       </form>
@@ -660,11 +696,12 @@ function ButtonDialog({
 }
 
 function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; onClose: () => void }) {
+  const t = useTranslations('admin.customers')
   const initial = useMemo(() => getLinkState(editor), [editor])
   const [url, setUrl] = useState(initial.href || 'https://')
   const [text, setText] = useState(initial.text)
   const [error, setError] = useState('')
-  const title = initial.inLink ? 'Edit link' : initial.hasSelection ? 'Link selected text' : 'Insert link'
+  const title = initial.inLink ? t('composer.link.edit') : initial.hasSelection ? t('composer.link.selected') : t('composer.link.insert')
 
   function submit() {
     const res = applyLink(editor, { url, text })
@@ -686,18 +723,18 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
       >
         <h3 className="text-xs font-semibold text-foreground mb-2">{title}</h3>
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-link-text">
-          Text
+          {t('composer.link.text')}
         </label>
         <input
           id="ec-link-text"
           type="text"
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder={initial.hasSelection || initial.inLink ? '' : 'e.g. Track your order'}
+          placeholder={initial.hasSelection || initial.inLink ? '' : t('composer.link.textPlaceholder')}
           className={`${INPUT} mb-2`}
         />
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-link-url">
-          URL
+          {t('composer.link.url')}
         </label>
         <input
           id="ec-link-url"
@@ -709,17 +746,17 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
             setUrl(e.target.value)
             setError('')
           }}
-          placeholder="https://example.com, mailto:, tel: or {variable}"
+          placeholder={t('composer.link.urlPlaceholder', { token: '{variable}' })}
           aria-invalid={!!error}
           aria-describedby={error ? 'ec-link-err' : undefined}
           className={INPUT}
         />
         {error && (
           <p id="ec-link-err" role="alert" className="text-[11px] text-red-600 dark:text-red-400 mt-1">
-            {error}
+            {linkError(t, error)}
           </p>
         )}
-        <p className="text-[10px] text-foreground-muted mt-1">Opens in a new tab.</p>
+        <p className="text-[10px] text-foreground-muted mt-1">{t('composer.link.newTab')}</p>
         <div className="flex items-center gap-2 mt-3">
           {initial.inLink && (
             <button
@@ -730,7 +767,7 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
               }}
               className="text-xs text-red-600 dark:text-red-400 hover:underline"
             >
-              Remove link
+              {t('composer.link.remove')}
             </button>
           )}
           <button
@@ -738,13 +775,13 @@ function LinkDialog({ editor, left, onClose }: { editor: Editor; left: number; o
             onClick={onClose}
             className="ml-auto px-2.5 py-1 text-xs text-foreground-muted hover:text-foreground"
           >
-            Cancel
+            {t('composer.cancel')}
           </button>
           <button
             type="submit"
             className="px-3 py-1 text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
           >
-            {initial.inLink ? 'Update' : 'Apply'}
+            {initial.inLink ? t('composer.link.update') : t('composer.link.apply')}
           </button>
         </div>
       </form>
@@ -763,9 +800,15 @@ function VariablePicker({
   onPick: (key: string) => void
   onClose: () => void
 }) {
+  const t = useTranslations('admin.customers')
   const vars = useTemplateVariables(extra)
   const [q, setQ] = useState('')
-  const sections = groupVariables(vars, q)
+  const sections = groupVariables(vars.map(v => localiseVariable(v, t)), q)
+  // i18n-keys: admin.customers.composer.section.*
+  const sectionTitle = (title: string) => {
+    const key = `composer.section.${title.toLowerCase()}`
+    return t.has(key) ? t(key) : title
+  }
   return (
     <Pop left={left} onClose={onClose} className="w-80 max-h-96 overflow-y-auto">
       <div className="relative mb-2">
@@ -773,17 +816,17 @@ function VariablePicker({
         <input
           autoFocus
           type="search"
-          aria-label="Search variables"
+          aria-label={t('composer.picker.search')}
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder="Search variables"
+          placeholder={t('composer.picker.search')}
           className={`${INPUT} pl-7 text-xs`}
         />
       </div>
-      {sections.length === 0 && <p className="text-xs text-foreground-muted px-2 py-3">No matching variables.</p>}
+      {sections.length === 0 && <p className="text-xs text-foreground-muted px-2 py-3">{t('composer.picker.empty')}</p>}
       {sections.map(s => (
         <div key={s.title} className="mb-2 last:mb-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted px-2 py-1">{s.title}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted px-2 py-1">{sectionTitle(s.title)}</p>
           {s.vars.map(v => (
             <button
               key={v.key}
@@ -796,16 +839,16 @@ function VariablePicker({
                 <code className="min-w-0 [overflow-wrap:anywhere] text-xs text-violet-600 dark:text-violet-400 font-mono">{`{${v.key}}`}</code>
                 <span className="text-[10px] text-foreground-muted shrink-0">{v.label}</span>
               </div>
-              <p className="text-[11px] text-foreground-muted mt-0.5 truncate" title={v.sample ? `${v.description} · e.g. ${v.sample}` : v.description}>
+              <p className="text-[11px] text-foreground-muted mt-0.5 truncate" title={v.sample ? `${v.description} · ${t('composer.picker.example', { sample: v.sample })}` : v.description}>
                 {v.description}
-                {v.sample && <span className="text-foreground-secondary"> · e.g. {v.sample}</span>}
+                {v.sample && <span className="text-foreground-secondary"> · {t('composer.picker.example', { sample: v.sample })}</span>}
               </p>
             </button>
           ))}
         </div>
       ))}
       <p className="text-[10px] text-foreground-muted px-2 pt-2 border-t border-border-default mt-1">
-        Replaced per recipient at send time. Manage variables in Site Controls.
+        {t('composer.picker.footer')}
       </p>
     </Pop>
   )

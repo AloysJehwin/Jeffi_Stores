@@ -1,4 +1,7 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -24,6 +27,7 @@ type SP = { [key: string]: string | undefined }
 
 /** KPIs and the engagement chart over every customer the filters match. */
 async function CustomersStats({ q }: { q: FilterQuery }) {
+  const t = await getTranslations('admin.customers')
   const scope = filterScope(CUSTOMERS_ENTITY, q)
   const [stats, segments, channelMix] = await Promise.all([
     getCustomersSummary(q),
@@ -34,10 +38,10 @@ async function CustomersStats({ q }: { q: FilterQuery }) {
   return (
     <div className="animate-fade-in space-y-4">
       <KpiGrid>
-        <Kpi label="Total customers" value={stats.total.toLocaleString('en-IN')} highlight />
-        <Kpi label="Active" value={stats.active.toLocaleString('en-IN')} />
-        <Kpi label="Inactive" value={stats.inactive.toLocaleString('en-IN')} />
-        <Kpi label="Flagged" value={stats.flagged.toLocaleString('en-IN')} />
+        <Kpi label={t('customers.list.total')} value={formatNumber(stats.total)} highlight />
+        <Kpi label={t('customers.status.active')} value={formatNumber(stats.active)} />
+        <Kpi label={t('customers.status.inactive')} value={formatNumber(stats.inactive)} />
+        <Kpi label={t('customers.status.flagged')} value={formatNumber(stats.flagged)} />
       </KpiGrid>
       <CustomerEngagementChart segments={segments} channelMix={channelMix} />
     </div>
@@ -45,20 +49,21 @@ async function CustomersStats({ q }: { q: FilterQuery }) {
 }
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getTranslations('admin.customers')
   const sp = await searchParams
   const tab = isListUrl(sp, CUSTOMER_FIELDS) ? 'list' : 'overview'
   const host = await getHost()
-  const href = (t: string) => ap(tabHref('/admin/customers', t, sp, CUSTOMER_FIELDS), host)
+  const href = (id: string) => ap(tabHref('/admin/customers', id, sp, CUSTOMER_FIELDS), host)
   const q = normalizeQuery(CUSTOMERS_ENTITY, sp)
   return (
     <PageBody>
-      <PageHeader title="Customers" description="View and manage customer accounts" />
+      <PageHeader title={t('customers.title')} description={t('customers.description')} />
 
       <OverviewTabs
         basePath={ap('/admin/customers', host)}
         active={tab}
         sp={sp}
-        listLabel="Customers"
+        listLabel={t('customers.title')}
         hrefs={{ overview: href('overview'), list: href('list') }}
       />
 
@@ -76,7 +81,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             entity="customers"
             fields={CUSTOMER_FIELDS}
             search={CUSTOMER_SEARCH}
-            noun="Customers"
+            noun={t('customers.title')}
             tab="list"
             exportable
           />
@@ -89,15 +94,18 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 }
 
 function KpiRowSkeleton() {
-  return <LoadingKpis labels={['Total customers', 'Active', 'Inactive', 'Flagged']} />
+  const t = useTranslations('admin.customers')
+  return <LoadingKpis labels={[t('customers.list.total'), t('customers.status.active'), t('customers.status.inactive'), t('customers.status.flagged')]} />
 }
 
 // Keys the table Suspense on the query string so filter/pagination changes re-trigger the shimmer
 // while the stats + filters above stay mounted.
 function CustomersListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
+  const t = useTranslations('admin.customers')
   const key = listKey(resolvedSearchParams)
+  const columns = (['name', 'email', 'phone', 'joined', 'orders', 'health', 'status'] as const).map(f => t(`customers.field.${f}`))
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Name', 'Email', 'Phone', 'Joined', 'Orders', 'Health', 'Status']} numeric={['Orders']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={columns} numeric={[t('customers.field.orders')]} />}>
       <CustomersListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

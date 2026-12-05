@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -49,6 +51,8 @@ function rate(num: number, den: number) {
 }
 
 export default function ScenariosListClient() {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const msg = useMessagingChannels()
@@ -84,11 +88,11 @@ export default function ScenariosListClient() {
         body: JSON.stringify({ enabled: !s.enabled }),
       })
       if (res.ok) {
-        showToast(s.enabled ? 'Scenario paused' : 'Scenario activated', 'success')
+        showToast(s.enabled ? t('scenarios.list.pausedToast') : t('scenarios.list.activatedToast'), 'success')
         await load()
       } else {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed', 'error')
+        showToast(data.error || t('scenarios.list.failed'), 'error')
       }
     } finally {
       setBusy(null)
@@ -98,13 +102,13 @@ export default function ScenariosListClient() {
   async function remove(s: Scenario) {
     if (s.type !== 'custom') return
     if (s.stats.campaigns_count > 0) {
-      showToast('Delete the campaigns using this scenario first', 'error')
+      showToast(t('scenarios.list.deleteFirst'), 'error')
       return
     }
     const ok = await confirm({
-      title: 'Delete scenario?',
-      message: `"${s.name}" will be permanently deleted. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('scenarios.list.deleteTitle'),
+      message: t('scenarios.list.deleteMessage', { name: s.name }),
+      confirmLabel: t('scenarios.list.delete'),
       variant: 'danger',
     })
     if (!ok) return
@@ -115,11 +119,11 @@ export default function ScenariosListClient() {
         credentials: 'include',
       })
       if (res.ok) {
-        showToast('Scenario deleted', 'success')
+        showToast(t('scenarios.list.deleted'), 'success')
         await load()
       } else {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed', 'error')
+        showToast(data.error || t('scenarios.list.failed'), 'error')
       }
     } finally {
       setBusy(null)
@@ -155,20 +159,20 @@ export default function ScenariosListClient() {
                     </span>
                     {s.type === 'custom' ? (
                       <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-purple-500/10 text-purple-700 dark:text-purple-400">
-                        Custom
+                        {t('scenarios.list.custom')}
                       </span>
                     ) : (
                       <span className={badgeCls('blue')}>
-                        Built-in
+                        {t('scenarios.list.builtIn')}
                       </span>
                     )}
                     {s.type === 'custom' && (
                       <span className={badgeCls(s.enabled ? 'green' : 'muted')}>
-                        {s.enabled ? 'Active' : 'Paused'}
+                        {s.enabled ? t('scenarios.active') : t('scenarios.paused')}
                       </span>
                     )}
                     <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-secondary-100 text-secondary-700 dark:bg-secondary-900/40 dark:text-secondary-300">
-                      {s.stats.campaigns_count} campaign{s.stats.campaigns_count === 1 ? '' : 's'}
+                      {t('scenarios.list.campaignCount', { count: s.stats.campaigns_count, n: formatNumber(s.stats.campaigns_count) })}
                     </span>
                   </div>
                   <p className="text-xs text-foreground-secondary mt-1">{s.description}</p>
@@ -180,7 +184,7 @@ export default function ScenariosListClient() {
                       {
                         key: 'toggle',
                         kind: 'toggle',
-                        label: s.enabled ? 'Pause' : 'Activate',
+                        label: s.enabled ? t('scenarios.list.pause') : t('scenarios.list.activate'),
                         variant: s.enabled ? 'default' : 'accent',
                         onSelect: () => toggle(s),
                         busy: busy === s.kind,
@@ -190,14 +194,14 @@ export default function ScenariosListClient() {
                       {
                         key: 'new',
                         icon: Plus,
-                        label: 'New campaign',
+                        label: t('scenarios.list.newCampaign'),
                         href: ap(`/admin/campaigns/new?scenario=${s.kind}`),
                         scope: 'campaigns:write',
                       },
                       {
                         key: 'configure',
                         icon: Settings,
-                        label: 'Configure',
+                        label: t('scenarios.list.configure'),
                         href: ap(`/admin/campaigns/scenarios/${s.kind}`),
                       },
                       {
@@ -217,49 +221,49 @@ export default function ScenariosListClient() {
               </div>
 
               <div className="mt-3 p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
-                <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">When this fires</p>
+                <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('scenarios.whenFires')}</p>
                 <p className="text-xs text-foreground-secondary leading-relaxed">{s.trigger}</p>
               </div>
 
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">Sent</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.stat.sent')}</p>
                   <p className="text-lg font-bold text-foreground tabular-nums">
-                    {s.stats.total_sent.toLocaleString('en-IN')}
+                    {formatNumber(s.stats.total_sent)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">Opened</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.stat.opened')}</p>
                   <p className="text-lg font-bold text-foreground tabular-nums">
-                    {s.stats.total_opened.toLocaleString('en-IN')}
+                    {formatNumber(s.stats.total_opened)}
                   </p>
                   <p className="text-[10px] text-foreground-muted">{rate(s.stats.total_opened, s.stats.total_sent)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">Clicked</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.stat.clicked')}</p>
                   <p className="text-lg font-bold text-foreground tabular-nums">
-                    {s.stats.total_clicked.toLocaleString('en-IN')}
+                    {formatNumber(s.stats.total_clicked)}
                   </p>
                   <p className="text-[10px] text-foreground-muted">{rate(s.stats.total_clicked, s.stats.total_sent)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">Converted</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.stat.converted')}</p>
                   <p className="text-lg font-bold text-green-600 dark:text-green-400 tabular-nums">
-                    {s.stats.total_converted.toLocaleString('en-IN')}
+                    {formatNumber(s.stats.total_converted)}
                   </p>
                   <p className="text-[10px] text-foreground-muted">
                     {rate(s.stats.total_converted, s.stats.total_sent)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">Last run</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.list.lastRun')}</p>
                   <p className="text-sm font-medium text-foreground">
                     {s.stats.last_run_at
-                      ? new Date(s.stats.last_run_at).toLocaleString('en-IN', {
+                      ? formatDate(s.stats.last_run_at, locale, {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })
-                      : 'Never'}
+                      : t('scenarios.list.never')}
                   </p>
                 </div>
               </div>
@@ -267,7 +271,7 @@ export default function ScenariosListClient() {
               {s.campaigns.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-border-default">
                   <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">
-                    Campaigns using this scenario
+                    {t('scenarios.usingScenario')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {s.campaigns.map(c => (
@@ -292,7 +296,7 @@ export default function ScenariosListClient() {
 
               <details className="mt-3">
                 <summary className="text-[10px] uppercase tracking-wide text-foreground-muted cursor-pointer hover:text-foreground transition-colors">
-                  Default parameters ({Object.keys(s.default_parameters).filter(k => !channelParamOff(k, msg)).length})
+                  {t('scenarios.list.defaultParamsCount', { count: Object.keys(s.default_parameters).filter(k => !channelParamOff(k, msg)).length })}
                 </summary>
                 <div className="mt-2 p-3 bg-surface-secondary rounded-lg font-mono text-xs text-foreground-secondary overflow-auto">
                   {Object.entries(s.default_parameters).filter(([k]) => !channelParamOff(k, msg)).map(([k, v]) => {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import type { ReadyAttachment } from '@/components/chat/Composer'
 import type { MessageStatus, SupportEvent, SupportMessage } from '@/lib/support/types'
@@ -33,10 +34,12 @@ export interface SendInput {
 
 /** The open chat's messages: newest page, older pages on demand, live events, optimistic sends with retry, reactions. */
 export function useWaMessages(chatId: string, channel: SupportMessage['channel'] = 'whatsapp') {
+  const t = useTranslations('admin.customers')
   const [messages, setMessages] = useState<SupportMessage[]>([])
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadingOlder, setLoadingOlder] = useState(false)
+  // '' = failed with no reason given; worded on the way out, so a language change reloads nothing.
   const [error, setError] = useState<string | null>(null)
   // The language messages translate into: the admin's chat language (shared with Support) until they pick another here.
   const [lang, setLangState] = useState<string | null>(null)
@@ -57,7 +60,7 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     if (idRef.current !== chatId) return
     if (r.ok && r.data.lang && !langChosen.current) setLangState(r.data.lang)
     if (!r.ok) {
-      setError(r.error ?? 'Could not load the messages')
+      setError(r.error ?? '')
       setLoading(false)
       return
     }
@@ -152,7 +155,7 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
       if (r.ok && r.data.message) {
         pending.current.delete(clientId)
         upsert([r.data.message])
-      } else setMessages(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: r.error ?? 'Not sent' } : x)))
+      } else setMessages(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: r.error } : x)))
     },
     [chatId, upsert]
   )
@@ -225,5 +228,5 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     [chatId]
   )
 
-  return { messages, hasMore, loading, loadingOlder, error, typing, lang, setLang, translate, load, loadOlder, upsert, send, retry, react }
+  return { messages, hasMore, loading, loadingOlder, error: error === '' ? t('waThread.thread.loadFailed') : error, typing, lang, setLang, translate, load, loadOlder, upsert, send, retry, react }
 }

@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { CUSTOMERS_INSIGHTS } from './customers-insights'
+import { customersInsights } from './customers-insights'
 import Link from 'next/link'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { CUSTOMER_FIELDS, CUSTOMER_SEARCH } from '@/lib/filters/fields/customers'
@@ -28,6 +29,7 @@ interface Data {
 
 // Customers overview tab; cohorts, LTV and health are on the CRM overview.
 export default function CustomersOverview() {
+  const t = useTranslations('admin.customers')
   const [period, setPeriod] = usePeriod()
   // KPIs follow the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(CUSTOMER_FIELDS, { omit: ['from', 'to'] })
@@ -39,13 +41,13 @@ export default function CustomersOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={CUSTOMERS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={customersInsights(t)} />} />
       <ListFilters
         entity="customers"
         fields={CUSTOMER_FIELDS}
         search={CUSTOMER_SEARCH}
         period
-        noun="Customers"
+        noun={t('customers.title')}
         tab="overview"
       />
       {error && <Banner ok={false}>{error}</Banner>}
@@ -55,43 +57,43 @@ export default function CustomersOverview() {
         <>
           <KpiGrid>
             <Kpi
-              label="New accounts"
+              label={t('customers.overview.newAccounts')}
               value={count(c.new_accounts)}
               delta={delta(c.new_accounts, p.new_accounts)}
-              sub={`${count(data.state.total_accounts)} in total`}
+              sub={t('customers.overview.inTotal', { n: count(data.state.total_accounts) })}
             />
             <Kpi
-              label="Active buyers"
+              label={t('customers.overview.activeBuyers')}
               value={count(c.active_buyers)}
               delta={delta(c.active_buyers, p.active_buyers)}
-              sub="accounts with a paid order"
+              sub={t('customers.overview.paidAccounts')}
             />
             <Kpi
-              label="Repeat buyers"
+              label={t('customers.overview.repeatBuyers')}
               value={pct(c.repeat_rate)}
               delta={delta(c.repeat_rate, p.repeat_rate)}
-              sub={`${count(c.repeat_buyers)} of ${count(c.active_buyers)}`}
+              sub={t('customers.overview.repeatOf', { repeat: count(c.repeat_buyers), active: count(c.active_buyers) })}
             />
             <Kpi
-              label="Account orders"
+              label={t('customers.overview.accountOrders')}
               value={count(c.account_orders)}
               delta={delta(c.account_orders, p.account_orders)}
             />
             <Kpi
-              label="Guest orders"
+              label={t('customers.overview.guestOrders')}
               value={count(c.guest_orders)}
               delta={delta(c.guest_orders, p.guest_orders)}
-              sub={`${pct(c.guest_share)} of orders`}
+              sub={t('customers.overview.shareOfOrders', { share: pct(c.guest_share) })}
             />
-            <Kpi label="Revenue" value={money(c.revenue)} delta={delta(c.revenue, p.revenue)} />
+            <Kpi label={t('customers.overview.revenue')} value={money(c.revenue)} delta={delta(c.revenue, p.revenue)} />
           </KpiGrid>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Top states</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('customers.overview.topStates')}</h3>
                 <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline">
-                  Cohorts, lifetime value and health in CRM
+                  {t('customers.overview.crmLink')}
                 </Link>
               </div>
               {data.top_states.length ? (
@@ -100,13 +102,13 @@ export default function CustomersOverview() {
                     <li key={s.state} className="flex items-center justify-between gap-3 py-1.5">
                       <span className="min-w-0 truncate text-foreground" title={s.state}>{s.state}</span>
                       <span className="text-foreground-muted tabular-nums whitespace-nowrap">
-                        {count(s.orders)} orders · {money(s.revenue)}
+                        {t('customers.overview.stateLine', { count: Number(s.orders), n: count(s.orders), revenue: money(s.revenue) })}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-foreground-muted">No paid orders in this period.</p>
+                <p className="text-sm text-foreground-muted">{t('customers.overview.noPaidOrders')}</p>
               )}
             </div>
           </div>

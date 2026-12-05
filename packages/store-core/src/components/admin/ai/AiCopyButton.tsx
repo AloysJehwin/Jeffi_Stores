@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles } from 'lucide-react'
 import type { AIFillField } from '@/components/admin/AIFillForm'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
@@ -32,13 +33,14 @@ export default function AiCopyButton({
   defaultBrief = '',
   fields,
   onFill,
-  label = 'Write with AI',
+  label,
   className,
   disabled,
 }: Props) {
   const canWrite = useCanWrite(scope)
   const canUseAi = useCanUseAi(scope)
   const { showToast } = useToast()
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   const [brief, setBrief] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,7 +58,7 @@ export default function AiCopyButton({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.fields) {
-        showToast(data.error || 'Copy generation failed', 'error')
+        showToast(data.error || t('ai.copy.failed'), 'error')
         return
       }
       const out: Record<string, string> = {}
@@ -65,14 +67,14 @@ export default function AiCopyButton({
         if (typeof v === 'string' && v.trim()) out[f.name] = v.trim()
       }
       if (Object.keys(out).length === 0) {
-        showToast('No copy came back. Try a fuller brief.', 'error')
+        showToast(t('ai.copy.empty'), 'error')
         return
       }
       onFill(out)
       setOpen(false)
-      showToast('Copy written', 'success')
+      showToast(t('ai.copy.written'), 'success')
     } catch {
-      showToast('Copy generation failed', 'error')
+      showToast(t('ai.copy.failed'), 'error')
     } finally {
       setBusy(false)
     }
@@ -93,7 +95,7 @@ export default function AiCopyButton({
           className={btn}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          {label}
+          {label ?? t('ai.copy.write')}
         </button>
       </div>
     )
@@ -105,8 +107,8 @@ export default function AiCopyButton({
         autoFocus
         value={brief}
         disabled={busy}
-        aria-label="Brief for the AI"
-        placeholder="What is it about? e.g. Diwali sale on power tools"
+        aria-label={t('ai.copy.briefAria')}
+        placeholder={t('ai.copy.briefPlaceholder')}
         onChange={e => setBrief(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter') {
@@ -119,7 +121,7 @@ export default function AiCopyButton({
       />
       <button type="button" onClick={write} disabled={busy || brief.trim().length < 3} className={btn}>
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-        {busy ? 'Writing…' : 'Write'}
+        {busy ? t('ai.copy.writing') : t('ai.copy.submit')}
       </button>
       <button
         type="button"
@@ -127,7 +129,7 @@ export default function AiCopyButton({
         disabled={busy}
         className="text-[11px] text-foreground-muted underline hover:text-foreground"
       >
-        Cancel
+        {t('ai.copy.cancel')}
       </button>
     </div>
   )

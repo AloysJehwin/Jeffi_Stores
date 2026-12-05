@@ -3,6 +3,9 @@ export const dynamic = 'force-dynamic'
 import { listKey } from '@/lib/admin/list-key'
 import { Suspense } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { normalizeParams } from '@jeffi/list-filters/client'
 import { normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { Kpi, ListFilters, PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
@@ -29,7 +32,10 @@ type SP = { [key: string]: string | undefined }
 const CARDS = ['all', 'pending', 'approved', 'rejected'] as const
 
 // Approval cards over the other filters; each links to the list with that approval picked.
+// i18n-keys: admin.customers.business.customers.card.*
+// i18n-keys: admin.customers.business.col.*
 async function BusinessCustomersStats({ q, resolved, host }: { q: FilterQuery; resolved: SP; host: string }) {
+  const t = await getTranslations('admin.customers')
   const counts = await getBusinessCustomerCounts(q)
   const picked = q.approval ?? 'all'
   const cardHref = (s: (typeof CARDS)[number]) => {
@@ -51,7 +57,7 @@ async function BusinessCustomersStats({ q, resolved, host }: { q: FilterQuery; r
             href={cardHref(s)}
             className={`rounded-xl transition-shadow ${active ? 'ring-1 ring-accent-500' : 'hover:ring-1 hover:ring-border-default'}`}
           >
-            <Kpi label={s} value={counts[s].toLocaleString('en-IN')} highlight={active} />
+            <Kpi label={t(`business.customers.card.${s}`)} value={formatNumber(counts[s])} highlight={active} />
           </Link>
         )
       })}
@@ -104,18 +110,20 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
 
   // Overview by default; any list filter (old ?status included) or ?page opens the list.
   const showList = isListUrl(resolvedSearchParams, B2B_FIELDS, { aliases: B2B_ALIASES })
-  const href = (t: string) =>
-    ap(tabHref('/admin/business/customers', t, resolvedSearchParams, B2B_FIELDS, { aliases: B2B_ALIASES }), host)
+  const href = (tab: string) =>
+    ap(tabHref('/admin/business/customers', tab, resolvedSearchParams, B2B_FIELDS, { aliases: B2B_ALIASES }), host)
   const q = normalizeQuery(B2B_ENTITY, resolvedSearchParams)
+  const t = await getTranslations('admin.customers')
+  const columns = [...(['company', 'contact', 'gst', 'industry', 'status', 'joined'] as const).map(c => t(`business.col.${c}`)), '']
 
   return (
     <PageBody>
-      <PageHeader title="Business Customers" description="Manage B2B partner accounts, approvals, and discounts" />
+      <PageHeader title={t('business.customers.title')} description={t('business.customers.description')} />
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'All accounts', href: href('list') },
+          { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
+          { id: 'list', label: t('business.customers.allAccounts'), href: href('list') },
         ]}
         value={showList ? 'list' : 'overview'}
       />
@@ -135,13 +143,13 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
             fields={B2B_FIELDS}
             aliases={B2B_ALIASES}
             search={B2B_SEARCH}
-            noun="Accounts"
+            noun={t('business.customers.noun')}
             tab="list"
             exportable
           />
 
           {/* Table re-shimmers on filter/pagination change while the shell stays mounted */}
-          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={['Company', 'Contact', 'GST', 'Industry', 'Status', 'Joined', '']} />}>
+          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={columns} />}>
             <BusinessCustomersListContent q={q} page={resolvedSearchParams.page} sp={resolvedSearchParams} host={host} />
           </Suspense>
         </>
@@ -151,11 +159,12 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
 }
 
 function KpiRowSkeleton() {
+  const t = useTranslations('admin.customers')
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {CARDS.map(s => (
         <div key={s} className="flex flex-col gap-0.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:px-4">
-          <p className="text-xs font-medium uppercase leading-tight tracking-wide text-foreground-muted">{s}</p>
+          <p className="text-xs font-medium uppercase leading-tight tracking-wide text-foreground-muted">{t(`business.customers.card.${s}`)}</p>
           <Sk className="my-1 h-5 w-16" />
         </div>
       ))}

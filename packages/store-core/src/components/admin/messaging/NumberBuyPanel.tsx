@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Phone, RefreshCw, Search, ShoppingCart, Trash2, RotateCcw } from 'lucide-react'
 import { ActionButton, Badge, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
 import type { SenderAudience, TenantSenderMeta } from '@/lib/messaging/tenant-senders'
@@ -18,12 +19,11 @@ interface Available {
 }
 
 const STATUS_TONE: Record<string, 'green' | 'amber' | 'muted'> = { ONLINE: 'green', OFFLINE: 'amber', NOT_REGISTERED: 'amber', UNKNOWN: 'amber' }
+// Part of the WhatsApp display name sent to Meta, so not translated.
+// i18n-ignore
 const NAME_SUFFIX: Record<SenderAudience, string> = { customer: '', admin: ' Team', ecom: ' for Business' }
-const BOUND_TO: Record<SenderAudience, string> = {
-  customer: 'customer-facing WhatsApp and SMS',
-  admin: 'admin-facing WhatsApp',
-  ecom: 'ecom portal WhatsApp and SMS',
-}
+// i18n-keys: admin.customers.senders.buy.bound.*
+// i18n-keys: admin.customers.senders.buy.waStatus.*
 
 export default function NumberBuyPanel({
   tenantId,
@@ -36,6 +36,7 @@ export default function NumberBuyPanel({
   storeName: string
   rows: TenantSenderMeta[]
 }) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const toast = useActionToast()
   const base = `/api/admin/ecom/${tenantId}/numbers`
@@ -60,7 +61,7 @@ export default function NumberBuyPanel({
       const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).catch(() => null)
       const json = await res?.json().catch(() => ({}))
       if (!res?.ok) {
-        toast.error(json?.error || 'Request failed')
+        toast.error(json?.error || t('senders.buy.requestFailed'))
         return null
       }
       return json
@@ -82,58 +83,62 @@ export default function NumberBuyPanel({
     if (!pick) return
     const json = await send('POST', base, { audience, number: pick, displayName: displayName.trim() })
     if (!json) return
-    if (json.result?.error) toast.error(`Number bought, WhatsApp registration failed: ${json.result.error}`)
-    else toast.success(`${pick} bought. SMS uses it now; WhatsApp switches to it once it's Online`)
+    if (json.result?.error) toast.error(t('senders.buy.boughtWaFailed', { error: String(json.result.error) }))
+    else toast.success(t('senders.buy.bought', { number: pick }))
     setOpen(false)
     setFound(null)
     router.refresh()
   }
 
   const refresh = async () => (await send('GET', base)) && router.refresh()
-  const retry = async () => (await send('PATCH', base, { audience, displayName: String(wa?.meta.wa_display_name || defaultName) })) && (toast.success('WhatsApp registration restarted'), router.refresh())
-  const release = async () => (await send('DELETE', `${base}?audience=${audience}`)) && (toast.success('Number released'), router.refresh())
+  const retry = async () => (await send('PATCH', base, { audience, displayName: String(wa?.meta.wa_display_name || defaultName) })) && (toast.success(t('senders.buy.registrationRestarted')), router.refresh())
+  const release = async () => (await send('DELETE', `${base}?audience=${audience}`)) && (toast.success(t('senders.buy.released')), router.refresh())
 
   if (bought) {
     return (
       <div className="w-full flex flex-wrap items-center gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs text-foreground-muted">
         <Phone className="w-3.5 h-3.5" />
-        <span>Bought by the platform: {bought.sender}</span>
-        {waStatus && <Badge tone={STATUS_TONE[waStatus] ?? 'muted'}>WhatsApp {waStatus.toLowerCase().replace('_', ' ')}</Badge>}
+        <span>{t('senders.buy.boughtByPlatform', { number: bought.sender })}</span>
+        {waStatus && (
+          <Badge tone={STATUS_TONE[waStatus] ?? 'muted'}>
+            {t.has(`senders.buy.waStatus.${waStatus}`) ? t(`senders.buy.waStatus.${waStatus}`) : `WhatsApp ${waStatus.toLowerCase().replace('_', ' ')}`}
+          </Badge>
+        )}
         {waError && <span className="text-amber-600 dark:text-amber-400">{waError}</span>}
-        <ActionButton action={{ label: 'Refresh status', icon: RefreshCw, onClick: refresh, disabled: busy }} />
-        {(waStatus === 'NOT_REGISTERED' || waStatus === 'OFFLINE') && <ActionButton action={{ label: 'Retry WhatsApp', icon: RotateCcw, onClick: retry, disabled: busy }} />}
+        <ActionButton action={{ label: t('senders.buy.refreshStatus'), icon: RefreshCw, onClick: refresh, disabled: busy }} />
+        {(waStatus === 'NOT_REGISTERED' || waStatus === 'OFFLINE') && <ActionButton action={{ label: t('senders.buy.retryWa'), icon: RotateCcw, onClick: retry, disabled: busy }} />}
         <ActionButton
           action={{
-            label: 'Release number',
+            label: t('senders.buy.releaseNumber'),
             icon: Trash2,
             danger: true,
             onClick: release,
             disabled: busy,
-            confirm: { title: `Release ${bought.sender}?`, message: `It is removed from WhatsApp and given back to Twilio (no refund for the current month). ${storeName} stops using it at once.` },
+            confirm: { title: t('senders.buy.releaseTitle', { number: bought.sender }), message: t('senders.buy.releaseMessage', { store: storeName }) },
           }}
         />
       </div>
     )
   }
 
-  if (!open) return <ActionButton action={{ label: 'Get a number', icon: ShoppingCart, onClick: () => setOpen(true) }} />
+  if (!open) return <ActionButton action={{ label: t('senders.buy.getNumber'), icon: ShoppingCart, onClick: () => setOpen(true) }} />
 
   return (
     <div className="w-full rounded-lg border border-dashed border-border-default p-4 space-y-3 min-w-0">
       <FormGrid cols={2}>
-        <FormField label="US area code" hint="Twilio has no Indian numbers; leave empty for any US number.">
+        <FormField label={t('senders.buy.areaCode')} hint={t('senders.buy.areaCodeHint')}>
           <TextInput value={areaCode} onChange={e => setAreaCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" />
         </FormField>
-        <FormField label="WhatsApp display name" hint="Meta reviews it; it should name the store.">
+        <FormField label={t('senders.buy.displayName')} hint={t('senders.buy.displayNameHint')}>
           <TextInput value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={100} />
         </FormField>
       </FormGrid>
       <div className="flex flex-wrap gap-2">
-        <ActionButton action={{ label: 'Search numbers', icon: Search, onClick: search, disabled: busy }} />
-        <ActionButton action={{ label: 'Cancel', onClick: () => { setOpen(false); setFound(null) } }} />
+        <ActionButton action={{ label: t('senders.buy.searchNumbers'), icon: Search, onClick: search, disabled: busy }} />
+        <ActionButton action={{ label: t('senders.cancel'), onClick: () => { setOpen(false); setFound(null) } }} />
       </div>
-      {!live && <p className="text-xs text-amber-600 dark:text-amber-400">Test mode: numbers here are fake and nothing is bought.</p>}
-      {found && found.length === 0 && <p className="text-sm text-foreground-muted">No numbers found for that area code.</p>}
+      {!live && <p className="text-xs text-amber-600 dark:text-amber-400">{t('senders.buy.testMode')}</p>}
+      {found && found.length === 0 && <p className="text-sm text-foreground-muted">{t('senders.buy.noneFound')}</p>}
       {found && found.length > 0 && (
         <div className="space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -148,13 +153,13 @@ export default function NumberBuyPanel({
           <ActionButton
             variant="primary"
             action={{
-              label: 'Buy and bind',
+              label: t('senders.buy.buyAndBind'),
               icon: ShoppingCart,
               onClick: buy,
               disabled: busy || !pick || displayName.trim().length < 3,
               confirm: {
-                title: `Buy ${pick ?? ''}?`,
-                message: `${price != null ? `US$${price.toFixed(2)} a month` : 'The monthly number price'}, charged to the platform's Twilio account until released. It is bound to the ${BOUND_TO[audience]} of ${storeName} and registered on WhatsApp as "${displayName.trim()}".`,
+                title: t('senders.buy.buyTitle', { number: pick ?? '' }),
+                message: `${price != null ? t('senders.buy.priceMonthly', { amount: price.toFixed(2) }) : t('senders.buy.priceUnknown')} ${t(`senders.buy.bound.${audience}`, { store: storeName, name: displayName.trim() })}`,
               },
             }}
           />

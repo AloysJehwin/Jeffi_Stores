@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { canonicalQuery } from '@jeffi/list-filters/client'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -111,11 +113,12 @@ function AssignSelect({
   admins: AdminOption[]
   onReassigned: () => void
 }) {
+  const t = useTranslations('admin.customers')
   const [saving, setSaving] = useState(false)
   const canWrite = useCanWrite('tasks:write')
   const toast = useActionToast()
 
-  const options = [{ value: '', label: 'Unassigned' }, ...admins.map(a => ({ value: a.id, label: adminLabel(a) }))]
+  const options = [{ value: '', label: t('tasks.unassigned') }, ...admins.map(a => ({ value: a.id, label: adminLabel(a) }))]
 
   async function onChange(adminId: string) {
     setSaving(true)
@@ -126,7 +129,7 @@ function AssignSelect({
         credentials: 'include',
         body: JSON.stringify({ assigned_to: adminId || null }),
       })
-      toast.result({ ok: res.ok }, { success: 'Task reassigned', error: 'Could not reassign the task' })
+      toast.result({ ok: res.ok }, { success: t('tasks.toast.reassigned'), error: t('tasks.toast.reassignFailed') })
       onReassigned()
     } finally {
       setSaving(false)
@@ -134,7 +137,7 @@ function AssignSelect({
   }
 
   if (!canWrite) {
-    const label = options.find(o => o.value === (task.assigned_to || ''))?.label || 'Unassigned'
+    const label = options.find(o => o.value === (task.assigned_to || ''))?.label || t('tasks.unassigned')
     return <span className="text-[11px] text-foreground-muted">{label}</span>
   }
 
@@ -147,7 +150,7 @@ function AssignSelect({
         value={task.assigned_to || ''}
         options={options}
         onChange={onChange}
-        placeholder="Unassigned"
+        placeholder={t('tasks.unassigned')}
         compact
       />
     </div>
@@ -155,6 +158,8 @@ function AssignSelect({
 }
 
 export default function AdminTasksClient() {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const router = useRouter()
   const canWrite = useCanWrite('tasks:write')
   // The list's filters from the URL. No Tasks / Status choice means all of them (the API defaults
@@ -182,7 +187,7 @@ export default function AdminTasksClient() {
   const list = useInfiniteList<TaskRow>({
     key: query,
     pageSize: 25,
-    getKey: t => t.id,
+    getKey: task => task.id,
     fetchPage: async (pg, signal) => {
       const params = new URLSearchParams(query)
       if (!params.has('scope')) params.set('scope', 'all')
@@ -197,45 +202,45 @@ export default function AdminTasksClient() {
   const loading = list.loading
   const total = list.total ?? 0
 
-  async function complete(t: TaskRow) {
+  async function complete(task: TaskRow) {
     setBusy(true)
     try {
-      const res = await fetch(`/api/admin/customers/${t.user_id}/tasks/${t.id}`, {
+      const res = await fetch(`/api/admin/customers/${task.user_id}/tasks/${task.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ status: t.status === 'completed' ? 'pending' : 'completed' }),
+        body: JSON.stringify({ status: task.status === 'completed' ? 'pending' : 'completed' }),
       })
       if (res.ok) {
-        toast.success(t.status === 'completed' ? 'Task reopened' : 'Task completed')
+        toast.success(t(task.status === 'completed' ? 'tasks.toast.reopened' : 'tasks.toast.completed'))
         // Toggling moves the task out of an Open / Overdue / Completed filter.
-        const next: TaskRow['status'] = t.status === 'completed' ? 'pending' : 'completed'
+        const next: TaskRow['status'] = task.status === 'completed' ? 'pending' : 'completed'
         list.setRows(rows =>
-          status ? rows.filter(r => r.id !== t.id) : rows.map(r => (r.id === t.id ? { ...r, status: next } : r))
+          status ? rows.filter(r => r.id !== task.id) : rows.map(r => (r.id === task.id ? { ...r, status: next } : r))
         )
-      } else toast.error('Could not update the task')
+      } else toast.error(t('tasks.toast.updateFailed'))
       router.refresh()
     } finally {
       setBusy(false)
     }
   }
 
-  function bucket(t: TaskRow): string {
-    if (t.status === 'completed') return 'Completed'
-    if (!t.due_date) return 'No due date'
+  function bucket(task: TaskRow): string {
+    if (task.status === 'completed') return 'completed'
+    if (!task.due_date) return 'noDueDate'
     const today = new Date()
     today.setHours(0, 0, 0, 0)
-    const due = new Date(t.due_date)
+    const due = new Date(task.due_date)
     due.setHours(0, 0, 0, 0)
     const diff = Math.round((due.getTime() - today.getTime()) / 86400000)
-    if (diff < 0) return 'Overdue'
-    if (diff === 0) return 'Today'
-    if (diff <= 7) return 'This week'
-    return 'Later'
+    if (diff < 0) return 'overdue'
+    if (diff === 0) return 'today'
+    if (diff <= 7) return 'thisWeek'
+    return 'later'
   }
 
-  function customerName(t: TaskRow) {
-    return `${t.customer_first_name || ''} ${t.customer_last_name || ''}`.trim() || t.customer_email || 'Unknown'
+  function customerName(task: TaskRow) {
+    return `${task.customer_first_name || ''} ${task.customer_last_name || ''}`.trim() || task.customer_email || t('tasks.unknown')
   }
 
   function dueLabel(d: string | null) {
@@ -245,28 +250,35 @@ export default function AdminTasksClient() {
     const due = new Date(d)
     due.setHours(0, 0, 0, 0)
     const diff = Math.round((due.getTime() - today.getTime()) / 86400000)
-    if (diff < 0) return { text: `${Math.abs(diff)}d overdue`, color: 'text-red-500 font-semibold' }
-    if (diff === 0) return { text: 'Due today', color: 'text-amber-600 dark:text-amber-400 font-semibold' }
-    if (diff === 1) return { text: 'Due tomorrow', color: 'text-amber-500 dark:text-amber-400' }
-    if (diff <= 7) return { text: `Due in ${diff}d`, color: 'text-foreground-secondary' }
-    return { text: due.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
+    if (diff < 0) return { text: t('tasks.due.overdue', { n: String(Math.abs(diff)) }), color: 'text-red-500 font-semibold' }
+    if (diff === 0) return { text: t('tasks.due.today'), color: 'text-amber-600 dark:text-amber-400 font-semibold' }
+    if (diff === 1) return { text: t('tasks.due.tomorrow'), color: 'text-amber-500 dark:text-amber-400' }
+    if (diff <= 7) return { text: t('tasks.due.inDays', { n: String(diff) }), color: 'text-foreground-secondary' }
+    return { text: formatDate(d, locale, { day: '2-digit', month: 'short' }), color: 'text-foreground-muted' }
   }
 
-  const BUCKETS = ['Overdue', 'Today', 'This week', 'Later', 'No due date', 'Completed']
-  const grouped = tasks.reduce<Record<string, TaskRow[]>>((acc, t) => {
-    const b = bucket(t)
+  // The API's priority value when the catalog has no word for it.
+  const priorityLabel = (value: string) => {
+    // i18n-keys: admin.customers.tasks.priority.*
+    const key = `tasks.priority.${value}`
+    return t.has(key) ? t(key) : value
+  }
+
+  const BUCKETS = ['overdue', 'today', 'thisWeek', 'later', 'noDueDate', 'completed']
+  const grouped = tasks.reduce<Record<string, TaskRow[]>>((acc, task) => {
+    const b = bucket(task)
     if (!acc[b]) acc[b] = []
-    acc[b].push(t)
+    acc[b].push(task)
     return acc
   }, {})
 
   return (
     <div className="space-y-4">
-      <ListFilters entity="tasks" fields={TASK_FIELDS} search={TASK_SEARCH} noun="Tasks" tab="list" exportable />
+      <ListFilters entity="tasks" fields={TASK_FIELDS} search={TASK_SEARCH} noun={t('tasks.noun')} tab="list" exportable />
 
       {!loading && total > 0 && (
         <p className="text-xs text-foreground-muted">
-          {total.toLocaleString()} task{total !== 1 ? 's' : ''}
+          {t('tasks.count', { count: total, n: formatNumber(total) })}
         </p>
       )}
 
@@ -276,10 +288,10 @@ export default function AdminTasksClient() {
         <EmptyState
           title={
             search
-              ? `No tasks matching "${search}"`
+              ? t('tasks.empty.search', { search })
               : status === 'completed'
-                ? 'No tasks completed in the last 30 days.'
-                : 'No tasks here. Nice and clean.'
+                ? t('tasks.empty.completed')
+                : t('tasks.empty.none')
           }
           actionNode={
             search ? (
@@ -291,7 +303,7 @@ export default function AdminTasksClient() {
                 }}
                 className="text-xs text-accent-500 hover:text-accent-600"
               >
-                Clear search
+                {t('tasks.clearSearch')}
               </button>
             ) : undefined
           }
@@ -305,43 +317,44 @@ export default function AdminTasksClient() {
                 <div key={b} className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
                   <div
                     className={`px-4 sm:px-5 py-3 border-b border-border-default flex items-center justify-between ${
-                      b === 'Overdue'
+                      b === 'overdue'
                         ? 'bg-red-500/5'
-                        : b === 'Today'
+                        : b === 'today'
                           ? 'bg-amber-500/5 '
                           : ''
                     }`}
                   >
                     <h2
                       className={`font-semibold text-sm ${
-                        b === 'Overdue'
+                        b === 'overdue'
                           ? 'text-red-600 dark:text-red-400'
-                          : b === 'Today'
+                          : b === 'today'
                             ? 'text-amber-700 dark:text-amber-400'
                             : 'text-foreground'
                       }`}
                     >
-                      {b}
+                      {/* i18n-keys: admin.customers.tasks.bucket.* */}
+                      {t(`tasks.bucket.${b}`)}
                     </h2>
                     <span className="text-xs text-foreground-muted">{grouped[b].length}</span>
                   </div>
                   <div className="divide-y divide-border-default">
-                    {grouped[b].map(t => {
-                      const due = dueLabel(t.due_date)
-                      const completed = t.status === 'completed'
-                      const seg = segmentOf(t)
+                    {grouped[b].map(task => {
+                      const due = dueLabel(task.due_date)
+                      const completed = task.status === 'completed'
+                      const seg = segmentOf(task)
                       return (
                         <div
-                          key={t.id}
+                          key={task.id}
                           className="px-4 sm:px-5 py-3 flex items-start gap-2 sm:gap-3 hover:bg-surface-secondary/50 transition-colors"
                         >
                           {/* 32px tap area around the 16px box so it is easy to hit on a phone. */}
                           <button
                             type="button"
-                            onClick={() => complete(t)}
+                            onClick={() => complete(task)}
                             disabled={busy || !canWrite}
                             className={`group -m-2 p-2 shrink-0 ${!canWrite ? 'cursor-default' : ''}`}
-                            aria-label={completed ? 'Mark incomplete' : 'Mark complete'}
+                            aria-label={t(completed ? 'tasks.markIncomplete' : 'tasks.markComplete')}
                           >
                             <span
                               className={`mt-0.5 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
@@ -367,17 +380,18 @@ export default function AdminTasksClient() {
                               <p
                                 className={`text-sm font-medium ${completed ? 'line-through text-foreground-muted' : 'text-foreground'}`}
                               >
-                                {t.title}
+                                {task.title}
                               </p>
                               <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                                 {seg !== 'manual' && (
                                   <span
                                     className={`px-1.5 py-0.5 text-[11px] font-medium rounded ${SEGMENT_COLORS[seg] || ''}`}
                                   >
-                                    {seg}
+                                    {/* i18n-keys: admin.customers.tasks.segment.* */}
+                                    {t(`tasks.segment.${seg}`)}
                                   </span>
                                 )}
-                                {t.auto_created && (
+                                {task.auto_created && (
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
                                     <svg className="w-2.5 h-2.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                       <path
@@ -386,31 +400,31 @@ export default function AdminTasksClient() {
                                         clipRule="evenodd"
                                       />
                                     </svg>
-                                    auto
+                                    {t('tasks.auto')}
                                   </span>
                                 )}
                                 <span
-                                  className={`px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[t.priority]}`}
+                                  className={`px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[task.priority]}`}
                                 >
-                                  {t.priority}
+                                  {priorityLabel(task.priority)}
                                 </span>
                                 {due && !completed && <span className={`text-[11px] ${due.color}`}>{due.text}</span>}
                               </div>
                             </div>
 
-                            {t.description && (
-                              <p title={t.description} className="text-xs mt-1 text-foreground-secondary line-clamp-2">{t.description}</p>
+                            {task.description && (
+                              <p title={task.description} className="text-xs mt-1 text-foreground-secondary line-clamp-2">{task.description}</p>
                             )}
 
                             <div className="flex items-center gap-2 mt-2 flex-wrap">
                               <Link
-                                href={ap(`/admin/customers/${t.user_id}/view`)}
+                                href={ap(`/admin/customers/${task.user_id}/view`)}
                                 className="text-[11px] text-accent-500 hover:text-accent-600 font-medium"
                               >
-                                {customerName(t)}
+                                {customerName(task)}
                               </Link>
                               <span className="text-[10px] text-foreground-muted">·</span>
-                              <AssignSelect task={t} admins={admins} onReassigned={list.reload} />
+                              <AssignSelect task={task} admins={admins} onReassigned={list.reload} />
                             </div>
                           </div>
                         </div>
@@ -423,7 +437,7 @@ export default function AdminTasksClient() {
         </div>
       )}
 
-      {!loading && <InfiniteFooter shown={tasks.length} control={list} noun="tasks" />}
+      {!loading && <InfiniteFooter shown={tasks.length} control={list} noun={t('tasks.nounLower')} />}
     </div>
   )
 }

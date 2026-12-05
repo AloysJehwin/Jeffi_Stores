@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { DURATION_UNITS, UNIT_LABEL, fromMinutes, toMinutes, pickDisplayUnit, type DurationUnit } from '@/lib/campaigns/duration'
+import { DURATION_UNITS, fromMinutes, toMinutes, pickDisplayUnit, type DurationUnit } from '@/lib/campaigns/duration'
 
 // A duration override: a number input plus a unit dropdown (min/hr/day/week/month/year).
 // The stored value is always canonical MINUTES; the dropdown only changes how it is entered/shown.
@@ -23,6 +24,9 @@ export default function DurationField({
   max?: number
   onChange: (minutes: number | undefined) => void
 }) {
+  const t = useTranslations('admin.customers')
+  // i18n-keys: admin.customers.campaignEditors.duration.unit.*
+  const unitLabel = (u: DurationUnit) => t(`campaignEditors.duration.unit.${u}`)
   const units = allowedUnits && allowedUnits.length ? allowedUnits : DURATION_UNITS
   const isOverridden = canonicalMinutes !== undefined && canonicalMinutes !== null
   const initialUnit =
@@ -43,7 +47,9 @@ export default function DurationField({
           type="number"
           value={displayValue}
           placeholder={
-            defaultInUnit !== undefined ? `Default: ${defaultInUnit} ${UNIT_LABEL[recommendedUnit]}` : 'Default'
+            defaultInUnit !== undefined
+              ? t('campaignEditors.duration.defaultValue', { value: String(defaultInUnit), unit: unitLabel(recommendedUnit) })
+              : t('campaignEditors.duration.default')
           }
           onChange={e => {
             const raw = e.target.value
@@ -57,15 +63,19 @@ export default function DurationField({
         <AdminSelect
           value={unit}
           onChange={v => setUnit(v as DurationUnit)}
-          options={units.map(u => ({ value: u, label: UNIT_LABEL[u] }))}
+          options={units.map(u => ({ value: u, label: unitLabel(u) }))}
           className="w-28 shrink-0"
         />
       </div>
       <p className="text-[10px] text-foreground-muted mt-0.5">
-        Recommended: {UNIT_LABEL[recommendedUnit]}
         {minInUnit !== undefined || maxInUnit !== undefined
-          ? ` · Range: ${minInUnit ?? '-∞'} to ${maxInUnit ?? '∞'} ${UNIT_LABEL[unit]}`
-          : ''}
+          ? t('campaignEditors.duration.recommendedRange', {
+              unit: unitLabel(recommendedUnit),
+              min: String(minInUnit ?? '-∞'),
+              max: String(maxInUnit ?? '∞'),
+              rangeUnit: unitLabel(unit),
+            })
+          : t('campaignEditors.duration.recommended', { unit: unitLabel(recommendedUnit) })}
       </p>
     </div>
   )

@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { CAMPAIGNS_INSIGHTS } from './campaigns-insights'
+import { campaignsInsights } from './campaigns-insights'
 import Link from 'next/link'
 import {
   AttentionList,
@@ -33,15 +35,22 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'sends', label: 'Sends', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'opened', label: 'Opens', color: 'rgb(34 197 94)', kind: 'line', axis: 'count', on: true },
-  { key: 'clicked', label: 'Clicks', color: 'rgb(224 123 63)', kind: 'line', axis: 'count', on: false },
-  { key: 'converted', label: 'Conversions', color: 'rgb(168 85 247)', kind: 'line', axis: 'count', on: false },
+// i18n-keys: admin.customers.campaigns.overview.series.*
+const SERIES: Omit<SeriesDef, 'label'>[] = [
+  { key: 'sends', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+  { key: 'opened', color: 'rgb(34 197 94)', kind: 'line', axis: 'count', on: true },
+  { key: 'clicked', color: 'rgb(224 123 63)', kind: 'line', axis: 'count', on: false },
+  { key: 'converted', color: 'rgb(168 85 247)', kind: 'line', axis: 'count', on: false },
 ]
-const CHANNEL: Record<string, string> = { email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS', push: 'App push' }
+// Brand names; email and push are translated.
+const CHANNEL: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS' }
 
 export default function CampaignsOverview() {
+  const t = useTranslations('admin.customers')
+  const insights = useMemo(() => campaignsInsights(t), [t])
+  const series = useMemo<SeriesDef[]>(() => SERIES.map(s => ({ ...s, label: t(`campaigns.overview.series.${s.key}`) })), [t])
+  const channelName = (ch: string) =>
+    ch === 'email' ? t('campaigns.channel.email') : ch === 'push' ? t('campaigns.channel.push') : (CHANNEL[ch] ?? ch)
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<Data>(
     `/api/admin/campaigns/overview?from=${period.from}&to=${period.to}`
@@ -51,7 +60,7 @@ export default function CampaignsOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={CAMPAIGNS_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading || !data || !c || !p ? (
         !error && <CampaignsOverviewLoading />
@@ -59,42 +68,42 @@ export default function CampaignsOverview() {
         <>
           <KpiGrid>
             <Kpi
-              label="Sends"
+              label={t('campaigns.overview.kpi.sends')}
               value={count(c.sends)}
               delta={delta(c.sends, p.sends)}
-              sub={`${count(data.enabled)} of ${count(data.total_campaigns)} campaigns on`}
+              sub={t('campaigns.overview.kpi.campaignsOn', { enabled: count(data.enabled), total: count(data.total_campaigns) })}
             />
             <Kpi
-              label="Open rate"
+              label={t('campaigns.overview.kpi.openRate')}
               value={pct(c.open_rate)}
               delta={delta(c.open_rate, p.open_rate)}
-              sub={`${count(c.opened)} opens (email)`}
+              sub={t('campaigns.overview.kpi.opensEmail', { count: c.opened, n: count(c.opened) })}
             />
             <Kpi
-              label="Click rate"
+              label={t('campaigns.overview.kpi.clickRate')}
               value={pct(c.click_rate)}
               delta={delta(c.click_rate, p.click_rate)}
-              sub={`${count(c.clicked)} clicks`}
+              sub={t('campaigns.overview.kpi.clicks', { count: c.clicked, n: count(c.clicked) })}
             />
             <Kpi
-              label="Conversions"
+              label={t('campaigns.overview.kpi.conversions')}
               value={count(c.converted)}
               delta={delta(c.converted, p.converted)}
-              sub={`${pct(c.conversion_rate)} of sends`}
+              sub={t('campaigns.overview.kpi.ofSends', { rate: pct(c.conversion_rate) })}
             />
             <Kpi
-              label="Revenue"
+              label={t('campaigns.stats.revenue')}
               value={money(c.revenue)}
               delta={delta(c.revenue, p.revenue)}
-              sub={`UTM-tagged: ${money(c.utm_revenue)}`}
+              sub={t('campaigns.overview.kpi.utmTagged', { amount: money(c.utm_revenue) })}
               highlight
             />
             <Kpi
-              label="Unsubscribes"
+              label={t('campaigns.overview.kpi.unsubscribes')}
               value={count(c.unsubscribed)}
               delta={delta(c.unsubscribed, p.unsubscribed)}
               invert
-              sub={`${count(c.bounced)} bounced`}
+              sub={t('campaigns.overview.kpi.bounced', { count: c.bounced, n: count(c.bounced) })}
             />
           </KpiGrid>
 
@@ -103,33 +112,33 @@ export default function CampaignsOverview() {
           <SplitRow
             scroll="narrow"
             wide={
-              <Section title="Sends and engagement">
+              <Section title={t('campaigns.overview.engagementTitle')}>
                 <TrendChart
                   points={data.series}
-                  series={SERIES}
+                  series={series}
                   bucket={data.bucket}
                   height={220}
-                  ariaLabel="Campaign sends, opens, clicks and conversions over time"
+                  ariaLabel={t('campaigns.overview.chartLabel')}
                 />
               </Section>
             }
             narrow={
-              <Section title="By channel">
+              <Section title={t('campaigns.overview.byChannel')}>
                 <Table
                   rows={data.channels}
                   rowKey={r => r.channel}
-                  empty="No sends in this period."
+                  empty={t('campaigns.overview.noSends')}
                   cols={[
-                    { key: 'ch', label: 'Channel', render: r => CHANNEL[r.channel] ?? r.channel },
-                    { key: 'sends', label: 'Sends', num: true, render: r => count(r.sends) },
-                    { key: 'conv', label: 'Conv.', num: true, hideUnder: 'sm', render: r => count(r.converted) },
-                    { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue) },
+                    { key: 'ch', label: t('campaigns.overview.cols.channel'), render: r => channelName(r.channel) },
+                    { key: 'sends', label: t('campaigns.overview.cols.sends'), num: true, render: r => count(r.sends) },
+                    { key: 'conv', label: t('campaigns.overview.cols.conv'), num: true, hideUnder: 'sm', render: r => count(r.converted) },
+                    { key: 'rev', label: t('campaigns.stats.revenue'), num: true, render: r => money(r.revenue) },
                   ]}
                 />
                 {data.failures.length > 0 && (
                   <div className="mt-4">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">
-                      Failed WhatsApp / SMS
+                      {t('campaigns.overview.failedWaSms')}
                     </h3>
                     <ul className="space-y-1 text-sm">
                       {data.failures.map(f => (
@@ -148,11 +157,11 @@ export default function CampaignsOverview() {
           />
 
           <Section
-            title="By campaign"
+            title={t('campaigns.overview.byCampaign')}
             action={
               <div className="flex items-center gap-3">
                 <Link href={ap('/admin/campaigns?tab=list')} className="text-xs text-accent-500 hover:underline">
-                  All campaigns
+                  {t('campaigns.overview.allCampaigns')}
                 </Link>
                 <ExportButton exportKey="campaigns.performance" range={{ from: period.from, to: period.to }} />
               </div>
@@ -161,43 +170,47 @@ export default function CampaignsOverview() {
             <Table
               rows={data.campaigns}
               rowKey={r => r.kind}
-              empty="No campaign sends in this period."
+              empty={t('campaigns.overview.noCampaignSends')}
               cols={[
                 {
                   key: 'name',
-                  label: 'Campaign',
+                  label: t('campaigns.overview.cols.campaign'),
                   wrap: true,
                   render: r => (
                     <span className="inline-flex items-center gap-2">
                       <Link href={ap(`/admin/campaigns/${r.kind}`)} className="text-accent-500 hover:underline">
                         {r.name}
                       </Link>
-                      {r.enabled === false && <Badge>Off</Badge>}
+                      {r.enabled === false && <Badge>{t('campaigns.off')}</Badge>}
                     </span>
                   ),
                 },
-                { key: 'sends', label: 'Sends', num: true, render: r => count(r.sends), sort: r => r.sends },
+                { key: 'sends', label: t('campaigns.overview.cols.sends'), num: true, render: r => count(r.sends), sort: r => r.sends },
                 {
                   key: 'push',
-                  label: 'Push',
+                  label: t('campaigns.overview.cols.push'),
                   hideUnder: 'lg',
                   num: true,
-                  render: r => (r.pushes ? `${count(r.pushes)}${r.push_opened ? ` · ${count(r.push_opened)} opened` : ''}` : '-'),
+                  render: r => {
+                    if (!r.pushes) return '-'
+                    if (!r.push_opened) return count(r.pushes)
+                    return t('campaigns.overview.pushOpened', { pushes: count(r.pushes), count: r.push_opened, n: count(r.push_opened) })
+                  },
                   sort: r => r.pushes,
                 },
-                { key: 'open', label: 'Open', num: true, render: r => pct(r.open_rate), sort: r => r.open_rate ?? -1 },
+                { key: 'open', label: t('campaigns.overview.cols.open'), num: true, render: r => pct(r.open_rate), sort: r => r.open_rate ?? -1 },
                 {
                   key: 'click',
-                  label: 'Click',
+                  label: t('campaigns.overview.cols.click'),
                   num: true,
                   render: r => pct(r.click_rate),
                   sort: r => r.click_rate ?? -1,
                 },
-                { key: 'conv', label: 'Conv.', num: true, render: r => count(r.converted), sort: r => r.converted },
-                { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue), sort: r => r.revenue },
+                { key: 'conv', label: t('campaigns.overview.cols.conv'), num: true, render: r => count(r.converted), sort: r => r.converted },
+                { key: 'rev', label: t('campaigns.stats.revenue'), num: true, render: r => money(r.revenue), sort: r => r.revenue },
                 {
                   key: 'unsub',
-                  label: 'Unsub.',
+                  label: t('campaigns.overview.cols.unsub'),
                   hideUnder: 'lg',
                   num: true,
                   render: r => count(r.unsubscribed),
@@ -205,7 +218,7 @@ export default function CampaignsOverview() {
                 },
                 {
                   key: 'failed',
-                  label: 'Failed',
+                  label: t('campaigns.stats.failed'),
                   num: true,
                   render: r => (r.failed ? <span className="text-red-500">{count(r.failed)}</span> : '-'),
                   sort: r => r.failed,
@@ -215,21 +228,21 @@ export default function CampaignsOverview() {
           </Section>
 
           {data.idle.length > 0 && (
-            <Section title="On but not sending">
+            <Section title={t('campaigns.overview.idleTitle')}>
               <Table
                 rows={data.idle}
                 rowKey={r => r.kind}
                 cols={[
                   {
                     key: 'name',
-                    label: 'Campaign',
+                    label: t('campaigns.overview.cols.campaign'),
                     render: r => (
                       <Link href={ap(`/admin/campaigns/${r.kind}`)} className="text-accent-500 hover:underline">
                         {r.name}
                       </Link>
                     ),
                   },
-                  { key: 'run', label: 'Last run', render: r => (r.last_run_at ? when(r.last_run_at) : 'Never') },
+                  { key: 'run', label: t('campaigns.overview.cols.lastRun'), render: r => (r.last_run_at ? when(r.last_run_at) : t('campaigns.overview.neverRun')) },
                 ]}
               />
             </Section>

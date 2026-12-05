@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, MessageCircle, MessagesSquare, Plus, Search, UserRound, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import PresenceBadge from '@/components/chat/PresenceBadge'
@@ -19,14 +20,9 @@ import { resetTemplateCache } from './templates'
 import { WaActiveDot, WaActivity, WaWindowChip } from './WaStatus'
 
 type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
-const TABS: Array<{ key: Filter; label: string }> = [
-  { key: 'needs_human', label: 'Needs a person' },
-  { key: 'approval', label: 'Needs approval' },
-  { key: 'mine', label: 'Mine' },
-  { key: 'ai', label: 'Assistant' },
-  { key: 'open', label: 'All open' },
-  { key: 'closed', label: 'Closed' },
-]
+// i18n-keys: admin.customers.support.filter.*
+// i18n-keys: admin.customers.support.channel.*
+const TABS: Filter[] = ['needs_human', 'approval', 'mine', 'ai', 'open', 'closed']
 
 const needsHuman = (s: SupportSession) => s.status === 'open' && s.handler === 'human' && !s.assignedAdminId
 const order = (a: SupportSession, b: SupportSession) =>
@@ -50,6 +46,7 @@ const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE
 
 /** A small link in the list header when the store has its own WhatsApp number linked: those chats live on the WhatsApp page. */
 function WhatsAppPageLink() {
+  const t = useTranslations('admin.customers')
   const allowed = useHasScope('whatsapp:read')
   const [linked, setLinked] = useState(false)
   useEffect(() => {
@@ -67,8 +64,8 @@ function WhatsAppPageLink() {
   return (
     <a
       href={ap('/admin/whatsapp')}
-      aria-label="Open WhatsApp"
-      title="WhatsApp chats on your own number live on the WhatsApp page"
+      aria-label={t('support.inbox.openWhatsApp')}
+      title={t('support.inbox.openWhatsAppTitle')}
       className="flex h-control w-8 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary dark:text-primary-400"
     >
       <MessageCircle className="h-5 w-5" />
@@ -78,6 +75,7 @@ function WhatsAppPageLink() {
 
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
 export default function SupportInbox({ initialId, initialFilter, me }: { initialId?: string | null; initialFilter?: Filter | null; me: string | null }) {
+  const t = useTranslations('admin.customers')
   const [filter, setFilter] = useState<Filter>(initialFilter ?? 'open')
   const [channel, setChannel] = useState<SupportChannel | ''>('')
   const [q, setQ] = useState('')
@@ -114,8 +112,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   }, [filter, channel, q])
 
   useEffect(() => {
-    const t = setTimeout(load, q ? 300 : 0)
-    return () => clearTimeout(t)
+    const timer = setTimeout(load, q ? 300 : 0)
+    return () => clearTimeout(timer)
   }, [load, q])
 
   // Land on "Needs a person" when someone is waiting.
@@ -127,8 +125,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   }, [counts, initialId, initialFilter])
 
   useEffect(() => {
-    const t = setInterval(() => tick(x => x + 1), 30_000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => tick(x => x + 1), 30_000)
+    return () => clearInterval(timer)
   }, [])
 
   const refetchSoon = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -222,8 +220,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   const list = (
     <>
       <ChatListHeader
-        title="Support"
-        subtitle={(counts.open ?? 0) > 0 ? `${counts.open} open` : 'Website, app and email'}
+        title={t('support.title')}
+        subtitle={(counts.open ?? 0) > 0 ? t('support.inbox.openCount', { count: counts.open!, n: counts.open! }) : t('support.inbox.subtitle')}
         actions={
           <>
             <WhatsAppPageLink />
@@ -232,8 +230,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 type="button"
                 onClick={() => setNewChat(v => !v)}
                 aria-pressed={newChat}
-                aria-label="New WhatsApp chat"
-                title="New WhatsApp chat"
+                aria-label={t('support.newChat.title')}
+                title={t('support.newChat.title')}
                 className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
@@ -250,30 +248,30 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search name, phone, email, ticket"
-              aria-label="Search conversations"
+              placeholder={t('support.inbox.searchPlaceholder')}
+              aria-label={t('support.inbox.search')}
               className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {q && (
-              <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter conversations">
-            {TABS.map(t => (
-              <button key={t.key} type="button" aria-pressed={filter === t.key} onClick={() => setFilter(t.key)} className={`${chip(filter === t.key)} inline-flex items-center`}>
-                {t.label}
-                {t.key !== 'closed' && (counts[t.key] ?? 0) > 0 && (
-                  <span className={`ml-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${t.key === 'needs_human' || t.key === 'approval' ? 'bg-red-500 text-white' : filter === t.key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[t.key]}</span>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterConversations')}>
+            {TABS.map(key => (
+              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
+                {t(`support.filter.${key}`)}
+                {key !== 'closed' && (counts[key] ?? 0) > 0 && (
+                  <span className={`ml-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${key === 'needs_human' || key === 'approval' ? 'bg-red-500 text-white' : filter === key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[key]}</span>
                 )}
               </button>
             ))}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter by channel">
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterByChannel')}>
             {(['', 'web', 'app', 'whatsapp', 'email'] as const).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
-                {c ? CHANNEL_LABEL[c] : 'All channels'}
+                {t(`support.channel.${c || 'all'}`)}
               </button>
             ))}
           </div>
@@ -294,13 +292,17 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
           {!loading && visible.length === 0 && (
             <li className="p-8 text-center text-sm text-foreground-muted">
               <MessagesSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-              Nothing here right now.
+              {t('support.inbox.empty')}
             </li>
           )}
           {visible.map(s => {
             const Icon = CHANNEL_ICON[s.channel]
             const who = s.lastMessage?.sender
-            const prefix = who === 'admin' ? (s.assignedAdminId === me ? 'You: ' : `${s.adminName ?? 'Agent'}: `) : who === 'ai' || who === 'bot' ? 'Assistant: ' : ''
+            const preview = (text: string) =>
+              who === 'admin'
+                ? s.assignedAdminId === me ? t('support.inbox.previewYou', { text }) : `${s.adminName ?? t('support.sender.agent')}: ${text}`
+                : who === 'ai' || who === 'bot' ? t('support.inbox.previewAssistant', { text }) : text
+            const last = s.lastMessage ? preview(s.lastMessage.text) : null
             const at = s.lastMessageAt ?? s.createdAt
             const isWa = s.channel === 'whatsapp'
             // Presence needs an account (or an earlier chat on the site) to hang on.
@@ -318,33 +320,33 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                       <span title={s.customer.name} className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
-                      <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={CHANNEL_LABEL[s.channel]} />
+                      <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={t(`support.channel.${s.channel}`)} />
                       <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
-                      <span title={s.lastMessage ? `${prefix}${s.lastMessage.text}` : undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{s.lastMessage ? `${prefix}${s.lastMessage.text}` : 'No messages yet'}</span>
+                      <span title={last ?? undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{last ?? t('support.noMessages')}</span>
                       {s.unread > 0 && (
-                        <span aria-label={`${s.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
+                        <span aria-label={t('support.inbox.unread', { count: s.unread, n: s.unread })} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
                           {s.unread}
                         </span>
                       )}
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                       {needsHuman(s) ? (
-                        <span className="whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-900/20 dark:text-red-400">Needs a person</span>
+                        <span className="whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-900/20 dark:text-red-400">{t('support.filter.needs_human')}</span>
                       ) : s.status === 'closed' ? (
-                        <span className="text-[10px] text-foreground-muted">Closed</span>
+                        <span className="text-[10px] text-foreground-muted">{t('support.filter.closed')}</span>
                       ) : s.handler === 'ai' ? (
                         <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px] text-violet-600 dark:text-violet-400">
-                          <Bot className="h-3 w-3" /> Assistant
+                          <Bot className="h-3 w-3" /> {t('support.sender.assistant')}
                         </span>
                       ) : (
                         <span className="inline-flex min-w-0 items-center gap-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
-                          <UserRound className="h-3 w-3 shrink-0" /> <span className="truncate">{s.assignedAdminId === me ? 'You' : s.adminName ?? 'Agent'}</span>
+                          <UserRound className="h-3 w-3 shrink-0" /> <span className="truncate">{s.assignedAdminId === me ? t('support.sender.you') : s.adminName ?? t('support.sender.agent')}</span>
                         </span>
                       )}
                       {(s.approvals ?? 0) > 0 && (
-                        <span className="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">Needs approval</span>
+                        <span className="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">{t('support.filter.approval')}</span>
                       )}
                       {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
                       {isWa && (
@@ -386,8 +388,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
       empty={
         <ChatEmptyState
           icon={<MessagesSquare className="h-8 w-8" />}
-          title="Support, in one place"
-          body="Pick a conversation. The assistant answers every customer first; the ones that need a person are listed first."
+          title={t('support.inbox.emptyTitle')}
+          body={t('support.inbox.emptyBody')}
         />
       }
       info={active && active.id === selected ? <SupportInfoPane key={active.id} session={active} bus={bus} onClose={() => setInfoOpen(false)} /> : undefined}

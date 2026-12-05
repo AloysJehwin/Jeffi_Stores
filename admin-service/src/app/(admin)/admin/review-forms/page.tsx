@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -55,20 +57,21 @@ async function getForms(q: FilterQuery, page = 1, sp: SP = {}) {
 }
 
 export default async function ReviewFormsPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getTranslations('admin.customers')
   const host = await getHost()
   const sp = await searchParams
   const tab = sp.tab === 'drafts' ? 'drafts' : isListUrl(sp, REVIEW_FORM_FIELDS) ? 'list' : 'overview'
-  const href = (t: string) => ap(tabHref('/admin/review-forms', t, sp, REVIEW_FORM_FIELDS), host)
+  const href = (id: string) => ap(tabHref('/admin/review-forms', id, sp, REVIEW_FORM_FIELDS), host)
 
   return (
     <PageBody>
-      <PageHeader title="Review Forms" description="Shareable forms that reward customers for Google reviews" />
+      <PageHeader title={t('reviewForms.title')} description={t('reviewForms.description')} />
 
       <div className="mb-5">
         <TabLinks
           tabs={[
-            { id: 'overview', label: 'Overview', href: href('overview') },
-            { id: 'list', label: 'Forms', href: href('list') },
+            { id: 'overview', label: t('reviewForms.tabs.overview'), href: href('overview') },
+            { id: 'list', label: t('reviewForms.forms'), href: href('list') },
             { id: 'drafts', label: <DraftsTabLabel type="review_form" />, href: href('drafts') },
           ]}
           value={tab}
@@ -78,7 +81,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
                 <TabAction
                   href={ap('/admin/review-forms/add', host)}
                   icon={<Plus className="w-4 h-4" />}
-                  label="Create Form"
+                  label={t('reviewForms.createForm')}
                 />
               </span>
             </RequireWrite>
@@ -102,7 +105,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
             entity="review_forms"
             fields={REVIEW_FORM_FIELDS}
             search={REVIEW_FORM_SEARCH}
-            noun="Forms"
+            noun={t('reviewForms.forms')}
             tab="list"
             exportable
           />
@@ -115,6 +118,7 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
 }
 
 async function ReviewFormsDraftsBanner({ host }: { host: string }) {
+  const t = await getTranslations('admin.customers')
   const [pendingDrafts, createDrafts] = await Promise.all([
     // Edit-drafts: one row per draft (several admins can each hold one of the same form).
     queryMany<{ id: string; form_id: string; name: string; title: string | null; author: string | null; updated_at: string }>(
@@ -148,9 +152,9 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          Ready to publish ({pendingDraftsCount})
+          {t('reviewForms.drafts.ready', { count: pendingDraftsCount })}
         </span>
-        <span className="text-xs text-foreground-muted">Not yet published to the live list</span>
+        <span className="text-xs text-foreground-muted">{t('reviewForms.drafts.notOnList')}</span>
       </summary>
       <div className="border-t border-amber-500/30 overflow-hidden">
         <div className="divide-y divide-amber-500/20">
@@ -160,17 +164,17 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
               key={`new-${d.id}`}
               entityId={d.id}
               name={d.title}
-              subtitle="New form — not yet published"
+              subtitle={t('reviewForms.drafts.newForm')}
               updatedAt={d.created_at}
               editHref={ap(`/admin/review-forms/${d.id}/edit`, host)}
               publishPath={`/api/admin/review-forms/${d.id}`}
               publishMethod="PATCH"
               publishBody={{ is_draft: false, is_active: true }}
-              publishConfirm={`Publish "${d.title}" to the live form list?`}
+              publishConfirm={t('reviewForms.drafts.publishConfirm', { title: d.title })}
               discardPath={`/api/admin/review-forms/${d.id}`}
-              discardConfirm={`Delete the draft form "${d.title}"? This cannot be undone.`}
+              discardConfirm={t('reviewForms.drafts.discardConfirm', { title: d.title })}
               writeScope="review_forms:write"
-              entityLabel="review form"
+              entityLabel={t('reviewForms.noun')}
               lock={locks[d.id]}
             />
           ))}
@@ -179,13 +183,13 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
               key={d.id}
               entityId={d.form_id}
               name={d.title ? `${d.name} · ${d.title}` : d.name}
-              subtitle={d.author ? `Draft by ${d.author}` : null}
+              subtitle={d.author ? t('reviewForms.drafts.by', { author: d.author }) : null}
               updatedAt={d.updated_at}
               editHref={ap(`/admin/review-forms/${d.form_id}/edit?draft=${d.id}`, host)}
               publishPath={`/api/admin/review-forms/${d.form_id}/publish?draft=${d.id}`}
               discardPath={`/api/admin/review-forms/${d.form_id}/draft?draft=${d.id}`}
               writeScope="review_forms:write"
-              entityLabel="review form"
+              entityLabel={t('reviewForms.noun')}
               lock={locks[d.id]}
             />
           ))}
@@ -197,8 +201,10 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
 
 // Keys the table Suspense on the query string so filter changes re-trigger the shimmer.
 function ReviewFormsListSection({ resolvedSearchParams, host }: { resolvedSearchParams: SP; host: string }) {
+  const t = useTranslations('admin.customers')
+  const columns = [t('reviewForms.cols.title'), t('reviewForms.template'), t('reviewForms.cols.link'), t('reviewForms.coupon'), t('reviewForms.submissions'), t('reviewForms.status')]
   return (
-    <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={['Title', 'Template', 'Shareable Link', 'Coupon', 'Submissions', 'Status']} />}>
+    <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={columns} />}>
       <ReviewFormsListContent resolvedSearchParams={resolvedSearchParams} host={host} />
     </Suspense>
   )

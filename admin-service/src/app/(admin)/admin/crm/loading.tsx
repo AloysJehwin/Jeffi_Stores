@@ -1,7 +1,8 @@
+import { useLocale, useTranslations } from 'next-intl'
 import { PageLoading, LoadingKpis, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-import { istToday, periodLabel, presetPeriod, previousPeriod } from './_lib/period'
+import { istToday, periodText, presetPeriod, previousPeriod } from './_lib/period'
 
-const KPIS = ['Total customers', 'New customers', 'Active customers', 'Repeat purchase rate', 'Avg order value', 'Revenue per customer', 'Avg lifetime value', 'At risk + churned']
+const KPIS = ['totalCustomers', 'newCustomers', 'activeCustomers', 'repeatRate', 'aov', 'revenuePerCustomer', 'clv', 'atRisk'] as const
 
 function Group({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -13,30 +14,37 @@ function Group({ title, hint }: { title: string; hint?: string }) {
 }
 
 export default function Loading() {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const period = presetPeriod('30d', istToday())
+  const label = periodText(period, locale, t)
+  const orders = t('crm.overview.col.orders')
+  const revenue = t('crm.overview.col.revenue')
+  const lifetime = t('crm.overview.col.lifetime')
   return (
-    <PageLoading title="CRM" description={`${periodLabel(period)} compared with ${periodLabel(previousPeriod(period))}`} actions={2}>
-      <LoadingKpis labels={KPIS} />
-      <Group title="Needs attention" />
+    <PageLoading title={t('crm.title')} description={t('crm.period.comparedWith', { period: label, previous: periodText(previousPeriod(period), locale, t) })} actions={2}>
+      {/* i18n-keys: admin.customers.crm.overview.kpi.* */}
+      <LoadingKpis labels={KPIS.map(k => t(`crm.overview.kpi.${k}`))} />
+      <Group title={t('crm.overview.needsAttention')} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <LoadingSection title="Customer trends" lines={5} />
-        <LoadingSection title="Needs Attention" lines={3} />
+        <LoadingSection title={t('crm.overview.customerTrends')} lines={5} />
+        <LoadingSection title={t('crm.attention.title')} lines={3} />
       </div>
-      <Group title="Customers and revenue" hint={periodLabel(period)} />
-      <LoadingSection title="New vs returning customers">
+      <Group title={t('crm.overview.customersAndRevenue')} hint={label} />
+      <LoadingSection title={t('crm.overview.newVsReturning')}>
         <Sk className="h-48 w-full rounded-lg" />
       </LoadingSection>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <LoadingSection title="Top customers by revenue" className="xl:col-span-3">
-          <LoadingTable columns={['Customer', 'Orders', 'Revenue', 'Lifetime', 'Last order', 'Health']} numeric={['Orders', 'Revenue', 'Lifetime']} rows={6} bare />
+        <LoadingSection title={t('crm.overview.topCustomers')} className="xl:col-span-3">
+          <LoadingTable columns={[t('crm.overview.col.customer'), orders, revenue, lifetime, t('crm.overview.col.lastOrder'), t('crm.overview.col.health')]} numeric={[orders, revenue, lifetime]} rows={6} bare />
         </LoadingSection>
-        <LoadingSection title="Retention by first-order month" lines={6} className="xl:col-span-2" />
+        <LoadingSection title={t('crm.overview.retention')} lines={6} className="xl:col-span-2" />
       </div>
-      <Group title="Health" hint="current" />
+      <Group title={t('crm.overview.health')} hint={t('crm.overview.current')} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <LoadingSection title="Health Distribution" lines={3} />
-        <LoadingSection title="Top Churn Risks" lines={3} />
-        <LoadingSection title="Biggest Drops (7d)" lines={3} />
+        <LoadingSection title={t('crm.distribution.title')} lines={3} />
+        <LoadingSection title={t('crm.churn.title')} lines={3} />
+        <LoadingSection title={t('crm.drops.title')} lines={3} />
       </div>
     </PageLoading>
   )

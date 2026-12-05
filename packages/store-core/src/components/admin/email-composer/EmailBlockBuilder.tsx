@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import ScenarioFillDialog from '@/components/admin/messaging-templates/ScenarioFillDialog'
@@ -65,18 +66,20 @@ const VarsCtx = createContext<ComposerVariable[]>(CAMPAIGN_VARIABLES)
 
 type BlockType = EmailBlock['type']
 
-const PALETTE: { type: BlockType; label: string; icon: React.ReactNode; make: () => EmailBlock }[] = [
-  { type: 'heading', label: 'Heading', icon: <Heading className="w-4 h-4" />, make: () => ({ type: 'heading', text: 'Your heading', align: 'left' }) },
-  { type: 'text', label: 'Text', icon: <Type className="w-4 h-4" />, make: () => ({ type: 'text', html: '<p>Write something…</p>' }) },
-  { type: 'hero_image', label: 'Hero image', icon: <ImageIcon className="w-4 h-4" />, make: () => ({ type: 'hero_image', url: '', alt: '' }) },
-  { type: 'image', label: 'Image', icon: <ImageIcon className="w-4 h-4" />, make: () => ({ type: 'image', url: '', alt: '', width: 560 }) },
-  { type: 'cta_button', label: 'Button', icon: <MousePointerClick className="w-4 h-4" />, make: () => ({ type: 'cta_button', text: 'Shop now', url: '{ctaUrl}' }) },
-  { type: 'product_rows', label: 'Product rows', icon: <Package className="w-4 h-4" />, make: () => ({ type: 'product_rows' }) },
-  { type: 'product_card', label: 'Product card', icon: <LayoutGrid className="w-4 h-4" />, make: () => ({ type: 'product_card' }) },
-  { type: 'products', label: 'Pick products', icon: <ShoppingBag className="w-4 h-4" />, make: () => ({ type: 'products', items: [], columns: 2 }) },
-  { type: 'coupon', label: 'Coupon', icon: <Ticket className="w-4 h-4" />, make: () => ({ type: 'coupon', heading: 'Your code', note: '' }) },
-  { type: 'divider', label: 'Divider', icon: <Minus className="w-4 h-4" />, make: () => ({ type: 'divider' }) },
-  { type: 'spacer', label: 'Spacer', icon: <Space className="w-4 h-4" />, make: () => ({ type: 'spacer', size: 'md' }) },
+// Names are resolved where shown; the texts inside make() go into the email and stay as written.
+// i18n-keys: admin.customers.composer.palette.*
+const PALETTE: { type: BlockType; icon: React.ReactNode; make: () => EmailBlock }[] = [
+  { type: 'heading', icon: <Heading className="w-4 h-4" />, make: () => ({ type: 'heading', text: 'Your heading', align: 'left' }) }, // i18n-ignore
+  { type: 'text', icon: <Type className="w-4 h-4" />, make: () => ({ type: 'text', html: '<p>Write something…</p>' }) }, // i18n-ignore
+  { type: 'hero_image', icon: <ImageIcon className="w-4 h-4" />, make: () => ({ type: 'hero_image', url: '', alt: '' }) },
+  { type: 'image', icon: <ImageIcon className="w-4 h-4" />, make: () => ({ type: 'image', url: '', alt: '', width: 560 }) },
+  { type: 'cta_button', icon: <MousePointerClick className="w-4 h-4" />, make: () => ({ type: 'cta_button', text: 'Shop now', url: '{ctaUrl}' }) }, // i18n-ignore
+  { type: 'product_rows', icon: <Package className="w-4 h-4" />, make: () => ({ type: 'product_rows' }) },
+  { type: 'product_card', icon: <LayoutGrid className="w-4 h-4" />, make: () => ({ type: 'product_card' }) },
+  { type: 'products', icon: <ShoppingBag className="w-4 h-4" />, make: () => ({ type: 'products', items: [], columns: 2 }) },
+  { type: 'coupon', icon: <Ticket className="w-4 h-4" />, make: () => ({ type: 'coupon', heading: 'Your code', note: '' }) }, // i18n-ignore
+  { type: 'divider', icon: <Minus className="w-4 h-4" />, make: () => ({ type: 'divider' }) },
+  { type: 'spacer', icon: <Space className="w-4 h-4" />, make: () => ({ type: 'spacer', size: 'md' }) },
 ]
 
 const inputCls =
@@ -84,6 +87,7 @@ const inputCls =
 
 // Search the catalogue and keep a snapshot of each pick (name, link, image, price) in the block.
 function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (items: EmailProduct[]) => void }) {
+  const t = useTranslations('admin.customers')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<EmailProduct[]>([])
   const [loading, setLoading] = useState(false)
@@ -91,7 +95,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
     if (q.trim().length < 2) return setResults([])
     let live = true
     setLoading(true)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`/api/admin/mailer/products?q=${encodeURIComponent(q.trim())}`, { credentials: 'include' })
         .then(r => (r.ok ? r.json() : { items: [] }))
         .then(d => live && setResults(d.items ?? []))
@@ -100,14 +104,14 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
     }, 300)
     return () => {
       live = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [q])
   return (
     <div className="space-y-2">
       <div className="relative">
         <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-        <input className={`${inputCls} pl-8`} value={q} onChange={e => setQ(e.target.value)} placeholder="Search products by name or SKU" />
+        <input className={`${inputCls} pl-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('composer.products.search')} />
         {loading && <Loader2 className="w-3.5 h-3.5 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted" />}
       </div>
       {results.length > 0 && (
@@ -126,7 +130,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
                 <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={r.name}>{r.name}</span>
                 {r.price && <span className="shrink-0 text-xs text-foreground-muted">₹{r.price}</span>}
-                <span className="shrink-0 text-xs text-accent-500">{picked ? 'Added' : 'Add'}</span>
+                <span className="shrink-0 text-xs text-accent-500">{picked ? t('composer.products.added') : t('composer.products.add')}</span>
               </button>
             )
           })}
@@ -140,7 +144,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
               {it.image ? <img src={it.image} alt="" className="w-8 h-8 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 shrink-0 rounded bg-surface-secondary" />}
               <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={it.name}>{it.name}</span>
               {it.price && <span className="shrink-0 text-xs text-foreground-muted">₹{it.price}</span>}
-              <button type="button" aria-label="Remove product" onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
+              <button type="button" aria-label={t('composer.products.remove')} onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </li>
@@ -162,6 +166,7 @@ function BlockRow({
   onPatch: (b: EmailBlock) => void
   onRemove: () => void
 }) {
+  const t = useTranslations('admin.customers')
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }
 
@@ -177,19 +182,19 @@ function BlockRow({
         <button
           type="button"
           className="cursor-grab text-foreground-muted hover:text-foreground touch-none"
-          aria-label="Drag to reorder"
+          aria-label={t('composer.block.drag')}
           {...attributes}
           {...listeners}
         >
           <GripVertical className="w-4 h-4" />
         </button>
         <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted flex-1">
-          {PALETTE.find(p => p.type === block.type)?.label ?? block.type}
+          {PALETTE.some(p => p.type === block.type) ? t(`composer.palette.${block.type}`) : block.type}
         </span>
         <button
           type="button"
           onClick={onRemove}
-          aria-label="Remove block"
+          aria-label={t('composer.block.remove')}
           className="text-foreground-muted hover:text-red-500"
         >
           <Trash2 className="w-4 h-4" />
@@ -203,7 +208,7 @@ function BlockRow({
               className={`${inputCls} pr-10`}
               value={block.text}
               onChange={e => onPatch({ ...block, text: e.target.value })}
-              placeholder="Heading text ({variables} allowed)"
+              placeholder={t('composer.block.headingPlaceholder', { token: '{variables}' })}
             />
             <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Email heading" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="A heading inside a marketing email block." />
           </div>
@@ -212,8 +217,8 @@ function BlockRow({
               value={block.align ?? 'left'}
               onChange={v => onPatch({ ...block, align: v as 'left' | 'center' })}
               options={[
-                { value: 'left', label: 'Left' },
-                { value: 'center', label: 'Center' },
+                { value: 'left', label: t('composer.block.left') },
+                { value: 'center', label: t('composer.block.center') },
               ]}
             />
           </div>
@@ -239,7 +244,7 @@ function BlockRow({
             className={inputCls}
             value={block.url}
             onChange={url => onPatch({ ...block, url })}
-            placeholder="Image URL (https://…) or upload"
+            placeholder={t('composer.block.imageUrlPlaceholder')}
             preview={false}
             ai={{
               feature: 'email_hero',
@@ -251,13 +256,13 @@ function BlockRow({
             className={inputCls}
             value={block.alt ?? ''}
             onChange={e => onPatch({ ...block, alt: e.target.value })}
-            placeholder="Alt text"
+            placeholder={t('composer.block.altPlaceholder')}
           />
           <input
             className={inputCls}
             value={block.href ?? ''}
             onChange={e => onPatch({ ...block, href: e.target.value })}
-            placeholder="Link URL (optional, {ctaUrl} allowed)"
+            placeholder={t('composer.block.linkPlaceholder', { token: '{ctaUrl}' })}
           />
           {block.url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -273,7 +278,7 @@ function BlockRow({
               className={`${inputCls} pr-10`}
               value={block.text}
               onChange={e => onPatch({ ...block, text: e.target.value })}
-              placeholder="Button text"
+              placeholder={t('composer.button.text')}
             />
             <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button in a marketing email." />
           </div>
@@ -281,7 +286,7 @@ function BlockRow({
             className={`${inputCls} flex-1 min-w-0`}
             value={block.url}
             onChange={e => onPatch({ ...block, url: e.target.value })}
-            placeholder="Button URL ({ctaUrl})"
+            placeholder={t('composer.block.buttonUrlPlaceholder', { token: '{ctaUrl}' })}
           />
         </div>
       )}
@@ -292,9 +297,9 @@ function BlockRow({
             value={block.size ?? 'md'}
             onChange={v => onPatch({ ...block, size: v as 'sm' | 'md' | 'lg' })}
             options={[
-              { value: 'sm', label: 'Small' },
-              { value: 'md', label: 'Medium' },
-              { value: 'lg', label: 'Large' },
+              { value: 'sm', label: t('composer.block.small') },
+              { value: 'md', label: t('composer.block.medium') },
+              { value: 'lg', label: t('composer.block.large') },
             ]}
           />
         </div>
@@ -302,9 +307,9 @@ function BlockRow({
 
       {block.type === 'coupon' && (
         <div className="space-y-2">
-          <input className={inputCls} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder="Line above the code (e.g. Your Diwali code)" />
-          <input className={inputCls} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder="Small print (optional, e.g. Valid till 15 Nov)" />
-          <p className="text-[11px] text-foreground-muted">Shows the message&apos;s coupon code and discount; left out when no coupon is picked.</p>
+          <input className={inputCls} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder={t('composer.block.couponHeadingPlaceholder')} />
+          <input className={inputCls} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder={t('composer.block.couponNotePlaceholder')} />
+          <p className="text-[11px] text-foreground-muted">{t('composer.block.couponHint')}</p>
         </div>
       )}
 
@@ -316,23 +321,23 @@ function BlockRow({
               value={String(block.columns ?? 2)}
               onChange={v => onPatch({ ...block, columns: v === '1' ? 1 : 2 })}
               options={[
-                { value: '2', label: 'Two per row' },
-                { value: '1', label: 'One per row' },
+                { value: '2', label: t('composer.block.twoPerRow') },
+                { value: '1', label: t('composer.block.onePerRow') },
               ]}
             />
           </div>
         </div>
       )}
 
-      {block.type === 'divider' && <p className="text-xs text-foreground-muted">A horizontal rule.</p>}
+      {block.type === 'divider' && <p className="text-xs text-foreground-muted">{t('composer.block.rule')}</p>}
       {block.type === 'product_rows' && (
         <p className="text-xs text-foreground-muted">
-          Renders the campaign&apos;s product rows ({'{itemsHtml}'}) at send time.
+          {t('composer.block.productRows', { token: '{itemsHtml}' })}
         </p>
       )}
       {block.type === 'product_card' && (
         <p className="text-xs text-foreground-muted">
-          Renders the single featured product card ({'{productCard}'}) at send time.
+          {t('composer.block.productCard', { token: '{productCard}' })}
         </p>
       )}
     </div>
@@ -347,16 +352,18 @@ const PREVIEW_HEAD = '<meta name="viewport" content="width=device-width"><style>
 
 /** Phones read the email; the block builder needs a larger screen. The empty sandbox runs no scripts. */
 function PhonePreview({ blocks }: { blocks: EmailBlock[] }) {
+  const t = useTranslations('admin.customers')
   const html = renderBlocks(blocks)
   return (
     <div className="space-y-3">
-      <DesktopOnlyNotice title="Build this email on a computer" message={html ? 'The block builder needs a larger screen. This is the email as it stands.' : 'The block builder needs a larger screen.'} />
-      {html && <iframe title="Email preview" sandbox="" srcDoc={PREVIEW_HEAD + html} className="h-96 w-full rounded-lg border border-border-default bg-white" />}
+      <DesktopOnlyNotice title={t('composer.phone.title')} message={html ? t('composer.phone.withPreview') : t('composer.phone.message')} />
+      {html && <iframe title={t('composer.phone.preview')} sandbox="" srcDoc={PREVIEW_HEAD + html} className="h-96 w-full rounded-lg border border-border-default bg-white" />}
     </div>
   )
 }
 
 function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: Props) {
+  const t = useTranslations('admin.customers')
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   // Stable keys by index are fine here — blocks have no ids; we reorder the array directly.
   const ids = blocks.map((_, i) => `block-${i}`)
@@ -409,10 +416,10 @@ function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: 
             className="inline-flex h-control shrink-0 items-center gap-1.5 rounded-lg border border-border-secondary bg-surface px-3 text-sm font-semibold text-foreground hover:bg-surface-secondary"
           >
             <Sparkles className="h-3.5 w-3.5 text-accent-500" aria-hidden />
-            <span className="whitespace-nowrap">Fill from scenario</span>
+            <span className="whitespace-nowrap">{t('composer.scenario.open')}</span>
           </button>
           <span className="min-w-0 text-[11px] text-foreground-muted">
-            Describe the message once — the AI drafts the whole email for you.
+            {t('composer.scenario.hint')}
           </span>
         </div>
       )}
@@ -424,14 +431,14 @@ function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: 
             onClick={() => addBlock(p.type)}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-default bg-surface text-xs font-medium text-foreground hover:bg-foreground/5"
           >
-            <Plus className="w-3 h-3" /> {p.icon} {p.label}
+            <Plus className="w-3 h-3" /> {p.icon} {t(`composer.palette.${p.type}`)}
           </button>
         ))}
       </div>
 
       {blocks.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border-default p-6 text-center text-sm text-foreground-muted">
-          Add blocks above to build your email. Blocks render top-to-bottom inside the selected layout.
+          {t('composer.emptyBlocks')}
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>

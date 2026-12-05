@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -107,13 +109,15 @@ function maskNumber(num: string): string {
   return `${cc ? `+${cc} ` : ''}••••• ${last4}`
 }
 
-function sendStatus(s: RecentSend): { label: string; color: string } {
-  if (s.bounced_at) return { label: 'Bounced', color: 'bg-red-500/10 text-red-700 dark:text-red-400' }
-  if (s.unsubscribed_at) return { label: 'Unsub', color: 'bg-surface-secondary text-foreground' }
-  if (s.converted_at) return { label: 'Converted', color: 'bg-green-500/10 text-green-700 dark:text-green-400' }
-  if (s.clicked_at) return { label: 'Clicked', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' }
-  if (s.opened_at) return { label: 'Opened', color: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400' }
-  return { label: 'Sent', color: 'bg-surface-secondary text-foreground-muted' }
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+function sendStatus(s: RecentSend, t: T): { label: string; color: string } {
+  if (s.bounced_at) return { label: t('campaigns.ops.state.bounced'), color: 'bg-red-500/10 text-red-700 dark:text-red-400' }
+  if (s.unsubscribed_at) return { label: t('campaigns.ops.state.unsub'), color: 'bg-surface-secondary text-foreground' }
+  if (s.converted_at) return { label: t('campaigns.ops.state.converted'), color: 'bg-green-500/10 text-green-700 dark:text-green-400' }
+  if (s.clicked_at) return { label: t('campaigns.ops.state.clicked'), color: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' }
+  if (s.opened_at) return { label: t('campaigns.ops.state.opened'), color: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400' }
+  return { label: t('campaigns.ops.state.sent'), color: 'bg-surface-secondary text-foreground-muted' }
 }
 
 /**
@@ -121,6 +125,8 @@ function sendStatus(s: RecentSend): { label: string; color: string } {
  * Rendered on the read-only campaign view page so admins can see who the next sweep will reach.
  */
 export function EligibleRecipientsPanel({ kind }: { kind: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [eligible, setEligible] = useState<EligibleRecipient[] | null>(null)
   const [eligibleTotal, setEligibleTotal] = useState(0)
   const [suppressed, setSuppressed] = useState<SuppressedRecipient[] | null>(null)
@@ -150,7 +156,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
       setTrigger(data.trigger || null)
       if (data.note) setNote(data.note)
     } catch (err: any) {
-      setError(err?.message || 'Network error')
+      setError(err?.message || t('campaigns.ops.networkError'))
       setEligible([])
       setEligibleTotal(0)
     } finally {
@@ -169,7 +175,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
   return (
     <div className="space-y-5">
       <CollapsibleCard
-        title="Eligible recipients"
+        title={t('campaigns.ops.eligible')}
         count={eligible !== null ? eligibleTotal : undefined}
         subtitle={trigger ?? undefined}
       >
@@ -180,7 +186,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
             disabled={loading}
             className="px-3 h-control-sm whitespace-nowrap text-xs font-semibold rounded-lg border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? t('campaigns.ops.refreshing') : t('campaigns.ops.refresh')}
           </button>
         </div>
         {error ? (
@@ -193,10 +199,10 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
           </div>
         ) : eligible && eligible.length === 0 ? (
           <p className="p-8 text-sm text-foreground-muted text-center">
-            No customers currently match this campaign&apos;s trigger.
+            {t('campaigns.ops.noMatch')}
             <br />
             <span className="text-[11px]">
-              When a customer crosses the threshold, they will appear here and the next sweep will email them.
+              {t('campaigns.ops.noMatchHint')}
             </span>
           </p>
         ) : eligible && eligible.length > 0 ? (
@@ -209,10 +215,10 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-foreground truncate" title={r.user_name || r.user_email || undefined}>
-                    {r.user_name || r.user_email || <span className="text-foreground-muted italic">No user</span>}
+                    {r.user_name || r.user_email || <span className="text-foreground-muted italic">{t('campaigns.ops.noUser')}</span>}
                     {r.marketing_opt_out && (
                       <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
-                        opted out
+                        {t('campaigns.ops.optedOutChip')}
                       </span>
                     )}
                   </p>
@@ -222,7 +228,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                   >
                     {r.user_email || ''}
                     {r.raw?.order_number ? ` · #${r.raw.order_number}` : ''}
-                    {r.raw?.total_amount ? ` · ₹${Number(r.raw.total_amount).toLocaleString('en-IN')}` : ''}
+                    {r.raw?.total_amount ? ` · ₹${formatNumber(Number(r.raw.total_amount))}` : ''}
                     {r.raw?.product_name ? ` · ${r.raw.product_name}` : ''}
                   </p>
                 </div>
@@ -232,16 +238,16 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
               </div>
             ))}
           </div>
-          <Pager className="px-5 pb-3" control={eligiblePage.pager} noun="recipients" />
+          <Pager className="px-5 pb-3" control={eligiblePage.pager} noun={t('campaigns.nouns.recipients')} />
           </>
         ) : null}
       </CollapsibleCard>
 
       {suppressed && suppressed.length > 0 && (
         <CollapsibleCard
-          title="Suppressed"
+          title={t('campaigns.ops.suppressed')}
           count={suppressedTotal}
-          subtitle="Customers who would otherwise qualify but are blocked from receiving this campaign right now."
+          subtitle={t('campaigns.ops.suppressedHint')}
         >
           <div className="divide-y divide-border-default">
             {suppressedPage.shown.map((r, i) => {
@@ -253,13 +259,13 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                     : 'bg-red-500/10 text-red-700 dark:text-red-400'
               const reasonLabel =
                 r.reason === 'cooldown'
-                  ? 'Cooldown'
+                  ? t('campaigns.ops.reason.cooldown')
                   : r.reason === 'recent_send'
-                    ? 'Already sent'
+                    ? t('campaigns.ops.reason.recentSend')
                     : r.reason === 'opted_out'
-                      ? 'Opted out'
+                      ? t('campaigns.ops.reason.optedOut')
                       : r.reason === 'inactive'
-                        ? 'Inactive'
+                        ? t('campaigns.ops.reason.inactive')
                         : r.reason
               return (
                 <div
@@ -268,7 +274,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-foreground truncate" title={r.user_name || r.user_email || undefined}>
-                      {r.user_name || r.user_email || <span className="text-foreground-muted italic">No user</span>}
+                      {r.user_name || r.user_email || <span className="text-foreground-muted italic">{t('campaigns.ops.noUser')}</span>}
                     </p>
                     <p
                       className="text-[11px] text-foreground-muted truncate"
@@ -277,7 +283,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                       {r.user_email || ''}
                       {r.reason_detail ? ` · ${r.reason_detail}` : ''}
                       {r.blocked_until
-                        ? ` · unblocks ${new Date(r.blocked_until).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+                        ? ` · ${t('campaigns.ops.unblocks', { date: formatDate(r.blocked_until, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}`
                         : ''}
                     </p>
                   </div>
@@ -288,7 +294,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
               )
             })}
           </div>
-          <Pager className="px-5 pb-3" control={suppressedPage.pager} noun="customers" />
+          <Pager className="px-5 pb-3" control={suppressedPage.pager} noun={t('campaigns.nouns.customers')} />
         </CollapsibleCard>
       )}
     </div>
@@ -308,6 +314,8 @@ export function RecentSendsPanel({
   initialSends: RecentSend[]
   initialTotal: number
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const seeded = useRef(true)
   const list = usePagedList<RecentSend>({
     key: kind,
@@ -325,7 +333,7 @@ export function RecentSendsPanel({
   const sendsTotal = list.pager.total ?? initialTotal
 
   return (
-    <CollapsibleCard title="Recent sends" count={sendsTotal}>
+    <CollapsibleCard title={t('campaigns.ops.recentSends')} count={sendsTotal}>
       <div className="px-5 py-2.5 border-b border-border-default flex items-center justify-end">
         <ExportButton exportKey="campaigns.sends" query={`kind=${encodeURIComponent(kind)}`} />
       </div>
@@ -334,21 +342,21 @@ export function RecentSendsPanel({
           <LoadingLines lines={4} />
         </div>
       ) : recentSends.length === 0 ? (
-        <p className="p-8 text-sm text-foreground-muted text-center">No sends yet</p>
+        <p className="p-8 text-sm text-foreground-muted text-center">{t('campaigns.ops.noSends')}</p>
       ) : (
         <div>
           <div className="grid grid-cols-[minmax(0,1fr)_3rem_5.5rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Customer</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.customer')}</span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
-              Sends
+              {t('campaigns.overview.cols.sends')}
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
-              Status
+              {t('campaigns.ops.status')}
             </span>
           </div>
           <div className="divide-y divide-border-default">
             {recentSends.map(s => {
-              const st = sendStatus(s)
+              const st = sendStatus(s, t)
               return (
                 <div
                   key={s.id}
@@ -359,7 +367,7 @@ export function RecentSendsPanel({
                     <p className="text-[10px] text-foreground-muted truncate" title={s.user_email || undefined}>
                       {s.user_email}
                       {' · '}
-                      {new Date(s.sent_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                      {formatDate(s.sent_at, locale, { dateStyle: 'medium' })}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-foreground text-right tabular-nums">{Number(s.send_count)}</p>
@@ -370,7 +378,7 @@ export function RecentSendsPanel({
               )
             })}
           </div>
-          <Pager className="px-5 pb-3" control={list.pager} noun="sends" />
+          <Pager className="px-5 pb-3" control={list.pager} noun={t('campaigns.nouns.sends')} />
         </div>
       )}
     </CollapsibleCard>
@@ -383,24 +391,26 @@ export function RecentSendsPanel({
  * can render it unconditionally).
  */
 export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppLog[] }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const wa = usePagedRows(logs, EMBEDDED_PAGE_SIZE, logs)
   const { whatsapp } = useMessagingChannels()
   if (!whatsapp || !campaignSupportsWhatsApp(kind)) return null
   return (
     <CollapsibleCard
-      title="WhatsApp Log"
+      title={t('campaigns.ops.waLog')}
       count={logs.length}
       icon={<MessageCircle className="w-4 h-4 text-foreground-muted" />}
     >
       {logs.length === 0 ? (
-        <p className="p-8 text-sm text-foreground-muted text-center">No WhatsApp messages sent yet.</p>
+        <p className="p-8 text-sm text-foreground-muted text-center">{t('campaigns.ops.noWhatsapp')}</p>
       ) : (
         <>
           <div className="grid grid-cols-[120px_minmax(0,1fr)_4rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Recipient</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Message</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.recipient')}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">{t('campaigns.ops.message')}</span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
-              Status
+              {t('campaigns.ops.status')}
             </span>
           </div>
           <div className="divide-y divide-border-default">
@@ -414,7 +424,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
                   <div className="min-w-0">
                     <p className="text-xs font-mono text-foreground truncate">{maskNumber(w.to_number)}</p>
                     <p className="text-[10px] text-foreground-muted">
-                      {new Date(w.sent_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                      {formatDate(w.sent_at, locale, { dateStyle: 'medium' })}
                     </p>
                   </div>
                   <p className="text-xs text-foreground-muted truncate" title={w.body}>
@@ -429,14 +439,14 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
                       }`}
                       title={!sent && w.error ? w.error : undefined}
                     >
-                      {sent ? 'Sent' : 'Failed'}
+                      {sent ? t('campaigns.ops.state.sent') : t('campaigns.ops.state.failed')}
                     </span>
                   </div>
                 </div>
               )
             })}
           </div>
-          <Pager className="px-5 pb-3" control={wa.pager} noun="messages" />
+          <Pager className="px-5 pb-3" control={wa.pager} noun={t('campaigns.nouns.messages')} />
         </>
       )}
     </CollapsibleCard>
@@ -470,6 +480,8 @@ export function CampaignRecipientsDialog({
   label: string
   onClose: () => void
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const list = usePagedList<MetricRecipient>({
     key: metric ? `${kind}:${metric}` : null,
     pageSize: METRIC_PAGE,
@@ -482,41 +494,47 @@ export function CampaignRecipientsDialog({
     },
   })
   const push = metric?.startsWith('push_')
+  // Known skip codes are translated; provider error text shows as sent.
+  // i18n-keys: admin.customers.campaigns.recipients.reason.*
+  const reasonName = (reason: string) => {
+    const key = `campaigns.recipients.reason.${reason}`
+    return /^[a-z_]+$/.test(reason) && t.has(key) ? t(key) : reason.replace(/_/g, ' ')
+  }
   return (
     <Dialog
       open={!!metric}
       onClose={onClose}
       size="lg"
-      title={`${push ? 'App push · ' : ''}${label}`}
-      description={list.pager.total != null ? `${list.pager.total.toLocaleString('en-IN')} customers` : undefined}
+      title={push ? t('campaigns.recipients.pushTitle', { label }) : label}
+      description={list.pager.total != null ? t('campaigns.recipients.total', { count: list.pager.total, n: formatNumber(list.pager.total) }) : undefined}
     >
       {list.loading ? (
         <div aria-busy="true">
           <LoadingLines lines={6} />
         </div>
       ) : list.rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-foreground-muted">{list.error || 'No customers'}</p>
+        <p className="py-8 text-center text-sm text-foreground-muted">{list.error || t('campaigns.recipients.none')}</p>
       ) : (
         <div>
           <div className="divide-y divide-border-default rounded-lg border border-border-default">
             {list.rows.map(r => (
               <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
                 <div className="min-w-[10rem] flex-1">
-                  <p className="truncate text-sm text-foreground" title={r.user_name || r.user_email || r.user_phone || undefined}>{r.user_name || r.user_email || r.user_phone || 'Unknown customer'}</p>
+                  <p className="truncate text-sm text-foreground" title={r.user_name || r.user_email || r.user_phone || undefined}>{r.user_name || r.user_email || r.user_phone || t('campaigns.recipients.unknown')}</p>
                   <p className="truncate text-[11px] text-foreground-muted" title={(r.user_name ? r.user_email || r.user_phone : null) || undefined}>
-                    {[r.user_name ? r.user_email || r.user_phone : null, r.at && new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })]
+                    {[r.user_name ? r.user_email || r.user_phone : null, r.at && formatDate(r.at, locale, { dateStyle: 'medium', timeStyle: 'short' })]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
                 {r.order_number && (
                   <span className="shrink-0 text-xs tabular-nums text-foreground-secondary">
-                    #{r.order_number} · ₹{Math.round(Number(r.total_amount)).toLocaleString('en-IN')}
+                    #{r.order_number} · ₹{formatNumber(Math.round(Number(r.total_amount)))}
                   </span>
                 )}
                 {r.reason && (
                   <span className={`shrink-0 ${badgeCls('muted')}`}>
-                    {r.reason.replace(/_/g, ' ')}
+                    {reasonName(r.reason)}
                   </span>
                 )}
                 {!push && r.channel && r.channel !== 'email' && (
@@ -525,7 +543,7 @@ export function CampaignRecipientsDialog({
               </div>
             ))}
           </div>
-          <Pager className="pb-1" control={list.pager} noun="customers" />
+          <Pager className="pb-1" control={list.pager} noun={t('campaigns.nouns.customers')} />
         </div>
       )}
     </Dialog>

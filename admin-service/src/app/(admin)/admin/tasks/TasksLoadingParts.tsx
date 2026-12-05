@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../products/_components/loading-parts'
 
@@ -5,13 +6,15 @@ import { LoadingAttention } from '../products/_components/loading-parts'
 
 /** Overview body: KPIs, then attention beside the by-assignee table. */
 export function TasksOverviewSkeleton() {
+  const t = useTranslations('admin.customers')
+  const numeric = [t('tasks.col.open'), t('tasks.col.overdue'), t('tasks.col.done'), t('tasks.col.avgTime')]
   return (
     <>
-      <LoadingKpis labels={['Open', 'Overdue', 'Created', 'Completed', 'Avg time to complete', 'Unassigned']} />
+      <LoadingKpis labels={[t('tasks.kpi.open'), t('tasks.kpi.overdue'), t('tasks.kpi.created'), t('tasks.kpi.completed'), t('tasks.kpi.avgTime'), t('tasks.kpi.unassigned')]} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <LoadingAttention />
-        <LoadingSection title="By assignee">
-          <LoadingTable columns={['Assignee', 'Open', 'Overdue', 'Done', 'Avg time']} numeric={['Open', 'Overdue', 'Done', 'Avg time']} rows={5} bare />
+        <LoadingSection title={t('tasks.overview.byAssignee')}>
+          <LoadingTable columns={[t('tasks.col.assignee'), ...numeric]} numeric={numeric} rows={5} bare />
         </LoadingSection>
       </div>
     </>

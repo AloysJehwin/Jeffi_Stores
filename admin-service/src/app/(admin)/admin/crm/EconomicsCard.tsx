@@ -1,22 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { CompactStat, rsCompact, rs, numStr, pctStr, daysStr, Chip } from '@/components/admin/dashboard/Primitives'
 import { CRM_SEGMENT_KEYS } from '@/lib/shared/crm-insights-shared'
 import type { Economics, SegmentRate, SegmentReturn, CrmSegmentKey } from '@/lib/shared/crm-insights-shared'
-
-const SEGMENT_LABEL: Record<CrmSegmentKey, string> = {
-  vip: 'VIP',
-  loyal: 'Loyal',
-  repeat: 'Repeat',
-  one_time: 'One time',
-  new: 'New',
-  at_risk: 'At risk',
-  dormant: 'Dormant',
-  b2b: 'B2B',
-  lead: 'Lead',
-}
 
 const byKey = <T extends { key: CrmSegmentKey }>(rows: T[]) => {
   const m = new Map(rows.map(r => [r.key, r]))
@@ -32,6 +21,7 @@ export default function EconomicsCard({
   aovBySegment: SegmentRate[]
   returnRateBySegment: SegmentReturn[]
 }) {
+  const t = useTranslations('admin.customers')
   const empty = economics.paidOrders === 0 && economics.totalValue === 0 && aovBySegment.length === 0
   if (empty) return null
 
@@ -41,26 +31,26 @@ export default function EconomicsCard({
 
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Value and Economics</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('crm.economics.title')}</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         <CompactStat
-          label="Avg order value"
-          value={economics.aov == null ? 'n/a' : rs(economics.aov)}
-          sub={`${numStr(economics.paidOrders)} paid orders`}
+          label={t('crm.economics.aov')}
+          value={economics.aov == null ? t('crm.common.na') : rs(economics.aov)}
+          sub={t('crm.economics.paidSub', { n: numStr(economics.paidOrders) })}
         />
-        <CompactStat label="Lifetime value" value={rsCompact(economics.totalValue)} />
+        <CompactStat label={t('crm.economics.lifetimeValue')} value={rsCompact(economics.totalValue)} />
         <CompactStat
-          label="Top decile share"
+          label={t('crm.economics.topDecile')}
           value={pctStr(topDecilePct, 0)}
           sub={rsCompact(economics.topDecileValue)}
         />
-        <CompactStat label="Avg days between" value={daysStr(economics.avgDaysBetween)} />
-        <CompactStat label="New revenue" value={rsCompact(economics.newRevenue)} />
-        <CompactStat label="Returning revenue" value={rsCompact(economics.returningRevenue)} />
+        <CompactStat label={t('crm.economics.avgDays')} value={daysStr(economics.avgDaysBetween)} />
+        <CompactStat label={t('crm.economics.newRevenue')} value={rsCompact(economics.newRevenue)} />
+        <CompactStat label={t('crm.economics.returningRevenue')} value={rsCompact(economics.returningRevenue)} />
       </div>
 
-      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">Lifetime value bands</p>
+      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">{t('crm.economics.bands')}</p>
       <div className="space-y-1 mb-4">
         {economics.buckets.map(b => (
           <div key={b.label} className="flex items-center justify-between text-xs">
@@ -73,7 +63,7 @@ export default function EconomicsCard({
       {aov.length > 0 && (
         <>
           <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">
-            AOV and returns by segment
+            {t('crm.economics.bySegment')}
           </p>
           <div className="divide-y divide-border-default">
             {aov.map(s => {
@@ -85,15 +75,16 @@ export default function EconomicsCard({
                   className="flex items-center gap-3 py-2 group hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors"
                 >
                   <span className="text-xs font-medium text-foreground flex-1 truncate group-hover:text-accent-600 transition-colors">
-                    {SEGMENT_LABEL[s.key]}
+                    {/* i18n-keys: admin.customers.crm.segment.* */}
+                    {t(`crm.segment.${s.key}`)}
                   </span>
                   <span className="text-xs text-foreground-secondary tabular-nums">
-                    {s.aov == null ? 'n/a' : rs(s.aov)}
+                    {s.aov == null ? t('crm.common.na') : rs(s.aov)}
                   </span>
                   <span className="w-16 shrink-0 text-right">
                     {ret && ret.returnRate != null && (
                       <Chip tone={ret.returnRate >= 15 ? 'bad' : ret.returnRate >= 5 ? 'warn' : 'good'}>
-                        {pctStr(ret.returnRate, 0)} ret
+                        {t('crm.economics.returnChip', { pct: pctStr(ret.returnRate, 0) })}
                       </Chip>
                     )}
                   </span>

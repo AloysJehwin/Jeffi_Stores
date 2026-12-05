@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -14,6 +15,7 @@ export default function EraseCustomerButton({
   customerId: string
   customerName: string
 }) {
+  const t = useTranslations('admin.customers')
   const { showToast } = useToast()
   const prompt = usePrompt()
   const router = useRouter()
@@ -28,10 +30,10 @@ export default function EraseCustomerButton({
         return
       }
       const typed = await prompt({
-        title: `Erase ${customerName}?`,
-        message: `Deletes this customer's profile, addresses, cart, wishlist, reviews, points, referrals, notes and logs, and signs them out. ${check.retainedOrders || 0} order(s) stay for GST without email or phone. Type DELETE to confirm.`,
+        title: t('customers.erase.title', { name: customerName }),
+        message: t('customers.erase.message', { n: String(check.retainedOrders || 0), word: 'DELETE' }),
         placeholder: 'DELETE',
-        confirmLabel: 'Erase customer',
+        confirmLabel: t('customers.erase.confirm'),
       })
       if (typed !== 'DELETE') return
       const res = await fetch(`/api/admin/customers/${customerId}/erase`, {
@@ -41,13 +43,13 @@ export default function EraseCustomerButton({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        showToast(data.error || 'Could not erase this customer', 'error')
+        showToast(data.error || t('customers.erase.failed'), 'error')
         return
       }
-      showToast('Customer data erased', 'success')
+      showToast(t('customers.erase.done'), 'success')
       router.refresh()
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('customers.erase.network'), 'error')
     } finally {
       setBusy(false)
     }
@@ -60,7 +62,7 @@ export default function EraseCustomerButton({
         disabled={busy}
         className="mt-3 px-4 h-control whitespace-nowrap rounded-lg border border-red-500/40 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
       >
-        {busy ? 'Checking…' : 'Erase customer data'}
+        {busy ? t('customers.erase.checking') : t('customers.erase.button')}
       </button>
     </RequireWrite>
   )

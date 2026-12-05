@@ -1,4 +1,7 @@
+import { useTranslations } from 'next-intl'
 import { LoadingLines, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
+
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 // Loading shapes shared by the channel consoles (Amazon, Merchant, the ads consoles, marketplaces). Server-safe.
 
@@ -27,14 +30,18 @@ export function TableSectionLoading({ title, columns, rows = 5, note, numeric }:
 
 export const CHANGE_COLUMNS = ['When', 'By', 'Change', 'Result']
 export const RUN_COLUMNS = ['Started', 'Job', 'Status', 'Rows', 'Errors']
+/** The two lists above in the viewer's language. */
+export const changeColumns = (t: T) => [t('channels.col.when'), t('channels.col.by'), t('channels.col.change'), t('channels.col.result')]
+export const runColumns = (t: T) => [t('channels.col.started'), t('channels.col.job'), t('channels.col.status'), t('channels.col.rows'), t('channels.col.errors')]
 
 /** The Alerts / Change history / Job runs tabs (ChannelPanels) while they load. */
 export function ChannelPanelLoading({ tab }: { tab: 'alerts' | 'changes' | 'runs' }) {
+  const t = useTranslations('admin.customers')
   if (tab === 'alerts')
     return (
-      <LoadingSection title="Alerts">
+      <LoadingSection title={t('channels.alerts.title')}>
         <LoadingLines lines={3} />
       </LoadingSection>
     )
-  return tab === 'changes' ? <TableSectionLoading title="Change history" columns={CHANGE_COLUMNS} /> : <TableSectionLoading title="Job runs" columns={RUN_COLUMNS} />
+  return tab === 'changes' ? <TableSectionLoading title={t('channels.history.title')} columns={changeColumns(t)} /> : <TableSectionLoading title={t('channels.runs.title')} columns={runColumns(t)} />
 }

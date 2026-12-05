@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -34,15 +35,16 @@ export default function ProgramSection({
   siteControlsHref: string
   children: ReactNode
 }) {
+  const t = useTranslations('admin.customers')
   return (
     <section className="space-y-4">
       <p className="text-sm text-foreground-secondary">{description}</p>
 
       {!on && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-dashed border-border-secondary bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">
-          <span className="flex-1">{offNote || `${title} is switched off. Customers don't see it.`}</span>
+          <span className="flex-1">{offNote || t('programs.section.off', { title })}</span>
           <Link href={siteControlsHref} className="font-medium text-accent-500 hover:text-accent-600">
-            Turn on in Site Controls
+            {t('programs.section.turnOn')}
           </Link>
         </div>
       )}

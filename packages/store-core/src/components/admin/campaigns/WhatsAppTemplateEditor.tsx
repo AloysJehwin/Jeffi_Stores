@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import LibraryTemplatePicker, { type PickedTemplate } from '@/components/admin/messaging-templates/LibraryTemplatePicker'
 import { campaignVariables } from '@/lib/campaigns/kind-variables'
 import { waSlotDefaults } from '@/lib/campaigns/whatsapp-kinds'
@@ -21,11 +22,11 @@ const PH = /\{\{\s*(\d+)\s*\}\}/g
 
 export const waSlots = (body: string) => [...new Set([...(body || '').matchAll(PH)].map(m => m[1]))].sort((a, b) => +a - +b)
 
-/** "…Use code {{2}}" → "Use code". Labels each slot by the words just before it. */
-function slotLabel(body: string, n: string): string {
+/** "…Use code {{2}}" → "Use code". Labels each slot by the words just before it; null when it opens the text. */
+function slotLabel(body: string, n: string): string | null {
   const before = body.slice(0, body.search(new RegExp(`\\{\\{\\s*${n}\\s*\\}\\}`))).replace(PH, '…')
   const words = before.split(/\s+/).filter(Boolean).slice(-4).join(' ').replace(/^[^A-Za-z0-9]+/, '')
-  return words ? `“…${words}”` : 'Opening'
+  return words ? `“…${words}”` : null
 }
 
 export default function WhatsAppTemplateEditor({
@@ -38,6 +39,7 @@ export default function WhatsAppTemplateEditor({
   needsReview?: boolean
   onReviewed?: () => void
 }) {
+  const t = useTranslations('admin.customers')
   const [tpl, setTpl] = useState<PickedTemplate | null>(null)
   const slots = tpl ? waSlots(tpl.body) : []
   const samples = ((tpl?.blocks as any)?.variables ?? {}) as Record<string, string>
@@ -51,43 +53,43 @@ export default function WhatsAppTemplateEditor({
         kind={kind}
         value={value.slug}
         onChange={slug => onChange({ slug, variables: { ...waSlotDefaults(slug) } })}
-        noneLabel="Built-in WhatsApp message for this campaign"
+        noneLabel={t('campaignEditors.waTemplate.builtIn')}
         onLoaded={setTpl}
       />
       {needsReview && value.slug && (
         <div className="rounded-lg border border-yellow-300 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 p-2.5 text-xs text-yellow-800 dark:text-yellow-300 flex items-start justify-between gap-3">
-          <span>These values were set for the old template layout. Check each slot below matches the approved text, then confirm.</span>
-          <button type="button" onClick={onReviewed} className="shrink-0 font-semibold underline">Looks right</button>
+          <span>{t('campaignEditors.waTemplate.review')}</span>
+          <button type="button" onClick={onReviewed} className="shrink-0 font-semibold underline">{t('campaignEditors.waTemplate.looksRight')}</button>
         </div>
       )}
       {tpl && slots.map(n => (
         <div key={n}>
           <label className="block text-[11px] font-medium text-foreground-muted mb-1">
-            {slotLabel(tpl.body, n)} <span className="text-foreground-muted/60">({`{{${n}}}`})</span>
+            {slotLabel(tpl.body, n) ?? t('campaignEditors.waTemplate.opening')} <span className="text-foreground-muted/60">({`{{${n}}}`})</span>
           </label>
           <input
             className={inputCls}
             value={value.variables[n] ?? ''}
             onChange={e => onChange({ ...value, variables: { ...value.variables, [n]: e.target.value } })}
-            placeholder={defaults[n] ?? (samples[n] ? `e.g. ${samples[n]}` : 'A variable or fixed text')}
+            placeholder={defaults[n] ?? (samples[n] ? t('campaignEditors.wa.example', { sample: samples[n] }) : t('campaignEditors.waTemplate.variableOrFixed'))}
           />
           {defaults[n] && value.variables[n]?.trim() !== defaults[n] && (
             <button type="button" onClick={() => onChange({ ...value, variables: { ...value.variables, [n]: defaults[n] } })}
               className="mt-1 text-[11px] text-accent-600 hover:underline">
-              This slot is meant for <code>{defaults[n]}</code> — use it
+              {t.rich('campaignEditors.waTemplate.meantFor', { token: defaults[n], code: c => <code>{c}</code> })}
             </button>
           )}
         </div>
       ))}
       {tpl && slots.length > 0 && (
         <p className="text-[10px] text-foreground-muted">
-          This campaign fills: {campaignVariables(kind, 'whatsapp').map(v => <code key={v.key} title={v.label} className="px-1 mr-1 bg-surface-secondary rounded">{`{${v.key}}`}</code>)}
-          Links are click-tracked automatically.
+          {t('campaignEditors.waTemplate.fills')} {campaignVariables(kind, 'whatsapp').map(v => <code key={v.key} title={v.label} className="px-1 mr-1 bg-surface-secondary rounded">{`{${v.key}}`}</code>)}
+          {t('campaignEditors.waTemplate.tracked')}
         </p>
       )}
       {tpl && missing.length > 0 && (
         <p className="text-[10px] text-yellow-700 dark:text-yellow-300">
-          Fill every slot — until then the campaign&apos;s built-in WhatsApp message is sent instead.
+          {t('campaignEditors.waTemplate.fillEvery')}
         </p>
       )}
     </div>
@@ -96,6 +98,7 @@ export default function WhatsAppTemplateEditor({
 
 // ── Preview (right-hand Preview column): the approved template on a phone, slots filled. ──
 export function WhatsAppPreview({ value, vars, mediaUrl }: { value: WhatsAppTemplateValue; vars: Record<string, string | number>; mediaUrl?: string | null }) {
+  const t = useTranslations('admin.customers')
   const [tpl, setTpl] = useState<{ body: string; blocks: any } | null>(null)
   useEffect(() => {
     let live = true
@@ -105,7 +108,7 @@ export function WhatsAppPreview({ value, vars, mediaUrl }: { value: WhatsAppTemp
     return () => { live = false }
   }, [value.slug])
   if (!value.slug || !tpl) {
-    return <p className="text-xs text-foreground-muted">Select a WhatsApp template to preview the message.</p>
+    return <p className="text-xs text-foreground-muted">{t('campaignEditors.waTemplate.selectToPreview')}</p>
   }
   // Slot values (which may contain {firstName}…) resolved against the sample vars.
   const fill = (s: string) => s.replace(/\{\{?\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}?\}/g, (_m, k: string) => (vars[k] != null ? String(vars[k]) : ''))

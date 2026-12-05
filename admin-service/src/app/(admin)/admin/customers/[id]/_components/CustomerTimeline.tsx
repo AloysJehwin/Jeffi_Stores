@@ -29,6 +29,8 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { categoryFor, type ActivityCategory } from '@/lib/shared/activity-shared'
 import { Pager, usePagedRows, type PagerControl } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -83,41 +85,46 @@ const KIND_META: Record<string, { Icon: LucideIcon; color: string; label: string
 }
 
 type FilterKey = ActivityCategory | 'all'
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
-const FILTERS: { key: FilterKey; label: string; ringColor: string }[] = [
-  { key: 'all', label: 'All', ringColor: 'ring-foreground' },
-  { key: 'auth', label: 'Auth', ringColor: 'ring-foreground-muted' },
-  { key: 'orders', label: 'Orders', ringColor: 'ring-blue-500' },
-  { key: 'support', label: 'Support', ringColor: 'ring-sky-500' },
-  { key: 'account', label: 'Account', ringColor: 'ring-rose-500' },
-  { key: 'admin', label: 'Admin', ringColor: 'ring-amber-500' },
-  { key: 'marketing', label: 'Marketing', ringColor: 'ring-emerald-500' },
+// i18n-keys: admin.customers.customers.timeline.filter.*
+// i18n-keys: admin.customers.customers.timeline.none.*
+const FILTERS: { key: FilterKey; ringColor: string }[] = [
+  { key: 'all', ringColor: 'ring-foreground' },
+  { key: 'auth', ringColor: 'ring-foreground-muted' },
+  { key: 'orders', ringColor: 'ring-blue-500' },
+  { key: 'support', ringColor: 'ring-sky-500' },
+  { key: 'account', ringColor: 'ring-rose-500' },
+  { key: 'admin', ringColor: 'ring-amber-500' },
+  { key: 'marketing', ringColor: 'ring-emerald-500' },
 ]
 
-function relTime(iso: string) {
+function relTime(iso: string, t: T, locale: string) {
   const then = new Date(iso).getTime()
   const now = Date.now()
   const sec = Math.round((now - then) / 1000)
-  if (sec < 60) return 'just now'
-  if (sec < 3600) return `${Math.round(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`
-  if (sec < 86400 * 30) return `${Math.round(sec / 86400)}d ago`
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (sec < 60) return t('customers.rel.justNow')
+  if (sec < 3600) return t('customers.rel.minutesAgo', { n: Math.round(sec / 60) })
+  if (sec < 86400) return t('customers.rel.hoursAgo', { n: Math.round(sec / 3600) })
+  if (sec < 86400 * 30) return t('customers.rel.daysAgo', { n: Math.round(sec / 86400) })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function dateGroup(iso: string) {
+function dateGroup(iso: string, t: T, locale: string) {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  if (diff < 7) return d.toLocaleDateString('en-IN', { weekday: 'long' })
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff === 0) return t('customers.rel.today')
+  if (diff === 1) return t('customers.rel.yesterday')
+  if (diff < 7) return formatDate(iso, locale, { weekday: 'long' })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function CustomerTimeline({ customerId }: { customerId: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [hasMore, setHasMore] = useState(true)
@@ -155,10 +162,10 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
   }, [customerId])
 
   function actorLabel(e: ActivityEvent) {
-    if (!e.actor_id) return 'Customer'
+    if (!e.actor_id) return t('customers.timeline.customer')
     const f = e.actor_first_name || ''
     const l = e.actor_last_name || ''
-    return `${f} ${l}`.trim() || e.actor_username || 'Admin'
+    return `${f} ${l}`.trim() || e.actor_username || t('customers.timeline.admin')
   }
 
   function refLink(e: ActivityEvent) {
@@ -205,7 +212,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
   }
 
   const grouped = paged.shown.reduce<Record<string, ActivityEvent[]>>((acc, e) => {
-    const g = dateGroup(e.created_at)
+    const g = dateGroup(e.created_at, t, locale)
     if (!acc[g]) acc[g] = []
     acc[g].push(e)
     return acc
@@ -214,7 +221,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Activity Timeline</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.timeline.title')}</h2>
       </div>
 
       {!loading && events.length > 0 && (
@@ -234,7 +241,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                     : 'bg-surface border-border-default text-foreground-muted hover:bg-surface-secondary'
                 }`}
               >
-                {f.label}
+                {t(`customers.timeline.filter.${f.key}`)}
                 <span className={`ml-1.5 text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>{n}</span>
               </button>
             )
@@ -255,9 +262,9 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
           ))}
         </div>
       ) : events.length === 0 ? (
-        <p className="text-sm text-foreground-muted italic">No activity yet</p>
+        <p className="text-sm text-foreground-muted italic">{t('customers.timeline.empty')}</p>
       ) : visibleEvents.length === 0 ? (
-        <p className="text-sm text-foreground-muted italic">No {filter} activity yet</p>
+        <p className="text-sm text-foreground-muted italic">{t(`customers.timeline.none.${filter}`)}</p>
       ) : (
         <>
         <div className="space-y-5 max-h-[600px] overflow-y-auto pr-1">
@@ -282,7 +289,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                       <div className="flex-1 min-w-0 pt-0.5">
                         <p className="text-sm text-foreground break-words">{e.summary}</p>
                         <p className="text-[10px] text-foreground-muted mt-0.5">
-                          {actorLabel(e)} · {relTime(e.created_at)}
+                          {actorLabel(e)} · {relTime(e.created_at, t, locale)}
                         </p>
                       </div>
                     </>
@@ -305,7 +312,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
             </div>
           ))}
         </div>
-        <Pager control={pager} noun="events" />
+        <Pager control={pager} noun={t('customers.timeline.noun')} />
         </>
       )}
     </div>

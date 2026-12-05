@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { CheckCircle, XCircle, Loader2, Code, Mail, Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -29,7 +31,13 @@ interface ProposedTool {
   last_invoked_at: string | null
 }
 
+const CREATED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+
+// i18n-keys: admin.customers.agent.proposed.status.*
+// i18n-keys: admin.customers.agent.proposed.empty.*
 export default function ProposedToolsPage() {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const { showToast } = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<'proposed' | 'approved' | 'rejected' | 'all'>('proposed')
@@ -41,7 +49,7 @@ export default function ProposedToolsPage() {
   const list = useInfiniteList<ProposedTool>({
     key: statusFilter,
     pageSize: PAGE_SIZE,
-    getKey: t => t.id,
+    getKey: item => item.id,
     fetchPage: async (p, signal) => {
       const data = await fetchJson(`/api/admin/agent/proposed-tools?status=${statusFilter}&page=${p}&pageSize=${PAGE_SIZE}`, signal)
       return { rows: data.items || [], total: data.total || 0 }
@@ -69,12 +77,12 @@ export default function ProposedToolsPage() {
         body: JSON.stringify(decision === 'reject' ? { reason } : {}),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Action failed')
-      showToast(decision === 'approve' ? 'Tool approved and now callable' : 'Rejected', 'success')
+      if (!res.ok) throw new Error(data.error || t('agent.proposed.actionFailed'))
+      showToast(decision === 'approve' ? t('agent.proposed.approvedToast') : t('agent.proposed.rejectedToast'), 'success')
       const status = decision === 'approve' ? 'approved' : 'rejected'
       list.setRows(rows => (statusFilter === 'all' ? rows.map(r => (r.id === id ? { ...r, status } : r)) : rows.filter(r => r.id !== id)))
     } catch (err: any) {
-      showToast(err?.message || 'Action failed', 'error')
+      showToast(err?.message || t('agent.proposed.actionFailed'), 'error')
     } finally {
       setBusyId(null)
       setRejectingId(null)
@@ -86,7 +94,7 @@ export default function ProposedToolsPage() {
     <div className="p-4 sm:p-6 max-w-5xl mx-auto">
       <div className="mb-4">
         <PageHeader
-          title="Proposed Tools"
+          title={t('agent.proposed.title')}
           media={<Sparkles className="w-5 h-5 shrink-0 text-accent-500" />}
           actions={
             <>
@@ -95,10 +103,10 @@ export default function ProposedToolsPage() {
                 onChange={v => setStatusFilter(v as any)}
                 sm
                 options={[
-                  { value: 'proposed', label: 'Proposed' },
-                  { value: 'approved', label: 'Approved' },
-                  { value: 'rejected', label: 'Rejected' },
-                  { value: 'all', label: 'All' },
+                  { value: 'proposed', label: t('agent.proposed.filter.proposed') },
+                  { value: 'approved', label: t('agent.proposed.filter.approved') },
+                  { value: 'rejected', label: t('agent.proposed.filter.rejected') },
+                  { value: 'all', label: t('agent.proposed.filter.all') },
                 ]}
               />
               <ExportButton exportKey="agent.proposed-tools" filters={{ status: statusFilter === 'all' ? ['proposed', 'approved', 'rejected', 'retired'] : [statusFilter] }} />
@@ -108,14 +116,13 @@ export default function ProposedToolsPage() {
       </div>
 
       <p className="text-xs text-foreground-muted mb-4">
-        New admin-agent capabilities proposed by the LLM. <strong>Approving here makes them callable</strong> by the
-        admin agent — every individual invocation will still go through the normal action approval queue.
+        {t.rich('agent.proposed.intro', { b: c => <strong>{c}</strong> })}
       </p>
 
       {loading && <ToolCardsSkeleton />}
 
       {!loading && items.length === 0 && !list.error && (
-        <EmptyState title={`Nothing in the ${statusFilter} queue.`} />
+        <EmptyState title={t(`agent.proposed.empty.${statusFilter}`)} />
       )}
 
       <div className="space-y-3">
@@ -133,27 +140,27 @@ export default function ProposedToolsPage() {
                 </div>
                 <p className="text-sm text-foreground">{item.description}</p>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  {item.kind} · {new Date(item.created_at).toLocaleString()}
+                  {item.kind} · {formatDate(item.created_at, locale, CREATED_AT)}
                   {item.status === 'approved' &&
-                    ` · ${item.invocation_count} invocation${item.invocation_count === 1 ? '' : 's'}`}
+                    ` · ${t('agent.proposed.invocations', { count: item.invocation_count, n: formatNumber(item.invocation_count) })}`}
                 </p>
               </div>
               <span
                 className={`shrink-0 ${badgeCls(item.status === 'proposed' ? 'amber' : item.status === 'approved' ? 'green' : 'red')}`}
               >
-                {item.status}
+                {t.has(`agent.proposed.status.${item.status}`) ? t(`agent.proposed.status.${item.status}`) : item.status}
               </span>
             </div>
 
             <details className="mb-3">
-              <summary className="text-[11px] text-foreground-muted cursor-pointer">Original request</summary>
+              <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.originalRequest')}</summary>
               <p className="text-xs text-foreground-muted mt-1 p-2 bg-surface-secondary rounded">
                 {item.source_prompt}
               </p>
             </details>
 
             <details className="mb-3">
-              <summary className="text-[11px] text-foreground-muted cursor-pointer">Args schema</summary>
+              <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.argsSchema')}</summary>
               <pre className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto">
                 {JSON.stringify(item.args_schema, null, 2)}
               </pre>
@@ -161,7 +168,7 @@ export default function ProposedToolsPage() {
 
             {item.kind === 'readonly_sql' && item.sql_template && (
               <details className="mb-3" open>
-                <summary className="text-[11px] text-foreground-muted cursor-pointer">SQL template</summary>
+                <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.sqlTemplate')}</summary>
                 <pre className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto whitespace-pre-wrap">
                   {item.sql_template}
                 </pre>
@@ -170,13 +177,13 @@ export default function ProposedToolsPage() {
 
             {item.kind === 'templated_email' && item.email_template && (
               <details className="mb-3" open>
-                <summary className="text-[11px] text-foreground-muted cursor-pointer">Email template</summary>
+                <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.emailTemplate')}</summary>
                 <div className="text-xs mt-1 p-2 bg-surface-secondary rounded space-y-1">
                   <p>
-                    <strong>Subject:</strong> {item.email_template.subject}
+                    <strong>{t('agent.proposed.subject')}</strong> {item.email_template.subject}
                   </p>
                   <p>
-                    <strong>Recipient arg:</strong>{' '}
+                    <strong>{t('agent.proposed.recipientArg')}</strong>{' '}
                     <code className="font-mono">{item.email_template.recipientArg}</code>
                   </p>
                   <pre className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere] text-[11px] mt-2">{item.email_template.body}</pre>
@@ -185,7 +192,7 @@ export default function ProposedToolsPage() {
             )}
 
             {item.rejection_reason && (
-              <p className="text-[11px] text-red-600 dark:text-red-400 mb-2">Rejection: {item.rejection_reason}</p>
+              <p className="text-[11px] text-red-600 dark:text-red-400 mb-2">{t('agent.proposed.rejection', { reason: item.rejection_reason })}</p>
             )}
 
             {item.status === 'proposed' && (
@@ -198,7 +205,7 @@ export default function ProposedToolsPage() {
                         autoFocus
                         value={rejectReason}
                         onChange={e => setRejectReason(e.target.value)}
-                        placeholder="Reason for rejecting (optional)"
+                        placeholder={t('agent.proposed.reasonPlaceholder')}
                         className="w-full px-3 h-control-sm text-xs border border-border-default rounded bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                         onKeyDown={e => {
                           if (e.key === 'Enter') submitDecision(item.id, 'reject', rejectReason)
@@ -219,7 +226,7 @@ export default function ProposedToolsPage() {
                           ) : (
                             <XCircle className="w-3.5 h-3.5" />
                           )}
-                          Confirm reject
+                          {t('agent.proposed.confirmReject')}
                         </button>
                         <button
                           onClick={() => {
@@ -228,7 +235,7 @@ export default function ProposedToolsPage() {
                           }}
                           className="px-3 h-control-sm bg-surface hover:bg-surface-secondary text-foreground rounded text-xs font-semibold border border-border-default"
                         >
-                          Cancel
+                          {t('agent.proposed.cancel')}
                         </button>
                       </div>
                     </div>
@@ -244,14 +251,14 @@ export default function ProposedToolsPage() {
                         ) : (
                           <CheckCircle className="w-3.5 h-3.5" />
                         )}
-                        Approve and register
+                        {t('agent.proposed.approve')}
                       </button>
                       <button
                         disabled={busyId === item.id}
                         onClick={() => decide(item.id, 'reject')}
                         className="flex-1 px-3 h-control-sm bg-surface hover:bg-surface-secondary text-foreground rounded text-xs font-semibold flex items-center justify-center gap-1 border border-border-default disabled:opacity-50"
                       >
-                        <XCircle className="w-3.5 h-3.5" /> Reject
+                        <XCircle className="w-3.5 h-3.5" /> {t('agent.proposed.reject')}
                       </button>
                     </div>
                   )}
@@ -262,7 +269,7 @@ export default function ProposedToolsPage() {
         ))}
       </div>
 
-      {!loading && <InfiniteFooter className="mt-2" shown={items.length} control={list} noun="tools" />}
+      {!loading && <InfiniteFooter className="mt-2" shown={items.length} control={list} noun={t('agent.proposed.noun')} />}
     </div>
   )
 }

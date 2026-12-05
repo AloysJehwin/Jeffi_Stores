@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -21,6 +22,7 @@ const inputClass =
 // Which categories are consumables, and how often they're typically reordered. The Replenishment
 // campaign only reminds customers about products in a category with a value here (or its parent's).
 export default function ReorderIntervalsPanel() {
+  const t = useTranslations('admin.customers')
   const { showToast } = useToast()
   const canWrite = useCanWrite('campaigns')
   const [rows, setRows] = useState<CategoryRow[] | null>(null)
@@ -38,10 +40,12 @@ export default function ReorderIntervalsPanel() {
     fetch('/api/admin/campaigns/reorder-intervals', { credentials: 'include' })
       .then(async res => {
         const body = await res.json().catch(() => null)
-        if (!res.ok) throw new Error(body?.error || 'Could not load the categories')
+        if (!res.ok) throw new Error(body?.error || t('campaigns.reorder.loadFailed'))
         load(body.categories)
       })
       .catch(err => setError(err.message))
+    // Mount only: a new translator must not reload over unsaved edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const parentDays = useMemo(() => {
@@ -78,13 +82,13 @@ export default function ReorderIntervalsPanel() {
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        showToast(body?.error || 'Could not save the reorder intervals', 'error')
+        showToast(body?.error || t('campaigns.reorder.saveFailed'), 'error')
         return
       }
       load(body.categories)
-      showToast('Reorder intervals saved', 'success')
+      showToast(t('campaigns.reorder.saved'), 'success')
     } catch {
-      showToast('Could not save the reorder intervals', 'error')
+      showToast(t('campaigns.reorder.saveFailed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -93,17 +97,15 @@ export default function ReorderIntervalsPanel() {
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default">
       <div className="p-4 sm:p-5 border-b border-border-default space-y-1">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Reorder intervals</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('campaigns.reorder.title')}</h2>
         <p className="text-sm text-foreground-secondary">
-          Set how often customers typically rebuy from a category, for things that get used up (screws, drill bits,
-          belts). Leave tools and other one-off buys empty: nobody is reminded about them. A subcategory without its own
-          value uses its parent&apos;s.
+          {t('campaigns.reorder.help')}
         </p>
         {rows && (
           <p className="text-xs text-foreground-muted">
             {consumables === 0
-              ? 'No categories set yet, so this campaign has nobody to remind.'
-              : `${consumables} ${consumables === 1 ? 'category' : 'categories'} set as consumables.`}
+              ? t('campaigns.reorder.noneSet')
+              : t('campaigns.reorder.set', { count: consumables, n: String(consumables) })}
           </p>
         )}
       </div>
@@ -111,18 +113,18 @@ export default function ReorderIntervalsPanel() {
       {error ? (
         <p className="p-6 text-sm text-red-600">{error}</p>
       ) : !rows ? (
-        <LoadingTable bare rows={5} columns={['Category', 'Products', 'Reorder every (days)']} numeric={['Products']} />
+        <LoadingTable bare rows={5} columns={[t('campaigns.reorder.category'), t('campaigns.reorder.products'), t('campaigns.reorder.every')]} numeric={[t('campaigns.reorder.products')]} />
       ) : rows.length === 0 ? (
-        <p className="p-6 text-sm text-foreground-muted">No categories yet.</p>
+        <p className="p-6 text-sm text-foreground-muted">{t('campaigns.reorder.empty')}</p>
       ) : (
         <>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-elevated">
               <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="px-4 py-2 font-medium">Category</th>
-                <th className="px-4 py-2 font-medium text-right">Products</th>
-                <th className="px-4 py-2 font-medium">Reorder every (days)</th>
+                <th className="px-4 py-2 font-medium">{t('campaigns.reorder.category')}</th>
+                <th className="px-4 py-2 font-medium text-right">{t('campaigns.reorder.products')}</th>
+                <th className="px-4 py-2 font-medium">{t('campaigns.reorder.every')}</th>
               </tr>
             </thead>
             <tbody>
@@ -139,12 +141,12 @@ export default function ReorderIntervalsPanel() {
                     <td className="px-4 py-2">
                       <input
                         inputMode="numeric"
-                        aria-label={`${row.name} reorder interval in days`}
+                        aria-label={t('campaigns.reorder.inputLabel', { name: row.name })}
                         value={values[row.categoryId] ?? ''}
                         onChange={e =>
                           setValues(v => ({ ...v, [row.categoryId]: e.target.value.replace(/\D/g, '').slice(0, 3) }))
                         }
-                        placeholder={inherited ? `${inherited} (parent)` : '—'}
+                        placeholder={inherited ? t('campaigns.reorder.fromParent', { days: inherited }) : '—'}
                         disabled={!canWrite}
                         className={inputClass}
                       />
@@ -155,7 +157,7 @@ export default function ReorderIntervalsPanel() {
             </tbody>
           </table>
         </div>
-        <Pager className="px-4 pb-3" control={paged.pager} noun="categories" />
+        <Pager className="px-4 pb-3" control={paged.pager} noun={t('campaigns.nouns.categories')} />
         </>
       )}
 
@@ -168,12 +170,12 @@ export default function ReorderIntervalsPanel() {
               disabled={saving || invalid || changed.length === 0}
               className="control-sm bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-60"
             >
-              {saving ? 'Saving' : 'Save intervals'}
+              {saving ? t('campaigns.reorder.saving') : t('campaigns.reorder.save')}
             </button>
           ) : (
-            <p className="text-xs text-foreground-muted">Read-only access: these settings cannot be changed.</p>
+            <p className="text-xs text-foreground-muted">{t('campaigns.reorder.readOnly')}</p>
           )}
-          {invalid && <p className="text-xs text-red-500">Use a whole number of days from 1 to 365.</p>}
+          {invalid && <p className="text-xs text-red-500">{t('campaigns.reorder.invalid')}</p>}
         </div>
       )}
     </div>

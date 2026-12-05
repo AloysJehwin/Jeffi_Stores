@@ -1,20 +1,22 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Check, AlertCircle } from 'lucide-react'
 import { campaignVariables, variableUsed } from '@/lib/campaigns/kind-variables'
 import { useToast } from '@/contexts/ToastContext'
 
 /** The variables this campaign fills, with required ones flagged until the message uses them. */
 export default function CampaignVariables({ kind, channel, text }: { kind: string; channel: 'email' | 'sms' | 'whatsapp'; text: string }) {
+  const t = useTranslations('admin.customers')
   const { showToast } = useToast()
   const vars = campaignVariables(kind, channel)
   const copy = (key: string) => {
-    navigator.clipboard?.writeText(`{${key}}`).then(() => showToast(`Copied {${key}}`, 'success')).catch(() => {})
+    navigator.clipboard?.writeText(`{${key}}`).then(() => showToast(t('campaignEditors.variables.copied', { token: `{${key}}` }), 'success')).catch(() => {})
   }
   return (
     <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-2.5 space-y-1.5">
       <p className="text-[11px] font-semibold text-foreground-secondary">
-        This campaign fills <span className="font-normal text-foreground-muted">— click to copy; required ones must be in the message</span>
+        {t.rich('campaignEditors.variables.title', { hint: c => <span className="font-normal text-foreground-muted">{c}</span> })}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {vars.map(v => {
@@ -36,7 +38,7 @@ export default function CampaignVariables({ kind, channel, text }: { kind: strin
             >
               {missing ? <AlertCircle className="w-3 h-3" /> : used ? <Check className="w-3 h-3" /> : null}
               {`{${v.key}}`}
-              {v.required && <span className="font-sans text-[9px] uppercase opacity-70">required</span>}
+              {v.required && <span className="font-sans text-[9px] uppercase opacity-70">{t('campaignEditors.variables.required')}</span>}
             </button>
           )
         })}

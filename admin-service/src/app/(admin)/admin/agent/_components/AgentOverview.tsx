@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { AGENT_INSIGHTS } from './agent-insights'
+import { agentInsights } from './agent-insights'
 import {
   usePeriod,
   PeriodBar,
@@ -15,7 +17,8 @@ import { ap } from '@/lib/shared/admin-path'
 import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../../products/_components/loading-parts'
 
-const KPIS = ['Conversations', 'Questions asked', 'Tool calls', 'Actions taken', 'Awaiting approval', 'Agent spend']
+// i18n-keys: admin.customers.agent.overview.kpi.*
+const KPIS = ['conversations', 'prompts', 'tools', 'actions', 'pending', 'spend']
 
 interface Data {
   kpis: OverviewKpi[]
@@ -25,21 +28,25 @@ interface Data {
 
 // Agent usage strip: conversations, tool calls, actions, approvals and agent spend.
 export default function AgentOverview() {
+  const t = useTranslations('admin.customers')
+  const insights = useMemo(() => agentInsights(t), [t])
+  const calls = t('agent.overview.calls')
+  const errors = t('agent.overview.errors')
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<Data>(
     `/api/admin/agent/overview?from=${period.from}&to=${period.to}`
   )
   return (
     <div className="space-y-3">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={AGENT_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading && (
         <>
-          <LoadingKpis labels={KPIS} />
+          <LoadingKpis labels={KPIS.map(key => t(`agent.overview.kpi.${key}`))} />
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <LoadingAttention />
-            <LoadingSection title="Tools used">
-              <LoadingTable columns={['Tool', 'Calls', 'Errors']} numeric={['Calls', 'Errors']} rows={5} bare />
+            <LoadingSection title={t('agent.overview.toolsUsed')}>
+              <LoadingTable columns={[t('agent.overview.tool'), calls, errors]} numeric={[calls, errors]} rows={5} bare />
             </LoadingSection>
           </div>
         </>
@@ -50,7 +57,7 @@ export default function AgentOverview() {
             {data.kpis.map(k => (
               <Kpi
                 key={k.key}
-                label={k.label}
+                label={t.has(`agent.overview.kpi.${k.key}`) ? t(`agent.overview.kpi.${k.key}`) : k.label}
                 value={formatKpi(k.value, k.format)}
                 delta={k.delta}
                 invert={k.invert}
@@ -60,15 +67,15 @@ export default function AgentOverview() {
           </KpiGrid>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-            <Section title="Tools used">
+            <Section title={t('agent.overview.toolsUsed')}>
               <Table
                 rows={data.top_tools}
                 rowKey={r => r.tool}
-                empty="No tool calls in this period"
+                empty={t('agent.overview.noCalls')}
                 cols={[
-                  { key: 'tool', label: 'Tool', render: r => <span className="font-mono text-xs">{r.tool}</span> },
-                  { key: 'calls', label: 'Calls', num: true, render: r => count(r.calls), sort: r => r.calls },
-                  { key: 'errors', label: 'Errors', num: true, render: r => count(r.errors), sort: r => r.errors },
+                  { key: 'tool', label: t('agent.overview.tool'), render: r => <span className="font-mono text-xs">{r.tool}</span> },
+                  { key: 'calls', label: calls, num: true, render: r => count(r.calls), sort: r => r.calls },
+                  { key: 'errors', label: errors, num: true, render: r => count(r.errors), sort: r => r.errors },
                 ]}
               />
             </Section>

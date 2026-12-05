@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { TASKS_INSIGHTS } from './tasks-insights'
+import { tasksInsights } from './tasks-insights'
 import {
   usePeriod,
   PeriodBar,
@@ -34,6 +35,7 @@ interface Data {
 
 // Tasks overview: open, overdue, throughput and load by assignee.
 export default function TasksOverview() {
+  const t = useTranslations('admin.customers')
   const [period, setPeriod] = usePeriod()
   const filters = useFilterQuery(OVERVIEW_FIELDS, { search: TASK_SEARCH.param, omit: ['from', 'to'] })
   const { data, error, loading, reload } = useOverviewData<Data>(
@@ -41,8 +43,8 @@ export default function TasksOverview() {
   )
   return (
     <div className="space-y-3">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={TASKS_INSIGHTS} />} />
-      <ListFilters entity="tasks" fields={OVERVIEW_FIELDS} search={TASK_SEARCH} noun="Tasks" tab="overview" period />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={tasksInsights(t)} />} />
+      <ListFilters entity="tasks" fields={OVERVIEW_FIELDS} search={TASK_SEARCH} noun={t('tasks.noun')} tab="overview" period />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading && <TasksOverviewSkeleton />}
       {data && (
@@ -61,19 +63,19 @@ export default function TasksOverview() {
           </KpiGrid>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-            <Section title="By assignee">
+            <Section title={t('tasks.overview.byAssignee')}>
               <Table
                 rows={data.by_assignee}
                 rowKey={r => r.admin_id ?? 'none'}
-                empty="No tasks"
+                empty={t('tasks.overview.empty')}
                 cols={[
-                  { key: 'name', label: 'Assignee', wrap: true, render: r => r.name },
-                  { key: 'open', label: 'Open', num: true, render: r => count(r.open), sort: r => r.open },
-                  { key: 'overdue', label: 'Overdue', num: true, render: r => count(r.overdue), sort: r => r.overdue },
-                  { key: 'done', label: 'Done', num: true, hideUnder: 'sm', render: r => count(r.completed), sort: r => r.completed },
+                  { key: 'name', label: t('tasks.col.assignee'), wrap: true, render: r => r.name },
+                  { key: 'open', label: t('tasks.col.open'), num: true, render: r => count(r.open), sort: r => r.open },
+                  { key: 'overdue', label: t('tasks.col.overdue'), num: true, render: r => count(r.overdue), sort: r => r.overdue },
+                  { key: 'done', label: t('tasks.col.done'), num: true, hideUnder: 'sm', render: r => count(r.completed), sort: r => r.completed },
                   {
                     key: 'time',
-                    label: 'Avg time',
+                    label: t('tasks.col.avgTime'),
                     hideUnder: 'sm',
                     num: true,
                     render: r => formatKpi(r.hours, 'hours'),

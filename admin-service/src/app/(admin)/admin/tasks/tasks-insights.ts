@@ -1,20 +1,23 @@
+import type { useTranslations } from 'next-intl'
 import { insightsLoader, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { pageStats } from '@/components/admin/insights-pages/stats'
 
-export const TASKS_INSIGHTS: InsightsConfig = {
-  title: 'Task flow',
-  copy: { subject: 'Tasks created and completed', unit: 'tasks', noun: 'tasks created and completed', empty: 'No tasks created or completed in this range.' },
-  load: insightsLoader('/api/admin/tasks/insights'),
-  filter: {
-    label: 'Priority',
-    options: [
-      { value: 'all', label: 'All priorities' },
-      { value: 'urgent', label: 'Urgent' },
-      { value: 'high', label: 'High' },
-      { value: 'medium', label: 'Medium' },
-      { value: 'low', label: 'Low' },
-    ],
-  },
-  stats: s => pageStats(s, { rate: { label: 'Completion ratio', of: 1, over: 0 } }),
-  sections: [weekdaySection({ title: 'Activity by weekday' }), weeklySection({ title: 'Created vs completed · weekly', half: true })],
+export function tasksInsights(t: ReturnType<typeof useTranslations<'admin.customers'>>): InsightsConfig {
+  return {
+    title: t('tasks.insights.title'),
+    copy: { subject: t('tasks.insights.subject'), unit: t('tasks.insights.unit'), noun: t('tasks.insights.noun'), empty: t('tasks.insights.empty') },
+    load: insightsLoader('/api/admin/tasks/insights'),
+    filter: {
+      label: t('tasks.insights.priority'),
+      options: [
+        { value: 'all', label: t('tasks.insights.allPriorities') },
+        { value: 'urgent', label: t('tasks.insights.priorities.urgent') },
+        { value: 'high', label: t('tasks.insights.priorities.high') },
+        { value: 'medium', label: t('tasks.insights.priorities.medium') },
+        { value: 'low', label: t('tasks.insights.priorities.low') },
+      ],
+    },
+    stats: s => pageStats(s, { rate: { label: t('tasks.insights.completionRatio'), of: 1, over: 0 } }),
+    sections: [weekdaySection({ title: t('tasks.insights.weekday') }), weeklySection({ title: t('tasks.insights.weekly'), half: true })],
+  }
 }

@@ -9,6 +9,9 @@ import { cookies } from 'next/headers'
 import { verifyToken } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { redirect } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
@@ -28,16 +31,17 @@ type SP = { [key: string]: string | undefined }
 
 // Status tiles and the 12-month trend over every RFQ the filters match.
 async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
+  const t = await getTranslations('admin.customers')
   const [byStatus, trendRows] = await Promise.all([getRfqStatusCounts(q), getRfqMonthly(q)])
 
   const total = Object.values(byStatus).reduce((sum, n) => sum + n, 0)
   const tiles = [
-    { label: 'Total', value: total },
-    { label: 'Pending', value: byStatus.pending || 0 },
-    { label: 'In Review', value: (byStatus.reviewed || 0) + (byStatus.negotiating || 0) },
-    { label: 'Offer Accepted', value: byStatus.offer_accepted || 0 },
-    { label: 'Converted', value: byStatus.converted || 0 },
-    { label: 'Rejected', value: byStatus.rejected || 0 },
+    { label: t('business.rfqs.total'), value: total },
+    { label: t('business.status.pending'), value: byStatus.pending || 0 },
+    { label: t('business.rfqs.inReview'), value: (byStatus.reviewed || 0) + (byStatus.negotiating || 0) },
+    { label: t('business.status.offer_accepted'), value: byStatus.offer_accepted || 0 },
+    { label: t('business.status.converted'), value: byStatus.converted || 0 },
+    { label: t('business.status.rejected'), value: byStatus.rejected || 0 },
   ]
 
   return (
@@ -46,8 +50,8 @@ async function BusinessRFQsStats({ q }: { q: FilterQuery }) {
       className="animate-fade-in"
       wide={
         <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
-          {tiles.map((t, i) => (
-            <Kpi key={t.label} label={t.label} value={t.value.toLocaleString('en-IN')} highlight={i === 0} />
+          {tiles.map((tile, i) => (
+            <Kpi key={tile.label} label={tile.label} value={formatNumber(tile.value)} highlight={i === 0} />
           ))}
         </div>
       }
@@ -77,6 +81,7 @@ export default function BusinessRFQsPage({ searchParams }: { searchParams: Promi
 }
 
 async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getTranslations('admin.customers')
   const resolvedSearchParams = await searchParams
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())
@@ -89,18 +94,18 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
   // Overview by default; any list filter (or ?page) opens the list.
   const showDrafts = resolvedSearchParams.tab === 'drafts'
   const showList = !showDrafts && isListUrl(resolvedSearchParams, RFQ_FIELDS)
-  const href = (t: string) => ap(tabHref('/admin/business/rfqs', t, resolvedSearchParams, RFQ_FIELDS), host)
+  const href = (tab: string) => ap(tabHref('/admin/business/rfqs', tab, resolvedSearchParams, RFQ_FIELDS), host)
   const q = normalizeQuery(RFQ_ENTITY, resolvedSearchParams)
 
   return (
     <PageBody>
-      <PageHeader title="Business RFQs" description="Review and respond to quote requests from business partners" />
+      <PageHeader title={t('business.rfqs.title')} description={t('business.rfqs.description')} />
 
       <TabLinks
         tabs={[
-          { id: 'overview', label: 'Overview', href: href('overview') },
-          { id: 'list', label: 'All RFQs', href: href('list') },
-          { id: 'drafts', label: <DraftsTabLabel type="rfq_reply" label="Draft replies" />, href: ap('/admin/business/rfqs?tab=drafts', host) },
+          { id: 'overview', label: t('business.overviewTab'), href: href('overview') },
+          { id: 'list', label: t('business.rfqs.allRfqs'), href: href('list') },
+          { id: 'drafts', label: <DraftsTabLabel type="rfq_reply" label={t('business.rfqs.draftReplies')} />, href: ap('/admin/business/rfqs?tab=drafts', host) },
         ]}
         value={showDrafts ? 'drafts' : showList ? 'list' : 'overview'}
       />
@@ -117,10 +122,10 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
             <BusinessRFQsStats q={q} />
           </Suspense>
 
-          <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} noun="RFQs" tab="list" exportable />
+          <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} noun={t('business.rfqs.noun')} tab="list" exportable />
 
           {/* Table re-shimmers on filter/pagination change while the shell stays mounted */}
-          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={['RFQ #', 'Company', 'Contact', 'Items', 'Status', 'Submitted', '']} numeric={['Items']} />}>
+          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={[t('business.col.rfqNumber'), t('business.col.company'), t('business.col.contact'), t('business.col.items'), t('business.col.status'), t('business.col.submitted'), '']} numeric={[t('business.col.items')]} />}>
             <BusinessRFQsListContent q={q} page={resolvedSearchParams.page} sp={resolvedSearchParams} host={host} />
           </Suspense>
         </>
@@ -130,12 +135,14 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
 }
 
 function StatsSkeleton() {
+  const t = useTranslations('admin.customers')
+  const labels = [t('business.rfqs.total'), t('business.status.pending'), t('business.rfqs.inReview'), t('business.status.offer_accepted'), t('business.status.converted'), t('business.status.rejected')]
   return (
     <SplitRow
       at="xl"
       wide={
         <div className="grid grid-cols-2 auto-rows-fr gap-3 sm:grid-cols-3">
-          {['Total', 'Pending', 'In Review', 'Offer Accepted', 'Converted', 'Rejected'].map(l => (
+          {labels.map(l => (
             <div key={l} className="flex flex-col gap-1 rounded-xl border border-border-default bg-surface-elevated p-3 sm:p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{l}</p>
               <Sk className="mt-1 h-6 w-16" />
@@ -143,7 +150,7 @@ function StatsSkeleton() {
           ))}
         </div>
       }
-      narrow={<LoadingChart title="RFQs Received" height="h-40" />}
+      narrow={<LoadingChart title={t('business.rfqs.trend.title')} height="h-40" />}
     />
   )
 }

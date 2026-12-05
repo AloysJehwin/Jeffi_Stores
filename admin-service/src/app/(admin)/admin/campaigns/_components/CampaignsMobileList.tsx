@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { Power, Play, Eye } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -12,7 +14,7 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
 
-const num = (n: number | string) => Number(n).toLocaleString('en-IN')
+const num = (n: number | string) => formatNumber(Number(n))
 
 function StatTile({
   label,
@@ -44,6 +46,10 @@ interface Props {
 }
 
 export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNow }: Props) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  const lastRun = (at: string | null) =>
+    at ? formatDate(at, locale, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [selected, setSelected] = useState<CampaignRow | null>(null)
@@ -54,7 +60,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
     return [
       {
         key: 'toggle',
-        label: c.enabled ? 'Pause' : 'Activate',
+        label: c.enabled ? t('campaigns.actions.pause') : t('campaigns.actions.activate'),
         icon: <Power className="w-4 h-4" />,
         disabled: busy === c.kind,
         onSelect: () => {
@@ -65,7 +71,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
       },
       {
         key: 'run',
-        label: 'Run now',
+        label: t('campaigns.actions.runNow'),
         icon: <Play className="w-4 h-4" />,
         disabled: busy === c.kind || !c.enabled,
         onSelect: () => {
@@ -81,16 +87,16 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
     <>
       <div className="space-y-3">
         {campaigns.map(c => (
-          <MobileListCard key={c.kind} ariaLabel={`Open ${c.name}`} onTap={() => setSelected(c)}>
+          <MobileListCard key={c.kind} ariaLabel={t('campaigns.list.openRow', { name: c.name })} onTap={() => setSelected(c)}>
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="min-w-0 text-sm font-semibold text-foreground truncate" title={c.name}>{c.name}</span>
                 <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
-                  {c.enabled ? 'Active' : 'Paused'}
+                  {c.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')}
                 </span>
                 {c.draft_fields != null && (
                   <span className={badgeCls('amber')}>
-                    Draft pending
+                    {t('campaigns.draftPending')}
                   </span>
                 )}
               </div>
@@ -100,7 +106,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 ))}
                 {c.discount_percent > 0 && (
                   <span className={badgeCls('amber')}>
-                    {c.discount_percent}% off
+                    {t('campaigns.percentOff', { percent: c.discount_percent })}
                   </span>
                 )}
               </div>
@@ -114,7 +120,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
         open={!!selected}
         onClose={() => setSelected(null)}
         title={selected?.name}
-        subtitle={selected ? (selected.enabled ? 'Active' : 'Paused') : undefined}
+        subtitle={selected ? (selected.enabled ? t('campaigns.status.active') : t('campaigns.status.paused')) : undefined}
         footer={
           <div className="flex gap-2">
             {canWrite && (
@@ -123,7 +129,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 onClick={() => setActionsOpen(true)}
                 className="control-md flex-1 bg-accent-500 font-semibold text-white hover:bg-accent-600"
               >
-                Actions
+                {t('campaigns.list.actions')}
               </button>
             )}
             {selected && (
@@ -131,7 +137,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 href={ap(`/admin/campaigns/${selected.kind}/view`)}
                 className="control-md flex-1 border border-border-default bg-surface-elevated font-semibold text-foreground hover:bg-surface-secondary"
               >
-                <Eye className="w-4 h-4" /> View
+                <Eye className="w-4 h-4" /> {t('campaigns.actions.view')}
               </Link>
             )}
           </div>
@@ -145,7 +151,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
               ))}
               {selected.discount_percent > 0 && (
                 <span className={badgeCls('amber')}>
-                  {selected.discount_percent}% off
+                  {t('campaigns.percentOff', { percent: selected.discount_percent })}
                 </span>
               )}
             </div>
@@ -153,36 +159,33 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
             {selected.description && <p className="text-sm text-foreground-secondary">{selected.description}</p>}
 
             <p className="text-xs text-foreground-muted">
-              Delay: {selected.delay_hours}h · Last run:{' '}
-              {selected.last_run_at
-                ? new Date(selected.last_run_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-                : 'never'}
+              {t('campaigns.delayAndLastRun', { hours: selected.delay_hours, when: lastRun(selected.last_run_at) })}
             </p>
 
             <div className="grid grid-cols-2 gap-3">
-              <StatTile label="Sent" value={num(selected.total_sent)} />
+              <StatTile label={t('campaigns.stats.sent')} value={num(selected.total_sent)} />
               <StatTile
-                label="Opened"
+                label={t('campaigns.stats.opened')}
                 value={num(selected.total_opened)}
                 sub={rate(Number(selected.total_opened), Number(selected.total_sent))}
               />
               <StatTile
-                label="Clicked"
+                label={t('campaigns.stats.clicked')}
                 value={num(selected.total_clicked)}
                 sub={rate(Number(selected.total_clicked), Number(selected.total_sent))}
               />
               <StatTile
-                label="Converted"
+                label={t('campaigns.stats.converted')}
                 value={num(selected.total_converted)}
                 sub={rate(Number(selected.total_converted), Number(selected.total_sent))}
                 accent="green"
               />
               <StatTile
-                label="Revenue"
-                value={`₹${Math.round(Number(selected.revenue_attributed)).toLocaleString('en-IN')}`}
+                label={t('campaigns.stats.revenue')}
+                value={`₹${formatNumber(Math.round(Number(selected.revenue_attributed)))}`}
               />
               <StatTile
-                label="Unsub"
+                label={t('campaigns.stats.unsub')}
                 value={num(selected.total_unsubscribed)}
                 sub={rate(Number(selected.total_unsubscribed), Number(selected.total_sent))}
                 accent="red"

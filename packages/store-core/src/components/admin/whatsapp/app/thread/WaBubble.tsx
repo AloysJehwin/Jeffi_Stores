@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import PayloadView from '@/components/chat/PayloadView'
 import Ticks from '@/components/chat/Ticks'
 import { isSticker } from '@/components/chat/AttachmentView'
@@ -38,10 +39,12 @@ const KIND_ICON: Partial<Record<AttachmentKind, typeof ImageIcon>> = { image: Im
 
 export const isMine = (m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system'
 
-export function senderLabel(m: SupportMessage): string | null {
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+export function senderLabel(m: SupportMessage, t?: T): string | null {
   if (!isMine(m)) return null
-  if (m.origin === 'phone') return 'WhatsApp app'
-  if (m.origin === 'auto') return 'AI · auto'
+  if (m.origin === 'phone') return t ? t('waThread.bubble.whatsappApp') : 'WhatsApp app'
+  if (m.origin === 'auto') return t ? t('waThread.bubble.aiAuto') : 'AI · auto'
   if (m.sender === 'ai' || m.sender === 'bot') return 'AI'
   return m.senderName && m.senderName !== 'You' ? m.senderName : null
 }
@@ -61,6 +64,7 @@ function Text({ text }: { text: string }) {
 }
 
 function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; canWrite: boolean; onClose: () => void }) {
+  const t = useTranslations('admin.customers')
   const [picker, setPicker] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -74,15 +78,15 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
     onClose()
   }
   return (
-    <div ref={box} role="menu" aria-label="Message actions" className="absolute z-20 top-6 right-0 w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+    <div ref={box} role="menu" aria-label={t('waThread.bubble.actions')} className="absolute z-20 top-6 right-0 w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
       {canWrite && (
         <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
           {QUICK_EMOJIS.map(e => (
-            <button key={e} type="button" aria-label={`React ${e}`} onClick={run(() => cb.onReact(m, e))} className={`h-8 w-8 rounded-full text-lg hover:bg-surface-secondary ${m.reactions?.business === e ? 'bg-primary-100 dark:bg-primary-900/40' : ''}`}>
+            <button key={e} type="button" aria-label={t('waThread.bubble.react', { emoji: e })} onClick={run(() => cb.onReact(m, e))} className={`h-8 w-8 rounded-full text-lg hover:bg-surface-secondary ${m.reactions?.business === e ? 'bg-primary-100 dark:bg-primary-900/40' : ''}`}>
               {e}
             </button>
           ))}
-          <button type="button" aria-label="More emojis" aria-expanded={picker} onClick={() => setPicker(v => !v)} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" aria-label={t('waThread.bubble.moreEmojis')} aria-expanded={picker} onClick={() => setPicker(v => !v)} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -90,19 +94,19 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
       {picker && <EmojiPicker className="!w-full !rounded-none !border-0 !shadow-none" onPick={e => run(() => cb.onReact(m, e))()} />}
       {canWrite && (
         <button type="button" role="menuitem" className={item} onClick={run(() => cb.onReply(m))}>
-          <Reply className="w-3.5 h-3.5" /> Reply
+          <Reply className="w-3.5 h-3.5" /> {t('waThread.bubble.reply')}
         </button>
       )}
       <button type="button" role="menuitem" className={item} onClick={run(() => navigator.clipboard?.writeText(m.text || m.attachments.map(a => a.name).join(', ')).catch(() => {}))}>
-        <Copy className="w-3.5 h-3.5" /> Copy
+        <Copy className="w-3.5 h-3.5" /> {t('waThread.bubble.copy')}
       </button>
       {canWrite && (
         <>
           <button type="button" role="menuitem" className={item} onClick={run(() => cb.onQuote(m))}>
-            <Sparkles className="w-3.5 h-3.5 text-violet-500" /> AI → Quotation
+            <Sparkles className="w-3.5 h-3.5 text-violet-500" /> {t('waThread.bubble.aiQuote')}
           </button>
           <button type="button" role="menuitem" className={item} onClick={run(() => cb.onSelect(m))}>
-            <ListChecks className="w-3.5 h-3.5" /> Select
+            <ListChecks className="w-3.5 h-3.5" /> {t('waThread.bubble.select')}
           </button>
         </>
       )}
@@ -112,6 +116,7 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
 
 /** One message: WhatsApp-style bubble (customer left, business right) with quote, media, reactions, ticks and an inline menu. */
 export default function WaBubble(p: BubbleProps) {
+  const t = useTranslations('admin.customers')
   const { m, canWrite, selectMode, selected, highlighted } = p
   const [menu, setMenu] = useState(false)
   const [original, setOriginal] = useState(false)
@@ -152,13 +157,15 @@ export default function WaBubble(p: BubbleProps) {
     return (
       <div data-mid={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}>
         <div className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-2.5 py-1.5 ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20 rounded-br-md' : 'bg-surface-elevated border border-border-default rounded-bl-md'}`}>
-          <p className="text-sm italic text-foreground-muted">This message was deleted</p>
+          <p className="text-sm italic text-foreground-muted">{t('waThread.bubble.deleted')}</p>
           <p className="text-right text-[10px] text-foreground-muted tabular-nums" title={fullTimeLabel(m.at)}>{timeLabel(m.at)}</p>
         </div>
       </div>
     )
   }
-  const label = senderLabel(m)
+  const label = senderLabel(m, t)
+  // i18n-keys: admin.customers.waThread.bubble.kind.*
+  const kindLabel = (k: string) => (t.has(`waThread.bubble.kind.${k}`) ? t(`waThread.bubble.kind.${k}`) : k)
   const stickerOnly = !m.text && m.attachments.length > 0 && m.attachments.every(isSticker)
   const loc = m.payloads.find(x => x.type === 'location')
   const contacts = m.payloads.find(x => x.type === 'contacts')
@@ -178,7 +185,7 @@ export default function WaBubble(p: BubbleProps) {
       onClick={selectMode ? () => p.onToggleSelect(m.id) : undefined}
     >
       {selectMode && (
-        <span className={`shrink-0 order-first self-center ${selected ? 'text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`} role="checkbox" aria-checked={selected} aria-label="Select message">
+        <span className={`shrink-0 order-first self-center ${selected ? 'text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`} role="checkbox" aria-checked={selected} aria-label={t('waThread.bubble.selectMessage')}>
           {selected ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
         </span>
       )}
@@ -188,11 +195,11 @@ export default function WaBubble(p: BubbleProps) {
         >
           {label && <p className={`text-[11px] font-semibold ${m.origin === 'auto' || m.sender === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-primary-700 dark:text-primary-300'}`}>{label}</p>}
           {m.replyTo && (
-            <button type="button" onClick={e => { e.stopPropagation(); p.onJump(m.replyTo!.id) }} aria-label="Go to the quoted message" className="block w-full text-left rounded-lg border-l-4 border-primary-500 bg-surface-secondary px-2 py-1 min-w-0">
-              <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{m.replyTo.sender === 'customer' ? m.replyTo.senderName || 'Customer' : m.replyTo.senderName || 'You'}</span>
+            <button type="button" onClick={e => { e.stopPropagation(); p.onJump(m.replyTo!.id) }} aria-label={t('waThread.bubble.goToQuoted')} className="block w-full text-left rounded-lg border-l-4 border-primary-500 bg-surface-secondary px-2 py-1 min-w-0">
+              <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{m.replyTo.sender === 'customer' ? m.replyTo.senderName || t('waThread.bubble.customer') : m.replyTo.senderName && m.replyTo.senderName !== 'You' ? m.replyTo.senderName : t('waThread.bubble.you')}</span>
               <span className="flex items-center gap-1 text-xs text-foreground-secondary min-w-0">
                 {QIcon && <QIcon className="w-3 h-3 shrink-0" />}
-                <span className="truncate">{m.replyTo.text || m.replyTo.kind || 'Message'}</span>
+                <span className="truncate">{m.replyTo.text || (m.replyTo.kind ? kindLabel(m.replyTo.kind) : t('waThread.bubble.message'))}</span>
               </span>
             </button>
           )}
@@ -207,34 +214,34 @@ export default function WaBubble(p: BubbleProps) {
             <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
               {tr ? (
                 <>
-                  {showTr && <span>Translated from {languageLabel(m.lang)} ·</span>}
-                  <button type="button" onClick={e => { e.stopPropagation(); setShowTr(v => !v) }} className="hover:underline">{showTr ? 'Show original' : 'Show translation'}</button>
+                  {showTr && <span>{t('waThread.bubble.translatedFrom', { language: languageLabel(m.lang) })}</span>}
+                  <button type="button" onClick={e => { e.stopPropagation(); setShowTr(v => !v) }} className="hover:underline">{showTr ? t('waThread.bubble.showOriginal') : t('waThread.bubble.showTranslation')}</button>
                 </>
               ) : (
                 <button type="button" disabled={busy} onClick={e => { e.stopPropagation(); void translate() }} className="inline-flex items-center gap-1 hover:underline disabled:opacity-70">
-                  {busy && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />} Translate
+                  {busy && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />} {t('waThread.bubble.translate')}
                 </button>
               )}
-              {failed && <span role="alert" className="text-red-600 dark:text-red-400">Couldn’t translate</span>}
+              {failed && <span role="alert" className="text-red-600 dark:text-red-400">{t('waThread.bubble.translateFailed')}</span>}
             </div>
           )}
           {m.original && (
             <div>
-              <button type="button" onClick={() => setOriginal(v => !v)} aria-expanded={original} className="text-[11px] text-foreground-muted hover:underline">{original ? 'Hide original' : 'Show original'}</button>
+              <button type="button" onClick={() => setOriginal(v => !v)} aria-expanded={original} className="text-[11px] text-foreground-muted hover:underline">{original ? t('waThread.bubble.hideOriginal') : t('waThread.bubble.showOriginal')}</button>
               {original && <p className="text-xs italic text-foreground-secondary whitespace-pre-wrap break-words">{m.original.text}</p>}
             </div>
           )}
           <div className="flex items-center justify-end gap-1 -mb-0.5">
-            {m.editedAt && <span className="text-[10px] text-foreground-muted">Edited</span>}
+            {m.editedAt && <span className="text-[10px] text-foreground-muted">{t('waThread.bubble.edited')}</span>}
             <span title={fullTimeLabel(m.at)} className="text-[10px] text-foreground-muted tabular-nums">{timeLabel(m.at)}</span>
             {mine && <Ticks status={m.status} className="text-foreground-muted" />}
           </div>
           {m.status === 'failed' && (
             <div className="flex items-center gap-2 text-[11px] text-red-600 dark:text-red-400">
-              <span className="min-w-0 break-words">{m.error || 'Not sent'}</span>
+              <span className="min-w-0 break-words">{m.error || t('waThread.bubble.notSent')}</span>
               {m.clientId && (
                 <button type="button" onClick={e => { e.stopPropagation(); p.onRetry(m) }} className="shrink-0 inline-flex items-center gap-1 font-semibold hover:underline">
-                  <RotateCcw className="w-3 h-3" /> Retry
+                  <RotateCcw className="w-3 h-3" /> {t('waThread.bubble.retry')}
                 </button>
               )}
             </div>
@@ -247,8 +254,8 @@ export default function WaBubble(p: BubbleProps) {
                 key={r.who}
                 type="button"
                 disabled={!canWrite || r.who === 'customer'}
-                aria-label={r.who === 'business' ? `Your reaction ${r.e}` : `Customer reaction ${r.e}`}
-                title={r.who === 'business' ? 'Tap to remove your reaction' : 'Customer reaction'}
+                aria-label={r.who === 'business' ? t('waThread.bubble.yourReaction', { emoji: r.e }) : t('waThread.bubble.customerReactionWith', { emoji: r.e })}
+                title={r.who === 'business' ? t('waThread.bubble.removeReaction') : t('waThread.bubble.customerReaction')}
                 onClick={e => { e.stopPropagation(); p.onReact(m, '') }}
                 className="h-5 min-w-[1.25rem] px-1 rounded-full bg-surface-elevated border border-border-default text-xs leading-none shadow-sm whitespace-nowrap"
               >
@@ -259,7 +266,7 @@ export default function WaBubble(p: BubbleProps) {
         )}
         {!selectMode && (
           <>
-            <button type="button" onClick={() => setMenu(v => !v)} aria-label="Message actions" aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
+            <button type="button" onClick={() => setMenu(v => !v)} aria-label={t('waThread.bubble.actions')} aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
             {menu && <BubbleMenu m={m} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}

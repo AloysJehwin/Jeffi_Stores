@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Loader2, Search, SendHorizontal } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { TemplateOption } from '@/lib/support/inbox-types'
 import { useOpsApi } from './ops-api'
 import { bodyTokens, firstNameOf, fillBody, loadTemplates, variableKeys, type TemplateList } from './templates'
@@ -24,6 +25,7 @@ const humanise = (v: string) => v.replace(/[_.]+/g, ' ').replace(/^\w/, c => c.t
 
 /** Inline template chooser: a searchable attached list, a body preview with an input per placeholder, Send. */
 export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', className = '' }: Props) {
+  const t = useTranslations('admin.customers')
   const { cfg } = useOpsApi()
   const [list, setList] = useState<TemplateList | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -36,10 +38,12 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
 
   useEffect(() => {
     let dead = false
-    loadTemplates(cfg.base).then(l => !dead && setList(l), e => !dead && setError(e instanceof Error ? e.message : 'Could not load templates'))
+    // loadTemplates throws this English text when the API gives no reason
+    loadTemplates(cfg.base).then(l => !dead && setList(l), e => !dead && setError(e instanceof Error && e.message !== 'Could not load templates' ? e.message : t('support.templates.loadFailed')))
     return () => {
       dead = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.base])
 
   useEffect(() => {
@@ -49,20 +53,20 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
     return () => document.removeEventListener('mousedown', off)
   }, [open])
 
-  const chosen = useMemo(() => list?.templates.find(t => t.slug === slug) ?? null, [list, slug])
+  const chosen = useMemo(() => list?.templates.find(tpl => tpl.slug === slug) ?? null, [list, slug])
   const tokens = useMemo(() => (chosen ? bodyTokens(chosen.body) : []), [chosen])
   const keys = useMemo(() => (chosen ? variableKeys(chosen) : []), [chosen])
-  const waiting = list?.provider === 'twilio' || list?.provider === 'aws' ? 'waiting for approval' : 'waiting for Meta approval'
+  const waiting = list?.provider === 'twilio' || list?.provider === 'aws' ? t('support.templates.waiting') : t('support.templates.waitingMeta')
 
   const filtered = useMemo(() => {
     const n = q.trim().toLowerCase()
-    return (list?.templates ?? []).filter(t => !n || t.name.toLowerCase().includes(n) || t.body.toLowerCase().includes(n))
+    return (list?.templates ?? []).filter(tpl => !n || tpl.name.toLowerCase().includes(n) || tpl.body.toLowerCase().includes(n))
   }, [list, q])
 
-  const pick = (t: TemplateOption) => {
-    if (!t.approved) return
-    setSlug(t.slug)
-    const first = bodyTokens(t.body)[0]
+  const pick = (tpl: TemplateOption) => {
+    if (!tpl.approved) return
+    setSlug(tpl.slug)
+    const first = bodyTokens(tpl.body)[0]
     setValues(first ? { [first]: firstNameOf(customerName) } : {})
     setOpen(false)
     setQ('')
@@ -106,8 +110,8 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
               setQ(e.target.value)
               setOpen(true)
             }}
-            placeholder={list ? 'Search templates' : 'Loading templates…'}
-            aria-label="Search templates"
+            placeholder={list ? t('support.templates.search') : t('support.templates.loading')}
+            aria-label={t('support.templates.search')}
             role="combobox"
             aria-expanded={open}
             className="w-full h-9 pl-8 pr-8 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
@@ -116,21 +120,21 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
         </div>
         {open && (
           <ul role="listbox" className={`absolute ${menu === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'} left-0 right-0 z-20 max-h-64 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default`}>
-            {!list && <li className="px-3 py-3 text-xs text-foreground-muted flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…</li>}
-            {list && filtered.length === 0 && <li className="px-3 py-3 text-xs text-foreground-muted">{list.templates.length ? 'No template matches.' : 'No templates are set up for this number yet.'}</li>}
-            {filtered.map(t => (
-              <li key={t.slug} role="option" aria-selected={t.slug === slug} aria-disabled={!t.approved}>
+            {!list && <li className="px-3 py-3 text-xs text-foreground-muted flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('support.templates.loadingShort')}</li>}
+            {list && filtered.length === 0 && <li className="px-3 py-3 text-xs text-foreground-muted">{list.templates.length ? t('support.templates.noMatch') : t('support.templates.none')}</li>}
+            {filtered.map(tpl => (
+              <li key={tpl.slug} role="option" aria-selected={tpl.slug === slug} aria-disabled={!tpl.approved}>
                 <button
                   type="button"
-                  disabled={!t.approved}
-                  onClick={() => pick(t)}
+                  disabled={!tpl.approved}
+                  onClick={() => pick(tpl)}
                   className="w-full text-left px-3 py-2 hover:bg-surface-secondary disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
                   <span className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-foreground truncate">{t.name}</span>
-                    {!t.approved && <span className="shrink-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">{waiting}</span>}
+                    <span className="text-sm font-medium text-foreground truncate">{tpl.name}</span>
+                    {!tpl.approved && <span className="shrink-0 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded px-1.5 py-0.5">{waiting}</span>}
                   </span>
-                  <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5">{t.body}</span>
+                  <span className="block text-xs text-foreground-muted line-clamp-2 mt-0.5">{tpl.body}</span>
                 </button>
               </li>
             ))}
@@ -150,7 +154,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
                   <input
                     value={values[tok] ?? ''}
                     onChange={e => setValues(v => ({ ...v, [tok]: e.target.value }))}
-                    aria-label={`Variable ${tok}`}
+                    aria-label={t('support.templates.variable', { name: tok })}
                     className="mt-0.5 w-full h-9 px-2.5 rounded-lg border border-border-default bg-surface-elevated text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
                   />
                 </label>
@@ -160,7 +164,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
         </div>
       )}
       <div className="flex items-center gap-3">
-        <p className="flex-1 min-w-0 text-[11px] text-foreground-muted">{blocked ?? (chosen && missing ? 'Fill in every value to send.' : '')}</p>
+        <p className="flex-1 min-w-0 text-[11px] text-foreground-muted">{blocked ?? (chosen && missing ? t('support.templates.fillAll') : '')}</p>
         <button
           type="button"
           onClick={send}
@@ -168,7 +172,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
           className="shrink-0 h-9 whitespace-nowrap px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-          Send template
+          {t('support.templates.send')}
         </button>
       </div>
     </div>

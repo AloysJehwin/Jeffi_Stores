@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 
@@ -18,6 +19,7 @@ export default function CustomerActionButton({
   isActive,
   isFlagged,
 }: CustomerActionButtonProps) {
+  const t = useTranslations('admin.customers')
   const [confirm, setConfirm] = useState<'deactivate' | 'flag' | 'activate' | null>(null)
   const [flagReason, setFlagReason] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -35,13 +37,13 @@ export default function CustomerActionButton({
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.error || 'Action failed')
+        throw new Error(data.error || t('customers.actions.failed'))
       }
 
       const messages = {
-        deactivate: `"${customerName}" has been deactivated.`,
-        flag: `"${customerName}" has been flagged and deactivated.`,
-        activate: `"${customerName}" has been reactivated.`,
+        deactivate: t('customers.actions.deactivated', { name: customerName }),
+        flag: t('customers.actions.flagged', { name: customerName }),
+        activate: t('customers.actions.reactivated', { name: customerName }),
       }
 
       showToast(messages[action], 'success')
@@ -49,7 +51,7 @@ export default function CustomerActionButton({
       setFlagReason('')
       router.refresh()
     } catch (error: any) {
-      showToast(error.message || 'Action failed. Please try again.', 'error')
+      showToast(error.message || t('customers.actions.failedRetry'), 'error')
     } finally {
       setIsLoading(false)
     }
@@ -59,13 +61,13 @@ export default function CustomerActionButton({
     return (
       <div className="space-y-3">
         <div>
-          <label className="block text-sm font-medium text-foreground-secondary mb-1">Reason for flagging</label>
+          <label className="block text-sm font-medium text-foreground-secondary mb-1">{t('customers.actions.flagReason')}</label>
           <input
             type="text"
             value={flagReason}
             onChange={e => setFlagReason(e.target.value)}
             disabled={isLoading}
-            placeholder="e.g. Multiple fraudulent orders"
+            placeholder={t('customers.actions.flagPlaceholder')}
             className="w-full px-3 h-control border border-border-default rounded-lg bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50"
           />
         </div>
@@ -75,7 +77,7 @@ export default function CustomerActionButton({
             disabled={isLoading}
             className="px-4 h-control bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
           >
-            {isLoading ? 'Flagging...' : 'Confirm Flag'}
+            {isLoading ? t('customers.actions.flagging') : t('customers.actions.confirmFlag')}
           </button>
           <button
             onClick={() => {
@@ -85,7 +87,7 @@ export default function CustomerActionButton({
             disabled={isLoading}
             className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
           >
-            Cancel
+            {t('customers.actions.cancel')}
           </button>
         </div>
       </div>
@@ -100,14 +102,14 @@ export default function CustomerActionButton({
           disabled={isLoading}
           className="px-4 h-control bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
         >
-          {isLoading ? 'Deactivating...' : 'Confirm Deactivate'}
+          {isLoading ? t('customers.actions.deactivating') : t('customers.actions.confirmDeactivate')}
         </button>
         <button
           onClick={() => setConfirm(null)}
           disabled={isLoading}
           className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
         >
-          Cancel
+          {t('customers.actions.cancel')}
         </button>
       </div>
     )
@@ -121,14 +123,14 @@ export default function CustomerActionButton({
           disabled={isLoading}
           className="px-4 h-control bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
         >
-          {isLoading ? 'Reactivating...' : 'Confirm Reactivate'}
+          {isLoading ? t('customers.actions.reactivating') : t('customers.actions.confirmReactivate')}
         </button>
         <button
           onClick={() => setConfirm(null)}
           disabled={isLoading}
           className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
         >
-          Cancel
+          {t('customers.actions.cancel')}
         </button>
       </div>
     )
@@ -142,7 +144,7 @@ export default function CustomerActionButton({
             onClick={() => setConfirm('activate')}
             className="px-4 h-control bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors"
           >
-            Reactivate
+            {t('customers.actions.reactivate')}
           </button>
         )}
         {isActive && !isFlagged && (
@@ -150,7 +152,7 @@ export default function CustomerActionButton({
             onClick={() => setConfirm('deactivate')}
             className="px-4 h-control bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition-colors"
           >
-            Deactivate
+            {t('customers.actions.deactivate')}
           </button>
         )}
         {!isFlagged && (
@@ -158,7 +160,7 @@ export default function CustomerActionButton({
             onClick={() => setConfirm('flag')}
             className="px-4 h-control bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors"
           >
-            Flag as Suspicious
+            {t('customers.actions.flagSuspicious')}
           </button>
         )}
       </div>

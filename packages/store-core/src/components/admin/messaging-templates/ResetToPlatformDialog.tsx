@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit/dialog'
 import EcomDialogShell from './EcomDialogShell'
@@ -62,6 +63,7 @@ function diffLines(a: string, b: string): DiffLine[] {
 }
 
 function MonoBlock({ title, text, tone }: { title: string; text: string; tone: 'current' | 'platform' }) {
+  const t = useTranslations('admin.customers')
   const ring = tone === 'current' ? 'ring-rose-500/20' : 'ring-emerald-500/20'
   return (
     <div>
@@ -69,18 +71,19 @@ function MonoBlock({ title, text, tone }: { title: string; text: string; tone: '
       <pre
         className={`max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-secondary px-2 py-1.5 font-mono text-[11px] leading-snug text-foreground ring-1 ${ring}`}
       >
-        {text || <em className="not-italic text-foreground-muted">empty</em>}
+        {text || <em className="not-italic text-foreground-muted">{t('templates.reset.empty')}</em>}
       </pre>
     </div>
   )
 }
 
 function DiffPanel({ current, platform }: { current: string; platform: string }) {
+  const t = useTranslations('admin.customers')
   const lines = useMemo(() => diffLines(current, platform), [current, platform])
   return (
     <div className="rounded-md border border-border-default bg-surface">
       <div className="border-b border-border-default px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">
-        Per-line diff
+        {t('templates.reset.lineDiff')}
       </div>
       <pre className="max-h-72 overflow-auto px-0 py-1 font-mono text-[11px] leading-snug">
         {lines.map(l => {
@@ -112,10 +115,11 @@ function Banner({ children }: { children: ReactNode }) {
 
 /** Diff + warning gate before overwriting a tenant's forked body with the platform default. */
 export default function ResetToPlatformDialog({ open, onClose, onConfirm, busy, channel, current, platform, theme = 'admin' }: Props) {
+  const t = useTranslations('admin.customers')
   const bannerBody = (
     <>
-      The platform catalogue was updated — resetting replaces your copy with the new wording.
-      {channel === 'whatsapp' && <> <code className="font-mono">{'{{brand_name}}'}</code> is filled with your store name on every send.</>}
+      {t('templates.reset.banner')}
+      {channel === 'whatsapp' && <> {t.rich('templates.reset.brandNote', { token: '{{brand_name}}', code: c => <code className="font-mono">{c}</code> })}</>}
     </>
   )
   const subjectChanged = channel === 'email' && (current.subject ?? '') !== (platform.subject ?? '')
@@ -125,13 +129,13 @@ export default function ResetToPlatformDialog({ open, onClose, onConfirm, busy, 
       <Banner>{bannerBody}</Banner>
       {subjectChanged && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <MonoBlock title="Current subject" text={current.subject ?? ''} tone="current" />
-          <MonoBlock title="Platform subject" text={platform.subject ?? ''} tone="platform" />
+          <MonoBlock title={t('templates.reset.currentSubject')} text={current.subject ?? ''} tone="current" />
+          <MonoBlock title={t('templates.reset.platformSubject')} text={platform.subject ?? ''} tone="platform" />
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <MonoBlock title="Current body" text={current.body} tone="current" />
-        <MonoBlock title="Platform body" text={platform.body} tone="platform" />
+        <MonoBlock title={t('templates.reset.currentBody')} text={current.body} tone="current" />
+        <MonoBlock title={t('templates.reset.platformBody')} text={platform.body} tone="platform" />
       </div>
       <DiffPanel current={current.body} platform={platform.body} />
     </div>
@@ -149,16 +153,16 @@ export default function ResetToPlatformDialog({ open, onClose, onConfirm, busy, 
   const footer = (
     <>
       <button type="button" onClick={onClose} className={cancelBtnCls} disabled={busy}>
-        Cancel
+        {t('templates.reset.cancel')}
       </button>
       <button type="button" onClick={onConfirm} className={resetBtnCls} disabled={busy}>
-        Reset to platform default
+        {t('templates.reset.title')}
       </button>
     </>
   )
 
-  const title = 'Reset to platform default'
-  const description = 'Review the changes before overwriting this store’s copy.'
+  const title = t('templates.reset.title')
+  const description = t('templates.reset.description')
 
   if (theme === 'ecom') {
     return (
