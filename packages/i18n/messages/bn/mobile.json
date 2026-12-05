@@ -1,0 +1,32 @@
+{
+  "language": {
+    "subtitle": "পুরো অ্যাপে এবং আমাদের পাঠানো বার্তায় এই ভাষা ব্যবহার হবে।"
+  },
+  "time": {
+    "justNow": "এইমাত্র",
+    "minutes": "{count} মি",
+    "hours": "{count} ঘ",
+    "yesterday": "গতকাল",
+    "days": "{count} দিন"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "অর্ডার আপডেট",
+        "description": "নিশ্চিত, পাঠানো হয়েছে, ডেলিভারির পথে, ডেলিভার হয়েছে"
+      },
+      "account": {
+        "name": "অ্যাকাউন্ট",
+        "description": "পেমেন্ট, রিফান্ড ও অ্যাকাউন্ট সতর্কতা"
+      },
+      "offers": {
+        "name": "অফার",
+        "description": "ডিল ও কুপন"
+      },
+      "price_alerts": {
+        "name": "দামের সতর্কতা",
+        "description": "দাম কমা ও আবার স্টকে আসা"
+      }
+    }
+  }
+}

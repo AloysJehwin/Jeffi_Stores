@@ -13,6 +13,7 @@ import { openHref } from '../../src/lib/links'
 import { appVersionLabel } from '../../src/lib/appVersion'
 import { accent, useTokens } from '../../src/theme'
 import Gradient from '../../src/components/account/Gradient'
+import AppLanguage from '../../src/components/account/AppLanguage'
 import BuyAgainRow from '../../src/components/account/BuyAgainRow'
 import { DobNudge, useDobNudge } from '../../src/components/account/ProfileCard'
 import { StoreSwitch } from '../../src/components/layout/StoreSwitch'
@@ -122,6 +123,9 @@ function SignedOut() {
             </Text>
           </Text>
         </Card>
+        <ListGroup className="mt-4">
+          <AppLanguage />
+        </ListGroup>
         <AppVersionLine />
       </View>
     </Screen>
@@ -228,6 +232,7 @@ export default function AccountScreen() {
         <ListGroup title="Your account" className="mb-6">
           {rows('account')}
           <ListRow title="Notifications" subtitle="Order updates, offers and alerts" icon={Bell} onPress={() => router.push('/account/notifications')} />
+          <AppLanguage />
         </ListGroup>
 
         <Section title="Recent orders" actionLabel="View all" onAction={() => router.push('/orders')} gutter={false}>

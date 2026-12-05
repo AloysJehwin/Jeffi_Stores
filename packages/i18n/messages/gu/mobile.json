@@ -1,0 +1,32 @@
+{
+  "language": {
+    "subtitle": "આખી ઍપમાં અને અમે મોકલતા સંદેશાઓમાં આ ભાષા વપરાશે."
+  },
+  "time": {
+    "justNow": "હમણાં જ",
+    "minutes": "{count} મિ",
+    "hours": "{count} ક",
+    "yesterday": "ગઈકાલે",
+    "days": "{count} દિવસ"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "ઑર્ડર અપડેટ્સ",
+        "description": "કન્ફર્મ, શિપ, ડિલિવરી માટે રવાના, ડિલિવર"
+      },
+      "account": {
+        "name": "એકાઉન્ટ",
+        "description": "ચુકવણી, રિફંડ અને એકાઉન્ટ ચેતવણીઓ"
+      },
+      "offers": {
+        "name": "ઑફર્સ",
+        "description": "ડીલ્સ અને કૂપન"
+      },
+      "price_alerts": {
+        "name": "કિંમત ચેતવણીઓ",
+        "description": "કિંમત ઘટાડો અને ફરી સ્ટોકમાં"
+      }
+    }
+  }
+}

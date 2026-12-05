@@ -1,0 +1,32 @@
+{
+  "language": {
+    "subtitle": "पूरे ऐप में और हमारे भेजे संदेशों में यही भाषा इस्तेमाल होगी।"
+  },
+  "time": {
+    "justNow": "अभी",
+    "minutes": "{count} मि",
+    "hours": "{count} घं",
+    "yesterday": "कल",
+    "days": "{count} दिन"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "ऑर्डर अपडेट",
+        "description": "पुष्टि, शिप, डिलीवरी के लिए रवाना, डिलीवर"
+      },
+      "account": {
+        "name": "खाता",
+        "description": "भुगतान, रिफ़ंड और खाते से जुड़े अलर्ट"
+      },
+      "offers": {
+        "name": "ऑफ़र",
+        "description": "डील और कूपन"
+      },
+      "price_alerts": {
+        "name": "कीमत अलर्ट",
+        "description": "कीमत घटने और स्टॉक में वापसी की सूचना"
+      }
+    }
+  }
+}

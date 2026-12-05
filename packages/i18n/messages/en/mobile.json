@@ -1,1 +1,32 @@
-{}
+{
+  "language": {
+    "subtitle": "Used across the app and for the messages we send you."
+  },
+  "time": {
+    "justNow": "Just now",
+    "minutes": "{count}m",
+    "hours": "{count}h",
+    "yesterday": "Yesterday",
+    "days": "{count}d"
+  },
+  "push": {
+    "channels": {
+      "orders": {
+        "name": "Order updates",
+        "description": "Confirmed, shipped, out for delivery, delivered"
+      },
+      "account": {
+        "name": "Account",
+        "description": "Payments, refunds and account alerts"
+      },
+      "offers": {
+        "name": "Offers",
+        "description": "Deals and coupons"
+      },
+      "price_alerts": {
+        "name": "Price alerts",
+        "description": "Price drops and back in stock"
+      }
+    }
+  }
+}

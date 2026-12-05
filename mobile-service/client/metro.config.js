@@ -3,12 +3,25 @@ const { getDefaultConfig } = require('expo/metro-config')
 const { withNativeWind } = require('nativewind/metro')
 
 const config = getDefaultConfig(__dirname)
-// packages/design-tokens and packages/api-contracts (product sorts) sit outside this project (shared with the web app); let Metro see them.
+// packages/design-tokens, packages/api-contracts (product sorts) and packages/i18n (languages and catalogs) sit outside
+// this project (shared with the web app); let Metro see them.
 config.watchFolders = [
   ...(config.watchFolders ?? []),
   path.resolve(__dirname, '../../packages/design-tokens'),
   path.resolve(__dirname, '../../packages/api-contracts'),
+  path.resolve(__dirname, '../../packages/i18n'),
 ]
+
+// @jeffi/i18n is not installed here, and its `use-intl` import must come from this project's node_modules: the only
+// ones an EAS build has, with the app's one copy of React.
+const i18nEntry = path.resolve(__dirname, '../../packages/i18n/src/index.ts')
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === '@jeffi/i18n') return { type: 'sourceFile', filePath: i18nEntry }
+  if (moduleName === 'use-intl' || moduleName.startsWith('use-intl/')) {
+    return context.resolveRequest({ ...context, originModulePath: __filename }, moduleName, platform)
+  }
+  return context.resolveRequest(context, moduleName, platform)
+}
 
 // inlineRem 16 = the browser root size, so text-sm / p-4 etc. match the storefront's pixel sizes.
 module.exports = withNativeWind(config, { input: './global.css', inlineRem: 16 })
