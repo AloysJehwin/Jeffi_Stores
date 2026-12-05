@@ -17,12 +17,14 @@ import { onClose } from '@jeffi/tenancy/src/lifecycle'
 import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 import { dedupeKeyFor, idempotencyHooks, idempotencyKey, idempotencyStore } from './idempotency.js'
+import { addCacheHeaders } from './cache-headers.js'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : null
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID() })
+addCacheHeaders(app)
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {

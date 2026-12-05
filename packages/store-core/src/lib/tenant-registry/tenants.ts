@@ -3,6 +3,7 @@ import { PRODUCT_HOST_PREFIXES, TENANT_HOST_PREFIXES } from './host-prefixes'
 import { clearTenantCache } from './host-resolution'
 import { reclaimableTenantId } from './archives'
 import type { ComputeSpec } from '@/lib/compute/spec'
+import { PLANS_TAG, cacheActive, entryKey, getOrSet } from '@/lib/cache'
 
 /** The platform admin's UPI switch for a store: 'auto' = its own provider (PhonePe when saved, else UPG), 'off' = none. */
 export type UpiMode = 'auto' | 'off'
@@ -302,14 +303,25 @@ export async function planMix(): Promise<{ plan: string; count: number }[]> {
   return res.rows
 }
 
-/** List active plans for the onboarding UI. */
-/** Active plans; the store lineup unless `any` (which adds the services workspace plan). */
 /** Wallet credit every new workspace starts with (the public pages call it the welcome credit). */
 export const SIGNUP_CREDIT_INR = 100
 
-export async function listPlans(product: 'store' | 'any' = 'store'): Promise<
-  Array<{ slug: string; name: string; tier: number; monthly_price_inr: string; max_custom_domains: number }>
-> {
+type PlanRow = { slug: string; name: string; tier: number; monthly_price_inr: string; max_custom_domains: number }
+
+/**
+ * Active plans; the store lineup unless `any` (which adds the services workspace plan).
+ * `cached` is for pages that show them. Anything that charges or validates reads fresh.
+ */
+export async function listPlans(product: 'store' | 'any' = 'store', opts: { cached?: boolean } = {}): Promise<PlanRow[]> {
+  if (!opts.cached || !cacheActive()) return readPlans(product)
+  return getOrSet(entryKey('global', 'plans', { product }), 60, () => readPlans(product), {
+    swr: 60,
+    tags: [PLANS_TAG],
+    keep: (rows: PlanRow[]) => rows.length > 0,
+  })
+}
+
+async function readPlans(product: 'store' | 'any'): Promise<PlanRow[]> {
   const pool = controlPlanePool()
   const res = await pool.query(
     `SELECT slug, name, tier, monthly_price_inr, COALESCE(max_custom_domains, 0)::int AS max_custom_domains FROM plans

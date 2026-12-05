@@ -32,7 +32,7 @@ export default async function AuthSplit({
     uaPlatform: h.get('sec-ch-ua-platform'),
   }
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
-  const plans = plan ? await listPlans().catch(() => []) : []
+  const plans = plan ? await listPlans('store', { cached: true }).catch(() => []) : []
   const picked = plan && plans.some(p => p.slug === plan) ? `plan=${plan}&interval=${interval === 'yearly' ? 'yearly' : 'monthly'}` : null
   const returnTo = next && RETURN_TO.test(next) ? next : null
   if (owner) redirect(returnTo ?? (picked ? `/onboard?${picked}` : '/dashboard'))

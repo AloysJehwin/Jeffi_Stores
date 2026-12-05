@@ -35,18 +35,23 @@ import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrl
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
+import { cachedProductPage } from '@/lib/catalog/catalog-cache'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
 
-const getProductBySlug = cache(async (slug: string) => {
-  const product = await getProductRowBySlug(slug)
+const gstFlag = async () => (await getFeatureFlags()).gstEnabled
+
+const getProductBySlug = cache((slug: string) => cachedProductPage(slug, gstFlag, gst => loadProduct(slug, gst)))
+
+async function loadProduct(slug: string, gst?: boolean) {
+  const product = await getProductRowBySlug(slug, gst)
   if (!product) return product
   // product_media drives the gallery (every kind, variant / sub-variant inheritance); FAQs show below.
   const [media, faqs] = await Promise.all([loadProductMedia(product.id), loadProductFaqs(product.id, { publishedOnly: true })])
   return { ...publicProduct(withBrandDefaults(product)), media, faqs }
-})
+}
 
-async function getProductRowBySlug(slug: string) {
-  const { gstEnabled } = await getFeatureFlags()
+async function getProductRowBySlug(slug: string, gst?: boolean) {
+  const gstEnabled = gst ?? (await gstFlag())
   const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   return queryOne(
     `

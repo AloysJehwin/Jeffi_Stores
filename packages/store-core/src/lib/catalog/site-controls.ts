@@ -3,6 +3,7 @@ import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
+import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -476,7 +477,17 @@ async function identityDefaults(): Promise<StoreIdentity> {
   }
 }
 
+// A settings write on any replica drops that store's entry. Entries keyed by slug can't be matched
+// to a tenant id, so those all go.
+onInvalidate(tag => {
+  if (tag === '*') return cache.clear()
+  if (tagDomain(tag) !== 'settings') return
+  const scope = tag.split(':')[1]
+  for (const key of cache.keys()) if (key === scope || key.startsWith('slug:')) cache.delete(key)
+})
+
 export async function getSiteControls(): Promise<SiteControls> {
+  listenForInvalidations()
   const key = await cacheKey()
   const hit = cache.get(key)
   if (hit && Date.now() < hit.expiresAt) return hit.value
