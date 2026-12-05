@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import { ActionButton, Badge, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -18,17 +20,15 @@ type Provider = 'twilio' | 'aws'
 // The form's provider choice: `in_dlt` is an AWS sender on the platform's own account in ap-south-1 (India DLT).
 type FormProvider = Provider | 'in_dlt'
 // A number the store connected itself (Settings › WhatsApp, Meta Cloud API): shown here, never entered here.
-const META_FIELDS: FieldDef[] = [
-  { key: 'phone_number_id', label: 'Phone number ID' },
-  { key: 'waba_id', label: 'WABA ID' },
-  { key: 'verified_name', label: 'Display name' },
-]
+// Labels and hints come from the catalog by key.
+// i18n-keys: admin.customers.senders.field.*
+// i18n-keys: admin.customers.senders.fieldHint.*
+const META_FIELDS: FieldDef[] = [{ key: 'phone_number_id' }, { key: 'waba_id' }, { key: 'verified_name' }]
 const OWN_HEADER = '__own__'
 interface FieldDef {
   key: string
-  label: string
   required?: boolean
-  hint?: string
+  hint?: boolean
   only?: Channel
 }
 
@@ -38,21 +38,20 @@ const PROVIDERS = [
   { value: 'twilio', label: 'Twilio' },
   { value: 'aws', label: 'AWS' },
 ]
-const IN_DLT_PROVIDER = { value: 'in_dlt', label: 'India SMS (DLT) via AWS' }
 const FIELDS: Record<Provider, FieldDef[]> = {
-  twilio: [{ key: 'messaging_service_sid', label: 'Messaging service SID' }],
+  twilio: [{ key: 'messaging_service_sid' }],
   aws: [
-    { key: 'region', label: 'Region', required: true, hint: 'e.g. ap-south-1' },
-    { key: 'whatsapp_phone_number_id', label: 'WhatsApp phone number ID', required: true, only: 'whatsapp' },
-    { key: 'waba_id', label: 'WABA ID', only: 'whatsapp' },
-    { key: 'sms_origination', label: 'SMS origination identity', only: 'sms' },
-    { key: 'dlt_entity_id', label: 'DLT entity ID', only: 'sms' },
-    { key: 'configuration_set', label: 'Configuration set', only: 'sms' },
+    { key: 'region', required: true, hint: true },
+    { key: 'whatsapp_phone_number_id', required: true, only: 'whatsapp' },
+    { key: 'waba_id', only: 'whatsapp' },
+    { key: 'sms_origination', only: 'sms' },
+    { key: 'dlt_entity_id', only: 'sms' },
+    { key: 'configuration_set', only: 'sms' },
   ],
 }
 const fieldsFor = (provider: FormProvider, channel: Channel) => (provider === 'in_dlt' ? [] : FIELDS[provider].filter(f => !f.only || f.only === channel))
 
-export const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+export const day = (iso: string, locale = 'en') => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
 function stored(meta: Record<string, unknown>, f: FieldDef): string | null {
   const v = meta[`${f.key}_last4`] ?? meta[f.key]
@@ -97,6 +96,8 @@ export default function SenderCard({
   /** Show the sender without Assign / Replace / Remove (only the controller edits). */
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const router = useRouter()
   const toast = useActionToast()
   const [sender, setSender] = useState(initial)
@@ -115,7 +116,7 @@ export default function SenderCard({
   const valid = inDlt
     ? DLT_HEADER_RE.test(header) && (!ownHeader || DLT_ENTITY_RE.test(entity.trim()))
     : !!from.trim() && fields.every(f => !f.required || !!config[f.key]?.trim())
-  const label = `${AUDIENCE_LABEL[audience]} ${CHANNEL_LABEL[channel]}`
+  const who = { audience, channel: CHANNEL_LABEL[channel] }
 
   function open() {
     setProvider(formProviderOf(sender))
@@ -131,7 +132,7 @@ export default function SenderCard({
     const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).catch(() => null)
     const json = await res?.json().catch(() => ({}))
     if (!res?.ok) {
-      toast.error(json?.error || 'Could not update the number')
+      toast.error(json?.error || t('senders.updateFailed'))
       return false
     }
     setSender(json.sender ?? null)
@@ -145,23 +146,23 @@ export default function SenderCard({
   async function save() {
     if (inDlt) {
       const body = { provider: 'aws', sender: header, config: { credentials: 'platform', ...(ownHeader ? { dlt_entity_id: entity.trim() } : {}) } }
-      if (await call('PUT', body)) toast.success(`${label} sender saved`)
+      if (await call('PUT', body)) toast.success(t('senders.senderSaved', who))
       return
     }
     const clean = Object.fromEntries(fields.map(f => [f.key, config[f.key]?.trim() ?? '']).filter(([, v]) => v))
-    if (await call('PUT', { provider, sender: from.trim(), config: clean })) toast.success(`${label} number saved`)
+    if (await call('PUT', { provider, sender: from.trim(), config: clean })) toast.success(t('senders.numberSaved', who))
   }
   async function checkHeader(h: string) {
     const res = await fetch(`${checkUrl}?header=${encodeURIComponent(h)}`).catch(() => null)
     const json = await res?.json().catch(() => ({}))
-    if (!res?.ok) return void toast.error(json?.error || 'Could not check the sender ID')
+    if (!res?.ok) return void toast.error(json?.error || t('senders.checkFailed'))
     setCheck({ registered: !!json.registered, header: h })
   }
   async function remove() {
-    if (await call('DELETE')) toast.success(`${label} number removed`)
+    if (await call('DELETE')) toast.success(t('senders.numberRemoved', who))
   }
 
-  const senderLabel = channel === 'sms' ? 'DLT header / sender ID' : 'WhatsApp number'
+  const senderLabel = channel === 'sms' ? t('senders.dltHeaderOrId') : t('senders.waNumber')
   const b = badge(sender, data)
 
   return (
@@ -173,15 +174,15 @@ export default function SenderCard({
         </div>
         {!editing && !readOnly && (
           <div className="flex flex-wrap items-center gap-2">
-            <ActionButton action={{ label: sender ? 'Replace' : 'Assign', icon: sender ? Pencil : Plus, onClick: open }} />
+            <ActionButton action={{ label: sender ? t('senders.replace') : t('senders.assign'), icon: sender ? Pencil : Plus, onClick: open }} />
             {sender && (
               <ActionButton
                 action={{
-                  label: 'Remove',
+                  label: t('senders.remove'),
                   icon: Trash2,
                   danger: true,
                   onClick: remove,
-                  confirm: { title: `Remove the ${label} number?`, message: 'Messages stop going out from it.' },
+                  confirm: { title: t('senders.removeTitle', who), message: t('senders.removeMessage') },
                 }}
               />
             )}
@@ -195,8 +196,8 @@ export default function SenderCard({
         (sender ? (
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm min-w-0">
             <div className="min-w-0">
-              <dt className="text-xs text-foreground-muted">Provider</dt>
-              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? 'India SMS (DLT) via AWS' : sender.provider === 'meta' ? 'Meta Cloud API (connected by the store)' : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
+              <dt className="text-xs text-foreground-muted">{t('senders.provider')}</dt>
+              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? t('senders.indiaDlt') : sender.provider === 'meta' ? t('senders.metaByStore') : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">{senderLabel}</dt>
@@ -204,15 +205,15 @@ export default function SenderCard({
             </div>
             {(sender.provider === 'twilio' || (sender.provider === 'aws' && !isIndiaDltConfig(sender.meta))) && (
               <div className="min-w-0">
-                <dt className="text-xs text-foreground-muted">Account</dt>
-                <dd className="text-foreground">Platform {sender.provider === 'aws' ? 'AWS' : 'Twilio'} account</dd>
+                <dt className="text-xs text-foreground-muted">{t('senders.account')}</dt>
+                <dd className="text-foreground">{t('senders.platformProviderAccount', { provider: sender.provider === 'aws' ? 'AWS' : 'Twilio' })}</dd>
               </div>
             )}
             {(sender.provider === 'meta' ? META_FIELDS : fieldsFor(sender.provider, channel)).map(f => {
               const v = stored(sender.meta, f)
               return v ? (
                 <div key={f.key} className="min-w-0">
-                  <dt className="text-xs text-foreground-muted">{f.label}</dt>
+                  <dt className="text-xs text-foreground-muted">{t(`senders.field.${f.key}`)}</dt>
                   <dd className="text-foreground break-all">{v}</dd>
                 </div>
               ) : null
@@ -220,23 +221,23 @@ export default function SenderCard({
             {isIndiaDltConfig(sender.meta) && (
               <>
                 <div className="min-w-0">
-                  <dt className="text-xs text-foreground-muted">Account</dt>
-                  <dd className="text-foreground">Platform AWS account · {IN_DLT_REGION}</dd>
+                  <dt className="text-xs text-foreground-muted">{t('senders.account')}</dt>
+                  <dd className="text-foreground">{t('senders.platformAwsRegion', { region: IN_DLT_REGION })}</dd>
                 </div>
                 {!sender.meta.dlt_entity_id && (
                   <div className="min-w-0">
-                    <dt className="text-xs text-foreground-muted">DLT entity</dt>
-                    <dd className="text-foreground">Platform (shared)</dd>
+                    <dt className="text-xs text-foreground-muted">{t('senders.dltEntity')}</dt>
+                    <dd className="text-foreground">{t('senders.platformShared')}</dd>
                   </div>
                 )}
                 <div className="min-w-0 sm:col-span-2 flex flex-wrap items-center gap-2">
-                  {checkUrl && <ActionButton action={{ label: 'Check sender ID', icon: ShieldCheck, onClick: () => checkHeader(sender.sender) }} />}
-                  {check && check.header === sender.sender && <Badge tone={check.registered ? 'green' : 'amber'}>{check.registered ? 'Registered on AWS' : 'Not registered on AWS'}</Badge>}
+                  {checkUrl && <ActionButton action={{ label: t('senders.checkSenderId'), icon: ShieldCheck, onClick: () => checkHeader(sender.sender) }} />}
+                  {check && check.header === sender.sender && <Badge tone={check.registered ? 'green' : 'amber'}>{check.registered ? t('senders.registered') : t('senders.notRegistered')}</Badge>}
                 </div>
                 <p className="sm:col-span-2 text-xs text-foreground-muted">{INDIA_DLT_COST_HINT}</p>
               </>
             )}
-            <div className="min-w-0 sm:col-span-2 text-xs text-foreground-muted">Updated {day(sender.updatedAt)}</div>
+            <div className="min-w-0 sm:col-span-2 text-xs text-foreground-muted">{t('senders.updated', { date: day(sender.updatedAt, locale) })}</div>
           </dl>
         ) : (
           <p className="text-sm text-foreground-muted">{empty}</p>
@@ -244,57 +245,57 @@ export default function SenderCard({
 
       {editing && (
         <div className="space-y-3">
-          {sender && <p className="text-xs text-foreground-muted">Replacing overwrites the saved settings: enter them again.</p>}
-          {!inDlt && <p className="text-xs text-foreground-muted">The number must be in the platform&apos;s {provider === 'aws' ? 'AWS' : 'Twilio'} account.</p>}
+          {sender && <p className="text-xs text-foreground-muted">{t('senders.replaceOverwrites')}</p>}
+          {!inDlt && <p className="text-xs text-foreground-muted">{t('senders.mustBeIn', { provider: provider === 'aws' ? 'AWS' : 'Twilio' })}</p>}
           <FormGrid cols={2}>
-            <FormField label="Provider">
+            <FormField label={t('senders.provider')}>
               <AdminSelect
                 value={provider}
-                options={channel === 'sms' ? [...PROVIDERS, IN_DLT_PROVIDER] : PROVIDERS}
+                options={channel === 'sms' ? [...PROVIDERS, { value: 'in_dlt', label: t('senders.indiaDlt') }] : PROVIDERS}
                 onChange={v => setProvider(v === 'aws' ? 'aws' : v === 'in_dlt' ? 'in_dlt' : 'twilio')}
               />
             </FormField>
             {inDlt ? (
               <>
-                <FormField label="DLT header" required hint="The platform's registered headers share the platform's entity; or bring your own header and entity.">
+                <FormField label={t('senders.dltHeader')} required hint={t('senders.dltHeaderHint')}>
                   <AdminSelect
                     value={pick}
-                    options={[...dltHeaders.map(h => ({ value: h, label: `${h} (platform)` })), { value: OWN_HEADER, label: 'My own header' }]}
+                    options={[...dltHeaders.map(h => ({ value: h, label: t('senders.platformHeader', { header: h }) })), { value: OWN_HEADER, label: t('senders.ownHeader') }]}
                     onChange={v => setPick(v)}
                   />
                 </FormField>
                 {ownHeader && (
                   <>
-                    <FormField label="Your DLT header" required hint="3 to 11 letters or digits, registered on your own DLT entity.">
+                    <FormField label={t('senders.yourDltHeader')} required hint={t('senders.yourDltHeaderHint')}>
                       <TextInput value={from} onChange={e => setFrom(e.target.value)} maxLength={11} autoComplete="off" />
                     </FormField>
-                    <FormField label="Your DLT entity ID" required hint="The Principal Entity ID from the Airtel DLT portal.">
+                    <FormField label={t('senders.yourDltEntity')} required hint={t('senders.yourDltEntityHint')}>
                       <TextInput value={entity} onChange={e => setEntity(e.target.value)} maxLength={25} inputMode="numeric" autoComplete="off" />
                     </FormField>
                   </>
                 )}
-                <FormField label="Region" hint="Fixed: the only region with AWS's local India DLT route.">
+                <FormField label={t('senders.field.region')} hint={t('senders.regionFixedHint')}>
                   <TextInput value={IN_DLT_REGION} disabled readOnly />
                 </FormField>
-                <FormField label="AWS account" hint="The platform's AWS account sends this: no keys to enter.">
-                  <TextInput value="Platform account" disabled readOnly />
+                <FormField label={t('senders.awsAccount')} hint={t('senders.awsAccountHint')}>
+                  <TextInput value={t('senders.platformAccount')} disabled readOnly />
                 </FormField>
               </>
             ) : (
-            <FormField label={senderLabel} required hint={channel === 'sms' ? 'The DLT-registered header, or a Twilio number.' : 'In international format, e.g. +919876543210.'}>
+            <FormField label={senderLabel} required hint={channel === 'sms' ? t('senders.smsSenderHint') : t('senders.waSenderHint')}>
               <TextInput value={from} onChange={e => setFrom(e.target.value)} maxLength={120} autoComplete="off" />
             </FormField>
             )}
             {fields.map(f => (
-              <FormField key={f.key} label={f.label} required={f.required} hint={f.hint}>
+              <FormField key={f.key} label={t(`senders.field.${f.key}`)} required={f.required} hint={f.hint ? t(`senders.fieldHint.${f.key}`) : undefined}>
                 <TextInput value={config[f.key] ?? ''} onChange={e => setConfig(c => ({ ...c, [f.key]: e.target.value }))} autoComplete="off" />
               </FormField>
             ))}
           </FormGrid>
           {inDlt && (
             <div className="flex flex-wrap items-center gap-2">
-              {checkUrl && <ActionButton action={{ label: 'Check sender ID', icon: ShieldCheck, onClick: () => checkHeader(header), disabled: !DLT_HEADER_RE.test(header) }} />}
-              {check && check.header === header && <Badge tone={check.registered ? 'green' : 'amber'}>{check.registered ? 'Registered on AWS' : 'Not registered on AWS'}</Badge>}
+              {checkUrl && <ActionButton action={{ label: t('senders.checkSenderId'), icon: ShieldCheck, onClick: () => checkHeader(header), disabled: !DLT_HEADER_RE.test(header) }} />}
+              {check && check.header === header && <Badge tone={check.registered ? 'green' : 'amber'}>{check.registered ? t('senders.registered') : t('senders.notRegistered')}</Badge>}
               <p className="text-xs text-foreground-muted w-full">{INDIA_DLT_COST_HINT}</p>
             </div>
           )}
@@ -302,14 +303,14 @@ export default function SenderCard({
             <ActionButton
               variant="primary"
               action={{
-                label: sender ? 'Replace number' : 'Save number',
+                label: sender ? t('senders.replaceNumber') : t('senders.saveNumber'),
                 icon: Save,
                 onClick: save,
                 disabled: !valid,
-                confirm: sender ? { title: `Replace the ${label} number?`, message: 'New messages go out from the new number straight away.' } : undefined,
+                confirm: sender ? { title: t('senders.replaceTitle', who), message: t('senders.replaceMessage') } : undefined,
               }}
             />
-            <ActionButton action={{ label: 'Cancel', icon: X, onClick: () => setEditing(false) }} />
+            <ActionButton action={{ label: t('senders.cancel'), icon: X, onClick: () => setEditing(false) }} />
           </div>
         </div>
       )}

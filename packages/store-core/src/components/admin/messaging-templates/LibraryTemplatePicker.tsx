@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import AdminSelect, { type SelectOption } from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
@@ -36,7 +37,7 @@ export type PickedTemplate = {
 }
 
 const API = '/api/admin/messaging-templates'
-const CHANNEL_NOUN: Record<PickerChannel, string> = { email: 'email', sms: 'SMS', whatsapp: 'WhatsApp' }
+// i18n-keys: admin.customers.templates.picker.none.*
 const strip = (s: string) =>
   s
     .replace(/<[^>]+>/g, ' ')
@@ -66,6 +67,7 @@ export default function LibraryTemplatePicker({
   supplied?: Iterable<string> | ((name: string) => boolean)
   onLoaded?: (t: PickedTemplate | null) => void
 }) {
+  const t = useTranslations('admin.customers')
   const host = useAdminHost()
   const [items, setItems] = useState<ListItem[] | null>(null)
   const [picked, setPicked] = useState<PickedTemplate | null>(null)
@@ -93,7 +95,7 @@ export default function LibraryTemplatePicker({
       .then(a => {
         if (!live) return
         const v = a?.current_version ?? {}
-        const t: PickedTemplate | null = a
+        const next: PickedTemplate | null = a
           ? {
               id: a.id,
               slug: a.slug,
@@ -108,8 +110,8 @@ export default function LibraryTemplatePicker({
               media_type: a.media_type ?? null,
             }
           : null
-        setPicked(t)
-        onLoaded?.(t)
+        setPicked(next)
+        onLoaded?.(next)
       })
       .catch(() => live && setPicked(null))
     return () => {
@@ -123,14 +125,14 @@ export default function LibraryTemplatePicker({
     const blocked = (i: ListItem) =>
       channel === 'whatsapp' && i.approval_status !== 'approved'
         ? i.approval_status === 'pending' || i.approval_status === 'received'
-          ? 'Waiting for Meta approval'
-          : 'Not approved by Meta yet'
+          ? t('templates.picker.waitingMeta')
+          : t('templates.picker.notApproved')
         : undefined
     const opt = (i: ListItem, group: string): SelectOption => {
       const reason = blocked(i)
       return {
         value: i.slug,
-        label: `${i.name}${i.source === 'tenant' ? ' · yours' : ''}`,
+        label: i.source === 'tenant' ? t('templates.picker.yours', { name: i.name }) : i.name,
         group,
         disabled: !!reason,
         hint: reason ?? i.slug,
@@ -140,22 +142,24 @@ export default function LibraryTemplatePicker({
     const rec = scored
       .filter(x => x.s > 0)
       .sort((a, b) => b.s - a.s || a.i.name.localeCompare(b.i.name))
-      .map(x => opt(x.i, 'Recommended'))
+      .map(x => opt(x.i, t('templates.picker.recommended')))
     const rest = scored
       .filter(x => x.s === 0)
       .sort((a, b) => (a.i.category ?? '').localeCompare(b.i.category ?? '') || a.i.name.localeCompare(b.i.name))
       .map(x =>
         opt(
           x.i,
-          (x.i.category ?? 'other').replace(/^\w/, c => c.toUpperCase())
+          x.i.category && x.i.category !== 'other'
+            ? x.i.category.replace(/^\w/, c => c.toUpperCase())
+            : t('templates.picker.other')
         )
       )
     return [
-      ...(allowNone ? [{ value: '', label: noneLabel ?? `No ${CHANNEL_NOUN[channel]} template` }] : []),
+      ...(allowNone ? [{ value: '', label: noneLabel ?? t(`templates.picker.none.${channel}`) }] : []),
       ...rec,
       ...rest,
     ]
-  }, [items, kind, channel, allowNone, noneLabel])
+  }, [items, kind, channel, allowNone, noneLabel, t])
 
   const unfilled = useMemo(() => {
     if (!picked || !supplied) return []
@@ -180,25 +184,26 @@ export default function LibraryTemplatePicker({
               target="_blank"
               className="inline-flex items-center gap-1 text-accent-600 hover:text-accent-700 shrink-0"
             >
-              Edit in Templates <ExternalLink className="w-3 h-3" />
+              {t('templates.picker.edit')} <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
           {picked.subject && (
             <p className="text-foreground-secondary">
-              <span className="text-foreground-muted">Subject:</span> {picked.subject}
+              {t.rich('templates.picker.subject', {
+                s: c => <span className="text-foreground-muted">{c}</span>,
+                subject: picked.subject,
+              })}
             </p>
           )}
           <p className="text-foreground-secondary line-clamp-3 break-words" title={strip(picked.body) || undefined}>{strip(picked.body).slice(0, 320) || '—'}</p>
           {lacking.length > 0 && (
             <p className="text-red-600 dark:text-red-400">
-              This template doesn&apos;t use {lacking.map(v => `{${v}}`).join(', ')}, which this campaign needs — add{' '}
-              {lacking.length === 1 ? 'it' : 'them'} in the editor below or pick another template.
+              {t('templates.picker.lacking', { names: lacking.map(v => `{${v}}`).join(', '), count: lacking.length })}
             </p>
           )}
           {unfilled.length > 0 && (
             <p className="text-amber-700 dark:text-amber-400">
-              This campaign doesn&apos;t provide {unfilled.map(v => `{{${v}}}`).join(', ')} —{' '}
-              {unfilled.length === 1 ? 'it' : 'they'} will be left blank.
+              {t('templates.picker.unfilled', { names: unfilled.map(v => `{{${v}}}`).join(', '), count: unfilled.length })}
             </p>
           )}
         </div>
