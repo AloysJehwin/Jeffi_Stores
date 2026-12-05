@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { revalidatePath } from 'next/cache'
@@ -111,6 +112,8 @@ export async function updateCoupon(id: string, draftId: string | null, formData:
     redirect(ap(destination, host))
   } catch (err: any) {
     if (err?.digest?.startsWith('NEXT_REDIRECT') || err?.type === 'NEXT_REDIRECT') throw err
-    throw new Error(err?.message || 'Failed to update coupon')
+    if (err?.message) throw new Error(err.message)
+    const t = await getTranslations('admin.commerce')
+    throw new Error(t('coupons.errors.updateFailed'))
   }
 }

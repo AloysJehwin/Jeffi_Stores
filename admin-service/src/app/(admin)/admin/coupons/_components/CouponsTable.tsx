@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import HoverCard from '@/components/ui/HoverCard'
@@ -34,8 +36,6 @@ export interface CouponRow {
 }
 
 const expired = (c: CouponRow) => !!c.valid_until && new Date(c.valid_until) < new Date()
-const off = (c: CouponRow) =>
-  c.discount_type === 'percentage' ? `${c.discount_value}% off` : `₹${c.discount_value} off`
 const uses = (c: CouponRow) => `${c.times_used}${c.usage_limit ? `/${c.usage_limit}` : ''}`
 
 export default function CouponsTable({
@@ -57,6 +57,14 @@ export default function CouponsTable({
   backUrl: string
 }) {
   const router = useRouter()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const off = (c: CouponRow) =>
+    c.discount_type === 'percentage' ? t('coupons.table.percentOff', { value: c.discount_value }) : t('coupons.table.rupeesOff', { value: c.discount_value })
+  const typeLabel = (type: string) =>
+    type === 'percentage' ? t('coupons.types.percentage') : type === 'fixed' ? t('coupons.types.fixed') : type
+  const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const [open, setOpen] = useState<CouponRow | null>(null)
   const viewHref = (c: CouponRow) => ap(`/admin/coupons/${c.id}?back=${encodeURIComponent(backUrl)}`)
@@ -76,7 +84,7 @@ export default function CouponsTable({
   async function deleteCoupon(c: CouponRow) {
     const res = await fetch(`/api/admin/coupons/${c.id}`, { method: 'DELETE' })
     if (!res.ok) {
-      showToast((await res.json().catch(() => ({})))?.error || 'Failed to delete coupon', 'error')
+      showToast((await res.json().catch(() => ({})))?.error || t('coupons.table.deleteFailed'), 'error')
       return
     }
     setGone(g => new Set(g).add(String(c.id)))
@@ -86,7 +94,7 @@ export default function CouponsTable({
   const cols: DataCol<CouponRow>[] = [
     {
       key: 'code',
-      label: 'Code',
+      label: t('coupons.columns.code'),
       sortParam: 'code',
       render: c => (
         <div className="flex flex-col gap-1">
@@ -109,30 +117,29 @@ export default function CouponsTable({
               {c.description && <p className="text-xs text-foreground-secondary">{c.description}</p>}
               <div className="space-y-1 text-xs text-foreground-secondary">
                 <div className="flex justify-between gap-4">
-                  <span>Discount</span>
+                  <span>{t('coupons.columns.discount')}</span>
                   <span className="font-semibold text-foreground">{off(c)}</span>
                 </div>
                 {c.min_purchase_amount && (
                   <div className="flex justify-between gap-4">
-                    <span>Min purchase</span>
+                    <span>{t('coupons.table.minPurchase')}</span>
                     <span className="text-foreground">₹{c.min_purchase_amount}</span>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
-                  <span>Usage</span>
-                  <span className="text-foreground">{uses(c)} uses</span>
+                  <span>{t('coupons.columns.usage')}</span>
+                  <span className="text-foreground">{t('coupons.table.usesCount', { uses: uses(c) })}</span>
                 </div>
                 {c.valid_until && (
                   <div className="flex justify-between gap-4">
-                    <span>Valid until</span>
+                    <span>{t('coupons.table.validUntil')}</span>
                     <span className={expired(c) ? 'text-red-500' : 'text-foreground'}>
-                      {new Date(c.valid_until).toLocaleDateString('en-IN')}
-                      {expired(c) && ' (expired)'}
+                      {expired(c) ? t('coupons.table.dateExpired', { date: shortDate(c.valid_until) }) : shortDate(c.valid_until)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
-                  <span>Status</span>
+                  <span>{t('coupons.columns.status')}</span>
                   <StatusBadge status={String(c.is_active)} map={ACTIVE_STATUS} />
                 </div>
               </div>
@@ -144,13 +151,13 @@ export default function CouponsTable({
     },
     {
       key: 'type',
-      label: 'Type',
+      label: t('coupons.columns.type'),
       sortParam: 'type',
-      render: c => <span className="capitalize text-foreground-secondary">{c.discount_type}</span>,
+      render: c => <span className="capitalize text-foreground-secondary">{typeLabel(c.discount_type)}</span>,
     },
     {
       key: 'value',
-      label: 'Value',
+      label: t('coupons.columns.value'),
       sortParam: 'value',
       num: true,
       render: c => (
@@ -161,7 +168,7 @@ export default function CouponsTable({
     },
     {
       key: 'min',
-      label: 'Min Purchase',
+      label: t('coupons.columns.minPurchase'),
       sortParam: 'min_purchase',
       num: true,
       hideBelow: 'lg',
@@ -171,21 +178,21 @@ export default function CouponsTable({
     },
     {
       key: 'usage',
-      label: 'Usage',
+      label: t('coupons.columns.usage'),
       sortParam: 'usage',
       num: true,
       render: c => <span className="text-foreground-secondary">{uses(c)}</span>,
     },
     {
       key: 'valid',
-      label: 'Valid Until',
+      label: t('coupons.columns.validUntil'),
       sortParam: 'valid_until',
       sortType: 'date',
       hideBelow: 'lg',
       render: c =>
         c.valid_until ? (
           <span className={expired(c) ? 'text-red-500' : 'text-foreground-secondary'}>
-            {new Date(c.valid_until).toLocaleDateString('en-IN')}
+            {shortDate(c.valid_until)}
           </span>
         ) : (
           <span className="text-foreground-muted">—</span>
@@ -193,7 +200,7 @@ export default function CouponsTable({
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('coupons.columns.status'),
       sortParam: 'status',
       render: c => <StatusBadge status={String(c.is_active)} map={ACTIVE_STATUS} />,
     },
@@ -215,25 +222,25 @@ export default function CouponsTable({
         pageHref={pageHref}
         onRowClick={setOpen}
         mobile={rows => <CouponsMobileList coupons={rows} backUrl={backUrl} />}
-        empty={{ title: 'No coupons found', body: 'Try a different search or clear the filters.' }}
+        empty={{ title: t('coupons.table.emptyTitle'), body: t('coupons.table.emptyBody') }}
         rowActions={c => [
           {
             key: 'edit',
             kind: 'edit',
-            label: 'Edit Coupon',
+            label: t('coupons.table.edit'),
             href: ap(`/admin/coupons/${c.id}/edit?back=${encodeURIComponent(backUrl)}`),
             scope: 'coupons:write',
           },
           {
             key: 'delete',
             kind: 'delete',
-            label: 'Delete Coupon',
+            label: t('coupons.table.deleteTitle'),
             scope: 'coupons:write',
             onSelect: () => deleteCoupon(c),
             confirm: {
-              title: 'Delete Coupon',
-              message: `Delete coupon "${c.code}"? This action cannot be undone.`,
-              confirmLabel: 'Delete',
+              title: t('coupons.table.deleteTitle'),
+              message: t('coupons.table.deleteMessage', { code: c.code }),
+              confirmLabel: tc('actions.delete'),
               variant: 'danger',
             },
           },
@@ -253,7 +260,7 @@ export default function CouponsTable({
               onClick={() => setOpen(null)}
               className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600"
             >
-              View Coupon
+              {t('coupons.table.view')}
             </Link>
           )
         }
@@ -262,22 +269,22 @@ export default function CouponsTable({
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />
-              {expired(open) && <span className={badgeCls('amber')}>Expired</span>}
+              {expired(open) && <span className={badgeCls('amber')}>{t('coupons.table.expired')}</span>}
               {open.generated_for_campaign && (
-                <span className={badgeCls('blue')}>Campaign: {open.generated_for_campaign}</span>
+                <span className={badgeCls('blue')}>{t('coupons.table.campaign', { name: open.generated_for_campaign })}</span>
               )}
             </div>
             <Fields>
-              <Field label="Discount" value={off(open)} />
-              <Field label="Type" value={<span className="capitalize">{open.discount_type}</span>} />
-              {open.min_purchase_amount && <Field label="Min Purchase" value={`₹${open.min_purchase_amount}`} />}
-              <Field label="Usage" value={`${uses(open)} uses`} />
+              <Field label={t('coupons.columns.discount')} value={off(open)} />
+              <Field label={t('coupons.columns.type')} value={<span className="capitalize">{typeLabel(open.discount_type)}</span>} />
+              {open.min_purchase_amount && <Field label={t('coupons.columns.minPurchase')} value={`₹${open.min_purchase_amount}`} />}
+              <Field label={t('coupons.columns.usage')} value={t('coupons.table.usesCount', { uses: uses(open) })} />
               {open.valid_until && (
                 <Field
-                  label="Valid Until"
+                  label={t('coupons.columns.validUntil')}
                   value={
                     <span className={expired(open) ? 'text-red-500' : ''}>
-                      {new Date(open.valid_until).toLocaleDateString('en-IN')}
+                      {shortDate(open.valid_until)}
                     </span>
                   }
                 />
