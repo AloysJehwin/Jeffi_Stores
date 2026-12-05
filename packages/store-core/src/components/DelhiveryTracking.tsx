@@ -814,6 +814,7 @@ function RepriceCharge({
               text
                 .slice(0, 120)
                 .replace(/<[^>]*>/g, '')
+                .replace(/[<>]/g, '')
                 .trim() || t('tracking.admin.noBody')
             }`
         )

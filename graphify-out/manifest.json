@@ -1380,8 +1380,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/templates.test.ts": {
-    "mtime": 1792943293.1909442,
-    "ast_hash": "cc290bbe94bbc65af66b393ecf80c59b",
+    "mtime": 1796492033.3402624,
+    "ast_hash": "f71fd0264b1d91b3107a9ece885e3784",
     "semantic_hash": ""
   },
   "docs/MICROSERVICES.md": {
@@ -4870,8 +4870,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/DelhiveryTracking.tsx": {
-    "mtime": 1796480679.5128396,
-    "ast_hash": "49dad8e61e7d1c2ffe86f9e5856db1d4",
+    "mtime": 1796491853.4380264,
+    "ast_hash": "ba79f7bf9ff7b8fdb67af255678ebc9b",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/NumberInputWheelGuard.tsx": {
@@ -25455,8 +25455,8 @@
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/account/(home)/page.tsx": {
-    "mtime": 1796477087.4982698,
-    "ast_hash": "e10f81d7d3e779f5440d6d0a3d194543",
+    "mtime": 1796491853.461997,
+    "ast_hash": "04ba28e6ee905497f32fdc52bfdb498b",
     "semantic_hash": ""
   },
   "business-service/src/app/(business)/business/account/subscriptions/loading.tsx": {
@@ -50625,8 +50625,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/workflow-typed-inputs-e2e.test.ts": {
-    "mtime": 1796398235.713621,
-    "ast_hash": "aa4f30c418a58e41335d8ee2e7572334",
+    "mtime": 1796491181.7007444,
+    "ast_hash": "b96a74a0756a9f3a137a76b6f2879de3",
     "semantic_hash": ""
   },
   "controller-service/src/components/outreach/executions/ColumnMapping.tsx": {
@@ -51570,8 +51570,8 @@
     "semantic_hash": ""
   },
   "messaging-service/test/send-queue.test.ts": {
-    "mtime": 1796443223.6917448,
-    "ast_hash": "4aa96af89b037f5c996d30c0540adbb3",
+    "mtime": 1796491965.8018289,
+    "ast_hash": "c71f9740a3c35eee0768b42412fa7c93",
     "semantic_hash": ""
   },
   "mobile-service/client/src/api/locale.ts": {
@@ -53325,8 +53325,8 @@
     "semantic_hash": ""
   },
   "packages/telemetry/tests/redact.test.ts": {
-    "mtime": 1796443436.7951992,
-    "ast_hash": "33b985a7510e31ed438c3e5947eb5867",
+    "mtime": 1796491181.7289517,
+    "ast_hash": "c9f99ed5cc34ea5ae38054e757989440",
     "semantic_hash": ""
   },
   "packages/telemetry/tests/request.test.ts": {
@@ -53552,6 +53552,106 @@
   "docs/plans/infra/RESILIENCE.md": {
     "mtime": 1796443072.6775172,
     "ast_hash": "bd122d460bad23594b93cd1f3a213a8a",
+    "semantic_hash": ""
+  },
+  "architecture/assets/site.js": {
+    "mtime": 1796489923.0620656,
+    "ast_hash": "c1b13be5ccfeec3a8783b296c58a1364",
+    "semantic_hash": ""
+  },
+  "messaging-service/test/mail-shell.test.ts": {
+    "mtime": 1796492012.3193429,
+    "ast_hash": "12d48c6d06c15a401ada7f508037d6e2",
+    "semantic_hash": ""
+  },
+  ".github/workflows/architecture-pages.yml": {
+    "mtime": 1796489923.0608237,
+    "ast_hash": "3b1624e75f8928193df7f41b310ee98b",
+    "semantic_hash": ""
+  },
+  "architecture/README.md": {
+    "mtime": 1796489923.0612497,
+    "ast_hash": "d6b4fe2a68e71faadd363199014a3438",
+    "semantic_hash": ""
+  },
+  "architecture/index.html": {
+    "mtime": 1796489923.0627217,
+    "ast_hash": "50f32c725a47f84d958b786b702ace5c",
+    "semantic_hash": ""
+  },
+  "architecture/platform/infrastructure.html": {
+    "mtime": 1796489923.0632946,
+    "ast_hash": "dd026617874486dc3cbd9628d25adf21",
+    "semantic_hash": ""
+  },
+  "architecture/platform/request-flows.html": {
+    "mtime": 1796489923.0636234,
+    "ast_hash": "4f557ade81403a69fc2a766307a1a19a",
+    "semantic_hash": ""
+  },
+  "architecture/services/admin.html": {
+    "mtime": 1796489923.8847895,
+    "ast_hash": "3b2c63cbb2f6c5229cc61914ddf137da",
+    "semantic_hash": ""
+  },
+  "architecture/services/ai-platform.html": {
+    "mtime": 1796489923.456064,
+    "ast_hash": "111d51c93a700bebc398169ff84383cf",
+    "semantic_hash": ""
+  },
+  "architecture/services/business.html": {
+    "mtime": 1796489923.8850892,
+    "ast_hash": "ee7b0ce51141f6c5bdb3a7892060275d",
+    "semantic_hash": ""
+  },
+  "architecture/services/controller.html": {
+    "mtime": 1796489923.4566538,
+    "ast_hash": "5d5ded2865ac49c273f41a620cc02127",
+    "semantic_hash": ""
+  },
+  "architecture/services/document.html": {
+    "mtime": 1796489923.4569438,
+    "ast_hash": "82cc52f08916e68e5925efe06e9bbbc0",
+    "semantic_hash": ""
+  },
+  "architecture/services/messaging.html": {
+    "mtime": 1796489923.45724,
+    "ast_hash": "3a6f7a4232af21661b6fceec30ac4d68",
+    "semantic_hash": ""
+  },
+  "architecture/services/mobile.html": {
+    "mtime": 1796489923.8853717,
+    "ast_hash": "12311af4fff3e5399a43c73a8631ebf6",
+    "semantic_hash": ""
+  },
+  "architecture/services/packages.html": {
+    "mtime": 1796489923.4575987,
+    "ast_hash": "c2706505884570ad8df426869493808a",
+    "semantic_hash": ""
+  },
+  "architecture/services/public-api.html": {
+    "mtime": 1796489923.4579074,
+    "ast_hash": "c6793a5933c14bacc5256123800c136b",
+    "semantic_hash": ""
+  },
+  "architecture/services/showcase.html": {
+    "mtime": 1796489923.8856556,
+    "ast_hash": "7756c285f8b9bb919c49fd31f2ecd9bd",
+    "semantic_hash": ""
+  },
+  "architecture/services/store-core.html": {
+    "mtime": 1796489923.885897,
+    "ast_hash": "95609bafc4e018425a02f7469eed9eb1",
+    "semantic_hash": ""
+  },
+  "architecture/services/storefront.html": {
+    "mtime": 1796489923.8861434,
+    "ast_hash": "0f43032c2a741df834328e647e0f4ba6",
+    "semantic_hash": ""
+  },
+  "architecture/services/voice.html": {
+    "mtime": 1796489923.4581518,
+    "ast_hash": "2b92fc24b74251d5d5ec864caae1034f",
     "semantic_hash": ""
   }
 }

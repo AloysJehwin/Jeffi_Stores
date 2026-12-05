@@ -850,7 +850,7 @@ export default function AccountPage() {
                 onWheel={handleCropWheel}
               >
                 <img
-                  src={cropSrc}
+                  src={cropSrc.startsWith('blob:') ? cropSrc : undefined}
                   alt={t('account.home.cropAlt')}
                   draggable={false}
                   style={
