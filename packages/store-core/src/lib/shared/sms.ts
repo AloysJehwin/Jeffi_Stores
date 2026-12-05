@@ -92,6 +92,8 @@ export async function sendCampaignSMS(params: {
   body: string
   kind: string
   userId?: string | null
+  /** The language `body` is written in. */
+  locale?: string | null
 }): Promise<boolean> {
   const normalized = normalizePhone(params.phone)
   const skip = (why: string) => (console.warn(`[campaign-sms] ${params.kind} skipped: ${why}`), false)
@@ -119,6 +121,7 @@ export async function sendCampaignSMS(params: {
       provider: provider.name,
       price: estimateFor('sms', provider.name),
       deliveryStatus: 'estimated',
+      locale: params.locale,
     })
     return true
   } catch (err: any) {
@@ -134,6 +137,7 @@ export async function sendCampaignSMS(params: {
       entityType: 'campaign',
       entityId: params.kind,
       provider: provider.name,
+      locale: params.locale,
     })
     return false
   }

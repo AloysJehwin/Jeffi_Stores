@@ -17,6 +17,7 @@ import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, 
 import { listTemplates, upsertTemplate, archiveTemplate, toApi as tplToApi } from './templates.js'
 import * as tpl from './templates-v2.js'
 import { CATALOG, WA_APPROVED_SIDS } from '../seed/catalog.js'
+import { TRANSLATIONS } from '../seed/translations.js'
 import * as twContent from './providers/twilio-content.js'
 import { priceUsd, twilioSignatureValid } from './providers/twilio.js'
 import { poolsForTenant } from './pools.js'
@@ -115,6 +116,8 @@ app.post('/messages/batch', async req => {
         reference: r.reference,
         media_url: r.media_url ?? body.media_url,
         button_url: r.button_url ?? body.button_url,
+        locale: r.locale,
+        localized_variables: r.localized_variables,
       } as SendMessageRequest)
       if (m.status === 'sent') accepted++
       else rejected.push({ to: r.to, reason: m.error ?? m.status })
@@ -152,7 +155,7 @@ app.post('/push', async req => {
       `INSERT INTO messages (tenant_id, channel, to_address, subject, body, status, provider, provider_ref, price_inr, error, reference, metadata)
        SELECT $1, 'push', t.token, $2, $3, t.status, 'fcm', t.ref, 0, t.error, $4, $5
        FROM unnest($6::text[], $7::text[], $8::text[], $9::text[]) AS t(token, status, ref, error)`,
-      [req.claims.tenantId, b.title, b.body, b.reference ?? null, { internal: true, category: b.category, link: b.link ?? null },
+      [req.claims.tenantId, b.title, b.body, b.reference ?? null, { internal: true, category: b.category, link: b.link ?? null, ...(b.locale ? { locale: b.locale } : {}) },
         results.map(r => r.token), results.map(r => (r.ok ? 'sent' : 'failed')),
         results.map(r => r.messageId?.split('/').pop()?.slice(0, 80) ?? null), results.map(r => r.error ?? null)]
     ).catch(e => app.log.error({ err: e }, 'push log failed'))
@@ -170,6 +173,7 @@ app.post('/messages/bulk', { bodyLimit: 10_000_000 }, async (req, reply) => {
     channel: b.channel, to: r.to, template: b.template, subject: b.subject,
     variables: { ...(b.variables ?? {}), ...(r.variables ?? {}) }, reference: r.reference,
     media_url: r.media_url ?? b.media_url, button_url: r.button_url ?? b.button_url,
+    locale: r.locale, localized_variables: r.localized_variables,
   }))
   const job = await createJob(db, { kind: 'messages', tenantId, apiKeyId, reference: b.reference, inputs,
     options: { channel: b.channel, template: b.template, space: spaceOf(req), tenantSlug } })
@@ -527,15 +531,19 @@ const syncHandler = async (req: FastifyRequest) => {
 app.post('/wa/sync-approval', syncHandler)
 app.post('/v2/templates/wa/sync-approval', syncHandler)
 
-// Bulk-copy the seed catalog into the caller's tenant. Idempotent per slug+channel.
+// Bulk-copy the seed catalog and its translations into the caller's tenant. Idempotent per slug+channel+language.
 app.post<{ Querystring: { force?: string } }>('/system-templates/install', async req => {
   if (!req.claims.internal) throw Object.assign(new Error('internal only'), { status: 403 })
   const { pool } = await poolFor(req)
   let created = 0, skipped = 0
-  for (const seed of CATALOG) {
-    const existing = await tpl.findBySlug(pool, req.claims.tenantId, seed.channel, seed.slug, seed.locale ?? 'en')
-    if (existing && req.query.force !== '1') { skipped++; continue }
-    const providerRef = seed.channel === 'whatsapp' ? WA_APPROVED_SIDS[seed.slug] : undefined
+  const seeds = [...CATALOG, ...TRANSLATIONS]
+  for (const seed of seeds) {
+    const locale = seed.locale ?? 'en'
+    const existing = await tpl.findBySlug(pool, req.claims.tenantId, seed.channel, seed.slug, locale)
+    // A missing language hands back the current copy, so compare the language too.
+    if (existing && existing.variant?.locale === locale && req.query.force !== '1') { skipped++; continue }
+    // Approved SIDs belong to the catalog's own copy, never to a translation.
+    const providerRef = seed.channel === 'whatsapp' && !TRANSLATIONS.includes(seed) ? WA_APPROVED_SIDS[seed.slug] : undefined
     const { dltTemplateId, ...rest } = seed
     const t = await tpl.upsertTemplate(pool, req.claims.tenantId, {
       ...rest,
@@ -546,7 +554,7 @@ app.post<{ Querystring: { force?: string } }>('/system-templates/install', async
     if (providerRef && t.variant) await tpl.setApprovalStatus(pool, t.variant.id, { status: 'approved', raw: 'approved' })
     created++
   }
-  return { created, skipped, total: CATALOG.length }
+  return { created, skipped, total: seeds.length }
 })
 
 // ── webhooks ──

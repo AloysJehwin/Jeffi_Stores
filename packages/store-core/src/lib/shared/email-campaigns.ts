@@ -565,10 +565,10 @@ async function whatsappChannelOn(): Promise<boolean> {
   }
 }
 
-async function logSend(campaignId: string, channel: string, to: string, ok: boolean, error?: string) {
+async function logSend(campaignId: string, channel: string, to: string, ok: boolean, error?: string, locale?: string | null) {
   await query(
-    `INSERT INTO email_campaign_logs (campaign_id, email, channel, to_address, status, error) VALUES ($1, $2, $3, $4, $5, $6)`,
-    [campaignId, channel === 'email' ? to : null, channel, to, ok ? 'sent' : 'failed', error ?? null]
+    `INSERT INTO email_campaign_logs (campaign_id, email, channel, to_address, status, error, locale) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [campaignId, channel === 'email' ? to : null, channel, to, ok ? 'sent' : 'failed', error ?? null, locale ?? null]
   )
 }
 
@@ -596,6 +596,8 @@ async function sendLibraryMessaging(
   const { renderCampaignTemplate } = await import('@/lib/shared/automation-emails')
   const { sendCampaignSMS } = await import('@/lib/shared/sms')
   const { sendByTemplate } = await import('@/lib/shared/send-by-template')
+  const { smsTemplate } = await import('@/lib/messaging/sms-template')
+  const { recipientLocale } = await import('@/lib/messaging/recipient-locale')
   const { fillActionSlots, plainSlug } = await import('@/lib/messaging/action-slots')
   const { renderBroadcastEmail, loadAttachments } = await import('@/lib/messaging/broadcast-email')
   const { broadcastScenario, isCustomEmail } = await import('@/lib/messaging/broadcast-shared')
@@ -656,9 +658,10 @@ async function sendLibraryMessaging(
     }
 
     if (channels.sms && r.phone && !(await alreadySent(campaignId, 'sms', r.phone))) {
-      const body = smsT ? renderCampaignTemplate(smsT.body, scenario(channels.sms.vars), registered, false) : ''
-      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id }))
-      await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found')
+      const sms = smsT ? await smsTemplate(channels.sms.slug, await recipientLocale({ userId: r.user_id })) : null
+      const body = sms?.template ? renderCampaignTemplate(sms.template.body, scenario(channels.sms.vars), registered, false) : ''
+      const ok = !!body && (await sendCampaignSMS({ phone: r.phone, body, kind: 'messaging', userId: r.user_id, locale: sms?.locale }))
+      await logSend(campaignId, 'sms', r.phone, ok, ok ? undefined : smsT ? 'SMS not delivered (channel off or provider error)' : 'SMS template not found', sms?.locale)
       tally(ok)
     }
 
@@ -672,9 +675,9 @@ async function sendLibraryMessaging(
         )
         const extra = await fillActionSlots(waT!, { imageUrl: channels.whatsapp.media_url ?? null, linkUrl: channels.whatsapp.button_url ?? null })
         Object.assign(variables, extra ?? {})
-        const res = await sendByTemplate({ channel: 'whatsapp', slug: extra ? waT!.slug : plainSlug(waT!.slug), to: r.phone, variables, reference: `messaging:${campaignId}` })
+        const res = await sendByTemplate({ channel: 'whatsapp', slug: extra ? waT!.slug : plainSlug(waT!.slug), to: r.phone, recipientId: r.user_id, variables, reference: `messaging:${campaignId}` })
         const ok = res.status !== 'failed' && res.status !== 'skipped'
-        await logSend(campaignId, 'whatsapp', r.phone, ok, ok ? undefined : res.error || res.status); tally(ok)
+        await logSend(campaignId, 'whatsapp', r.phone, ok, ok ? undefined : res.error || res.status, res.locale); tally(ok)
       }
     }
   }

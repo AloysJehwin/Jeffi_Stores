@@ -163,7 +163,7 @@ const sendReviewLink: ToolDef<typeof reviewLinkArgs> = {
       if (!pick) return refusal('unknown_product', ctx)
       const url = await m.reviewUrl(o.order, pick.productId)
       if (!url) return refusal('no_account', ctx)
-      const sent = await m.sendStoreTemplate(contact, { slug: 'feedback/request', variables: { '1': o.ref.number, '2': url }, secretUrl: { url, label: '[review link]' } }, { actor, callId: call?.id ?? null })
+      const sent = await m.sendStoreTemplate(contact, { slug: 'feedback/request', variables: { '1': o.ref.number, '2': url }, secretUrl: { url, label: '[review link]' } }, { actor, callId: call?.id ?? null, language: ctx.language })
       return sendResult(ctx, sent, { product: pick.name, moreToReview: open.length - 1 })
     })
   },
@@ -272,7 +272,7 @@ const sendPaymentLink: ToolDef<typeof noArgs> = {
       if (q) return refusal(q, ctx)
       const gate = await m.sendGate(contact, job, 'sms')
       if (gate) return refusal(gate, ctx)
-      const meta = { actor, callId: call?.id ?? null }
+      const meta = { actor, callId: call?.id ?? null, language: ctx.language }
       const { captureMode } = await import('../../whatsapp')
       try {
         if (captureMode()) {

@@ -1,4 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { createFormatters, resolveRecipientLocale, type Formatters, type Translate } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from './db'
@@ -8,7 +10,7 @@ import { isSuppressed } from './suppress'
 import type { OutreachContact } from './types'
 
 // WhatsApp to outreach contacts, from the flagship's customer number (sent as the platform). Templates go through
-// messaging-service (outreach/* in its seed catalog, `_hi` for Hindi); free text only inside the 24h window that
+// messaging-service (outreach/* in its seed catalog), in the contact's language; free text only inside the 24h window that
 // an inbound message opens. Nothing goes out without recorded WhatsApp consent. Every send, refusal and inbound is
 // kept in outreach_messages + outreach_events. In test mode the message is captured there instead of sent.
 
@@ -36,32 +38,6 @@ export function captureMode(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.NODE_ENV !== 'production'
 }
 
-/** Only English and Hindi templates exist; every other language gets the English copy. */
-export const templateLanguage = (language: string | null | undefined): 'en' | 'hi' => (language === 'hi' ? 'hi' : 'en')
-export const templateSlug = (t: OutreachTemplate, language: string | null | undefined) =>
-  `outreach/${t}${templateLanguage(language) === 'hi' ? '_hi' : ''}`
-
-const MISSING_LABELS: Record<string, { en: string; hi: string }> = {
-  whatTheyDo: { en: 'what your business does', hi: 'आपका काम क्या है' },
-  audience: { en: 'who your customers are', hi: 'आपके ग्राहक कौन हैं' },
-  highlights: { en: 'what makes you special', hi: 'आपकी खासियत' },
-  contact: { en: 'a phone number or email for customers', hi: 'ग्राहकों के लिए फ़ोन नंबर या ईमेल' },
-  hours: { en: 'your opening hours', hi: 'खुलने का समय' },
-  address: { en: 'your address', hi: 'आपका पता' },
-  style: { en: 'the look you would like', hi: 'वेबसाइट का पसंदीदा रूप' },
-  language: { en: "the website's language", hi: 'वेबसाइट की भाषा' },
-}
-
-/** Brief keys (or plain phrases) as one readable list: "a, b and c". */
-export function missingText(missing: string[], lang: 'en' | 'hi'): string {
-  const parts = [...new Set(missing.map(m => MISSING_LABELS[m]?.[lang] ?? m.trim()).filter(Boolean))]
-  if (parts.length <= 1) return parts[0] ?? (lang === 'hi' ? 'कुछ और जानकारी' : 'a few more details')
-  return `${parts.slice(0, -1).join(', ')} ${lang === 'hi' ? 'और' : 'and'} ${parts[parts.length - 1]}`
-}
-
-const when = (v: Date | string, lang: 'en' | 'hi', opts: Intl.DateTimeFormatOptions) =>
-  typeof v === 'string' ? v : v.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'Asia/Kolkata', ...opts })
-
 export interface TemplateSendInput {
   template: OutreachTemplate
   /** Where the button goes: the preview, live site or claim link. */
@@ -76,20 +52,35 @@ export interface TemplateSendInput {
   callId?: string | null
   /** Overrides the number the template goes from (default: the contact's kind decides). */
   sender?: WaSender
+  /** The call or chat's language; without one, the contact's saved language. */
+  language?: string | null
 }
 
-/** Template variables in the catalog's order: {{1}} owner, {{2}} business, {{3}} the template's own detail. */
-export function templateVariables(contact: Pick<OutreachContact, 'owner_name' | 'business_name' | 'language'>, input: TemplateSendInput): Record<string, string> {
-  const lang = templateLanguage(contact.language)
+// Brief keys that have a plain-words label; anything else is said as the node or agent wrote it. i18n-keys: messaging.outreach.missing.*
+const MISSING_KEYS = ['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style', 'language']
+
+/** Brief keys (or plain phrases) as one readable list: "a, b and c". */
+export function missingText(missing: string[], t: Translate): string {
+  const parts = [...new Set(missing.map(m => (MISSING_KEYS.includes(m) ? t(`outreach.missing.${m}`) : m.trim())).filter(Boolean))]
+  if (parts.length <= 1) return parts[0] ?? t('outreach.moreDetails')
+  return t('outreach.list', { start: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] })
+}
+
+/** Template variables in the catalog's order: {{1}} owner, {{2}} business, {{3}} the template's own detail. In the language of `t` and `f`. */
+export function templateVariables(contact: Pick<OutreachContact, 'owner_name' | 'business_name'>, input: TemplateSendInput, t: Translate, f: Formatters): Record<string, string> {
+  const when = (v: Date | string, opts: Intl.DateTimeFormatOptions) => (typeof v === 'string' ? v : f.date(v, opts))
   const vars: Record<string, string> = {
-    '1': contact.owner_name?.trim() || (lang === 'hi' ? 'जी' : 'there'),
+    '1': contact.owner_name?.trim() || t('fallback.name'),
     '2': contact.business_name.trim(),
   }
-  if (input.template === 'details_needed') vars['3'] = missingText(input.missing ?? [], lang)
-  if (input.template === 'callback') vars['3'] = when(input.callbackAt ?? '', lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-  if (input.template === 'trial_ending') vars['3'] = when(input.trialEndsAt ?? '', lang, { day: 'numeric', month: 'long' })
+  if (input.template === 'details_needed') vars['3'] = missingText(input.missing ?? [], t)
+  if (input.template === 'callback') vars['3'] = when(input.callbackAt ?? '', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  if (input.template === 'trial_ending') vars['3'] = when(input.trialEndsAt ?? '', { day: 'numeric', month: 'long' })
   return vars
 }
+
+const variablesIn = async (locale: string, contact: Pick<OutreachContact, 'owner_name' | 'business_name'>, input: TemplateSendInput) =>
+  templateVariables(contact, input, await getTranslator(locale, 'messaging'), createFormatters(locale))
 
 export type RefusalReason = 'not_found' | 'no_consent' | 'opted_out' | 'suppressed' | 'window_closed' | 'invalid_input'
 export type SendOutcome =
@@ -131,7 +122,7 @@ async function saveOut(contactId: string, slug: string | null, body: string, pro
 const CLAIM_MASK = '[claim link]'
 const URL_RE = /^https?:\/\/\S+$/i
 
-/** One approved outreach template, in the contact's language, with its URL button. */
+/** One approved outreach template, in the conversation's or contact's language, with its URL button. */
 export async function sendOutreachTemplate(contactId: string, input: TemplateSendInput, now: Date = new Date()): Promise<SendOutcome> {
   const actor = input.actor ?? 'system'
   const contact = await getContact(contactId)
@@ -142,15 +133,17 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const reason = await refusal(contact, {}, now)
   if (reason) return refuse(contact, contactId, reason, { template: input.template }, actor)
 
-  const slug = templateSlug(input.template, contact.language)
-  const variables = templateVariables(contact, input)
+  const slug = `outreach/${input.template}`
+  const locale = resolveRecipientLocale({ preferred: input.language ?? contact.language })
+  const english = await variablesIn('en', contact, input)
+  const own = locale === 'en' ? english : await variablesIn(locale, contact, input)
   // The claim link is a bearer credential: never stored readable in events (or messages in production).
   const claim = input.template === 'claim'
   const shown = claim ? CLAIM_MASK : input.url
-  const base = { template: input.template, slug, to: contact.phone, language: templateLanguage(contact.language), variables, button_url: shown, ...(claim ? { claimLinkSent: true } : {}) }
+  const base = { template: input.template, slug, to: contact.phone, language: locale, variables: own, button_url: shown, ...(claim ? { claimLinkSent: true } : {}) }
 
   if (captureMode()) {
-    const head = `[${slug}] ${Object.entries(variables).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')} → `
+    const head = `[${slug}] ${Object.entries(own).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')} → `
     const body = head + shown
     // Outside production the captured message keeps the real link: the E2E harness needs it for the claim step.
     const messageId = await saveOut(contact.id, slug, claim && process.env.NODE_ENV !== 'production' ? head + input.url : body, null, 'captured')
@@ -158,16 +151,20 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
 
+  // The Hindi `_hi` templates are the hi variants of these slugs; without an approved one the English goes out.
   const res = await sendByTemplate({
-    channel: 'whatsapp', slug, to: contact.phone, variables, buttonUrl: input.url,
+    channel: 'whatsapp', slug, to: contact.phone, variables: english, buttonUrl: input.url,
+    locale, localize: locale === 'en' ? undefined : () => own,
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
+  const language = res.locale ?? locale
+  const sent = { ...base, language, variables: language === 'en' ? english : own }
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = claim ? (res.body || `[${slug}]`).split(input.url).join(CLAIM_MASK) : res.body || `[${slug}]`
   const messageId = await saveOut(contact.id, slug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
   await recordEvent(contact.id, 'whatsapp_out', {
     actor, callId: input.callId,
-    data: { ...base, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status },
+    data: { ...sent, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status },
   })
   return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
 }
@@ -205,7 +202,9 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
   for (const [k, v] of Object.entries(input.variables ?? {})) if (VAR_RE.test(k) && v != null && String(v).trim()) variables[k] = String(v).trim().slice(0, 500)
   const logSlug = sms ? `sms:${slug}` : slug
   const kind = sms ? 'sms_out' : 'whatsapp_out'
-  const base = { ...what, slug, to: contact.phone, variables, library: true }
+  // A store owner's language is their account's, found by sendByTemplate; a lead's is on the contact.
+  const locale = contact.kind === 'owner' ? undefined : resolveRecipientLocale({ preferred: contact.language })
+  const base = { ...what, slug, to: contact.phone, variables, library: true, ...(locale ? { language: locale } : {}) }
   if (captureMode()) {
     const body = `[${logSlug}] ${Object.entries(variables).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')}`
     const messageId = await saveOut(contact.id, logSlug, body, null, 'captured')
@@ -213,13 +212,13 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
   const res = await sendByTemplate({
-    channel: input.channel, slug, to: contact.phone, variables, ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
+    channel: input.channel, slug, to: contact.phone, variables, locale, ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = res.body || `[${logSlug}]`
   const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
-  await recordEvent(contact.id, kind, { actor, data: { ...base, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
+  await recordEvent(contact.id, kind, { actor, data: { ...base, ...(res.locale ? { language: res.locale } : {}), body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
   return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
 }
 

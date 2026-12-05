@@ -12,9 +12,9 @@ const BATCH = 500
 /** Can a push go out at all? Remote mode can't see the service's credentials, so it assumes yes. */
 export const pushReady = () => !messagingInline() || pushConfigured()
 
-export async function sendToTokens(tokens: string[], msg: PushMessage & { reference?: string }): Promise<PushResult[]> {
+export async function sendToTokens(tokens: string[], msg: PushMessage & { reference?: string; locale?: string | null }): Promise<PushResult[]> {
   if (!tokens.length) return []
-  const { reference, ...rest } = msg
+  const { reference, locale, ...rest } = msg
   const m = { ...rest, image: await fcmImage(rest.image) }
   if (messagingInline()) return sendPush(tokens, m)
   const tenantId = await resolveTenantId().catch(() => null)
@@ -33,6 +33,7 @@ export async function sendToTokens(tokens: string[], msg: PushMessage & { refere
       collapse_key: m.collapseKey,
       data: m.data ? Object.fromEntries(Object.entries(m.data).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])) : undefined,
       reference,
+      locale: locale ?? undefined,
     }
     const r = await callService('messaging', { id: tenantId, slug: '' }, '/push', { method: 'POST', body, internal: true }).catch(
       e => ({ status: 0, body: { message: String(e) } })

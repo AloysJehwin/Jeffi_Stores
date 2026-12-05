@@ -1,0 +1,199 @@
+{
+  "fallback": {
+    "name": "സുഹൃത്തേ",
+    "courier": "കൊറിയർ"
+  },
+  "headline": {
+    "offer": "നിങ്ങൾക്കായി ഒരു പ്രത്യേക ഓഫർ",
+    "winback": "നിങ്ങളെ ഞങ്ങൾ മിസ് ചെയ്യുന്നു!",
+    "birthday": "ഞങ്ങളെല്ലാവരുടെയും ജന്മദിനാശംസകൾ",
+    "firstOrder": "സ്വാഗതം! നിങ്ങളുടെ ആദ്യ ഓർഡറിന് ഒരു ചെറിയ സമ്മാനം",
+    "nextOrder": "കൂടുതൽ വാങ്ങാൻ വീണ്ടും വരൂ",
+    "anniversary": "ഞങ്ങളോടൊപ്പമുള്ള വാർഷികാശംസകൾ",
+    "points": "ഉപയോഗിക്കാൻ നിങ്ങൾക്ക് {points} പോയിന്റുകളുണ്ട്",
+    "tier": "നിങ്ങൾ {tier} തലത്തിലെത്തി!",
+    "referral": "ഒരു സുഹൃത്തിനെ റഫർ ചെയ്ത് {points} പോയിന്റ് നേടൂ: {url}",
+    "priceDrop": "{product} ഇപ്പോൾ {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "നിങ്ങളുടെ കാർട്ടിൽ {items} ഉണ്ട്. തീരും മുമ്പ് ഓർഡർ പൂർത്തിയാക്കൂ.",
+    "stillThinking": "ഇപ്പോഴും {items} ആലോചിക്കുകയാണോ? തീരും മുമ്പ് ഒന്നുകൂടി നോക്കൂ.",
+    "cartPriceDrop": "സന്തോഷ വാർത്ത — കാർട്ടിലെ {items} വില കുറഞ്ഞു.",
+    "runningLow": "{items} തീരാറായോ? ഒറ്റ ടാപ്പിൽ വീണ്ടും ഓർഡർ ചെയ്യൂ.",
+    "backInStock": "{product} വീണ്ടും സ്റ്റോക്കിൽ. തീരും മുമ്പ് സ്വന്തമാക്കൂ.",
+    "reviewPhoto": "നിങ്ങളുടെ {product} റിവ്യൂവിൽ ഒരു ഫോട്ടോ ചേർത്ത് മറ്റുള്ളവരെ സഹായിക്കൂ.",
+    "offer": "{headline} — {code} കോഡ് ഉപയോഗിക്കൂ.",
+    "offerWithDiscount": "{headline} — {discount} നേടാൻ {code} കോഡ് ഉപയോഗിക്കൂ.",
+    "percentOff": "{percent}% കിഴിവ്",
+    "reviewRequest": "ഓർഡർ {orderNumber} എങ്ങനെയുണ്ടായിരുന്നു? ഒരു ചെറിയ റിവ്യൂ പങ്കിടൂ: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "നിങ്ങളുടെ ബിസിനസ് എന്താണ് ചെയ്യുന്നത്",
+      "audience": "നിങ്ങളുടെ ഉപഭോക്താക്കൾ ആരാണ്",
+      "highlights": "നിങ്ങളുടെ പ്രത്യേകത",
+      "contact": "ഉപഭോക്താക്കൾക്കുള്ള ഫോൺ നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ",
+      "hours": "തുറക്കുന്ന സമയം",
+      "address": "നിങ്ങളുടെ വിലാസം",
+      "style": "നിങ്ങൾക്ക് ഇഷ്ടമുള്ള രൂപം",
+      "language": "വെബ്സൈറ്റിന്റെ ഭാഷ"
+    },
+    "moreDetails": "കുറച്ചുകൂടി വിവരങ്ങൾ",
+    "list": "{start}, {last} എന്നിവ"
+  },
+  "stock": {
+    "backInStock": "സന്തോഷ വാർത്ത: {product} വീണ്ടും സ്റ്റോക്കിലെത്തി."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: പ്രമോഷണൽ സന്ദേശങ്ങളിൽ നിന്ന് നിങ്ങളെ ഒഴിവാക്കി. വീണ്ടും ലഭിക്കാൻ START എന്ന് മറുപടി നൽകൂ.",
+    "resubscribed": "{brand}: നിങ്ങൾ വീണ്ടും സബ്സ്ക്രൈബ് ചെയ്തു. എപ്പോൾ വേണമെങ്കിലും ഒഴിവാകാൻ STOP എന്ന് മറുപടി നൽകൂ."
+  },
+  "staffOnly": {
+    "theStore": "സ്റ്റോർ",
+    "ourNumber": "ഞങ്ങളുടെ വെബ്സൈറ്റിലെ നമ്പർ",
+    "reply": "ഈ നമ്പർ {brand} ജീവനക്കാർക്ക് മാത്രമാണ്. ഓർഡറുകൾക്കും സഹായത്തിനും ഇവിടെ സന്ദേശം അയക്കൂ: {where}"
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "ഓർഡർ സ്ഥിരീകരിച്ചു",
+        "body": "{total} തുകയുടെ ഓർഡർ {orderNumber} സ്ഥിരീകരിച്ചു. അയക്കുമ്പോൾ അറിയിക്കാം."
+      },
+      "shipped": {
+        "title": "നിങ്ങളുടെ ഓർഡർ അയച്ചു",
+        "body": "{known, select, both {ഓർഡർ {orderNumber} {courier} വഴി വരുന്നു (ട്രാക്കിംഗ് {trackingId}).} courier {ഓർഡർ {orderNumber} {courier} വഴി വരുന്നു.} tracking {ഓർഡർ {orderNumber} വഴിയിലാണ് (ട്രാക്കിംഗ് {trackingId}).} other {ഓർഡർ {orderNumber} വഴിയിലാണ്.}}"
+      },
+      "delivered": {
+        "title": "ഡെലിവർ ചെയ്തു",
+        "body": "ഓർഡർ {orderNumber} ലഭിച്ചു. ആസ്വദിക്കൂ!"
+      },
+      "accessGranted": {
+        "title": "നിങ്ങളുടെ ഡിജിറ്റൽ ഇനങ്ങൾ തയ്യാർ",
+        "body": "ഓർഡർ {orderNumber}: കാണാനോ ഡൗൺലോഡ് ചെയ്യാനോ ഓർഡർ തുറക്കൂ."
+      },
+      "cancelled": {
+        "title": "ഓർഡർ റദ്ദാക്കി",
+        "body": "ഓർഡർ {orderNumber} റദ്ദാക്കി."
+      },
+      "outForDelivery": {
+        "title": "ഡെലിവറിക്ക് പുറപ്പെട്ടു",
+        "body": "ഓർഡർ {orderNumber} ഡെലിവറിക്ക് പുറപ്പെട്ടു; ഇന്നുതന്നെ ലഭിക്കും."
+      },
+      "paymentFailed": {
+        "title": "പേയ്‌മെന്റ് പരാജയപ്പെട്ടു",
+        "body": "ഓർഡർ {orderNumber} പേയ്‌മെന്റ് പൂർത്തിയാക്കാനായില്ല. ഓർഡറിൽ നിന്ന് വീണ്ടും ശ്രമിക്കാം."
+      },
+      "changeRequested": {
+        "title": "ഓർഡറിലെ മാറ്റം അംഗീകരിക്കൂ",
+        "body": "ഓർഡർ {orderNumber}-ൽ ഒരു മാറ്റം നിർദ്ദേശിച്ചിട്ടുണ്ട്. തുടരാൻ അത് പരിശോധിക്കൂ."
+      }
+    },
+    "support": {
+      "joined": "{agent} നിങ്ങളുടെ സപ്പോർട്ട് ചാറ്റിൽ ചേർന്നു",
+      "replied": "{agent} മറുപടി നൽകി",
+      "openChat": "തുടരാൻ ചാറ്റ് തുറക്കൂ."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "ഇപ്പോഴും കാർട്ടിൽ",
+        "body": "{items} {coupon, select, yes {— {discountPercent}% കിഴിവിന് {couponCode} ഉപയോഗിക്കൂ. } other {}}തീരും മുമ്പ് ഓർഡർ പൂർത്തിയാക്കൂ."
+      },
+      "backInStockWishlist": {
+        "title": "വീണ്ടും സ്റ്റോക്കിൽ",
+        "body": "വിഷ്‌ലിസ്റ്റിലെ {productName} തിരിച്ചെത്തി. വീണ്ടും തീരും മുമ്പ് വാങ്ങൂ."
+      },
+      "priceDrop": {
+        "title": "വിഷ്‌ലിസ്റ്റിൽ വിലക്കുറവ്",
+        "body": "{headline}{coupon, select, yes { — {couponCode} ഉപയോഗിച്ച് {discountPercent}% അധിക കിഴിവ്} other {}}."
+      },
+      "birthday": {
+        "title": "ജന്മദിനാശംസകൾ, {firstName}!",
+        "body": "{coupon, select, yes {ഞങ്ങളുടെ സമ്മാനം: ഈ ആഴ്ച {discountPercent}% കിഴിവിന് {couponCode} ഉപയോഗിക്കൂ.} other {മനോഹരമായ ഒരു ദിനം ഞങ്ങളെല്ലാവരും ആശംസിക്കുന്നു.}}"
+      },
+      "reviewRequest": {
+        "title": "ഓർഡർ എങ്ങനെയുണ്ടായിരുന്നു?",
+        "body": "ഓർഡർ {orderNumber} സംബന്ധിച്ച അഭിപ്രായം പറയൂ. ഒരു മിനിറ്റ് മതി."
+      },
+      "winback90": {
+        "title": "നിങ്ങളെ മിസ് ചെയ്യുന്നു, {firstName}",
+        "body": "{coupon, select, yes {{couponCode} ഉപയോഗിച്ച് {discountPercent}% കിഴിവ് നേടാൻ തിരിച്ചുവരൂ.} other {സ്റ്റോറിലെ പുതിയവ കാണൂ.}}"
+      },
+      "winback180": {
+        "title": "കുറേ നാളായല്ലോ, {firstName}",
+        "body": "{coupon, select, yes {{couponCode} ഉപയോഗിച്ച് നിങ്ങൾക്ക് {discountPercent}% കിഴിവ്.} other {സ്റ്റോറിലെ പുതിയവ കാണൂ.}}"
+      },
+      "abandonedCheckout": {
+        "title": "നിങ്ങളുടെ ഓർഡർ കാത്തിരിക്കുന്നു",
+        "body": "{items} — നിർത്തിയിടത്തുനിന്ന് ഓർഡർ പൂർത്തിയാക്കൂ."
+      },
+      "highValueCart": {
+        "title": "നിങ്ങളുടെ കാർട്ട് സേവ് ചെയ്തിട്ടുണ്ട്",
+        "body": "{items} — എല്ലാം കാർട്ടിൽത്തന്നെയുണ്ട്. തയ്യാറാകുമ്പോൾ ഓർഡർ പൂർത്തിയാക്കൂ."
+      },
+      "cartPriceDrop": {
+        "title": "കാർട്ടിൽ വിലക്കുറവ്",
+        "body": "{items} ഇപ്പോൾ കുറഞ്ഞ വിലയിൽ. വില മാറും മുമ്പ് ചെക്ക്ഔട്ട് ചെയ്യൂ."
+      },
+      "wishlistReminder": {
+        "title": "നിങ്ങൾക്കായി ഇപ്പോഴും സേവ് ചെയ്തിട്ടുണ്ട്",
+        "body": "{items} — സ്റ്റോക്ക് തീരും മുമ്പ് ഓർഡർ ചെയ്യൂ."
+      },
+      "restock": {
+        "title": "വീണ്ടും സ്റ്റോക്കിൽ",
+        "body": "{productName} വീണ്ടും സ്റ്റോക്കിൽ. വീണ്ടും തീരും മുമ്പ് ഓർഡർ ചെയ്യൂ."
+      },
+      "viewedProduct": {
+        "title": "ഇപ്പോഴും ആലോചനയിലാണോ?",
+        "body": "{items} ഇപ്പോഴും ലഭ്യമാണ്. ഒന്നുകൂടി നോക്കൂ."
+      },
+      "viewedCategory": {
+        "title": "ഇപ്പോഴും {items} നോക്കുകയാണോ?",
+        "body": "{items} വിഭാഗത്തിലുള്ളത് ഒന്നുകൂടി കാണൂ."
+      },
+      "replenishment": {
+        "title": "വീണ്ടും വാങ്ങാൻ സമയമായോ?",
+        "body": "{items} തീരാറായോ? ഒറ്റ ടാപ്പിൽ വീണ്ടും ഓർഡർ ചെയ്യൂ."
+      },
+      "subscriptionRenewal": {
+        "title": "സബ്സ്ക്രിപ്ഷൻ ഉടൻ പുതുക്കും",
+        "body": "{items} പുതുക്കാറായി. അടുത്ത ഓർഡറിന് മുമ്പ് പരിശോധിക്കൂ."
+      },
+      "firstPurchaseNudge": {
+        "title": "സ്വാഗത സമ്മാനം, {firstName}",
+        "body": "{coupon, select, yes {ആദ്യ ഓർഡറിൽ {discountPercent}% കിഴിവിന് {couponCode} ഉപയോഗിക്കൂ.} other {ആദ്യ ഓർഡർ കാത്തിരിക്കുന്നു. സ്റ്റോറിൽ എന്തുണ്ടെന്ന് കാണൂ.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "അടുത്ത ഓർഡറിന് തയ്യാറോ?",
+        "body": "{coupon, select, yes {{discountPercent}% കിഴിവിന് {couponCode} ഉപയോഗിക്കൂ.} other {അവസാന ഓർഡറിന് ശേഷമുള്ള പുതിയവ കാണൂ.}}"
+      },
+      "signupAnniversary": {
+        "title": "വാർഷികാശംസകൾ, {firstName}!",
+        "body": "{coupon, select, yes {ഞങ്ങളോടൊപ്പം ഷോപ്പ് ചെയ്തതിന് നന്ദി. {discountPercent}% കിഴിവിന് {couponCode} ഉപയോഗിക്കൂ.} other {ഞങ്ങളോടൊപ്പം ഷോപ്പ് ചെയ്തതിന് നന്ദി.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {{discountPercent}% കിഴിവോടെ ആഘോഷിക്കൂ: {couponCode} ഉപയോഗിക്കൂ.} other {അടുത്ത ഓർഡറിൽ പുതിയ തലത്തിന്റെ ആനുകൂല്യങ്ങൾ ആസ്വദിക്കൂ.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {അടുത്ത ഓർഡറിൽ ഉപയോഗിക്കൂ; {couponCode} വഴി {discountPercent}% അധിക കിഴിവും.} other {അടുത്ത ഓർഡറിൽ ഉപയോഗിക്കൂ.}}"
+      },
+      "referralInvite": {
+        "title": "സുഹൃത്തിനെ റഫർ ചെയ്യൂ, റിവാർഡ് നേടൂ",
+        "body": "റഫറൽ ലിങ്ക് പങ്കിടൂ; സുഹൃത്ത് ഓർഡർ ചെയ്യുമ്പോൾ പോയിന്റ് നേടൂ."
+      },
+      "reviewReminder": {
+        "title": "റിവ്യൂ നൽകാൻ ഇനിയും സമയമുണ്ട്",
+        "body": "ഓർഡർ {orderNumber} സംബന്ധിച്ച നിങ്ങളുടെ റിവ്യൂ മറ്റുള്ളവർക്ക് സഹായകമാകും. ഒരു മിനിറ്റ് മതി."
+      },
+      "postPurchase": {
+        "title": "ഓർഡറിന് നന്ദി",
+        "body": "ഓർഡർ {orderNumber}-ലെ ഇനങ്ങൾ എങ്ങനെയുണ്ട്? അഭിപ്രായം പറയൂ."
+      },
+      "reviewPhotoFollowup": {
+        "title": "റിവ്യൂവിൽ ഫോട്ടോ ചേർക്കൂ",
+        "body": "{productName} എങ്ങനെയുണ്ടെന്ന് മറ്റുള്ളവരെ കാണിക്കൂ. റിവ്യൂവിൽ ഫോട്ടോ ചേർക്കൂ."
+      }
+    }
+  }
+}

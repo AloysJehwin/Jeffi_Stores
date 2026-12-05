@@ -62,6 +62,7 @@ describe('logMessage', () => {
       null, // provider default
       null, // price default
       null, // deliveryStatus default
+      null, // locale default
     ])
   })
 

@@ -20,6 +20,9 @@ import {
   sendVariantChangeRequestedWhatsApp,
 } from '@/lib/shared/whatsapp'
 import { notifyPush } from '@/lib/push/notify'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { getTranslator } from '@jeffi/i18n/load'
+import type { MessageValues } from '@jeffi/i18n'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 // Unified order-notification dispatcher.
@@ -40,18 +43,22 @@ async function getRecipient(userId: string | null): Promise<Recipient | null> {
   return queryOne<Recipient>('SELECT phone, notification_channel FROM users WHERE id = $1', [userId])
 }
 
-// Inbox row + app push for an order event. Detached so it never delays or fails the SMS/WhatsApp path.
-function pushOrder(userId: string | null, orderNumber: string, type: string, title: string, body: string): void {
+// Inbox row + app push for an order event, in the buyer's language. Detached so it never delays or fails
+// the SMS/WhatsApp path. i18n-keys: messaging.push.order.*
+function pushOrder(userId: string | null, orderNumber: string, type: string, event: string, values: MessageValues = {}): void {
   if (!userId) return
   ;(async () => {
     const order = await queryOne<{ id: string; source: string | null }>('SELECT id, source FROM orders WHERE order_number = $1', [orderNumber]).catch(() => null)
     if (!mayContactBuyer(order?.source)) return
     const id = typeof order?.id === 'string' ? order.id : null
+    const locale = await recipientLocale({ userId })
+    const t = await getTranslator(locale, 'messaging')
     await notifyPush(userId, {
       category: 'orders',
       type,
-      title,
-      body,
+      title: t(`push.order.${event}.title`),
+      body: t(`push.order.${event}.body`, { orderNumber, ...values }),
+      locale,
       link: id ? `/account/orders/${id}` : '/account/orders',
       source: 'transactional',
       sourceRef: id ?? orderNumber,
@@ -84,7 +91,7 @@ function dispatch(
 }
 
 export async function notifyOrderConfirmed(userId: string | null, orderNumber: string, total: number): Promise<void> {
-  pushOrder(userId, orderNumber, 'order_confirmed', 'Order confirmed', `Order ${orderNumber} for ${rupees(total)} is confirmed. We'll tell you when it ships.`)
+  pushOrder(userId, orderNumber, 'order_confirmed', 'confirmed', { total: rupees(total) })
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -101,13 +108,11 @@ export async function notifyOrderShipped(
   courier?: string | null,
   trackingId?: string | null
 ): Promise<void> {
-  pushOrder(
-    userId,
-    orderNumber,
-    'order_shipped',
-    'Your order has shipped',
-    `Order ${orderNumber} is on its way${courier ? ` with ${courier}` : ''}${trackingId ? ` (tracking ${trackingId})` : ''}.`
-  )
+  pushOrder(userId, orderNumber, 'order_shipped', 'shipped', {
+    known: courier && trackingId ? 'both' : courier ? 'courier' : trackingId ? 'tracking' : 'none',
+    courier: courier ?? '',
+    trackingId: trackingId ?? '',
+  })
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -119,7 +124,7 @@ export async function notifyOrderShipped(
 }
 
 export async function notifyOrderDelivered(userId: string | null, orderNumber: string): Promise<void> {
-  pushOrder(userId, orderNumber, 'order_delivered', 'Delivered', `Order ${orderNumber} has been delivered. Enjoy!`)
+  pushOrder(userId, orderNumber, 'order_delivered', 'delivered')
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -131,7 +136,7 @@ export async function notifyOrderDelivered(userId: string | null, orderNumber: s
 }
 
 export async function notifyAccessGranted(userId: string | null, orderNumber: string): Promise<void> {
-  pushOrder(userId, orderNumber, 'access_granted', 'Your digital items are ready', `Order ${orderNumber}: open your order to view or download them.`)
+  pushOrder(userId, orderNumber, 'access_granted', 'accessGranted')
   const r = await getRecipient(userId)
   if (!r) return
   const { vaultLibraryUrl } = await import('@/lib/vault/links')
@@ -145,7 +150,7 @@ export async function notifyAccessGranted(userId: string | null, orderNumber: st
 }
 
 export async function notifyOrderCancelled(userId: string | null, orderNumber: string): Promise<void> {
-  pushOrder(userId, orderNumber, 'order_cancelled', 'Order cancelled', `Order ${orderNumber} has been cancelled.`)
+  pushOrder(userId, orderNumber, 'order_cancelled', 'cancelled')
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -157,7 +162,7 @@ export async function notifyOrderCancelled(userId: string | null, orderNumber: s
 }
 
 export async function notifyOutForDelivery(userId: string | null, orderNumber: string): Promise<void> {
-  pushOrder(userId, orderNumber, 'out_for_delivery', 'Out for delivery', `Order ${orderNumber} is out for delivery and should reach you today.`)
+  pushOrder(userId, orderNumber, 'out_for_delivery', 'outForDelivery')
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -169,7 +174,7 @@ export async function notifyOutForDelivery(userId: string | null, orderNumber: s
 }
 
 export async function notifyPaymentFailed(userId: string | null, orderNumber: string): Promise<void> {
-  pushOrder(userId, orderNumber, 'payment_failed', 'Payment failed', `We couldn't complete the payment for order ${orderNumber}. You can try again from your order.`)
+  pushOrder(userId, orderNumber, 'payment_failed', 'paymentFailed')
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(
@@ -188,7 +193,7 @@ export async function notifyVariantChangeRequested(
   orderNumber: string,
   orderUrl: string
 ): Promise<void> {
-  pushOrder(userId, orderNumber, 'variant_change_requested', 'Approve a change to your order', `We've proposed a change to order ${orderNumber}. Review it to continue.`)
+  pushOrder(userId, orderNumber, 'variant_change_requested', 'changeRequested')
   const r = await getRecipient(userId)
   if (!r) return
   dispatch(

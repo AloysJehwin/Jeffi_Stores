@@ -17,6 +17,8 @@ import { messageIdByProviderSid, postMessage, setReactions, type AttachmentInput
 import { updateWaChat } from '@/lib/whatsapp/chats'
 import { settleCustomerLang } from '@/lib/support/translate'
 import type { CartPayload, SupportMessage, SupportPayload } from '@/lib/support/types'
+import { getTranslator } from '@jeffi/i18n/load'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 // One inbound WhatsApp message, from either provider's webhook: opt-out commands, then the
 // customer's support chat (their account's, or a contact-only one for unknown numbers), media
@@ -303,13 +305,14 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
       )
     }
     const brand = await currentBrandNameAsync()
+    const locale = await recipientLocale({ userId, phone: customerNumber })
+    const t = await getTranslator(locale, 'messaging')
     await sendFreeTextWhatsApp({
       phone: customerNumber,
-      body: stop
-        ? `${brand}: You have been unsubscribed from promotional messages. Reply START to resubscribe.`
-        : `${brand}: You are resubscribed. Reply STOP to opt out anytime.`,
+      body: t(stop ? 'optOut.unsubscribed' : 'optOut.resubscribed', { brand }),
       kind: 'optout',
       audience: m.audience,
+      locale,
     })
     return null
   }

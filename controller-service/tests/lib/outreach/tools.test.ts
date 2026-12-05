@@ -141,7 +141,7 @@ describe('startPreview', () => {
     const r = await run('startPreview', { business_name: 'Ravi Stores' })
     expect(r.body).toEqual({ ok: true, say: LINES.en.previewSent })
     expect(h.startDraft).toHaveBeenCalledWith('k1', { businessName: 'Ravi Stores', language: 'en' })
-    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=abc', actor: 'voice', callId: CALL })
+    expect(h.send).toHaveBeenCalledWith('k1', { template: 'preview_ready', url: 'https://site-x/preview?t=abc', language: 'en', actor: 'voice', callId: CALL })
     expect(moves()).toEqual(['preview_sent'])
     expect(JSON.stringify(events())).not.toContain('t=abc')
   })

@@ -52,7 +52,7 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
     if (q) return { ok: false, say: L.failedSoft, error: q, detail: { reason: q } }
     // build.startDraft is idempotent, moves the contact to building and mints a fresh preview link each time.
     const draft = await build.startDraft(contact.id, { businessName: a.business_name, language })
-    const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, actor, callId: call?.id ?? null })
+    const sent = await sendOutreachTemplate(contact.id, { template: 'preview_ready', url: draft.previewUrl, language, actor, callId: call?.id ?? null })
     if (!sent.ok) return { ok: false, say: L.failedSoft, error: sent.reason, detail: { siteId: draft.siteId, whatsapp: sent.reason } }
     await advance(contact.id, 'preview_sent', call?.id ?? null, { siteId: draft.siteId }, actor)
     return { ok: true, say: L.previewSent, ...nv({ channel }, { sent: true, kind: 'preview', mode: sent.mode }), detail: { siteId: draft.siteId, messageId: sent.messageId, mode: sent.mode } }
@@ -219,8 +219,8 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
     // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
     if (call) await setCall(call.id, { outcome: 'published' })
     void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published', {}, call ? `site.published:${contact.id}:${call.id}` : undefined)).catch(() => {})
-    const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, actor, callId: call?.id ?? null })
-    const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null }) : { ok: true as const }
+    const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, language, actor, callId: call?.id ?? null })
+    const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, language, actor, callId: call?.id ?? null }) : { ok: true as const }
     const linksSent = !!live?.ok && !!claim?.ok
     return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design } }
   },

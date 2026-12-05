@@ -1,0 +1,199 @@
+{
+  "fallback": {
+    "name": "গ্রাহক",
+    "courier": "কুরিয়ার"
+  },
+  "headline": {
+    "offer": "আপনার জন্য একটি বিশেষ অফার",
+    "winback": "আমরা আপনাকে মিস করছি!",
+    "birthday": "আমাদের সবার পক্ষ থেকে শুভ জন্মদিন",
+    "firstOrder": "স্বাগতম! আপনার প্রথম অর্ডারের জন্য একটি ছোট উপহার",
+    "nextOrder": "আরও কেনাকাটার জন্য আবার আসুন",
+    "anniversary": "আমাদের সঙ্গে আপনার বর্ষপূর্তির শুভেচ্ছা",
+    "points": "খরচ করার জন্য আপনার কাছে {points} পয়েন্ট আছে",
+    "tier": "আপনি {tier} স্তরে পৌঁছেছেন!",
+    "referral": "বন্ধুকে রেফার করুন আর {points} পয়েন্ট পান: {url}",
+    "priceDrop": "{product} এখন {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "আপনার কার্টে {items} রয়ে গেছে। ফুরিয়ে যাওয়ার আগে অর্ডার সম্পূর্ণ করুন।",
+    "stillThinking": "এখনও {items} নিয়ে ভাবছেন? ফুরিয়ে যাওয়ার আগে আবার দেখুন।",
+    "cartPriceDrop": "সুখবর — আপনার কার্টের {items} এর দাম কমেছে।",
+    "runningLow": "{items} ফুরিয়ে আসছে? এক ট্যাপে আবার অর্ডার করুন।",
+    "backInStock": "{product} আবার স্টকে এসেছে। ফুরিয়ে যাওয়ার আগে নিন।",
+    "reviewPhoto": "আপনার {product} রিভিউতে একটি ছবি যোগ করে অন্য ক্রেতাদের সাহায্য করুন।",
+    "offer": "{headline} — {code} কোড ব্যবহার করুন।",
+    "offerWithDiscount": "{headline} — {discount} পেতে {code} কোড ব্যবহার করুন।",
+    "percentOff": "{percent}% ছাড়",
+    "reviewRequest": "অর্ডার {orderNumber} কেমন ছিল? ছোট একটি রিভিউ দিন: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "আপনার ব্যবসা কী করে",
+      "audience": "আপনার গ্রাহক কারা",
+      "highlights": "আপনার বিশেষত্ব",
+      "contact": "গ্রাহকদের জন্য ফোন নম্বর বা ইমেল",
+      "hours": "আপনার খোলার সময়",
+      "address": "আপনার ঠিকানা",
+      "style": "আপনি যে রূপ চান",
+      "language": "ওয়েবসাইটের ভাষা"
+    },
+    "moreDetails": "আরও কিছু তথ্য",
+    "list": "{start} এবং {last}"
+  },
+  "stock": {
+    "backInStock": "সুখবর: {product} আবার স্টকে এসেছে।"
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: আপনি আর প্রচারমূলক বার্তা পাবেন না। আবার পেতে START লিখে উত্তর দিন।",
+    "resubscribed": "{brand}: আপনি আবার সাবস্ক্রাইব করেছেন। যেকোনো সময় বন্ধ করতে STOP লিখে উত্তর দিন।"
+  },
+  "staffOnly": {
+    "theStore": "স্টোর",
+    "ourNumber": "আমাদের ওয়েবসাইটে দেওয়া নম্বর",
+    "reply": "এই নম্বরটি শুধু {brand} কর্মীদের জন্য। অর্ডার ও সাহায্যের জন্য আমাদের এখানে বার্তা পাঠান: {where}"
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "অর্ডার নিশ্চিত হয়েছে",
+        "body": "{total} মূল্যের অর্ডার {orderNumber} নিশ্চিত হয়েছে। পাঠানো হলে আমরা জানাব।"
+      },
+      "shipped": {
+        "title": "আপনার অর্ডার পাঠানো হয়েছে",
+        "body": "{known, select, both {অর্ডার {orderNumber} {courier} এর মাধ্যমে আসছে (ট্র্যাকিং {trackingId})।} courier {অর্ডার {orderNumber} {courier} এর মাধ্যমে আসছে।} tracking {অর্ডার {orderNumber} পথে আছে (ট্র্যাকিং {trackingId})।} other {অর্ডার {orderNumber} পথে আছে।}}"
+      },
+      "delivered": {
+        "title": "ডেলিভারি হয়েছে",
+        "body": "অর্ডার {orderNumber} ডেলিভারি হয়েছে। উপভোগ করুন!"
+      },
+      "accessGranted": {
+        "title": "আপনার ডিজিটাল আইটেম প্রস্তুত",
+        "body": "অর্ডার {orderNumber}: দেখতে বা ডাউনলোড করতে আপনার অর্ডার খুলুন।"
+      },
+      "cancelled": {
+        "title": "অর্ডার বাতিল হয়েছে",
+        "body": "অর্ডার {orderNumber} বাতিল করা হয়েছে।"
+      },
+      "outForDelivery": {
+        "title": "ডেলিভারির জন্য বেরিয়েছে",
+        "body": "অর্ডার {orderNumber} ডেলিভারির জন্য বেরিয়েছে, আজই আপনার কাছে পৌঁছাবে।"
+      },
+      "paymentFailed": {
+        "title": "পেমেন্ট ব্যর্থ হয়েছে",
+        "body": "অর্ডার {orderNumber} এর পেমেন্ট সম্পূর্ণ করা যায়নি। আপনার অর্ডার থেকে আবার চেষ্টা করতে পারেন।"
+      },
+      "changeRequested": {
+        "title": "আপনার অর্ডারে পরিবর্তন অনুমোদন করুন",
+        "body": "অর্ডার {orderNumber} এ আমরা একটি পরিবর্তনের প্রস্তাব দিয়েছি। চালিয়ে যেতে সেটি দেখুন।"
+      }
+    },
+    "support": {
+      "joined": "{agent} আপনার সাপোর্ট চ্যাটে যোগ দিয়েছেন",
+      "replied": "{agent} উত্তর দিয়েছেন",
+      "openChat": "চালিয়ে যেতে চ্যাট খুলুন।"
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "এখনও আপনার কার্টে",
+        "body": "{items} {coupon, select, yes {— {discountPercent}% ছাড় পেতে {couponCode} ব্যবহার করুন। } other {}}ফুরিয়ে যাওয়ার আগে অর্ডার সম্পূর্ণ করুন।"
+      },
+      "backInStockWishlist": {
+        "title": "আবার স্টকে",
+        "body": "আপনার উইশলিস্টের {productName} ফিরে এসেছে। আবার ফুরোনোর আগে নিন।"
+      },
+      "priceDrop": {
+        "title": "আপনার উইশলিস্টে দাম কমেছে",
+        "body": "{headline}{coupon, select, yes { — আর {couponCode} দিয়ে আরও {discountPercent}% ছাড়} other {}}।"
+      },
+      "birthday": {
+        "title": "শুভ জন্মদিন, {firstName}!",
+        "body": "{coupon, select, yes {আমাদের উপহার: এই সপ্তাহে {discountPercent}% ছাড় পেতে {couponCode} ব্যবহার করুন।} other {আমাদের সবার পক্ষ থেকে আপনার দিনটি সুন্দর কাটুক।}}"
+      },
+      "reviewRequest": {
+        "title": "আপনার অর্ডার কেমন ছিল?",
+        "body": "অর্ডার {orderNumber} সম্পর্কে আপনার মতামত জানান। এক মিনিট লাগবে।"
+      },
+      "winback90": {
+        "title": "আপনাকে মিস করছি, {firstName}",
+        "body": "{coupon, select, yes {ফিরে আসুন, {couponCode} দিয়ে {discountPercent}% ছাড় পান।} other {স্টোরে নতুন কী এসেছে দেখুন।}}"
+      },
+      "winback180": {
+        "title": "অনেক দিন হলো, {firstName}",
+        "body": "{coupon, select, yes {{couponCode} দিয়ে আপনার জন্য {discountPercent}% ছাড়।} other {স্টোরে নতুন কী এসেছে দেখুন।}}"
+      },
+      "abandonedCheckout": {
+        "title": "আপনার অর্ডার অপেক্ষা করছে",
+        "body": "{items} — যেখানে থেমেছিলেন সেখান থেকে অর্ডার সম্পূর্ণ করুন।"
+      },
+      "highValueCart": {
+        "title": "আপনার কার্ট সেভ করা আছে",
+        "body": "{items} — সবকিছু এখনও আপনার কার্টে আছে। তৈরি হলে অর্ডার সম্পূর্ণ করুন।"
+      },
+      "cartPriceDrop": {
+        "title": "আপনার কার্টে দাম কমেছে",
+        "body": "{items} এখন কম দামে। দাম বদলানোর আগে চেকআউট করুন।"
+      },
+      "wishlistReminder": {
+        "title": "আপনার জন্য এখনও রাখা আছে",
+        "body": "{items} — স্টক ফুরোনোর আগে অর্ডার করুন।"
+      },
+      "restock": {
+        "title": "আবার স্টকে",
+        "body": "{productName} আবার স্টকে। আবার ফুরোনোর আগে অর্ডার করুন।"
+      },
+      "viewedProduct": {
+        "title": "এখনও ভাবছেন?",
+        "body": "{items} এখনও পাওয়া যাচ্ছে। আরেকবার দেখুন।"
+      },
+      "viewedCategory": {
+        "title": "এখনও {items} দেখছেন?",
+        "body": "{items} এ কী আছে আরেকবার দেখুন।"
+      },
+      "replenishment": {
+        "title": "আবার আনানোর সময়?",
+        "body": "{items} ফুরিয়ে আসছে? এক ট্যাপে আবার অর্ডার করুন।"
+      },
+      "subscriptionRenewal": {
+        "title": "আপনার সাবস্ক্রিপশন শীঘ্রই নবায়ন হবে",
+        "body": "{items} এর নবায়নের সময় হয়ে এসেছে। পরের অর্ডারের আগে দেখে নিন।"
+      },
+      "firstPurchaseNudge": {
+        "title": "স্বাগত উপহার, {firstName}",
+        "body": "{coupon, select, yes {প্রথম অর্ডারে {discountPercent}% ছাড় পেতে {couponCode} ব্যবহার করুন।} other {আপনার প্রথম অর্ডার অপেক্ষা করছে। স্টোরে কী আছে দেখুন।}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "পরের অর্ডারের জন্য তৈরি?",
+        "body": "{coupon, select, yes {{discountPercent}% ছাড় পেতে {couponCode} ব্যবহার করুন।} other {আগের অর্ডারের পর নতুন কী এসেছে দেখুন।}}"
+      },
+      "signupAnniversary": {
+        "title": "বর্ষপূর্তির শুভেচ্ছা, {firstName}!",
+        "body": "{coupon, select, yes {আমাদের সঙ্গে কেনাকাটার জন্য ধন্যবাদ। {discountPercent}% ছাড় পেতে {couponCode} ব্যবহার করুন।} other {আমাদের সঙ্গে কেনাকাটার জন্য ধন্যবাদ।}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {{discountPercent}% ছাড়ে উদযাপন করুন: {couponCode} ব্যবহার করুন।} other {পরের অর্ডারে নতুন স্তরের সুবিধা উপভোগ করুন।}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {পরের অর্ডারে ব্যবহার করুন, আর {couponCode} দিয়ে আরও {discountPercent}% ছাড় পান।} other {পরের অর্ডারে ব্যবহার করুন।}}"
+      },
+      "referralInvite": {
+        "title": "বন্ধুকে রেফার করুন, পুরস্কার পান",
+        "body": "আপনার রেফারেল লিঙ্ক শেয়ার করুন, বন্ধু অর্ডার করলে পয়েন্ট পান।"
+      },
+      "reviewReminder": {
+        "title": "রিভিউ দেওয়ার এখনও সময় আছে",
+        "body": "অর্ডার {orderNumber} নিয়ে আপনার রিভিউ অন্যদের সাহায্য করে। এক মিনিট লাগবে।"
+      },
+      "postPurchase": {
+        "title": "আপনার অর্ডারের জন্য ধন্যবাদ",
+        "body": "অর্ডার {orderNumber} এর জিনিসগুলো কেমন? আপনার মতামত জানান।"
+      },
+      "reviewPhotoFollowup": {
+        "title": "আপনার রিভিউতে ছবি যোগ করুন",
+        "body": "{productName} দেখতে কেমন অন্যদের দেখান। রিভিউতে ছবি যোগ করুন।"
+      }
+    }
+  }
+}

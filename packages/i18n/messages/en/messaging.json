@@ -1,1 +1,199 @@
-{}
+{
+  "fallback": {
+    "name": "there",
+    "courier": "courier"
+  },
+  "headline": {
+    "offer": "A special offer for you",
+    "winback": "We miss you!",
+    "birthday": "Happy birthday from all of us",
+    "firstOrder": "Welcome! Here is a little something for your first order",
+    "nextOrder": "Come back for more",
+    "anniversary": "Happy anniversary with us",
+    "points": "You have {points} points to spend",
+    "tier": "You reached {tier}!",
+    "referral": "Refer a friend and earn {points} points: {url}",
+    "priceDrop": "{product} is now {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "You left {items} in your cart. Complete your order before it's gone.",
+    "stillThinking": "Still thinking about {items}? Take another look before it's gone.",
+    "cartPriceDrop": "Good news — {items} in your cart just dropped in price.",
+    "runningLow": "Running low on {items}? Reorder in a tap.",
+    "backInStock": "{product} is back in stock. Grab it before it sells out.",
+    "reviewPhoto": "Add a photo to your {product} review and help other shoppers.",
+    "offer": "{headline} — use code {code}.",
+    "offerWithDiscount": "{headline} — use code {code} for {discount}.",
+    "percentOff": "{percent}% off",
+    "reviewRequest": "How was order {orderNumber}? Share a quick review: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "what your business does",
+      "audience": "who your customers are",
+      "highlights": "what makes you special",
+      "contact": "a phone number or email for customers",
+      "hours": "your opening hours",
+      "address": "your address",
+      "style": "the look you would like",
+      "language": "the website's language"
+    },
+    "moreDetails": "a few more details",
+    "list": "{start} and {last}"
+  },
+  "stock": {
+    "backInStock": "Good news: {product} is back in stock."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: You have been unsubscribed from promotional messages. Reply START to resubscribe.",
+    "resubscribed": "{brand}: You are resubscribed. Reply STOP to opt out anytime."
+  },
+  "staffOnly": {
+    "theStore": "the store",
+    "ourNumber": "the number on our website",
+    "reply": "This number is for {brand} staff only. For orders and help, message us at {where}."
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "Order confirmed",
+        "body": "Order {orderNumber} for {total} is confirmed. We'll tell you when it ships."
+      },
+      "shipped": {
+        "title": "Your order has shipped",
+        "body": "{known, select, both {Order {orderNumber} is on its way with {courier} (tracking {trackingId}).} courier {Order {orderNumber} is on its way with {courier}.} tracking {Order {orderNumber} is on its way (tracking {trackingId}).} other {Order {orderNumber} is on its way.}}"
+      },
+      "delivered": {
+        "title": "Delivered",
+        "body": "Order {orderNumber} has been delivered. Enjoy!"
+      },
+      "accessGranted": {
+        "title": "Your digital items are ready",
+        "body": "Order {orderNumber}: open your order to view or download them."
+      },
+      "cancelled": {
+        "title": "Order cancelled",
+        "body": "Order {orderNumber} has been cancelled."
+      },
+      "outForDelivery": {
+        "title": "Out for delivery",
+        "body": "Order {orderNumber} is out for delivery and should reach you today."
+      },
+      "paymentFailed": {
+        "title": "Payment failed",
+        "body": "We couldn't complete the payment for order {orderNumber}. You can try again from your order."
+      },
+      "changeRequested": {
+        "title": "Approve a change to your order",
+        "body": "We've proposed a change to order {orderNumber}. Review it to continue."
+      }
+    },
+    "support": {
+      "joined": "{agent} joined your support chat",
+      "replied": "{agent} replied",
+      "openChat": "Open the chat to continue."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "Still in your cart",
+        "body": "{items} {coupon, select, yes {— use {couponCode} for {discountPercent}% off. } other {}}Complete your order before it sells out."
+      },
+      "backInStockWishlist": {
+        "title": "Back in stock",
+        "body": "{productName} from your wishlist is back. Grab it before it goes again."
+      },
+      "priceDrop": {
+        "title": "Price drop on your wishlist",
+        "body": "{headline}{coupon, select, yes { — and {couponCode} takes {discountPercent}% more off} other {}}."
+      },
+      "birthday": {
+        "title": "Happy birthday, {firstName}!",
+        "body": "{coupon, select, yes {A gift from us: use {couponCode} for {discountPercent}% off this week.} other {Wishing you a wonderful day from all of us.}}"
+      },
+      "reviewRequest": {
+        "title": "How was your order?",
+        "body": "Tell us what you think of order {orderNumber}. It takes a minute."
+      },
+      "winback90": {
+        "title": "We miss you, {firstName}",
+        "body": "{coupon, select, yes {Come back for {discountPercent}% off with {couponCode}.} other {See what is new in the store.}}"
+      },
+      "winback180": {
+        "title": "It has been a while, {firstName}",
+        "body": "{coupon, select, yes {Here is {discountPercent}% off with {couponCode}.} other {See what is new in the store.}}"
+      },
+      "abandonedCheckout": {
+        "title": "Your order is waiting",
+        "body": "{items} — pick up where you left off and finish your order."
+      },
+      "highValueCart": {
+        "title": "Your cart is saved",
+        "body": "{items} — everything is still in your cart. Complete your order when you are ready."
+      },
+      "cartPriceDrop": {
+        "title": "Price drop in your cart",
+        "body": "{items} now costs less. Check out before the price changes."
+      },
+      "wishlistReminder": {
+        "title": "Still saved for you",
+        "body": "{items} — order before stock runs out."
+      },
+      "restock": {
+        "title": "Back in stock",
+        "body": "{productName} is back in stock. Order it before it sells out again."
+      },
+      "viewedProduct": {
+        "title": "Still thinking it over?",
+        "body": "{items} is still available. Take another look."
+      },
+      "viewedCategory": {
+        "title": "Still browsing {items}?",
+        "body": "Take another look at what is in {items}."
+      },
+      "replenishment": {
+        "title": "Time to restock?",
+        "body": "Running low on {items}? Reorder it in a tap."
+      },
+      "subscriptionRenewal": {
+        "title": "Your subscription renews soon",
+        "body": "{items} is coming up for renewal. Review it before the next order."
+      },
+      "firstPurchaseNudge": {
+        "title": "A welcome gift, {firstName}",
+        "body": "{coupon, select, yes {Use {couponCode} for {discountPercent}% off your first order.} other {Your first order is waiting. See what is in store.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "Ready for your next order?",
+        "body": "{coupon, select, yes {Use {couponCode} for {discountPercent}% off.} other {See what is new since your last order.}}"
+      },
+      "signupAnniversary": {
+        "title": "Happy anniversary, {firstName}!",
+        "body": "{coupon, select, yes {Thank you for shopping with us. Use {couponCode} for {discountPercent}% off.} other {Thank you for shopping with us.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Celebrate with {discountPercent}% off: use {couponCode}.} other {Enjoy your new tier benefits on your next order.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Redeem them on your next order, and {couponCode} takes {discountPercent}% more off.} other {Redeem them on your next order.}}"
+      },
+      "referralInvite": {
+        "title": "Refer a friend, earn rewards",
+        "body": "Share your referral link and earn points when a friend places an order."
+      },
+      "reviewReminder": {
+        "title": "Still time to review",
+        "body": "Your review of order {orderNumber} helps other shoppers. It takes a minute."
+      },
+      "postPurchase": {
+        "title": "Thanks for your order",
+        "body": "How is everything from order {orderNumber}? Tell us what you think."
+      },
+      "reviewPhotoFollowup": {
+        "title": "Add a photo to your review",
+        "body": "Show other shoppers how {productName} looks. Add a photo to your review."
+      }
+    }
+  }
+}

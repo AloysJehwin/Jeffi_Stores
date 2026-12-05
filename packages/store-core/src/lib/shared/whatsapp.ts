@@ -6,9 +6,11 @@ import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { messagingGateAllows, debitMessageEstimate } from '@/lib/shared/messaging/billing'
 import { estimateFor } from '@/lib/shared/messaging/pricing'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
+import { headlineIn, isOwnHeadline } from '@/lib/campaigns/headlines'
 import type { OutboundMedia } from '@/lib/shared/messaging/types'
 import type { SenderAudience } from '@/lib/messaging/tenant-senders'
 import { currentReplyScope } from '@/lib/replies/scope'
+import type { Translate } from '@jeffi/i18n'
 
 // WhatsApp wrappers now dispatch via sendByTemplate (slug → messaging-service).
 // Variable numbering must match the Meta-approved Twilio Content templates (see seed/catalog.ts).
@@ -34,12 +36,14 @@ async function sendBySlug(
   slug: string,
   variables: Record<string, string | number>,
   reference?: string,
-  audience?: SenderAudience
+  audience?: SenderAudience,
+  // Values that are words of ours, not data: written again when a translated variant goes out.
+  localize?: (t: Translate) => Record<string, string>
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
   if (!(await whatsappChannelEnabled())) return false
-  const res = await sendByTemplate({ channel: 'whatsapp', slug, to: normalized, variables, reference, audience })
+  const res = await sendByTemplate({ channel: 'whatsapp', slug, to: normalized, variables, reference, audience, localize })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   if (res.status !== 'skipped') {
     const scope = currentReplyScope()
@@ -53,6 +57,7 @@ async function sendBySlug(
       error: res.error,
       providerSid: res.providerSid ?? null,
       provider: 'messaging-service',
+      locale: res.locale,
       entityType: scope?.entityType,
       entityId: scope?.entityId,
     })
@@ -72,7 +77,8 @@ export async function sendOrderConfirmedWhatsApp(p: { phone?: string | null; ord
 export async function sendOrderShippedWhatsApp(p: { phone?: string | null; orderNumber: string; courier?: string | null; trackingId?: string | null }): Promise<boolean> {
   const courier = p.courier || 'courier'
   const tracking = p.trackingId || (await orderUrlByNumber(p.orderNumber)) || `${await storeBaseUrlAsync()}/account/orders`
-  return sendBySlug(p.phone, 'order/shipped', { '1': p.orderNumber, '2': courier, '3': tracking })
+  return sendBySlug(p.phone, 'order/shipped', { '1': p.orderNumber, '2': courier, '3': tracking }, undefined, undefined,
+    p.courier ? undefined : t => ({ '2': t('fallback.courier') }))
 }
 
 export async function sendOrderDeliveredWhatsApp(p: { phone?: string | null; orderNumber: string }): Promise<boolean> {
@@ -96,7 +102,8 @@ export async function sendPaymentFailedWhatsApp(p: { phone?: string | null; orde
 }
 
 export async function sendPromoOfferWhatsApp(p: { phone?: string | null; headline: string; code: string; discount: string; entity?: { entityType?: string; entityId?: string } }): Promise<boolean> {
-  return sendBySlug(p.phone, 'promo/offer', { '1': p.headline, '2': p.code, '3': p.discount }, p.entity?.entityId)
+  return sendBySlug(p.phone, 'promo/offer', { '1': p.headline, '2': p.code, '3': p.discount }, p.entity?.entityId, undefined,
+    isOwnHeadline(p.headline) ? t => ({ '1': headlineIn(p.headline, t) ?? p.headline }) : undefined)
 }
 export async function sendNewArrivalsWhatsApp(p: { phone?: string | null; items: string }): Promise<boolean> {
   return sendBySlug(p.phone, 'promo/new-arrivals', { '1': p.items })
@@ -152,8 +159,10 @@ export async function sendFreeTextWhatsApp(params: {
   body: string
   kind?: string
   audience?: SenderAudience
+  /** The language of `body`, when code wrote it. */
+  locale?: string
 }): Promise<boolean> {
-  return !!(await sendWhatsAppDirect({ phone: params.phone, text: params.body, kind: params.kind, audience: params.audience }))
+  return !!(await sendWhatsAppDirect({ phone: params.phone, text: params.body, kind: params.kind, audience: params.audience, locale: params.locale }))
 }
 
 /**
@@ -172,6 +181,7 @@ export async function sendWhatsAppDirect(params: {
   replyTo?: string | null
   /** A raw Cloud API message body without messaging_product/to (location, contacts); needs provider.sendRaw. */
   cloud?: Record<string, unknown>
+  locale?: string
 }): Promise<string | null> {
   const normalized = normalizePhone(params.phone)
   if (!normalized) return null
@@ -190,10 +200,10 @@ export async function sendWhatsAppDirect(params: {
     const sid = params.cloud ? await provider.sendRaw!(normalized, params.cloud, ...rest) : params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
     // Every provider is billed from the pricing sheet (Meta included, as messaging-service does); no status callback trues Meta up.
     await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name })
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated' })
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated', locale: params.locale })
     return sid
   } catch (err: any) {
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name })
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name, locale: params.locale })
     return null
   }
 }
