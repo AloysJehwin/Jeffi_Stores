@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, Mail, MessageCircle, MessageSquare, Search, X } from 'lucide-react'
 import { Card } from '../_components/Card'
@@ -28,6 +29,7 @@ const RESERVED = new Set(['to', 'reference', 'media_url', 'button_url'])
 const TO_ALIASES = ['to', 'email', 'phone', 'mobile']
 
 export default function BulkMessages({ prices, balance }: { prices: Record<string, number>; balance: number }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [channel, setChannel] = useState<Channel>('email')
   const [templates, setTemplates] = useState<Tpl[] | null>(null)
@@ -44,13 +46,13 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
     fetch(`${API}/v2/templates?channel=${channel}`).then(r => r.json()).then(d => setTemplates(d.items ?? [])).catch(() => setTemplates([]))
   }, [channel])
 
-  async function pickTemplate(t: Tpl) {
-    const r = await fetch(`${API}/v2/templates/${channel}/${encodeURIComponent(t.slug)}`)
-    if (!r.ok) return showToast('Could not open that template', 'error')
+  async function pickTemplate(item: Tpl) {
+    const r = await fetch(`${API}/v2/templates/${channel}/${encodeURIComponent(item.slug)}`)
+    if (!r.ok) return showToast(t('messaging.bulk.openError'), 'error')
     const d = await r.json()
     const v = d.current_version ?? d
     const tokens = [...new Set([...`${v.subject ?? ''} ${v.body ?? ''}`.matchAll(TOKEN)].map(m => m[1]))].filter(k => !AUTO.has(k))
-    setTpl({ slug: t.slug, name: t.name || t.slug, tokens })
+    setTpl({ slug: item.slug, name: item.name || item.slug, tokens })
   }
 
   function onFile(f: File | undefined) {
@@ -58,7 +60,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
     Papa.parse<Row>(f, {
       header: true, skipEmptyLines: 'greedy', transformHeader: h => h.trim().replace(/\s+/g, '_'),
       complete: r => { setFile({ name: f.name, rows: r.data, headers: r.meta.fields ?? [] }); setReference(f.name.replace(/\.csv$/i, '')) },
-      error: () => showToast('Could not read that CSV', 'error'),
+      error: () => showToast(t('messaging.bulk.csvError'), 'error'),
     })
     if (input.current) input.current.value = ''
   }
@@ -68,17 +70,17 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
     const toCol = file.headers.find(h => TO_ALIASES.includes(h.toLowerCase()))
     const varCols = file.headers.filter(h => h !== toCol && !RESERVED.has(h.toLowerCase()))
     const errors: string[] = []
-    if (!toCol) errors.push('Add a "to" column (email address or phone number)')
+    if (!toCol) errors.push(t('messaging.bulk.addTo'))
     const recipients = toCol ? file.rows.map((r, i) => {
       const to = r[toCol]?.trim() ?? ''
-      if (!to) errors.push(`Row ${i + 2}: "to" is empty`)
-      else if (channel === 'email' ? !/^\S+@\S+\.\S+$/.test(to) : !/^\+?[\d\s-]{10,16}$/.test(to)) errors.push(`Row ${i + 2}: "${to}" is not a valid ${channel === 'email' ? 'email' : 'phone number'}`)
+      if (!to) errors.push(t('messaging.bulk.rowEmpty', { row: i + 2 }))
+      else if (channel === 'email' ? !/^\S+@\S+\.\S+$/.test(to) : !/^\+?[\d\s-]{10,16}$/.test(to)) errors.push(t(channel === 'email' ? 'messaging.bulk.rowBadEmail' : 'messaging.bulk.rowBadPhone', { row: i + 2, value: to }))
       const variables = Object.fromEntries(varCols.map(c => [c, r[c] ?? '']).filter(([, v]) => v !== ''))
       return { to, reference: r.reference || undefined, media_url: r.media_url || undefined, button_url: r.button_url || undefined, variables }
     }) : []
     const missing = (tpl?.tokens ?? []).filter(k => !varCols.includes(k))
     return { recipients, errors, varCols, missing }
-  }, [file, channel, tpl])
+  }, [file, channel, tpl, t])
 
   function sample() {
     const cols = ['to', ...(tpl?.tokens ?? ['first_name']), 'reference']
@@ -97,41 +99,48 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
     const r = await fetch(BASE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ channel, template: tpl.slug, recipients: parsed.recipients, reference: reference || undefined }) })
     const body = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return showToast(body.message ?? 'Could not start the job', 'error')
-    showToast(`Sending to ${body.total} recipients`, 'success')
+    if (!r.ok) return showToast(body.message ?? t('messaging.bulk.startError'), 'error')
+    showToast(t('messaging.bulk.sending', { total: body.total }), 'success')
     setFile(null)
     setRefresh(n => n + 1)
   }
 
   const cost = (parsed?.recipients.length ?? 0) * (prices[channel] ?? 0)
-  const shown = (templates ?? []).filter(t => `${t.name} ${t.slug}`.toLowerCase().includes(query.toLowerCase()))
+  const shown = (templates ?? []).filter(item => `${item.name} ${item.slug}`.toLowerCase().includes(query.toLowerCase()))
+  const channelName = channel === 'email' ? t('messaging.email') : CHANNELS.find(c => c.key === channel)?.label ?? channel
+  const codeTag = (chunks: ReactNode) => <code>{chunks}</code>
 
   const form = (
-    <Card title="New bulk send">
+    <Card title={t('messaging.bulk.newSend')}>
       <div className="space-y-5">
-        <Segmented<Channel> ariaLabel="Channel" size="sm" value={channel} onChange={k => { setChannel(k); setFile(null) }}
-          options={CHANNELS.map(c => ({ value: c.key, label: c.label, icon: c.icon }))} />
+        <Segmented<Channel> ariaLabel={t('messaging.channelLabel')} size="sm" value={channel} onChange={k => { setChannel(k); setFile(null) }}
+          options={CHANNELS.map(c => ({ value: c.key, label: c.key === 'email' ? t('messaging.email') : c.label, icon: c.icon }))} />
 
         <div>
-          <div className="mb-2 text-sm font-semibold">Template</div>
+          <div className="mb-2 text-sm font-semibold">{t('messaging.bulk.template')}</div>
           {tpl ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               <span className="text-sm font-medium">{tpl.name}</span><span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{tpl.slug}</span>
-              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ml-auto text-xs font-semibold org-brown">Change</button>
+              <button type="button" onClick={() => { setTpl(null); setFile(null) }} className="ml-auto text-xs font-semibold org-brown">{t('messaging.bulk.change')}</button>
             </div>
           ) : (
             <div className={`overflow-hidden rounded-lg ${fieldCls}`}>
               <div className="flex items-center gap-2 border-b border-border-default px-3"><Search className="w-4 h-4 text-foreground-muted" />
-                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search templates" aria-label="Search templates" className="h-9 w-full bg-transparent text-sm outline-none focus:shadow-none" />
+                <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.bulk.search')} aria-label={t('messaging.bulk.search')} className="h-9 w-full bg-transparent text-sm outline-none focus:shadow-none" />
               </div>
               <div className="max-h-56 overflow-y-auto">
                 {templates === null ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex items-center gap-3 px-3 py-2.5"><Sk className="h-3.5 w-40" /><Sk className="ml-auto h-3 w-24" /></div>) : shown.length === 0 ? (
                   <p className="p-3 text-xs text-foreground-muted">
-                    {query ? 'No templates match.' : <>No {CHANNELS.find(c => c.key === channel)?.label} templates yet. <a href={`/dashboard/messaging?tab=templates&channel=${channel}`} className="font-semibold ecom-accent-text hover:underline">Create one under Templates</a></>}
+                    {query
+                      ? t('messaging.bulk.noMatch')
+                      : t.rich('messaging.bulk.noneForChannel', {
+                          channel: channelName,
+                          link: chunks => <a href={`/dashboard/messaging?tab=templates&channel=${channel}`} className="font-semibold ecom-accent-text hover:underline">{chunks}</a>,
+                        })}
                   </p>
-                ) : shown.map(t => (
-                  <button key={t.slug} type="button" onClick={() => pickTemplate(t)} className={`flex w-full items-center gap-3 rounded-none px-3 py-2 text-left text-sm ecom-hover ${focusRing}`}>
-                    <span>{t.name || t.slug}</span><span className="ml-auto min-w-0 font-mono text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{t.slug}</span>
+                ) : shown.map(item => (
+                  <button key={item.slug} type="button" onClick={() => pickTemplate(item)} className={`flex w-full items-center gap-3 rounded-none px-3 py-2 text-left text-sm ecom-hover ${focusRing}`}>
+                    <span>{item.name || item.slug}</span><span className="ml-auto min-w-0 font-mono text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{item.slug}</span>
                   </button>
                 ))}
               </div>
@@ -142,44 +151,46 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
         {tpl && (!file ? (
           <div className="space-y-3">
             <p className="text-sm text-foreground-secondary">
-              Upload a CSV with a <code>to</code> column and one column per variable{tpl.tokens.length ? <>: {tpl.tokens.map(t => <code key={t} className="mx-0.5">{t}</code>)}</> : ' (this template has none)'}.
-              Optional: <code>reference</code>{channel === 'whatsapp' && <>, <code>media_url</code>, <code>button_url</code></>}.
+              {tpl.tokens.length
+                ? t.rich('messaging.bulk.csvVars', { code: codeTag, vars: () => <>{tpl.tokens.map(token => <code key={token} className="mx-0.5">{token}</code>)}</> })
+                : t.rich('messaging.bulk.csvNoVars', { code: codeTag })}{' '}
+              {t.rich(channel === 'whatsapp' ? 'messaging.bulk.optionalWhatsapp' : 'messaging.bulk.optional', { code: codeTag })}
             </p>
             <div className="flex flex-wrap gap-2">
               <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-              <button type="button" onClick={() => input.current?.click()} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-4 py-2 text-sm font-semibold text-white"><FileUp className="w-4 h-4" /> Upload CSV</button>
-              <button type="button" onClick={sample} className="inline-flex items-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold hover:bg-surface-secondary"><FileDown className="w-4 h-4" /> Sample CSV</button>
+              <button type="button" onClick={() => input.current?.click()} className="inline-flex items-center gap-1.5 rounded-full ecom-accent-bg px-4 py-2 text-sm font-semibold text-white"><FileUp className="w-4 h-4" /> {t('messaging.bulk.uploadCsv')}</button>
+              <button type="button" onClick={sample} className="inline-flex items-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold hover:bg-surface-secondary"><FileDown className="w-4 h-4" /> {t('messaging.bulk.sampleCsv')}</button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
               <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
-              <span className="text-xs text-foreground-muted">{parsed!.recipients.length} recipients</span>
-              <button type="button" aria-label="Remove file" onClick={() => setFile(null)} className="ml-auto rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary"><X className="w-4 h-4" /></button>
+              <span className="text-xs text-foreground-muted">{t('messaging.bulk.recipients', { count: parsed!.recipients.length })}</span>
+              <button type="button" aria-label={t('messaging.bulk.removeFile')} onClick={() => setFile(null)} className="ml-auto rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary"><X className="w-4 h-4" /></button>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
               {parsed!.varCols.map(c => <span key={c} className={`rounded-full px-2 py-0.5 ${tpl.tokens.includes(c) ? 'org-sage org-sage-text' : 'org-sand'}`}>{c}</span>)}
-              {parsed!.missing.map(c => <span key={c} className="rounded-full bg-[#f6d5cc] px-2 py-0.5 text-[#8a2e1f]">missing: {c}</span>)}
+              {parsed!.missing.map(c => <span key={c} className="rounded-full bg-[#f6d5cc] px-2 py-0.5 text-[#8a2e1f]">{t('messaging.bulk.missingColumn', { column: c })}</span>)}
             </div>
-            <label className="block text-xs text-foreground-muted">Job name
+            <label className="block text-xs text-foreground-muted">{t('messaging.bulk.jobName')}
               <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
-                <AIEnrichButton placement="inline" fieldLabel="Bulk send name" value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk message job (channel ${channel}, template ${tpl?.name ?? ''}).`} /></div>
+                <AIEnrichButton placement="inline" fieldLabel={t('messaging.bulk.nameField')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk message job (channel ${channel}, template ${tpl?.name ?? ''}).`} /></div>
             </label>
             {parsed!.errors.length > 0 && (
               <div className="rounded-lg bg-[#f6d5cc]/60 p-3 text-xs text-[#8a2e1f]">
-                <div className="mb-1 font-semibold">{parsed!.errors.length} problem{parsed!.errors.length > 1 ? 's' : ''} — fix the CSV and upload again</div>
+                <div className="mb-1 font-semibold">{t('messaging.bulk.problems', { count: parsed!.errors.length })}</div>
                 <ul className="list-disc space-y-0.5 pl-4">{parsed!.errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
               </div>
             )}
-            {parsed!.missing.length > 0 && <p className="text-xs text-foreground-muted">Add the missing columns — a message without a variable it needs fails (store details and the date are filled in automatically).</p>}
+            {parsed!.missing.length > 0 && <p className="text-xs text-foreground-muted">{t('messaging.bulk.addColumns')}</p>}
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span className={`text-xs ${cost > balance ? 'text-[#8a2e1f]' : 'text-foreground-muted'}`}>
-                Cost about {fmt(cost)}{channel !== 'email' ? ' (exact after delivery)' : ''} · wallet {fmt(balance)}{cost > balance ? ' — top up, or the job stops part-way' : ''}
+                {t(channel !== 'email' ? 'messaging.bulk.costExact' : 'messaging.bulk.cost', { cost: fmt(cost), balance: fmt(balance) })}{cost > balance ? ` — ${t('messaging.bulk.topUpOrStop')}` : ''}
               </span>
               <button type="button" disabled={busy || !parsed!.recipients.length || parsed!.errors.length > 0 || parsed!.recipients.length > 10000} onClick={start}
                 className={primaryBtn}>
-                {busy && <Loader2 className="w-4 h-4 animate-spin" />} Send to {parsed!.recipients.length}
+                {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('messaging.bulk.sendTo', { count: parsed!.recipients.length })}
               </button>
             </div>
           </div>
@@ -193,7 +204,7 @@ export default function BulkMessages({ prices, balance }: { prices: Record<strin
       base={BASE}
       form={form}
       refreshKey={refresh}
-      columns={['To', 'Reference', 'Delivery', 'Charged']}
+      columns={[t('messaging.columns.to'), t('messaging.bulk.reference'), t('messaging.bulk.delivery'), t('messaging.columns.charged')]}
       row={(it: BulkItem) => [
         <span key="t" className="font-mono text-xs">{it.to}</span>,
         <span key="r" className="text-xs">{it.reference ?? '—'}</span>,

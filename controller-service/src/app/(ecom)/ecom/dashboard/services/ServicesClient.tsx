@@ -3,21 +3,25 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Check, Clock, FileText, Loader2, MessageSquare, XCircle } from 'lucide-react'
 import type { ApiService, ServiceState } from '@controller/lib/ecom/service-states'
 import type { KybItem } from '@controller/lib/kyb/requirements'
-import { REVIEW_TIME, STATUS_LABEL } from '@controller/lib/ecom/console-copy'
 import { primaryBtn, secondaryBtn } from '../../onboard/ui'
-import { DOCUMENT_POINTS, InvoicePreview, MESSAGING_POINTS, WhatsAppPreview, rupees } from '../../_ui/service-previews'
+import { DOCUMENT_POINT_KEYS, InvoicePreview, MESSAGING_POINT_KEYS, WhatsAppPreview, rupees } from '../../_ui/service-previews'
 import { kybCall } from '../business/api'
 import { TodoList, owedCount, todoRows, type KybGate, type TodoRow } from '../business/KybChecklist'
 
 type Prices = { messages: Record<string, number>; documents: Record<string, number>; media: number }
 
-const INFO: Record<ApiService, { title: string; blurb: string; icon: typeof FileText; points: string[]; href: string }> = {
-  messaging: { title: 'Messaging API', blurb: 'WhatsApp, SMS and email to your customers from one API call.', icon: MessageSquare, points: MESSAGING_POINTS, href: '/dashboard/messaging' },
-  documents: { title: 'Documents API', blurb: 'GST invoices and business documents as a PDF and a shareable link.', icon: FileText, points: DOCUMENT_POINTS, href: '/dashboard/documents' },
-}
+// i18n-keys: controller.ecom.services.cards.*
+// i18n-keys: controller.ecom.site.apiPoints.*
+// i18n-keys: controller.ecom.shared.serviceName.*
+// i18n-keys: controller.ecom.shared.serviceStatus.*
+const INFO = {
+  messaging: { icon: MessageSquare, points: MESSAGING_POINT_KEYS, href: '/dashboard/messaging' },
+  documents: { icon: FileText, points: DOCUMENT_POINT_KEYS, href: '/dashboard/documents' },
+} as const
 
 /**
  * One card per API service; `compact` is the Overview's version for services not yet live. A service is requested only
@@ -48,6 +52,7 @@ export default function ServicesClient({ states, prices, compact = false, kyb: g
 }
 
 function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiService; state: ServiceState; prices: Prices; compact: boolean; kyb: KybGate | null | undefined }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -55,10 +60,10 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   const [missing, setMissing] = useState<TodoRow[] | null>(null)
   const info = INFO[service]
   const Icon = info.icon
-  const short = service === 'messaging' ? 'Messaging' : 'Documents'
+  const short = t(`shared.serviceName.${service}`)
   const priceRows: [string, number][] = service === 'messaging'
-    ? [['WhatsApp', prices.messages.whatsapp], ['SMS', prices.messages.sms], ['Email', prices.messages.email], ['Image hosting', prices.media]]
-    : [['Invoice', prices.documents.invoice], ['Quotation', prices.documents.quotation], ['Receipt', prices.documents.receipt], ['Packing slip', prices.documents.packing_slip], ['Label', prices.documents.label], ['Purchase order', prices.documents.purchase_order]]
+    ? [['WhatsApp', prices.messages.whatsapp], ['SMS', prices.messages.sms], [t('services.price.email'), prices.messages.email], [t('services.price.imageHosting'), prices.media]]
+    : [[t('services.price.invoice'), prices.documents.invoice], [t('services.price.quotation'), prices.documents.quotation], [t('services.price.receipt'), prices.documents.receipt], [t('services.price.packingSlip'), prices.documents.packing_slip], [t('services.price.label'), prices.documents.label], [t('services.price.purchaseOrder'), prices.documents.purchase_order]]
 
   const requestable = state.status === 'off' || state.status === 'rejected'
   const gate = kyb?.services[service]
@@ -75,11 +80,11 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
     if (r.status === 409 && d.code === 'kyb_required') {
       const miss: { item: KybItem; label: string; problem?: string }[] = d.missing?.[service] ?? []
       if (miss.length) setMissing(miss.map(m => ({ item: m.item, label: m.label, problem: m.problem })))
-      else setError(d.error || 'Verify your business first.')
+      else setError(d.error || t('services.verifyFirstError'))
       setBusy(false)
       return
     }
-    if (!r.ok) { setError(d.message || d.error || 'Could not add the service'); setBusy(false); return }
+    if (!r.ok) { setError(d.message || d.error || t('services.addError')); setBusy(false); return }
     router.refresh()
   }
 
@@ -89,8 +94,8 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
         <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full org-sand"><Icon className="h-5 w-5 text-foreground" /></span>
           <div>
-            <h2 className="font-display text-lg font-black text-foreground">{info.title}</h2>
-            <p className="text-sm text-foreground-secondary">{info.blurb}</p>
+            <h2 className="font-display text-lg font-black text-foreground">{t(`services.cards.${service}.title`)}</h2>
+            <p className="text-sm text-foreground-secondary">{t(`services.cards.${service}.blurb`)}</p>
           </div>
         </div>
         <StatusBadge state={state} />
@@ -99,7 +104,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
       {!compact && (
         <>
           <ul className="mt-5 space-y-2 text-sm text-foreground-secondary">
-            {info.points.map(t => <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />{t}</li>)}
+            {info.points.map(key => <li key={key} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground-muted" />{t(key)}</li>)}
           </ul>
           <div className="mt-5 rounded-2xl org-sand p-4">{service === 'messaging' ? <WhatsAppPreview /> : <InvoicePreview />}</div>
         </>
@@ -110,20 +115,24 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           <span key={label} className="rounded-full border border-border-default px-3 py-1 text-xs text-foreground"><b className="tabular-nums">{rupees(n)}</b> {label}</span>
         ))}
       </div>
-      <p className="mt-2 text-xs text-foreground-muted">{service === 'messaging' ? 'Per send' : 'Per document'}, charged from your wallet.</p>
+      <p className="mt-2 text-xs text-foreground-muted">{service === 'messaging' ? t('services.perSend') : t('services.perDocument')}</p>
 
       {state.status === 'rejected' && state.note && <p className="mt-4 rounded-xl org-peach px-4 py-3 text-sm text-foreground">{state.note}</p>}
 
       {blocked && (
         <div className="mt-4 rounded-2xl org-peach px-4 py-3">
-          <p className="text-sm font-semibold text-foreground">{state.status === 'pending' ? 'Jeffi can approve it once your business is verified' : 'Verify your business first'}</p>
+          <p className="text-sm font-semibold text-foreground">{state.status === 'pending' ? t('services.approveOnceVerified') : t('services.verifyFirst')}</p>
           {compact ? (
             <p className="mt-0.5 text-sm text-foreground-secondary">
-              {owed ? `${owed === 1 ? 'One thing' : `${owed} things`} to do before ${state.status === 'pending' ? 'approval' : `you can add ${short}`}.` : 'We’re checking your documents.'}
+              {!owed
+                ? t('services.checkingDocs')
+                : state.status === 'pending'
+                  ? t('services.todoBeforeApproval', { count: owed })
+                  : t('services.todoBeforeAdd', { count: owed, name: short })}
             </p>
           ) : (
             <>
-              <p className="mt-0.5 text-sm text-foreground-secondary">{short} needs these before Jeffi can switch it on:</p>
+              <p className="mt-0.5 text-sm text-foreground-secondary">{t('services.needsThese', { name: short })}</p>
               <TodoList rows={rows} service={service} className="mt-2" />
             </>
           )}
@@ -132,29 +141,30 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
       {error && <p className="mt-4 text-sm text-[#8a2e1f]">{error}</p>}
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-        {state.status === 'live' && <Link href={info.href} className={primaryBtn}>Open {short}</Link>}
-        {blocked && <Link href={`/dashboard/business?for=${service}`} className={primaryBtn}>Verify your business</Link>}
+        {state.status === 'live' && <Link href={info.href} className={primaryBtn}>{t('services.open', { name: short })}</Link>}
+        {blocked && <Link href={`/dashboard/business?for=${service}`} className={primaryBtn}>{t('services.verifyBusiness')}</Link>}
         {requestable && (
           <button
             type="button"
             onClick={add}
             disabled={busy || blocked || loadingKyb}
-            title={blocked ? `Verify your business before you add ${short}` : undefined}
+            title={blocked ? t('services.verifyBeforeAdd', { name: short }) : undefined}
             className={blocked ? secondaryBtn : primaryBtn}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {state.status === 'rejected' ? 'Request again' : `Add ${short}`}
+            {state.status === 'rejected' ? t('services.requestAgain') : t('services.add', { name: short })}
           </button>
         )}
-        {state.status === 'pending' && !blocked && <span className="text-sm text-foreground-secondary">Jeffi is reviewing it, usually within {REVIEW_TIME}. You can create API keys meanwhile.</span>}
-        {compact && <Link href="/dashboard/services" className="text-sm font-semibold ecom-accent-text hover:underline">Learn more</Link>}
-        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="text-sm font-semibold text-foreground-secondary hover:text-foreground">API keys</Link>}
+        {state.status === 'pending' && !blocked && <span className="text-sm text-foreground-secondary">{t('services.reviewing', { reviewTime: t('shared.reviewTime') })}</span>}
+        {compact && <Link href="/dashboard/services" className="text-sm font-semibold ecom-accent-text hover:underline">{t('services.learnMore')}</Link>}
+        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="text-sm font-semibold text-foreground-secondary hover:text-foreground">{t('services.apiKeys')}</Link>}
       </div>
     </section>
   )
 }
 
 function StatusBadge({ state }: { state: ServiceState }) {
+  const t = useTranslations('controller.ecom')
   const map = {
     live: { cls: 'bg-[var(--console-sage)] text-[var(--console-sage-deep)]', Icon: Check },
     pending: { cls: 'org-peach text-foreground', Icon: Clock },
@@ -163,7 +173,7 @@ function StatusBadge({ state }: { state: ServiceState }) {
   }[state.status]
   return (
     <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${map.cls}`}>
-      {map.Icon && <map.Icon className="h-3.5 w-3.5" />}{STATUS_LABEL[state.status]}
+      {map.Icon && <map.Icon className="h-3.5 w-3.5" />}{t(`shared.serviceStatus.${state.status}`)}
     </span>
   )
 }

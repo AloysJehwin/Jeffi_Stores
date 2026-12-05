@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MinusCircle, RotateCcw, Trash2, Upload, XCircle } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
-import { VERDICT_LABEL, type CheckStatus } from '@controller/lib/kyb/extract'
+import type { CheckStatus } from '@controller/lib/kyb/extract'
 import { KYB_DOCS, docNumberProblem, formatDocNumber } from '@controller/lib/kyb/requirements'
 import type { KybDocView, KybView } from '@controller/lib/kyb/view'
 import { Badge, fieldInput, fieldLabel, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
@@ -21,27 +23,28 @@ const noteBox = 'mt-3 rounded-xl px-3.5 py-2.5 text-sm'
 
 type Tone = 'sage' | 'peach' | 'red' | 'muted'
 
-const CHECK: Record<CheckStatus, { Icon: typeof CheckCircle2; cls: string; label: string }> = {
-  pass: { Icon: CheckCircle2, cls: 'org-sage-text', label: 'Matches' },
-  warn: { Icon: AlertTriangle, cls: 'org-brown', label: 'For a reviewer' },
-  fail: { Icon: XCircle, cls: 'text-[#8a2e1f]', label: 'Doesn’t match' },
-  missing: { Icon: MinusCircle, cls: 'text-foreground-muted', label: 'Not found' },
+const CHECK: Record<CheckStatus, { Icon: typeof CheckCircle2; cls: string }> = {
+  pass: { Icon: CheckCircle2, cls: 'org-sage-text' },
+  warn: { Icon: AlertTriangle, cls: 'org-brown' },
+  fail: { Icon: XCircle, cls: 'text-[#8a2e1f]' },
+  missing: { Icon: MinusCircle, cls: 'text-foreground-muted' },
 }
 
-const dayOf = (v: string | Date) => new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
-const dateOf = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 
-export function docPill(d: KybDocView): { label: string; tone: Tone; busy?: boolean } {
-  if (d.status === 'approved') return { label: 'Approved', tone: 'sage' }
-  if (d.status === 'rejected') return { label: 'Not accepted', tone: 'red' }
-  if (d.status === 'expired') return { label: 'Expired', tone: 'red' }
-  if (d.analysisStatus === 'pending') return { label: 'Checking…', tone: 'muted', busy: true }
-  if (d.analysisStatus === 'failed') return { label: 'Couldn’t check automatically, a reviewer will', tone: 'peach' }
+/** `id` names the label: `business.docCard.pill.<id>`. */
+export function docPill(d: KybDocView): { id: string; tone: Tone; busy?: boolean } {
+  if (d.status === 'approved') return { id: 'approved', tone: 'sage' }
+  if (d.status === 'rejected') return { id: 'rejected', tone: 'red' }
+  if (d.status === 'expired') return { id: 'expired', tone: 'red' }
+  if (d.analysisStatus === 'pending') return { id: 'checking', tone: 'muted', busy: true }
+  if (d.analysisStatus === 'failed') return { id: 'failed', tone: 'peach' }
   const v = d.analysis?.verdict
-  if (!v) return { label: 'Waiting for a reviewer', tone: 'peach' }
-  return { label: VERDICT_LABEL[v], tone: v === 'verified' ? 'sage' : v === 'review' ? 'peach' : 'red' }
+  if (!v) return { id: 'waiting', tone: 'peach' }
+  return { id: v, tone: v === 'verified' ? 'sage' : v === 'review' ? 'peach' : 'red' }
 }
 
+// i18n-keys: controller.ecom.business.docs.*, controller.ecom.business.docCard.pill.*, controller.ecom.business.docCard.check.*, controller.ecom.business.apiError.*
 export default function DocCard({
   docType,
   doc,
@@ -64,6 +67,8 @@ export default function DocCard({
   stalled?: boolean
   onKyb: (kyb: KybView) => void
 }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const confirm = useConfirm()
   const { showToast } = useToast()
   const [replacing, setReplacing] = useState(false)
@@ -78,16 +83,20 @@ export default function DocCard({
   if (!spec) return null
 
   const id = `kyb-doc-${docType}`
-  const name = spec.label.replace(/\s*\([^)]*\)$/, '')
+  const label = t(`business.docs.${docType}.label`)
+  const name = label.replace(/\s*\([^)]*\)$/, '')
   // The PAN card and GST certificate are checked against the PAN and GSTIN saved above; proofs carry their own number.
   const withNumber = docType !== 'pan_card' && docType !== 'gst_cert' && !!spec.numberLabel
+  const numberLabel = withNumber ? t(`business.docs.${docType}.numberLabel`) : ''
   const numberProblem = !withNumber
     ? null
     : !number.trim()
       ? docType === 'partnership_deed'
         ? null
-        : `Enter the ${spec.numberLabel?.replace(/^Registration/, 'registration')}.`
-      : docNumberProblem(docType, number)
+        : t(`business.docs.${docType}.enterNumber`)
+      : number.trim().length < 3
+        ? t('business.docCard.checkNumber', { label: numberLabel })
+        : docNumberProblem(docType, number)
   const numberError = errors.number || (numberLeft ? numberProblem : null)
   const showForm = !doc || replacing
   const pill = doc ? docPill(doc) : null
@@ -97,9 +106,11 @@ export default function DocCard({
   const canExplain = !!doc && doc.status === 'pending' && doc.analysisStatus !== 'pending' && (verdict === 'mismatch' || verdict === 'unreadable') && !doc.ownerNote
   const canRecheck = !!doc && doc.status !== 'approved' && (doc.analysisStatus === 'failed' || (settled && !!doc.analysis && !doc.current) || (stalled && doc.analysisStatus === 'pending'))
 
+  const said = (r: { error: string; fallback?: 'network' | 'generic' }) => (r.fallback ? t(`business.apiError.${r.fallback}`) : r.error)
+
   async function startReplace() {
     if (doc?.status === 'approved') {
-      const ok = await confirm({ title: `Replace your ${name}?`, message: 'This one is approved. The new copy goes back to review and is checked again.', confirmLabel: 'Replace' })
+      const ok = await confirm({ title: t('business.docCard.replaceTitle', { name }), message: t('business.docCard.replaceMessage'), confirmLabel: t('business.docCard.replace') })
       if (!ok) return
     }
     setNumber(doc?.number ?? '')
@@ -111,8 +122,8 @@ export default function DocCard({
   async function upload(file: File) {
     setNumberLeft(true)
     if (numberProblem) return setErrors({ number: numberProblem })
-    if (file.size > MAX_BYTES) return setErrors({ file: 'The file is over 5 MB. Upload a smaller copy.' })
-    if (!TYPES.includes(file.type)) return setErrors({ file: 'Upload a PDF, JPG, PNG or WebP file.' })
+    if (file.size > MAX_BYTES) return setErrors({ file: t('business.docCard.tooBig') })
+    if (!TYPES.includes(file.type)) return setErrors({ file: t('business.docCard.wrongType') })
     setBusy('upload')
     setErrors({})
     const fd = new FormData()
@@ -124,43 +135,43 @@ export default function DocCard({
     setBusy(null)
     if (!r.ok) {
       const { number: n, expiresOn: e } = r.fields
-      return setErrors({ number: n, expiresOn: e, file: n || e ? undefined : r.error })
+      return setErrors({ number: n, expiresOn: e, file: n || e ? undefined : said(r) })
     }
     setReplacing(false)
     setNumberLeft(false)
     onKyb(r.kyb)
-    showToast(`${name} uploaded.`, 'success')
+    showToast(t('business.docCard.uploadedToast', { name }), 'success')
   }
 
   async function sendNote() {
-    if (ownerNote.trim().length < 10) return setErrors({ ownerNote: 'Explain in a sentence or two.' })
+    if (ownerNote.trim().length < 10) return setErrors({ ownerNote: t('business.docCard.explainShort') })
     setBusy('note')
     const r = await kybCall(`/api/ecom/kyb/documents/${docType}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ownerNote: ownerNote.trim() }) })
     setBusy(null)
-    if (!r.ok) return setErrors({ ownerNote: r.fields.ownerNote ?? r.error })
+    if (!r.ok) return setErrors({ ownerNote: r.fields.ownerNote ?? said(r) })
     setExplaining(false)
     setOwnerNote('')
     setErrors({})
     onKyb(r.kyb)
-    showToast(`${name} sent to a reviewer with your note.`, 'success')
+    showToast(t('business.docCard.noteSent', { name }), 'success')
   }
 
   async function remove() {
-    const ok = await confirm({ title: `Remove the ${name}?`, message: 'It comes off your business verification. You can upload another one afterwards.', confirmLabel: 'Remove', variant: 'danger' })
+    const ok = await confirm({ title: t('business.docCard.removeTitle', { name }), message: t('business.docCard.removeMessage'), confirmLabel: t('business.docCard.remove'), variant: 'danger' })
     if (!ok) return
     setBusy('remove')
     const r = await kybCall(`/api/ecom/kyb/documents/${docType}`, { method: 'DELETE' })
     setBusy(null)
-    if (!r.ok) return showToast(r.error, 'error')
+    if (!r.ok) return showToast(said(r), 'error')
     onKyb(r.kyb)
-    showToast(`${name} removed.`, 'success')
+    showToast(t('business.docCard.removedToast', { name }), 'success')
   }
 
   async function recheck() {
     setBusy('recheck')
     const r = await kybCall('/api/ecom/kyb/recheck', { method: 'POST' })
     setBusy(null)
-    if (!r.ok) return showToast(r.error, 'error')
+    if (!r.ok) return showToast(said(r), 'error')
     onKyb(r.kyb)
   }
 
@@ -168,44 +179,45 @@ export default function DocCard({
     <div id={id} className="rounded-xl border border-border-default bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="break-words text-sm font-semibold text-foreground">{spec.label}</h3>
+          <h3 className="break-words text-sm font-semibold text-foreground">{label}</h3>
           {doc ? (
             <p className="mt-0.5 break-words text-xs text-foreground-muted">
-              {doc.fileName || 'File on record'} · Uploaded {dayOf(doc.uploadedAt)}
+              {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY) })}
               {withNumber && doc.number && (
                 <>
                   {' · '}
-                  {spec.numberLabel?.split(',')[0]} <span className="font-mono text-foreground-secondary">{doc.number}</span>
+                  {numberLabel.split(',')[0]} <span className="font-mono text-foreground-secondary">{doc.number}</span>
                 </>
               )}
-              {doc.expiresOn && <> · Valid until {dateOf(doc.expiresOn)}</>}
+              {doc.expiresOn && <> · {t('business.docCard.validUntilDate', { date: formatDate(`${doc.expiresOn}T00:00:00Z`, locale, DAY, 'UTC') })}</>}
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-foreground-muted">{spec.hint}</p>
+            <p className="mt-0.5 text-xs text-foreground-muted">{t(`business.docs.${docType}.hint`)}</p>
           )}
         </div>
         <div aria-live="polite" className="flex flex-wrap items-center gap-1.5">
           {pill && (
             <Badge tone={pill.tone}>
               {pill.busy && <Loader2 aria-hidden className="mr-1 h-3 w-3 animate-spin" />}
-              {pill.label}
+              {t(`business.docCard.pill.${pill.id}`)}
             </Badge>
           )}
-          {doc?.ownerNote && doc.status === 'pending' && <Badge tone="muted">Sent for review</Badge>}
+          {doc?.ownerNote && doc.status === 'pending' && <Badge tone="muted">{t('business.docCard.sentForReview')}</Badge>}
         </div>
       </div>
 
       {note && <p className="mt-2 text-sm text-[#8a2e1f]">{note}</p>}
 
       {settled && doc?.analysis && doc.analysis.checks.length > 0 && (
-        <ul className="mt-3 space-y-1.5" aria-label="What the check found">
+        <ul className="mt-3 space-y-1.5" aria-label={t('business.docCard.checksAria')}>
           {doc.analysis.checks.map((c, i) => {
-            const k = CHECK[c.status] ?? CHECK.missing
+            const status = CHECK[c.status] ? c.status : 'missing'
+            const k = CHECK[status]
             return (
               <li key={`${c.field}-${i}`} className="flex items-start gap-2 text-sm">
                 <k.Icon aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${k.cls}`} />
                 <span className="min-w-0 break-words text-foreground-secondary">
-                  <span className="sr-only">{k.label}: </span>
+                  <span className="sr-only">{t(`business.docCard.check.${status}`)}: </span>
                   {c.message}
                 </span>
               </li>
@@ -213,24 +225,24 @@ export default function DocCard({
           })}
         </ul>
       )}
-      {settled && doc?.analysis && !doc.current && <p className="mt-2 text-xs text-foreground-muted">Your business details changed after this check.</p>}
-      {stalled && doc?.analysisStatus === 'pending' && <p className="mt-2 text-xs text-foreground-muted">This is taking longer than usual.</p>}
+      {settled && doc?.analysis && !doc.current && <p className="mt-2 text-xs text-foreground-muted">{t('business.docCard.detailsChanged')}</p>}
+      {stalled && doc?.analysisStatus === 'pending' && <p className="mt-2 text-xs text-foreground-muted">{t('business.docCard.slow')}</p>}
 
       {doc?.status === 'rejected' && (
         <div className={`${noteBox} bg-[#f2d4cd] text-[#8a2e1f]`}>
-          <span className="font-semibold">Why it was not accepted: </span>
-          {doc.reviewNote || 'Upload a clear, complete and current copy.'}
+          <span className="font-semibold">{t('business.docCard.whyRejected')} </span>
+          {doc.reviewNote || t('business.docCard.uploadClear')}
         </div>
       )}
       {doc && doc.status !== 'rejected' && doc.reviewNote && (
         <div className={`${noteBox} bg-surface-secondary text-foreground-secondary`}>
-          <span className="font-semibold">Note from our review: </span>
+          <span className="font-semibold">{t('business.reviewNote')} </span>
           {doc.reviewNote}
         </div>
       )}
       {doc?.ownerNote && (
         <div className={`${noteBox} bg-surface-secondary text-foreground-secondary`}>
-          <span className="font-semibold">Your note for the reviewer: </span>
+          <span className="font-semibold">{t('business.docCard.yourNote')} </span>
           {doc.ownerNote}
         </div>
       )}
@@ -238,7 +250,7 @@ export default function DocCard({
       {explaining && (
         <div className="mt-4 space-y-2">
           <label htmlFor={`${id}-note`} className={fieldLabel}>
-            Why is this document right?
+            {t('business.docCard.whyRight')}
           </label>
           <textarea
             id={`${id}-note`}
@@ -246,7 +258,7 @@ export default function DocCard({
             maxLength={1000}
             className={fieldInput}
             value={ownerNote}
-            placeholder="For example: the business changed its name in 2024 and the certificate still shows the old one."
+            placeholder={t('business.docCard.notePlaceholder')}
             aria-invalid={!!errors.ownerNote || undefined}
             aria-describedby={errors.ownerNote ? `${id}-note-error` : `${id}-note-hint`}
             onChange={e => {
@@ -260,13 +272,13 @@ export default function DocCard({
             </p>
           ) : (
             <p id={`${id}-note-hint`} className="text-xs text-foreground-muted">
-              A reviewer reads this with the document as it is.
+              {t('business.docCard.noteHint')}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primaryBtn} disabled={busy === 'note'} onClick={sendNote}>
               {busy === 'note' && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-              {busy === 'note' ? 'Sending…' : 'Send for review'}
+              {busy === 'note' ? t('business.docCard.sending') : t('business.docCard.sendForReview')}
             </button>
             <button
               type="button"
@@ -277,7 +289,7 @@ export default function DocCard({
                 setErrors({})
               }}
             >
-              Cancel
+              {t('business.docCard.cancel')}
             </button>
           </div>
         </div>
@@ -288,13 +300,13 @@ export default function DocCard({
           <p className="mt-3 rounded-xl bg-surface-secondary px-3.5 py-2.5 text-sm text-foreground-secondary">{blocked}</p>
         ) : (
           <div className="mt-4 space-y-3">
-            {doc && <p className="text-xs text-foreground-muted">{spec.hint}</p>}
+            {doc && <p className="text-xs text-foreground-muted">{t(`business.docs.${docType}.hint`)}</p>}
             {(withNumber || spec.expires) && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {withNumber && (
                   <div>
                     <label htmlFor={`${id}-number`} className={fieldLabel}>
-                      {spec.numberLabel}
+                      {numberLabel}
                     </label>
                     <input
                       id={`${id}-number`}
@@ -325,13 +337,13 @@ export default function DocCard({
                 {spec.expires && (
                   <div>
                     <span className={fieldLabel}>
-                      Valid until <span className="font-normal text-foreground-muted">(if it has an expiry date)</span>
+                      {t('business.docCard.validUntil')} <span className="font-normal text-foreground-muted">{t('business.docCard.ifExpiry')}</span>
                     </span>
                     <DatePicker
-                      aria-label="Valid until"
+                      aria-label={t('business.docCard.validUntil')}
                       className="w-full"
                       triggerClassName={fieldInput}
-                      placeholder="Pick a date"
+                      placeholder={t('business.docCard.pickDate')}
                       min={today}
                       value={expiresOn}
                       clearable
@@ -350,7 +362,7 @@ export default function DocCard({
                 className={`ecom-field flex min-h-11 items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
               >
                 {busy === 'upload' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Upload aria-hidden className="h-4 w-4" />}
-                {busy === 'upload' ? 'Uploading and checking…' : doc ? 'Choose the new file' : `Upload the ${name}`}
+                {busy === 'upload' ? t('business.docCard.uploading') : doc ? t('business.docCard.chooseNew') : t('business.docCard.uploadThe', { name })}
                 <input
                   type="file"
                   className="sr-only"
@@ -370,12 +382,12 @@ export default function DocCard({
                 </p>
               )}
               <p id={`${id}-file-hint`} className="mt-1 text-xs text-foreground-muted">
-                PDF, JPG, PNG or WebP, up to 5 MB. It is checked as soon as it uploads, which can take up to 20 seconds.
+                {t('business.docCard.fileHint')}
               </p>
             </div>
             {replacing && (
               <button type="button" className={ghostBtn} disabled={busy === 'upload'} onClick={() => setReplacing(false)}>
-                Cancel
+                {t('business.docCard.cancel')}
               </button>
             )}
           </div>
@@ -384,28 +396,28 @@ export default function DocCard({
       {doc && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <a href={`/api/ecom/compliance/${doc.id}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>
-            View <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+            {t('business.docCard.view')} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
           </a>
           {!replacing && !blocked && (
             <button type="button" className={urgent ? primaryBtn : secondaryBtn} disabled={!!busy} onClick={startReplace}>
-              Upload again
+              {t('business.docCard.uploadAgain')}
             </button>
           )}
           {canExplain && !explaining && (
             <button type="button" className={secondaryBtn} disabled={!!busy} onClick={() => setExplaining(true)}>
-              Explain and send for review
+              {t('business.docCard.explain')}
             </button>
           )}
           {canRecheck && (
             <button type="button" className={ghostBtn} disabled={!!busy} onClick={recheck}>
               {busy === 'recheck' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <RotateCcw aria-hidden className="h-4 w-4" />}
-              Check again
+              {t('business.docCard.checkAgain')}
             </button>
           )}
           {removable && doc.status !== 'approved' && (
             <button type="button" className={ghostBtn} disabled={!!busy} onClick={remove}>
               {busy === 'remove' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Trash2 aria-hidden className="h-4 w-4" />}
-              Remove
+              {t('business.docCard.remove')}
             </button>
           )}
         </div>

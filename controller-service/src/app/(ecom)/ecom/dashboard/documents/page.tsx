@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { priceList } from '@jeffi/pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { serviceStates } from '@controller/lib/ecom/service-states'
@@ -8,7 +9,11 @@ import ServiceNotOn from '../services/ServiceNotOn'
 import DocumentsClient from './DocumentsClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Documents' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('documents.title') }
+}
 
 export default async function DocumentsPage() {
   const { tenant } = await loadOwnerContext()
@@ -25,9 +30,10 @@ export default async function DocumentsPage() {
     return <DocumentsClient seller={seller} prices={priceList().documents} balance={Number(wallet?.balance ?? 0)} />
   }
   const { documents } = await serviceStates(tenant)
+  const t = await getTranslations('controller.ecom')
   return (
     <>
-      <PageHeader eyebrow="Developers" title="Documents" description="Every PDF rendered through your API keys, and the design they use." />
+      <PageHeader eyebrow={t('documents.eyebrow')} title={t('documents.title')} description={t('documents.description')} />
       <ServiceNotOn service="documents" state={documents} />
     </>
   )

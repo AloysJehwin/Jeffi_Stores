@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Copy, ImagePlus, Loader2, Terminal, Trash2 } from 'lucide-react'
 import { Card } from '../_components/Card'
 import PdfPreview from '@/components/ui/PdfPreview'
@@ -9,15 +10,12 @@ import PlayDialog, { PlayButton } from '../_components/PlayDialog'
 import type { Seller } from './BulkDocuments'
 import { ChoiceCards, Segmented, fieldCls, focusRing } from '../../_ui'
 import { disabledBtn, primaryBtn } from '../../onboard/ui'
+import { DOCUMENT_TYPES } from './columns'
 
 interface Design { key: string; name: string; description: string; accent: string; font: string; thumbnail_url: string }
 interface Settings { design: string | null; accent: string | null; font: string | null; has_logo: boolean }
 
 const API = '/api/ecom/svc/documents'
-const TYPES = [
-  { key: 'invoice', label: 'Invoice' }, { key: 'quotation', label: 'Quotation' }, { key: 'receipt', label: 'Receipt' },
-  { key: 'packing_slip', label: 'Packing slip' }, { key: 'label', label: 'Label' }, { key: 'purchase_order', label: 'PO' },
-]
 const SWATCHES = ['#4f46e5', '#0f766e', '#1e3a5f', '#b91c1c', '#c2410c', '#a16207', '#15803d', '#7c3aed', '#db2777', '#111827']
 const HEX = /^#[0-9a-fA-F]{6}$/
 
@@ -31,7 +29,9 @@ const FONT_STACK: Record<string, string> = {
   system: '"Noto Sans", ui-sans-serif, system-ui, sans-serif',
 }
 
+// i18n-keys: controller.ecom.documents.types.*
 export default function DesignsPanel({ seller, prices }: { seller: Seller | null; prices: Record<string, number> }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const [play, setPlay] = useState<{ kind: 'document'; design: string; name: string } | null>(null)
   const [designs, setDesigns] = useState<Design[] | null>(null)
@@ -69,8 +69,8 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
     if (accent) q.set('accent', accent)
     if (font) q.set('font', font)
     q.set('v', String(logoV))
-    const t = setTimeout(() => setPreviewUrl(`${API}/designs/${design}/preview/${type}?${q}`), 250)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setPreviewUrl(`${API}/designs/${design}/preview/${type}?${q}`), 250)
+    return () => clearTimeout(timer)
   }, [design, type, accent, font, logoV])
 
   async function save() {
@@ -78,20 +78,20 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
     const r = await fetch(`${API}/settings`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ design, accent, font }) })
     const body = await r.json().catch(() => ({}))
     setBusy(null)
-    if (!r.ok) return showToast(body.message ?? 'Could not save', 'error')
+    if (!r.ok) return showToast(body.message ?? t('documents.designs.saveError'), 'error')
     setSaved(body)
-    showToast('Document design saved', 'success')
+    showToast(t('documents.designs.saved'), 'success')
   }
 
   async function uploadLogo(f: File | null) {
-    if (f && f.size > 1_000_000) return showToast('Logo must be 1 MB or smaller', 'error')
+    if (f && f.size > 1_000_000) return showToast(t('documents.designs.logoTooBig'), 'error')
     setBusy('logo')
     const data = f ? await new Promise<string>(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.readAsDataURL(f) }) : null
     const r = await fetch(`${API}/settings/logo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data }) })
     const body = await r.json().catch(() => ({}))
     setBusy(null)
     if (file.current) file.current.value = ''
-    if (!r.ok) return showToast(body.message ?? 'Upload failed', 'error')
+    if (!r.ok) return showToast(body.message ?? t('documents.designs.uploadFailed'), 'error')
     setSaved(s => (s ? { ...s, has_logo: body.has_logo } : s))
     setLogoV(v => v + 1)
   }
@@ -124,8 +124,8 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="space-y-6">
-        <Card title="Design">
-          <ChoiceCards ariaLabel="Design" value={design} onChange={setDesign} columns="grid-cols-2 sm:grid-cols-3" cardClassName="overflow-hidden p-0"
+        <Card title={t('documents.designs.design')}>
+          <ChoiceCards ariaLabel={t('documents.designs.design')} value={design} onChange={setDesign} columns="grid-cols-2 sm:grid-cols-3" cardClassName="overflow-hidden p-0"
             options={designs.map(d => ({
               value: d.key, label: d.name, title: d.description,
               content: (
@@ -136,7 +136,7 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     <PlayButton className="absolute left-1.5 top-1.5 bg-surface-elevated/90 shadow-sm" onClick={() => setPlay({ kind: 'document', design: d.key, name: d.name })} />
                   </div>
                   <div className="px-2.5 py-2">
-                    <div className="text-xs font-semibold text-foreground">{d.name}{saved?.design === d.key && <span className="ml-1.5 text-[10px] font-medium text-foreground-muted">· current</span>}</div>
+                    <div className="text-xs font-semibold text-foreground">{d.name}{saved?.design === d.key && <span className="ml-1.5 text-[10px] font-medium text-foreground-muted">{t('documents.designs.current')}</span>}</div>
                   </div>
                 </>
               ),
@@ -144,11 +144,11 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
           {current && <p className="mt-3 text-xs text-foreground-secondary">{current.description}</p>}
         </Card>
 
-        <Card title="Branding">
+        <Card title={t('documents.designs.branding')}>
           <div className="space-y-5">
             <div>
-              <div className="mb-2 flex items-center justify-between text-sm font-semibold">Accent colour
-                {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="text-xs font-medium text-foreground-muted hover:text-foreground">Use design default</button>}
+              <div className="mb-2 flex items-center justify-between text-sm font-semibold">{t('documents.designs.accent')}
+                {accent && <button type="button" onClick={() => { setAccent(null); setHex('') }} className="text-xs font-medium text-foreground-muted hover:text-foreground">{t('documents.designs.useDefault')}</button>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {SWATCHES.map(c => (
@@ -156,19 +156,19 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
                     aria-pressed={shownAccent.toLowerCase() === c}
                     className={`h-7 w-7 rounded-full border border-black/10 ${focusRing} ${shownAccent.toLowerCase() === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ background: c }} />
                 ))}
-                <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title="Custom colour">
+                <label className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full border border-border-default focus-within:ring-2 focus-within:ring-[var(--org-terracotta)] focus-within:ring-offset-2" style={{ background: shownAccent }} title={t('documents.designs.customColour')}>
                   <input type="color" value={shownAccent} onChange={e => { setAccent(e.target.value); setHex(e.target.value) }} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
                 <input value={hex || shownAccent} onChange={e => { setHex(e.target.value); if (HEX.test(e.target.value)) setAccent(e.target.value.toLowerCase()) }}
-                  aria-label="Accent hex" className={`h-8 w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
+                  aria-label={t('documents.designs.accentHex')} className={`h-8 w-24 rounded-lg bg-surface-elevated px-2 font-mono text-xs ${fieldCls}`} />
               </div>
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between text-sm font-semibold">Fonts
-                {font && <button type="button" onClick={() => setFont(null)} className="text-xs font-medium text-foreground-muted hover:text-foreground">Use design default</button>}
+              <div className="mb-2 flex items-center justify-between text-sm font-semibold">{t('documents.designs.fonts')}
+                {font && <button type="button" onClick={() => setFont(null)} className="text-xs font-medium text-foreground-muted hover:text-foreground">{t('documents.designs.useDefault')}</button>}
               </div>
-              <ChoiceCards ariaLabel="Font" value={font ?? current?.font ?? null} onChange={setFont} cardClassName="px-4 py-3"
+              <ChoiceCards ariaLabel={t('documents.designs.font')} value={font ?? current?.font ?? null} onChange={setFont} cardClassName="px-4 py-3"
                 options={fonts.map(f => {
                   const [name, faces] = f.label.split(' — ')
                   return {
@@ -184,57 +184,57 @@ export default function DesignsPanel({ seller, prices }: { seller: Seller | null
             </div>
 
             <div>
-              <div className="mb-2 text-sm font-semibold">Logo</div>
+              <div className="mb-2 text-sm font-semibold">{t('documents.designs.logo')}</div>
               <div className="flex items-center gap-3">
                 <div className="flex h-14 w-28 items-center justify-center overflow-hidden rounded-lg border border-dashed border-border-default bg-white">
                   {saved?.has_logo
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={`${API}/settings/logo?v=${logoV}`} alt="Logo" className="max-h-12 max-w-[6.5rem] object-contain" />
-                    : <span className="text-[11px] text-foreground-muted">No logo</span>}
+                    ? <img src={`${API}/settings/logo?v=${logoV}`} alt={t('documents.designs.logo')} className="max-h-12 max-w-[6.5rem] object-contain" />
+                    : <span className="text-[11px] text-foreground-muted">{t('documents.designs.noLogo')}</span>}
                 </div>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={e => uploadLogo(e.target.files?.[0] ?? null)} />
                 <button type="button" disabled={busy === 'logo'} onClick={() => file.current?.click()} className={`ecom-focus inline-flex items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 text-xs font-semibold hover:bg-surface-secondary ${disabledBtn}`}>
-                  {busy === 'logo' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} {saved?.has_logo ? 'Replace' : 'Upload'}
+                  {busy === 'logo' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} {saved?.has_logo ? t('documents.designs.replace') : t('documents.designs.upload')}
                 </button>
-                {saved?.has_logo && <button type="button" aria-label="Remove logo" onClick={() => uploadLogo(null)} className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"><Trash2 className="w-4 h-4" /></button>}
+                {saved?.has_logo && <button type="button" aria-label={t('documents.designs.removeLogo')} onClick={() => uploadLogo(null)} className="rounded-full p-1.5 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"><Trash2 className="w-4 h-4" /></button>}
               </div>
-              <p className="mt-2 text-xs text-foreground-muted">PNG, JPEG, WebP or SVG up to 1 MB. Saved straight away and used on every document.</p>
+              <p className="mt-2 text-xs text-foreground-muted">{t('documents.designs.logoHint')}</p>
             </div>
           </div>
         </Card>
 
         <div className="flex items-center justify-end gap-3">
-          {dirty && <span className="text-xs text-foreground-muted">Unsaved changes</span>}
+          {dirty && <span className="text-xs text-foreground-muted">{t('documents.designs.unsaved')}</span>}
           <button type="button" disabled={!dirty || busy === 'save'} onClick={save}
             className={primaryBtn}>
-            {busy === 'save' && <Loader2 className="w-4 h-4 animate-spin" />} Save as default
+            {busy === 'save' && <Loader2 className="w-4 h-4 animate-spin" />} {t('documents.designs.saveDefault')}
           </button>
         </div>
 
         <details className="group rounded-2xl border border-border-default bg-surface-elevated">
           <summary className="flex cursor-pointer select-none items-center gap-2 px-5 py-3 text-sm font-semibold text-foreground-secondary">
-            <Terminal className="w-4 h-4" /> Render via API
-            <span className="ml-auto text-[11px] font-normal text-foreground-muted group-open:hidden">Show curl</span>
+            <Terminal className="w-4 h-4" /> {t('documents.designs.renderApi')}
+            <span className="ml-auto text-[11px] font-normal text-foreground-muted group-open:hidden">{t('documents.designs.showCurl')}</span>
           </summary>
           <div className="space-y-2 px-5 pb-5">
             <div className="relative">
               <pre className="overflow-x-auto rounded-md bg-zinc-900 p-3 pr-10 text-[11.5px] leading-relaxed text-zinc-100"><code>{curl}</code></pre>
-              <button type="button" aria-label="Copy curl" onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
+              <button type="button" aria-label={t('documents.designs.copyCurl')} onClick={() => navigator.clipboard?.writeText(curl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
                 className="absolute right-2 top-2 rounded-md bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20">
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
-            <p className="text-xs text-foreground-muted">Leave out <code>template</code> and <code>branding</code> to use your saved default. Add <code>branding.logo_url</code> to use a different logo for one call.</p>
+            <p className="text-xs text-foreground-muted">{t.rich('documents.designs.apiHint', { code: chunks => <code>{chunks}</code> })}</p>
           </div>
         </details>
       </div>
 
       <div className="lg:sticky lg:top-6 lg:self-start space-y-3">
-        <Segmented ariaLabel="Document type" size="sm" wrap="rows" value={type} onChange={setType} options={TYPES.map(t => ({ value: t.key, label: t.label }))} />
+        <Segmented ariaLabel={t('documents.designs.typeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
         <div className="max-h-[80vh] overflow-y-auto rounded-2xl border border-border-default bg-zinc-100 p-3">
           <PdfPreview url={previewUrl} />
         </div>
-        <p className="text-xs text-foreground-muted">Sample data · your logo and the colour/font above. Previews are free.</p>
+        <p className="text-xs text-foreground-muted">{t('documents.designs.sampleNote')}</p>
       </div>
       {play && <PlayDialog target={play} prices={prices} seller={seller} onClose={() => setPlay(null)} />}
     </div>
