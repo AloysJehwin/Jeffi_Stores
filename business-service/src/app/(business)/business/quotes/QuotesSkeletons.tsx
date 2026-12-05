@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { BusinessAccountNavBar } from '@/components/business/AccountSidebar'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 
 // The quotes pages sit outside the account layout and render its nav bar and mobile header themselves.
 const CARD = 'bg-surface-elevated border border-border-default rounded-xl'
-const STATUS_STEPS = ['Pending Review', 'Under Review', 'Negotiating', 'Offer Accepted', 'Quotation Ready']
+const STATUS_STEPS = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted']
 
 function Frame({ label, className, children }: { label: string; className: string; children: ReactNode }) {
   return (
@@ -18,6 +19,7 @@ function Frame({ label, className, children }: { label: string; className: strin
 }
 
 export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
+  const t = useTranslations('business')
   return (
     <div className="space-y-3">
       {Array.from({ length: count }).map((_, i) => (
@@ -36,7 +38,7 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
           <Sk className="h-3 w-48 mb-3" />
           <div className="flex flex-col sm:flex-row gap-2">
             <span className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
-              View Details →
+              {t('quotes.viewDetails')}
             </span>
           </div>
         </div>
@@ -46,15 +48,17 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
 }
 
 export function QuotesListSkeleton() {
+  const t = useTranslations('business')
   return (
-    <Frame label="Loading quotes" className="pt-4 pb-8">
+    <Frame label={t('quotes.loading')} className="pt-4 pb-8">
       <div className="flex items-center gap-1.5 flex-wrap mb-4">
-        {['All', 'Pending', 'Reviewed', 'Negotiating', 'Converted', 'Rejected'].map((s, i) => (
+        {['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'].map((s, i) => (
           <span
             key={s}
             className={`px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
           >
-            {s}
+            {/* i18n-keys: business.quotes.status.* */}
+            {s === 'all' ? t('quotes.filterAll') : t(`quotes.status.${s}`)}
           </span>
         ))}
       </div>
@@ -64,10 +68,11 @@ export function QuotesListSkeleton() {
 }
 
 export function QuoteDetailSkeleton() {
+  const t = useTranslations('business')
   return (
-    <Frame label="Loading quote" className="py-6 pb-32">
+    <Frame label={t('quote.loading')} className="py-6 pb-32">
       <div className="flex items-center gap-2 text-sm text-foreground-secondary mb-5">
-        <span className="text-accent-500">My Quotes</span>
+        <span className="text-accent-500">{t('quote.myQuotes')}</span>
         <span>/</span>
         <Sk className="h-4 w-28" />
       </div>
@@ -78,7 +83,7 @@ export function QuoteDetailSkeleton() {
           <span aria-hidden className="sk block rounded-full bg-zinc-700 h-5 w-24" />
         </div>
         <p className="flex items-center gap-1 text-zinc-400 text-xs mt-1">
-          Submitted <span aria-hidden className="sk inline-block rounded bg-zinc-700 h-3 w-20" />
+          {t('quote.submitted')} <span aria-hidden className="sk inline-block rounded bg-zinc-700 h-3 w-20" />
         </p>
       </div>
 
@@ -86,7 +91,7 @@ export function QuoteDetailSkeleton() {
         <div className="lg:col-span-2 space-y-5">
           <div className={`${CARD} overflow-hidden`}>
             <div className="px-5 py-4 border-b border-border-default">
-              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Requested Items</h2>
+              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.requestedItems')}</h2>
             </div>
             <div className="divide-y divide-border-default">
               {[0, 1, 2].map(i => (
@@ -103,7 +108,7 @@ export function QuoteDetailSkeleton() {
           </div>
           <div className={`${CARD} overflow-hidden`}>
             <div className="px-5 py-4 border-b border-border-default">
-              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Messages</h2>
+              <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('quote.messages')}</h2>
             </div>
             <div className="p-4 space-y-3">
               <Sk className="h-14 w-3/4" />
@@ -114,12 +119,13 @@ export function QuoteDetailSkeleton() {
 
         <div className="lg:col-span-1 space-y-4">
           <div className={`${CARD} p-5`}>
-            <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">Status</h2>
+            <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
             <ol className="relative border-l border-border-default space-y-4 ml-2">
               {STATUS_STEPS.map(s => (
                 <li key={s} className="ml-4">
                   <span className="absolute -left-1.5 w-3 h-3 rounded-full border-2 border-border-secondary bg-surface" />
-                  <p className="text-xs font-medium text-foreground-muted">{s}</p>
+                  {/* i18n-keys: business.quote.status.* */}
+                  <p className="text-xs font-medium text-foreground-muted">{t(`quote.status.${s}`)}</p>
                 </li>
               ))}
             </ol>
