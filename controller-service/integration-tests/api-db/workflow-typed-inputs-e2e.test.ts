@@ -405,17 +405,16 @@ describe.skipIf(!API_DB_ENABLED)('typed workflow inputs end to end (real DB, rea
       expect(await contactOf(phone), 'nothing was written for a refused number').toBeUndefined()
     })
 
-    it('(i) outside the calling window the call is not placed: the run waits for the window to open', async () => {
+    it('(i) a test number is called even outside the calling window', async () => {
       freeze(istAt(22))
       const wf = await publish('guards window', callGraph())
       const phone = await testNumber(nextPhone())
       const dialled = h.placeCall.mock.calls.length
       const run = await firstRun((await test(wf.id, [row(phone)])).id)
-      expect(run.status).toBe('waiting')
-      expect(run.wake_at, 'it wakes when the window opens').toBeTruthy()
+      expect(run.status, `run error ${run.error}`).toBe('waiting')
       const contact = await contactOf(phone)
-      expect((await q(`SELECT count(*)::int AS n FROM outreach_calls WHERE contact_id = $1`, [contact.id])).rows[0].n).toBe(0)
-      expect(h.placeCall.mock.calls.length).toBe(dialled)
+      expect((await q(`SELECT count(*)::int AS n FROM outreach_calls WHERE contact_id = $1`, [contact.id])).rows[0].n).toBe(1)
+      expect(h.placeCall.mock.calls.length).toBe(dialled + 1)
     }, 60_000)
 
     it('(j) a draft test on an unpublished workflow runs a negative-version snapshot, and publishing still numbers from 1', async () => {

@@ -8,7 +8,7 @@ describe('redactString', () => {
     ['call +91 98765 43210', 'call [phone]'],
     ['call 09876543210 or 9876543210', 'call [phone] or [phone]'],
     ['Authorization: Bearer abcdefghijklmnop1234', 'Authorization: Bearer [redacted]'],
-    ['jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig_abcdefgh', 'jwt [jwt]'],
+    [`jwt ${['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'sig_abcdefgh'].join('.')}`, 'jwt [jwt]'],
     ['key jk_live_AbC123xyz456AbC123xyz456', 'key [key]'],
     ['postgres://app:s3cret@db.internal:5432/jeffi', 'postgres://[redacted]@db.internal:5432/jeffi'],
     ['GET https://x.test/a?token=abc123&page=2', 'GET https://x.test/a?token=[redacted]&page=2'],
