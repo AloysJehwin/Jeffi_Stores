@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9eb0e536d9dbfc70fadece4a69828932b6319e435357d1aaef88dba8b4a996d1",
+ "manifestHash": "baf4180711e6324b5f1d1ffe2d508f2c237448c270790c7b9d4cf2c9349eaa93",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -27283,8 +27283,7 @@
       "type": "string"
      },
      "subject": {
-      "type": "string",
-      "default": "Message"
+      "type": "string"
      }
     }
    },
