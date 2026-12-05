@@ -44,7 +44,9 @@ export default function ReorderIntervalsPanel() {
         load(body.categories)
       })
       .catch(err => setError(err.message))
-  }, [t])
+    // Mount only: a new translator must not reload over unsaved edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const parentDays = useMemo(() => {
     const map = new Map<string, string>()

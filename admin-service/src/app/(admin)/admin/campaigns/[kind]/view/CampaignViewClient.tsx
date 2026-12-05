@@ -123,7 +123,8 @@ export default function CampaignViewClient({
         setLoading(false)
       }
     })()
-  }, [kind, t])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind])
 
   // SMS body can come from a linked library template (slug) instead of an inline template.
   useEffect(() => {
