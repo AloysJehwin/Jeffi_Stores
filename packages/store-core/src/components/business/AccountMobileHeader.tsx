@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/contexts/AuthContext'
 import { useBusinessNavItems } from '@/components/business/AccountSidebar'
 import { bp } from '@/lib/shared/business-path'
@@ -39,6 +40,7 @@ export function BusinessAccountMobileTabBar() {
 }
 
 export default function BusinessAccountMobileHeader() {
+  const t = useTranslations('ui.accountNav')
   const { user } = useAuth()
   const pathname = usePathname()
   const items = useBusinessNavItems()
@@ -50,7 +52,7 @@ export default function BusinessAccountMobileHeader() {
   return (
     <>
       <div className="lg:hidden bg-accent-500 pt-8 pb-16 px-4">
-        <h1 className="ui-heading text-lg font-semibold text-white/80 mb-4">My Account</h1>
+        <h1 className="ui-heading text-lg font-semibold text-white/80 mb-4">{t('myAccount')}</h1>
         <div className="flex items-center gap-4">
           <Link
             href={bp('/business/account')}

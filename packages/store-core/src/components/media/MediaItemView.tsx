@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { Box, FileText, Film, Image as ImageIcon, Music, RotateCw, MonitorPlay } from 'lucide-react'
 import { embedUrlOf, formatBytes, mediaPoster, type MediaKind, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -51,6 +52,7 @@ export function MediaThumb({ m, className = 'h-full w-full' }: { m: ProductMedia
 
 /** One item at full size: the right player for its kind. */
 export default function MediaItemView({ m, ar = false, className = 'h-full w-full' }: { m: ProductMediaItem; ar?: boolean; className?: string }) {
+  const t = useTranslations('ui.media')
   switch (m.kind) {
     case 'video':
       return (
@@ -68,7 +70,7 @@ export default function MediaItemView({ m, ar = false, className = 'h-full w-ful
       return src ? (
         <iframe
           src={src}
-          title={m.alt || m.caption || 'Video'}
+          title={m.alt || m.caption || t('kind.video')}
           loading="lazy"
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
@@ -111,7 +113,7 @@ export default function MediaItemView({ m, ar = false, className = 'h-full w-ful
           ) : (
             <FileText className="h-12 w-12 text-foreground-muted" />
           )}
-          <span className="text-sm font-medium text-foreground">{m.caption || m.file_name || 'Document'}</span>
+          <span className="text-sm font-medium text-foreground">{m.caption || m.file_name || t('kind.document')}</span>
           <span className="text-xs text-foreground-muted">PDF {formatBytes(m.size_bytes)}</span>
         </a>
       )
@@ -122,18 +124,19 @@ export default function MediaItemView({ m, ar = false, className = 'h-full w-ful
 }
 
 /** Downloadable documents (datasheets, manuals, certificates) as a list. */
-export function DocumentList({ items, title = 'Documents' }: { items: ProductMediaItem[]; title?: string }) {
+export function DocumentList({ items, title }: { items: ProductMediaItem[]; title?: string }) {
+  const t = useTranslations('ui.media')
   const docs = items.filter(m => m.kind === 'document')
   if (docs.length === 0) return null
   return (
     <section>
-      <h3 className="mb-2 text-sm font-semibold text-foreground">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-foreground">{title ?? t('documents')}</h3>
       <ul className="divide-y divide-border-default rounded-lg border border-border-default">
         {docs.map(d => (
           <li key={d.id}>
             <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary/60">
               <FileText className="h-5 w-5 shrink-0 text-red-500" />
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{d.caption || d.file_name || 'Document'}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{d.caption || d.file_name || t('kind.document')}</span>
               <span className="text-xs text-foreground-muted">{formatBytes(d.size_bytes)}</span>
             </a>
           </li>

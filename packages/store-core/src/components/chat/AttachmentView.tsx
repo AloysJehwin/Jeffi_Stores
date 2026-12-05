@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { ChevronDown, Download, FileText, File as FileIcon, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { SupportAttachment } from '@/lib/support/types'
 import { fileSize } from './format'
 
 function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  const t = useTranslations('ui.chat.attachment')
+  const tc = useTranslations('common')
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', k)
@@ -13,10 +16,10 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
-      <button type="button" aria-label="Close" className="absolute top-4 right-4 text-white/80 hover:text-white p-2" onClick={onClose}>
+      <button type="button" aria-label={tc('actions.close')} className="absolute top-4 right-4 text-white/80 hover:text-white p-2" onClick={onClose}>
         <X className="w-6 h-6" />
       </button>
-      <a href={src.startsWith('/api/') ? `${src}?download=1` : src} download onClick={e => e.stopPropagation()} aria-label="Download" className="absolute top-4 right-16 text-white/80 hover:text-white p-2">
+      <a href={src.startsWith('/api/') ? `${src}?download=1` : src} download onClick={e => e.stopPropagation()} aria-label={t('download')} className="absolute top-4 right-16 text-white/80 hover:text-white p-2">
         <Download className="w-6 h-6" />
       </a>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,6 +29,7 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
 }
 
 function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
+  const t = useTranslations('ui.chat.attachment')
   const Icon = a.kind === 'pdf' || a.kind === 'doc' ? FileText : FileIcon
   return (
     <a
@@ -40,7 +44,7 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
       <span className="min-w-0">
         <span className="block text-xs font-medium truncate">{a.name}</span>
         <span className="block text-[10px] opacity-70">
-          {a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || 'File'} · {fileSize(a.size)}
+          {a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || t('file')} · {fileSize(a.size)}
         </span>
       </span>
       <Download className="w-4 h-4 shrink-0 opacity-60 ml-auto" />
@@ -52,11 +56,12 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
 export const isSticker = (a: SupportAttachment) => a.kind === 'image' && (a.mime === 'image/webp' || /^sticker/i.test(a.name))
 
 function Transcript({ text, mine }: { text: string; mine: boolean }) {
+  const t = useTranslations('ui.chat.attachment')
   const [open, setOpen] = useState(false)
   return (
     <div className="max-w-[280px]">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className={`inline-flex items-center gap-1 text-[11px] font-medium ${mine ? 'text-white/85' : 'text-foreground-muted'} hover:underline`}>
-        Transcript <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+        {t('transcript')} <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && <p className="mt-0.5 text-xs whitespace-pre-wrap break-words opacity-90">{text}</p>}
     </div>
@@ -65,6 +70,7 @@ function Transcript({ text, mine }: { text: string; mine: boolean }) {
 
 /** A message's files: images in a grid (tap to enlarge), players for video/audio, tiles for documents. */
 export default function AttachmentView({ items, mine }: { items: SupportAttachment[]; mine: boolean }) {
+  const t = useTranslations('ui.chat.attachment')
   const [zoom, setZoom] = useState<SupportAttachment | null>(null)
   if (!items.length) return null
   const stickers = items.filter(isSticker)
@@ -74,7 +80,7 @@ export default function AttachmentView({ items, mine }: { items: SupportAttachme
     <div className="space-y-1.5">
       {stickers.map(a => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || 'Sticker'} loading="lazy" className="h-28 w-28 object-contain" />
+        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('sticker')} loading="lazy" className="h-28 w-28 object-contain" />
       ))}
       {images.length > 0 && (
         <div className={`grid gap-1 ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>

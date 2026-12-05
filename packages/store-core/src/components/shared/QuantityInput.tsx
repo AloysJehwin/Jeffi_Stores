@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 /** Round to up to 6 decimal places, then strip trailing zeros. */
 function fmtQty(v: number, maxDecimals = 6): string {
@@ -33,10 +34,11 @@ function QtyHint({
   unitLabel?: string | null
   defaultStep?: number
 }) {
+  const t = useTranslations('ui.quantity')
   const parts: string[] = []
-  if (qtyMin > 0) parts.push(`Min: ${fmtQty(qtyMin)}`)
-  if (qtyMax != null) parts.push(`Max: ${fmtQty(qtyMax)}`)
-  if (qtyStep !== defaultStep) parts.push(`Step: ${fmtQty(qtyStep)}`)
+  if (qtyMin > 0) parts.push(t('min', { value: fmtQty(qtyMin) }))
+  if (qtyMax != null) parts.push(t('max', { value: fmtQty(qtyMax) }))
+  if (qtyStep !== defaultStep) parts.push(t('step', { value: fmtQty(qtyStep) }))
   if (parts.length === 0) return null
   const unit = unitLabel ? ` ${unitLabel}` : ''
   return (
@@ -72,13 +74,14 @@ function CountStepper({
   qtyStep,
   onChange,
 }: QuantityInputProps) {
+  const t = useTranslations('ui.quantity')
   const ceiling = Math.min(effectiveStock, qtyMax ?? effectiveStock)
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1.5">
           <RoundStep
-            label="Decrease quantity"
+            label={t('decrease')}
             disabled={quantity <= qtyMin}
             onClick={() => {
               const next = Math.max(qtyMin, quantity - 1)
@@ -108,7 +111,7 @@ function CountStepper({
             className="w-12 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep
-            label="Increase quantity"
+            label={t('increase')}
             disabled={quantity >= ceiling}
             onClick={() => {
               const next = Math.min(ceiling, quantity + 1)
@@ -169,6 +172,7 @@ function RoundStep({
 const PX_PER_UNIT = 80
 
 function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyStep, onChange }: QuantityInputProps) {
+  const t = useTranslations('ui.quantity')
   // Cap the ruler window: if no explicit qtyMax, show qtyMin to qtyMin + 20 steps.
   // This prevents thousands of tick nodes when stock is large and no max is set.
   const rulerMax = qtyMax ?? Math.min(effectiveStock, qtyMin + 20 * qtyStep)
@@ -402,12 +406,12 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
                 style={{ width: (quantity - qtyMin) * pxPerUnit }}
               />
               {/* ticks */}
-              {ticks.map((t, i) => (
+              {ticks.map((tick, i) => (
                 <div
                   key={i}
                   style={{
                     position: 'absolute',
-                    left: t.pos,
+                    left: tick.pos,
                     top: 0,
                     width: 1,
                     display: 'flex',
@@ -418,13 +422,13 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
                   <div
                     style={{
                       width: 1,
-                      height: t.kind === 'major' ? 30 : t.kind === 'mid' ? 20 : 12,
-                      background: t.kind === 'major' ? '#92400e' : '#d97706',
-                      opacity: t.kind === 'minor' ? 0.4 : 0.7,
-                      marginTop: t.kind === 'major' ? 0 : t.kind === 'mid' ? 5 : 8,
+                      height: tick.kind === 'major' ? 30 : tick.kind === 'mid' ? 20 : 12,
+                      background: tick.kind === 'major' ? '#92400e' : '#d97706',
+                      opacity: tick.kind === 'minor' ? 0.4 : 0.7,
+                      marginTop: tick.kind === 'major' ? 0 : tick.kind === 'mid' ? 5 : 8,
                     }}
                   />
-                  {t.label && (
+                  {tick.label && (
                     <span
                       style={{
                         position: 'absolute',
@@ -438,7 +442,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
                         fontFamily: 'monospace',
                       }}
                     >
-                      {t.label}
+                      {tick.label}
                     </span>
                   )}
                 </div>
@@ -455,7 +459,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
                   userSelect: 'none',
                 }}
               >
-                <UnitLabel label={unitLabel} /> max
+                {t.rich('rulerMax', { unit: () => <UnitLabel label={unitLabel} /> })}
               </span>
             </div>
           </div>
@@ -496,7 +500,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
         </button>
       </div>
 
-      <p className="text-xs text-foreground-muted">Swipe the tape or hold ‹ › to adjust</p>
+      <p className="text-xs text-foreground-muted">{t('swipeHint')}</p>
       <QtyHint qtyMin={qtyMin} qtyMax={qtyMax} qtyStep={qtyStep} unitLabel={unitLabel} defaultStep={0.001} />
     </div>
   )
@@ -513,6 +517,7 @@ function SliderInput({
   qtyMin,
   onChange,
 }: QuantityInputProps) {
+  const t = useTranslations('ui.quantity')
   const ceiling = Math.min(effectiveStock, qtyMax ?? effectiveStock)
 
   function dec() {
@@ -528,7 +533,7 @@ function SliderInput({
     <div className="space-y-1">
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1.5">
-          <RoundStep label="Decrease quantity" disabled={quantity <= qtyMin} onClick={dec}>
+          <RoundStep label={t('decrease')} disabled={quantity <= qtyMin} onClick={dec}>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
             </svg>
@@ -551,7 +556,7 @@ function SliderInput({
             }}
             className="w-16 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
-          <RoundStep label="Increase quantity" disabled={quantity >= ceiling} onClick={inc}>
+          <RoundStep label={t('increase')} disabled={quantity >= ceiling} onClick={inc}>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
@@ -649,6 +654,7 @@ function DimStepper({
 }
 
 function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyStep, onChange }: AreaInputProps) {
+  const t = useTranslations('ui.quantity')
   const ceiling = Math.min(effectiveStock, qtyMax ?? effectiveStock)
 
   // Strip trailing "2" or "²" to get the linear unit for width/height labels (e.g. "ft2" → "ft", "m²" → "m")
@@ -699,7 +705,7 @@ function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtySte
       <div className="flex flex-col sm:flex-row sm:items-end gap-2">
         <div className="flex-1">
           <DimStepper
-            label={linearUnit ? `Width (${linearUnit})` : 'Width'}
+            label={linearUnit ? t('widthUnit', { unit: linearUnit }) : t('width')}
             value={w}
             step={qtyStep}
             min={dimMin}
@@ -710,7 +716,7 @@ function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtySte
         <span className="text-foreground-muted sm:pb-3 text-lg text-center">×</span>
         <div className="flex-1">
           <DimStepper
-            label={linearUnit ? `Height (${linearUnit})` : 'Height'}
+            label={linearUnit ? t('heightUnit', { unit: linearUnit }) : t('height')}
             value={h}
             step={qtyStep}
             min={dimMin}
@@ -720,7 +726,7 @@ function AreaInput({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtySte
         </div>
       </div>
       <p className="text-sm text-foreground-secondary">
-        Area:{' '}
+        {t('area')}{' '}
         <span className="font-semibold text-foreground">
           {fmtQty(quantity)}{' '}
           {linearUnit ? (

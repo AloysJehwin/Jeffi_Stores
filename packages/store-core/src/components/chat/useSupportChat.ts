@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { HEARTBEAT_MS, withLiveWindow, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
 import { apiProofHeaders } from '@/lib/client/session-guard'
 import type { ReadyAttachment } from './Composer'
@@ -53,6 +54,10 @@ export interface UseSupportChat {
 
 export function useSupportChat(opts: { sessionId: string | null; role: Role; portal?: 'business' | null; active?: boolean; /** Opt-in: every live event, incl. kinds the hook ignores (note, insight). */ onEvent?: (e: SupportEvent) => void }): UseSupportChat {
   const { sessionId: id, role, portal = null, active = true } = opts
+  // A ref, so a new translator never re-creates the callbacks that load and send. i18n-keys: ui.chat.errors.*
+  const errors = useTranslations('ui.chat.errors')
+  const te = useRef(errors)
+  te.current = errors
   const extraEvent = useRef(opts.onEvent)
   extraEvent.current = opts.onEvent
   const [items, setItems] = useState<Item[]>([])
@@ -98,7 +103,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
     if (!base) return
     try {
       const r = await fetch(`${base}/messages${v2}`, { headers, credentials: 'include', cache: 'no-store' })
-      if (!r.ok) throw new Error(r.status === 404 ? 'This chat is no longer available' : 'Could not load the chat')
+      if (!r.ok) throw new Error(r.status === 404 ? te.current('unavailable') : te.current('loadFailed'))
       const d = await r.json()
       const vl = role === 'admin' ? d.lang ?? null : d.session?.customerLang ?? null
       if (role === 'admin') {
@@ -112,7 +117,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
       })
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the chat')
+      setError(e instanceof Error ? e.message : te.current('loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -318,11 +323,11 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
           body: JSON.stringify({ message: body.text, clientId, attachmentIds: body.attachmentIds }),
         })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d?.error || 'Not sent')
+        if (!r.ok) throw new Error(d?.error || te.current('notSent'))
         pendingSends.current.delete(clientId)
         upsert([normalize(d.message, langRef.current)])
       } catch (e) {
-        setItems(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: e instanceof Error ? e.message : 'Not sent' } : x)))
+        setItems(prev => prev.map(x => (x.clientId === clientId && x.status === 'sending' ? { ...x, status: 'failed', error: e instanceof Error ? e.message : te.current('notSent') } : x)))
       }
     },
     [base, v2, headers, upsert]
@@ -380,7 +385,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
     async (actionId: string, decision: 'confirm' | 'decline') => {
       const r = await fetch(`${base}/actions/${actionId}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, credentials: 'include', body: JSON.stringify({ decision }) })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d?.error || 'Could not do that')
+      if (!r.ok) throw new Error(d?.error || te.current('actionFailed'))
       setItems(prev =>
         prev.map(x =>
           x.payloads.some(p => p.type === 'confirm' && p.actionId === actionId)
@@ -411,9 +416,9 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
             /* not json */
           }
           if (xhr.status >= 200 && xhr.status < 300 && d.attachment) resolve(d.attachment)
-          else reject(new Error(d?.error || (xhr.status === 413 ? 'File too large' : 'Upload failed')))
+          else reject(new Error(d?.error || (xhr.status === 413 ? te.current('fileTooLarge') : te.current('uploadFailed'))))
         }
-        xhr.onerror = () => reject(new Error('Upload failed'))
+        xhr.onerror = () => reject(new Error(te.current('uploadFailed')))
         const fd = new FormData()
         fd.append('file', file)
         xhr.send(fd)

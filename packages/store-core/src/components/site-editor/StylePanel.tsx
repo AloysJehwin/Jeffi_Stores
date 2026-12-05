@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, RotateCcw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { paletteFrom, SHADES, type ThemeTokens } from '@jeffi/site-blocks'
 import type { Breakpoint } from '@jeffi/site-blocks/design'
 import { effectiveValue, readClasses, type PanelProp } from '@/lib/site/code/classes'
@@ -23,6 +24,16 @@ const RADII = ['none', 'sm', '', 'md', 'lg', 'xl', '2xl', '3xl', 'full']
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 type Swatch = { value: string; hex: string; label: string }
+
+// Names on screen for option words and swatches; the values stay classes.
+// i18n-keys: ui.siteEditor.breakpoints.*
+// i18n-keys: ui.siteEditor.style.options.*
+// i18n-keys: ui.siteEditor.style.swatches.*
+// i18n-keys: ui.siteEditor.style.scales.*
+const WORDS = new Set(['auto', 'full', 'fit', 'none', 'screen', 'light', 'normal', 'medium', 'semibold', 'bold', 'extrabold', 'black'])
+const SWATCH_KEYS: Record<string, string> = {
+  surface: 'page', 'surface-secondary': 'pageTinted', foreground: 'text', 'foreground-secondary': 'textSofter', 'foreground-muted': 'textMuted', white: 'white', black: 'black', transparent: 'none',
+}
 
 /** The theme's colours as class values with a preview colour (surface and text approximate the store's defaults). */
 export function themeSwatches(theme: ThemeTokens | null | undefined): Swatch[][] {
@@ -54,6 +65,11 @@ export interface StylePanelProps {
 }
 
 export default function StylePanel({ className, bp, theme, canWrite, onChange }: StylePanelProps) {
+  const t = useTranslations('ui.siteEditor')
+  const tc = useTranslations('common')
+  const screen = (b: Breakpoint) => t(`breakpoints.${b}`)
+  const word = (o: string) => (WORDS.has(o) ? t(`style.options.${o}`) : o)
+  const styling = { screen: screen(bp), b: (chunks: ReactNode) => <b className="text-foreground">{chunks}</b> }
   const own = readClasses(className).values[bp]
   const at = (prop: PanelProp) => effectiveValue(className, bp, prop)
   const row = 'flex items-center justify-between gap-2'
@@ -66,14 +82,14 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
     if (!v) return null
     if (own[prop] !== undefined)
       return canWrite ? (
-        <button type="button" onClick={() => onChange(prop, null)} title={`Clear ${BREAKPOINT_NAME[bp]}'s value`} aria-label="Clear" className="text-foreground-muted hover:text-foreground">
+        <button type="button" onClick={() => onChange(prop, null)} title={t('style.clearValue', { screen: screen(bp) })} aria-label={tc('actions.clear')} className="text-foreground-muted hover:text-foreground">
           <RotateCcw className="h-3 w-3" />
         </button>
       ) : null
-    return <span className="text-[10px] text-foreground-muted">from {BREAKPOINT_NAME[v.from]}</span>
+    return <span className="text-[10px] text-foreground-muted">{t('style.from', { screen: screen(v.from) })}</span>
   }
 
-  const pick = (prop: PanelProp, name: string, options: string[], show = (o: string) => o || 'default') => {
+  const pick = (prop: PanelProp, name: string, options: string[], show = (o: string) => (o ? word(o) : t('style.default'))) => {
     const v = at(prop)?.value
     const list = v !== undefined && !options.includes(v) ? [v, ...options] : options
     return (
@@ -100,46 +116,45 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
   return (
     <div className="space-y-4">
       <p className="rounded-md bg-surface-secondary px-2 py-1.5 text-[11px] text-foreground-muted">
-        Styling <b className="text-foreground">{BREAKPOINT_NAME[bp]}</b>
-        {bp === 'base' ? ': wider screens keep their own look.' : `: ${bp === 'lg' ? 'phones and tablets' : 'phones'} keep theirs.`}
+        {bp === 'base' ? t.rich('style.stylingBase', styling) : bp === 'lg' ? t.rich('style.stylingLg', styling) : t.rich('style.stylingOther', styling)}
       </p>
 
-      <Group title="Text">
+      <Group title={t('style.text')}>
         <div className={row}>
-          <span className={label}>Font</span>
+          <span className={label}>{t('style.font')}</span>
           <span className="flex flex-1 items-center justify-end gap-1.5">
             {origin('fontFamily')}
             <select
-              aria-label="Font"
+              aria-label={t('style.font')}
               className={select}
               disabled={!canWrite}
               value={font === 'display' ? 'display' : font ? font : 'body'}
               onChange={e => onChange('fontFamily', e.target.value === 'body' ? null : e.target.value)}
             >
-              <option value="display">{theme?.fontDisplay ?? 'Heading font'} (headings)</option>
-              <option value="body">{theme?.fontBody ?? 'Body font'} (text)</option>
+              <option value="display">{t('style.fontHeadings', { font: theme?.fontDisplay ?? t('style.headingFont') })}</option>
+              <option value="body">{t('style.fontText', { font: theme?.fontBody ?? t('style.bodyFont') })}</option>
               {font && font !== 'display' && <option value={font}>{font}</option>}
             </select>
           </span>
         </div>
-        {pick('fontSize', 'Size', SIZES)}
-        {pick('fontWeight', 'Weight', WEIGHTS)}
+        {pick('fontSize', t('style.size'), SIZES)}
+        {pick('fontWeight', t('style.weight'), WEIGHTS)}
         <div className={row}>
-          <span className={label}>Align</span>
+          <span className={label}>{t('style.align')}</span>
           <span className="flex items-center gap-1.5">
             {origin('textAlign')}
             {(
               [
-                ['left', AlignLeft],
-                ['center', AlignCenter],
-                ['right', AlignRight],
+                ['left', AlignLeft, t('style.alignLeft')],
+                ['center', AlignCenter, t('style.alignCenter')],
+                ['right', AlignRight, t('style.alignRight')],
               ] as const
-            ).map(([v, Icon]) => (
+            ).map(([v, Icon, name]) => (
               <button
                 key={v}
                 type="button"
                 disabled={!canWrite}
-                aria-label={`Align ${v}`}
+                aria-label={name}
                 aria-pressed={align === v}
                 onClick={() => onChange('textAlign', v)}
                 className={`rounded-md border p-1 ${align === v ? 'border-accent-500 text-accent-600' : 'border-border-default text-foreground-muted'}`}
@@ -149,29 +164,29 @@ export default function StylePanel({ className, bp, theme, canWrite, onChange }:
             ))}
           </span>
         </div>
-        <Colour name="Text colour" prop="textColor" value={at('textColor')?.value} theme={theme} canWrite={canWrite} onChange={onChange} origin={origin('textColor')} />
+        <Colour name={t('style.textColour')} prop="textColor" value={at('textColor')?.value} theme={theme} canWrite={canWrite} onChange={onChange} origin={origin('textColor')} />
       </Group>
 
-      <Group title="Fill">
-        <Colour name="Background" prop="bgColor" value={at('bgColor')?.value} theme={theme} canWrite={canWrite} onChange={onChange} origin={origin('bgColor')} />
+      <Group title={t('style.fill')}>
+        <Colour name={t('style.background')} prop="bgColor" value={at('bgColor')?.value} theme={theme} canWrite={canWrite} onChange={onChange} origin={origin('bgColor')} />
       </Group>
 
-      <Group title="Spacing">
-        {pick('paddingX', 'Padding, sides', SPACE)}
-        {pick('paddingY', 'Padding, top and bottom', SPACE)}
-        {pick('marginTop', 'Space above', SPACE)}
-        {pick('marginBottom', 'Space below', SPACE)}
-        {pick('gap', 'Gap between items', SPACE)}
+      <Group title={t('style.spacing')}>
+        {pick('paddingX', t('style.paddingSides'), SPACE)}
+        {pick('paddingY', t('style.paddingTopBottom'), SPACE)}
+        {pick('marginTop', t('style.spaceAbove'), SPACE)}
+        {pick('marginBottom', t('style.spaceBelow'), SPACE)}
+        {pick('gap', t('style.gap'), SPACE)}
       </Group>
 
-      <Group title="Size">
-        {pick('width', 'Width', WIDTHS)}
-        {pick('maxWidth', 'Max width', MAX_WIDTHS)}
-        {pick('minHeight', 'Min height', HEIGHTS)}
+      <Group title={t('style.size')}>
+        {pick('width', t('style.width'), WIDTHS)}
+        {pick('maxWidth', t('style.maxWidth'), MAX_WIDTHS)}
+        {pick('minHeight', t('style.minHeight'), HEIGHTS)}
       </Group>
 
-      <Group title="Corners">
-        {pick('radius', 'Rounding', RADII, o => o || 'base')}
+      <Group title={t('style.corners')}>
+        {pick('radius', t('style.rounding'), RADII, o => (o ? word(o) : 'base'))}
       </Group>
     </div>
   )
@@ -203,6 +218,12 @@ function Colour({
   onChange: (prop: PanelProp, value: string | null) => void
   origin: ReactNode
 }) {
+  const t = useTranslations('ui.siteEditor')
+  const swatchName = (s: Swatch) => {
+    const [, scale, shade] = /^(primary|accent|secondary)-(\d+)$/.exec(s.value) ?? []
+    if (scale) return t(`style.scales.${scale}`, { shade })
+    return Object.hasOwn(SWATCH_KEYS, s.value) ? t(`style.swatches.${SWATCH_KEYS[s.value]}`) : s.label
+  }
   const [hex, setHex] = useState(value?.startsWith('[#') ? value.slice(1, -1) : '')
   const commitHex = () => HEX.test(hex.trim()) && onChange(prop, `[${hex.trim().toLowerCase()}]`)
   return (
@@ -221,8 +242,8 @@ function Colour({
               key={s.value}
               type="button"
               disabled={!canWrite}
-              title={s.label}
-              aria-label={`${name}: ${s.label}`}
+              title={swatchName(s)}
+              aria-label={`${name}: ${swatchName(s)}`}
               aria-pressed={value === s.value}
               onClick={() => onChange(prop, s.value)}
               className={`h-5 w-5 rounded border ${value === s.value ? 'ring-2 ring-accent-500 ring-offset-1' : 'border-border-default'}`}
@@ -232,7 +253,7 @@ function Colour({
         </div>
       ))}
       <input
-        aria-label={`${name}, hex`}
+        aria-label={t('style.hexLabel', { name })}
         disabled={!canWrite}
         placeholder="#1a2b3c"
         value={hex}

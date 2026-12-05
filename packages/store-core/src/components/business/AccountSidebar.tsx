@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export const navItems = [
   {
     href: '/business/account',
-    label: 'Profile',
+    labelKey: 'profile',
     exact: true,
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -23,7 +24,7 @@ export const navItems = [
   },
   {
     href: '/business/account/orders',
-    label: 'My Orders',
+    labelKey: 'myOrders',
     exact: false,
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -38,7 +39,7 @@ export const navItems = [
   },
   {
     href: '/business/quotes',
-    label: 'My Quotes',
+    labelKey: 'myQuotes',
     exact: false,
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -53,7 +54,7 @@ export const navItems = [
   },
   {
     href: '/business/account/transactions',
-    label: 'Transactions',
+    labelKey: 'transactions',
     exact: false,
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -68,7 +69,7 @@ export const navItems = [
   },
   {
     href: '/business/account/addresses',
-    label: 'My Addresses',
+    labelKey: 'myAddresses',
     exact: false,
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -86,7 +87,7 @@ export const navItems = [
 
 const subscriptionsNavItem = {
   href: '/business/account/subscriptions',
-  label: 'Subscriptions',
+  labelKey: 'subscriptions',
   exact: false,
   icon: (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -101,16 +102,20 @@ const subscriptionsNavItem = {
 }
 
 export function useBusinessNavItems() {
+  const t = useTranslations('ui.accountNav')
   const subscriptionsEnabled = useStoreConfig().flags.subscriptionsEnabled
-  return subscriptionsEnabled ? [...navItems.slice(0, 2), subscriptionsNavItem, ...navItems.slice(2)] : navItems
+  const items = subscriptionsEnabled ? [...navItems.slice(0, 2), subscriptionsNavItem, ...navItems.slice(2)] : navItems
+  // i18n-keys: ui.accountNav.*
+  return items.map(item => ({ ...item, label: t(item.labelKey) }))
 }
 
-const backLinkMap: Array<{ pattern: RegExp; label: string; href: string }> = [
-  { pattern: /^\/business\/account\/orders\/.+/, label: 'My Orders', href: '/business/account/orders' },
-  { pattern: /^\/business\/quotes\/.+/, label: 'My Quotes', href: '/business/quotes' },
+const backLinkMap: Array<{ pattern: RegExp; labelKey: string; href: string }> = [
+  { pattern: /^\/business\/account\/orders\/.+/, labelKey: 'myOrders', href: '/business/account/orders' },
+  { pattern: /^\/business\/quotes\/.+/, labelKey: 'myQuotes', href: '/business/quotes' },
 ]
 
 export function BusinessAccountNavBar() {
+  const t = useTranslations('ui.accountNav')
   const pathname = usePathname()
   const items = useBusinessNavItems()
 
@@ -119,7 +124,7 @@ export function BusinessAccountNavBar() {
       .slice()
       .reverse()
       .find(item => (item.exact ? pathname === bp(item.href) : pathname.startsWith(bp(item.href))))
-    return match?.label ?? 'My Account'
+    return match?.label ?? t('myAccount')
   })()
 
   const backLink = backLinkMap.find(b => b.pattern.test(pathname))
@@ -159,7 +164,7 @@ export function BusinessAccountNavBar() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
-              {backLink.label}
+              {t(backLink.labelKey)}
             </Link>
           )}
         </div>

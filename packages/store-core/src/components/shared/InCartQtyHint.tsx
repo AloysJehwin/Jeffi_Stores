@@ -1,4 +1,5 @@
-import { unitCapError, type PickerQtyCap } from '@/lib/catalog/cart-unit-cap'
+import { useTranslations } from 'next-intl'
+import { remainingUnitQty, unitCapError, type PickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 
 function fmt(n: number) {
   return String(Number(n.toFixed(6)))
@@ -15,27 +16,31 @@ export default function InCartQtyHint({
   /** When set, explains why this quantity can't be added on top of the cart line. */
   adding?: number
 }) {
-  const over =
-    adding != null && cap.max != null && !cap.full ? unitCapError(cap.max + cap.inCart, cap.inCart, adding) : null
+  const t = useTranslations('ui.quantity')
+  const maxQty = cap.max != null ? cap.max + cap.inCart : null
+  // unitCapError decides; its English reason is rebuilt here from the catalog.
+  const over = adding != null && maxQty != null && !cap.full && unitCapError(maxQty, cap.inCart, adding) != null
   if (over) {
+    const left = remainingUnitQty(maxQty, cap.inCart) ?? 0
     return (
       <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-400">
-        {over}
+        {left > 0
+          ? t('canAddMore', { left: fmt(left), inCart: fmt(cap.inCart), max: fmt(maxQty) })
+          : t('maxInCartWithMax', { max: fmt(maxQty) })}
       </p>
     )
   }
   if (cap.full) {
     return (
       <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-400">
-        Max quantity already in cart
+        {t('maxInCart')}
       </p>
     )
   }
   if (cap.inCart <= 0) return null
   return (
     <p role="status" className="text-xs text-foreground-muted">
-      {fmt(cap.inCart)}
-      {unitLabel ? ` ${unitLabel}` : ''} already in cart
+      {t('inCart', { qty: unitLabel ? `${fmt(cap.inCart)} ${unitLabel}` : fmt(cap.inCart) })}
     </p>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Copy, Monitor, Move, Plus, Redo2, Rocket, Smartphone, Tablet, Trash2, Undo2, Wand2, X } from 'lucide-react'
 import { DEFAULT_THEME, insertBlock, isTagNode, moveBlock, removeBlock, updateBlock, type Block, type CodeNode } from '@jeffi/site-blocks'
 import { DesignError, findNode, freshId, treeIds, type Breakpoint, type DesignOp } from '@jeffi/site-blocks/design'
@@ -23,7 +24,7 @@ import { alignRects, distributeRects, movedRects, type AlignKind, type Distribut
 import { allFree, canUngroup, groupOps, groupable, ungroupOps, type Box } from './group-ops'
 import { copyNodes, pasteOps, readClip, writeClip } from './clipboard'
 import { mergeRich } from '@/components/visitor/site/editor/rich-convert'
-import { hasLocked, insertPlace, litProp, nodeName, nodeWords, newNode, newSectionTree, parentOf, type NewKind } from './nodes'
+import { hasLocked, insertPlace, litProp, nodeWords, newNode, newSectionTree, parentOf, shownNodeName, type NewKind } from './nodes'
 import StylePanel, { BREAKPOINT_NAME } from './StylePanel'
 import { addCredit, adoptSaved, canRedo, canUndo, createEditor, currentTrees, docToSave, editDoc, editSection, endGestures, liveTree, redo, undo, type EditorState, type Shown } from './state'
 
@@ -55,7 +56,31 @@ const selIds = (s: Selection) => (s?.id ? [s.id, ...(s.more ?? [])] : [])
 type Measured = { rect: Required<FreeRect> | null; frame: string | null; frameHeight: number | null }
 type Status = { kind: 'idle' | 'pending' | 'saving' | 'saved' } | { kind: 'error'; message: string }
 
+// Errors that arrive in English from the plain modules and the memoized save, shown by these keys; others as they are.
+// i18n-keys: ui.siteEditor.errors.*
+const ERROR_KEYS = new Map([
+  ['Could not save', 'couldNotSave'],
+  ['Select an element to copy', 'selectToCopy'],
+  ['This part can only appear once on the page', 'partOnce'],
+  ['Nothing copied yet', 'nothingCopied'],
+  ['Select where to paste', 'selectWhere'],
+  ['Select an element beside where it should go', 'selectBesideIt'],
+  ['This part shows store data from where it was copied: paste it inside the same list', 'dataFromElsewhere'],
+  ['Select two or more elements to group', 'groupTwo'],
+  ['Group elements that sit in the same place of the page', 'groupSamePlace'],
+  ['Group elements that sit next to each other in the layers', 'groupAdjacent'],
+  ['Show those layers on the canvas first', 'showLayersCanvas'],
+  ["That can't be ungrouped", 'cantUngroup'],
+  ["Reset the group's rotation before ungrouping it", 'resetRotation'],
+  ['Show that group on the canvas first', 'showGroup'],
+  ['That section has no tree to edit', 'noTree'],
+])
+
 export default function SiteEditor({ host }: { host: SiteEditorHost }) {
+  // i18n-keys: ui.siteEditor.breakpoints.*
+  // i18n-keys: ui.siteEditor.slideTemplates.*
+  const t = useTranslations('ui.siteEditor')
+  const tc = useTranslations('common')
   const [state, setState] = useState<EditorState | null>(null)
   const [failed, setFailed] = useState(false)
   const [sel, setSel] = useState<Selection>(null)
@@ -198,7 +223,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
   const addNode = (block: string, kind: NewKind) => {
     const tree = treeAt(block)
     const place = tree && insertPlace(tree, latest.current.sel?.block === block ? latest.current.sel.id : null)
-    if (!tree || !place) return say('Select an element beside where the new one should go')
+    if (!tree || !place) return say(t('errors.selectBeside'))
     const id = freshId(treeIds(tree))
     if (!edit(block, [{ op: 'insert', parent: place.parent, index: place.index, node: newNode(kind, id) }])) return
     requestReload()
@@ -257,11 +282,11 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
   }
   /** The section as a slide, its shape, or back in the flow; the reload after the save draws the new classes. */
   const slideEdit = (block: string, ops: DesignOp[]) => {
-    if (!ops.length) return say('Nothing to change')
+    if (!ops.length) return say(t('errors.nothingToChange'))
     if (edit(block, ops)) requestReload()
   }
   const duplicateSection = (id: string) => {
-    if (sectionLocked(id)) return say('This section holds a part a page has only once')
+    if (sectionLocked(id)) return say(t('errors.onlyOnce'))
     const copy = crypto.randomUUID()
     changePage(
       s =>
@@ -278,8 +303,8 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
   const deleteSection = (id: string) => {
     const doc = latest.current.state?.doc
     if (!doc) return
-    if (sectionLocked(id)) return say('The page needs this section to work')
-    if (doc.order.length <= 1) return say('A page keeps at least one section')
+    if (sectionLocked(id)) return say(t('errors.needsSection'))
+    if (doc.order.length <= 1) return say(t('errors.keepOne'))
     changePage(
       s => editDoc(s, d => removeBlock(d, id)),
       () => setSel(null)
@@ -301,7 +326,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       await flushNow()
       const b = latest.current.state?.doc.blocks[id]
       if (!b) return
-      const r = await convert(b).catch(() => ({ ok: false as const, error: 'Could not convert this section' }))
+      const r = await convert(b).catch(() => ({ ok: false as const, error: t('errors.couldNotConvert') }))
       if (!r.ok) return say(r.error)
       const now = latest.current.state?.doc.blocks[id]
       if (now?.type !== b.type) return
@@ -433,7 +458,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       return requestReload()
     }
     const m = await measure(block, id)
-    if (!m?.rect) return say('Show that element on the canvas first (it may be hidden at this screen size)')
+    if (!m?.rect) return say(t('errors.showElementFirst'))
     const rect: FreeRect = { left: Math.round(m.rect.left), top: Math.round(m.rect.top), width: Math.round(m.rect.width) }
     const now = treeAt(block)
     if (!now || !update(s => editSection(s, block, placeOps(now, id, bp, rect, { frame: m.frame, frameHeight: m.frameHeight })))) return
@@ -484,7 +509,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     const inside = (a: string, b: string) => !!findNode(findNode(tree, a)?.node ?? tree, b)
     if (ids.some(x => x === tree.id || inside(x, id) || inside(id, x))) return select(block, id)
     select(block, ids[0], [...ids.slice(1), id])
-    tell(`${ids.length + 1} elements selected`)
+    tell(t('announce.selected', { count: ids.length + 1 }))
   }
 
   // ── Several elements: align, group, copy and paste, keys ──
@@ -494,8 +519,8 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       say(msg)
       return null
     }
-    if (ms.some(m => !m?.rect)) return fail('Show those layers on the canvas first (they may be hidden at this screen size)')
-    if (new Set(ms.map(m => m!.frame)).size > 1) return fail('Those layers sit in different frames')
+    if (ms.some(m => !m?.rect)) return fail(t('errors.showLayersFirst'))
+    if (new Set(ms.map(m => m!.frame)).size > 1) return fail(t('errors.differentFrames'))
     return ms.map(m => m!.rect!)
   }
   /** Layers placed in the section, drawn at their new rects at once (the reload after the save draws the classes). */
@@ -512,7 +537,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!ops.length || !update(s => editSection(s, block, ops))) return
     post({ type: 'rotate', block, id, deg })
     requestReload()
-    tell(deg ? `Rotated ${deg} degrees` : 'Rotation reset')
+    tell(deg ? t('announce.rotated', { degrees: String(deg) }) : t('announce.rotationReset'))
   }
   /** Free layers lined up (to the frame for one, to the selection's bounds for several) or spread evenly. */
   const arrange = async (kind: AlignKind | null, axis?: DistributeAxis) => {
@@ -520,17 +545,17 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     const tree = at && treeAt(at.block)
     if (!at || !tree || !hostRef.current.canWrite) return
     const ids = liveIds(at)
-    if (!ids.length || !ids.every(id => layerAt(tree, id, bp))) return say('Align and distribute work on free layers placed on this screen size')
+    if (!ids.length || !ids.every(id => layerAt(tree, id, bp))) return say(t('errors.alignFreeOnly'))
     const rects = await frameOfAll(at.block, ids)
     if (!rects) return
     const before = ids.map((id, i) => ({ id, ...rects[i] }))
     const after = axis ? distributeRects(before, axis) : alignRects(before, kind!)
     const now = treeAt(at.block)
     const ops = now ? arrangeOps(now, bp, movedRects(before, after)) : []
-    if (!ops.length || !update(s => editSection(s, at.block, ops))) return tell('Already in place')
+    if (!ops.length || !update(s => editSection(s, at.block, ops))) return tell(t('announce.inPlace'))
     showPlaced(at.block, ids)
     requestReload()
-    tell(axis ? `Distributed ${ids.length} layers` : `Aligned ${ids.length} layer${ids.length > 1 ? 's' : ''}`)
+    tell(axis ? t('announce.distributed', { count: ids.length }) : t('announce.aligned', { count: ids.length }))
   }
   const groupSelection = async () => {
     const at = latest.current.sel
@@ -552,13 +577,13 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!edit(at.block, ops)) return
     requestReload()
     if (wrap.op === 'wrap' && wrap.wrapper.id) select(at.block, wrap.wrapper.id)
-    tell(`Grouped ${g.ids.length} elements`)
+    tell(t('announce.grouped', { count: g.ids.length }))
   }
   const ungroupSelection = async () => {
     const at = latest.current.sel
     const tree = at?.id ? treeAt(at.block) : null
     if (!at?.id || !tree || !hostRef.current.canWrite) return
-    if (!canUngroup(tree, at.id)) return say('Select a group to ungroup it')
+    if (!canUngroup(tree, at.id)) return say(t('errors.selectGroup'))
     const node = findNode(tree, at.id)?.node
     let box: Box | null = null
     if (layerAt(tree, at.id, bp)) {
@@ -573,7 +598,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!edit(at.block, ops)) return
     requestReload()
     if (members.length) select(at.block, members[0], members.slice(1))
-    tell('Ungrouped')
+    tell(t('announce.ungrouped'))
   }
   const copySelection = (cut: boolean) => {
     const at = latest.current.sel
@@ -583,7 +608,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if ('error' in r) return say(r.error)
     if (!cut) {
       writeClip(r.nodes)
-      return tell(r.nodes.length > 1 ? `Copied ${r.nodes.length} elements` : 'Copied')
+      return tell(r.nodes.length > 1 ? t('announce.copiedMany', { count: r.nodes.length }) : t('announce.copied'))
     }
     if (!hostRef.current.canWrite) return
     const up = parentOf(tree, r.nodes[0].id!)?.parent.id ?? tree.id ?? null
@@ -591,7 +616,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     writeClip(r.nodes)
     requestReload()
     select(at.block, up)
-    tell('Cut')
+    tell(t('announce.cut'))
   }
   const pasteSelection = () => {
     const at = latest.current.sel
@@ -599,9 +624,9 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!state0 || !hostRef.current.canWrite) return
     const block = at?.block ?? state0.doc.order.find(id => liveTree(state0, id))
     const tree = block ? treeAt(block) : null
-    if (!block || !tree) return say('Select a section to paste into')
+    if (!block || !tree) return say(t('errors.selectSectionToPaste'))
     const clip = readClip()
-    if (!clip) return say('Nothing copied yet')
+    if (!clip) return say(t('errors.nothingCopied'))
     const ids = at && at.block === block ? liveIds(at) : []
     // After the last of the selected, in tree order.
     const last = treeIds(tree).filter(x => ids.includes(x)).pop() ?? null
@@ -610,7 +635,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!edit(block, r.ops)) return
     requestReload()
     select(block, r.ids[0], r.ids.slice(1))
-    tell(r.ids.length > 1 ? `Pasted ${r.ids.length} elements` : 'Pasted')
+    tell(r.ids.length > 1 ? t('announce.pastedMany', { count: r.ids.length }) : t('announce.pasted'))
   }
   const duplicateSelection = () => {
     const at = latest.current.sel
@@ -627,7 +652,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!ops.length || !edit(at.block, ops)) return
     requestReload()
     select(at.block, used[0], used.slice(1))
-    tell(`Duplicated ${ids.length} elements`)
+    tell(t('announce.duplicated', { count: ids.length }))
   }
   const deleteSelection = () => {
     const at = latest.current.sel
@@ -639,7 +664,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!edit(at.block, ids.map(id => ({ op: 'remove' as const, id })))) return
     requestReload()
     select(at.block, up)
-    tell(`Deleted ${ids.length} elements`)
+    tell(t('announce.deleted', { count: ids.length }))
   }
   /** The keyboard on the selection's free layers: moved by `dx`, `dy` percent, or resized. */
   const shiftSelection = (dx: number, dy: number, resize: boolean) => {
@@ -651,7 +676,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
     if (!ops.length || !update(s => editSection(s, at.block, ops))) return
     showPlaced(at.block, ids)
     requestReload()
-    tell(resize ? 'Resized' : 'Moved')
+    tell(resize ? t('announce.resized') : t('announce.moved'))
   }
 
   // ── The canvas ─────────────────────────────────────────────────────────────────────────────────
@@ -783,19 +808,21 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
   }, [ready, width])
 
   // ── Render ─────────────────────────────────────────────────────────────────────────────────────
-  if (failed) return <p className="rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground-muted">This page could not be opened in the visual editor.</p>
-  if (!state) return <p className="rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground-muted">Opening the visual editor…</p>
+  if (failed) return <p className="rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground-muted">{t('loadFailed')}</p>
+  if (!state) return <p className="rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground-muted">{t('opening')}</p>
 
   const { doc } = state
   const block = sel ? doc.blocks[sel.block] : undefined
   const tree = sel ? liveTree(state, sel.block) : null
   const label = (id: string) => {
     const b = doc.blocks[id]
-    return (typeof b?.props?.label === 'string' && b.props.label) || hostRef.current.blockLabel?.(b?.type ?? '') || b?.type || 'Block'
+    return (typeof b?.props?.label === 'string' && b.props.label) || hostRef.current.blockLabel?.(b?.type ?? '') || b?.type || t('blockFallback')
   }
   const iconBtn = 'p-1.5 rounded-md border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-40'
   const smallBtn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
-  const statusText = status.kind === 'pending' ? 'Unsaved changes…' : status.kind === 'saving' ? 'Saving…' : status.kind === 'saved' ? 'Saved to draft' : status.kind === 'error' ? status.message : ''
+  const errorText = (message: string) => (ERROR_KEYS.has(message) ? t(`errors.${ERROR_KEYS.get(message)}`) : message)
+  const statusText = status.kind === 'pending' ? t('status.unsaved') : status.kind === 'saving' ? t('status.saving') : status.kind === 'saved' ? t('status.saved') : status.kind === 'error' ? errorText(status.message) : ''
+  const screenName = (b: Breakpoint) => t(`breakpoints.${b}`)
   const busy = status.kind === 'pending' || status.kind === 'saving'
 
   return (
@@ -805,26 +832,26 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
         <p className="px-1 text-sm font-semibold text-foreground">{host.title}</p>
-        <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[11px] font-medium text-accent-600">Visual editor · beta</span>
+        <span className="rounded-full bg-accent-50 px-2 py-0.5 text-[11px] font-medium text-accent-600">{t('toolbar.betaBadge')}</span>
         <div className="flex gap-1">
-          <button type="button" className={iconBtn} disabled={!host.canWrite || !canUndo(state)} onClick={() => step('undo')} aria-label="Undo" title="Undo (⌘Z)">
+          <button type="button" className={iconBtn} disabled={!host.canWrite || !canUndo(state)} onClick={() => step('undo')} aria-label={t('toolbar.undo')} title={t('toolbar.undoHint')}>
             <Undo2 className="w-4 h-4" />
           </button>
-          <button type="button" className={iconBtn} disabled={!host.canWrite || !canRedo(state)} onClick={() => step('redo')} aria-label="Redo" title="Redo (⇧⌘Z)">
+          <button type="button" className={iconBtn} disabled={!host.canWrite || !canRedo(state)} onClick={() => step('redo')} aria-label={t('toolbar.redo')} title={t('toolbar.redoHint')}>
             <Redo2 className="w-4 h-4" />
           </button>
         </div>
-        <div className="flex w-fit gap-0.5 rounded-lg border border-border-default p-0.5" role="group" aria-label="Screen size">
+        <div className="flex w-fit gap-0.5 rounded-lg border border-border-default p-0.5" role="group" aria-label={t('toolbar.screenSize')}>
           {BREAKPOINTS.map(([b, Icon]) => (
             <button
               key={b}
               type="button"
               onClick={() => setBp(b)}
               aria-pressed={bp === b}
-              title={`${BREAKPOINT_NAME[b]} (${WIDTH[b]}px): styles you set apply from this size up`}
+              title={t('toolbar.screenSizeHint', { screen: screenName(b), width: String(WIDTH[b]) })}
               className={`inline-flex items-center gap-1 rounded-md px-2 h-7 text-xs font-medium ${bp === b ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
             >
-              <Icon className="h-3.5 w-3.5" /> {BREAKPOINT_NAME[b]}
+              <Icon className="h-3.5 w-3.5" /> {screenName(b)}
             </button>
           ))}
         </div>
@@ -834,7 +861,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
           aria-pressed={checking}
           className={`inline-flex items-center gap-1 rounded-lg border px-2.5 h-8 text-xs font-medium ${checking ? 'border-accent-500 text-accent-600' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
         >
-          Check page{findings.length ? ` · ${findings.length}` : ''}
+          {t('toolbar.checkPage')}{findings.length ? ` · ${findings.length}` : ''}
         </button>
         <span role="status" className={`text-xs ${status.kind === 'error' ? 'text-red-600' : 'text-foreground-muted'}`}>
           {statusText}
@@ -846,18 +873,18 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               onClick={async () => (await flushNow(), hostRef.current.onClose?.())}
               className="inline-flex items-center gap-1.5 px-3 h-9 text-sm rounded-lg border border-border-default text-foreground-secondary"
             >
-              <X className="w-4 h-4" /> {host.closeLabel ?? 'Close'}
+              <X className="w-4 h-4" /> {host.closeLabel ?? tc('actions.close')}
             </button>
           )}
           {host.publish && host.canWrite && (
             <button
               type="button"
               disabled={busy || status.kind === 'error'}
-              title={busy ? 'Saving your last change…' : undefined}
+              title={busy ? t('toolbar.savingLast') : undefined}
               onClick={async () => (await flushNow(), await hostRef.current.publish?.())}
               className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
             >
-              <Rocket className="w-4 h-4" /> Publish
+              <Rocket className="w-4 h-4" /> {t('toolbar.publish')}
             </button>
           )}
         </div>
@@ -865,7 +892,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
 
       <div className="grid grid-cols-1 xl:grid-cols-[240px_minmax(0,1fr)_320px] gap-3 items-start xl:items-stretch xl:h-[calc(100dvh-8.5rem)] xl:min-h-[34rem]">
         <aside className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0 xl:min-h-0 xl:overflow-y-auto [scrollbar-width:thin]">
-          <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Layers</p>
+          <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('layers.title')}</p>
           <Layers
             doc={doc}
             trees={trees}
@@ -896,13 +923,13 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               <iframe
                 key={frameKey}
                 ref={frame}
-                title="Page canvas"
+                title={t('canvas.title')}
                 src={host.previewUrl}
                 style={{ flexShrink: 0, width, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top center', border: 0, background: 'white' }}
               />
             </div>
           ) : (
-            <p className="p-6 text-sm text-foreground-muted">Loading the canvas…</p>
+            <p className="p-6 text-sm text-foreground-muted">{t('canvas.loading')}</p>
           )}
           {sizes.running && host.previewUrl && (
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-0">
@@ -913,7 +940,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
                     sizeFrames.current[i] = el
                   }}
                   src={host.previewUrl!}
-                  title={`${BREAKPOINT_NAME[b]} check`}
+                  title={t('canvas.checkTitle', { screen: screenName(b) })}
                   tabIndex={-1}
                   style={{ position: 'absolute', left: 0, top: 0, width: WIDTH[b], height: 900, border: 0 }}
                 />
@@ -925,7 +952,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
         <aside className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-4 min-w-0 xl:min-h-0 xl:overflow-y-auto [scrollbar-width:thin]">
           {checking && (
             <div className="space-y-2 border-b border-border-default pb-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Check page</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('toolbar.checkPage')}</p>
               <CritiquePanel
                 findings={findings}
                 canWrite={host.canWrite}
@@ -941,12 +968,12 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
                         missing: sizes.missing.map(b => BREAKPOINT_NAME[b]),
                         found:
                           sizes.found?.map((h, i) => {
-                            const t = trees[h.block]
-                            const node = h.id && t ? findNode(t, h.id)?.node : null
+                            const inTree = trees[h.block]
+                            const node = h.id && inTree ? findNode(inTree, h.id)?.node : null
                             return {
                               key: `${h.bp}:${h.block}:${h.id ?? ''}:${i}`,
-                              what: node && h.id !== t?.id ? `${nodeName(node)} in "${label(h.block)}"` : `"${label(h.block)}"`,
-                              screen: `${BREAKPOINT_NAME[h.bp]} (${WIDTH[h.bp]}px)`,
+                              what: node && h.id !== inTree?.id ? t('sizes.nodeInSection', { node: shownNodeName(t, node), section: label(h.block) }) : `"${label(h.block)}"`,
+                              screen: `${screenName(h.bp)} (${WIDTH[h.bp]}px)`,
                               show: () => (setBp(h.bp), select(h.block, h.id)),
                             }
                           }) ?? null,
@@ -959,34 +986,34 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
           )}
           {block && host.canWrite && (
             <div className="space-y-2 border-b border-border-default pb-3">
-              <p className="truncate text-xs font-semibold uppercase tracking-wide text-foreground-muted">Section · {label(block.id)}</p>
+              <p className="truncate text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('section.heading', { name: label(block.id) })}</p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" className={smallBtn} onClick={addSection}>
-                  <Plus className="h-3.5 w-3.5" /> Add section after
+                  <Plus className="h-3.5 w-3.5" /> {t('section.addAfter')}
                 </button>
                 <select
-                  aria-label="Add a slide after this section"
+                  aria-label={t('section.addSlideAfter')}
                   className={smallBtn}
                   value=""
                   onChange={e => e.target.value && addSlide(e.target.value as SlideTemplateId)}
                 >
-                  <option value="">Add slide…</option>
-                  {SLIDE_TEMPLATES.filter(t => host.storeData || t.id !== 'product').map(t => (
-                    <option key={t.id} value={t.id} title={t.description}>
-                      {t.label}
+                  <option value="">{t('section.addSlide')}</option>
+                  {SLIDE_TEMPLATES.filter(s => host.storeData || s.id !== 'product').map(s => (
+                    <option key={s.id} value={s.id} title={t(`slideTemplates.${s.id}.description`)}>
+                      {t(`slideTemplates.${s.id}.label`)}
                     </option>
                   ))}
                 </select>
-                <button type="button" className={smallBtn} aria-label="Duplicate section" disabled={sectionLocked(block.id)} onClick={() => duplicateSection(block.id)}>
-                  <Copy className="h-3.5 w-3.5" /> Duplicate
+                <button type="button" className={smallBtn} aria-label={t('section.duplicate')} disabled={sectionLocked(block.id)} onClick={() => duplicateSection(block.id)}>
+                  <Copy className="h-3.5 w-3.5" /> {t('actions.duplicate')}
                 </button>
-                <button type="button" className={smallBtn} aria-label="Delete section" disabled={sectionLocked(block.id) || doc.order.length <= 1} onClick={() => deleteSection(block.id)}>
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                <button type="button" className={smallBtn} aria-label={t('section.delete')} disabled={sectionLocked(block.id) || doc.order.length <= 1} onClick={() => deleteSection(block.id)}>
+                  <Trash2 className="h-3.5 w-3.5" /> {tc('actions.delete')}
                 </button>
               </div>
               {!tree && host.convertBlock && isConvertible(block.type) && (
                 <button type="button" className={smallBtn} disabled={converting || busy} onClick={() => void convertSection(block.id)}>
-                  <Wand2 className="h-3.5 w-3.5" /> {converting ? 'Converting…' : 'Convert to editable section'}
+                  <Wand2 className="h-3.5 w-3.5" /> {converting ? t('section.converting') : t('section.convert')}
                 </button>
               )}
             </div>
@@ -994,7 +1021,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
           {sel && tree && host.changeWithAi && host.canWrite && (
             <AiBox
               key={`ai:${sel.block}:${sel.id ?? ''}`}
-              target={sel.id && sel.id !== tree.id ? nodeName(findNode(tree, sel.id)?.node ?? tree) : 'this section'}
+              target={sel.id && sel.id !== tree.id ? shownNodeName(t, findNode(tree, sel.id)?.node ?? tree) : t('ai.thisSection')}
               note={host.aiNote}
               busy={aiBusy}
               onAsk={instruction => void changeWithAi(sel.block, sel.id, instruction)}
@@ -1059,12 +1086,12 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
                 <div className="space-y-1.5">
                   {placedWider(tree, sel.id, bp) && (
                     <p className="text-[11px] text-foreground-muted">
-                      Placed freely on {BREAKPOINT_NAME[placedWider(tree, sel.id, bp)!]}; on {BREAKPOINT_NAME[bp]} it sits in the flow at its place in the page.
+                      {t('freePlacement.placedWider', { placed: screenName(placedWider(tree, sel.id, bp)!), screen: screenName(bp) })}
                     </p>
                   )}
                   {host.canWrite && (
-                    <button type="button" className={smallBtn} onClick={() => void toggleFree(sel.block, sel.id!)} title="Place it anywhere in its section on this screen size; narrower screens keep it in the flow">
-                      <Move className="h-3.5 w-3.5" /> {placedWider(tree, sel.id, bp) ? `Place on ${BREAKPOINT_NAME[bp]} too` : 'Free placement'}
+                    <button type="button" className={smallBtn} onClick={() => void toggleFree(sel.block, sel.id!)} title={t('freePlacement.buttonTitle')}>
+                      <Move className="h-3.5 w-3.5" /> {placedWider(tree, sel.id, bp) ? t('freePlacement.placeToo', { screen: screenName(bp) }) : t('freePlacement.title')}
                     </button>
                   )}
                 </div>
@@ -1086,8 +1113,8 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
           ) : block && !tree ? (
             <div className="space-y-3">
               <p className="text-xs text-foreground-muted">
-                A classic block: it moves and goes as one piece{host.renderBlockFields ? ', and its fields are below' : ''}.{' '}
-                {host.convertBlock && isConvertible(block.type) ? 'Convert it to edit it on the page.' : 'Designing the page again with AI makes it editable on the page.'}
+                {host.renderBlockFields ? t('panel.classicWithFields') : t('panel.classic')}{' '}
+                {host.convertBlock && isConvertible(block.type) ? t('panel.convertHint') : t('panel.redesignHint')}
               </p>
               {host.renderBlockFields ? (
                 host.renderBlockFields({ block, canWrite: host.canWrite, onChange: next => classicFields(block.id, next) })
@@ -1096,13 +1123,13 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
               )}
             </div>
           ) : block ? (
-            <p className="text-sm text-foreground-muted">Select an element of this section on the canvas or in the layers.</p>
+            <p className="text-sm text-foreground-muted">{t('panel.selectElement')}</p>
           ) : (
             <div className="space-y-3">
-              <p className="text-sm text-foreground-muted">Click anything on the canvas to select it. Double-click words to type in place.</p>
+              <p className="text-sm text-foreground-muted">{t('panel.clickAnything')}</p>
               {host.canWrite && (
                 <button type="button" className={smallBtn} onClick={addSection}>
-                  <Plus className="h-3.5 w-3.5" /> Add a section
+                  <Plus className="h-3.5 w-3.5" /> {t('section.add')}
                 </button>
               )}
             </div>

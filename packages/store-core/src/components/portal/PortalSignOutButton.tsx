@@ -2,16 +2,18 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 export default function PortalSignOutButton({
   endpoint,
   homeHref = '/',
-  label = 'Sign out',
+  label,
 }: {
   endpoint: string
   homeHref?: string
   label?: string
 }) {
+  const t = useTranslations('ui.portal.signOut')
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   async function signOut() {
@@ -30,7 +32,7 @@ export default function PortalSignOutButton({
       disabled={busy}
       className="text-sm text-white/80 hover:text-white transition-colors disabled:opacity-50"
     >
-      {busy ? 'Signing out…' : label}
+      {busy ? t('busy') : (label ?? t('label'))}
     </button>
   )
 }

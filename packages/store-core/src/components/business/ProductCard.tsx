@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -55,6 +57,8 @@ export default function ProductCard({
   flammable,
   isDigital = false,
 }: ProductCardProps) {
+  const t = useTranslations('ui.productCard')
+  const locale = useLocale()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -106,18 +110,22 @@ export default function ProductCard({
       e.preventDefault()
       e.stopPropagation()
       const url = `${window.location.origin}${bp(`/business/products/${slug}`)}`
-      const shareData = { title: name, text: `Check out ${name}`, url }
+      const shareData = { title: name, text: t('shareText', { name }), url }
       if (navigator.share) {
         try {
           await navigator.share(shareData)
         } catch {}
       } else {
         await navigator.clipboard.writeText(url)
-        showToast('Link copied to clipboard!', 'success')
+        showToast(t('linkCopied'), 'success')
       }
     },
     [slug, name]
   )
+
+  const price = `₹${Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const priceText = hasVariants ? t('fromPrice', { price }) : price
+  const stockText = digital ? t('instantAccess') : inStock ? t('inStock') : t('outOfStock')
 
   return (
     <>
@@ -176,18 +184,18 @@ export default function ProductCard({
               )}
               {digital && (
                 <div className="absolute bottom-2 right-2 bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  Digital
+                  {t('digital')}
                 </div>
               )}
               {discountPct > 0 && (
                 <div className="absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
-                  Business offer
+                  {t('businessOffer')}
                 </div>
               )}
 
               {shownDiscount > 0 && discountPct <= 0 && (
                 <div className="absolute top-2 left-2 bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
-                  {shownDiscount}% off
+                  {t('percentOff', { percent: shownDiscount })}
                 </div>
               )}
 
@@ -221,7 +229,7 @@ export default function ProductCard({
                 />
                 <button
                   onClick={handleShare}
-                  aria-label="Share product"
+                  aria-label={t('share')}
                   className="hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -235,14 +243,13 @@ export default function ProductCard({
               </div>
             </div>
             <div className="text-xs text-foreground-muted mb-2 sm:mb-3 space-y-0.5">
-              {brandName && <div className="truncate">Brand: {brandName}</div>}
-              {categoryName && <div className="truncate">Category: {categoryName}</div>}
+              {brandName && <div className="truncate">{t('brand', { name: brandName })}</div>}
+              {categoryName && <div className="truncate">{t('category', { name: categoryName })}</div>}
             </div>
             <div className="mt-auto">
               <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
                 <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
-                  {hasVariants ? 'From ' : ''}&#x20B9;
-                  {Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {priceText}
                 </span>
                 {businessPrice ? (
                   <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
@@ -260,28 +267,28 @@ export default function ProductCard({
               </div>
               {businessPrice && (
                 <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">
-                  Your business price
+                  {t('yourPrice')}
                 </p>
               )}
-              {gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">Inclusive of all taxes</p>}
+              {gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <span
                   className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}
                 >
-                  {digital ? 'Instant access' : inStock ? 'In Stock' : 'Out of Stock'}
+                  {stockText}
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
-                    View Details &#x2192;
+                    {t('viewDetails')} &#x2192;
                   </span>
                 </div>
               </div>
               {edd && !digital && inStock && (
                 <p className="text-[10px] text-foreground-muted mt-0.5">
-                  Deliver by{' '}
-                  <span className="font-medium text-foreground">
-                    {new Date(edd + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  </span>
+                  {t.rich('deliverBy', {
+                    date: formatDate(`${edd}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
+                    b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                  })}
                 </p>
               )}
             </div>
@@ -344,8 +351,7 @@ export default function ProductCard({
 
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {hasVariants ? 'From ' : ''}&#x20B9;
-                {Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {priceText}
               </span>
               {businessPrice ? (
                 <>
@@ -357,7 +363,7 @@ export default function ProductCard({
                     })}
                   </span>
                   <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
-                    {shownDiscount}% off
+                    {t('percentOff', { percent: shownDiscount })}
                   </span>
                 </>
               ) : mrp && mrp > Number(displayPrice) ? (
@@ -366,7 +372,7 @@ export default function ProductCard({
                     &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
-                    {mrpDiscount}% off
+                    {t('percentOff', { percent: mrpDiscount })}
                   </span>
                 </>
               ) : null}
@@ -381,9 +387,9 @@ export default function ProductCard({
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-red-500'}`} />
-                {digital ? 'Instant access' : inStock ? 'In Stock' : 'Out of Stock'}
+                {stockText}
               </span>
-              <span className="text-xs text-foreground-muted">{gstEnabled ? 'Incl. all taxes' : 'Tax-free'}</span>
+              <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>
             </div>
 
             <Link
@@ -391,7 +397,7 @@ export default function ProductCard({
               onClick={() => setShowQuickView(false)}
               className="block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
             >
-              View Full Details
+              {t('viewFull')}
             </Link>
           </div>
         </div>
