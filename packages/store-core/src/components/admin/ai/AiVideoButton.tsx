@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles, Video } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import GalleryPicker from '@/components/admin/GalleryPicker'
@@ -48,9 +49,9 @@ const SCOPE_BY_FEATURE: Record<AiVideoFeature, string> = {
 }
 
 const ASPECT_OPTIONS: { value: AiVideoAspect; label: string }[] = [
-  { value: '9:16', label: '9:16 (vertical)' },
-  { value: '16:9', label: '16:9 (wide)' },
-  { value: '1:1', label: '1:1 (square)' },
+  { value: '9:16', label: '9:16 (vertical)' }, // i18n-ignore
+  { value: '16:9', label: '16:9 (wide)' }, // i18n-ignore
+  { value: '1:1', label: '1:1 (square)' }, // i18n-ignore
 ]
 
 export default function AiVideoButton({
@@ -69,6 +70,7 @@ export default function AiVideoButton({
   const area = scope ?? SCOPE_BY_FEATURE[feature]
   const canWrite = useCanWrite(area)
   const canUseAi = useCanUseAi(area)
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   if (!canWrite || !canUseAi) return null
   const btnCls =
@@ -80,7 +82,7 @@ export default function AiVideoButton({
     <>
       <button type="button" onClick={() => setOpen(true)} className={btnCls}>
         <Video className="w-3.5 h-3.5" />
-        {label || 'AI video'}
+        {label || t('ai.video.trigger')}
       </button>
       {open && (
         <VideoDialog
@@ -118,6 +120,7 @@ function VideoDialog({
   onClose: () => void
 }) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.customers')
   const [prompt, setPrompt] = useState(defaultPrompt ?? '')
   const [imageUrl, setImageUrl] = useState(defaultImageUrl ?? '')
   const [aspect, setAspect] = useState<AiVideoAspect>(defaultAspect)
@@ -163,11 +166,11 @@ function VideoDialog({
         body: JSON.stringify({ imageUrl: u }),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(j.error || 'Upload failed')
+      if (!res.ok) throw new Error(j.error || t('ai.video.uploadFailed'))
       if (typeof j.image_url === 'string') setImageUrl(j.image_url)
-      showToast('Added to Gallery', 'success')
+      showToast(t('ai.video.galleryAdded'), 'success')
     } catch (e) {
-      setError((e as Error).message || 'Upload failed')
+      setError((e as Error).message || t('ai.video.uploadFailed'))
     } finally {
       setUploading(false)
     }
@@ -175,7 +178,7 @@ function VideoDialog({
 
   async function start() {
     if (prompt.trim().length < 3) {
-      setError('Describe the scene (a sentence works).')
+      setError(t('ai.video.describe'))
       return
     }
     setStarting(true)
@@ -193,12 +196,12 @@ function VideoDialog({
         setWalletNotice({ balanceInr: j.balanceInr ?? 0, neededInr: j.neededInr ?? 0 })
         return
       }
-      if (!res.ok) throw new Error(j.error || 'Video start failed')
+      if (!res.ok) throw new Error(j.error || t('ai.video.startFailed'))
       setPrice(typeof j.estimatedPriceInr === 'number' ? j.estimatedPriceInr : null)
       setProgress('queued')
       poll(j.jobId as string, j.usageId as string | undefined)
     } catch (e) {
-      setError((e as Error).message || 'Video start failed')
+      setError((e as Error).message || t('ai.video.startFailed'))
     } finally {
       setStarting(false)
     }
@@ -213,7 +216,7 @@ function VideoDialog({
         const url = `/api/admin/ai/video/${encodeURIComponent(jobId)}?${qs}`
         const r = await fetch(url, { credentials: 'include' })
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error || 'Video poll failed')
+        if (!r.ok) throw new Error(j.error || t('ai.video.pollFailed'))
         setProgress(j.status)
         if (j.status === 'done') {
           if (pollRef.current) clearInterval(pollRef.current)
@@ -222,11 +225,11 @@ function VideoDialog({
           if (typeof j.priceInr === 'number') setCharged(j.priceInr)
         } else if (j.status === 'failed') {
           if (pollRef.current) clearInterval(pollRef.current)
-          setError(j.error || 'Video generation failed')
+          setError(j.error || t('ai.video.failed'))
         }
       } catch (e) {
         if (pollRef.current) clearInterval(pollRef.current)
-        setError((e as Error).message || 'Video poll failed')
+        setError((e as Error).message || t('ai.video.pollFailed'))
       }
     }, 6000)
   }
@@ -234,7 +237,7 @@ function VideoDialog({
   function use() {
     if (!videoUrl) return
     onPick({ url: videoUrl, ...done })
-    showToast('Video added', 'success')
+    showToast(t('ai.video.added'), 'success')
     onClose()
   }
 
@@ -248,15 +251,15 @@ function VideoDialog({
         onClose={onClose}
         size="lg"
         zIndex="z-[200]"
-        title={<span className="flex items-center gap-2"><Video className="h-4 w-4 text-accent-500" />Generate video</span>}
+        title={<span className="flex items-center gap-2"><Video className="h-4 w-4 text-accent-500" />{t('ai.video.title')}</span>}
         footer={
           <>
             <button type="button" onClick={onClose} className="control-md border border-border-default text-xs font-semibold hover:bg-surface-secondary">
-              Close
+              {t('ai.close')}
             </button>
             {videoUrl ? (
               <button type="button" onClick={use} className="control-md bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600">
-                Use this
+                {t('ai.useThis')}
               </button>
             ) : (
               <button
@@ -266,7 +269,7 @@ function VideoDialog({
                 className="control-md bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
               >
                 {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                {starting ? 'Starting…' : 'Generate'}
+                {starting ? t('ai.video.starting') : t('ai.generate')}
               </button>
             )}
           </>
@@ -275,7 +278,7 @@ function VideoDialog({
         <div className="space-y-3">
           <PresetChipRow kind="video" feature={feature} onPick={(next: string) => setPrompt(next)} />
           <div>
-            <label className="mb-1 block text-xs font-medium text-foreground-secondary">Describe the shot</label>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.promptLabel')}</label>
             <AIEnrichButton
               fieldLabel="Video prompt"
               value={prompt}
@@ -296,7 +299,7 @@ function VideoDialog({
             </AIEnrichButton>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-foreground-secondary">From this image (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.fromImage')}</label>
             <div className="flex flex-wrap gap-2">
               <input
                 value={imageUrl}
@@ -310,33 +313,33 @@ function VideoDialog({
                 disabled={uploading || !imageUrl.trim()}
                 className="control-md shrink-0 border border-border-default text-xs font-semibold hover:bg-surface-secondary disabled:opacity-50"
               >
-                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Upload'}
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t('ai.video.upload')}
               </button>
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
                 className="control-md shrink-0 border border-border-default text-xs font-semibold hover:bg-surface-secondary"
               >
-                Pick from Gallery
+                {t('ai.video.pickGallery')}
               </button>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">Aspect</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.aspect')}</label>
               <Select<AiVideoAspect>
                 className="w-full"
-                aria-label="Aspect"
+                aria-label={t('ai.video.aspect')}
                 value={aspect}
                 onChange={setAspect}
                 options={ASPECT_OPTIONS}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">Duration (s)</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.video.duration')}</label>
               <Select
                 className="w-full"
-                aria-label="Duration (s)"
+                aria-label={t('ai.video.duration')}
                 value={durationSec}
                 onChange={setDurationSec}
                 options={AI_VIDEO_DURATIONS.map(d => ({ value: d, label: String(d) }))}
@@ -345,21 +348,24 @@ function VideoDialog({
           </div>
           {perSecond != null && !progress && (
             <p className="text-xs text-foreground-muted" data-testid="ai-price">
-              {perSecond > 0 ? `About ₹${(perSecond * durationSec).toFixed(2)} for ${durationSec}s, charged to your wallet.` : 'No charge.'}
+              {perSecond > 0 ? t('ai.video.estimate', { price: (perSecond * durationSec).toFixed(2), seconds: String(durationSec) }) : t('ai.noCharge')}
             </p>
           )}
           {hasStatus && (
             <div className="space-y-3 border-t-2 border-border-default pt-3">
               {walletNotice && (
                 <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-                  Wallet balance ₹{walletNotice.balanceInr.toFixed(2)} is below the ₹{walletNotice.neededInr.toFixed(2)} needed.{' '}
-                  <a href={ap('/admin/wallet')} className="underline">Top up</a>.
+                  {t.rich('ai.walletLow', {
+                    balance: walletNotice.balanceInr.toFixed(2),
+                    needed: walletNotice.neededInr.toFixed(2),
+                    link: c => <a href={ap('/admin/wallet')} className="underline">{c}</a>,
+                  })}
                 </div>
               )}
               {inProgress && (
                 <p className="flex items-center gap-2 text-xs text-foreground-muted">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {progress === 'queued' ? 'Queued…' : 'Rendering…'}
-                  {price != null ? ` About ₹${price.toFixed(2)}.` : ''}
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> {progress === 'queued' ? t('ai.video.queued') : t('ai.video.rendering')}
+                  {price != null ? ` ${t('ai.video.aboutPrice', { price: price.toFixed(2) })}` : ''}
                 </p>
               )}
               {error && <p className="text-xs text-red-600">{error}</p>}
@@ -375,7 +381,7 @@ function VideoDialog({
               )}
               {videoUrl && (charged ?? price) != null && (
                 <p className="text-xs text-foreground-muted" data-testid="ai-charge">
-                  {(charged ?? price)! > 0 ? `Charged ₹${(charged ?? price)!.toFixed(2)} to your wallet.` : 'No charge.'}
+                  {(charged ?? price)! > 0 ? t('ai.charged', { amount: (charged ?? price)!.toFixed(2) }) : t('ai.noCharge')}
                 </p>
               )}
             </div>

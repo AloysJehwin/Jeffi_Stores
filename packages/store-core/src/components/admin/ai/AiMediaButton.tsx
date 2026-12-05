@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Loader2, Sparkles } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import PresetChipRow from './PresetChipRow'
@@ -47,6 +49,7 @@ interface Props {
   triggerClassName?: string
 }
 
+// i18n-keys: admin.customers.ai.quality.*
 const SCOPE_BY_FEATURE: Record<Props['feature'], string> = {
   social_image: 'social',
   product_image: 'products',
@@ -68,6 +71,7 @@ export default function AiMediaButton(props: Props) {
   const scope = props.scope ?? SCOPE_BY_FEATURE[props.feature]
   const canWrite = useCanWrite(scope)
   const canUseAi = useCanUseAi(scope)
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   if (!canWrite || !canUseAi) return null
   const btnCls =
@@ -79,7 +83,7 @@ export default function AiMediaButton(props: Props) {
     <>
       <button type="button" onClick={() => setOpen(true)} className={btnCls}>
         <Sparkles className="w-3.5 h-3.5" />
-        {props.label || 'AI image'}
+        {props.label || t('ai.image.trigger')}
       </button>
       {open && <AiMediaDialog {...props} onClose={() => setOpen(false)} />}
     </>
@@ -99,6 +103,7 @@ function AiMediaDialog({
   onClose,
 }: Props & { onClose: () => void }) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.customers')
   const [prompt, setPrompt] = useState(defaultPrompt)
   const [sizeKey, setSizeKey] = useState(sizes[0]?.key ?? 'square')
   const [quality, setQuality] = useState<AiQuality>('standard')
@@ -137,7 +142,7 @@ function AiMediaDialog({
 
   async function generate() {
     if (prompt.trim().length < 3) {
-      setError('Describe what you want (a sentence works).')
+      setError(t('ai.image.describe'))
       return
     }
     setBusy(true)
@@ -167,12 +172,12 @@ function AiMediaDialog({
         setWalletNotice({ balanceInr: j.balanceInr ?? 0, neededInr: j.neededInr ?? 0 })
         return
       }
-      if (!res.ok) throw new Error(j.error || 'Image generation failed')
+      if (!res.ok) throw new Error(j.error || t('ai.image.failed'))
       setResults(j.images || [])
       setResultsCutout(cutout)
       setCharged(typeof j.priceInr === 'number' ? j.priceInr : null)
     } catch (e) {
-      setError((e as Error).message || 'Image generation failed')
+      setError((e as Error).message || t('ai.image.failed'))
     } finally {
       setBusy(false)
     }
@@ -180,7 +185,7 @@ function AiMediaDialog({
 
   function pick(img: { url: string; width: number; height: number; blurhash?: string | null; galleryId?: string; productImageId?: string }) {
     onPick(img)
-    showToast('Image added', 'success')
+    showToast(t('ai.image.added'), 'success')
     onClose()
   }
 
@@ -189,11 +194,11 @@ function AiMediaDialog({
       open
       onClose={onClose}
       size="lg"
-      title={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent-500" />Generate image</span>}
+      title={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-accent-500" />{t('ai.image.title')}</span>}
       footer={
         <>
           <button type="button" onClick={onClose} className="control-md border border-border-default text-xs font-semibold hover:bg-surface-secondary">
-            Close
+            {t('ai.close')}
           </button>
           <button
             type="button"
@@ -202,7 +207,7 @@ function AiMediaDialog({
             className="control-md bg-accent-500 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-            {busy ? 'Generating…' : results ? 'Regenerate' : 'Generate'}
+            {busy ? t('ai.generating') : results ? t('ai.regenerate') : t('ai.generate')}
           </button>
         </>
       }
@@ -210,7 +215,7 @@ function AiMediaDialog({
       <div className="space-y-3">
           <PresetChipRow kind="image" feature={feature} onPick={(next: string) => setPrompt(next)} />
           <div>
-            <label className="mb-1 block text-xs font-medium text-foreground-secondary">What to draw</label>
+            <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.promptLabel')}</label>
             <AIEnrichButton
               fieldLabel="Image prompt"
               value={prompt}
@@ -227,39 +232,42 @@ function AiMediaDialog({
                 onChange={e => setPrompt(e.target.value)}
                 rows={3}
                 className="w-full rounded-lg border border-border-default bg-surface-primary px-3 py-2 pr-16 text-sm"
-                placeholder="A clean studio shot of ..."
+                placeholder={t('ai.image.promptPlaceholder')}
               />
             </AIEnrichButton>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">Size</label>
-              <Select className="w-full" aria-label="Size" value={sizeKey} onChange={setSizeKey} options={sizes.map(s => ({ value: s.key, label: s.label }))} />
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.size')}</label>
+              <Select className="w-full" aria-label={t('ai.image.size')} value={sizeKey} onChange={setSizeKey} options={sizes.map(s => ({ value: s.key, label: s.label }))} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">Quality</label>
-              <Select<AiQuality> className="w-full" aria-label="Quality" value={quality} onChange={setQuality} options={AI_QUALITIES.map(q => ({ value: q.value, label: q.label }))} />
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.quality')}</label>
+              <Select<AiQuality> className="w-full" aria-label={t('ai.image.quality')} value={quality} onChange={setQuality} options={AI_QUALITIES.map(q => ({ value: q.value, label: t(`ai.quality.${q.value}`) }))} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">Variants</label>
-              <Select className="w-full" aria-label="Variants" value={n} onChange={setN} options={[1, 2, 3, 4].map(v => ({ value: v, label: String(v) }))} />
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary">{t('ai.image.variants')}</label>
+              <Select className="w-full" aria-label={t('ai.image.variants')} value={n} onChange={setN} options={[1, 2, 3, 4].map(v => ({ value: v, label: String(v) }))} />
             </div>
           </div>
           {canCutout && (
             <div>
-              <Toggle size="sm" checked={transparent} onChange={setTransparent} label="Transparent background" />
-              {transparent && <p className="mt-1 text-xs text-foreground-muted">The subject is cut out and saved as a PNG; adds a small charge per image.</p>}
+              <Toggle size="sm" checked={transparent} onChange={setTransparent} label={t('ai.image.transparent')} />
+              {transparent && <p className="mt-1 text-xs text-foreground-muted">{t('ai.image.transparentHint')}</p>}
             </div>
           )}
           {totalPrice != null && !results && (
             <p className="text-xs text-foreground-muted" data-testid="ai-price">
-              {totalPrice > 0 ? `About ₹${totalPrice.toFixed(2)} for ${n} image${n > 1 ? 's' : ''}, charged to your wallet.` : 'No charge.'}
+              {totalPrice > 0 ? t('ai.image.estimate', { price: totalPrice.toFixed(2), count: n, n: formatNumber(n) }) : t('ai.noCharge')}
             </p>
           )}
           {walletNotice && (
             <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-              Wallet balance ₹{walletNotice.balanceInr.toFixed(2)} is below the ₹{walletNotice.neededInr.toFixed(2)} needed.{' '}
-              <a href={ap('/admin/wallet')} className="underline">Top up</a>.
+              {t.rich('ai.walletLow', {
+                balance: walletNotice.balanceInr.toFixed(2),
+                needed: walletNotice.neededInr.toFixed(2),
+                link: c => <a href={ap('/admin/wallet')} className="underline">{c}</a>,
+              })}
             </div>
           )}
           {error && <p className="text-xs text-red-600">{error}</p>}
@@ -285,14 +293,14 @@ function AiMediaDialog({
                       className={`${img.width && img.height ? '' : 'aspect-square '}w-full bg-surface-secondary object-contain`}
                     />
                     <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm font-semibold text-white opacity-0 group-hover:opacity-100">
-                      Use this
+                      {t('ai.useThis')}
                     </span>
                   </button>
                 ))}
               </div>
               {charged != null && (
                 <p className="text-xs text-foreground-muted" data-testid="ai-charge">
-                  {charged > 0 ? `Charged ₹${charged.toFixed(2)} to your wallet.` : 'No charge.'}
+                  {charged > 0 ? t('ai.charged', { amount: charged.toFixed(2) }) : t('ai.noCharge')}
                 </p>
               )}
             </div>

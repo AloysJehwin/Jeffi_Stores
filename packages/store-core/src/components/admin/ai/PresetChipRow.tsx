@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 
 interface Preset {
@@ -22,6 +23,7 @@ interface Props {
 // rail-scrolling chip row. Clicking a chip fills the parent's textarea; no local
 // state is persisted. Fails silently so the modal never breaks.
 export default function PresetChipRow({ kind, feature, onPick }: Props) {
+  const t = useTranslations('admin.customers')
   const [presets, setPresets] = useState<Preset[]>([])
   const [active, setActive] = useState<string | null>(null)
 
@@ -41,7 +43,9 @@ export default function PresetChipRow({ kind, feature, onPick }: Props) {
   return (
     <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
       {presets.map(p => {
-        const label = scenarioLabel(p.scenario)
+        // Platform presets have a translation; a store's own show their scenario name.
+        const key = `ai.scenario.${p.scenario}`
+        const label = t.has(key) ? t(key) : scenarioLabel(p.scenario)
         const isActive = active === p.scenario
         return (
           <button
@@ -70,15 +74,16 @@ export default function PresetChipRow({ kind, feature, onPick }: Props) {
             onPick('')
           }}
           className="shrink-0 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-muted hover:bg-surface-secondary"
-          title="Clear the prompt"
+          title={t('ai.presets.clear')}
         >
-          Reset
+          {t('ai.presets.reset')}
         </button>
       )}
     </div>
   )
 }
 
+// i18n-keys: admin.customers.ai.scenario.*
 // snake_case scenario -> Title Case label.
 function scenarioLabel(s: string): string {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())

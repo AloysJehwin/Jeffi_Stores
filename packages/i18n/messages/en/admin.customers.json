@@ -2854,5 +2854,872 @@
         "nature": "Nature"
       }
     }
+  },
+  "agent": {
+    "title": "Admin Assistant",
+    "loadingLabel": "Loading Admin Assistant",
+    "privacy": "Your chats are private unless you share one. Changes need your approval.",
+    "sharedBy": "shared by {name}, read-only",
+    "sharedByOther": "shared by another admin, read-only",
+    "tabs": {
+      "chat": "Chat",
+      "overview": "Overview",
+      "slash": "Slash",
+      "tools": "Tools"
+    },
+    "newChat": "New chat",
+    "history": "Chat history",
+    "empty": {
+      "title": "How can I help?",
+      "body": "Ask me anything about the store. I can search products, look up orders, summarise customers, propose actions for your approval."
+    },
+    "askAnything": "Ask anything about the store",
+    "slashHint": "Quick commands. Click to send.",
+    "toolsHint": "Click any tool to send a prompt. <badge>action</badge> tools require your approval before executing.",
+    "actionBadge": "action",
+    "slash": {
+      "findCustomer": "Get full customer profile + LTV",
+      "productsTop": "Top selling products in the last 30 days",
+      "restock": "Low-stock items that need ordering",
+      "stuckShipments": "Orders shipped >3 days ago, not delivered",
+      "campaignStats": "Campaign performance for the last 30 days"
+    },
+    "group": {
+      "catalog": "Products & Catalog",
+      "orders": "Orders & Customers",
+      "billing": "Quotations, Invoices & Cash Sales",
+      "marketing": "Marketing & Campaigns",
+      "crm": "Customer Ops",
+      "operations": "Operations & Finance",
+      "data": "Data & Admin"
+    },
+    "time": {
+      "justNow": "just now",
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    },
+    "logs": {
+      "title": "Agent Tool Logs",
+      "description": "Tool calls made by the AI admin assistant. Each row is one assistant response that invoked one or more tools.",
+      "refresh": "Refresh",
+      "noun": "Responses",
+      "nounLower": "responses",
+      "window": "Showing the last {days} days. Pick dates to see older tool calls.",
+      "capped": "Over {cap} responses match; narrow the filters to count them all.",
+      "noMatch": "No tool calls match these filters.",
+      "noneInWindow": "No tool calls in the last {days} days.",
+      "none": "No tool calls logged yet.",
+      "admin": "Admin",
+      "toolCalls": "{count, plural, one {{n} tool call} other {{n} tool calls}}",
+      "errors": "{count, plural, one {{n} error} other {{n} errors}}",
+      "by": "by {name}",
+      "input": "Input",
+      "output": "Output"
+    },
+    "proposed": {
+      "title": "Proposed Tools",
+      "loadingLabel": "Loading Proposed Tools",
+      "intro": "New admin-agent capabilities proposed by the LLM. <b>Approving here makes them callable</b> by the admin agent — every individual invocation will still go through the normal action approval queue.",
+      "filter": {
+        "proposed": "Proposed",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "all": "All"
+      },
+      "status": {
+        "proposed": "proposed",
+        "approved": "approved",
+        "rejected": "rejected",
+        "retired": "retired"
+      },
+      "empty": {
+        "proposed": "Nothing in the proposed queue.",
+        "approved": "Nothing in the approved queue.",
+        "rejected": "Nothing in the rejected queue.",
+        "all": "Nothing in the all queue."
+      },
+      "actionFailed": "Action failed",
+      "approvedToast": "Tool approved and now callable",
+      "rejectedToast": "Rejected",
+      "invocations": "{count, plural, one {{n} invocation} other {{n} invocations}}",
+      "originalRequest": "Original request",
+      "argsSchema": "Args schema",
+      "sqlTemplate": "SQL template",
+      "emailTemplate": "Email template",
+      "subject": "Subject:",
+      "recipientArg": "Recipient arg:",
+      "rejection": "Rejection: {reason}",
+      "reasonPlaceholder": "Reason for rejecting (optional)",
+      "confirmReject": "Confirm reject",
+      "cancel": "Cancel",
+      "approve": "Approve and register",
+      "reject": "Reject",
+      "noun": "tools"
+    },
+    "overview": {
+      "kpi": {
+        "conversations": "Conversations",
+        "prompts": "Questions asked",
+        "tools": "Tool calls",
+        "actions": "Actions taken",
+        "pending": "Awaiting approval",
+        "spend": "Agent spend"
+      },
+      "toolsUsed": "Tools used",
+      "tool": "Tool",
+      "calls": "Calls",
+      "errors": "Errors",
+      "noCalls": "No tool calls in this period"
+    },
+    "insights": {
+      "title": "Agent activity",
+      "subject": "Agent conversations and tool calls",
+      "unit": "events",
+      "noun": "conversations and tool calls",
+      "empty": "No agent activity in this range.",
+      "byWeekday": "Activity by weekday",
+      "weekly": "Conversations vs tool calls · weekly"
+    },
+    "tool": {
+      "search_products": {
+        "label": "Search products",
+        "description": "Semantic search over the full catalog"
+      },
+      "get_product": {
+        "label": "Get product",
+        "description": "Full details by id or slug"
+      },
+      "get_product_variants": {
+        "label": "Get product variants",
+        "description": "List variants for a product"
+      },
+      "find_similar_products": {
+        "label": "Find similar products",
+        "description": "Semantically similar products by product id"
+      },
+      "get_recent_products": {
+        "label": "Recent products",
+        "description": "Most recently added active products"
+      },
+      "get_featured_products": {
+        "label": "Featured products",
+        "description": "Products flagged is_featured=true"
+      },
+      "get_low_stock_products": {
+        "label": "Low stock products",
+        "description": "Products at or below a stock threshold, sorted by 30-day sales"
+      },
+      "list_featured_products": {
+        "label": "List featured products",
+        "description": "Featured products with stock and price"
+      },
+      "list_inventory_low": {
+        "label": "Inventory low list",
+        "description": "Products below reorder threshold"
+      },
+      "get_product_full": {
+        "label": "Get full product",
+        "description": "Product with variants and sub-variants"
+      },
+      "list_brands": {
+        "label": "List brands",
+        "description": "All brands in the catalog"
+      },
+      "get_brand": {
+        "label": "Get brand",
+        "description": "Brand details by id or slug"
+      },
+      "list_categories": {
+        "label": "List categories",
+        "description": "All product categories"
+      },
+      "get_category": {
+        "label": "Get category",
+        "description": "Category details by id or slug"
+      },
+      "propose_create_product": {
+        "label": "Create product",
+        "description": "Propose creating a new product (requires approval)"
+      },
+      "propose_update_product": {
+        "label": "Update product",
+        "description": "Propose updating a product field (requires approval)"
+      },
+      "propose_adjust_inventory": {
+        "label": "Adjust inventory",
+        "description": "Propose changing a product's stock (requires approval)"
+      },
+      "propose_set_product_featured": {
+        "label": "Set product featured",
+        "description": "Propose featuring or unfeaturing a product"
+      },
+      "propose_create_brand": {
+        "label": "Create brand",
+        "description": "Propose adding a new brand (requires approval)"
+      },
+      "find_products_for_bulk_update": {
+        "label": "Find products for a bulk change",
+        "description": "Pick products by filters, names or ids, as on the Controls page"
+      },
+      "propose_bulk_update_products": {
+        "label": "Bulk update products",
+        "description": "One Controls change on up to 200 products: discount, price, status and more (requires approval)"
+      },
+      "propose_rollback_bulk_update": {
+        "label": "Undo a bulk change",
+        "description": "Propose rolling back a change from Controls → History (requires approval)"
+      },
+      "get_recent_orders": {
+        "label": "Recent orders",
+        "description": "Orders filtered by status, user, or days back"
+      },
+      "get_order": {
+        "label": "Get order",
+        "description": "Full order detail including line items"
+      },
+      "search_customers": {
+        "label": "Search customers",
+        "description": "Find customers by name, email, or phone fragment"
+      },
+      "get_customer": {
+        "label": "Get customer",
+        "description": "Customer profile with LTV and order count"
+      },
+      "find_customer_orders": {
+        "label": "Customer orders",
+        "description": "Look up a customer by name/email and list their orders"
+      },
+      "mark_order_shipped": {
+        "label": "Mark order shipped",
+        "description": "Propose marking an order as shipped (requires approval)"
+      },
+      "propose_order_delay_email": {
+        "label": "Order delay email",
+        "description": "Propose sending a delay notification to a customer"
+      },
+      "propose_update_order_status": {
+        "label": "Update order status",
+        "description": "Propose changing order status (requires approval)"
+      },
+      "list_quotations": {
+        "label": "List quotations",
+        "description": "Recent quotations with status filter"
+      },
+      "get_quotation": {
+        "label": "Get quotation",
+        "description": "Full quotation detail with line items"
+      },
+      "list_invoices": {
+        "label": "List invoices",
+        "description": "Recent invoices with status and date filter"
+      },
+      "get_invoice": {
+        "label": "Get invoice",
+        "description": "Full invoice detail with line items"
+      },
+      "list_cash_sales": {
+        "label": "List cash sales",
+        "description": "Recent cash sales"
+      },
+      "get_cash_sale": {
+        "label": "Get cash sale",
+        "description": "Full cash sale detail"
+      },
+      "match_quotation_items": {
+        "label": "Match quotation items",
+        "description": "Resolve free-text line items to real products"
+      },
+      "extract_quotation_lines_from_attachment": {
+        "label": "Extract quotation from attachment",
+        "description": "Parse product lines from an uploaded PDF or image"
+      },
+      "propose_create_quotation": {
+        "label": "Create quotation",
+        "description": "Propose creating a new quotation (requires approval)"
+      },
+      "propose_send_quotation_email": {
+        "label": "Send quotation email",
+        "description": "Propose emailing a quotation to the customer"
+      },
+      "propose_mark_invoice_paid": {
+        "label": "Mark invoice paid",
+        "description": "Propose marking an invoice as paid (requires approval)"
+      },
+      "get_campaign_stats": {
+        "label": "Campaign stats",
+        "description": "Sent / opened / clicked / converted metrics"
+      },
+      "list_campaigns": {
+        "label": "List campaigns",
+        "description": "All behavioral campaigns and their status"
+      },
+      "get_campaign": {
+        "label": "Get campaign",
+        "description": "Campaign detail and current template"
+      },
+      "list_coupons": {
+        "label": "List coupons",
+        "description": "All coupons with usage and expiry info"
+      },
+      "get_coupon": {
+        "label": "Get coupon",
+        "description": "Coupon detail including eligible users"
+      },
+      "list_mailer_templates": {
+        "label": "List mailer templates",
+        "description": "All configured email templates"
+      },
+      "estimate_email_audience": {
+        "label": "Estimate email audience",
+        "description": "Count recipients before a blast — always run first"
+      },
+      "send_test_email": {
+        "label": "Send test email",
+        "description": "Propose sending a test campaign email (requires approval)"
+      },
+      "toggle_campaign_enabled": {
+        "label": "Toggle campaign",
+        "description": "Propose enabling or disabling a campaign (requires approval)"
+      },
+      "propose_create_coupon": {
+        "label": "Create coupon",
+        "description": "Propose creating a discount coupon (requires approval)"
+      },
+      "propose_generate_personalized_coupon": {
+        "label": "Generate personalized coupon",
+        "description": "Propose a one-time coupon for a specific customer"
+      },
+      "propose_update_campaign_template": {
+        "label": "Update campaign template",
+        "description": "Propose editing a campaign email template (requires approval)"
+      },
+      "propose_send_mailer_broadcast": {
+        "label": "Send mailer broadcast",
+        "description": "Propose a one-off email blast to an audience (requires approval)"
+      },
+      "propose_product_announcement_email": {
+        "label": "Product announcement email",
+        "description": "Propose emailing featured products to an audience (requires approval)"
+      },
+      "get_customer_notes": {
+        "label": "Customer notes",
+        "description": "All notes on a customer"
+      },
+      "get_customer_tasks": {
+        "label": "Customer tasks",
+        "description": "Open and closed tasks for a customer"
+      },
+      "get_customer_tags": {
+        "label": "Customer tags",
+        "description": "Tags assigned to a customer"
+      },
+      "get_customer_health": {
+        "label": "Customer health",
+        "description": "Order history, churn risk, and engagement score"
+      },
+      "list_tag_definitions": {
+        "label": "List tag definitions",
+        "description": "All available customer tag types"
+      },
+      "list_customers_by_tag": {
+        "label": "Customers by tag",
+        "description": "Find all customers with a specific tag"
+      },
+      "list_open_tasks": {
+        "label": "Open tasks",
+        "description": "All unresolved customer ops tasks"
+      },
+      "propose_add_customer_note": {
+        "label": "Add customer note",
+        "description": "Propose adding a note to a customer"
+      },
+      "propose_add_customer_tag": {
+        "label": "Add customer tag",
+        "description": "Propose tagging a customer"
+      },
+      "propose_remove_customer_tag": {
+        "label": "Remove customer tag",
+        "description": "Propose removing a tag from a customer"
+      },
+      "propose_create_customer_task": {
+        "label": "Create customer task",
+        "description": "Propose creating a follow-up task for a customer"
+      },
+      "propose_close_customer_task": {
+        "label": "Close customer task",
+        "description": "Propose marking a task resolved"
+      },
+      "propose_toggle_marketing_opt_out": {
+        "label": "Toggle marketing opt-out",
+        "description": "Propose updating a customer's marketing preference"
+      },
+      "propose_create_tag_definition": {
+        "label": "Create tag definition",
+        "description": "Propose adding a new customer tag type"
+      },
+      "list_pending_pickups": {
+        "label": "Pending pickups",
+        "description": "Orders awaiting Delhivery pickup"
+      },
+      "list_recent_pickups": {
+        "label": "Recent pickups",
+        "description": "Recently scheduled Delhivery pickups"
+      },
+      "list_payables": {
+        "label": "List payables",
+        "description": "Outstanding supplier invoices and expenses"
+      },
+      "list_receivables": {
+        "label": "List receivables",
+        "description": "Unpaid customer invoices"
+      },
+      "get_cashflow_summary": {
+        "label": "Cashflow summary",
+        "description": "Cash in vs out over a date range"
+      },
+      "get_pl_summary": {
+        "label": "P&L summary",
+        "description": "Revenue, cost, and gross profit"
+      },
+      "get_gst_summary": {
+        "label": "GST summary",
+        "description": "GST collected and input credit by period"
+      },
+      "list_recent_transactions": {
+        "label": "Recent transactions",
+        "description": "Latest financial transactions"
+      },
+      "propose_create_pickup_request": {
+        "label": "Create pickup request",
+        "description": "Propose scheduling a Delhivery pickup (requires approval)"
+      },
+      "propose_sync_delhivery_statuses": {
+        "label": "Sync Delhivery statuses",
+        "description": "Propose syncing shipment statuses from Delhivery"
+      },
+      "propose_pay_payable": {
+        "label": "Pay payable",
+        "description": "Propose recording a payment for an outstanding payable"
+      },
+      "propose_export_gstr1": {
+        "label": "Export GSTR-1",
+        "description": "Propose generating and downloading a GSTR-1 export"
+      },
+      "run_sql_readonly": {
+        "label": "Run SQL",
+        "description": "Ad-hoc SELECT query against the live database"
+      },
+      "describe_schema": {
+        "label": "Describe schema",
+        "description": "List tables or columns in a given table"
+      },
+      "list_admin_api_routes": {
+        "label": "List admin API routes",
+        "description": "Show available /api/admin/* endpoints"
+      },
+      "call_admin_api": {
+        "label": "Call admin API",
+        "description": "Call any /api/admin/* endpoint — writes require approval"
+      },
+      "list_repo_files": {
+        "label": "List repo files",
+        "description": "Browse source files in a project directory"
+      },
+      "read_repo_file": {
+        "label": "Read repo file",
+        "description": "Read a source file to understand implementation"
+      },
+      "list_admin_tools": {
+        "label": "List all tools",
+        "description": "Introspect every tool the agent has access to"
+      }
+    }
+  },
+  "ai": {
+    "close": "Close",
+    "generate": "Generate",
+    "generating": "Generating…",
+    "regenerate": "Regenerate",
+    "useThis": "Use this",
+    "noCharge": "No charge.",
+    "charged": "Charged ₹{amount} to your wallet.",
+    "walletLow": "Wallet balance ₹{balance} is below the ₹{needed} needed. <link>Top up</link>.",
+    "quality": {
+      "draft": "Draft (fast)",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "copy": {
+      "write": "Write with AI",
+      "failed": "Copy generation failed",
+      "empty": "No copy came back. Try a fuller brief.",
+      "written": "Copy written",
+      "briefAria": "Brief for the AI",
+      "briefPlaceholder": "What is it about? e.g. Diwali sale on power tools",
+      "writing": "Writing…",
+      "submit": "Write",
+      "cancel": "Cancel"
+    },
+    "image": {
+      "trigger": "AI image",
+      "added": "Image added",
+      "describe": "Describe what you want (a sentence works).",
+      "failed": "Image generation failed",
+      "title": "Generate image",
+      "promptLabel": "What to draw",
+      "promptPlaceholder": "A clean studio shot of ...",
+      "size": "Size",
+      "quality": "Quality",
+      "variants": "Variants",
+      "transparent": "Transparent background",
+      "transparentHint": "The subject is cut out and saved as a PNG; adds a small charge per image.",
+      "estimate": "About ₹{price} for {count, plural, one {{n} image} other {{n} images}}, charged to your wallet."
+    },
+    "video": {
+      "trigger": "AI video",
+      "galleryAdded": "Added to Gallery",
+      "uploadFailed": "Upload failed",
+      "describe": "Describe the scene (a sentence works).",
+      "startFailed": "Video start failed",
+      "pollFailed": "Video poll failed",
+      "failed": "Video generation failed",
+      "added": "Video added",
+      "title": "Generate video",
+      "promptLabel": "Describe the shot",
+      "fromImage": "From this image (optional)",
+      "upload": "Upload",
+      "pickGallery": "Pick from Gallery",
+      "aspect": "Aspect",
+      "duration": "Duration (s)",
+      "estimate": "About ₹{price} for {seconds}s, charged to your wallet.",
+      "starting": "Starting…",
+      "queued": "Queued…",
+      "rendering": "Rendering…",
+      "aboutPrice": "About ₹{price}."
+    },
+    "presets": {
+      "clear": "Clear the prompt",
+      "reset": "Reset"
+    },
+    "scenario": {
+      "ambient_loop": "Ambient Loop",
+      "before_after": "Before After",
+      "brand_mood": "Brand Mood",
+      "carousel_slide": "Carousel Slide",
+      "category_tile": "Category Tile",
+      "cinematic_pan": "Cinematic Pan",
+      "collection_header": "Collection Header",
+      "detail_macro": "Detail Macro",
+      "discount_badge": "Discount Badge",
+      "festive": "Festive",
+      "hero_push_in": "Hero Push In",
+      "homepage_banner": "Homepage Banner",
+      "lifestyle": "Lifestyle",
+      "lifestyle_crowd": "Lifestyle Crowd",
+      "lifestyle_vignette": "Lifestyle Vignette",
+      "logo_flourish": "Logo Flourish",
+      "logo_mark": "Logo Mark",
+      "macro_zoom": "Macro Zoom",
+      "minimal_flatlay": "Minimal Flatlay",
+      "newsletter_banner": "Newsletter Banner",
+      "offer_reveal": "Offer Reveal",
+      "offer_sparkle": "Offer Sparkle",
+      "performance_square": "Performance Square",
+      "product_spin": "Product Spin",
+      "promo_square": "Promo Square",
+      "push_banner": "Push Banner",
+      "reveal": "Reveal",
+      "seasonal_highlight": "Seasonal Highlight",
+      "section_banner": "Section Banner",
+      "store_logo": "Store Logo",
+      "story_cover": "Story Cover",
+      "story_portrait": "Story Portrait",
+      "studio_rotate": "Studio Rotate",
+      "studio_white": "Studio White",
+      "testimonial_bg": "Testimonial Bg",
+      "unbox": "Unbox",
+      "whatsapp_header": "Whatsapp Header",
+      "whatsapp_header_loop": "Whatsapp Header Loop"
+    }
+  },
+  "composer": {
+    "placeholder": "Write your email…",
+    "bodyAria": "Email body",
+    "chipTitle": "Replaced per recipient: {token}",
+    "cancel": "Cancel",
+    "emptyBlocks": "Add blocks above to build your email. Blocks render top-to-bottom inside the selected layout.",
+    "source": {
+      "heading": "HTML source",
+      "visual": "Visual editor",
+      "warning": "This HTML has layout markup (tables, divs or images) the visual editor will simplify or drop.",
+      "keep": "Keep HTML",
+      "switch": "Switch anyway",
+      "aria": "Email HTML source"
+    },
+    "linkError": {
+      "empty": "Enter a URL",
+      "type": "That link type is not allowed in email",
+      "scheme": "Use an http(s), mailto: or tel: link",
+      "address": "That does not look like a web address"
+    },
+    "toolbar": {
+      "formatting": "Formatting",
+      "history": "History",
+      "textStyle": "Text style",
+      "character": "Character formatting",
+      "alignment": "Alignment",
+      "blocks": "Blocks",
+      "insert": "Insert",
+      "variablesSource": "Variables and source"
+    },
+    "blockType": {
+      "paragraph": "Paragraph",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3"
+    },
+    "font": {
+      "default": "Default font",
+      "system": "System sans",
+      "size": "Size"
+    },
+    "tool": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strikethrough": "Strikethrough",
+      "textColour": "Text colour",
+      "bulletList": "Bulleted list",
+      "numberedList": "Numbered list",
+      "quote": "Quote",
+      "divider": "Divider",
+      "link": "Link",
+      "button": "Button",
+      "clear": "Clear formatting",
+      "insertVariable": "Insert variable",
+      "editSource": "Edit HTML source"
+    },
+    "align": {
+      "left": "Align left",
+      "center": "Align centre",
+      "right": "Align right",
+      "justify": "Justify"
+    },
+    "colour": {
+      "swatch": "Colour {colour}",
+      "custom": "Custom",
+      "customAria": "Custom colour",
+      "reset": "Reset"
+    },
+    "button": {
+      "title": "Insert button",
+      "text": "Button text",
+      "link": "Link",
+      "hint": "To change it later, click the button text and use Link.",
+      "insert": "Insert"
+    },
+    "link": {
+      "edit": "Edit link",
+      "remove": "Remove link",
+      "selected": "Link selected text",
+      "insert": "Insert link",
+      "text": "Text",
+      "textPlaceholder": "e.g. Track your order",
+      "url": "URL",
+      "urlPlaceholder": "https://example.com, mailto:, tel: or {token}",
+      "newTab": "Opens in a new tab.",
+      "update": "Update",
+      "apply": "Apply"
+    },
+    "picker": {
+      "search": "Search variables",
+      "empty": "No matching variables.",
+      "example": "e.g. {sample}",
+      "footer": "Replaced per recipient at send time. Manage variables in Site Controls."
+    },
+    "section": {
+      "customer": "Customer",
+      "store": "Store",
+      "date": "Date",
+      "order": "Order",
+      "custom": "Custom",
+      "other": "Other",
+      "campaign": "Campaign",
+      "message": "Message"
+    },
+    "palette": {
+      "heading": "Heading",
+      "text": "Text",
+      "hero_image": "Hero image",
+      "image": "Image",
+      "cta_button": "Button",
+      "product_rows": "Product rows",
+      "product_card": "Product card",
+      "products": "Pick products",
+      "coupon": "Coupon",
+      "divider": "Divider",
+      "spacer": "Spacer"
+    },
+    "products": {
+      "search": "Search products by name or SKU",
+      "added": "Added",
+      "add": "Add",
+      "remove": "Remove product"
+    },
+    "block": {
+      "drag": "Drag to reorder",
+      "remove": "Remove block",
+      "headingPlaceholder": "Heading text ({token} allowed)",
+      "left": "Left",
+      "center": "Center",
+      "imageUrlPlaceholder": "Image URL (https://…) or upload",
+      "altPlaceholder": "Alt text",
+      "linkPlaceholder": "Link URL (optional, {token} allowed)",
+      "buttonUrlPlaceholder": "Button URL ({token})",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "couponHeadingPlaceholder": "Line above the code (e.g. Your Diwali code)",
+      "couponNotePlaceholder": "Small print (optional, e.g. Valid till 15 Nov)",
+      "couponHint": "Shows the message's coupon code and discount; left out when no coupon is picked.",
+      "twoPerRow": "Two per row",
+      "onePerRow": "One per row",
+      "rule": "A horizontal rule.",
+      "productRows": "Renders the campaign's product rows ({token}) at send time.",
+      "productCard": "Renders the single featured product card ({token}) at send time."
+    },
+    "phone": {
+      "title": "Build this email on a computer",
+      "withPreview": "The block builder needs a larger screen. This is the email as it stands.",
+      "message": "The block builder needs a larger screen.",
+      "preview": "Email preview"
+    },
+    "scenario": {
+      "open": "Fill from scenario",
+      "hint": "Describe the message once — the AI drafts the whole email for you."
+    },
+    "vars": {
+      "store": {
+        "customer_first_name": {
+          "label": "First name",
+          "description": "Recipient's first name (falls back to 'there')"
+        },
+        "customer_last_name": {
+          "label": "Last name",
+          "description": "Recipient's last name (empty if not on file)"
+        },
+        "customer_name": {
+          "label": "Full name",
+          "description": "Recipient's full name (first + last)"
+        },
+        "customer_email": {
+          "label": "Email",
+          "description": "Recipient's email address"
+        },
+        "store_name": {
+          "label": "Store name",
+          "description": "Configured store / business name"
+        },
+        "store_email": {
+          "label": "Store email",
+          "description": "Configured store contact email"
+        },
+        "store_phone": {
+          "label": "Store phone",
+          "description": "Configured store contact phone"
+        },
+        "store_web": {
+          "label": "Store URL",
+          "description": "Customer-facing site URL"
+        },
+        "current_year": {
+          "label": "Year",
+          "description": "Current 4-digit year"
+        },
+        "date": {
+          "label": "Today",
+          "description": "Today in DD Mon YYYY format"
+        },
+        "order_number": {
+          "label": "Order number",
+          "description": "Order number (only in order emails; empty elsewhere)"
+        }
+      },
+      "campaign": {
+        "firstName": {
+          "label": "First name",
+          "description": "Recipient's first name"
+        },
+        "itemsHtml": {
+          "label": "Product gallery",
+          "description": "Block: product rows with thumbnails (multi-product scenarios)"
+        },
+        "productCard": {
+          "label": "Product card",
+          "description": "Block: single product image + name + price card"
+        },
+        "itemCount": {
+          "label": "Item count",
+          "description": "Number of items in the cart/order"
+        },
+        "orderNumber": {
+          "label": "Order number",
+          "description": "Order reference"
+        },
+        "total": {
+          "label": "Total",
+          "description": "Order/cart total"
+        },
+        "couponCode": {
+          "label": "Coupon code",
+          "description": "Attached coupon code"
+        },
+        "discountPercent": {
+          "label": "Discount %",
+          "description": "Coupon discount percentage"
+        },
+        "productName": {
+          "label": "Product name",
+          "description": "Featured product name"
+        },
+        "productImageUrl": {
+          "label": "Product image URL",
+          "description": "Use inside an image src"
+        },
+        "oldPrice": {
+          "label": "Old price",
+          "description": "Price before the drop"
+        },
+        "newPrice": {
+          "label": "New price",
+          "description": "Current price"
+        },
+        "ctaUrl": {
+          "label": "CTA URL",
+          "description": "Link target for the call-to-action"
+        }
+      },
+      "message": {
+        "firstName": {
+          "label": "First name",
+          "description": "Recipient's first name"
+        },
+        "couponCode": {
+          "label": "Coupon code",
+          "description": "The message's coupon code"
+        },
+        "discountLabel": {
+          "label": "Discount",
+          "description": "The coupon discount, e.g. 20% off"
+        },
+        "discountPercent": {
+          "label": "Discount %",
+          "description": "Percentage coupons only"
+        }
+      }
+    }
   }
 }

@@ -2854,5 +2854,872 @@
         "nature": "निसर्ग"
       }
     }
+  },
+  "agent": {
+    "title": "अॅडमिन सहाय्यक",
+    "loadingLabel": "अॅडमिन सहाय्यक लोड होत आहे",
+    "privacy": "तुम्ही शेअर करेपर्यंत तुमच्या चॅट खाजगी असतात. बदलांसाठी तुमची मंजुरी लागते.",
+    "sharedBy": "{name} यांनी शेअर केली, फक्त वाचण्यासाठी",
+    "sharedByOther": "दुसऱ्या अॅडमिनने शेअर केली, फक्त वाचण्यासाठी",
+    "tabs": {
+      "chat": "चॅट",
+      "overview": "आढावा",
+      "slash": "स्लॅश",
+      "tools": "टूल"
+    },
+    "newChat": "नवीन चॅट",
+    "history": "चॅट इतिहास",
+    "empty": {
+      "title": "मी कशी मदत करू?",
+      "body": "स्टोअरबद्दल काहीही विचारा. मी उत्पादने शोधू शकतो, ऑर्डर पाहू शकतो, ग्राहकांचा सारांश देऊ शकतो आणि तुमच्या मंजुरीसाठी कृती सुचवू शकतो."
+    },
+    "askAnything": "स्टोअरबद्दल काहीही विचारा",
+    "slashHint": "झटपट कमांड. पाठवण्यासाठी क्लिक करा.",
+    "toolsHint": "प्रॉम्प्ट पाठवण्यासाठी कोणत्याही टूलवर क्लिक करा. <badge>कृती</badge> टूल चालण्यापूर्वी तुमची मंजुरी लागते.",
+    "actionBadge": "कृती",
+    "slash": {
+      "findCustomer": "ग्राहकाची संपूर्ण प्रोफाइल + LTV",
+      "productsTop": "गेल्या 30 दिवसांतील सर्वाधिक विक्री झालेली उत्पादने",
+      "restock": "मागवावे लागणारे कमी साठ्यातील आयटम",
+      "stuckShipments": ">3 दिवसांपूर्वी पाठवलेल्या पण न पोहोचलेल्या ऑर्डर",
+      "campaignStats": "गेल्या 30 दिवसांतील मोहिमांची कामगिरी"
+    },
+    "group": {
+      "catalog": "उत्पादने आणि कॅटलॉग",
+      "orders": "ऑर्डर आणि ग्राहक",
+      "billing": "कोटेशन, इनव्हॉइस आणि रोख विक्री",
+      "marketing": "मार्केटिंग आणि मोहिमा",
+      "crm": "ग्राहक कामकाज",
+      "operations": "कामकाज आणि वित्त",
+      "data": "डेटा आणि अॅडमिन"
+    },
+    "time": {
+      "justNow": "आत्ताच",
+      "minutes": "{n} मि. पूर्वी",
+      "hours": "{n} ता. पूर्वी",
+      "days": "{n} दिवसांपूर्वी"
+    },
+    "logs": {
+      "title": "एजंट टूल लॉग",
+      "description": "AI अॅडमिन सहाय्यकाने केलेले टूल कॉल. प्रत्येक ओळ म्हणजे एक किंवा अधिक टूल वापरलेले एक उत्तर.",
+      "refresh": "रीफ्रेश करा",
+      "noun": "उत्तरे",
+      "nounLower": "उत्तरे",
+      "window": "गेले {days} दिवस दाखवत आहोत. जुने टूल कॉल पाहण्यासाठी तारखा निवडा.",
+      "capped": "{cap} पेक्षा जास्त उत्तरे जुळतात; सर्व मोजण्यासाठी फिल्टर मर्यादित करा.",
+      "noMatch": "या फिल्टरशी जुळणारे टूल कॉल नाहीत.",
+      "noneInWindow": "गेल्या {days} दिवसांत कोणतेही टूल कॉल नाहीत.",
+      "none": "अद्याप कोणतेही टूल कॉल नोंदलेले नाहीत.",
+      "admin": "अॅडमिन",
+      "toolCalls": "{count, plural, one {{n} टूल कॉल} other {{n} टूल कॉल}}",
+      "errors": "{count, plural, one {{n} त्रुटी} other {{n} त्रुटी}}",
+      "by": "{name} यांच्याकडून",
+      "input": "इनपुट",
+      "output": "आउटपुट"
+    },
+    "proposed": {
+      "title": "प्रस्तावित टूल",
+      "loadingLabel": "प्रस्तावित टूल लोड होत आहेत",
+      "intro": "LLM ने प्रस्तावित केलेल्या अॅडमिन एजंटच्या नवीन क्षमता. <b>इथे मंजुरी दिल्यावर एजंट त्या वापरू शकतो</b> — प्रत्येक वापर तरीही नेहमीच्या कृती मंजुरी रांगेतून जाईल.",
+      "filter": {
+        "proposed": "प्रस्तावित",
+        "approved": "मंजूर",
+        "rejected": "नामंजूर",
+        "all": "सर्व"
+      },
+      "status": {
+        "proposed": "प्रस्तावित",
+        "approved": "मंजूर",
+        "rejected": "नामंजूर",
+        "retired": "निवृत्त"
+      },
+      "empty": {
+        "proposed": "प्रस्तावित रांगेत काहीही नाही.",
+        "approved": "मंजूर रांगेत काहीही नाही.",
+        "rejected": "नामंजूर रांगेत काहीही नाही.",
+        "all": "रांगेत काहीही नाही."
+      },
+      "actionFailed": "कृती अयशस्वी झाली",
+      "approvedToast": "टूल मंजूर, आता वापरता येईल",
+      "rejectedToast": "नामंजूर",
+      "invocations": "{count, plural, one {{n} वेळा वापर} other {{n} वेळा वापर}}",
+      "originalRequest": "मूळ विनंती",
+      "argsSchema": "Args स्कीमा",
+      "sqlTemplate": "SQL टेम्पलेट",
+      "emailTemplate": "ईमेल टेम्पलेट",
+      "subject": "विषय:",
+      "recipientArg": "प्राप्तकर्ता arg:",
+      "rejection": "नामंजुरी: {reason}",
+      "reasonPlaceholder": "नामंजूर करण्याचे कारण (ऐच्छिक)",
+      "confirmReject": "नामंजुरीची पुष्टी करा",
+      "cancel": "रद्द करा",
+      "approve": "मंजूर करून नोंदवा",
+      "reject": "नामंजूर करा",
+      "noun": "टूल"
+    },
+    "overview": {
+      "kpi": {
+        "conversations": "संभाषणे",
+        "prompts": "विचारलेले प्रश्न",
+        "tools": "टूल कॉल",
+        "actions": "केलेल्या कृती",
+        "pending": "मंजुरी प्रलंबित",
+        "spend": "एजंट खर्च"
+      },
+      "toolsUsed": "वापरलेले टूल",
+      "tool": "टूल",
+      "calls": "कॉल",
+      "errors": "त्रुटी",
+      "noCalls": "या कालावधीत कोणतेही टूल कॉल नाहीत"
+    },
+    "insights": {
+      "title": "एजंट हालचाल",
+      "subject": "एजंट संभाषणे आणि टूल कॉल",
+      "unit": "इव्हेंट",
+      "noun": "संभाषणे आणि टूल कॉल",
+      "empty": "या कालावधीत एजंट हालचाल नाही.",
+      "byWeekday": "आठवड्याच्या वारानुसार हालचाल",
+      "weekly": "संभाषणे vs टूल कॉल · साप्ताहिक"
+    },
+    "tool": {
+      "search_products": {
+        "label": "उत्पादने शोधा",
+        "description": "संपूर्ण कॅटलॉगमध्ये अर्थावर आधारित शोध"
+      },
+      "get_product": {
+        "label": "उत्पादन पहा",
+        "description": "id किंवा slug वरून संपूर्ण तपशील"
+      },
+      "get_product_variants": {
+        "label": "उत्पादनाचे व्हेरियंट पहा",
+        "description": "एखाद्या उत्पादनाच्या व्हेरियंटची यादी"
+      },
+      "find_similar_products": {
+        "label": "तत्सम उत्पादने शोधा",
+        "description": "उत्पादन id वरून अर्थाने मिळतीजुळती उत्पादने"
+      },
+      "get_recent_products": {
+        "label": "अलीकडील उत्पादने",
+        "description": "सर्वात अलीकडे जोडलेली सक्रिय उत्पादने"
+      },
+      "get_featured_products": {
+        "label": "वैशिष्ट्यीकृत उत्पादने",
+        "description": "is_featured=true असलेली उत्पादने"
+      },
+      "get_low_stock_products": {
+        "label": "कमी साठा असलेली उत्पादने",
+        "description": "साठा मर्यादेइतकी किंवा त्याखालील उत्पादने, 30 दिवसांच्या विक्रीनुसार"
+      },
+      "list_featured_products": {
+        "label": "वैशिष्ट्यीकृत उत्पादनांची यादी",
+        "description": "साठा आणि किंमतीसह वैशिष्ट्यीकृत उत्पादने"
+      },
+      "list_inventory_low": {
+        "label": "कमी साठ्याची यादी",
+        "description": "रीऑर्डर मर्यादेखालील उत्पादने"
+      },
+      "get_product_full": {
+        "label": "संपूर्ण उत्पादन पहा",
+        "description": "व्हेरियंट आणि सब-व्हेरियंटसह उत्पादन"
+      },
+      "list_brands": {
+        "label": "ब्रँड यादी",
+        "description": "कॅटलॉगमधील सर्व ब्रँड"
+      },
+      "get_brand": {
+        "label": "ब्रँड पहा",
+        "description": "id किंवा slug वरून ब्रँड तपशील"
+      },
+      "list_categories": {
+        "label": "श्रेणी यादी",
+        "description": "सर्व उत्पादन श्रेणी"
+      },
+      "get_category": {
+        "label": "श्रेणी पहा",
+        "description": "id किंवा slug वरून श्रेणी तपशील"
+      },
+      "propose_create_product": {
+        "label": "उत्पादन तयार करा",
+        "description": "नवीन उत्पादन तयार करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_update_product": {
+        "label": "उत्पादन अपडेट करा",
+        "description": "उत्पादनाचे एखादे फील्ड बदलण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_adjust_inventory": {
+        "label": "साठा समायोजित करा",
+        "description": "उत्पादनाचा साठा बदलण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_set_product_featured": {
+        "label": "उत्पादन वैशिष्ट्यीकृत करा",
+        "description": "उत्पादन वैशिष्ट्यीकृत करण्याचा किंवा काढण्याचा प्रस्ताव"
+      },
+      "propose_create_brand": {
+        "label": "ब्रँड तयार करा",
+        "description": "नवीन ब्रँड जोडण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "find_products_for_bulk_update": {
+        "label": "बल्क बदलासाठी उत्पादने शोधा",
+        "description": "Controls पानाप्रमाणे फिल्टर, नाव किंवा id वरून उत्पादने निवडा"
+      },
+      "propose_bulk_update_products": {
+        "label": "उत्पादनांचे बल्क अपडेट",
+        "description": "200 पर्यंत उत्पादनांवर एक Controls बदल: सवलत, किंमत, स्थिती इ. (मंजुरी आवश्यक)"
+      },
+      "propose_rollback_bulk_update": {
+        "label": "बल्क बदल पूर्ववत करा",
+        "description": "Controls → History मधील बदल मागे घेण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "get_recent_orders": {
+        "label": "अलीकडील ऑर्डर",
+        "description": "स्थिती, वापरकर्ता किंवा मागील दिवसांनुसार ऑर्डर"
+      },
+      "get_order": {
+        "label": "ऑर्डर पहा",
+        "description": "आयटमसह ऑर्डरचा संपूर्ण तपशील"
+      },
+      "search_customers": {
+        "label": "ग्राहक शोधा",
+        "description": "नाव, ईमेल किंवा फोनच्या भागावरून ग्राहक शोधा"
+      },
+      "get_customer": {
+        "label": "ग्राहक पहा",
+        "description": "LTV आणि ऑर्डर संख्येसह ग्राहक प्रोफाइल"
+      },
+      "find_customer_orders": {
+        "label": "ग्राहकाच्या ऑर्डर",
+        "description": "नाव/ईमेलवरून ग्राहक शोधा आणि त्यांच्या ऑर्डर पहा"
+      },
+      "mark_order_shipped": {
+        "label": "ऑर्डर पाठवल्याचे चिन्हांकित करा",
+        "description": "ऑर्डर पाठवल्याचे चिन्हांकित करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_order_delay_email": {
+        "label": "ऑर्डर विलंब ईमेल",
+        "description": "ग्राहकाला विलंबाची सूचना पाठवण्याचा प्रस्ताव"
+      },
+      "propose_update_order_status": {
+        "label": "ऑर्डर स्थिती अपडेट करा",
+        "description": "ऑर्डर स्थिती बदलण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "list_quotations": {
+        "label": "कोटेशन यादी",
+        "description": "स्थिती फिल्टरसह अलीकडील कोटेशन"
+      },
+      "get_quotation": {
+        "label": "कोटेशन पहा",
+        "description": "आयटमसह कोटेशनचा संपूर्ण तपशील"
+      },
+      "list_invoices": {
+        "label": "इनव्हॉइस यादी",
+        "description": "स्थिती आणि तारीख फिल्टरसह अलीकडील इनव्हॉइस"
+      },
+      "get_invoice": {
+        "label": "इनव्हॉइस पहा",
+        "description": "आयटमसह इनव्हॉइसचा संपूर्ण तपशील"
+      },
+      "list_cash_sales": {
+        "label": "रोख विक्री यादी",
+        "description": "अलीकडील रोख विक्री"
+      },
+      "get_cash_sale": {
+        "label": "रोख विक्री पहा",
+        "description": "रोख विक्रीचा संपूर्ण तपशील"
+      },
+      "match_quotation_items": {
+        "label": "कोटेशन आयटम जुळवा",
+        "description": "लिहिलेले आयटम खऱ्या उत्पादनांशी जोडा"
+      },
+      "extract_quotation_lines_from_attachment": {
+        "label": "अटॅचमेंटमधून कोटेशन काढा",
+        "description": "अपलोड केलेल्या PDF किंवा इमेजमधून उत्पादन ओळी वाचा"
+      },
+      "propose_create_quotation": {
+        "label": "कोटेशन तयार करा",
+        "description": "नवीन कोटेशन तयार करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_send_quotation_email": {
+        "label": "कोटेशन ईमेल पाठवा",
+        "description": "ग्राहकाला कोटेशन ईमेल करण्याचा प्रस्ताव"
+      },
+      "propose_mark_invoice_paid": {
+        "label": "इनव्हॉइस भरल्याचे चिन्हांकित करा",
+        "description": "इनव्हॉइस भरल्याचे चिन्हांकित करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "get_campaign_stats": {
+        "label": "मोहीम आकडेवारी",
+        "description": "पाठवलेले / उघडलेले / क्लिक / रूपांतरण आकडे"
+      },
+      "list_campaigns": {
+        "label": "मोहीम यादी",
+        "description": "सर्व वर्तन-आधारित मोहिमा आणि त्यांची स्थिती"
+      },
+      "get_campaign": {
+        "label": "मोहीम पहा",
+        "description": "मोहीम तपशील आणि सध्याचा टेम्पलेट"
+      },
+      "list_coupons": {
+        "label": "कूपन यादी",
+        "description": "वापर आणि कालबाह्यता माहितीसह सर्व कूपन"
+      },
+      "get_coupon": {
+        "label": "कूपन पहा",
+        "description": "पात्र वापरकर्त्यांसह कूपन तपशील"
+      },
+      "list_mailer_templates": {
+        "label": "मेलर टेम्पलेट यादी",
+        "description": "सेट केलेले सर्व ईमेल टेम्पलेट"
+      },
+      "estimate_email_audience": {
+        "label": "ईमेल प्रेक्षकांचा अंदाज",
+        "description": "पाठवण्यापूर्वी प्राप्तकर्ते मोजा — नेहमी आधी चालवा"
+      },
+      "send_test_email": {
+        "label": "चाचणी ईमेल पाठवा",
+        "description": "चाचणी मोहीम ईमेल पाठवण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "toggle_campaign_enabled": {
+        "label": "मोहीम चालू/बंद करा",
+        "description": "मोहीम चालू किंवा बंद करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_create_coupon": {
+        "label": "कूपन तयार करा",
+        "description": "सवलत कूपन तयार करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_generate_personalized_coupon": {
+        "label": "वैयक्तिक कूपन तयार करा",
+        "description": "ठरावीक ग्राहकासाठी एकदाच वापरायच्या कूपनचा प्रस्ताव"
+      },
+      "propose_update_campaign_template": {
+        "label": "मोहीम टेम्पलेट अपडेट करा",
+        "description": "मोहीम ईमेल टेम्पलेट बदलण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_send_mailer_broadcast": {
+        "label": "मेलर ब्रॉडकास्ट पाठवा",
+        "description": "एका गटाला एकदाच ईमेल पाठवण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_product_announcement_email": {
+        "label": "उत्पादन घोषणा ईमेल",
+        "description": "एका गटाला वैशिष्ट्यीकृत उत्पादने ईमेल करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "get_customer_notes": {
+        "label": "ग्राहक नोंदी",
+        "description": "एका ग्राहकावरील सर्व नोंदी"
+      },
+      "get_customer_tasks": {
+        "label": "ग्राहक कार्ये",
+        "description": "ग्राहकाची खुली आणि बंद कार्ये"
+      },
+      "get_customer_tags": {
+        "label": "ग्राहक टॅग",
+        "description": "ग्राहकाला दिलेले टॅग"
+      },
+      "get_customer_health": {
+        "label": "ग्राहक हेल्थ",
+        "description": "ऑर्डर इतिहास, सोडून जाण्याचा धोका आणि एंगेजमेंट स्कोअर"
+      },
+      "list_tag_definitions": {
+        "label": "टॅग प्रकार यादी",
+        "description": "सर्व उपलब्ध ग्राहक टॅग प्रकार"
+      },
+      "list_customers_by_tag": {
+        "label": "टॅगनुसार ग्राहक",
+        "description": "ठरावीक टॅग असलेले सर्व ग्राहक शोधा"
+      },
+      "list_open_tasks": {
+        "label": "खुली कार्ये",
+        "description": "सोडवायची राहिलेली सर्व ग्राहक कार्ये"
+      },
+      "propose_add_customer_note": {
+        "label": "ग्राहक नोंद जोडा",
+        "description": "ग्राहकावर नोंद जोडण्याचा प्रस्ताव"
+      },
+      "propose_add_customer_tag": {
+        "label": "ग्राहक टॅग जोडा",
+        "description": "ग्राहकाला टॅग करण्याचा प्रस्ताव"
+      },
+      "propose_remove_customer_tag": {
+        "label": "ग्राहक टॅग काढा",
+        "description": "ग्राहकाचा टॅग काढण्याचा प्रस्ताव"
+      },
+      "propose_create_customer_task": {
+        "label": "ग्राहक कार्य तयार करा",
+        "description": "ग्राहकासाठी फॉलो-अप कार्य तयार करण्याचा प्रस्ताव"
+      },
+      "propose_close_customer_task": {
+        "label": "ग्राहक कार्य बंद करा",
+        "description": "कार्य सोडवल्याचे चिन्हांकित करण्याचा प्रस्ताव"
+      },
+      "propose_toggle_marketing_opt_out": {
+        "label": "मार्केटिंग ऑप्ट-आउट बदला",
+        "description": "ग्राहकाची मार्केटिंग पसंती बदलण्याचा प्रस्ताव"
+      },
+      "propose_create_tag_definition": {
+        "label": "टॅग प्रकार तयार करा",
+        "description": "नवीन ग्राहक टॅग प्रकार जोडण्याचा प्रस्ताव"
+      },
+      "list_pending_pickups": {
+        "label": "प्रलंबित पिकअप",
+        "description": "Delhivery पिकअपच्या प्रतीक्षेतील ऑर्डर"
+      },
+      "list_recent_pickups": {
+        "label": "अलीकडील पिकअप",
+        "description": "अलीकडे शेड्यूल केलेले Delhivery पिकअप"
+      },
+      "list_payables": {
+        "label": "देय रकमांची यादी",
+        "description": "थकीत पुरवठादार इनव्हॉइस आणि खर्च"
+      },
+      "list_receivables": {
+        "label": "येणे रकमांची यादी",
+        "description": "न भरलेले ग्राहक इनव्हॉइस"
+      },
+      "get_cashflow_summary": {
+        "label": "कॅशफ्लो सारांश",
+        "description": "तारीख कालावधीत आलेली व गेलेली रोख"
+      },
+      "get_pl_summary": {
+        "label": "P&L सारांश",
+        "description": "महसूल, खर्च आणि एकूण नफा"
+      },
+      "get_gst_summary": {
+        "label": "GST सारांश",
+        "description": "कालावधीनुसार गोळा केलेला GST आणि इनपुट क्रेडिट"
+      },
+      "list_recent_transactions": {
+        "label": "अलीकडील व्यवहार",
+        "description": "नवीनतम आर्थिक व्यवहार"
+      },
+      "propose_create_pickup_request": {
+        "label": "पिकअप विनंती तयार करा",
+        "description": "Delhivery पिकअप शेड्यूल करण्याचा प्रस्ताव (मंजुरी आवश्यक)"
+      },
+      "propose_sync_delhivery_statuses": {
+        "label": "Delhivery स्थिती सिंक करा",
+        "description": "Delhivery कडून शिपमेंट स्थिती सिंक करण्याचा प्रस्ताव"
+      },
+      "propose_pay_payable": {
+        "label": "देय रक्कम भरा",
+        "description": "थकीत देयकाचे पेमेंट नोंदवण्याचा प्रस्ताव"
+      },
+      "propose_export_gstr1": {
+        "label": "GSTR-1 एक्सपोर्ट करा",
+        "description": "GSTR-1 एक्सपोर्ट तयार करून डाउनलोड करण्याचा प्रस्ताव"
+      },
+      "run_sql_readonly": {
+        "label": "SQL चालवा",
+        "description": "लाइव्ह डेटाबेसवर तात्पुरती SELECT क्वेरी"
+      },
+      "describe_schema": {
+        "label": "स्कीमा सांगा",
+        "description": "टेबल किंवा एखाद्या टेबलमधील स्तंभांची यादी"
+      },
+      "list_admin_api_routes": {
+        "label": "admin API रूट यादी",
+        "description": "उपलब्ध /api/admin/* एंडपॉइंट दाखवा"
+      },
+      "call_admin_api": {
+        "label": "admin API कॉल करा",
+        "description": "कोणताही /api/admin/* एंडपॉइंट कॉल करा — बदलांसाठी मंजुरी आवश्यक"
+      },
+      "list_repo_files": {
+        "label": "repo फाइल यादी",
+        "description": "प्रोजेक्ट फोल्डरमधील सोर्स फाइल पहा"
+      },
+      "read_repo_file": {
+        "label": "repo फाइल वाचा",
+        "description": "अंमलबजावणी समजण्यासाठी सोर्स फाइल वाचा"
+      },
+      "list_admin_tools": {
+        "label": "सर्व टूलची यादी",
+        "description": "एजंटकडे असलेले प्रत्येक टूल तपासा"
+      }
+    }
+  },
+  "ai": {
+    "close": "बंद करा",
+    "generate": "तयार करा",
+    "generating": "तयार होत आहे…",
+    "regenerate": "पुन्हा तयार करा",
+    "useThis": "हे वापरा",
+    "noCharge": "कोणतेही शुल्क नाही.",
+    "charged": "तुमच्या वॉलेटमधून ₹{amount} कापले गेले.",
+    "walletLow": "वॉलेट शिल्लक ₹{balance} आहे, जी आवश्यक ₹{needed} पेक्षा कमी आहे. <link>टॉप अप करा</link>.",
+    "quality": {
+      "draft": "मसुदा (जलद)",
+      "standard": "सामान्य",
+      "premium": "प्रीमियम"
+    },
+    "copy": {
+      "write": "AI ने लिहा",
+      "failed": "मजकूर तयार करता आला नाही",
+      "empty": "कोणताही मजकूर आला नाही. थोडी सविस्तर माहिती देऊन पाहा.",
+      "written": "मजकूर लिहिला",
+      "briefAria": "AI साठी माहिती",
+      "briefPlaceholder": "हे कशाबद्दल आहे? उदा. पॉवर टूल्सवर दिवाळी सेल",
+      "writing": "लिहीत आहे…",
+      "submit": "लिहा",
+      "cancel": "रद्द करा"
+    },
+    "image": {
+      "trigger": "AI इमेज",
+      "added": "इमेज जोडली",
+      "describe": "तुम्हाला काय हवे आहे ते सांगा (एक वाक्य पुरेसे आहे).",
+      "failed": "इमेज तयार करता आली नाही",
+      "title": "इमेज तयार करा",
+      "promptLabel": "काय काढायचे",
+      "promptPlaceholder": "... चा स्वच्छ स्टुडिओ फोटो",
+      "size": "आकार",
+      "quality": "गुणवत्ता",
+      "variants": "पर्याय",
+      "transparent": "पारदर्शक पार्श्वभूमी",
+      "transparentHint": "मुख्य वस्तू कापून PNG म्हणून सेव्ह केली जाते; प्रत्येक इमेजसाठी थोडे जादा शुल्क लागते.",
+      "estimate": "{count, plural, one {{n} इमेजसाठी} other {{n} इमेजसाठी}} सुमारे ₹{price}, तुमच्या वॉलेटमधून कापले जातील."
+    },
+    "video": {
+      "trigger": "AI व्हिडिओ",
+      "galleryAdded": "गॅलरीमध्ये जोडले",
+      "uploadFailed": "अपलोड अयशस्वी",
+      "describe": "दृश्याचे वर्णन करा (एक वाक्य पुरेसे आहे).",
+      "startFailed": "व्हिडिओ सुरू करता आला नाही",
+      "pollFailed": "व्हिडिओची स्थिती तपासता आली नाही",
+      "failed": "व्हिडिओ तयार करता आला नाही",
+      "added": "व्हिडिओ जोडला",
+      "title": "व्हिडिओ तयार करा",
+      "promptLabel": "शॉटचे वर्णन करा",
+      "fromImage": "या इमेजवरून (ऐच्छिक)",
+      "upload": "अपलोड करा",
+      "pickGallery": "गॅलरीतून निवडा",
+      "aspect": "गुणोत्तर",
+      "duration": "कालावधी (से)",
+      "estimate": "{seconds} सेकंदांसाठी सुमारे ₹{price}, तुमच्या वॉलेटमधून कापले जातील.",
+      "starting": "सुरू होत आहे…",
+      "queued": "रांगेत…",
+      "rendering": "रेंडर होत आहे…",
+      "aboutPrice": "सुमारे ₹{price}."
+    },
+    "presets": {
+      "clear": "प्रॉम्प्ट पुसा",
+      "reset": "रीसेट करा"
+    },
+    "scenario": {
+      "ambient_loop": "वातावरण लूप",
+      "before_after": "आधी आणि नंतर",
+      "brand_mood": "ब्रँड मूड",
+      "carousel_slide": "कॅरोसेल स्लाइड",
+      "category_tile": "श्रेणी टाइल",
+      "cinematic_pan": "सिनेमॅटिक पॅन",
+      "collection_header": "कलेक्शन हेडर",
+      "detail_macro": "तपशील मॅक्रो",
+      "discount_badge": "सवलत बॅज",
+      "festive": "सणासुदी",
+      "hero_push_in": "हीरो झूम इन",
+      "homepage_banner": "होमपेज बॅनर",
+      "lifestyle": "लाइफस्टाइल",
+      "lifestyle_crowd": "लाइफस्टाइल गर्दी",
+      "lifestyle_vignette": "लाइफस्टाइल झलक",
+      "logo_flourish": "लोगो अ‍ॅनिमेशन",
+      "logo_mark": "लोगो चिन्ह",
+      "macro_zoom": "मॅक्रो झूम",
+      "minimal_flatlay": "साधे फ्लॅटले",
+      "newsletter_banner": "न्यूजलेटर बॅनर",
+      "offer_reveal": "ऑफर अनावरण",
+      "offer_sparkle": "ऑफर चमक",
+      "performance_square": "जाहिरात चौकोन",
+      "product_spin": "उत्पादन फिरकी",
+      "promo_square": "प्रोमो चौकोन",
+      "push_banner": "पुश बॅनर",
+      "reveal": "अनावरण",
+      "seasonal_highlight": "हंगामी खास",
+      "section_banner": "विभाग बॅनर",
+      "store_logo": "स्टोअर लोगो",
+      "story_cover": "स्टोरी कव्हर",
+      "story_portrait": "स्टोरी पोर्ट्रेट",
+      "studio_rotate": "स्टुडिओ रोटेशन",
+      "studio_white": "पांढरा स्टुडिओ",
+      "testimonial_bg": "प्रशंसापत्र पार्श्वभूमी",
+      "unbox": "अनबॉक्सिंग",
+      "whatsapp_header": "WhatsApp हेडर",
+      "whatsapp_header_loop": "WhatsApp हेडर लूप"
+    }
+  },
+  "composer": {
+    "placeholder": "तुमचा ईमेल लिहा…",
+    "bodyAria": "ईमेलचा मुख्य मजकूर",
+    "chipTitle": "प्रत्येक प्राप्तकर्त्यासाठी बदलले जाईल: {token}",
+    "cancel": "रद्द करा",
+    "emptyBlocks": "तुमचा ईमेल तयार करण्यासाठी वरील ब्लॉक जोडा. निवडलेल्या लेआउटमध्ये ब्लॉक वरून खाली दिसतात.",
+    "source": {
+      "heading": "HTML सोर्स",
+      "visual": "व्हिज्युअल एडिटर",
+      "warning": "या HTML मध्ये लेआउट कोड (टेबल, div किंवा इमेज) आहे, जो व्हिज्युअल एडिटर सोपा करेल किंवा काढून टाकेल.",
+      "keep": "HTML ठेवा",
+      "switch": "तरीही बदला",
+      "aria": "ईमेलचा HTML सोर्स"
+    },
+    "linkError": {
+      "empty": "URL टाका",
+      "type": "ईमेलमध्ये या प्रकारच्या लिंकला परवानगी नाही",
+      "scheme": "http(s), mailto: किंवा tel: लिंक वापरा",
+      "address": "हा वेब पत्ता वाटत नाही"
+    },
+    "toolbar": {
+      "formatting": "फॉरमॅटिंग",
+      "history": "इतिहास",
+      "textStyle": "मजकूर शैली",
+      "character": "अक्षर फॉरमॅटिंग",
+      "alignment": "संरेखन",
+      "blocks": "ब्लॉक",
+      "insert": "घाला",
+      "variablesSource": "व्हेरिएबल आणि सोर्स"
+    },
+    "blockType": {
+      "paragraph": "परिच्छेद",
+      "h1": "शीर्षक 1",
+      "h2": "शीर्षक 2",
+      "h3": "शीर्षक 3"
+    },
+    "font": {
+      "default": "डीफॉल्ट फॉन्ट",
+      "system": "सिस्टम फॉन्ट",
+      "size": "आकार"
+    },
+    "tool": {
+      "undo": "पूर्ववत करा",
+      "redo": "पुन्हा करा",
+      "bold": "ठळक",
+      "italic": "तिरपे",
+      "underline": "अधोरेखित",
+      "strikethrough": "मध्य रेषा",
+      "textColour": "मजकुराचा रंग",
+      "bulletList": "बुलेट यादी",
+      "numberedList": "क्रमांकित यादी",
+      "quote": "अवतरण",
+      "divider": "विभाजक रेषा",
+      "link": "लिंक",
+      "button": "बटण",
+      "clear": "फॉरमॅटिंग काढा",
+      "insertVariable": "व्हेरिएबल घाला",
+      "editSource": "HTML सोर्स संपादित करा"
+    },
+    "align": {
+      "left": "डावीकडे संरेखित करा",
+      "center": "मध्यभागी संरेखित करा",
+      "right": "उजवीकडे संरेखित करा",
+      "justify": "दोन्ही बाजू संरेखित करा"
+    },
+    "colour": {
+      "swatch": "रंग {colour}",
+      "custom": "कस्टम",
+      "customAria": "कस्टम रंग",
+      "reset": "रीसेट करा"
+    },
+    "button": {
+      "title": "बटण घाला",
+      "text": "बटणाचा मजकूर",
+      "link": "लिंक",
+      "hint": "नंतर बदलण्यासाठी बटणाच्या मजकुरावर क्लिक करा आणि 'लिंक' वापरा.",
+      "insert": "घाला"
+    },
+    "link": {
+      "edit": "लिंक संपादित करा",
+      "remove": "लिंक काढा",
+      "selected": "निवडलेल्या मजकुराला लिंक द्या",
+      "insert": "लिंक घाला",
+      "text": "मजकूर",
+      "textPlaceholder": "उदा. तुमचा ऑर्डर ट्रॅक करा",
+      "url": "URL",
+      "urlPlaceholder": "https://example.com, mailto:, tel: किंवा {token}",
+      "newTab": "नवीन टॅबमध्ये उघडते.",
+      "update": "अपडेट करा",
+      "apply": "लागू करा"
+    },
+    "picker": {
+      "search": "व्हेरिएबल शोधा",
+      "empty": "जुळणारे व्हेरिएबल नाहीत.",
+      "example": "उदा. {sample}",
+      "footer": "पाठवताना प्रत्येक प्राप्तकर्त्यासाठी बदलले जातात. व्हेरिएबल साइट कंट्रोल्समध्ये व्यवस्थापित करा."
+    },
+    "section": {
+      "customer": "ग्राहक",
+      "store": "स्टोअर",
+      "date": "तारीख",
+      "order": "ऑर्डर",
+      "custom": "कस्टम",
+      "other": "इतर",
+      "campaign": "मोहीम",
+      "message": "संदेश"
+    },
+    "palette": {
+      "heading": "शीर्षक",
+      "text": "मजकूर",
+      "hero_image": "मुख्य इमेज",
+      "image": "इमेज",
+      "cta_button": "बटण",
+      "product_rows": "उत्पादनांच्या ओळी",
+      "product_card": "उत्पादन कार्ड",
+      "products": "उत्पादने निवडा",
+      "coupon": "कूपन",
+      "divider": "विभाजक रेषा",
+      "spacer": "मोकळी जागा"
+    },
+    "products": {
+      "search": "नाव किंवा SKU ने उत्पादने शोधा",
+      "added": "जोडले",
+      "add": "जोडा",
+      "remove": "उत्पादन काढा"
+    },
+    "block": {
+      "drag": "क्रम बदलण्यासाठी ओढा",
+      "remove": "ब्लॉक काढा",
+      "headingPlaceholder": "शीर्षक मजकूर ({token} चालेल)",
+      "left": "डावीकडे",
+      "center": "मध्यभागी",
+      "imageUrlPlaceholder": "इमेज URL (https://…) किंवा अपलोड करा",
+      "altPlaceholder": "पर्यायी मजकूर",
+      "linkPlaceholder": "लिंक URL (ऐच्छिक, {token} चालेल)",
+      "buttonUrlPlaceholder": "बटण URL ({token})",
+      "small": "लहान",
+      "medium": "मध्यम",
+      "large": "मोठा",
+      "couponHeadingPlaceholder": "कोडच्या वरची ओळ (उदा. तुमचा दिवाळी कोड)",
+      "couponNotePlaceholder": "लहान अक्षरातील टीप (ऐच्छिक, उदा. 15 नोव्हेंबरपर्यंत वैध)",
+      "couponHint": "संदेशातील कूपन कोड आणि सवलत दाखवते; कूपन निवडले नसल्यास दिसत नाही.",
+      "twoPerRow": "प्रत्येक ओळीत दोन",
+      "onePerRow": "प्रत्येक ओळीत एक",
+      "rule": "एक आडवी रेषा.",
+      "productRows": "पाठवताना मोहिमेतील उत्पादनांच्या ओळी ({token}) दाखवते.",
+      "productCard": "पाठवताना एका खास उत्पादनाचे कार्ड ({token}) दाखवते."
+    },
+    "phone": {
+      "title": "हा ईमेल कॉम्प्युटरवर तयार करा",
+      "withPreview": "ब्लॉक बिल्डरसाठी मोठी स्क्रीन लागते. ईमेल सध्या असा दिसतो.",
+      "message": "ब्लॉक बिल्डरसाठी मोठी स्क्रीन लागते.",
+      "preview": "ईमेल पूर्वावलोकन"
+    },
+    "scenario": {
+      "open": "प्रसंगावरून भरा",
+      "hint": "संदेशाबद्दल एकदा सांगा — AI संपूर्ण ईमेल तयार करेल."
+    },
+    "vars": {
+      "store": {
+        "customer_first_name": {
+          "label": "पहिले नाव",
+          "description": "प्राप्तकर्त्याचे पहिले नाव (नसल्यास 'there')"
+        },
+        "customer_last_name": {
+          "label": "आडनाव",
+          "description": "प्राप्तकर्त्याचे आडनाव (नोंदीत नसल्यास रिकामे)"
+        },
+        "customer_name": {
+          "label": "पूर्ण नाव",
+          "description": "प्राप्तकर्त्याचे पूर्ण नाव (पहिले + आडनाव)"
+        },
+        "customer_email": {
+          "label": "ईमेल",
+          "description": "प्राप्तकर्त्याचा ईमेल पत्ता"
+        },
+        "store_name": {
+          "label": "स्टोअरचे नाव",
+          "description": "सेट केलेले स्टोअर / व्यवसायाचे नाव"
+        },
+        "store_email": {
+          "label": "स्टोअरचा ईमेल",
+          "description": "सेट केलेला स्टोअर संपर्क ईमेल"
+        },
+        "store_phone": {
+          "label": "स्टोअरचा फोन",
+          "description": "सेट केलेला स्टोअर संपर्क फोन"
+        },
+        "store_web": {
+          "label": "स्टोअर URL",
+          "description": "ग्राहकांना दिसणाऱ्या साइटचा URL"
+        },
+        "current_year": {
+          "label": "वर्ष",
+          "description": "चालू वर्ष (4 अंकी)"
+        },
+        "date": {
+          "label": "आज",
+          "description": "आजची तारीख, DD Mon YYYY स्वरूपात"
+        },
+        "order_number": {
+          "label": "ऑर्डर क्रमांक",
+          "description": "ऑर्डर क्रमांक (फक्त ऑर्डर ईमेलमध्ये; इतरत्र रिकामे)"
+        }
+      },
+      "campaign": {
+        "firstName": {
+          "label": "पहिले नाव",
+          "description": "प्राप्तकर्त्याचे पहिले नाव"
+        },
+        "itemsHtml": {
+          "label": "उत्पादन गॅलरी",
+          "description": "ब्लॉक: थंबनेलसह उत्पादनांच्या ओळी (अनेक उत्पादनांचे प्रसंग)"
+        },
+        "productCard": {
+          "label": "उत्पादन कार्ड",
+          "description": "ब्लॉक: एका उत्पादनाचे इमेज + नाव + किंमत कार्ड"
+        },
+        "itemCount": {
+          "label": "वस्तूंची संख्या",
+          "description": "कार्ट/ऑर्डरमधील वस्तूंची संख्या"
+        },
+        "orderNumber": {
+          "label": "ऑर्डर क्रमांक",
+          "description": "ऑर्डर संदर्भ"
+        },
+        "total": {
+          "label": "एकूण",
+          "description": "ऑर्डर/कार्टची एकूण रक्कम"
+        },
+        "couponCode": {
+          "label": "कूपन कोड",
+          "description": "जोडलेला कूपन कोड"
+        },
+        "discountPercent": {
+          "label": "सवलत %",
+          "description": "कूपन सवलतीची टक्केवारी"
+        },
+        "productName": {
+          "label": "उत्पादनाचे नाव",
+          "description": "खास उत्पादनाचे नाव"
+        },
+        "productImageUrl": {
+          "label": "उत्पादन इमेज URL",
+          "description": "इमेज src मध्ये वापरा"
+        },
+        "oldPrice": {
+          "label": "जुनी किंमत",
+          "description": "किंमत कमी होण्यापूर्वीची किंमत"
+        },
+        "newPrice": {
+          "label": "नवीन किंमत",
+          "description": "सध्याची किंमत"
+        },
+        "ctaUrl": {
+          "label": "CTA URL",
+          "description": "कॉल-टू-अॅक्शनची लिंक"
+        }
+      },
+      "message": {
+        "firstName": {
+          "label": "पहिले नाव",
+          "description": "प्राप्तकर्त्याचे पहिले नाव"
+        },
+        "couponCode": {
+          "label": "कूपन कोड",
+          "description": "संदेशातील कूपन कोड"
+        },
+        "discountLabel": {
+          "label": "सवलत",
+          "description": "कूपन सवलत, उदा. 20% off"
+        },
+        "discountPercent": {
+          "label": "सवलत %",
+          "description": "फक्त टक्केवारी कूपन"
+        }
+      }
+    }
   }
 }

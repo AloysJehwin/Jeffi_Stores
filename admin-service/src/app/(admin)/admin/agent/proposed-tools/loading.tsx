@@ -1,14 +1,16 @@
 import { Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ToolCardsSkeleton } from '../_components/AgentLoadingParts'
 
 export default function Loading() {
+  const t = useTranslations('admin.customers')
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto" role="status" aria-busy="true" aria-label="Loading Proposed Tools">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto" role="status" aria-busy="true" aria-label={t('agent.proposed.loadingLabel')}>
       <div className="mb-4">
         <PageHeader
-          title="Proposed Tools"
+          title={t('agent.proposed.title')}
           media={<Sparkles className="w-5 h-5 shrink-0 text-accent-500" />}
           actions={
             <>
@@ -19,8 +21,7 @@ export default function Loading() {
         />
       </div>
       <p className="text-xs text-foreground-muted mb-4">
-        New admin-agent capabilities proposed by the LLM. <strong>Approving here makes them callable</strong> by the
-        admin agent — every individual invocation will still go through the normal action approval queue.
+        {t.rich('agent.proposed.intro', { b: c => <strong>{c}</strong> })}
       </p>
       <ToolCardsSkeleton />
     </div>

@@ -2854,5 +2854,872 @@
         "nature": "প্রকৃতি"
       }
     }
+  },
+  "agent": {
+    "title": "অ্যাডমিন সহায়ক",
+    "loadingLabel": "অ্যাডমিন সহায়ক লোড হচ্ছে",
+    "privacy": "আপনি শেয়ার না করলে আপনার চ্যাট ব্যক্তিগত থাকে। পরিবর্তনে আপনার অনুমোদন লাগবে।",
+    "sharedBy": "{name} শেয়ার করেছেন, শুধু পড়ার জন্য",
+    "sharedByOther": "অন্য অ্যাডমিন শেয়ার করেছেন, শুধু পড়ার জন্য",
+    "tabs": {
+      "chat": "চ্যাট",
+      "overview": "সংক্ষিপ্ত বিবরণ",
+      "slash": "স্ল্যাশ",
+      "tools": "টুল"
+    },
+    "newChat": "নতুন চ্যাট",
+    "history": "চ্যাটের ইতিহাস",
+    "empty": {
+      "title": "কীভাবে সাহায্য করতে পারি?",
+      "body": "স্টোর সম্পর্কে যা খুশি জিজ্ঞাসা করুন। আমি পণ্য খুঁজতে, অর্ডার দেখতে, গ্রাহকের সারাংশ দিতে এবং আপনার অনুমোদনের জন্য কাজ প্রস্তাব করতে পারি।"
+    },
+    "askAnything": "স্টোর সম্পর্কে যা খুশি জিজ্ঞাসা করুন",
+    "slashHint": "দ্রুত কমান্ড। পাঠাতে ক্লিক করুন।",
+    "toolsHint": "প্রম্পট পাঠাতে যেকোনো টুলে ক্লিক করুন। <badge>কাজ</badge> চিহ্নিত টুল চালানোর আগে আপনার অনুমোদন লাগবে।",
+    "actionBadge": "কাজ",
+    "slash": {
+      "findCustomer": "গ্রাহকের পুরো প্রোফাইল + LTV",
+      "productsTop": "গত 30 দিনে সবচেয়ে বেশি বিক্রি হওয়া পণ্য",
+      "restock": "অর্ডার দরকার এমন কম স্টকের আইটেম",
+      "stuckShipments": ">3 দিন আগে শিপ হওয়া, ডেলিভারি না হওয়া অর্ডার",
+      "campaignStats": "গত 30 দিনের ক্যাম্পেইন পারফরম্যান্স"
+    },
+    "group": {
+      "catalog": "পণ্য ও ক্যাটালগ",
+      "orders": "অর্ডার ও গ্রাহক",
+      "billing": "কোটেশন, ইনভয়েস ও নগদ বিক্রি",
+      "marketing": "মার্কেটিং ও ক্যাম্পেইন",
+      "crm": "গ্রাহক পরিচালনা",
+      "operations": "পরিচালনা ও অর্থ",
+      "data": "ডেটা ও অ্যাডমিন"
+    },
+    "time": {
+      "justNow": "এইমাত্র",
+      "minutes": "{n} মি. আগে",
+      "hours": "{n} ঘণ্টা আগে",
+      "days": "{n} দিন আগে"
+    },
+    "logs": {
+      "title": "এজেন্ট টুল লগ",
+      "description": "AI অ্যাডমিন সহায়কের করা টুল কল। প্রতিটি সারি এক বা একাধিক টুল ব্যবহার করা একটি উত্তর।",
+      "refresh": "রিফ্রেশ",
+      "noun": "উত্তর",
+      "nounLower": "উত্তর",
+      "window": "শেষ {days} দিন দেখানো হচ্ছে। পুরোনো টুল কল দেখতে তারিখ বাছুন।",
+      "capped": "{cap}-এর বেশি উত্তর মিলেছে; সব গুনতে ফিল্টার সীমিত করুন।",
+      "noMatch": "এই ফিল্টারে কোনো টুল কল মেলেনি।",
+      "noneInWindow": "শেষ {days} দিনে কোনো টুল কল নেই।",
+      "none": "এখনও কোনো টুল কল নথিভুক্ত হয়নি।",
+      "admin": "অ্যাডমিন",
+      "toolCalls": "{count, plural, one {{n}টি টুল কল} other {{n}টি টুল কল}}",
+      "errors": "{count, plural, one {{n}টি ত্রুটি} other {{n}টি ত্রুটি}}",
+      "by": "{name}-এর দ্বারা",
+      "input": "ইনপুট",
+      "output": "আউটপুট"
+    },
+    "proposed": {
+      "title": "প্রস্তাবিত টুল",
+      "loadingLabel": "প্রস্তাবিত টুল লোড হচ্ছে",
+      "intro": "LLM-এর প্রস্তাবিত অ্যাডমিন এজেন্টের নতুন ক্ষমতা। <b>এখানে অনুমোদন দিলে এজেন্ট এগুলি ব্যবহার করতে পারবে</b> — প্রতিটি ব্যবহার তবুও সাধারণ কাজের অনুমোদন সারি দিয়েই যাবে।",
+      "filter": {
+        "proposed": "প্রস্তাবিত",
+        "approved": "অনুমোদিত",
+        "rejected": "প্রত্যাখ্যাত",
+        "all": "সব"
+      },
+      "status": {
+        "proposed": "প্রস্তাবিত",
+        "approved": "অনুমোদিত",
+        "rejected": "প্রত্যাখ্যাত",
+        "retired": "বাতিল করা হয়েছে"
+      },
+      "empty": {
+        "proposed": "প্রস্তাবিত সারিতে কিছু নেই।",
+        "approved": "অনুমোদিত সারিতে কিছু নেই।",
+        "rejected": "প্রত্যাখ্যাত সারিতে কিছু নেই।",
+        "all": "সারিতে কিছু নেই।"
+      },
+      "actionFailed": "কাজটি ব্যর্থ হয়েছে",
+      "approvedToast": "টুল অনুমোদিত, এখন ব্যবহার করা যাবে",
+      "rejectedToast": "প্রত্যাখ্যাত",
+      "invocations": "{count, plural, one {{n} বার ব্যবহার} other {{n} বার ব্যবহার}}",
+      "originalRequest": "মূল অনুরোধ",
+      "argsSchema": "Args স্কিমা",
+      "sqlTemplate": "SQL টেমপ্লেট",
+      "emailTemplate": "ইমেল টেমপ্লেট",
+      "subject": "বিষয়:",
+      "recipientArg": "প্রাপক arg:",
+      "rejection": "প্রত্যাখ্যান: {reason}",
+      "reasonPlaceholder": "প্রত্যাখ্যানের কারণ (ঐচ্ছিক)",
+      "confirmReject": "প্রত্যাখ্যান নিশ্চিত করুন",
+      "cancel": "বাতিল করুন",
+      "approve": "অনুমোদন করে নিবন্ধন করুন",
+      "reject": "প্রত্যাখ্যান করুন",
+      "noun": "টুল"
+    },
+    "overview": {
+      "kpi": {
+        "conversations": "কথোপকথন",
+        "prompts": "জিজ্ঞাসিত প্রশ্ন",
+        "tools": "টুল কল",
+        "actions": "নেওয়া কাজ",
+        "pending": "অনুমোদনের অপেক্ষায়",
+        "spend": "এজেন্ট খরচ"
+      },
+      "toolsUsed": "ব্যবহৃত টুল",
+      "tool": "টুল",
+      "calls": "কল",
+      "errors": "ত্রুটি",
+      "noCalls": "এই সময়কালে কোনো টুল কল নেই"
+    },
+    "insights": {
+      "title": "এজেন্টের কার্যকলাপ",
+      "subject": "এজেন্ট কথোপকথন ও টুল কল",
+      "unit": "ইভেন্ট",
+      "noun": "কথোপকথন ও টুল কল",
+      "empty": "এই পরিসরে এজেন্টের কোনো কার্যকলাপ নেই।",
+      "byWeekday": "সপ্তাহের দিন অনুযায়ী কার্যকলাপ",
+      "weekly": "কথোপকথন বনাম টুল কল · সাপ্তাহিক"
+    },
+    "tool": {
+      "search_products": {
+        "label": "পণ্য খুঁজুন",
+        "description": "পুরো ক্যাটালগে অর্থভিত্তিক খোঁজ"
+      },
+      "get_product": {
+        "label": "পণ্য দেখুন",
+        "description": "id বা slug দিয়ে পুরো বিবরণ"
+      },
+      "get_product_variants": {
+        "label": "পণ্যের ভ্যারিয়েন্ট দেখুন",
+        "description": "কোনো পণ্যের ভ্যারিয়েন্টের তালিকা"
+      },
+      "find_similar_products": {
+        "label": "একই ধরনের পণ্য খুঁজুন",
+        "description": "পণ্য id দিয়ে অর্থে মিল থাকা পণ্য"
+      },
+      "get_recent_products": {
+        "label": "সাম্প্রতিক পণ্য",
+        "description": "সবচেয়ে সম্প্রতি যোগ করা সক্রিয় পণ্য"
+      },
+      "get_featured_products": {
+        "label": "ফিচার্ড পণ্য",
+        "description": "is_featured=true চিহ্নিত পণ্য"
+      },
+      "get_low_stock_products": {
+        "label": "কম স্টকের পণ্য",
+        "description": "স্টক সীমায় বা তার নিচে থাকা পণ্য, 30 দিনের বিক্রি অনুযায়ী সাজানো"
+      },
+      "list_featured_products": {
+        "label": "ফিচার্ড পণ্যের তালিকা",
+        "description": "স্টক ও দাম সহ ফিচার্ড পণ্য"
+      },
+      "list_inventory_low": {
+        "label": "কম ইনভেন্টরির তালিকা",
+        "description": "রিঅর্ডার সীমার নিচের পণ্য"
+      },
+      "get_product_full": {
+        "label": "পুরো পণ্য দেখুন",
+        "description": "ভ্যারিয়েন্ট ও সাব-ভ্যারিয়েন্ট সহ পণ্য"
+      },
+      "list_brands": {
+        "label": "ব্র্যান্ডের তালিকা",
+        "description": "ক্যাটালগের সব ব্র্যান্ড"
+      },
+      "get_brand": {
+        "label": "ব্র্যান্ড দেখুন",
+        "description": "id বা slug দিয়ে ব্র্যান্ডের বিবরণ"
+      },
+      "list_categories": {
+        "label": "ক্যাটাগরির তালিকা",
+        "description": "সব পণ্যের ক্যাটাগরি"
+      },
+      "get_category": {
+        "label": "ক্যাটাগরি দেখুন",
+        "description": "id বা slug দিয়ে ক্যাটাগরির বিবরণ"
+      },
+      "propose_create_product": {
+        "label": "পণ্য তৈরি করুন",
+        "description": "নতুন পণ্য তৈরির প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_update_product": {
+        "label": "পণ্য আপডেট করুন",
+        "description": "পণ্যের কোনো ফিল্ড বদলানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_adjust_inventory": {
+        "label": "ইনভেন্টরি ঠিক করুন",
+        "description": "পণ্যের স্টক বদলানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_set_product_featured": {
+        "label": "পণ্য ফিচার্ড করুন",
+        "description": "পণ্য ফিচার করা বা সরানোর প্রস্তাব"
+      },
+      "propose_create_brand": {
+        "label": "ব্র্যান্ড তৈরি করুন",
+        "description": "নতুন ব্র্যান্ড যোগ করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "find_products_for_bulk_update": {
+        "label": "বাল্ক পরিবর্তনের জন্য পণ্য খুঁজুন",
+        "description": "Controls পেজের মতো ফিল্টার, নাম বা id দিয়ে পণ্য বাছুন"
+      },
+      "propose_bulk_update_products": {
+        "label": "পণ্য বাল্ক আপডেট",
+        "description": "সর্বোচ্চ 200টি পণ্যে একটি Controls পরিবর্তন: ছাড়, দাম, অবস্থা ইত্যাদি (অনুমোদন লাগবে)"
+      },
+      "propose_rollback_bulk_update": {
+        "label": "বাল্ক পরিবর্তন ফিরিয়ে নিন",
+        "description": "Controls → History থেকে কোনো পরিবর্তন ফিরিয়ে নেওয়ার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "get_recent_orders": {
+        "label": "সাম্প্রতিক অর্ডার",
+        "description": "অবস্থা, ব্যবহারকারী বা গত দিন অনুযায়ী অর্ডার"
+      },
+      "get_order": {
+        "label": "অর্ডার দেখুন",
+        "description": "আইটেম সহ অর্ডারের পুরো বিবরণ"
+      },
+      "search_customers": {
+        "label": "গ্রাহক খুঁজুন",
+        "description": "নাম, ইমেল বা ফোনের অংশ দিয়ে গ্রাহক খুঁজুন"
+      },
+      "get_customer": {
+        "label": "গ্রাহক দেখুন",
+        "description": "LTV ও অর্ডার সংখ্যা সহ গ্রাহক প্রোফাইল"
+      },
+      "find_customer_orders": {
+        "label": "গ্রাহকের অর্ডার",
+        "description": "নাম/ইমেল দিয়ে গ্রাহক খুঁজে তাঁর অর্ডার দেখুন"
+      },
+      "mark_order_shipped": {
+        "label": "অর্ডার শিপ হয়েছে চিহ্নিত করুন",
+        "description": "অর্ডার শিপ হয়েছে চিহ্নিত করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_order_delay_email": {
+        "label": "অর্ডার দেরির ইমেল",
+        "description": "গ্রাহককে দেরির বিজ্ঞপ্তি পাঠানোর প্রস্তাব"
+      },
+      "propose_update_order_status": {
+        "label": "অর্ডারের অবস্থা আপডেট করুন",
+        "description": "অর্ডারের অবস্থা বদলানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "list_quotations": {
+        "label": "কোটেশনের তালিকা",
+        "description": "অবস্থা ফিল্টার সহ সাম্প্রতিক কোটেশন"
+      },
+      "get_quotation": {
+        "label": "কোটেশন দেখুন",
+        "description": "আইটেম সহ কোটেশনের পুরো বিবরণ"
+      },
+      "list_invoices": {
+        "label": "ইনভয়েসের তালিকা",
+        "description": "অবস্থা ও তারিখ ফিল্টার সহ সাম্প্রতিক ইনভয়েস"
+      },
+      "get_invoice": {
+        "label": "ইনভয়েস দেখুন",
+        "description": "আইটেম সহ ইনভয়েসের পুরো বিবরণ"
+      },
+      "list_cash_sales": {
+        "label": "নগদ বিক্রির তালিকা",
+        "description": "সাম্প্রতিক নগদ বিক্রি"
+      },
+      "get_cash_sale": {
+        "label": "নগদ বিক্রি দেখুন",
+        "description": "নগদ বিক্রির পুরো বিবরণ"
+      },
+      "match_quotation_items": {
+        "label": "কোটেশনের আইটেম মেলান",
+        "description": "লেখা আইটেমকে আসল পণ্যের সঙ্গে মেলান"
+      },
+      "extract_quotation_lines_from_attachment": {
+        "label": "অ্যাটাচমেন্ট থেকে কোটেশন বের করুন",
+        "description": "আপলোড করা PDF বা ছবি থেকে পণ্যের লাইন পড়ুন"
+      },
+      "propose_create_quotation": {
+        "label": "কোটেশন তৈরি করুন",
+        "description": "নতুন কোটেশন তৈরির প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_send_quotation_email": {
+        "label": "কোটেশন ইমেল পাঠান",
+        "description": "গ্রাহককে কোটেশন ইমেল করার প্রস্তাব"
+      },
+      "propose_mark_invoice_paid": {
+        "label": "ইনভয়েস পরিশোধিত চিহ্নিত করুন",
+        "description": "ইনভয়েস পরিশোধিত চিহ্নিত করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "get_campaign_stats": {
+        "label": "ক্যাম্পেইন পরিসংখ্যান",
+        "description": "পাঠানো / খোলা / ক্লিক / কনভার্ট পরিমাপ"
+      },
+      "list_campaigns": {
+        "label": "ক্যাম্পেইনের তালিকা",
+        "description": "সব আচরণভিত্তিক ক্যাম্পেইন ও তাদের অবস্থা"
+      },
+      "get_campaign": {
+        "label": "ক্যাম্পেইন দেখুন",
+        "description": "ক্যাম্পেইনের বিবরণ ও বর্তমান টেমপ্লেট"
+      },
+      "list_coupons": {
+        "label": "কুপনের তালিকা",
+        "description": "ব্যবহার ও মেয়াদের তথ্য সহ সব কুপন"
+      },
+      "get_coupon": {
+        "label": "কুপন দেখুন",
+        "description": "যোগ্য ব্যবহারকারী সহ কুপনের বিবরণ"
+      },
+      "list_mailer_templates": {
+        "label": "মেইলার টেমপ্লেটের তালিকা",
+        "description": "সেট করা সব ইমেল টেমপ্লেট"
+      },
+      "estimate_email_audience": {
+        "label": "ইমেল প্রাপকের আনুমানিক সংখ্যা",
+        "description": "পাঠানোর আগে প্রাপক গুনুন — সবসময় আগে চালান"
+      },
+      "send_test_email": {
+        "label": "টেস্ট ইমেল পাঠান",
+        "description": "টেস্ট ক্যাম্পেইন ইমেল পাঠানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "toggle_campaign_enabled": {
+        "label": "ক্যাম্পেইন চালু/বন্ধ করুন",
+        "description": "ক্যাম্পেইন চালু বা বন্ধ করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_create_coupon": {
+        "label": "কুপন তৈরি করুন",
+        "description": "ছাড়ের কুপন তৈরির প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_generate_personalized_coupon": {
+        "label": "ব্যক্তিগত কুপন তৈরি করুন",
+        "description": "নির্দিষ্ট গ্রাহকের জন্য একবার ব্যবহারের কুপনের প্রস্তাব"
+      },
+      "propose_update_campaign_template": {
+        "label": "ক্যাম্পেইন টেমপ্লেট আপডেট করুন",
+        "description": "ক্যাম্পেইন ইমেল টেমপ্লেট বদলানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_send_mailer_broadcast": {
+        "label": "মেইলার ব্রডকাস্ট পাঠান",
+        "description": "একটি গোষ্ঠীকে একবারের ইমেল পাঠানোর প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_product_announcement_email": {
+        "label": "পণ্য ঘোষণার ইমেল",
+        "description": "একটি গোষ্ঠীকে ফিচার্ড পণ্য ইমেল করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "get_customer_notes": {
+        "label": "গ্রাহকের নোট",
+        "description": "একজন গ্রাহকের সব নোট"
+      },
+      "get_customer_tasks": {
+        "label": "গ্রাহকের কাজ",
+        "description": "গ্রাহকের খোলা ও বন্ধ কাজ"
+      },
+      "get_customer_tags": {
+        "label": "গ্রাহক ট্যাগ",
+        "description": "গ্রাহককে দেওয়া ট্যাগ"
+      },
+      "get_customer_health": {
+        "label": "গ্রাহক হেলথ",
+        "description": "অর্ডারের ইতিহাস, ছেড়ে যাওয়ার ঝুঁকি ও এনগেজমেন্ট স্কোর"
+      },
+      "list_tag_definitions": {
+        "label": "ট্যাগ ধরনের তালিকা",
+        "description": "সব উপলব্ধ গ্রাহক ট্যাগের ধরন"
+      },
+      "list_customers_by_tag": {
+        "label": "ট্যাগ অনুযায়ী গ্রাহক",
+        "description": "নির্দিষ্ট ট্যাগ থাকা সব গ্রাহক খুঁজুন"
+      },
+      "list_open_tasks": {
+        "label": "খোলা কাজ",
+        "description": "অমীমাংসিত সব গ্রাহক সেবার কাজ"
+      },
+      "propose_add_customer_note": {
+        "label": "গ্রাহকের নোট যোগ করুন",
+        "description": "গ্রাহকের নোট যোগ করার প্রস্তাব"
+      },
+      "propose_add_customer_tag": {
+        "label": "গ্রাহক ট্যাগ যোগ করুন",
+        "description": "গ্রাহককে ট্যাগ করার প্রস্তাব"
+      },
+      "propose_remove_customer_tag": {
+        "label": "গ্রাহক ট্যাগ সরান",
+        "description": "গ্রাহক থেকে ট্যাগ সরানোর প্রস্তাব"
+      },
+      "propose_create_customer_task": {
+        "label": "গ্রাহকের কাজ তৈরি করুন",
+        "description": "গ্রাহকের জন্য ফলো-আপ কাজ তৈরির প্রস্তাব"
+      },
+      "propose_close_customer_task": {
+        "label": "গ্রাহকের কাজ বন্ধ করুন",
+        "description": "কাজ সমাধান হয়েছে চিহ্নিত করার প্রস্তাব"
+      },
+      "propose_toggle_marketing_opt_out": {
+        "label": "মার্কেটিং অপ্ট-আউট বদলান",
+        "description": "গ্রাহকের মার্কেটিং পছন্দ বদলানোর প্রস্তাব"
+      },
+      "propose_create_tag_definition": {
+        "label": "ট্যাগের ধরন তৈরি করুন",
+        "description": "নতুন গ্রাহক ট্যাগের ধরন যোগ করার প্রস্তাব"
+      },
+      "list_pending_pickups": {
+        "label": "অপেক্ষমাণ পিকআপ",
+        "description": "Delhivery পিকআপের অপেক্ষায় থাকা অর্ডার"
+      },
+      "list_recent_pickups": {
+        "label": "সাম্প্রতিক পিকআপ",
+        "description": "সম্প্রতি শিডিউল করা Delhivery পিকআপ"
+      },
+      "list_payables": {
+        "label": "প্রদেয় তালিকা",
+        "description": "বকেয়া সরবরাহকারী ইনভয়েস ও খরচ"
+      },
+      "list_receivables": {
+        "label": "প্রাপ্য তালিকা",
+        "description": "অপরিশোধিত গ্রাহক ইনভয়েস"
+      },
+      "get_cashflow_summary": {
+        "label": "ক্যাশফ্লো সারাংশ",
+        "description": "নির্দিষ্ট তারিখ সীমায় নগদ আসা বনাম যাওয়া"
+      },
+      "get_pl_summary": {
+        "label": "P&L সারাংশ",
+        "description": "আয়, খরচ ও মোট লাভ"
+      },
+      "get_gst_summary": {
+        "label": "GST সারাংশ",
+        "description": "সময়কাল অনুযায়ী সংগৃহীত GST ও ইনপুট ক্রেডিট"
+      },
+      "list_recent_transactions": {
+        "label": "সাম্প্রতিক লেনদেন",
+        "description": "সর্বশেষ আর্থিক লেনদেন"
+      },
+      "propose_create_pickup_request": {
+        "label": "পিকআপ অনুরোধ তৈরি করুন",
+        "description": "Delhivery পিকআপ শিডিউল করার প্রস্তাব (অনুমোদন লাগবে)"
+      },
+      "propose_sync_delhivery_statuses": {
+        "label": "Delhivery অবস্থা সিঙ্ক করুন",
+        "description": "Delhivery থেকে শিপমেন্টের অবস্থা সিঙ্ক করার প্রস্তাব"
+      },
+      "propose_pay_payable": {
+        "label": "প্রদেয় পরিশোধ করুন",
+        "description": "বকেয়া প্রদেয়ের পেমেন্ট নথিভুক্ত করার প্রস্তাব"
+      },
+      "propose_export_gstr1": {
+        "label": "GSTR-1 এক্সপোর্ট করুন",
+        "description": "GSTR-1 এক্সপোর্ট তৈরি করে ডাউনলোডের প্রস্তাব"
+      },
+      "run_sql_readonly": {
+        "label": "SQL চালান",
+        "description": "লাইভ ডেটাবেসে তাৎক্ষণিক SELECT কোয়েরি"
+      },
+      "describe_schema": {
+        "label": "স্কিমা বর্ণনা করুন",
+        "description": "টেবিল বা কোনো টেবিলের কলামের তালিকা"
+      },
+      "list_admin_api_routes": {
+        "label": "admin API রুটের তালিকা",
+        "description": "উপলব্ধ /api/admin/* এন্ডপয়েন্ট দেখান"
+      },
+      "call_admin_api": {
+        "label": "admin API কল করুন",
+        "description": "যেকোনো /api/admin/* এন্ডপয়েন্ট কল করুন — পরিবর্তনে অনুমোদন লাগবে"
+      },
+      "list_repo_files": {
+        "label": "repo ফাইলের তালিকা",
+        "description": "প্রজেক্ট ফোল্ডারের সোর্স ফাইল দেখুন"
+      },
+      "read_repo_file": {
+        "label": "repo ফাইল পড়ুন",
+        "description": "বাস্তবায়ন বুঝতে সোর্স ফাইল পড়ুন"
+      },
+      "list_admin_tools": {
+        "label": "সব টুলের তালিকা",
+        "description": "এজেন্টের নাগালে থাকা প্রতিটি টুল দেখুন"
+      }
+    }
+  },
+  "ai": {
+    "close": "বন্ধ করুন",
+    "generate": "তৈরি করুন",
+    "generating": "তৈরি হচ্ছে…",
+    "regenerate": "আবার তৈরি করুন",
+    "useThis": "এটি ব্যবহার করুন",
+    "noCharge": "কোনো চার্জ নেই।",
+    "charged": "আপনার ওয়ালেট থেকে ₹{amount} কাটা হয়েছে।",
+    "walletLow": "ওয়ালেট ব্যালেন্স ₹{balance}, যা প্রয়োজনীয় ₹{needed}-এর চেয়ে কম। <link>টপ আপ করুন</link>।",
+    "quality": {
+      "draft": "খসড়া (দ্রুত)",
+      "standard": "সাধারণ",
+      "premium": "প্রিমিয়াম"
+    },
+    "copy": {
+      "write": "AI দিয়ে লিখুন",
+      "failed": "লেখা তৈরি করা যায়নি",
+      "empty": "কোনো লেখা আসেনি। আরও বিস্তারিত লিখে দেখুন।",
+      "written": "লেখা তৈরি হয়েছে",
+      "briefAria": "AI-এর জন্য বিবরণ",
+      "briefPlaceholder": "বিষয়টি কী? যেমন পাওয়ার টুলে দীপাবলি সেল",
+      "writing": "লেখা হচ্ছে…",
+      "submit": "লিখুন",
+      "cancel": "বাতিল করুন"
+    },
+    "image": {
+      "trigger": "AI ছবি",
+      "added": "ছবি যোগ হয়েছে",
+      "describe": "আপনি কী চান তা লিখুন (একটি বাক্যই যথেষ্ট)।",
+      "failed": "ছবি তৈরি করা যায়নি",
+      "title": "ছবি তৈরি করুন",
+      "promptLabel": "কী আঁকবেন",
+      "promptPlaceholder": "... এর পরিষ্কার স্টুডিও ছবি",
+      "size": "আকার",
+      "quality": "কোয়ালিটি",
+      "variants": "ভ্যারিয়েন্ট",
+      "transparent": "স্বচ্ছ ব্যাকগ্রাউন্ড",
+      "transparentHint": "মূল বস্তুটি কেটে নিয়ে PNG হিসেবে সেভ করা হয়; প্রতিটি ছবিতে সামান্য বাড়তি চার্জ লাগে।",
+      "estimate": "{count, plural, one {{n}টি ছবির} other {{n}টি ছবির}} জন্য প্রায় ₹{price}, আপনার ওয়ালেট থেকে কাটা হবে।"
+    },
+    "video": {
+      "trigger": "AI ভিডিও",
+      "galleryAdded": "গ্যালারিতে যোগ হয়েছে",
+      "uploadFailed": "আপলোড ব্যর্থ",
+      "describe": "দৃশ্যটি বর্ণনা করুন (একটি বাক্যই যথেষ্ট)।",
+      "startFailed": "ভিডিও শুরু করা যায়নি",
+      "pollFailed": "ভিডিওর অবস্থা জানা যায়নি",
+      "failed": "ভিডিও তৈরি করা যায়নি",
+      "added": "ভিডিও যোগ হয়েছে",
+      "title": "ভিডিও তৈরি করুন",
+      "promptLabel": "শটটি বর্ণনা করুন",
+      "fromImage": "এই ছবি থেকে (ঐচ্ছিক)",
+      "upload": "আপলোড করুন",
+      "pickGallery": "গ্যালারি থেকে বাছুন",
+      "aspect": "অনুপাত",
+      "duration": "সময়কাল (সে)",
+      "estimate": "{seconds} সেকেন্ডের জন্য প্রায় ₹{price}, আপনার ওয়ালেট থেকে কাটা হবে।",
+      "starting": "শুরু হচ্ছে…",
+      "queued": "সারিতে আছে…",
+      "rendering": "রেন্ডার হচ্ছে…",
+      "aboutPrice": "প্রায় ₹{price}।"
+    },
+    "presets": {
+      "clear": "প্রম্পট মুছুন",
+      "reset": "রিসেট"
+    },
+    "scenario": {
+      "ambient_loop": "পরিবেশ লুপ",
+      "before_after": "আগে ও পরে",
+      "brand_mood": "ব্র্যান্ড মুড",
+      "carousel_slide": "ক্যারোসেল স্লাইড",
+      "category_tile": "ক্যাটাগরি টাইল",
+      "cinematic_pan": "সিনেম্যাটিক প্যান",
+      "collection_header": "কালেকশন হেডার",
+      "detail_macro": "ডিটেইল ম্যাক্রো",
+      "discount_badge": "ছাড়ের ব্যাজ",
+      "festive": "উৎসব",
+      "hero_push_in": "হিরো জুম ইন",
+      "homepage_banner": "হোমপেজ ব্যানার",
+      "lifestyle": "লাইফস্টাইল",
+      "lifestyle_crowd": "লাইফস্টাইল ভিড়",
+      "lifestyle_vignette": "লাইফস্টাইল ঝলক",
+      "logo_flourish": "লোগো অ্যানিমেশন",
+      "logo_mark": "লোগো চিহ্ন",
+      "macro_zoom": "ম্যাক্রো জুম",
+      "minimal_flatlay": "সাদামাটা ফ্ল্যাটলে",
+      "newsletter_banner": "নিউজলেটার ব্যানার",
+      "offer_reveal": "অফার প্রকাশ",
+      "offer_sparkle": "অফার ঝিলিক",
+      "performance_square": "বিজ্ঞাপন স্কোয়ার",
+      "product_spin": "পণ্য ঘোরানো",
+      "promo_square": "প্রোমো স্কোয়ার",
+      "push_banner": "পুশ ব্যানার",
+      "reveal": "প্রকাশ",
+      "seasonal_highlight": "মৌসুমি হাইলাইট",
+      "section_banner": "সেকশন ব্যানার",
+      "store_logo": "স্টোর লোগো",
+      "story_cover": "স্টোরি কভার",
+      "story_portrait": "স্টোরি পোর্ট্রেট",
+      "studio_rotate": "স্টুডিও রোটেশন",
+      "studio_white": "সাদা স্টুডিও",
+      "testimonial_bg": "প্রশংসাপত্রের ব্যাকগ্রাউন্ড",
+      "unbox": "আনবক্সিং",
+      "whatsapp_header": "WhatsApp হেডার",
+      "whatsapp_header_loop": "WhatsApp হেডার লুপ"
+    }
+  },
+  "composer": {
+    "placeholder": "আপনার ইমেল লিখুন…",
+    "bodyAria": "ইমেলের মূল অংশ",
+    "chipTitle": "প্রতি প্রাপকের জন্য বদলাবে: {token}",
+    "cancel": "বাতিল করুন",
+    "emptyBlocks": "আপনার ইমেল তৈরি করতে উপরের ব্লকগুলো যোগ করুন। বাছাই করা লেআউটে ব্লকগুলো উপর থেকে নিচে দেখা যায়।",
+    "source": {
+      "heading": "HTML সোর্স",
+      "visual": "ভিজ্যুয়াল এডিটর",
+      "warning": "এই HTML-এ লেআউট কোড (টেবিল, div বা ছবি) আছে, যা ভিজ্যুয়াল এডিটর সরল করে দেবে বা বাদ দেবে।",
+      "keep": "HTML রাখুন",
+      "switch": "তবুও বদলান",
+      "aria": "ইমেলের HTML সোর্স"
+    },
+    "linkError": {
+      "empty": "একটি URL দিন",
+      "type": "ইমেলে এই ধরনের লিঙ্ক দেওয়া যায় না",
+      "scheme": "http(s), mailto: বা tel: লিঙ্ক ব্যবহার করুন",
+      "address": "এটি ওয়েব ঠিকানা বলে মনে হচ্ছে না"
+    },
+    "toolbar": {
+      "formatting": "ফরম্যাটিং",
+      "history": "ইতিহাস",
+      "textStyle": "টেক্সট স্টাইল",
+      "character": "অক্ষর ফরম্যাটিং",
+      "alignment": "অ্যালাইনমেন্ট",
+      "blocks": "ব্লক",
+      "insert": "ঢোকান",
+      "variablesSource": "ভেরিয়েবল ও সোর্স"
+    },
+    "blockType": {
+      "paragraph": "অনুচ্ছেদ",
+      "h1": "শিরোনাম 1",
+      "h2": "শিরোনাম 2",
+      "h3": "শিরোনাম 3"
+    },
+    "font": {
+      "default": "ডিফল্ট ফন্ট",
+      "system": "সিস্টেম ফন্ট",
+      "size": "আকার"
+    },
+    "tool": {
+      "undo": "আনডু",
+      "redo": "রিডু",
+      "bold": "বোল্ড",
+      "italic": "ইটালিক",
+      "underline": "আন্ডারলাইন",
+      "strikethrough": "কাটা দাগ",
+      "textColour": "লেখার রং",
+      "bulletList": "বুলেট তালিকা",
+      "numberedList": "সংখ্যাযুক্ত তালিকা",
+      "quote": "উদ্ধৃতি",
+      "divider": "বিভাজক রেখা",
+      "link": "লিঙ্ক",
+      "button": "বোতাম",
+      "clear": "ফরম্যাটিং মুছুন",
+      "insertVariable": "ভেরিয়েবল যোগ করুন",
+      "editSource": "HTML সোর্স সম্পাদনা করুন"
+    },
+    "align": {
+      "left": "বামে সারিবদ্ধ করুন",
+      "center": "মাঝে সারিবদ্ধ করুন",
+      "right": "ডানে সারিবদ্ধ করুন",
+      "justify": "জাস্টিফাই"
+    },
+    "colour": {
+      "swatch": "রং {colour}",
+      "custom": "কাস্টম",
+      "customAria": "কাস্টম রং",
+      "reset": "রিসেট"
+    },
+    "button": {
+      "title": "বোতাম যোগ করুন",
+      "text": "বোতামের লেখা",
+      "link": "লিঙ্ক",
+      "hint": "পরে বদলাতে বোতামের লেখায় ক্লিক করে 'লিঙ্ক' ব্যবহার করুন।",
+      "insert": "ঢোকান"
+    },
+    "link": {
+      "edit": "লিঙ্ক সম্পাদনা করুন",
+      "remove": "লিঙ্ক সরান",
+      "selected": "বাছাই করা লেখায় লিঙ্ক দিন",
+      "insert": "লিঙ্ক যোগ করুন",
+      "text": "লেখা",
+      "textPlaceholder": "যেমন আপনার অর্ডার ট্র্যাক করুন",
+      "url": "URL",
+      "urlPlaceholder": "https://example.com, mailto:, tel: বা {token}",
+      "newTab": "নতুন ট্যাবে খোলে।",
+      "update": "আপডেট করুন",
+      "apply": "প্রয়োগ করুন"
+    },
+    "picker": {
+      "search": "ভেরিয়েবল খুঁজুন",
+      "empty": "মিল থাকা কোনো ভেরিয়েবল নেই।",
+      "example": "যেমন {sample}",
+      "footer": "পাঠানোর সময় প্রতি প্রাপকের জন্য বদলে যায়। ভেরিয়েবল সাইট কন্ট্রোলস থেকে পরিচালনা করুন।"
+    },
+    "section": {
+      "customer": "গ্রাহক",
+      "store": "স্টোর",
+      "date": "তারিখ",
+      "order": "অর্ডার",
+      "custom": "কাস্টম",
+      "other": "অন্যান্য",
+      "campaign": "ক্যাম্পেইন",
+      "message": "বার্তা"
+    },
+    "palette": {
+      "heading": "শিরোনাম",
+      "text": "লেখা",
+      "hero_image": "প্রধান ছবি",
+      "image": "ছবি",
+      "cta_button": "বোতাম",
+      "product_rows": "পণ্যের সারি",
+      "product_card": "পণ্য কার্ড",
+      "products": "পণ্য বাছুন",
+      "coupon": "কুপন",
+      "divider": "বিভাজক রেখা",
+      "spacer": "ফাঁকা জায়গা"
+    },
+    "products": {
+      "search": "নাম বা SKU দিয়ে পণ্য খুঁজুন",
+      "added": "যোগ হয়েছে",
+      "add": "যোগ করুন",
+      "remove": "পণ্য সরান"
+    },
+    "block": {
+      "drag": "ক্রম বদলাতে টানুন",
+      "remove": "ব্লক সরান",
+      "headingPlaceholder": "শিরোনামের লেখা ({token} দেওয়া যাবে)",
+      "left": "বাম",
+      "center": "মাঝে",
+      "imageUrlPlaceholder": "ছবির URL (https://…) বা আপলোড করুন",
+      "altPlaceholder": "অল্ট টেক্সট",
+      "linkPlaceholder": "লিঙ্ক URL (ঐচ্ছিক, {token} দেওয়া যাবে)",
+      "buttonUrlPlaceholder": "বোতামের URL ({token})",
+      "small": "ছোট",
+      "medium": "মাঝারি",
+      "large": "বড়",
+      "couponHeadingPlaceholder": "কোডের উপরের লাইন (যেমন আপনার দীপাবলি কোড)",
+      "couponNotePlaceholder": "ছোট হরফের নোট (ঐচ্ছিক, যেমন ১৫ নভেম্বর পর্যন্ত বৈধ)",
+      "couponHint": "বার্তার কুপন কোড ও ছাড় দেখায়; কোনো কুপন না বাছলে দেখাবে না।",
+      "twoPerRow": "প্রতি সারিতে দুটি",
+      "onePerRow": "প্রতি সারিতে একটি",
+      "rule": "একটি অনুভূমিক রেখা।",
+      "productRows": "পাঠানোর সময় ক্যাম্পেইনের পণ্যের সারি ({token}) দেখায়।",
+      "productCard": "পাঠানোর সময় একটি বিশেষ পণ্যের কার্ড ({token}) দেখায়।"
+    },
+    "phone": {
+      "title": "এই ইমেলটি কম্পিউটারে তৈরি করুন",
+      "withPreview": "ব্লক বিল্ডারের জন্য বড় স্ক্রিন দরকার। ইমেলটি এখন এরকম দেখাচ্ছে।",
+      "message": "ব্লক বিল্ডারের জন্য বড় স্ক্রিন দরকার।",
+      "preview": "ইমেলের প্রিভিউ"
+    },
+    "scenario": {
+      "open": "পরিস্থিতি থেকে পূরণ করুন",
+      "hint": "বার্তাটি একবার বর্ণনা করুন — AI পুরো ইমেল তৈরি করে দেবে।"
+    },
+    "vars": {
+      "store": {
+        "customer_first_name": {
+          "label": "প্রথম নাম",
+          "description": "প্রাপকের প্রথম নাম (না থাকলে 'there')"
+        },
+        "customer_last_name": {
+          "label": "পদবি",
+          "description": "প্রাপকের পদবি (রেকর্ডে না থাকলে ফাঁকা)"
+        },
+        "customer_name": {
+          "label": "পুরো নাম",
+          "description": "প্রাপকের পুরো নাম (প্রথম + পদবি)"
+        },
+        "customer_email": {
+          "label": "ইমেল",
+          "description": "প্রাপকের ইমেল ঠিকানা"
+        },
+        "store_name": {
+          "label": "স্টোরের নাম",
+          "description": "সেট করা স্টোর / ব্যবসার নাম"
+        },
+        "store_email": {
+          "label": "স্টোরের ইমেল",
+          "description": "সেট করা স্টোর যোগাযোগের ইমেল"
+        },
+        "store_phone": {
+          "label": "স্টোরের ফোন",
+          "description": "সেট করা স্টোর যোগাযোগের ফোন"
+        },
+        "store_web": {
+          "label": "স্টোর URL",
+          "description": "গ্রাহকরা যে সাইট দেখেন তার URL"
+        },
+        "current_year": {
+          "label": "সাল",
+          "description": "চলতি সাল (৪ অঙ্ক)"
+        },
+        "date": {
+          "label": "আজ",
+          "description": "আজকের তারিখ, DD Mon YYYY ফরম্যাটে"
+        },
+        "order_number": {
+          "label": "অর্ডার নম্বর",
+          "description": "অর্ডার নম্বর (শুধু অর্ডার ইমেলে; অন্যত্র ফাঁকা)"
+        }
+      },
+      "campaign": {
+        "firstName": {
+          "label": "প্রথম নাম",
+          "description": "প্রাপকের প্রথম নাম"
+        },
+        "itemsHtml": {
+          "label": "পণ্য গ্যালারি",
+          "description": "ব্লক: থাম্বনেইল সহ পণ্যের সারি (একাধিক পণ্যের ক্ষেত্রে)"
+        },
+        "productCard": {
+          "label": "পণ্য কার্ড",
+          "description": "ব্লক: একটি পণ্যের ছবি + নাম + দামের কার্ড"
+        },
+        "itemCount": {
+          "label": "আইটেমের সংখ্যা",
+          "description": "কার্ট/অর্ডারে আইটেমের সংখ্যা"
+        },
+        "orderNumber": {
+          "label": "অর্ডার নম্বর",
+          "description": "অর্ডার রেফারেন্স"
+        },
+        "total": {
+          "label": "মোট",
+          "description": "অর্ডার/কার্টের মোট"
+        },
+        "couponCode": {
+          "label": "কুপন কোড",
+          "description": "যুক্ত করা কুপন কোড"
+        },
+        "discountPercent": {
+          "label": "ছাড় %",
+          "description": "কুপনের ছাড়ের শতাংশ"
+        },
+        "productName": {
+          "label": "পণ্যের নাম",
+          "description": "ফিচার করা পণ্যের নাম"
+        },
+        "productImageUrl": {
+          "label": "পণ্যের ছবির URL",
+          "description": "ছবির src-এর ভেতরে ব্যবহার করুন"
+        },
+        "oldPrice": {
+          "label": "পুরনো দাম",
+          "description": "দাম কমার আগের দাম"
+        },
+        "newPrice": {
+          "label": "নতুন দাম",
+          "description": "বর্তমান দাম"
+        },
+        "ctaUrl": {
+          "label": "CTA URL",
+          "description": "কল-টু-অ্যাকশনের লিঙ্ক"
+        }
+      },
+      "message": {
+        "firstName": {
+          "label": "প্রথম নাম",
+          "description": "প্রাপকের প্রথম নাম"
+        },
+        "couponCode": {
+          "label": "কুপন কোড",
+          "description": "বার্তার কুপন কোড"
+        },
+        "discountLabel": {
+          "label": "ছাড়",
+          "description": "কুপনের ছাড়, যেমন 20% off"
+        },
+        "discountPercent": {
+          "label": "ছাড় %",
+          "description": "শুধু শতাংশ কুপনের জন্য"
+        }
+      }
+    }
   }
 }
