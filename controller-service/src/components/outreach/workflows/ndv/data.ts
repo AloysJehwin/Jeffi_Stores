@@ -107,6 +107,8 @@ export interface SchemaRow {
   type: string
   /** A short rendering of a primitive value. */
   preview?: string
+  /** How many items an array has, for a translated preview. */
+  items?: number
   help?: string
   depth: number
 }
@@ -116,7 +118,7 @@ const clip = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1)}…` : 
 /** Field names and types of a value, objects walked to `maxDepth`, arrays by their first item. */
 export function schemaRows(value: unknown, maxDepth = 4, segments: (string | number)[] = [], depth = 0, out: SchemaRow[] = []): SchemaRow[] {
   if (Array.isArray(value)) {
-    if (segments.length) out.push({ segments, type: 'array', preview: `${value.length} item${value.length === 1 ? '' : 's'}`, depth })
+    if (segments.length) out.push({ segments, type: 'array', preview: `${value.length} item${value.length === 1 ? '' : 's'}`, items: value.length, depth })
     if (depth < maxDepth && value.length && value[0] && typeof value[0] === 'object') schemaRows(value[0], maxDepth, [...segments, 0], depth + 1, out)
     return out
   }
@@ -129,9 +131,9 @@ export function schemaRows(value: unknown, maxDepth = 4, segments: (string | num
   return out
 }
 
-/** The rows a node that has not run offers, from its manifest `outputs`. */
-export function specRows(spec: Pick<NodeSpec, 'outputs'> | undefined): SchemaRow[] {
-  return (spec?.outputs ?? []).map(o => ({ segments: [o.key], type: o.type ?? 'any', help: o.help, depth: 0 }))
+/** The rows a node that has not run offers, from its manifest `outputs`; `help` gives an output's help in the viewer's language. */
+export function specRows(spec: Pick<NodeSpec, 'outputs'> | undefined, help: (output: { key: string; help: string }) => string = o => o.help): SchemaRow[] {
+  return (spec?.outputs ?? []).map(o => ({ segments: [o.key], type: o.type ?? 'any', help: help(o), depth: 0 }))
 }
 
 export const bytesOf = (v: unknown): number => {

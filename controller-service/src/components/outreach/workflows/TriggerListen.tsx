@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { api, btnGhost } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { WF_API } from './types'
@@ -21,6 +23,8 @@ const POLL_MS = 2000
  */
 export default function TriggerListen({ workflowId, nodeType, disabled }: { workflowId?: string; nodeType: string; disabled?: boolean }) {
   const canWrite = useCanWrite('ecom_outreach:write')
+  const tw = useTranslations('controller.workflows')
+  const fmt = createFormatters(useLocale())
   const [state, setState] = useState<ListenState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -31,8 +35,8 @@ export default function TriggerListen({ workflowId, nodeType, disabled }: { work
     const { ok, data } = await api<ListenState>(`${WF_API}/${workflowId}/listen`)
     if (!live.current) return
     if (ok) setState(data)
-    else setError(data.error ?? 'Could not read the test call')
-  }, [workflowId])
+    else setError(data.error ?? tw('triggerListen.readFailed'))
+  }, [workflowId, tw])
 
   useEffect(() => {
     live.current = true
@@ -57,24 +61,24 @@ export default function TriggerListen({ workflowId, nodeType, disabled }: { work
     const { ok, data } = await api<ListenState>(`${WF_API}/${workflowId}/listen`, { method: on ? 'POST' : 'DELETE' })
     setBusy(false)
     if (ok) setState(data)
-    else setError(data.error ?? 'Could not change listening')
+    else setError(data.error ?? tw('triggerListen.changeFailed'))
   }
 
   const off = disabled || !canWrite
   return (
     <div className="space-y-2 border-t border-border-default pt-3 text-xs text-foreground-muted" data-testid="trigger-listen">
-      <p className="font-semibold text-foreground">Test call</p>
-      <p className="text-[11px]">Listen for two minutes, then POST to the test URL with the same x-workflow-token. The call is kept as a sample and starts no run.</p>
+      <p className="font-semibold text-foreground">{tw('triggerListen.title')}</p>
+      <p className="text-[11px]">{tw('triggerListen.help')}</p>
       {state && <p className="break-all font-mono text-[11px] text-foreground" data-testid="test-url">{state.testUrl}</p>}
       {!off && (
         <button type="button" className={btnGhost} disabled={busy} onClick={() => void toggle(!listening)}>
-          {listening ? 'Stop listening' : 'Listen for a test call'}
+          {listening ? tw('triggerListen.stop') : tw('triggerListen.start')}
         </button>
       )}
-      {listening && <p role="status">Listening… send a POST to the test URL.</p>}
+      {listening && <p role="status">{tw('triggerListen.listening')}</p>}
       {state?.sample && (
         <details open data-testid="trigger-sample">
-          <summary className="cursor-pointer select-none">Sample from {new Date(state.sample.at).toLocaleString()}</summary>
+          <summary className="cursor-pointer select-none">{tw('triggerListen.sampleFrom', { time: fmt.date(state.sample.at, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}</summary>
           <pre className="mt-1 max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(state.sample.body, null, 2)}</pre>
         </details>
       )}

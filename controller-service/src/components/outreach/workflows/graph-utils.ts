@@ -1,9 +1,11 @@
 import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
+import type { useTranslations } from 'next-intl'
 import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
+import { textKey, type NodeText } from './node-text'
 import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
@@ -55,11 +57,22 @@ function upstreamOf(graph: WorkflowGraph, nodeId: string): string[] {
   return order
 }
 
+/** The words of an input path's label; English unless the caller passes its own. */
+export interface PathWords {
+  previousStep: (key: string) => string
+  output: (node: string) => string
+  runValue: string
+  runId: string
+  nodeName: (n: Pick<WorkflowNode, 'type' | 'label'>) => string
+}
+
+const PATH_WORDS: PathWords = { previousStep: key => `Previous step: ${key}`, output: node => `${node}: output`, runValue: 'Run value', runId: 'Run id', nodeName: nodeLabel }
+
 /**
  * `{{...}}` paths a parameter can use: the declared inputs, the previous node's output as `json`, every earlier node's
  * output as `nodes.<id>`, then vars and the run id.
  */
-export function inputPaths(graph: WorkflowGraph, nodeId?: string): { label: string; path: string }[] {
+export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWords = PATH_WORDS): { label: string; path: string }[] {
   const out: { label: string; path: string }[] = []
   for (const i of workflowInputs(graph)) out.push({ label: i.label ?? humanize(i.name), path: `{{input.${i.name}}}` })
   if (nodeId) {
@@ -68,17 +81,17 @@ export function inputPaths(graph: WorkflowGraph, nodeId?: string): { label: stri
     for (const e of graph.edges) {
       if (e.to !== nodeId) continue
       const from = byId.get(e.from)
-      for (const o of (from && nodeSpec(from.type)?.outputs) || []) out.push({ label: `Previous step: ${o.key}`, path: `{{json.${o.key}}}` })
+      for (const o of (from && nodeSpec(from.type)?.outputs) || []) out.push({ label: words.previousStep(o.key), path: `{{json.${o.key}}}` })
     }
     for (const id of up) {
       const n = byId.get(id)
       if (!n || isTrigger(n)) continue
       const keys = nodeSpec(n.type)?.outputs ?? []
-      if (!keys.length) out.push({ label: `${nodeLabel(n)}: output`, path: `{{nodes.${id}.}}` })
-      for (const o of keys) out.push({ label: `${nodeLabel(n)}: ${o.key}`, path: `{{nodes.${id}.${o.key}}}` })
+      if (!keys.length) out.push({ label: words.output(words.nodeName(n)), path: `{{nodes.${id}.}}` })
+      for (const o of keys) out.push({ label: `${words.nodeName(n)}: ${o.key}`, path: `{{nodes.${id}.${o.key}}}` })
     }
   }
-  out.push({ label: 'Run value', path: '{{vars.}}' }, { label: 'Run id', path: '{{run.id}}' })
+  out.push({ label: words.runValue, path: '{{vars.}}' }, { label: words.runId, path: '{{run.id}}' })
   return out
 }
 
@@ -130,8 +143,29 @@ export const TRIGGER_NAME: Record<string, string> = {
   'trigger.manual': 'Manual', 'trigger.list': 'List', 'trigger.event': 'Event', 'trigger.webhook': 'Webhook',
 }
 
-export const paletteEntries = () => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({ type, ...spec }))
+/** Every node type for the palette and the search; `words` translates, `english` keeps the manifest's words searchable. */
+export const paletteEntries = (words?: Pick<NodeText, 'label' | 'description'>) => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({
+  type,
+  ...spec,
+  english: [spec.label, spec.description],
+  ...(words ? { label: words.label(type), description: words.description(type) } : {}),
+}))
 export type { FieldSpec }
+
+// Config keys whose entries the user types and that become exits.
+const TYPED_PORT_KEYS = ['cases', 'labels', 'buttons', 'agents', 'branches']
+
+/** A port's name for display. An exit typed into the node's own config is data and stays as written. */
+// i18n-keys: controller.workflows.ports.*
+export function portName(node: Pick<WorkflowNode, 'type' | 'config'> | undefined, port: string, t: ReturnType<typeof useTranslations<'controller.workflows'>>): string {
+  const config: Record<string, unknown> = typeof nodeSpec(node?.type ?? '')?.ports === 'function' ? node?.config ?? {} : {}
+  const typed = TYPED_PORT_KEYS.some(k => {
+    const list = config[k]
+    return Array.isArray(list) && list.some(v => typeof v === 'string' && v.trim() === port)
+  })
+  const key = `ports.${textKey(port)}`
+  return !typed && t.has(key) ? t(key) : port
+}
 
 // ---- WP3.3 canvas: clipboard fragments, insert on an edge, stale tracking ----
 

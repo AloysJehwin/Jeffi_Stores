@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { NDV_MIME, tokenFor, typeOf } from './data'
 
 type Seg = string | number
@@ -11,13 +12,14 @@ function Leaf({ value }: { value: unknown }) {
 }
 
 function Entry({ name, value, root, segments, depth, onPick }: { name: string; value: unknown; root: string; segments: Seg[]; depth: number; onPick?: (root: string, segments: Seg[]) => void }) {
+  const t = useTranslations('controller.workflows')
   const text = tokenFor(root, segments, false)
   const container = value !== null && typeof value === 'object'
   const key = (
     <button
       type="button"
       draggable
-      aria-label={`Insert ${text}`}
+      aria-label={t('ndv.insertPath', { path: text })}
       title={text}
       className="font-mono text-[11px] text-foreground hover:underline"
       onDragStart={e => {
@@ -53,7 +55,8 @@ function Entry({ name, value, root, segments, depth, onPick }: { name: string; v
 
 /** A value as a collapsible tree; its names drag and click like the schema rows. */
 export default function JsonView({ value, root, prefix = [], onPick }: { value: unknown; root: string; prefix?: Seg[]; onPick?: (root: string, segments: Seg[]) => void }) {
-  if (value === undefined) return <p className="text-[11px] text-foreground-muted">No data.</p>
+  const t = useTranslations('controller.workflows')
+  if (value === undefined) return <p className="text-[11px] text-foreground-muted">{t('ndv.noData')}</p>
   if (value === null || typeof value !== 'object') return <Leaf value={value} />
   const entries: [string, unknown][] = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value as Record<string, unknown>)
   return (

@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bug, X } from 'lucide-react'
-import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import type { PinnedOutput, WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
@@ -76,6 +78,7 @@ export function useRunOverlay(workflowId: string, runId: string | null, graph: W
   const [error, setError] = useState<string | null>(null)
   const [recent, setRecent] = useState<Step[][] | null>(null)
   const cache = useRef(new Map<string, Step[]>())
+  const tw = useTranslations('controller.workflows')
 
   useEffect(() => {
     setDetail(null)
@@ -85,12 +88,12 @@ export function useRunOverlay(workflowId: string, runId: string | null, graph: W
     api<RunDetail>(`${WF_API}/runs/${runId}`).then(({ ok, data }) => {
       if (!live) return
       if (ok) setDetail(data)
-      else setError(data.error || 'Could not load the run')
+      else setError(data.error || tw('canvas.runOverlay.loadError'))
     })
     return () => {
       live = false
     }
-  }, [runId])
+  }, [runId, tw])
 
   useEffect(() => {
     if (!runId || !withCounts) return setRecent(null)
@@ -143,50 +146,54 @@ export default function RunOverlay({
 }) {
   const [confirm, setConfirm] = useState(false)
   const [done, setDone] = useState<string | null>(null)
+  const tw = useTranslations('controller.workflows')
+  const fmt = createFormatters(useLocale())
   const steps = detail?.steps.length ?? 0
+  const time = detail?.run.started_at ? fmt.date(detail.run.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'
   return (
     <div data-testid="run-overlay" className="nodrag absolute right-3 top-3 z-10 flex max-w-[60%] flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-2 text-xs shadow-lg">
       {error ? (
         <span className="text-red-600 dark:text-red-400">{error}</span>
       ) : !detail ? (
-        <span className="text-foreground-muted">Loading the run…</span>
+        <span className="text-foreground-muted">{tw('canvas.runOverlay.loading')}</span>
       ) : (
         <>
-          <Badge tone={RUN_STATUS_TONE[detail.run.status] ?? 'muted'}>{detail.run.status}</Badge>
+          {/* i18n-keys: controller.workflows.canvas.runStatus.* */}
+          <Badge tone={RUN_STATUS_TONE[detail.run.status] ?? 'muted'}>{tw.has(`canvas.runStatus.${detail.run.status}`) ? tw(`canvas.runStatus.${detail.run.status}`) : detail.run.status}</Badge>
           <span className="text-foreground-muted">
-            started {when(detail.run.started_at)} · {steps} steps{detail.workflow ? ` · v${detail.workflow.version}` : ''}
+            {detail.workflow ? tw('canvas.runOverlay.startedVersion', { time, steps, version: detail.workflow.version }) : tw('canvas.runOverlay.started', { time, steps })}
           </span>
         </>
       )}
       <div className="flex h-control items-center">
-        <Toggle label={`Runs per connection${showCounts && !countsReady ? '…' : ''}`} checked={showCounts} onChange={onToggleCounts} />
+        <Toggle label={showCounts && !countsReady ? tw('canvas.runOverlay.countsLoading') : tw('canvas.runOverlay.counts')} checked={showCounts} onChange={onToggleCounts} />
       </div>
       {canWrite && detail && steps > 0 &&
         (confirm ? (
           <>
-            <span className="text-foreground-muted">Pin this run&apos;s outputs on the draft?</span>
+            <span className="text-foreground-muted">{tw('canvas.runOverlay.pinQuestion')}</span>
             <button
               type="button"
               className={btnPrimary}
               onClick={() => {
                 const r = onDebug()
                 setConfirm(false)
-                setDone(`${r.pinned} pinned${r.skipped ? `, ${r.skipped} too large` : ''}`)
+                setDone(r.skipped ? tw('canvas.runOverlay.pinnedSkipped', { pinned: r.pinned, skipped: r.skipped }) : tw('canvas.runOverlay.pinned', { pinned: r.pinned }))
               }}
             >
-              Pin
+              {tw('canvas.runOverlay.pin')}
             </button>
             <button type="button" className={btnGhost} onClick={() => setConfirm(false)}>
-              Cancel
+              {tw('canvas.runOverlay.cancel')}
             </button>
           </>
         ) : (
           <button type="button" className={btnGhost} onClick={() => { setDone(null); setConfirm(true) }}>
-            <Bug size={14} aria-hidden /> Debug in editor
+            <Bug size={14} aria-hidden /> {tw('canvas.runOverlay.debug')}
           </button>
         ))}
       {done && <span className="text-foreground-muted" role="status">{done}</span>}
-      <IconButton icon={X} label="Close run overlay" onClick={onClose} />
+      <IconButton icon={X} label={tw('canvas.runOverlay.close')} onClick={onClose} />
     </div>
   )
 }

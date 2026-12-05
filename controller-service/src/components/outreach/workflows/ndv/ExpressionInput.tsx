@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Braces } from 'lucide-react'
 import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -11,8 +12,9 @@ import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapE
 
 const DEBOUNCE_MS = 250
 
-const shownResult = (v: unknown): string => {
-  if (v === undefined) return '(nothing)'
+/** null for a value that is nothing (undefined). */
+const shownResult = (v: unknown): string | null => {
+  if (v === undefined) return null
   const s = typeof v === 'string' ? v : JSON.stringify(v)
   return s.length > 300 ? `${s.slice(0, 299)}…` : s
 }
@@ -27,7 +29,7 @@ function literalOf(expr: string): unknown {
   }
 }
 
-type Preview = { text: string } | { error: string } | null
+type Preview = { text: string | null } | { error: string } | null
 
 /**
  * A field that is either Fixed (the control for its kind, or a text box with {{templates}}) or an Expression (stored as
@@ -48,6 +50,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   /** What the `{ }` button offers: inputs, the previous node's keys and earlier nodes' outputs. */
   paths?: { label: string; path: string }[]
 }) {
+  const t = useTranslations('controller.workflows')
   const ndv = useContext(NdvContext)
   const expr = exprOf(value)
   const isExpr = expr !== null
@@ -79,7 +82,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
       return
     }
     let live = true
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         if (isExpr) {
           const v = await evaluate(expr!, ndv.scope)
@@ -95,7 +98,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
     }, DEBOUNCE_MS)
     return () => {
       live = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [isExpr, expr, str, ndv.scope])
 
@@ -157,11 +160,11 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
     <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
       <div className="relative flex items-center justify-end gap-1.5">
         {paths && paths.length > 0 && !disabled && (
-          <IconButton icon={Braces} label="Insert a value" onClick={() => setPathsOpen(o => !o)} />
+          <IconButton icon={Braces} label={t('ndv.insertValue')} onClick={() => setPathsOpen(o => !o)} />
         )}
-        <SegmentedControl ariaLabel={`${label} mode`} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: 'Fixed' }, { value: 'Expression', label: 'Expression' }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />
+        <SegmentedControl ariaLabel={t('ndv.modeLabel', { label })} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: t('ndv.fixed') }, { value: 'Expression', label: t('ndv.expression') }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />
         {pathsOpen && paths && (
-          <ul role="listbox" aria-label="Insert a value" className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+          <ul role="listbox" aria-label={t('ndv.insertValue')} className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
             {paths.map(p => (
               <li key={p.path} role="option" aria-selected={false}>
                 <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
@@ -179,7 +182,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
         <div className="relative">
           {multiline && !isExpr ? <TextArea rows={4} {...common} placeholder={placeholder} /> : <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
           {suggestions.length > 0 && (
-            <ul role="listbox" aria-label="Suggestions" className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+            <ul role="listbox" aria-label={t('ndv.suggestions')} className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (
                 <li key={s} role="option" aria-selected={false}>
                   <button type="button" className="block w-full px-3 py-1 text-left font-mono text-xs hover:bg-surface-secondary" onMouseDown={e => e.preventDefault()} onClick={() => apply(s)}>
@@ -196,7 +199,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
         <p role="alert" data-testid="expr-error" className="break-words text-[11px] text-red-600 dark:text-red-400">{preview.error}</p>
       ) : (
         <p data-testid="expr-preview" className="break-words text-[11px] text-foreground-muted">
-          Result: <span className="font-mono text-foreground-secondary">{preview.text}</span>
+          {t.rich('ndv.result', { value: preview.text ?? t('ndv.nothing'), v: chunks => <span className="font-mono text-foreground-secondary">{chunks}</span> })}
         </p>
       ))}
     </div>

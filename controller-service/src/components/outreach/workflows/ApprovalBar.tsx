@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { api, btnGhost } from '@/components/admin/kit/core'
 import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { WorkflowRunRow } from '@controller/lib/outreach/workflows/types'
+import { portName } from './graph-utils'
 import { WF_API } from './types'
 
 export interface PendingApproval {
@@ -53,6 +55,7 @@ interface SimulateInfo {
 /** A dry run parked on a step that would wait for something real: one button per exit of that step, and an optional JSON payload as the event's data. */
 function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
   const toast = useActionToast()
+  const tw = useTranslations('controller.workflows')
   const [info, setInfo] = useState<SimulateInfo | null>(null)
   const [payload, setPayload] = useState('')
   const [busy, setBusy] = useState(false)
@@ -65,6 +68,9 @@ function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
   }, [runId])
   if (!info) return null
 
+  // A WhatsApp reply's other exits are the message's own button titles.
+  const portText = (port: string) => (info.event === 'whatsapp.reply' && port !== 'timeout' && port !== 'reply' ? port : portName(undefined, port, tw))
+
   async function simulate(port: string) {
     let body: Record<string, unknown> | undefined
     if (payload.trim()) {
@@ -73,27 +79,27 @@ function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
         if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object')
         body = v as Record<string, unknown>
       } catch {
-        return toast.error('The payload must be a JSON object, like {"text": "yes"}')
+        return toast.error(tw('approval.badPayload'))
       }
     }
     setBusy(true)
     const { ok, data } = await api(`${WF_API}/runs/${runId}/simulate`, { method: 'POST', json: { nodeId: info!.nodeId, port, ...(body ? { payload: body } : {}) } })
     setBusy(false)
-    if (!ok) return toast.error(data.error || 'Could not simulate that exit')
-    toast.success(`Simulated: ${port}`)
+    if (!ok) return toast.error(data.error || tw('approval.simulateFailed'))
+    toast.success(tw('approval.simulated', { port: portText(port) }))
     setPayload('')
     onDone()
   }
 
   return (
-    <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label="Simulate the event" data-testid="simulate-bar">
-      <p className="text-sm font-medium text-foreground">Dry run: {info.label} is waiting for {info.event}</p>
-      <p className="mt-0.5 text-xs text-foreground-muted">Nothing was sent. Pick the exit the answer would take.</p>
-      <TextArea aria-label="Event payload (JSON, optional)" className="mt-2 min-h-16 font-mono text-xs" placeholder='Payload, optional: {"text": "yes please"}' disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
+    <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label={tw('approval.simulateGroup')} data-testid="simulate-bar">
+      <p className="text-sm font-medium text-foreground">{tw('approval.dryRunWaiting', { label: info.label, event: info.event })}</p>
+      <p className="mt-0.5 text-xs text-foreground-muted">{tw('approval.nothingSent')}</p>
+      <TextArea aria-label={tw('approval.payload')} className="mt-2 min-h-16 font-mono text-xs" placeholder={tw('approval.payloadPlaceholder')} disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {info.ports.map(p => (
           <button key={p} type="button" className={btnGhost} disabled={busy} onClick={() => simulate(p)}>
-            Simulate: {p}
+            {tw('approval.simulate', { port: portText(p) })}
           </button>
         ))}
       </div>
@@ -104,40 +110,43 @@ function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
 /** Approve or reject the step a run waits on (or mark its task done). */
 function ApprovalPanel({ run, onDecided }: { run: BarRun; onDecided: () => void }) {
   const toast = useActionToast()
+  const tw = useTranslations('controller.workflows')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const p = pendingApproval(run)
   if (!p) return null
+  const saved = (run.context?.nodes?.[p.nodeId] as { title?: unknown } | undefined)?.title
+  const fallback = p.task ? tw('approval.taskTitle') : tw('approval.title')
 
   async function decide(decision: 'approve' | 'reject' | 'done') {
     setBusy(true)
     const { ok, data } = await api(`${WF_API}/runs/${run.id}/decision`, { method: 'POST', json: { nodeId: p!.nodeId, decision, ...(note.trim() ? { note: note.trim() } : {}) } })
     setBusy(false)
-    if (!ok) return toast.error(data.error || 'Could not record the decision')
-    toast.success(decision === 'approve' ? 'Approved' : decision === 'done' ? 'Marked done' : 'Rejected')
+    if (!ok) return toast.error(data.error || tw('approval.decideFailed'))
+    toast.success(decision === 'approve' ? tw('approval.approved') : decision === 'done' ? tw('approval.markedDone') : tw('approval.rejected'))
     setNote('')
     onDecided()
   }
 
   return (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3" role="group" aria-label={p.task ? 'Task for the team' : 'Approval needed'} data-testid="approval-bar">
-      <p className="text-sm font-medium text-foreground">{p.title}</p>
-      {p.assignee && <p className="mt-0.5 text-xs text-foreground-muted">For {p.assignee}</p>}
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3" role="group" aria-label={fallback} data-testid="approval-bar">
+      <p className="text-sm font-medium text-foreground">{typeof saved === 'string' && saved ? p.title : fallback}</p>
+      {p.assignee && <p className="mt-0.5 text-xs text-foreground-muted">{tw('approval.assignedTo', { assignee: p.assignee })}</p>}
       {p.details && <p className="mt-1 whitespace-pre-wrap text-xs text-foreground-secondary">{p.details}</p>}
-      {!p.task && p.needed > 1 && <p className="mt-1 text-xs text-foreground-muted">{p.given} of {p.needed} approvals so far</p>}
+      {!p.task && p.needed > 1 && <p className="mt-1 text-xs text-foreground-muted">{tw('approval.progress', { given: p.given, needed: p.needed })}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <TextInput aria-label="Note for the decision" className="min-w-40 flex-1" placeholder="Add a note (optional)" disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
+        <TextInput aria-label={tw('approval.note')} className="min-w-40 flex-1" placeholder={tw('approval.notePlaceholder')} disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
         {p.task ? (
           <button type="button" className={btnGhost} disabled={busy} onClick={() => decide('done')}>
-            <Check size={14} /> Mark done
+            <Check size={14} /> {tw('approval.markDone')}
           </button>
         ) : (
           <>
             <button type="button" className={btnGhost} disabled={busy} onClick={() => decide('approve')}>
-              <Check size={14} /> Approve
+              <Check size={14} /> {tw('approval.approve')}
             </button>
             <button type="button" className={btnGhost} disabled={busy} onClick={() => decide('reject')}>
-              <X size={14} /> Reject
+              <X size={14} /> {tw('approval.reject')}
             </button>
           </>
         )}

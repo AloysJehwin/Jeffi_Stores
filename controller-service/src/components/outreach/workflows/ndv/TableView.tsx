@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+
 const MAX_ROWS = 50
 const MAX_COLS = 8
 
@@ -22,6 +24,7 @@ export function tableRowsOf(v: unknown): Record<string, unknown>[] | null {
 
 /** A list of objects as rows and columns (the first 50 rows, the first 8 columns). */
 export default function TableView({ rows }: { rows: Record<string, unknown>[] }) {
+  const t = useTranslations('controller.workflows')
   const cols = [...new Set(rows.slice(0, 20).flatMap(r => Object.keys(r)))].slice(0, MAX_COLS)
   return (
     <div className="overflow-auto" data-testid="table-view">
@@ -47,7 +50,7 @@ export default function TableView({ rows }: { rows: Record<string, unknown>[] })
           ))}
         </tbody>
       </table>
-      {rows.length > MAX_ROWS && <p className="mt-1 text-[11px] text-foreground-muted">Showing {MAX_ROWS} of {rows.length} rows.</p>}
+      {rows.length > MAX_ROWS && <p className="mt-1 text-[11px] text-foreground-muted">{t('ndv.showingRows', { shown: MAX_ROWS, total: rows.length })}</p>}
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Plus, Save, Trash2, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
@@ -23,6 +24,7 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
   onClose: () => void
 }) {
   const s = settings ?? {}
+  const tw = useTranslations('controller.workflows')
   const [retention, setRetention] = useState(s.retentionDays != null ? String(s.retentionDays) : '')
   const [errorWf, setErrorWf] = useState(s.errorWorkflowId ?? '')
   const [alert, setAlert] = useState(!!s.alertOnFailure)
@@ -38,8 +40,8 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
     setError(null)
     setSaved(false)
     const names = vars.map(r => r.k.trim()).filter(Boolean)
-    if (names.some(n => !NAME_RE.test(n))) return setError('Variable names use letters, digits and _ only')
-    if (new Set(names).size !== names.length) return setError('Two variables have the same name')
+    if (names.some(n => !NAME_RE.test(n))) return setError(tw('workflowSettings.badName'))
+    if (new Set(names).size !== names.length) return setError(tw('workflowSettings.duplicateName'))
     const variables = Object.fromEntries(vars.filter(r => r.k.trim()).map(r => [r.k.trim(), r.v]))
     setBusy(true)
     const { ok, data } = await api<{ workflow?: WorkflowRow }>(`${WF_API}/${workflowId}`, {
@@ -57,7 +59,7 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
       },
     })
     setBusy(false)
-    if (!ok) return setError(data.error || 'Could not save the settings')
+    if (!ok) return setError(data.error || tw('workflowSettings.saveFailed'))
     setSaved(true)
     if (data.workflow) onSaved(data.workflow)
   }
@@ -65,7 +67,7 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
   const numField = (label: string, value: string, set: (v: string) => void, min: number, max: number, help?: string) => (
     <label className="block space-y-1 text-xs text-foreground-muted">
       {label}
-      <NumberInput aria-label={label} min={min} max={max} disabled={disabled} placeholder="Platform default" value={value} onChange={e => set(e.target.value)} />
+      <NumberInput aria-label={label} min={min} max={max} disabled={disabled} placeholder={tw('workflowSettings.platformDefault')} value={value} onChange={e => set(e.target.value)} />
       {help && <span className="block text-[11px]">{help}</span>}
     </label>
   )
@@ -73,41 +75,42 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
   return (
     <div className="space-y-4" data-testid="workflow-settings">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">Workflow settings</p>
+        <p className="text-sm font-semibold text-foreground">{tw('workflowSettings.title')}</p>
         <div className="flex items-center gap-1">
-          {!disabled && <IconButton icon={Save} label="Save settings" busy={busy} onClick={() => void save()} />}
-          <IconButton icon={X} label="Close settings" onClick={onClose} />
+          {!disabled && <IconButton icon={Save} label={tw('workflowSettings.save')} busy={busy} onClick={() => void save()} />}
+          <IconButton icon={X} label={tw('workflowSettings.close')} onClick={onClose} />
         </div>
       </div>
-      {numField('Keep finished runs (days)', retention, setRetention, 1, 3650, 'Empty uses the platform setting')}
+      {numField(tw('workflowSettings.retention'), retention, setRetention, 1, 3650, tw('workflowSettings.retentionHelp'))}
       <div className="space-y-1 text-xs text-foreground-muted">
-        <span>Error workflow</span>
-        <SearchPicker label="Error workflow" value={errorWf} onChange={setErrorWf} disabled={disabled} clearable placeholder="Search workflows…" options={workflows.filter(w => w.id !== workflowId).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} />
-        <p className="text-[11px]">Started for the same contact when a run fails; it can read {'{{trigger.data.failedRunId}}'}, {'{{trigger.data.error}}'}, {'{{trigger.data.failedNodeId}}'}</p>
+        <span>{tw('workflowSettings.errorWorkflow')}</span>
+        {/* i18n-keys: controller.workflows.workflowSettings.status.* */}
+        <SearchPicker label={tw('workflowSettings.errorWorkflow')} value={errorWf} onChange={setErrorWf} disabled={disabled} clearable placeholder={tw('workflowSettings.searchWorkflows')} options={workflows.filter(w => w.id !== workflowId).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : tw.has(`workflowSettings.status.${w.status}`) ? tw(`workflowSettings.status.${w.status}`) : w.status }))} />
+        <p className="text-[11px]">{tw('workflowSettings.errorWorkflowHelp')}</p>
       </div>
       <div className="space-y-1 text-xs text-foreground-muted">
-        <Toggle label="Alert on failure" checked={alert} disabled={disabled} onChange={setAlert} />
-        <p className="text-[11px]">A bell notification when a run fails</p>
+        <Toggle label={tw('workflowSettings.alertOnFailure')} checked={alert} disabled={disabled} onChange={setAlert} />
+        <p className="text-[11px]">{tw('workflowSettings.alertHelp')}</p>
       </div>
-      {numField('Runs at once', concurrent, setConcurrent, 1, 10000)}
-      {numField('Runs per hour', perHour, setPerHour, 1, 100000)}
-      {numField('Run time limit (minutes)', timeout, setTimeoutMin, 1, 43200)}
+      {numField(tw('workflowSettings.concurrent'), concurrent, setConcurrent, 1, 10000)}
+      {numField(tw('workflowSettings.perHour'), perHour, setPerHour, 1, 100000)}
+      {numField(tw('workflowSettings.timeLimit'), timeout, setTimeoutMin, 1, 43200)}
       <div className="space-y-2 text-xs text-foreground-muted">
         <div className="flex items-center justify-between">
-          <span>Variables</span>
-          {!disabled && <IconButton icon={Plus} label="Add variable" onClick={() => setVars(v => [...v, { k: '', v: '' }])} />}
+          <span>{tw('workflowSettings.variables')}</span>
+          {!disabled && <IconButton icon={Plus} label={tw('workflowSettings.addVariable')} onClick={() => setVars(v => [...v, { k: '', v: '' }])} />}
         </div>
         {vars.map((r, i) => (
           <div key={i} className="flex items-center gap-1.5">
-            <TextInput className="min-w-0" aria-label={`Variable name ${i + 1}`} disabled={disabled} placeholder="NAME" value={r.k} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
-            <TextInput className="min-w-0" aria-label={`Variable value ${i + 1}`} disabled={disabled} placeholder="value" value={r.v} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
-            {!disabled && <IconButton icon={Trash2} label={`Remove variable ${i + 1}`} variant="danger" onClick={() => setVars(v => v.filter((_, j) => j !== i))} />}
+            <TextInput className="min-w-0" aria-label={tw('workflowSettings.variableName', { number: i + 1 })} disabled={disabled} placeholder={tw('workflowSettings.namePlaceholder')} value={r.k} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
+            <TextInput className="min-w-0" aria-label={tw('workflowSettings.variableValue', { number: i + 1 })} disabled={disabled} placeholder={tw('workflowSettings.valuePlaceholder')} value={r.v} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
+            {!disabled && <IconButton icon={Trash2} label={tw('workflowSettings.removeVariable', { number: i + 1 })} variant="danger" onClick={() => setVars(v => v.filter((_, j) => j !== i))} />}
           </div>
         ))}
-        <p className="text-[11px]">Use as {'{{env.NAME}}'} in any node. Not for secrets.</p>
+        <p className="text-[11px]">{tw('workflowSettings.variablesHelp')}</p>
       </div>
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-      {saved && <p className="text-xs text-green-700 dark:text-green-400" aria-live="polite">Saved</p>}
+      {saved && <p className="text-xs text-green-700 dark:text-green-400" aria-live="polite">{tw('workflowSettings.saved')}</p>}
     </div>
   )
 }

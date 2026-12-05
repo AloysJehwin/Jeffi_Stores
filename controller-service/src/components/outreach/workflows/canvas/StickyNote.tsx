@@ -3,6 +3,7 @@
 import { Fragment, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { useReactFlow, type NodeProps } from '@xyflow/react'
 import { Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { StickyNote as Note } from '@controller/lib/outreach/workflows/portable'
 
 export const NOTE_COLORS = ['yellow', 'blue', 'green', 'pink', 'gray'] as const
@@ -77,6 +78,7 @@ export default function StickyNoteNode({ data, selected }: NodeProps) {
   const d = data as StickyNoteData
   const n = d.note
   const flow = useReactFlow()
+  const tw = useTranslations('controller.workflows')
   const [editing, setEditing] = useState(false)
   const drag = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
   const size = n.size ?? DEFAULT_NOTE_SIZE
@@ -102,32 +104,32 @@ export default function StickyNoteNode({ data, selected }: NodeProps) {
       {editable && selected && (
         <div className="nodrag absolute -top-8 left-0 flex items-center gap-1 rounded-md border border-border-default bg-surface-elevated px-1.5 py-1 shadow-sm">
           {NOTE_COLORS.map(c => (
-            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={(n.color ?? 'yellow') === c} onClick={() => d.onChange?.(n.id, { color: c })} className={`h-4 w-4 rounded-full border border-black/20 ${SWATCH[c]} ${(n.color ?? 'yellow') === c ? 'ring-2 ring-accent-500' : ''}`} />
+            <button key={c} type="button" aria-label={tw('canvas.sticky.colour', { colour: tw(`canvas.sticky.colours.${c}`) })} aria-pressed={(n.color ?? 'yellow') === c} onClick={() => d.onChange?.(n.id, { color: c })} className={`h-4 w-4 rounded-full border border-black/20 ${SWATCH[c]} ${(n.color ?? 'yellow') === c ? 'ring-2 ring-accent-500' : ''}`} />
           ))}
           <span className="mx-1 h-4 w-px bg-border-default" aria-hidden />
           {(Object.keys(NOTE_SIZES) as (keyof typeof NOTE_SIZES)[]).map(k => (
-            <button key={k} type="button" aria-label={`Size ${k}`} onClick={() => d.onChange?.(n.id, { size: { ...NOTE_SIZES[k] } })} className="rounded px-1 text-[10px] font-semibold text-foreground hover:bg-surface-secondary">
+            <button key={k} type="button" aria-label={tw('canvas.sticky.size', { size: k })} onClick={() => d.onChange?.(n.id, { size: { ...NOTE_SIZES[k] } })} className="rounded px-1 text-[10px] font-semibold text-foreground hover:bg-surface-secondary">
               {k}
             </button>
           ))}
-          <button type="button" aria-label="Delete note" onClick={() => d.onRemove?.(n.id)} className="ml-1 rounded p-0.5 text-red-600 hover:bg-surface-secondary dark:text-red-400">
+          <button type="button" aria-label={tw('canvas.sticky.delete')} onClick={() => d.onRemove?.(n.id)} className="ml-1 rounded p-0.5 text-red-600 hover:bg-surface-secondary dark:text-red-400">
             <Trash2 size={12} aria-hidden />
           </button>
         </div>
       )}
       {editable && (editing || (selected && !n.text)) ? (
         <textarea
-          aria-label="Note text"
+          aria-label={tw('canvas.sticky.textAria')}
           autoFocus
           value={n.text}
           maxLength={4000}
-          placeholder="Write a note. **bold**, *italic*, - list, # heading"
+          placeholder={tw('canvas.sticky.placeholder')}
           onChange={e => d.onChange?.(n.id, { text: e.target.value })}
           onBlur={() => setEditing(false)}
           className="nodrag nowheel nopan h-full w-full flex-1 resize-none bg-transparent outline-none placeholder:opacity-60"
         />
       ) : (
-        <div className="min-h-0 flex-1 space-y-1 overflow-hidden break-words">{n.text ? renderNoteMarkdown(n.text) : <span className="opacity-60">Double-click to write</span>}</div>
+        <div className="min-h-0 flex-1 space-y-1 overflow-hidden break-words">{n.text ? renderNoteMarkdown(n.text) : <span className="opacity-60">{tw('canvas.sticky.empty')}</span>}</div>
       )}
       {editable && selected && <span role="presentation" onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={() => (drag.current = null)} className="nodrag absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize rounded-br-md bg-black/20" />}
     </div>

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Badge, btnGhost } from '@/components/admin/kit/core'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
@@ -11,7 +12,8 @@ import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } 
 import { isEventTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { NodeRetry, NodeSettings, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { CATEGORY_LABEL, inputPaths, isTrigger } from './graph-utils'
+import { inputPaths, isTrigger, portName, type PathWords } from './graph-utils'
+import { textKey, useNodeText, type NodeText } from './node-text'
 import TriggerListen from './TriggerListen'
 import NodeDataPanel from './ndv/NodeDataPanel'
 import { fallbackInput, NdvContext, scopeOfSample, tokenFor, type NdvCtx, type NdvTarget } from './ndv/data'
@@ -46,6 +48,30 @@ export function visibleFields(node: WorkflowNode, fields: readonly FieldSpec[]):
   })
 }
 
+type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
+
+/** An event's name with its "Store: " or "Platform: " mark; null for a value that is no event. */
+function eventName(value: string, words: NodeText, tw: Tw): string | null {
+  const store = STORE_TRIGGER_EVENTS.find(e => e.value === value)
+  const found = store ?? OWNER_TRIGGER_EVENTS.find(e => e.value === value)
+  if (!found) return null
+  const event = words.optionLabel('trigger.event', { key: 'event' }, found)
+  return store ? tw('inspector.storeEvent', { event }) : tw('inspector.platformEvent', { event })
+}
+
+// A field's label, help and option names in the viewer's language.
+// i18n-keys: controller.workflows.inspector.eventDays.*
+function localField(node: WorkflowNode, f: FieldSpec, words: NodeText, tw: Tw): FieldSpec {
+  const event = isEventTrigger(node.type) && f.key === 'days' ? OWNER_TRIGGER_EVENTS.find(e => e.value === node.config?.event) : undefined
+  const daysKey = event?.days ? `inspector.eventDays.${textKey(event.value)}` : ''
+  const help = event?.days && tw.has(daysKey) ? tw(daysKey, { days: event.days }) : words.fieldHelp(node.type, f)
+  const options = f.options?.map(o => ({
+    ...o,
+    label: (isEventTrigger(node.type) && f.key === 'event' && eventName(o.value, words, tw)) || words.optionLabel(node.type, f, o),
+  }))
+  return { ...f, label: words.fieldLabel(node.type, f), ...(help ? { help } : {}), ...(options ? { options } : {}) }
+}
+
 /** What the Inspector changes on a node; null or false removes a settings, disabled or pinned key. */
 export interface NodePatch {
   label?: string
@@ -61,6 +87,7 @@ const clamp = (v: string, min: number, max: number, dflt: number) => (v.trim() =
 function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode; disabled?: boolean; onChange: (patch: NodePatch) => void }) {
   const [open, setOpen] = useState(!!(node.settings || node.disabled || node.pinned))
   const [showPin, setShowPin] = useState(false)
+  const tw = useTranslations('controller.workflows')
   const retry = node.settings?.retry
   const setSettings = (next: NodeSettings) => onChange({ settings: Object.keys(next).length ? next : null })
   const setRetry = (r: NodeRetry | undefined) => {
@@ -74,54 +101,54 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
   return (
     <div className="space-y-3 border-t border-border-default pt-3" data-testid="node-settings">
       <button type="button" className={btnGhost} aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} Settings
+        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} {tw('inspector.settings.title')}
       </button>
       {open && (
         <div className="space-y-4 text-xs text-foreground-muted">
           <div className="space-y-2">
-            <Toggle label="Retry on error" checked={!!retry} disabled={disabled} onChange={on => setRetry(on ? DEFAULT_RETRY : undefined)} />
-            <p className="text-[11px]">Runs the node again when it takes its error exit. Never repeats a message whose delivery is unknown.</p>
+            <Toggle label={tw('inspector.settings.retry')} checked={!!retry} disabled={disabled} onChange={on => setRetry(on ? DEFAULT_RETRY : undefined)} />
+            <p className="text-[11px]">{tw('inspector.settings.retryHelp')}</p>
             {retry && (
               <div className="space-y-2">
                 <label className="block space-y-1">
-                  Tries in all
-                  <NumberInput aria-label="Tries in all" min={2} max={10} disabled={disabled} value={retry.maxAttempts} onChange={e => setRetry({ ...retry, maxAttempts: clamp(e.target.value, 2, 10, 3) })} />
+                  {tw('inspector.settings.tries')}
+                  <NumberInput aria-label={tw('inspector.settings.tries')} min={2} max={10} disabled={disabled} value={retry.maxAttempts} onChange={e => setRetry({ ...retry, maxAttempts: clamp(e.target.value, 2, 10, 3) })} />
                 </label>
                 <label className="block space-y-1">
-                  Wait between (seconds)
-                  <NumberInput aria-label="Wait between (seconds)" min={1} max={86400} disabled={disabled} value={retry.delaySeconds} onChange={e => setRetry({ ...retry, delaySeconds: clamp(e.target.value, 1, 86400, 60) })} />
+                  {tw('inspector.settings.delay')}
+                  <NumberInput aria-label={tw('inspector.settings.delay')} min={1} max={86400} disabled={disabled} value={retry.delaySeconds} onChange={e => setRetry({ ...retry, delaySeconds: clamp(e.target.value, 1, 86400, 60) })} />
                 </label>
                 <label className="block space-y-1">
-                  Backoff
-                  <AdminSelect ariaLabel="Backoff" disabled={disabled} value={retry.backoff} onChange={v => setRetry({ ...retry, backoff: v === 'exponential' ? 'exponential' : 'fixed' })} options={[{ value: 'fixed', label: 'Fixed' }, { value: 'exponential', label: 'Doubles each time' }]} />
+                  {tw('inspector.settings.backoff')}
+                  <AdminSelect ariaLabel={tw('inspector.settings.backoff')} disabled={disabled} value={retry.backoff} onChange={v => setRetry({ ...retry, backoff: v === 'exponential' ? 'exponential' : 'fixed' })} options={[{ value: 'fixed', label: tw('inspector.settings.backoffFixed') }, { value: 'exponential', label: tw('inspector.settings.backoffDouble') }]} />
                 </label>
               </div>
             )}
           </div>
           <label className="block space-y-1">
-            Time limit (seconds)
-            <NumberInput aria-label="Time limit (seconds)" min={1} max={600} disabled={disabled} placeholder="None" value={node.settings?.timeoutSeconds ?? ''} onChange={e => setTimeoutS(e.target.value)} />
-            <span className="block text-[11px]">The node takes its error exit (or fails the run) when it runs longer.</span>
+            {tw('inspector.settings.timeLimit')}
+            <NumberInput aria-label={tw('inspector.settings.timeLimit')} min={1} max={600} disabled={disabled} placeholder={tw('inspector.settings.timeLimitNone')} value={node.settings?.timeoutSeconds ?? ''} onChange={e => setTimeoutS(e.target.value)} />
+            <span className="block text-[11px]">{tw('inspector.settings.timeLimitHelp')}</span>
           </label>
           <div className="space-y-1">
-            <Toggle label="Turn this node off" checked={!!node.disabled} disabled={disabled} onChange={on => onChange({ disabled: on ? true : null })} />
-            <p className="text-[11px]">Runs skip it and carry on by its first exit.</p>
+            <Toggle label={tw('inspector.settings.disable')} checked={!!node.disabled} disabled={disabled} onChange={on => onChange({ disabled: on ? true : null })} />
+            <p className="text-[11px]">{tw('inspector.settings.disableHelp')}</p>
           </div>
           {node.pinned && (
             <div className="space-y-1" data-testid="node-pinned">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-foreground">Pinned output · exit {node.pinned.port}</span>
+                <span className="font-medium text-foreground">{tw('inspector.settings.pinnedExit', { port: portName(node, node.pinned.port, tw) })}</span>
                 {!disabled && (
                   <button type="button" className={btnGhost} onClick={() => onChange({ pinned: null })}>
-                    Unpin
+                    {tw('inspector.settings.unpin')}
                   </button>
                 )}
               </div>
               <button type="button" className={btnGhost} aria-expanded={showPin} onClick={() => setShowPin(v => !v)}>
-                {showPin ? 'Hide output' : 'Show output'}
+                {showPin ? tw('inspector.settings.hideOutput') : tw('inspector.settings.showOutput')}
               </button>
               {showPin && <pre className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(node.pinned.output, null, 2)}</pre>}
-              <p className="text-[11px]">Test runs use this output instead of running the node.</p>
+              <p className="text-[11px]">{tw('inspector.settings.pinnedHelp')}</p>
             </div>
           )}
         </div>
@@ -150,6 +177,8 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
   onDelete: () => void
 }) {
   const spec = nodeSpec(node.type)
+  const tw = useTranslations('controller.workflows')
+  const words = useNodeText()
   const [ownRun, setOwnRun] = useState<string | null>(null)
   const pickedRun = onRunChange ? (runId ?? null) : ownRun
   const pickRun = onRunChange ?? setOwnRun
@@ -165,9 +194,16 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     }
     return { scope: scopeOfSample(sample, graph.nodes.length ? fallbackInput(graph) : undefined), target, nodeKeys }
   }, [sample, nodeIds, nodeTypes, graph])
-  const paths = useMemo(() => inputPaths(graph, node.id), [graph, node.id])
+  const pathWords = useMemo<PathWords>(() => ({
+    previousStep: key => tw('inspector.paths.previousStep', { key }),
+    output: name => tw('inspector.paths.output', { node: name }),
+    runValue: tw('inspector.paths.runValue'),
+    runId: tw('inspector.paths.runId'),
+    nodeName: n => words.name(n.type, n.label),
+  }), [tw, words])
+  const paths = useMemo(() => inputPaths(graph, node.id, pathWords), [graph, node.id, pathWords])
   const declared = useMemo(() => workflowInputs(graph), [graph])
-  if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">Unknown node type {node.type}. Delete it.</p>
+  if (!spec) return <p className="text-sm text-red-600 dark:text-red-400">{tw('inspector.unknownType', { type: node.type })}</p>
   const setField = (key: string, v: unknown) => onChange({ config: { ...node.config, [key]: v } })
   const pick = (root: string, segments: (string | number)[]) => {
     const t = target.current
@@ -178,20 +214,20 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
     <div className="space-y-4" data-testid="inspector">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{spec.label}</p>
-          <p className="mt-0.5 text-xs text-foreground-muted">{CATEGORY_LABEL[spec.category]} · <span className="font-mono">{node.id}</span></p>
+          <p className="text-sm font-semibold text-foreground">{words.label(node.type)}</p>
+          <p className="mt-0.5 text-xs text-foreground-muted">{tw(`categories.${spec.category}`)} · <span className="font-mono">{node.id}</span></p>
         </div>
-        {!disabled && <IconButton icon={Trash2} label="Delete node" variant="danger" onClick={onDelete} />}
+        {!disabled && <IconButton icon={Trash2} label={tw('inspector.deleteNode')} variant="danger" onClick={onDelete} />}
       </div>
-      <p className="text-xs text-foreground-muted">{spec.description}</p>
+      <p className="text-xs text-foreground-muted">{words.description(node.type)}</p>
       {spec.outputs && (
         <details className="text-xs text-foreground-muted">
-          <summary className="cursor-pointer select-none">What later steps can use</summary>
+          <summary className="cursor-pointer select-none">{tw('inspector.outputsTitle')}</summary>
           <dl className="mt-1.5 space-y-1">
             {spec.outputs.map(o => (
               <div key={o.key}>
                 <dt className="break-all font-mono text-foreground">{`{{nodes.${node.id}.${o.key}}}`}</dt>
-                <dd>{o.help}</dd>
+                <dd>{words.outputHelp(node.type, o)}</dd>
               </div>
             ))}
           </dl>
@@ -199,14 +235,14 @@ export default function Inspector({ node, nodeIds, options, graph = EMPTY_GRAPH,
       )}
       <NodeDataPanel nodeId={node.id} spec={spec} nodeIds={nodeIds} nodeTypes={nodeTypes} workflowId={workflowId} sample={sample} loading={loading} error={error} runId={pickedRun} onRunChange={pickRun} actions={ndvActions?.(node, pickedRun)} onPick={pick} />
       <label className="block space-y-1 text-xs text-foreground-muted">
-        Name on the canvas
-        <TextInput aria-label="Node name" disabled={disabled} placeholder={spec.label} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
+        {tw('inspector.nameOnCanvas')}
+        <TextInput aria-label={tw('inspector.nameAria')} disabled={disabled} placeholder={words.label(node.type)} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {visibleFields(node, spec.fields).map(f => (
+      {visibleFields(node, spec.fields).map(field => localField(node, field, words, tw)).map(f => (
         <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
           <div className="flex flex-wrap items-center gap-1.5">
             <span>{f.label}</span>
-            {f.required && <Badge tone="blue">Required</Badge>}
+            {f.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
           </div>
           <ParamField spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} disabled={disabled} config={node.config} graph={graph} nodeId={node.id} paths={paths} inputs={declared} onPatchConfig={p => onChange({ config: { ...node.config, ...p } })} />
           {f.help && f.kind !== 'args' && <p className="text-[11px]">{f.help}</p>}
