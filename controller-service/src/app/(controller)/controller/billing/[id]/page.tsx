@@ -1,3 +1,4 @@
+import { getLocale, getTranslations } from 'next-intl/server'
 import { controlPlanePool, getTenantBilling, getTenantUpiId } from '@/lib/tenant-registry'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { getTenantWallet } from '@/lib/payments/wallet'
@@ -44,7 +45,8 @@ function Tile({ label, value, tone = 'text-foreground' }: { label: string; value
 
 const cap = (s: string | null | undefined) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—')
 
-const METHOD: Record<string, string> = { upi: 'UPI Autopay', card: 'Card', emandate: 'eMandate', nach: 'NACH' }
+const METHODS = ['upi', 'card', 'emandate', 'nach']
+const INTERVALS = ['monthly', 'yearly']
 const PAYING = ['authenticated', 'active', 'pending']
 const paise = (v: number) => inr(v / 100, 2)
 /** The next charge of a subscription it is paying on: the end of the current cycle, or its first charge. */
@@ -76,6 +78,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   await controllerPageArea('billing')
   const [{ id }, sp] = await Promise.all([params, searchParams])
   const d = await loadTenantDetail(id)
+  const [tr, locale] = await Promise.all([getTranslations('controller.console'), getLocale()])
   const { t, cost, row } = d
   const tp = pageParam(sp.tp)
   const lp = pageParam(sp.lp)
@@ -105,71 +108,76 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const price = row?.price_inr_month ?? cost.priceMonth
   const cur = sub?.current ?? null
   const due = nextCharge(cur)
+  // i18n-keys: controller.console.billing.storeStatus.*
+  // i18n-keys: controller.console.billing.paymentMethods.*
+  // i18n-keys: controller.console.billing.intervals.*
+  const storeStatus = t.subscription_status && tr.has(`billing.storeStatus.${t.subscription_status}`) ? tr(`billing.storeStatus.${t.subscription_status}`) : cap(t.subscription_status)
+  const interval = cur && INTERVALS.includes(cur.interval) ? tr(`billing.intervals.${cur.interval}`) : cap(cur?.interval)
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden">
-      <TenantObjectHeader d={d} back={{ href: '/billing', label: 'Billing' }} section="billing" />
+      <TenantObjectHeader d={d} back={{ href: '/billing', label: tr('nav.billing') }} section="billing" />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
-        <Tile label="Settlement balance" value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
-        <Tile label="GMV" value={inr(totals.gross, 2)} />
-        <Tile label="Tenant share" value={inr(totals.tenantShare, 2)} />
-        <Tile label="Your commission" value={inr(totals.commission, 2)} tone="text-accent-600" />
-        <Tile label="Gateway fees" value={inr(totals.fees, 2)} />
-        <Tile label="COD" value={inr(totals.codGross, 2)} />
+        <Tile label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
+        <Tile label={tr('billing.detail.gmv')} value={inr(totals.gross, 2)} />
+        <Tile label={tr('billing.tables.tenantShare')} value={inr(totals.tenantShare, 2)} />
+        <Tile label={tr('billing.detail.yourCommission')} value={inr(totals.commission, 2)} tone="text-accent-600" />
+        <Tile label={tr('billing.detail.gatewayFees')} value={inr(totals.fees, 2)} />
+        <Tile label={tr('billing.tables.cod')} value={inr(totals.codGross, 2)} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title="Accounts">
+        <Section title={tr('billing.detail.accounts')}>
           <div className="divide-y divide-border-default">
             <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
             {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
             {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
-            <SettingRow title="Settlements" value="Reconcile captured" hint="Settles captured rows whose transfer already processed at Razorpay.">
+            <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
               <ReconcileButton tenantId={id} />
             </SettingRow>
           </div>
         </Section>
 
         {d.isStore && (
-          <Section title="Store plan">
+          <Section title={tr('billing.detail.storePlan')}>
             <FieldGrid>
-              <Field label="Plan" value={cap(t.plan)} />
-              <Field label="Store status" value={cap(t.subscription_status)} />
-              <Field label={cost.actualMtd != null ? 'Plan fee charged / month' : 'Price / month'} value={<span className="tabular-nums">{price == null ? '—' : inr(price)}</span>} />
-              {cost.actualMtd != null && <Field label="Actual cost, month to date" value={<span className="tabular-nums">{inr(cost.actualMtd)} <span className="text-xs text-foreground-muted">({inr(cost.actualMonth)} projected)</span></span>} />}
-              <Field label="Plan fee" value={<span className="tabular-nums">{t.monthly_price_inr ? inr(t.monthly_price_inr) : '—'}</span>} />
-              <Field label="Infra rate" value={<span className="tabular-nums">{inrHr(cost.priceHour)}</span>} />
-              <Field label="Infra this month" value={<span className="tabular-nums">{cost.mtdEstimate == null ? '—' : `${inr(cost.mtdEstimate)} est.`}</span>} />
-              <Field label="Payout" value={t.daily_payout ? 'Daily (+5%)' : 'Weekly'} />
-              <Field wide label="Linked account" value={<Copyable value={t.razorpay_linked_account_id} />} />
+              <Field label={tr('billing.detail.plan')} value={cap(t.plan)} />
+              <Field label={tr('billing.detail.storeStatusLabel')} value={storeStatus} />
+              <Field label={cost.actualMtd != null ? tr('billing.cost.planFeeChargedMonth') : tr('billing.cost.pricePerMonth')} value={<span className="tabular-nums">{price == null ? '—' : inr(price)}</span>} />
+              {cost.actualMtd != null && <Field label={tr('billing.cost.actualMtd')} value={<span className="tabular-nums">{inr(cost.actualMtd)} <span className="text-xs text-foreground-muted">{tr('billing.detail.projected', { amount: inr(cost.actualMonth) })}</span></span>} />}
+              <Field label={tr('billing.cost.planFee')} value={<span className="tabular-nums">{t.monthly_price_inr ? inr(t.monthly_price_inr) : '—'}</span>} />
+              <Field label={tr('billing.cost.infraRate')} value={<span className="tabular-nums">{inrHr(cost.priceHour)}</span>} />
+              <Field label={tr('billing.detail.infraThisMonth')} value={<span className="tabular-nums">{cost.mtdEstimate == null ? '—' : tr('billing.cost.estimate', { amount: inr(cost.mtdEstimate) })}</span>} />
+              <Field label={tr('billing.detail.payout')} value={t.daily_payout ? tr('billing.detail.daily') : tr('billing.detail.weekly')} />
+              <Field wide label={tr('billing.detail.linkedAccount')} value={<Copyable value={t.razorpay_linked_account_id} />} />
             </FieldGrid>
-            <p className="mt-3 text-xs text-foreground-muted">The plan is one line of the workspace subscription below.</p>
+            <p className="mt-3 text-xs text-foreground-muted">{tr('billing.detail.planNote')}</p>
           </Section>
         )}
       </div>
 
-      <Section title="Subscription">
+      <Section title={tr('billing.detail.subscription')}>
         {!sub ? (
-          <p className="text-sm text-foreground-muted">The subscription could not be read.</p>
+          <p className="text-sm text-foreground-muted">{tr('billing.detail.subscriptionUnreadable')}</p>
         ) : (
           <div className="space-y-5 min-w-0">
             {cur ? (
               <FieldGrid>
-                <Field label="Status" value={<SubscriptionBadge status={cur.status} />} />
-                <Field label="Billing" value={`${cap(cur.interval)}${cur.mode === 'test' ? ' · test mode' : ''}`} />
-                <Field label="Monthly total" value={<span className="tabular-nums">{paise(sub.overview.monthlyPaise)}</span>} />
-                <Field label="Next charge" value={due ? <span className="tabular-nums">{`${paise(cur.amountPaise)} on ${dateIN(due)}`}</span> : '—'} />
-                <Field label="Payment method" value={cur.paymentMethod ? (METHOD[cur.paymentMethod] ?? cap(cur.paymentMethod)) : '—'} />
-                <Field label="Grace until" value={cur.graceUntil ? <span className="text-red-600 dark:text-red-400">{dateIN(cur.graceUntil)}</span> : '—'} />
-                <Field wide label="Razorpay subscription" value={<Copyable value={cur.razorpaySubscriptionId} />} />
+                <Field label={tr('billing.tables.status')} value={<SubscriptionBadge status={cur.status} />} />
+                <Field label={tr('billing.detail.billing')} value={cur.mode === 'test' ? tr('billing.detail.testMode', { interval }) : interval} />
+                <Field label={tr('billing.detail.monthlyTotal')} value={<span className="tabular-nums">{paise(sub.overview.monthlyPaise)}</span>} />
+                <Field label={tr('billing.detail.nextCharge')} value={due ? <span className="tabular-nums">{tr('billing.detail.amountOn', { amount: paise(cur.amountPaise), date: dateIN(due, locale) })}</span> : '—'} />
+                <Field label={tr('billing.detail.paymentMethod')} value={cur.paymentMethod ? (METHODS.includes(cur.paymentMethod) ? tr(`billing.paymentMethods.${cur.paymentMethod}`) : cap(cur.paymentMethod)) : '—'} />
+                <Field label={tr('billing.detail.graceUntil')} value={cur.graceUntil ? <span className="text-red-600 dark:text-red-400">{dateIN(cur.graceUntil, locale)}</span> : '—'} />
+                <Field wide label={tr('billing.detail.razorpaySubscription')} value={<Copyable value={cur.razorpaySubscriptionId} />} />
                 {cur.checkoutUrl && !PAYING.includes(cur.status) && (
                   <Field
                     wide
-                    label="Checkout link"
+                    label={tr('billing.detail.checkoutLink')}
                     value={
                       <a href={cur.checkoutUrl} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline break-all">
-                        Open ↗
+                        {tr('billing.detail.open')}
                       </a>
                     }
                   />
@@ -177,27 +185,27 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               </FieldGrid>
             ) : (
               <p className="text-sm text-foreground-muted">
-                No workspace subscription yet.
-                {sub.overview.legacy > 0 && ` ${sub.overview.legacy} line${sub.overview.legacy === 1 ? ' is' : 's are'} still paid from the wallet.`}
+                {tr('billing.detail.noSubscription')}
+                {sub.overview.legacy > 0 && ` ${tr('billing.detail.legacyLines', { count: sub.overview.legacy })}`}
               </p>
             )}
 
             {sub.pending && (
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 sm:p-4 space-y-3 min-w-0">
-                <p className="text-sm font-medium text-foreground">Change waiting for the owner&apos;s approval</p>
+                <p className="text-sm font-medium text-foreground">{tr('billing.detail.changeWaiting')}</p>
                 <FieldGrid>
-                  <Field label="New amount" value={<span className="tabular-nums">{`${paise(sub.pending.amountPaise)} / ${sub.pending.interval === 'yearly' ? 'year' : 'month'}`}</span>} />
-                  <Field label="Upfront" value={<span className="tabular-nums">{sub.pending.upfrontPaise ? paise(sub.pending.upfrontPaise) : '—'}</span>} />
-                  <Field label="Starts" value={dateIN(sub.pending.startAt)} />
-                  <Field label="Created" value={dateIN(sub.pending.createdAt)} />
-                  <Field wide label="Razorpay subscription" value={<Copyable value={sub.pending.razorpaySubscriptionId} />} />
+                  <Field label={tr('billing.detail.newAmount')} value={<span className="tabular-nums">{tr(sub.pending.interval === 'yearly' ? 'billing.detail.perYear' : 'billing.detail.perMonth', { amount: paise(sub.pending.amountPaise) })}</span>} />
+                  <Field label={tr('billing.detail.upfront')} value={<span className="tabular-nums">{sub.pending.upfrontPaise ? paise(sub.pending.upfrontPaise) : '—'}</span>} />
+                  <Field label={tr('billing.detail.starts')} value={dateIN(sub.pending.startAt, locale)} />
+                  <Field label={tr('billing.detail.created')} value={dateIN(sub.pending.createdAt, locale)} />
+                  <Field wide label={tr('billing.detail.razorpaySubscription')} value={<Copyable value={sub.pending.razorpaySubscriptionId} />} />
                   {sub.pending.checkoutUrl && (
                     <Field
                       wide
-                      label="Approval link"
+                      label={tr('billing.detail.approvalLink')}
                       value={
                         <a href={sub.pending.checkoutUrl} target="_blank" rel="noopener noreferrer" className="text-accent-600 hover:underline break-all">
-                          Open ↗
+                          {tr('billing.detail.open')}
                         </a>
                       }
                     />
@@ -211,47 +219,47 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         )}
       </Section>
 
-      <Section title="Subscription charges">
+      <Section title={tr('billing.detail.subscriptionCharges')}>
         {!sub ? (
-          <p className="text-sm text-foreground-muted">The charges could not be read.</p>
+          <p className="text-sm text-foreground-muted">{tr('billing.detail.chargesUnreadable')}</p>
         ) : (
           <div className="space-y-3 min-w-0">
             <BillingChargesTable rows={sub.charges.rows} total={sub.charges.total} paging={{ page: cp, pageSize: DETAIL_PAGE_SIZE, param: 'cp' }} />
             <p className="text-xs text-foreground-muted">
-              Each charge is also a Subscription charge row in the settlement ledger below; charges from before the switch to one subscription per workspace are only there.
+              {tr('billing.detail.chargesNote')}
             </p>
           </div>
         )}
       </Section>
 
-      <Section title="Shipping wallet" action={<WalletCredit tenantId={id} />}>
+      <Section title={tr('billing.detail.shippingWallet')} action={<WalletCredit tenantId={id} />}>
         {!wallet ? (
-          <p className="text-sm text-foreground-muted">The wallet could not be read.</p>
+          <p className="text-sm text-foreground-muted">{tr('billing.detail.walletUnreadable')}</p>
         ) : (
           <div className="space-y-4 min-w-0">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
               <Tile
-                label="Balance"
-                value={wallet.unlimited ? 'Unlimited' : inr(wallet.balance, 2)}
+                label={tr('billing.tables.balance')}
+                value={wallet.unlimited ? tr('billing.detail.unlimited') : inr(wallet.balance, 2)}
                 tone={wallet.unlimited || wallet.balance >= wallet.minBalance ? 'text-foreground' : 'text-red-600 dark:text-red-400'}
               />
-              {wallet.unlimited ? <Tile label="Net balance" value={inr(wallet.balance, 2)} /> : <Tile label="Minimum" value={inr(wallet.minBalance, 2)} />}
-              <Tile label="Spent, 30 days" value={spend ? inr(spend.month, 2) : '—'} />
-              <Tile label="Spent, all time" value={spend ? inr(spend.total, 2) : '—'} />
-              <Tile label="Ships on" value={t.own_delhivery ? 'Own Delhivery' : 'Platform'} />
+              {wallet.unlimited ? <Tile label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <Tile label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
+              <Tile label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
+              <Tile label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
+              <Tile label={tr('billing.detail.shipsOn')} value={t.own_delhivery ? tr('billing.detail.ownDelhivery') : tr('billing.detail.platform')} />
             </div>
             <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
-            <p className="text-xs text-foreground-muted">Prepaid. Shipments on the platform Delhivery account are debited here; so are messaging and AI usage.</p>
+            <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>
             <WalletTable rows={walletRows} hasNext={walletNext} paging={{ page: wp, pageSize: DETAIL_PAGE_SIZE, param: 'wp' }} />
           </div>
         )}
       </Section>
 
-      <Section title="Transactions & splits">
+      <Section title={tr('billing.detail.transactionsSplits')}>
         <TransactionsTable rows={transactions} total={billing.transactionCount} paging={{ page: tp, pageSize: DETAIL_PAGE_SIZE, param: 'tp' }} />
       </Section>
 
-      <Section title="Settlement ledger">
+      <Section title={tr('billing.detail.settlementLedger')}>
         <LedgerTable rows={ledger} total={billing.ledgerCount} balance={balance} paging={{ page: lp, pageSize: DETAIL_PAGE_SIZE, param: 'lp' }} />
       </Section>
     </div>

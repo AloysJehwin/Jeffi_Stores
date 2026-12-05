@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Power } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import SettingRow from './SettingRow'
@@ -15,10 +16,12 @@ type Mode = 'auto' | 'off'
 export default function UpiModeToggle({ tenantId, initial, hasPhonePe, upiId }: { tenantId: string; initial?: string | null; hasPhonePe: boolean; upiId: string | null }) {
   const router = useRouter()
   const toast = useActionToast()
+  const t = useTranslations('controller.console')
   // Rows from before v2 (platform / own / manual) all mean "on".
   const [mode, setMode] = useState<Mode>(initial === 'off' ? 'off' : 'auto')
   const on = mode === 'auto'
-  const provider = hasPhonePe ? 'PhonePe (the store’s own account)' : upiId ? 'Direct to the store’s UPI ID' : null
+  const provider = hasPhonePe ? t('tenantDetail.upi.phonePe') : upiId ? t('tenantDetail.upi.direct') : null
+  const phonePe = hasPhonePe ? 'saved' : 'other'
 
   async function apply() {
     const next: Mode = on ? 'off' : 'auto'
@@ -28,35 +31,37 @@ export default function UpiModeToggle({ tenantId, initial, hasPhonePe, upiId }: 
       body: JSON.stringify({ mode: next }),
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (!res?.ok) return toast.error(data?.error || 'Failed to update UPI collection')
+    if (!res?.ok) return toast.error(data?.error || t('tenantDetail.upi.failed'))
     setMode(next)
-    toast.success(next === 'auto' ? 'UPI collection turned on' : 'UPI collection turned off')
+    toast.success(next === 'auto' ? t('tenantDetail.upi.turnedOn') : t('tenantDetail.upi.turnedOff'))
     router.refresh()
   }
 
   return (
     <SettingRow
-      title="UPI collection"
-      value={!on ? 'Off (no UPI at checkout)' : provider ? `On · ${provider}` : 'On · not set up by the store yet'}
+      title={t('tenantDetail.upi.title')}
+      value={!on ? t('tenantDetail.upi.off') : provider ? t('tenantDetail.upi.onProvider', { provider }) : t('tenantDetail.upi.onNotSetUp')}
       hint={
         <>
-          UPI ID: {upiId ? <span className="font-mono">{upiId}</span> : 'none'} · PhonePe credentials: {hasPhonePe ? 'saved' : 'not saved'}. UPI money goes straight to the store; the platform takes no charges on it.
+          {upiId
+            ? t.rich('tenantDetail.upi.hintId', { upiId, phonePe, mono: c => <span className="font-mono">{c}</span> })
+            : t('tenantDetail.upi.hintNoId', { phonePe })}
         </>
       }
     >
       <ActionButton
         action={{
-          label: on ? 'Turn off' : 'Turn on',
+          label: on ? t('tenantDetail.upi.turnOff') : t('tenantDetail.upi.turnOn'),
           icon: Power,
           danger: on,
           onClick: apply,
           confirm: {
-            title: on ? 'Turn off UPI for this store?' : 'Turn on UPI for this store?',
+            title: on ? t('tenantDetail.upi.turnOffTitle') : t('tenantDetail.upi.turnOnTitle'),
             message: on
-              ? 'The UPI section disappears from the store’s checkout; cards, net banking and COD are unaffected.'
+              ? t('tenantDetail.upi.turnOffMessage')
               : provider
-                ? `The store collects UPI again — ${provider}.`
-                : 'UPI appears at checkout once the store adds a UPI ID or PhonePe credentials.',
+                ? t('tenantDetail.upi.collectsAgain', { provider })
+                : t('tenantDetail.upi.appears'),
           },
         }}
       />

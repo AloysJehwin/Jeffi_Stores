@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -16,16 +17,11 @@ import TemplateEditor, {
 } from '@/components/admin/messaging-templates/TemplateEditor'
 
 const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
-const CHANNEL_LABEL: Record<Channel, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' }
 const API = '/api/admin/ecom/templates'
 
-// What Publish means for this channel, shown above the editor.
-const PUBLISH_NOTE: Record<Channel, string> = {
-  email: 'Publish goes live for every store and the flagship at once.',
-  sms: 'Publish goes live for every store and the flagship at once. The text must match its DLT template.',
-  whatsapp:
-    'Publish goes live for every store and the flagship at once. An edited body goes to Meta for approval; stores keep sending the approved text until then.',
-}
+// i18n-keys: controller.console.messageTemplates.channel.*
+// i18n-keys: controller.console.messageTemplates.publishNote.*
+// i18n-keys: controller.console.messageTemplates.approval.*
 
 type ListItem = {
   id: string
@@ -43,6 +39,10 @@ const parseChannel = (v: string | null): Channel => (CHANNELS as string[]).inclu
 const APPROVAL_TONE: Record<string, Tone> = { approved: 'green', rejected: 'red', unsubmitted: 'muted' }
 
 export default function TemplatesClient() {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const channelText = (c: Channel) => t(`messageTemplates.channel.${c}`)
+  const approvalText = (s: string) => (t.has(`messageTemplates.approval.${s}`) ? t(`messageTemplates.approval.${s}`) : s)
   const router = useRouter()
   const sp = useSearchParams()
   const channel = parseChannel(sp.get('channel'))
@@ -96,8 +96,8 @@ export default function TemplatesClient() {
     if (selected?.slug === slug && selected.channel === channel) return
     fetch(`${API}/${channel}/${encodeURIComponent(slug)}`)
       .then(r => (r.ok ? r.json() : null))
-      .then(t => {
-        if (t) setSelected(toEditorTemplate(t))
+      .then(row => {
+        if (row) setSelected(toEditorTemplate(row))
       })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,12 +131,12 @@ export default function TemplatesClient() {
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        showToast(`Save failed: ${err?.message || err?.error || res.status}`, 'error')
+        showToast(t('messageTemplates.saveFailed', { reason: String(err?.message || err?.error || res.status) }), 'error')
         return null
       }
       const saved = toEditorTemplate(await res.json())
       setSelected(saved)
-      showToast(publish ? 'Published. Every store and the flagship use it now.' : 'Draft saved.', 'success')
+      showToast(publish ? t('messageTemplates.published') : t('messageTemplates.draftSaved'), 'success')
       if (saved.slug) updateUrl({ slug: saved.slug })
       await load()
       return saved
@@ -175,7 +175,7 @@ export default function TemplatesClient() {
           id: c,
           label: (
             <>
-              {CHANNEL_LABEL[c]}
+              {channelText(c)}
               {channel === c && !loading && !failed && (
                 <span className="ml-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
               )}
@@ -187,7 +187,7 @@ export default function TemplatesClient() {
           updateUrl({ channel: c, slug: null })
           setSelected(null)
         }}
-        actions={canWrite ? <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label="New template" /> : undefined}
+        actions={canWrite ? <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label={t('messageTemplates.newTemplate')} /> : undefined}
       />
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
@@ -195,8 +195,8 @@ export default function TemplatesClient() {
           <div className="border-b border-border-default p-3">
             <input
               className={inputCls}
-              aria-label="Filter templates"
-              placeholder="Filter by name, slug, or category"
+              aria-label={t('messageTemplates.filter')}
+              placeholder={t('messageTemplates.filterPlaceholder')}
               value={query}
               onChange={e => {
                 setQuery(e.target.value)
@@ -214,23 +214,23 @@ export default function TemplatesClient() {
               ))}
             {!loading && failed && (
               <div className="p-8 text-center">
-                <p className="text-sm font-medium text-foreground">Templates did not load</p>
+                <p className="text-sm font-medium text-foreground">{t('messageTemplates.loadFailed')}</p>
                 <button
                   type="button"
                   onClick={load}
                   className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700"
                 >
-                  Try again
+                  {tc('actions.retry')}
                 </button>
               </div>
             )}
             {!loading && !failed && ordered.length === 0 && (
               <div className="p-8 text-center">
                 <p className="text-sm font-medium text-foreground">
-                  {query ? 'No templates match' : `No ${CHANNEL_LABEL[channel]} templates yet`}
+                  {query ? t('messageTemplates.noMatch') : t('messageTemplates.noneYet', { channel: channelText(channel) })}
                 </p>
                 <p className="mt-1 text-xs text-foreground-muted">
-                  {query ? 'Try a different filter.' : canWrite ? 'Create one with “New template”.' : ''}
+                  {query ? t('messageTemplates.tryFilter') : canWrite ? t('messageTemplates.createOne') : ''}
                 </p>
               </div>
             )}
@@ -238,7 +238,7 @@ export default function TemplatesClient() {
               grouped.map(([cat, list]) => (
                 <div key={cat}>
                   <div className="border-y border-border-default bg-surface-secondary px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">
-                    {cat}
+                    {cat === 'uncategorised' ? t('messageTemplates.uncategorised') : cat}
                   </div>
                   <ul>
                     {list.map(it => {
@@ -263,10 +263,10 @@ export default function TemplatesClient() {
                                     st && (
                                       <span
                                         key={label}
-                                        title={`${label === 'AWS' ? 'AWS' : 'Twilio'}: ${st}`}
+                                        title={`${label === 'AWS' ? 'AWS' : 'Twilio'}: ${approvalText(st)}`}
                                         className={`${badgeCls(APPROVAL_TONE[st] ?? 'amber')} shrink-0`}
                                       >
-                                        {label} {st}
+                                        {label} {approvalText(st)}
                                       </span>
                                     )
                                 )}
@@ -279,40 +279,40 @@ export default function TemplatesClient() {
                 </div>
               ))}
           </div>
-          {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun="templates" />}
+          {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun={t('messageTemplates.noun')} />}
         </aside>
 
         <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           {!selected && (
             <div className="py-16 text-center">
-              <p className="text-sm font-medium text-foreground">Select a template</p>
-              <p className="mt-1 text-xs text-foreground-muted">Changes here reach every store once published.</p>
+              <p className="text-sm font-medium text-foreground">{t('messageTemplates.select')}</p>
+              <p className="mt-1 text-xs text-foreground-muted">{t('messageTemplates.selectHint')}</p>
             </div>
           )}
           {selected && (
             <>
               <div className="mb-5 min-w-0">
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-                  {CHANNEL_LABEL[selected.channel]}
+                  {channelText(selected.channel)}
                 </div>
                 <div className="truncate text-lg font-semibold text-foreground" title={selected.name || selected.slug || undefined}>
-                  {selected.name || selected.slug || 'New template'}
+                  {selected.name || selected.slug || t('messageTemplates.newTemplate')}
                 </div>
               </div>
               {!selected.id && (
                 <div className="mb-5">
                   <label className="mb-1.5 block text-sm font-semibold uppercase tracking-wide text-foreground" htmlFor="tpl-slug">
-                    Slug
+                    {t('messageTemplates.slug')}
                   </label>
                   <input
                     id="tpl-slug"
                     className={inputCls}
-                    placeholder="e.g. order/confirmed"
+                    placeholder={t('messageTemplates.slugPlaceholder', { slug: 'order/confirmed' })}
                     value={selected.slug}
                     onChange={e => setSelected({ ...selected, slug: e.target.value })}
                   />
                   <p className="mt-1 text-xs text-foreground-muted">
-                    The key store code sends by. Lowercase, use / to group.
+                    {t('messageTemplates.slugHint')}
                   </p>
                 </div>
               )}
@@ -333,7 +333,7 @@ export default function TemplatesClient() {
                 readOnly={!canWrite}
                 banner={
                   <div className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary">
-                    {canWrite ? PUBLISH_NOTE[selected.channel] : 'You have read-only access to templates.'}
+                    {canWrite ? t(`messageTemplates.publishNote.${selected.channel}`) : t('messageTemplates.readOnly')}
                   </div>
                 }
               />

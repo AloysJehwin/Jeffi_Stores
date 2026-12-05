@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField, TextInput } from '@/components/admin/kit/form'
 import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
 
@@ -17,6 +18,8 @@ interface Waiting {
 const API = '/api/controller/cli/approve'
 
 export default function ApproveClient() {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const [code, setCode] = useState('')
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -31,7 +34,7 @@ export default function ApproveClient() {
     const d = await r.json().catch(() => ({}))
     setBusy(false)
     if (!r.ok) {
-      setError(d.error || 'Something went wrong.')
+      setError(d.error || t('cli.failed'))
       return null
     }
     return d
@@ -54,8 +57,8 @@ export default function ApproveClient() {
   if (done) {
     return (
       <div role="status" className="max-w-xl space-y-3 rounded-xl border border-border-default bg-surface-elevated p-5 text-sm text-foreground">
-        <p>{done.approved ? `Approved. Go back to your terminal on ${done.machine}.` : `Refused. The terminal on ${done.machine} was not signed in.`}</p>
-        <Link href="/team/dev-credentials" className="font-medium underline underline-offset-2">See signed-in terminals</Link>
+        <p>{done.approved ? t('cli.approved', { machine: done.machine }) : t('cli.refused', { machine: done.machine })}</p>
+        <Link href="/team/dev-credentials" className="font-medium underline underline-offset-2">{t('cli.seeTerminals')}</Link>
       </div>
     )
   }
@@ -66,27 +69,27 @@ export default function ApproveClient() {
     <div className="max-w-xl space-y-4">
       {!waiting ? (
         <form onSubmit={look} className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5">
-          <FormField label="Code" htmlFor="cli-code" hint="Only enter a code from a terminal you started yourself just now. Nobody should send you one.">
+          <FormField label={t('cli.code')} htmlFor="cli-code" hint={t('cli.codeHint')}>
             <TextInput id="cli-code" autoFocus autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX" maxLength={9} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="font-mono tracking-widest" />
           </FormField>
-          <button type="submit" className={btnPrimary} disabled={busy || code.replace(/[^A-Z0-9]/g, '').length !== 8}>Continue</button>
+          <button type="submit" className={btnPrimary} disabled={busy || code.replace(/[^A-Z0-9]/g, '').length !== 8}>{tc('actions.continue')}</button>
         </form>
       ) : (
         <div className="space-y-4 rounded-xl border border-border-default bg-surface-elevated p-5">
           <div>
             <p className="break-all text-base font-semibold text-foreground">{waiting.machine}</p>
-            <p className="text-xs text-foreground-muted">{[waiting.os, waiting.ip, `code ${waiting.code}`].filter(Boolean).join(', ')}</p>
+            <p className="text-xs text-foreground-muted">{[waiting.os, waiting.ip, t('cli.codeValue', { code: waiting.code })].filter(Boolean).join(', ')}</p>
           </div>
 
           {waiting.differentNetwork && (
             <label className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
               <input type="checkbox" className="mt-0.5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-              That terminal is on a different network than this browser. I started it myself.
+              {t('cli.differentNetwork')}
             </label>
           )}
 
           <div className="space-y-2">
-            <p className="text-sm text-foreground">{count ? `It will receive these ${count} development credential${count === 1 ? '' : 's'}:` : 'Your role receives no dev credentials.'}</p>
+            <p className="text-sm text-foreground">{count ? t('cli.willReceive', { count }) : t('cli.receivesNone')}</p>
             {waiting.sets.map((s) => (
               <details key={s.set} className="rounded-lg border border-border-default px-3 py-2">
                 <summary className="cursor-pointer text-sm text-foreground">{s.set}: {s.names.length}</summary>
@@ -96,9 +99,9 @@ export default function ApproveClient() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnPrimary} disabled={busy || !count || (waiting.differentNetwork && !confirmed)} onClick={() => decide(true)}>Approve</button>
-            <button type="button" className={btnGhost} disabled={busy} onClick={() => decide(false)}>Refuse</button>
-            <button type="button" className={btnGhost} disabled={busy} onClick={() => setWaiting(null)}>Enter another code</button>
+            <button type="button" className={btnPrimary} disabled={busy || !count || (waiting.differentNetwork && !confirmed)} onClick={() => decide(true)}>{t('cli.approve')}</button>
+            <button type="button" className={btnGhost} disabled={busy} onClick={() => decide(false)}>{t('cli.refuse')}</button>
+            <button type="button" className={btnGhost} disabled={busy} onClick={() => setWaiting(null)}>{t('cli.anotherCode')}</button>
           </div>
         </div>
       )}

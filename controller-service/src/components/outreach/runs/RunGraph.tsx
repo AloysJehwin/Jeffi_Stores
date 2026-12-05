@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { Background, Controls, ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowRunRow, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
@@ -11,11 +12,12 @@ import WfNode, { type WfNodeData } from '../workflows/WfNode'
 
 const nodeTypes = { wf: WfNode }
 const TAKEN = { stroke: '#22c55e', strokeWidth: 2.5 }
+// i18n-keys: controller.workflows.runs.graph.*
 const LEGEND: [string, string][] = [
-  ['bg-green-500', 'Done'],
-  ['bg-amber-500', 'Waiting'],
-  ['bg-red-500', 'Failed'],
-  ['bg-slate-300 dark:bg-slate-600', 'Not reached'],
+  ['bg-green-500', 'done'],
+  ['bg-amber-500', 'waiting'],
+  ['bg-red-500', 'failed'],
+  ['bg-slate-300 dark:bg-slate-600', 'notReached'],
 ]
 
 /** The graph a run used, read-only: each node shows what the run did there, and the path it took is lit (flowing while the run is open). */
@@ -25,6 +27,7 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }:
   run: Pick<WorkflowRunRow, 'status' | 'current_node_id'>
   className?: string
 }) {
+  const tr = useTranslations('controller.workflows.runs')
   const open = OPEN_RUN_STATUSES.includes(run.status)
   const view = useMemo(() => {
     const h = runHighlights(graph, steps, open ? run.current_node_id : null)
@@ -64,14 +67,14 @@ export default function RunGraph({ graph, steps, run, className = 'h-[420px]' }:
           </ReactFlow>
         </ReactFlowProvider>
       </div>
-      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-foreground-muted" aria-label="Legend">
-        {LEGEND.map(([dot, label]) => (
-          <li key={label} className="flex items-center gap-1.5">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-foreground-muted" aria-label={tr('graph.legend')}>
+        {LEGEND.map(([dot, key]) => (
+          <li key={key} className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
-            {label}
+            {tr(`graph.${key}`)}
           </li>
         ))}
-        {open && <li className="ml-auto" data-testid="run-graph-live">Live · updates every few seconds</li>}
+        {open && <li className="ml-auto" data-testid="run-graph-live">{tr('graph.live')}</li>}
       </ul>
     </div>
   )

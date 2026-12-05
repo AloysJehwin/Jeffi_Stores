@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ServerCog } from 'lucide-react'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { Kpi, KpiGrid, TabLinks } from '@/components/admin/kit/core'
@@ -23,20 +24,20 @@ import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const dynamic = 'force-dynamic'
 
+// i18n-keys: controller.console.infrastructure.tabs.*
 const INFRA_TABS = [
-  { id: 'clouds', label: 'Clouds', href: '/infrastructure' },
-  { id: 'nodes', label: 'Clusters & nodes', href: '/infrastructure?tab=nodes' },
-  { id: 'stores', label: 'Stores', href: '/infrastructure?tab=stores' },
-  { id: 'provisioning', label: 'Provisioning', href: '/infrastructure?tab=provisioning' },
-  { id: 'capacity', label: 'Capacity', href: '/infrastructure?tab=capacity' },
+  { id: 'clouds', href: '/infrastructure' },
+  { id: 'nodes', href: '/infrastructure?tab=nodes' },
+  { id: 'stores', href: '/infrastructure?tab=stores' },
+  { id: 'provisioning', href: '/infrastructure?tab=provisioning' },
+  { id: 'capacity', href: '/infrastructure?tab=capacity' },
 ] as const
 type Tab = (typeof INFRA_TABS)[number]['id']
 const isTab = (t: string | undefined): t is Tab => INFRA_TABS.some(x => x.id === t)
 
-const INFRA_DESCRIPTION = 'Clouds, the cluster’s nodes, which store runs where, provisioning and headroom.'
-
 export default async function InfrastructurePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   if (!(await infrastructurePageActor())) redirect('/')
+  const t = await getTranslations('controller.console')
 
   const { tab: raw } = await searchParams
   const tab: Tab = isTab(raw) ? raw : 'clouds'
@@ -55,15 +56,15 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
 
   return (
     <PageBody>
-      <PageHeader title="Clouds & nodes" description={INFRA_DESCRIPTION} media={<PageIcon><ServerCog className="h-5 w-5" /></PageIcon>} />
+      <PageHeader title={t('nav.infrastructure')} description={t('infrastructure.description')} media={<PageIcon><ServerCog className="h-5 w-5" /></PageIcon>} />
       <KpiGrid>
-        <Kpi label="Cluster" value={cluster.connected ? cluster.name : 'Not connected'} sub={cluster.connected ? cluster.version ?? undefined : 'Nodes and usage unknown'} href="/infrastructure?tab=nodes" />
-        <Kpi label="Nodes ready" value={nodesReady} href="/infrastructure?tab=nodes" />
-        <Kpi label="Stores with infrastructure" value={String(summary.stores)} href="/infrastructure?tab=stores" />
-        <Kpi label="Builds in progress" value={String(summary.queue.live)} sub={summary.queue.stuck ? `${summary.queue.stuck} stuck` : undefined} href="/infrastructure?tab=provisioning" />
-        <Kpi label="Failed builds" value={String(summary.queue.failed)} href="/infrastructure?tab=provisioning" />
+        <Kpi label={t('infrastructure.kpi.cluster')} value={cluster.connected ? cluster.name : t('infrastructure.kpi.notConnected')} sub={cluster.connected ? cluster.version ?? undefined : t('infrastructure.kpi.usageUnknown')} href="/infrastructure?tab=nodes" />
+        <Kpi label={t('infrastructure.kpi.nodesReady')} value={nodesReady} href="/infrastructure?tab=nodes" />
+        <Kpi label={t('infrastructure.kpi.storesWithInfra')} value={String(summary.stores)} href="/infrastructure?tab=stores" />
+        <Kpi label={t('infrastructure.kpi.buildsInProgress')} value={String(summary.queue.live)} sub={summary.queue.stuck ? t('infrastructure.kpi.stuck', { count: summary.queue.stuck }) : undefined} href="/infrastructure?tab=provisioning" />
+        <Kpi label={t('infrastructure.kpi.failedBuilds')} value={String(summary.queue.failed)} href="/infrastructure?tab=provisioning" />
       </KpiGrid>
-      <TabLinks tabs={INFRA_TABS} value={tab} replace />
+      <TabLinks tabs={INFRA_TABS.map(x => ({ ...x, label: t(`infrastructure.tabs.${x.id}`) }))} value={tab} replace />
       {body}
     </PageBody>
   )

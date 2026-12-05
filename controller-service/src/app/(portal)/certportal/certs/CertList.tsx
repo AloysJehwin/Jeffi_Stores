@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import CertsLoading from './CertsLoading'
 
 interface Cert {
@@ -25,14 +27,12 @@ const STATUS_STYLE: Record<string, string> = {
   revoked: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
   expired: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
 }
-const STATUS_LABEL: Record<string, string> = {
-  available: 'Available',
-  downloaded: 'Downloaded',
-  revoked: 'Revoked',
-  expired: 'Expired',
-}
+// i18n-keys: controller.console.certportal.status.*
 
 export default function CertList() {
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
+  const day = (v: string) => f.date(v, { day: 'numeric', month: 'short', year: 'numeric' })
   const [certs, setCerts] = useState<Cert[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -40,10 +40,10 @@ export default function CertList() {
 
   const load = useCallback(() => {
     fetch('/api/certportal/certs', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('Please sign in again.'))))
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(t('certportal.certs.signInAgain')))))
       .then(d => setCerts(Array.isArray(d.certs) ? d.certs : []))
       .catch(e => setError(e.message))
-  }, [])
+  }, [t])
 
   useEffect(() => {
     load()
@@ -59,7 +59,7 @@ export default function CertList() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || 'Download failed')
+        throw new Error(data.error || t('certportal.certs.downloadFailed'))
       }
       const pwd = res.headers.get('X-Cert-Password') || ''
       const blob = await res.blob()
@@ -85,8 +85,7 @@ export default function CertList() {
   if (certs.length === 0) {
     return (
       <p className="mt-6 text-sm text-foreground-secondary">
-        No certificates are associated with this Google account. If you were invited, make sure you signed in with the
-        exact email the invitation was sent to.
+        {t('certportal.certs.none')}
       </p>
     )
   }
@@ -101,15 +100,20 @@ export default function CertList() {
               <p className="font-medium text-foreground">{c.storeName || 'Jeffi Stores'}</p>
               {c.adminHost && (
                 <p className="text-sm break-all">
-                  <span className="text-foreground-muted">{c.isController ? 'Use it to sign in to the controller at ' : 'Admin panel: '}</span>
-                  <a
-                    href={`https://${c.adminHost}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-accent-600 dark:text-accent-400 hover:underline"
-                  >
-                    {c.adminHost}
-                  </a>
+                  {t.rich(c.isController ? 'certportal.certs.controllerAt' : 'certportal.certs.adminPanel', {
+                    host: c.adminHost,
+                    muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                    link: chunks => (
+                      <a
+                        href={`https://${c.adminHost}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-accent-600 dark:text-accent-400 hover:underline"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </p>
               )}
               <p className="text-sm text-foreground-secondary">
@@ -117,17 +121,15 @@ export default function CertList() {
                 {c.role ? ` · ${c.role}` : ''}
               </p>
               <p className="text-xs text-foreground-muted mt-1">
-                Expires{' '}
-                {new Date(c.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                 {c.downloadedAt
-                  ? ` · downloaded ${new Date(c.downloadedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
-                  : ''}
+                  ? t('certportal.certs.expiresDownloaded', { date: day(c.expiresAt), downloaded: day(c.downloadedAt) })
+                  : t('certportal.certs.expires', { date: day(c.expiresAt) })}
               </p>
             </div>
             <span
               className={`px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[c.status]}`}
             >
-              {STATUS_LABEL[c.status]}
+              {t.has(`certportal.status.${c.status}`) ? t(`certportal.status.${c.status}`) : c.status}
             </span>
           </div>
 
@@ -139,17 +141,16 @@ export default function CertList() {
               disabled={busy === c.serial}
               className="mt-3 w-full px-4 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:opacity-50"
             >
-              {busy === c.serial ? 'Downloading…' : 'Download certificate (once)'}
+              {busy === c.serial ? t('certportal.certs.downloading') : t('certportal.certs.download')}
             </button>
           )}
 
           {password?.serial === c.serial && (
             <div className="mt-3 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
-              <p className="text-sm font-medium text-amber-900 dark:text-amber-200">Import password</p>
+              <p className="text-sm font-medium text-amber-900 dark:text-amber-200">{t('certportal.certs.password')}</p>
               <p className="mt-1 font-mono text-sm text-foreground break-all select-all">{password.value}</p>
               <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
-                You will need this password when installing the certificate. It is shown only now — copy it before
-                leaving this page.
+                {t('certportal.certs.passwordNote')}
               </p>
             </div>
           )}
@@ -163,6 +164,7 @@ export default function CertList() {
 
 // Before the first download: the admin's mobile number, confirmed with a code sent on WhatsApp or SMS.
 function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => void }) {
+  const t = useTranslations('controller.console')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [sentBy, setSentBy] = useState<string | null>(null)
@@ -180,7 +182,7 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
     setBusy(false)
-    if (!res?.ok) setError(data?.error || 'Something went wrong. Try again.')
+    if (!res?.ok) setError(data?.error || t('certportal.mobile.failed'))
     return res?.ok ? data : null
   }
 
@@ -188,9 +190,9 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
   const button = 'px-4 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 whitespace-nowrap'
   return (
     <div className="mt-3 rounded-lg border border-border-default bg-surface p-3 space-y-2">
-      <p className="text-sm font-medium text-foreground">Verify your mobile number to download</p>
+      <p className="text-sm font-medium text-foreground">{t('certportal.mobile.title')}</p>
       <p className="text-xs text-foreground-muted">
-        We send a code on WhatsApp, or by SMS. The admin assistant can also answer you on this number.
+        {t('certportal.mobile.hint')}
       </p>
       <div className="flex gap-2">
         <input className={input} type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} disabled={busy} />
@@ -203,14 +205,14 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
             if (d) setSentBy(d.channel === 'whatsapp' ? 'WhatsApp' : 'SMS')
           }}
         >
-          {sentBy ? 'Send again' : 'Send code'}
+          {sentBy ? t('certportal.mobile.sendAgain') : t('certportal.mobile.send')}
         </button>
       </div>
       {sentBy && (
         <>
-          <p className="text-xs text-foreground-secondary">Code sent on {sentBy}. It is valid for 10 minutes.</p>
+          <p className="text-xs text-foreground-secondary">{t('certportal.mobile.sent', { channel: sentBy })}</p>
           <div className="flex gap-2">
-            <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} disabled={busy} />
+            <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={t('certportal.mobile.codePlaceholder')} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} disabled={busy} />
             <button
               type="button"
               className={button}
@@ -219,7 +221,7 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
                 if (await call('verify', { serial, otp })) onVerified()
               }}
             >
-              Verify
+              {t('certportal.mobile.verify')}
             </button>
           </div>
         </>
@@ -230,37 +232,33 @@ function MobileStep({ serial, onVerified }: { serial: string; onVerified: () => 
 }
 
 function InstallHelp() {
+  const t = useTranslations('controller.console')
   return (
     <details className="mt-2 rounded-lg border border-border-default bg-surface p-4 lg:col-span-2">
-      <summary className="cursor-pointer text-sm font-medium text-foreground">How to install the certificate</summary>
+      <summary className="cursor-pointer text-sm font-medium text-foreground">{t('certportal.install.title')}</summary>
       <div className="mt-3 space-y-3 text-sm text-foreground-secondary">
         <div>
           <p className="font-medium text-foreground">macOS (Keychain)</p>
           <p>
-            Double-click the .p12, enter the import password, then set the certificate to &quot;Always Trust&quot; in
-            Keychain Access.
+            {t('certportal.install.mac')}
           </p>
         </div>
         <div>
           <p className="font-medium text-foreground">Windows</p>
           <p>
-            Double-click the .p12 to open the Certificate Import Wizard, choose &quot;Current User&quot;, enter the
-            password, and let Windows select the store automatically.
+            {t('certportal.install.windows')}
           </p>
         </div>
         <div>
           <p className="font-medium text-foreground">Chrome / Linux</p>
           <p>
-            Settings &gt; Privacy and security &gt; Security &gt; Manage certificates &gt; Your certificates &gt;
-            Import, then choose the .p12 and enter the password.
+            {t('certportal.install.chrome')}
           </p>
         </div>
         <div>
-          <p className="font-medium text-foreground">Certificate not working?</p>
+          <p className="font-medium text-foreground">{t('certportal.install.troubleTitle')}</p>
           <p>
-            Make sure you imported into the same browser/profile you use for the admin panel, restart the browser, and
-            confirm the certificate is not expired or revoked above. If it still fails, ask a super admin to re-issue
-            it.
+            {t('certportal.install.trouble')}
           </p>
         </div>
       </div>

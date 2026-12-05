@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { DataTable, type DataCol } from '@/components/admin/kit'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -16,33 +17,34 @@ function Extra({ v }: { v: number | null }) {
   return <span className={cls}>{(v >= 0 ? '+' : '−') + inr(Math.abs(v))}</span>
 }
 
-const COLS: DataCol<ShipmentRow>[] = [
-  { key: 'order', label: 'Order', sort: s => s.order_number || '', render: s => <span className="font-medium text-foreground">{s.order_number || '—'}</span> },
-  { key: 'awb', label: 'AWB', sort: s => s.awb_number || '', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.awb_number}</span> },
-  { key: 'mode', label: 'Mode', hideBelow: 'lg', sort: s => s.payment_mode || '', render: s => (s.payment_mode === 'cod' ? 'COD' : 'Prepaid') },
-  { key: 'quoted', label: 'Quoted', num: true, sort: s => num(s.shipping_amount) ?? -1, render: s => inr(num(s.shipping_amount)) },
-  { key: 'billed', label: 'Billed', num: true, sort: s => num(s.delhivery_billed_amount) ?? -1, render: s => inr(num(s.delhivery_billed_amount)) },
-  { key: 'extra', label: 'Extra', num: true, sort: s => num(s.delhivery_extra_charge) ?? 0, render: s => <Extra v={num(s.delhivery_extra_charge)} /> },
-  { key: 'status', label: 'Status', hideBelow: 'lg', sort: s => s.shipment_status || '', render: s => <span className="text-foreground-muted">{s.shipment_status || '—'}</span> },
-]
-
 /** Shipments with an AWB; on the platform Delhivery account each charge can be set or corrected. */
 export default function ShipmentsTable({ tenantId, ownDelhivery, shipments }: { tenantId: string; ownDelhivery: boolean; shipments: ShipmentRow[] }) {
   const [editing, setEditing] = useState<ShipmentRow | null>(null)
+  const t = useTranslations('controller.console')
+  const mode = (s: ShipmentRow) => (s.payment_mode === 'cod' ? t('tenantDetail.shipments.cod') : t('tenantDetail.shipments.prepaid'))
+  const cols: DataCol<ShipmentRow>[] = [
+    { key: 'order', label: t('tenantDetail.shipments.order'), sort: s => s.order_number || '', render: s => <span className="font-medium text-foreground">{s.order_number || '—'}</span> },
+    { key: 'awb', label: t('tenantDetail.shipments.awb'), sort: s => s.awb_number || '', render: s => <span className="font-mono text-xs text-foreground-secondary">{s.awb_number}</span> },
+    { key: 'mode', label: t('tenantDetail.shipments.mode'), hideBelow: 'lg', sort: s => s.payment_mode || '', render: mode },
+    { key: 'quoted', label: t('tenantDetail.shipments.quoted'), num: true, sort: s => num(s.shipping_amount) ?? -1, render: s => inr(num(s.shipping_amount)) },
+    { key: 'billed', label: t('tenantDetail.shipments.billed'), num: true, sort: s => num(s.delhivery_billed_amount) ?? -1, render: s => inr(num(s.delhivery_billed_amount)) },
+    { key: 'extra', label: t('tenantDetail.shipments.extra'), num: true, sort: s => num(s.delhivery_extra_charge) ?? 0, render: s => <Extra v={num(s.delhivery_extra_charge)} /> },
+    { key: 'status', label: t('tenantDetail.shipments.status'), hideBelow: 'lg', sort: s => s.shipment_status || '', render: s => <span className="text-foreground-muted">{s.shipment_status || '—'}</span> },
+  ]
   const actions = (s: ShipmentRow): RowAction[] => [
-    { key: 'correct', label: s.delhivery_billed_at ? 'Correct charge' : 'Set charge', icon: Pencil, onSelect: () => setEditing(s), hidden: ownDelhivery || !s.awb_number },
+    { key: 'correct', label: s.delhivery_billed_at ? t('tenantDetail.shipments.correct') : t('tenantDetail.shipments.set'), icon: Pencil, onSelect: () => setEditing(s), hidden: ownDelhivery || !s.awb_number },
   ]
   return (
     <>
       <DataTable
         sortNs="ship"
         rows={shipments}
-        cols={COLS}
+        cols={cols}
         rowKey={s => s.id}
         rowActions={ownDelhivery ? undefined : actions}
-        noun="shipments"
+        noun={t('tenantDetail.shipments.noun')}
         paged
-        empty="No shipments with an AWB yet."
+        empty={t('tenantDetail.shipments.empty')}
         mobileCard={s => (
           <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
             <div className="flex items-start justify-between gap-2 min-w-0">
@@ -53,9 +55,9 @@ export default function ShipmentsTable({ tenantId, ownDelhivery, shipments }: { 
               {!ownDelhivery && <RowActions actions={actions(s)} />}
             </div>
             <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-foreground-muted tabular-nums">
-              <span>{s.payment_mode === 'cod' ? 'COD' : 'Prepaid'}{s.shipment_status ? ` · ${s.shipment_status}` : ''}</span>
+              <span>{mode(s)}{s.shipment_status ? ` · ${s.shipment_status}` : ''}</span>
               <span>
-                Quoted {inr(num(s.shipping_amount))} · Billed {inr(num(s.delhivery_billed_amount))} · <Extra v={num(s.delhivery_extra_charge)} />
+                {t.rich('tenantDetail.shipments.totals', { quoted: inr(num(s.shipping_amount)), billed: inr(num(s.delhivery_billed_amount)), extra: () => <Extra v={num(s.delhivery_extra_charge)} /> })}
               </span>
             </div>
           </div>

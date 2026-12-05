@@ -2,11 +2,15 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { api, Badge, when } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { api, Badge } from '@/components/admin/kit/core'
 import type { Tone } from '@/components/admin/kit/tones'
 import IconButton from '@/components/ui/IconButton'
 import type { WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
 import { API, maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
+import { useOutreachText } from '@controller/app/(controller)/controller/workflows/outreach-text'
+import { textKey } from '../workflows/node-text'
+import { useRunText } from './run-text'
 
 // One call of a call step: its run-log lines (kind 'call') as a chat, with where it ended or broke, and the recording.
 // The recording link is signed on view by the calls API and never stored in the log.
@@ -56,14 +60,10 @@ export const callIdOf = (v: unknown): string | null => {
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-const STATUS: Record<string, { label: string; tone: Tone }> = {
-  completed: { label: 'Completed', tone: 'green' },
-  no_answer: { label: 'No answer', tone: 'amber' },
-  busy: { label: 'Busy', tone: 'amber' },
-  voicemail: { label: 'Voicemail', tone: 'amber' },
-  failed: { label: 'Failed', tone: 'red' },
-}
-const WHO: Record<string, string> = { caller: 'Caller hung up', agent: 'Agent hung up', system: 'Ended by the system', operator: 'Ended by an operator' }
+// i18n-keys: controller.workflows.runs.call.status.*
+const STATUS: Record<string, Tone> = { completed: 'green', no_answer: 'amber', busy: 'amber', voicemail: 'amber', failed: 'red' }
+// i18n-keys: controller.workflows.runs.call.hangup.*
+const WHO = ['caller', 'agent', 'system', 'operator']
 const LINE_CLS: Record<string, string> = { error: 'text-red-600 dark:text-red-400', warn: 'text-amber-700 dark:text-amber-400' }
 
 function itemsOf(lines: WorkflowRunLogRow[], detail: Detail | null): Item[] {
@@ -102,6 +102,9 @@ function itemsOf(lines: WorkflowRunLogRow[], detail: Detail | null): Item[] {
 }
 
 export default function CallTranscript({ callId, lines, live }: { callId: string; lines: WorkflowRunLogRow[]; live: boolean }) {
+  const tr = useTranslations('controller.workflows.runs')
+  const rt = useRunText()
+  const outreach = useOutreachText()
   const [detail, setDetail] = useState<Detail | null>(null)
   const [refresh, setRefresh] = useState(0)
   const fetchedAt = useRef(0)
@@ -131,11 +134,13 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
   }, [items.length, live, done])
 
   const status = end?.status ?? (broke ? 'failed' : null)
-  const state = status ? STATUS[status] ?? { label: status, tone: 'muted' as Tone } : live ? { label: 'In progress', tone: 'blue' as Tone } : { label: 'No result', tone: 'muted' as Tone }
+  const state: { label: string; tone: Tone } = status
+    ? STATUS[status] ? { label: tr(`call.status.${textKey(status)}`), tone: STATUS[status] } : { label: status, tone: 'muted' }
+    : live ? { label: tr('call.inProgress'), tone: 'blue' } : { label: tr('call.noResult'), tone: 'muted' }
   const breakId = status === 'failed' ? items.find(i => i.level === 'error')?.id : undefined
   const meta = [
     end?.durationS ? clock(end.durationS) : null,
-    end?.hangupBy ? WHO[end.hangupBy] : null,
+    end?.hangupBy && WHO.includes(end.hangupBy) ? tr(`call.hangup.${end.hangupBy}`) : null,
     end?.endReason ?? end?.reason ?? null,
     [end?.providerStatus, end?.providerCode, end?.providerReason].filter(Boolean).join(' ') || null,
   ].filter(Boolean)
@@ -144,11 +149,11 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
   return (
     <div className="min-w-0 space-y-2 rounded-lg border border-border-default p-3" data-testid="call-transcript">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-foreground">Call</span>
+        <span className="font-medium text-foreground">{tr('call.title')}</span>
         <Badge tone={state.tone}>{state.label}</Badge>
-        {outcome && <Badge tone="muted">{outcome.replace(/_/g, ' ')}</Badge>}
+        {outcome && <Badge tone="muted">{outreach.callOutcome(outcome)}</Badge>}
         <span className="ml-auto">
-          <IconButton icon={ExternalLink} label="Open call" href={`/workflows/calls/${callId}`} />
+          <IconButton icon={ExternalLink} label={tr('call.open')} href={`/workflows/calls/${callId}`} />
         </span>
       </div>
       {meta.length > 0 && <p className="break-words text-xs text-foreground-muted">{mask(meta.join(' · '))}</p>}
@@ -159,40 +164,40 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
           preload="none"
           src={detail.recordingUrl}
           className="w-full"
-          aria-label="Call recording"
+          aria-label={tr('call.recordingAria')}
           // The signed link lasts 15 minutes.
           onError={() => Date.now() - fetchedAt.current > 60_000 && setRefresh(n => n + 1)}
         />
       ) : (
-        done && detail && <p className="text-xs text-foreground-muted">No recording.</p>
+        done && detail && <p className="text-xs text-foreground-muted">{tr('call.noRecording')}</p>
       )}
       <ol
         ref={box}
-        aria-label="Call transcript"
+        aria-label={tr('call.transcriptAria')}
         className="max-h-96 space-y-2 overflow-y-auto"
         onScroll={e => {
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
       >
-        {items.length === 0 && <li className="text-xs text-foreground-muted">Nothing logged yet.</li>}
+        {items.length === 0 && <li className="text-xs text-foreground-muted">{tr('call.empty')}</li>}
         {items.map(i => {
-          const stamp = i.offsetS != null ? clock(i.offsetS) : i.at ? when(new Date(i.at).toISOString()) : ''
+          const stamp = i.offsetS != null ? clock(i.offsetS) : i.at ? rt.when(new Date(i.at).toISOString()) : ''
           return (
             <Fragment key={i.id}>
               {i.id === breakId && (
                 <li className="flex items-center gap-2 text-[11px] font-semibold uppercase text-red-600 dark:text-red-400">
                   <span className="h-px flex-1 bg-red-500/40" />
-                  Failed here
+                  {tr('call.failedHere')}
                   <span className="h-px flex-1 bg-red-500/40" />
                 </li>
               )}
               {i.role ? (
                 <li className={`flex flex-col ${i.role === 'caller' ? 'items-end' : 'items-start'}`}>
                   <span className="text-[11px] text-foreground-muted">
-                    {i.role === 'agent' ? 'Agent' : 'Caller'}
+                    {i.role === 'agent' ? tr('call.agent') : tr('call.caller')}
                     {stamp && ` · ${stamp}`}
-                    {i.interrupted && ' · cut off'}
+                    {i.interrupted && ` · ${tr('call.cutOff')}`}
                   </span>
                   <p className={`max-w-[85%] break-words rounded-lg px-3 py-1.5 text-sm text-foreground ${i.role === 'agent' ? 'bg-surface-secondary' : 'border border-border-default bg-surface'}`}>{i.text}</p>
                 </li>
@@ -205,7 +210,7 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
             </Fragment>
           )
         })}
-        {live && !done && <li className="animate-pulse text-center text-[11px] text-foreground-muted">Listening for more…</li>}
+        {live && !done && <li className="animate-pulse text-center text-[11px] text-foreground-muted">{tr('call.listening')}</li>}
       </ol>
     </div>
   )

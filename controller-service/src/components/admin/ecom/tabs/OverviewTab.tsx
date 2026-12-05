@@ -1,12 +1,17 @@
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import type { TenantDetail, TenantOwner, ServiceApproval } from '@/lib/tenant-registry'
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { Field, FieldGrid, Section, Mono, NOT_PROVISIONED } from '../EcomUI'
-import { CLOUD_LABEL, JOB_STATUS, TenantStatus, dateIN, dateTimeIN, inr } from '../cells'
+import { CLOUD_LABEL, JOB_STATUS, TenantStatus, inr } from '../cells'
 import RunningNow from '../detail/RunningNow'
 import CostSummary from '../detail/CostSummary'
 import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels'
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
+import { dateIn, dateTimeIn, known } from './tabs-text'
+
+// i18n-keys: controller.console.tenantTabs.overview.*
 
 function surfaces(slug: string, plan: string | null, kind?: string): string[] {
   if (kind === 'flagship') return ['jeffistores.in', 'admin.jeffistores.in']
@@ -24,18 +29,21 @@ export const isServing = (t: TenantDetail) => t.status === 'active' && (!!t.rds_
 
 /** One-line live / not-serving banner. */
 export function ServingBanner({ t }: { t: TenantDetail }) {
+  const tr = useTranslations('controller.console')
   const serving = isServing(t)
   return (
     <div className={`rounded-xl border p-4 sm:p-5 ${serving ? 'border-green-500/40 bg-green-500/5' : 'border-amber-500/40 bg-amber-500/5'}`}>
       <div className="flex items-center gap-2.5 flex-wrap">
         <TenantStatus status={t.status} />
-        <span className="text-sm text-foreground-muted">{serving ? 'Store is live and backed by its own database.' : 'Store is not serving customer traffic.'}</span>
+        <span className="text-sm text-foreground-muted">{serving ? tr('tenantTabs.overview.live') : tr('tenantTabs.overview.notServing')}</span>
       </div>
     </div>
   )
 }
 
 export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners: TenantOwner[] }) {
+  const tr = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   const { t, job } = d
   if (!d.isStore) return <ApiOverview tenant={t} owners={owners} approvals={d.approvals} />
 
@@ -49,33 +57,37 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title="Store">
+        <Section title={tr('tenantTabs.overview.store')}>
           <FieldGrid>
-            <Field label="Subdomain" value={<Mono>{t.slug}.jeffistores.in</Mono>} />
-            <Field label="Custom domain" value={t.custom_domain ? <span className="break-all">{t.custom_domain}</span> : '—'} />
-            <Field label="Plan" value={<span className="capitalize">{t.plan || '—'}</span>} />
-            <Field label="Plan fee" value={t.monthly_price_inr ? `${inr(t.monthly_price_inr)}/mo` : '—'} />
-            <Field label="Billing" value={<span className="capitalize">{t.billing_interval}</span>} />
-            <Field label="Payout" value={t.daily_payout ? 'Daily (+5%)' : 'Weekly'} />
-            <Field label="Subscription" value={<span className="capitalize">{t.subscription_status}</span>} />
-            <Field label="Created" value={dateIN(t.created_at)} />
+            <Field label={tr('tenantTabs.overview.subdomain')} value={<Mono>{t.slug}.jeffistores.in</Mono>} />
+            <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all">{t.custom_domain}</span> : '—'} />
+            <Field label={tr('tenantTabs.overview.plan')} value={<span className="capitalize">{t.plan || '—'}</span>} />
+            <Field label={tr('tenantTabs.overview.planFee')} value={t.monthly_price_inr ? tr('tenantTabs.overview.perMonth', { amount: inr(t.monthly_price_inr) }) : '—'} />
+            <Field label={tr('tenantTabs.overview.billing')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.billingInterval', t.billing_interval) ?? t.billing_interval}</span>} />
+            <Field label={tr('tenantTabs.overview.payout')} value={t.daily_payout ? tr('tenantTabs.overview.payoutDaily') : tr('tenantTabs.overview.payoutWeekly')} />
+            <Field label={tr('tenantTabs.overview.subscription')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.subscriptionStatus', t.subscription_status) ?? t.subscription_status}</span>} />
+            <Field label={tr('tenantTabs.overview.created')} value={dateIn(f, t.created_at)} />
             {!!t.requested_addons?.length && (
-              <Field wide label="Add-ons chosen at signup" value={`${t.requested_addons.map(id => (isAddonId(id) ? ADDON_INFO[id].name : id)).join(', ')} (from the wallet once live)`} />
+              <Field
+                wide
+                label={tr('tenantTabs.overview.addonsAtSignup')}
+                value={tr('tenantTabs.overview.addonsFromWallet', { addons: t.requested_addons.map(id => known(tr, 'tenantTabs.overview.addonNames', id) ?? (isAddonId(id) ? ADDON_INFO[id].name : id)).join(', ') })}
+              />
             )}
           </FieldGrid>
         </Section>
 
-        <Section title="Health">
+        <Section title={tr('tenantTabs.overview.health')}>
           <FieldGrid>
-            <Field label="Instance state" value={instanceStateLabel(t, job)} />
-            <Field label="Database" value={t.rds_endpoint || isDeployed(t) ? 'Provisioned' : NOT_PROVISIONED} />
-            <Field label="Server" value={d.fleet?.platform ? 'Platform core' : placementLabel(d.spec)} />
-            <Field label="EC2 target" value={t.ec2_target ? <Mono>{t.ec2_target}</Mono> : 'Not assigned yet'} />
-            <Field label="Cloud" value={CLOUD_LABEL[t.cloud] ?? t.cloud} />
-            <Field label="Region" value={t.region} />
-            <Field label="Last job" value={job ? <span className="inline-flex flex-wrap items-center gap-1.5"><StatusBadge status={job.status} map={JOB_STATUS} /><Mono>{job.step}</Mono></span> : '—'} />
-            <Field label="Last change" value={job ? dateTimeIN(job.updated_at) : '—'} />
-            <Field wide label="Notification email" value={<Mono>{t.noreply_email}</Mono>} />
+            <Field label={tr('tenantTabs.overview.instanceState')} value={instanceStateLabel(t, job, tr)} />
+            <Field label={tr('tenantTabs.overview.database')} value={t.rds_endpoint || isDeployed(t) ? tr('tenantTabs.overview.provisioned') : NOT_PROVISIONED} />
+            <Field label={tr('tenantTabs.overview.server')} value={d.fleet?.platform ? tr('tenantTabs.overview.platformCore') : placementLabel(d.spec, tr)} />
+            <Field label={tr('tenantTabs.overview.ec2Target')} value={t.ec2_target ? <Mono>{t.ec2_target}</Mono> : tr('tenantTabs.overview.notAssigned')} />
+            <Field label={tr('tenantTabs.overview.cloud')} value={CLOUD_LABEL[t.cloud] ?? t.cloud} />
+            <Field label={tr('tenantTabs.overview.region')} value={t.region} />
+            <Field label={tr('tenantTabs.overview.lastJob')} value={job ? <span className="inline-flex flex-wrap items-center gap-1.5"><StatusBadge status={job.status} map={JOB_STATUS} label={known(tr, 'tenantTabs.overview.jobStatus', job.status)} /><Mono>{job.step}</Mono></span> : '—'} />
+            <Field label={tr('tenantTabs.overview.lastChange')} value={job ? dateTimeIn(f, job.updated_at) : '—'} />
+            <Field wide label={tr('tenantTabs.overview.notificationEmail')} value={<Mono>{t.noreply_email}</Mono>} />
           </FieldGrid>
         </Section>
       </div>
@@ -88,9 +100,10 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
 
 /** The store's hosts, linked once it is serving. */
 export function Surfaces({ t }: { t: TenantDetail }) {
+  const tr = useTranslations('controller.console')
   const serving = isServing(t)
   return (
-    <Section title="Surfaces">
+    <Section title={tr('tenantTabs.overview.surfaces')}>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {surfaces(t.slug, t.plan, t.kind).map(host => (
           <li key={host} className="flex items-center gap-2 text-sm min-w-0">
@@ -110,10 +123,12 @@ export function Surfaces({ t }: { t: TenantDetail }) {
 }
 
 function Owners({ owners }: { owners: TenantOwner[] }) {
+  const tr = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   return (
-    <Section title="Owners">
+    <Section title={tr('tenantTabs.overview.owners')}>
       {owners.length === 0 ? (
-        <p className="text-sm text-foreground-muted">No owner linked to this workspace. It cannot be signed into from ecom.jeffistores.in.</p>
+        <p className="text-sm text-foreground-muted">{tr('tenantTabs.overview.noOwner')}</p>
       ) : (
         <ul className="space-y-3">
           {owners.map(o => (
@@ -123,8 +138,8 @@ function Owners({ owners }: { owners: TenantOwner[] }) {
                 {o.name && <div className="text-xs text-foreground-muted break-all">{o.email}</div>}
               </div>
               <div className="text-right shrink-0">
-                <div className="text-xs capitalize text-foreground-secondary">{o.role}</div>
-                <div className="text-xs text-foreground-muted">since {dateIN(o.linked_at)}</div>
+                <div className="text-xs capitalize text-foreground-secondary">{known(tr, 'tenantTabs.overview.ownerRole', o.role) ?? o.role}</div>
+                <div className="text-xs text-foreground-muted">{tr('tenantTabs.overview.since', { date: dateIn(f, o.linked_at) })}</div>
               </div>
             </li>
           ))}
@@ -138,35 +153,37 @@ const API_TONE: Record<string, string> = { approved: 'bg-green-500', pending: 'b
 
 /** Messaging/Documents-only workspace: no store, database or instance, just its services. */
 export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDetail; owners?: TenantOwner[]; approvals: ServiceApproval[] }) {
+  const tr = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   const services = (t.service_types ?? []).filter(s => s !== 'store')
   const statusOf = (s: string) => approvals.find(a => a.service === s)?.status ?? 'approved'
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
-        <span className="font-semibold text-foreground">API workspace</span>
+        <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
         <span className="ml-2 text-sm text-foreground-muted">
-          Uses the Messaging / Documents APIs only. There is no store, database or instance to manage; it can add a store later from its console.
+          {tr('tenantTabs.overview.apiWorkspaceNote')}
         </span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title="Workspace">
+        <Section title={tr('tenantTabs.overview.workspace')}>
           <FieldGrid>
-            <Field label="Console slug" value={<Mono>{t.slug}</Mono>} />
-            <Field label="Status" value={<TenantStatus status={t.status} />} />
-            <Field label="Created" value={dateIN(t.created_at)} />
-            <Field label="Notification email" value={<Mono>{t.noreply_email}</Mono>} />
+            <Field label={tr('tenantTabs.overview.consoleSlug')} value={<Mono>{t.slug}</Mono>} />
+            <Field label={tr('tenantTabs.overview.status')} value={<TenantStatus status={t.status} />} />
+            <Field label={tr('tenantTabs.overview.created')} value={dateIn(f, t.created_at)} />
+            <Field label={tr('tenantTabs.overview.notificationEmail')} value={<Mono>{t.noreply_email}</Mono>} />
           </FieldGrid>
         </Section>
-        <Section title="Services">
+        <Section title={tr('tenantTabs.overview.services')}>
           {services.length === 0 ? (
-            <p className="text-sm text-foreground-muted">No services enabled.</p>
+            <p className="text-sm text-foreground-muted">{tr('tenantTabs.overview.noServices')}</p>
           ) : (
             <ul className="space-y-2">
               {services.map(s => (
                 <li key={s} className="flex items-center gap-2 text-sm">
                   <span className={`w-2 h-2 rounded-full ${API_TONE[statusOf(s)]}`} />
-                  <span className="text-foreground">{s === 'messaging' ? 'Messaging API' : 'Documents API'}</span>
-                  <span className="text-xs capitalize text-foreground-muted">{statusOf(s)}</span>
+                  <span className="text-foreground">{s === 'messaging' ? tr('tenantTabs.shared.messagingApi') : tr('tenantTabs.shared.documentsApi')}</span>
+                  <span className="text-xs capitalize text-foreground-muted">{known(tr, 'tenantTabs.overview.apiStatus', statusOf(s)) ?? statusOf(s)}</span>
                 </li>
               ))}
             </ul>

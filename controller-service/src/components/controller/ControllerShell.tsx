@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import AdminSidebarNav from '@/components/admin/AdminSidebarNav'
 import AdminMobileNav from '@/components/admin/AdminMobileNav'
 import { PageIconLinks } from '@/components/admin/kit/page-icon'
@@ -12,6 +13,7 @@ import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
 import ControllerSearch from './search/ControllerSearch'
+import { localizeLinks } from './nav-text'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 
 const COOKIE_NAME = 'controller_sidebar_collapsed'
@@ -46,7 +48,8 @@ export default function ControllerShell({
   searchEntries?: AdminSearchEntry[]
   userId?: string
 }) {
-  const links = [...navLinks, SETTINGS_LINK]
+  const t = useTranslations('controller.console')
+  const links = localizeLinks(t, [...navLinks, SETTINGS_LINK])
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   useEffect(() => {
     const m = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`))
@@ -76,7 +79,7 @@ export default function ControllerShell({
               <button
                 type="button"
                 onClick={toggle}
-                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
                 className="flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -91,7 +94,7 @@ export default function ControllerShell({
             <div className={`${searchEntries ? '' : 'ml-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
-                <Link href="/settings" title="Settings" className="hidden sm:block leading-tight hover:opacity-90">
+                <Link href="/settings" title={t('nav.settings')} className="hidden sm:block leading-tight hover:opacity-90">
                   <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
                   <p className="text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
                 </Link>

@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 
 // URL-param filter bar for the ecom list pages. Status + plan (AdminSelect dropdowns)
@@ -16,6 +17,7 @@ export default function EcomFilters({
   statusOptions?: { value: string; label: string }[]
   plans?: { slug: string; name: string; active?: boolean }[]
 }) {
+  const t = useTranslations('controller.console')
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -29,27 +31,27 @@ export default function EcomFilters({
   }
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if ((params.get('q') || '') !== q) setParam('q', q)
     }, 350)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q])
 
   const STATUS_OPTS = statusOptions ?? [
-    { value: '', label: 'All statuses' },
-    { value: 'review', label: 'Needs review' },
-    { value: 'pending_approval', label: 'Pending approval' },
-    { value: 'awaiting_payment', label: 'Awaiting payment' },
-    { value: 'active', label: 'Active' },
-    { value: 'provisioning', label: 'Provisioning' },
-    { value: 'suspended', label: 'Suspended' },
-    { value: 'terminated', label: 'Terminated' },
-    { value: 'rejected', label: 'Rejected' },
+    { value: '', label: t('tenants.filters.allStatuses') },
+    { value: 'review', label: t('tenants.filters.needsReview') },
+    { value: 'pending_approval', label: t('tenants.status.pendingApproval') },
+    { value: 'awaiting_payment', label: t('tenants.status.awaitingPayment') },
+    { value: 'active', label: t('tenants.status.active') },
+    { value: 'provisioning', label: t('tenants.status.provisioning') },
+    { value: 'suspended', label: t('tenants.status.suspended') },
+    { value: 'terminated', label: t('tenants.status.terminated') },
+    { value: 'rejected', label: t('tenants.status.rejected') },
   ]
   const PLAN_OPTS = [
-    { value: '', label: 'All plans' },
-    ...plans.map(p => ({ value: p.slug, label: p.active === false ? `${p.name} (inactive)` : p.name })),
+    { value: '', label: t('tenants.filters.allPlans') },
+    ...plans.map(p => ({ value: p.slug, label: p.active === false ? t('tenants.filters.inactivePlan', { name: p.name }) : p.name })),
   ]
 
   return (
@@ -59,7 +61,7 @@ export default function EcomFilters({
       }`}
     >
       <AdminSelect
-        label="Status"
+        label={t('tenants.filters.status')}
         value={params.get('status') || ''}
         options={STATUS_OPTS}
         onChange={v => setParam('status', v)}
@@ -68,7 +70,7 @@ export default function EcomFilters({
       />
       {showPlan && (
         <AdminSelect
-          label="Plan"
+          label={t('tenants.filters.plan')}
           value={params.get('plan') || ''}
           options={PLAN_OPTS}
           onChange={v => setParam('plan', v)}
@@ -77,10 +79,10 @@ export default function EcomFilters({
         />
       )}
       <div className="col-span-2 sm:col-span-1 min-w-0">
-        <label className="block text-sm font-medium text-foreground-secondary mb-2">Search</label>
+        <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('tenants.filters.search')}</label>
         <input
           className="w-full rounded-lg border border-border-default bg-surface-elevated px-3 h-control text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
-          placeholder="Search store name or subdomain…"
+          placeholder={t('tenants.filters.searchPlaceholder')}
           value={q}
           onChange={e => setQ(e.target.value)}
         />

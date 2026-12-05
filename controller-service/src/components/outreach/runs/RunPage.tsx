@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
-import { api, Badge, when } from '@/components/admin/kit/core'
+import { useTranslations } from 'next-intl'
+import { api, Badge } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -12,19 +13,17 @@ import IconButton from '@/components/ui/IconButton'
 import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
 import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from '../workflows/ApprovalBar'
+import { useNodeText } from '../workflows/node-text'
 import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
 import RunExtras from './RunExtras'
 import RunGraph from './RunGraph'
 import RunLogStream from './RunLogStream'
 import RunTimeline from './RunTimeline'
+import { useRunText } from './run-text'
 
 // Not inside an id (a UUID segment can hold 10+ digits).
 const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
 const mask = (s: string) => s.replace(PHONE_LIKE, m => maskPhone(m))
-const span = (a: string, b: number) => {
-  const s = Math.max(0, Math.round((b - new Date(a).getTime()) / 1000))
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
-}
 const KV = ({ k, children }: { k: string; children: React.ReactNode }) => (
   <div className="min-w-0">
     <dt className="text-[11px] font-medium text-foreground-muted">{k}</dt>
@@ -35,6 +34,10 @@ const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v))
 const LOG_PAGE = 500
 
 export default function RunPage({ runId }: { runId: string }) {
+  const tr = useTranslations('controller.workflows.runs')
+  const tp = useTranslations('controller.workflows.runPage')
+  const rt = useRunText()
+  const nt = useNodeText()
   const router = useRouter()
   const [d, setD] = useState<RunDetail | null>(null)
   const [logs, setLogs] = useState<WorkflowRunLogRow[]>([])
@@ -60,10 +63,10 @@ export default function RunPage({ runId }: { runId: string }) {
 
   const load = useCallback(async () => {
     const [det] = await Promise.all([api<RunDetail>(`${WF_API}/runs/${runId}`), loadLogs()])
-    if (!det.ok) return setError(det.data.error || 'Could not load the run')
+    if (!det.ok) return setError(det.data.error || tr('loadOneFailed'))
     setError(null)
     setD(det.data)
-  }, [runId, loadLogs])
+  }, [runId, loadLogs, tr])
 
   useEffect(() => {
     lastLog.current = null
@@ -94,26 +97,32 @@ export default function RunPage({ runId }: { runId: string }) {
   }, [open, loadLogs])
 
   const graph = d?.workflow?.graph ?? null
-  const labelOf = useCallback((id: string) => graph?.nodes.find(n => n.id === id)?.label?.trim() || id, [graph])
+  const labelOf = useCallback((id: string) => {
+    const n = graph?.nodes.find(x => x.id === id)
+    return n?.label?.trim() ? nt.name(n.type, n.label) : id
+  }, [graph, nt])
 
   const nodeChoices = useMemo(() => {
     if (!d || !graph) return []
     const order = [...new Set(d.steps.map(s => s.node_id)), ...graph.nodes.map(n => n.id)]
-    return [...new Set(order)].filter(id => graph.nodes.some(n => n.id === id)).map(id => ({ id, label: graph.nodes.find(n => n.id === id)!.label?.trim() || graph.nodes.find(n => n.id === id)!.type }))
-  }, [d, graph])
+    return [...new Set(order)].filter(id => graph.nodes.some(n => n.id === id)).map(id => {
+      const n = graph.nodes.find(x => x.id === id)!
+      return { id, label: n.label?.trim() ? nt.name(n.type, n.label) : n.type }
+    })
+  }, [d, graph, nt])
 
   async function rerun(body: { fromNodeId?: string; version?: 'original' | 'latest' }) {
     setActionError(null)
     setMenu(false)
     const { ok, data } = await api<{ run: { id: string } }>(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', json: body })
-    if (!ok) return setActionError(data.error || 'Could not re-run')
+    if (!ok) return setActionError(data.error || tp('rerunFailed'))
     router.push(runPath(data.run.id))
   }
   async function cancel() {
     if (!confirmCancel) return setConfirmCancel(true)
     setConfirmCancel(false)
     const { ok, data } = await api(`${WF_API}/runs/${runId}`, { method: 'DELETE' })
-    if (!ok) return setActionError(data.error || 'Could not cancel the run')
+    if (!ok) return setActionError(data.error || tr('cancelFailed'))
     load()
   }
 
@@ -126,6 +135,10 @@ export default function RunPage({ runId }: { runId: string }) {
   const trigger = (run.context?.trigger ?? { kind: '-', data: {} }) as { kind: string; data?: Record<string, unknown> }
   const inputs = Object.entries(trigger.data ?? {})
   const end = run.finished_at ? new Date(run.finished_at).getTime() : now
+  const span = (a: string, b: number) => {
+    const s = Math.max(0, Math.round((b - new Date(a).getTime()) / 1000))
+    return s < 60 ? tr('duration.seconds', { seconds: s }) : tr('duration.minutes', { minutes: Math.floor(s / 60), seconds: s % 60 })
+  }
 
   return (
     <div className="space-y-4">
@@ -133,33 +146,33 @@ export default function RunPage({ runId }: { runId: string }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
-              {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : 'Run'}
+              {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : tr('run')}
               {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
             </h1>
-            <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{run.status}</Badge>
-            {run.is_test && <Badge tone="amber">Test</Badge>}
-            {run.is_dry && <Badge tone="amber">Dry</Badge>}
+            <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{rt.status(run.status)}</Badge>
+            {run.is_test && <Badge tone="amber">{tr('test')}</Badge>}
+            {run.is_dry && <Badge tone="amber">{tr('dry')}</Badge>}
           </div>
         </div>
         <div className="relative ml-auto flex items-center gap-1">
-          <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
-          <IconButton icon={RotateCcw} label="Re-run" onClick={() => rerun({})} />
-          <IconButton icon={ListRestart} label="Re-run from a node" onClick={() => setMenu(m => !m)} />
+          <IconButton icon={RefreshCw} label={tp('refresh')} onClick={load} />
+          <IconButton icon={RotateCcw} label={tp('rerun')} onClick={() => rerun({})} />
+          <IconButton icon={ListRestart} label={tp('rerunFromNode')} onClick={() => setMenu(m => !m)} />
           {open &&
             (confirmCancel ? (
-              <FormButton type="button" variant="secondary" onClick={cancel}>Confirm cancel</FormButton>
+              <FormButton type="button" variant="secondary" onClick={cancel}>{tr('confirmCancel')}</FormButton>
             ) : (
-              <IconButton icon={X} label="Cancel run" variant="danger" onClick={cancel} />
+              <IconButton icon={X} label={tr('cancelRun')} variant="danger" onClick={cancel} />
             ))}
-          {d.workflow && <IconButton icon={Workflow} label="Open workflow" href={`/workflows/${d.workflow.id}`} />}
-          {d.execution && <IconButton icon={ExternalLink} label="Open execution" href={executionPath(d.execution.id)} />}
+          {d.workflow && <IconButton icon={Workflow} label={tp('openWorkflow')} href={`/workflows/${d.workflow.id}`} />}
+          {d.execution && <IconButton icon={ExternalLink} label={tp('openExecution')} href={executionPath(d.execution.id)} />}
           {menu && (
-            <div role="menu" aria-label="Re-run from a node" className="absolute right-0 top-10 z-20 w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
+            <div role="menu" aria-label={tp('rerunFromNode')} className="absolute right-0 top-10 z-20 w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
               {latestDiffers && (
-                <SegmentedControl className="mb-2" ariaLabel="Version to re-run" value={version} onChange={setVersion} options={[{ value: 'original', label: "This run's version" }, { value: 'latest', label: 'Latest published' }]} />
+                <SegmentedControl className="mb-2" ariaLabel={tp('versionAria')} value={version} onChange={setVersion} options={[{ value: 'original', label: tp('thisVersion') }, { value: 'latest', label: tp('latestPublished') }]} />
               )}
               <ul className="max-h-64 overflow-auto">
-                {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">No nodes.</li>}
+                {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">{tp('noNodes')}</li>}
                 {nodeChoices.map(n => (
                   <li key={n.id}>
                     <button type="button" role="menuitem" className="w-full rounded px-2 py-1 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
@@ -176,33 +189,33 @@ export default function RunPage({ runId }: { runId: string }) {
 
       <ApprovalBar run={run} onDecided={load} />
       {graph && (
-        <Card title="Flow" hint={open ? 'Where the run is now and the path it took' : 'The path this run took'}>
+        <Card title={tp('flow')} hint={open ? tp('flowOpen') : tp('flowDone')}>
           <RunGraph graph={graph} steps={d.steps} run={run} />
         </Card>
       )}
 
-      <Card title="Summary">
+      <Card title={tp('summary')}>
         {run.error && <p className="mb-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm font-medium text-red-700 dark:text-red-300">{mask(run.error)}</p>}
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <KV k="Status">{run.status}</KV>
-          <KV k="Outcome">{run.outcome ?? '-'}</KV>
-          <KV k="Trigger">{trigger.kind}</KV>
-          <KV k="Source">
-            {run.source}
-            {d.parent && <> · re-run of <Link className="underline" href={runPath(d.parent.id)}>{d.parent.id.slice(0, 8)}</Link></>}
+          <KV k={tp('status')}>{rt.status(run.status)}</KV>
+          <KV k={tp('outcome')}>{run.outcome ?? '-'}</KV>
+          <KV k={tp('trigger')}>{trigger.kind}</KV>
+          <KV k={tp('source')}>
+            {rt.source(run.source)}
+            {d.parent && <>{' '}{tp.rich('rerunOf', { id: d.parent.id.slice(0, 8), link: c => <Link className="underline" href={runPath(d.parent!.id)}>{c}</Link> })}</>}
           </KV>
-          <KV k="Version">
+          <KV k={tp('version')}>
             v{d.workflow?.version ?? '-'}
-            {latestDiffers && <span className="text-foreground-muted"> (latest is v{d.workflow!.currentVersion})</span>}
+            {latestDiffers && <span className="text-foreground-muted">{' '}{tp('latestIs', { version: d.workflow!.currentVersion! })}</span>}
           </KV>
-          <KV k="Started">{when(run.started_at)}</KV>
-          <KV k="Ended">{when(run.finished_at)}</KV>
-          <KV k="Duration">{span(run.started_at, end)}</KV>
-          <KV k="Steps">{run.steps}</KV>
-          <KV k="Admitted">{when(run.admitted_at)}</KV>
-          {d.execution && <KV k="Execution"><Link className="underline" href={executionPath(d.execution.id)}>{d.execution.id.slice(0, 8)}</Link></KV>}
+          <KV k={tp('started')}>{rt.when(run.started_at)}</KV>
+          <KV k={tp('ended')}>{rt.when(run.finished_at)}</KV>
+          <KV k={tp('duration')}>{span(run.started_at, end)}</KV>
+          <KV k={tp('steps')}>{run.steps}</KV>
+          <KV k={tp('admitted')}>{rt.when(run.admitted_at)}</KV>
+          {d.execution && <KV k={tp('execution')}><Link className="underline" href={executionPath(d.execution.id)}>{d.execution.id.slice(0, 8)}</Link></KV>}
           {d.reruns && d.reruns.length > 0 && (
-            <KV k="Re-runs">
+            <KV k={tp('reruns')}>
               {d.reruns.map(r => (
                 <Link key={r.id} className="mr-2 underline" href={runPath(r.id)}>{r.id.slice(0, 8)}</Link>
               ))}
@@ -211,7 +224,7 @@ export default function RunPage({ runId }: { runId: string }) {
         </dl>
         {inputs.length > 0 && (
           <div className="mt-3 border-t border-border-default pt-3">
-            <p className="mb-1 text-[11px] font-medium text-foreground-muted">Inputs</p>
+            <p className="mb-1 text-[11px] font-medium text-foreground-muted">{tp('inputs')}</p>
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {inputs.map(([k, v]) => (
                 <KV key={k} k={k}>{mask(show(v))}</KV>

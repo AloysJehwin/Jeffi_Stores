@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Eye, ExternalLink, Plus, RefreshCw, Settings } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, Table, when, type Col } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, Table, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -11,13 +12,18 @@ import { executionPath, WF_API, type WorkflowItem } from '../workflows/types'
 import ExecutionDetail from './ExecutionDetail'
 import ExecutionSettings from './ExecutionSettings'
 import NewExecution from './NewExecution'
-import { EXEC_API, EXEC_STATUS_LABEL, EXEC_STATUS_TONE, isActiveExec, REPEAT_LABEL, type ExecutionRow, type ExecStatus } from './types'
+import { useRunText } from '../runs/run-text'
+import { useExecText } from './exec-text'
+import { EXEC_API, EXEC_STATUS_LABEL, EXEC_STATUS_TONE, isActiveExec, type ExecutionRow, type ExecStatus } from './types'
 
 const PAGE = 100
-const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...(Object.keys(EXEC_STATUS_LABEL) as ExecStatus[]).map(s => ({ value: s, label: EXEC_STATUS_LABEL[s] }))]
+const STATUSES = Object.keys(EXEC_STATUS_LABEL) as ExecStatus[]
 
 /** The Executions tab: every execution with its progress, a new-execution form, the settings panel, and one execution opened below. */
 export default function ExecutionsClient() {
+  const te = useTranslations('controller.workflows.executions')
+  const rt = useRunText()
+  const words = useExecText()
   const canWrite = useCanWrite('ecom_outreach:write')
   const [rows, setRows] = useState<ExecutionRow[] | null>(null)
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([])
@@ -39,7 +45,7 @@ export default function ExecutionsClient() {
   // A refresh reloads the first page and keeps the pages loaded below it.
   const load = useCallback(async () => {
     const { ok, data } = await api<{ executions: ExecutionRow[] }>(query())
-    if (!ok) return setError(data.error || 'Could not load the executions')
+    if (!ok) return setError(data.error || te('loadFailed'))
     setError(null)
     setRows(prev => {
       const fresh = new Set(data.executions.map(x => x.id))
@@ -47,7 +53,7 @@ export default function ExecutionsClient() {
       return [...data.executions, ...tail]
     })
     setMore(m => (m || data.executions.length >= PAGE))
-  }, [query])
+  }, [query, te])
   useEffect(() => {
     setRows(null)
     setMore(false)
@@ -64,7 +70,7 @@ export default function ExecutionsClient() {
     setLoadingMore(true)
     const { ok, data } = await api<{ executions: ExecutionRow[] }>(query(last.createdAt))
     setLoadingMore(false)
-    if (!ok) return setError(data.error || 'Could not load more executions')
+    if (!ok) return setError(data.error || te('loadMoreFailed'))
     setRows(prev => [...(prev ?? []), ...data.executions])
     setMore(data.executions.length >= PAGE)
   }
@@ -75,7 +81,7 @@ export default function ExecutionsClient() {
   const cols: Col<ExecutionRow>[] = [
     {
       key: 'workflow',
-      label: 'Workflow',
+      label: te('columns.workflow'),
       sort: r => r.workflowName,
       render: r => (
         <button type="button" className="text-left text-sm font-medium text-foreground hover:underline" onClick={() => setOpenId(r.id)}>
@@ -83,39 +89,39 @@ export default function ExecutionsClient() {
         </button>
       ),
     },
-    { key: 'mode', label: 'Mode', sort: r => r.mode, render: r => <span className="inline-flex flex-wrap gap-1"><Badge tone={r.mode === 'test' ? 'amber' : 'blue'}>{r.mode === 'test' ? 'Test' : 'Production'}</Badge>{r.dry && <Badge tone="muted">Dry run</Badge>}</span> },
-    { key: 'status', label: 'Status', sort: r => r.status, render: r => <Badge tone={EXEC_STATUS_TONE[r.status]}>{EXEC_STATUS_LABEL[r.status]}</Badge> },
-    { key: 'source', label: 'Source', render: r => (r.source.kind === 'list' ? r.source.listName ?? 'List' : `${r.total} row${r.total === 1 ? '' : 's'}`) },
+    { key: 'mode', label: te('columns.mode'), sort: r => r.mode, render: r => <span className="inline-flex flex-wrap gap-1"><Badge tone={r.mode === 'test' ? 'amber' : 'blue'}>{r.mode === 'test' ? te('test') : te('production')}</Badge>{r.dry && <Badge tone="muted">{te('dryRun')}</Badge>}</span> },
+    { key: 'status', label: te('columns.status'), sort: r => r.status, render: r => <Badge tone={EXEC_STATUS_TONE[r.status]}>{words.status(r.status)}</Badge> },
+    { key: 'source', label: te('columns.source'), render: r => (r.source.kind === 'list' ? r.source.listName ?? te('list') : te('rows', { count: r.total })) },
     {
       key: 'progress',
-      label: 'Progress',
+      label: te('columns.progress'),
       render: r => (
         <span className="block">
-          <span className="block text-sm text-foreground">{`${r.started} of ${r.total} started`}</span>
-          <span className="block text-xs text-foreground-muted">{`${r.counts.running} running · ${r.counts.waiting} waiting · ${r.counts.completed} completed · ${r.counts.failed} failed`}</span>
+          <span className="block text-sm text-foreground">{te('startedOf', { started: r.started, total: r.total })}</span>
+          <span className="block text-xs text-foreground-muted">{te('counts', { running: r.counts.running, waiting: r.counts.waiting, completed: r.counts.completed, failed: r.counts.failed })}</span>
         </span>
       ),
     },
     {
       key: 'scheduled',
-      label: 'Scheduled',
+      label: te('columns.scheduled'),
       sort: r => r.scheduledAt ?? '',
       render: r => {
-        const rep = r.repeat && r.repeat !== 'none' ? REPEAT_LABEL[r.repeat] : null
+        const rep = r.repeat && r.repeat !== 'none' ? words.repeat(r.repeat) : null
         // Due when it was made (within a minute) and not repeating: it started right away.
         const now = !r.scheduledAt || Math.abs(Date.parse(r.scheduledAt) - Date.parse(r.createdAt)) <= 60_000
-        return now && !rep ? 'Now' : [r.scheduledAt ? when(r.scheduledAt) : null, rep].filter(Boolean).join(' · ')
+        return now && !rep ? te('now') : [r.scheduledAt ? rt.when(r.scheduledAt) : null, rep].filter(Boolean).join(' · ')
       },
     },
-    { key: 'by', label: 'Started by', render: r => r.createdBy ?? '-' },
-    { key: 'when', label: 'When', sort: r => r.createdAt, render: r => when(r.createdAt) },
+    { key: 'by', label: te('columns.startedBy'), render: r => r.createdBy ?? '-' },
+    { key: 'when', label: te('columns.when'), sort: r => r.createdAt, render: r => rt.when(r.createdAt) },
     {
       key: 'open',
       label: '',
       render: r => (
         <span className="flex items-center justify-end gap-1">
-          <IconButton icon={Eye} label="Open execution" onClick={() => setOpenId(r.id)} />
-          <IconButton icon={ExternalLink} label="Open execution page" href={executionPath(r.id)} />
+          <IconButton icon={Eye} label={te('open')} onClick={() => setOpenId(r.id)} />
+          <IconButton icon={ExternalLink} label={te('openPage')} href={executionPath(r.id)} />
         </span>
       ),
     },
@@ -137,15 +143,15 @@ export default function ExecutionsClient() {
       {openId && <ExecutionDetail key={openId} executionId={openId} onClose={() => setOpenId(null)} onChanged={load} onOpen={id => { setOpenId(id); load() }} />}
 
       <Card
-        title="Executions"
-        hint="Each one starts a workflow for a set of subjects: rows you type, a CSV or a list."
+        title={te('title')}
+        hint={te('hint')}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <AdminSelect ariaLabel="Filter by workflow" className="w-48" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: 'All workflows' }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
-            <AdminSelect ariaLabel="Filter by status" className="w-40" value={status} onChange={setStatus} options={STATUS_FILTERS} />
-            <IconButton icon={RefreshCw} label="Refresh executions" onClick={load} />
-            <IconButton icon={Settings} label="Settings" onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} />
-            {canWrite && <IconButton icon={Plus} label="New execution" onClick={() => setPanel(p => (p === 'new' ? null : 'new'))} />}
+            <AdminSelect ariaLabel={te('filterWorkflow')} className="w-48" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: te('allWorkflows') }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
+            <AdminSelect ariaLabel={te('filterStatus')} className="w-40" value={status} onChange={setStatus} options={[{ value: '', label: te('allStatuses') }, ...STATUSES.map(s => ({ value: s, label: words.status(s) }))]} />
+            <IconButton icon={RefreshCw} label={te('refresh')} onClick={load} />
+            <IconButton icon={Settings} label={te('settingsButton')} onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} />
+            {canWrite && <IconButton icon={Plus} label={te('newExecution')} onClick={() => setPanel(p => (p === 'new' ? null : 'new'))} />}
           </div>
         }
       >
@@ -155,10 +161,10 @@ export default function ExecutionsClient() {
           <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
         ) : (
           <>
-            <Table rows={rows} cols={cols} rowKey={r => r.id} empty="No executions yet. Start one with New execution." noun="executions" />
+            <Table rows={rows} cols={cols} rowKey={r => r.id} empty={te('empty')} noun={te('noun')} />
             {more && (
               <div className="mt-3 flex justify-center">
-                <button type="button" className={btnGhost} disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading…' : 'Load more'}</button>
+                <button type="button" className={btnGhost} disabled={loadingMore} onClick={loadMore}>{loadingMore ? te('loading') : te('loadMore')}</button>
               </div>
             )}
           </>

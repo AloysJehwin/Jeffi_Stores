@@ -1,7 +1,10 @@
+import { useTranslations } from 'next-intl'
+
 export default function Loading() {
+  const t = useTranslations('controller.console')
   return (
     <div className="h-full min-h-0">
-      <div className="flex h-full min-h-0 overflow-hidden bg-surface-elevated" aria-busy="true" aria-label="Loading Support">
+      <div className="flex h-full min-h-0 overflow-hidden bg-surface-elevated" aria-busy="true" aria-label={t('support.loading')}>
         <div className="flex w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
           <div className="flex h-14 items-center gap-3 border-b border-border-default px-3">
             <div className="h-9 w-9 animate-pulse rounded-full bg-border-default/60" />

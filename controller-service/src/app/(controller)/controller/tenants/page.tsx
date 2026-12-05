@@ -1,10 +1,11 @@
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { planMix, planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, PlanMixChart, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
-import { FLEET_UNKNOWN, inr } from '@controller/components/admin/ecom/cells'
+import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomCustomersTable } from '../_components/EcomTables'
 import EcomCustomersOverview from './_components/EcomCustomersOverview'
@@ -16,14 +17,15 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[])[0
 
 export default async function EcomCustomersPage({ searchParams }: { searchParams: Promise<SP> }) {
   await controllerPageArea('tenants')
+  const t = await getTranslations('controller.console')
 
   const sp = await searchParams
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
       <div className="p-4 sm:p-6 space-y-5">
-        <PageHeader title="Customers" description={'Stores and API (Messaging / Documents) workspaces'} />
-        <EcomTabs base="/tenants" active="overview" listLabel="All customers" />
+        <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
+        <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
         <Suspense>
           <EcomCustomersOverview />
         </Suspense>
@@ -34,21 +36,21 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
-      <PageHeader title="Customers" description={'Stores and API (Messaging / Documents) workspaces'} />
-      <EcomTabs base="/tenants" active="list" listLabel="All customers" />
+      <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
+      <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
-          label="Monthly Recurring Revenue"
+          label={t('tenants.mrr')}
           value={inr(totals.mrr)}
-          note={fleet ? undefined : FLEET_UNKNOWN}
+          note={fleet ? undefined : t('overview.fleetUnknown')}
           tiles={[
-            { value: totals.total, label: 'Customers' },
-            { value: totals.active, label: 'Active' },
-            { value: totals.provisioning, label: 'Provisioning' },
-            { value: totals.review, label: 'Needs review' },
-            { value: totals.serversRunning ?? '—', label: 'Servers running' },
-            { value: inr(totals.awsMonth), label: 'AWS cost/mo' },
+            { value: totals.total, label: t('tenants.tiles.customers') },
+            { value: totals.active, label: t('tenants.tiles.active') },
+            { value: totals.provisioning, label: t('tenants.tiles.provisioning') },
+            { value: totals.review, label: t('tenants.tiles.needsReview') },
+            { value: totals.serversRunning ?? '—', label: t('tenants.tiles.serversRunning') },
+            { value: inr(totals.awsMonth), label: t('tenants.tiles.awsCost') },
           ]}
         />
         <PlanMixChart mix={mix} />

@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnPrimary, inputCls, Kpi, KpiGrid, Section, Table, when, type Col } from '@/components/admin/kit/core'
+import { api, Badge, btnPrimary, inputCls, Kpi, KpiGrid, Section, Table, type Col } from '@/components/admin/kit/core'
 import type { Tone } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AdminDomainRow } from '@controller/lib/domains/admin'
 import type { DomainPricingSettings } from '@controller/lib/domains/pricing'
 import DomainsSkeleton from './DomainsSkeleton'
+import { whenIn } from '../_components/console-text'
 
 type View = { domains: AdminDomainRow[]; settings: DomainPricingSettings; defaults: DomainPricingSettings; live: boolean; usdInr: number }
 
@@ -19,7 +22,11 @@ const TONE: Record<string, Tone> = { active: 'green', configuring: 'blue', regis
 const RENEWAL_TONE: Record<string, Tone> = { done: 'green', renewing: 'blue', due: 'amber', off: 'muted', lapsed: 'red' }
 
 /** Ecom Store → Domains: every bought domain and the margin setting. */
+// i18n-keys: controller.console.domains.status.*
+// i18n-keys: controller.console.domains.renewalStatus.*
 export default function DomainsClient() {
+  const t = useTranslations('controller.console')
+  const fmt = createFormatters(useLocale())
   const canWrite = useCanWrite('ecom_billing:write')
   const toast = useActionToast()
   const [view, setView] = useState<View | null>(null)
@@ -52,16 +59,16 @@ export default function DomainsClient() {
       json: { marginPct: Number(form.marginPct), renewLeadDays: Number(form.renewLeadDays), renewCutoffDays: Number(form.renewCutoffDays), tlds: form.tlds.split(/[\s,]+/).filter(Boolean) },
     })
     setSaving(false)
-    if (!ok) return toast.error(data.error || 'Could not save the domain settings.')
+    if (!ok) return toast.error(data.error || t('domains.saveError'))
     load({ ...view!, settings: data.settings })
-    toast.success('Saved. New searches and renewals use the new margin; bought years keep their price.')
+    toast.success(t('domains.saved'))
   }
 
   const cols: Col<AdminDomainRow>[] = [
-    { key: 'domain', label: 'Domain', render: r => <span className="font-mono">{r.domain}</span>, sort: r => r.domain },
+    { key: 'domain', label: t('domains.columns.domain'), render: r => <span className="font-mono">{r.domain}</span>, sort: r => r.domain },
     {
       key: 'store',
-      label: 'Store',
+      label: t('domains.columns.store'),
       render: r => (
         <Link href={`/tenants/${r.tenantId}`} className="hover:underline">
           {r.storeName || r.slug}
@@ -71,38 +78,38 @@ export default function DomainsClient() {
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('domains.columns.status'),
       render: r => (
         <span title={r.lastError ?? undefined}>
-          <Badge tone={TONE[r.status] ?? 'muted'}>{r.status === 'configuring' ? `setting up · ${r.step}` : r.status}</Badge>
-          {!r.contactVerified && r.status === 'active' && <span className="ml-1 text-xs text-foreground-muted">email unconfirmed</span>}
+          <Badge tone={TONE[r.status] ?? 'muted'}>{r.status === 'configuring' ? t('domains.settingUp', { step: String(r.step) }) : t.has(`domains.status.${r.status}`) ? t(`domains.status.${r.status}`) : r.status}</Badge>
+          {!r.contactVerified && r.status === 'active' && <span className="ml-1 text-xs text-foreground-muted">{t('domains.emailUnconfirmed')}</span>}
         </span>
       ),
       sort: r => r.status,
     },
-    { key: 'registered', label: 'Registered', render: r => when(r.registeredAt), sort: r => r.registeredAt ?? '' },
-    { key: 'expires', label: 'Expires', render: r => when(r.expiresAt), sort: r => r.expiresAt ?? '' },
+    { key: 'registered', label: t('domains.columns.registered'), render: r => whenIn(fmt, r.registeredAt), sort: r => r.registeredAt ?? '' },
+    { key: 'expires', label: t('domains.columns.expires'), render: r => whenIn(fmt, r.expiresAt), sort: r => r.expiresAt ?? '' },
     {
       key: 'renewal',
-      label: 'Renewal',
+      label: t('domains.columns.renewal'),
       render: r =>
         r.renewal ? (
           <span title={r.renewal.lastError ?? undefined}>
-            <Badge tone={RENEWAL_TONE[r.renewal.status] ?? 'muted'}>{r.renewal.status}</Badge>
-            {r.renewal.attempts > 0 && r.renewal.status === 'due' && <span className="ml-1 text-xs text-foreground-muted">{r.renewal.attempts} tries</span>}
+            <Badge tone={RENEWAL_TONE[r.renewal.status] ?? 'muted'}>{t.has(`domains.renewalStatus.${r.renewal.status}`) ? t(`domains.renewalStatus.${r.renewal.status}`) : r.renewal.status}</Badge>
+            {r.renewal.attempts > 0 && r.renewal.status === 'due' && <span className="ml-1 text-xs text-foreground-muted">{t('domains.tries', { count: r.renewal.attempts })}</span>}
           </span>
         ) : r.expiresAt && LIVE.includes(r.status) ? (
-          <span className="text-xs text-foreground-muted">opens {when(new Date(new Date(r.expiresAt).getTime() - view.settings.renewLeadDays * 86400_000).toISOString())}</span>
+          <span className="text-xs text-foreground-muted">{t('domains.opens', { when: whenIn(fmt, new Date(new Date(r.expiresAt).getTime() - view.settings.renewLeadDays * 86400_000).toISOString()) })}</span>
         ) : (
           '-'
         ),
     },
-    { key: 'auto', label: 'Auto-renew', render: r => (r.autoRenew ? 'On' : 'Off') },
-    { key: 'cost', label: 'AWS cost', num: true, render: r => <span title={`${usd(r.costUsd)} at ₹${r.usdInr}/$`}>{inr(r.costUsd * r.usdInr)}</span>, sort: r => r.costUsd * r.usdInr },
-    { key: 'price', label: 'Charged', num: true, render: r => (r.refundedInr ? <span className="line-through text-foreground-muted">{inr(r.priceInr)}</span> : inr(r.priceInr)), sort: r => r.priceInr },
+    { key: 'auto', label: t('domains.columns.autoRenew'), render: r => (r.autoRenew ? t('domains.on') : t('domains.off')) },
+    { key: 'cost', label: t('domains.columns.awsCost'), num: true, render: r => <span title={t('domains.costTitle', { usd: usd(r.costUsd), rate: String(r.usdInr) })}>{inr(r.costUsd * r.usdInr)}</span>, sort: r => r.costUsd * r.usdInr },
+    { key: 'price', label: t('domains.columns.charged'), num: true, render: r => (r.refundedInr ? <span className="line-through text-foreground-muted">{inr(r.priceInr)}</span> : inr(r.priceInr)), sort: r => r.priceInr },
     {
       key: 'margin',
-      label: 'Margin',
+      label: t('domains.columns.margin'),
       num: true,
       render: r => (r.refundedInr || !['active', 'configuring', 'expired', 'registering'].includes(r.status) ? '-' : `${inr(r.priceInr - r.costUsd * r.usdInr + r.renewedInr - r.renewedCostUsd * r.usdInr)} (${Math.round(r.margin * 100)}%)`),
       sort: r => r.priceInr - r.costUsd * r.usdInr,
@@ -112,50 +119,53 @@ export default function DomainsClient() {
   const margin = Number(form.marginPct) || 0
   return (
     <div className="space-y-4 min-w-0">
-      {!view.live && <p className="text-xs text-foreground-muted">Registrar: fake (local / test). Nothing is registered at AWS until DOMAIN_REGISTRAR=route53 in production.</p>}
+      {!view.live && <p className="text-xs text-foreground-muted">{t('domains.fakeRegistrar')}</p>}
       <KpiGrid>
-        <Kpi label="Live domains" value={String(stats.live)} sub={stats.failed ? `${stats.failed} failed (refunded)` : undefined} />
-        <Kpi label="Yearly revenue" value={inr(stats.yearInr)} sub="next renewals at current price" />
-        <Kpi label="Yearly AWS cost" value={inr(stats.yearCostInr)} sub={`margin ${inr(stats.yearInr - stats.yearCostInr)}`} />
-        <Kpi label="Renewals at risk" value={String(stats.atRisk)} sub="wallet short or lapsed" highlight={stats.atRisk > 0} />
+        <Kpi label={t('domains.kpi.live')} value={String(stats.live)} sub={stats.failed ? t('domains.kpi.failedRefunded', { count: stats.failed }) : undefined} />
+        <Kpi label={t('domains.kpi.yearlyRevenue')} value={inr(stats.yearInr)} sub={t('domains.kpi.nextRenewals')} />
+        <Kpi label={t('domains.kpi.yearlyCost')} value={inr(stats.yearCostInr)} sub={t('domains.kpi.margin', { amount: inr(stats.yearInr - stats.yearCostInr) })} />
+        <Kpi label={t('domains.kpi.atRisk')} value={String(stats.atRisk)} sub={t('domains.kpi.walletShort')} highlight={stats.atRisk > 0} />
       </KpiGrid>
 
-      <Section title="Bought domains">
-        <Table rows={view.domains} cols={cols} rowKey={r => r.id} empty="No store has bought a domain yet." noun="domains" />
+      <Section title={t('domains.bought')}>
+        <Table rows={view.domains} cols={cols} rowKey={r => r.id} empty={t('domains.noneBought')} noun={t('domains.noun')} />
       </Section>
 
-      <Section title="Pricing and renewal">
+      <Section title={t('domains.pricing')}>
         <div className="space-y-4">
-          <p className="text-xs text-foreground-muted">
-            A domain costs the store AWS&apos;s yearly price × the server-pricing USD rate × (1 + margin), rounded up to the rupee, from its wallet. Renewals are charged
-            from the renewal window; one still unpaid at the cut-off is not renewed and the domain expires. AWS auto-renew is always off.
-          </p>
+          <p className="text-xs text-foreground-muted">{t('domains.pricingHelp')}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <label className="flex flex-col justify-end text-sm">
-              <span className="text-foreground-secondary">Margin (%)</span>
+              <span className="text-foreground-secondary">{t('domains.form.margin')}</span>
               <input type="number" min={0} max={500} value={form.marginPct} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, marginPct: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
             <label className="flex flex-col justify-end text-sm">
-              <span className="text-foreground-secondary">Renewal window (days before expiry)</span>
+              <span className="text-foreground-secondary">{t('domains.form.window')}</span>
               <input type="number" min={7} max={60} value={form.renewLeadDays} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, renewLeadDays: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
             <label className="flex flex-col justify-end text-sm">
-              <span className="text-foreground-secondary">Give up (days before expiry)</span>
+              <span className="text-foreground-secondary">{t('domains.form.giveUp')}</span>
               <input type="number" min={1} max={30} value={form.renewCutoffDays} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, renewCutoffDays: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
             <label className="text-sm sm:col-span-3">
-              <span className="text-foreground-secondary">TLDs offered, in order</span>
+              <span className="text-foreground-secondary">{t('domains.form.tlds')}</span>
               <input value={form.tlds} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, tlds: e.target.value }))} className={`${inputCls} mt-1 font-mono`} />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-3">
             <p className="text-sm text-foreground">
-              Example: a $15.00 .com is <span className="font-semibold">{inr(Math.ceil(15 * view.usdInr * (1 + margin / 100)))}/year</span> at {margin}% and ₹{view.usdInr}/$
-              {margin !== view.settings.marginPct && <span className="text-foreground-muted"> (now {view.settings.marginPct}%)</span>}
+              {t.rich(margin !== view.settings.marginPct ? 'domains.exampleNow' : 'domains.example', {
+                b: chunks => <span className="font-semibold">{chunks}</span>,
+                muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                price: inr(Math.ceil(15 * view.usdInr * (1 + margin / 100))),
+                margin: String(margin),
+                rate: String(view.usdInr),
+                current: String(view.settings.marginPct),
+              })}
             </p>
             {canWrite && (
               <button type="button" onClick={save} disabled={saving} className={btnPrimary}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('domains.saving') : t('domains.save')}
               </button>
             )}
           </div>

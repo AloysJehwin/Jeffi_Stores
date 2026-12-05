@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
@@ -8,6 +9,7 @@ import { workflowInputs, type WorkflowInput } from '@controller/lib/outreach/wor
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 import ConditionsField from '../fields/ConditionsField'
 import { inputPaths } from '../graph-utils'
+import { enumText } from '../ndv/enum-text'
 import ExpressionInput from '../ndv/ExpressionInput'
 import type { Options } from '../types'
 import AgentsField from './AgentsField'
@@ -21,7 +23,10 @@ import WorkflowInputsField from './WorkflowInputsField'
 
 const NO_PATHS: { label: string; path: string }[] = []
 
-/** One manifest field as the control its kind calls for. Most kinds are fixed or an expression, with the input picker. */
+/**
+ * One manifest field as the control its kind calls for. Most kinds are fixed or an expression, with the input picker.
+ * The spec's label, help and option names are shown as given: the Inspector passes them in the viewer's language.
+ */
 export default function ParamField({ spec, value, onChange, options, disabled, config, graph, nodeId, paths, inputs, onPatchConfig }: {
   spec: FieldSpec
   value: unknown
@@ -40,8 +45,10 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
   /** Changes several config keys at once (the trigger's inputs and subject). */
   onPatchConfig?: (patch: Record<string, unknown>) => void
 }) {
+  const t = useTranslations('controller.workflows')
   const str = typeof value === 'string' ? value : value == null ? '' : String(value)
   const label = spec.label
+  const statusHint = (status: string) => (status === 'active' ? undefined : enumText(t, 'params.status', status))
   const pathList = paths ?? (graph ? inputPaths(graph, nodeId) : NO_PATHS)
   const declared = inputs ?? (graph ? workflowInputs(graph) : [])
   switch (spec.kind) {
@@ -57,7 +64,7 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
         <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList}>
           <div className="flex items-center gap-2">
             <NumberInput aria-label={label} min={0} disabled={disabled} value={str} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
-            {spec.kind === 'minutes' && <span className="text-xs text-foreground-muted">min</span>}
+            {spec.kind === 'minutes' && <span className="text-xs text-foreground-muted">{t('params.minutesUnit')}</span>}
           </div>
         </ExpressionInput>
       )
@@ -73,7 +80,7 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
     case 'event':
       return (
         <ExpressionInput label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList}>
-          <AdminSelect ariaLabel={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
+          <AdminSelect ariaLabel={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder={t('params.choose')} options={[{ value: '', label: t('params.choose') }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
         </ExpressionInput>
       )
     case 'multiselect':
@@ -85,16 +92,16 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
     case 'args':
       return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} paths={pathList} fillFromInputs={!!spec.fillFromInputs} inputs={declared} help={spec.help} />
     case 'mapping':
-      return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} valueHint="{{template}} or $.json.path" paths={pathList} />
+      return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} valueHint={t('params.templateOrPath', { template: '{{template}}', path: '$.json.path' })} paths={pathList} />
     case 'agents':
       return <AgentsField label={label} value={value} onChange={onChange} options={options} disabled={disabled} />
     case 'connection':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable options={(options.connections ?? []).map(c => ({ value: c.id, label: c.name, hint: c.kind }))} placeholder="Search connections…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable options={(options.connections ?? []).map(c => ({ value: c.id, label: c.name, hint: c.kind }))} placeholder={t('params.searchConnections')} />
     case 'workflows':
       // An agent's tools: only workflows that can be called (they declare inputs on a "Called by another workflow" trigger).
       return <MultiSelectField label={label} value={value} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).filter(w => w.inputs).map(w => ({ value: w.id, label: w.name }))} />
     case 'workflow':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).map(w => ({ value: w.id, label: w.name, hint: statusHint(w.status) }))} placeholder={t('params.searchWorkflows')} />
     case 'inputs':
       return <InputsSchemaField label={label} value={value} config={config} graph={graph} disabled={disabled} onPatch={p => (onPatchConfig ? onPatchConfig(p) : p.inputs && onChange(p.inputs))} />
     case 'workflow_inputs':
@@ -106,15 +113,15 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
         </ExpressionInput>
       )
     case 'skill':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable={!spec.required} options={options.agents.map(a => ({ value: a.id, label: a.title, hint: a.status === 'active' ? undefined : a.status }))} placeholder="Search agents…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable={!spec.required} options={options.agents.map(a => ({ value: a.id, label: a.title, hint: statusHint(a.status) }))} placeholder={t('params.searchAgents')} />
     case 'list':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.lists.map(l => ({ value: l.id, label: l.name }))} placeholder="Search lists…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.lists.map(l => ({ value: l.id, label: l.name }))} placeholder={t('params.searchLists')} />
     case 'template':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.whatsappTemplates.map(t => ({ value: t.slug, label: t.name, hint: t.approved === false ? `${t.slug} · not approved yet` : t.slug }))} placeholder="Search WhatsApp templates…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.whatsappTemplates.map(w => ({ value: w.slug, label: w.name, hint: w.approved === false ? t('params.notApproved', { slug: w.slug }) : w.slug }))} placeholder={t('params.searchWhatsappTemplates')} />
     case 'sms_template':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.smsTemplates.map(t => ({ value: t.slug, label: t.name, hint: t.slug }))} placeholder="Search SMS templates…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.smsTemplates.map(s => ({ value: s.slug, label: s.name, hint: s.slug }))} placeholder={t('params.searchSmsTemplates')} />
     case 'tool':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.tools.map(t => ({ value: t.name, label: t.name, hint: t.effect }))} placeholder="Search tools…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.tools.map(tool => ({ value: tool.name, label: tool.name, hint: tool.effect ? enumText(t, 'params.toolEffect', tool.effect) : undefined }))} placeholder={t('params.searchTools')} />
     default:
       return <TextInput aria-label={label} disabled={disabled} value={str} onChange={e => onChange(e.target.value)} />
   }

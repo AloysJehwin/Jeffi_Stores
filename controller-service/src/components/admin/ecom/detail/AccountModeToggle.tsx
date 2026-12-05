@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowLeftRight } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import SettingRow from './SettingRow'
@@ -9,6 +10,7 @@ import SettingRow from './SettingRow'
 export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { tenantId: string; initial: boolean; hasOwnCreds: boolean }) {
   const router = useRouter()
   const toast = useActionToast()
+  const t = useTranslations('controller.console')
   const [ownRazorpay, setOwnRazorpay] = useState(initial)
 
   // Turning ON needs connected creds; the API refuses it too (409).
@@ -22,25 +24,25 @@ export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { 
       body: JSON.stringify({ own_razorpay: next }),
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
-    if (!res?.ok) return toast.error(data?.error || 'Failed to update account mode')
+    if (!res?.ok) return toast.error(data?.error || t('tenantDetail.accountMode.failed'))
     setOwnRazorpay(next)
-    toast.success(next ? 'Collecting on their own Razorpay' : 'Collecting on the central account')
+    toast.success(next ? t('tenantDetail.accountMode.ownToast') : t('tenantDetail.accountMode.centralToast'))
     router.refresh()
   }
 
   return (
     <SettingRow
-      title="Collection account"
-      value={ownRazorpay ? 'Own Razorpay (no platform charges)' : 'Platform (Route settlement)'}
-      hint={canEnable ? undefined : 'Connect a Razorpay account first.'}
+      title={t('tenantDetail.accountMode.title')}
+      value={ownRazorpay ? t('tenantDetail.accountMode.own') : t('tenantDetail.accountMode.platform')}
+      hint={canEnable ? undefined : t('tenantDetail.accountMode.connectFirst')}
     >
       <ActionButton
         action={{
-          label: ownRazorpay ? 'Switch to platform' : 'Switch to own Razorpay',
+          label: ownRazorpay ? t('tenantDetail.accountMode.switchPlatform') : t('tenantDetail.accountMode.switchOwn'),
           icon: ArrowLeftRight,
           onClick: toggle,
           disabled: !canEnable,
-          confirm: { title: 'Change collection account?', message: ownRazorpay ? 'New orders will be collected on the central account and settled to the store via Route.' : 'New orders will be collected on the store’s own Razorpay; the platform takes no charges on them.' },
+          confirm: { title: t('tenantDetail.accountMode.confirmTitle'), message: ownRazorpay ? t('tenantDetail.accountMode.confirmPlatform') : t('tenantDetail.accountMode.confirmOwn') },
         }}
       />
     </SettingRow>

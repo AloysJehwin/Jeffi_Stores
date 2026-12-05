@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { FormGrid } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
@@ -12,6 +13,7 @@ import Toggle from '@/components/ui/Toggle'
 import { exampleRow, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import ExecutionDetail, { skipReason } from '../executions/ExecutionDetail'
 import TypedInput from '../executions/TypedInput'
+import { textKey } from './node-text'
 import { executionPath, runPath } from './types'
 import { blankRow, cleanRow, EXEC_API, missingIn, startedToast, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
 
@@ -23,6 +25,7 @@ const issueText = (i: unknown) => (typeof i === 'string' ? i : ((i as { message?
  */
 export default function TestRunForm({ workflowId, inputs, subject, sample, onSaveSample, disabled, onStarted }: { workflowId: string; inputs: WorkflowInput[]; subject: string | null; sample?: Record<string, unknown>[]; onSaveSample?: (rows: Record<string, unknown>[]) => void; disabled?: boolean; onStarted?: (executionId: string) => void }) {
   const toast = useActionToast()
+  const tw = useTranslations('controller.workflows')
   const [rows, setRows] = useState<InputRow[]>(() => (sample?.length ? sample.slice(0, TEST_MAX_ROWS).map(r => ({ ...r })) : [exampleRow(inputs)]))
   const [issues, setIssues] = useState<RowIssue[]>([])
   const [draftIssues, setDraftIssues] = useState<string[]>([])
@@ -54,7 +57,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
   }, [started])
 
   const incomplete = rows.flatMap((r, i) => (missingIn(inputs, r).length ? [i + 1] : []))
-  const problem = incomplete.length ? `Fill in every required field (row ${incomplete.join(', ')})` : null
+  const problem = incomplete.length ? tw('testRun.fillRequired', { rows: incomplete.join(', ') }) : null
   const setCell = (i: number, name: string, v: unknown) => setRows(rs => rs.map((r, n) => (n === i ? { ...r, [name]: v } : r)))
 
   async function submit() {
@@ -67,11 +70,13 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
     if (!ok) {
       setIssues(data.rows ?? [])
       setDraftIssues((data.issues ?? []).map(issueText))
-      setRefusal(data.error || 'Could not start the test execution')
-      return toast.error(data.error || 'Could not start the test execution')
+      setRefusal(data.error || tw('testRun.startFailed'))
+      return toast.error(data.error || tw('testRun.startFailed'))
     }
-    const t = startedToast(data.execution, dry ? 'Dry run started' : 'Test execution started')
-    toast[t.kind](t.text)
+    const e = data.execution
+    const t = startedToast(e, dry ? tw('testRun.dryStarted') : tw('testRun.started'))
+    // startedToast words its own failure and partial lines in English.
+    toast[t.kind](t.kind === 'warning' ? tw('testRun.startedPartly', { started: e.started, total: e.total, skipped: e.skippedCount ?? 0 }) : t.kind === 'error' && !e.error ? tw('testRun.noRun') : t.text)
     setStarted(data.execution.id)
     onStarted?.(data.execution.id)
   }
@@ -79,25 +84,25 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
   const locked = disabled || busy
   return (
     <div className="space-y-4">
-      <Card title="Test execution" hint="Runs your current draft, no publish needed, for 1 to 5 rows of the trigger's inputs.">
-        {!inputs.length && <p className="mb-3 text-sm text-foreground-muted">The trigger declares no inputs; each row is one empty run.</p>}
+      <Card title={tw('testRun.title')} hint={tw('testRun.hint')}>
+        {!inputs.length && <p className="mb-3 text-sm text-foreground-muted">{tw('testRun.noInputs')}</p>}
         <div className="space-y-3">
           {rows.map((r, i) => {
             const bad = issues.find(x => x.row === i)
             return (
               <div key={i} className="rounded-lg border border-border-default p-3" data-testid="test-row">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground-muted">{`Row ${i + 1}`}</span>
-                  {rows.length > 1 && <IconButton icon={Trash2} label={`Remove row ${i + 1}`} variant="danger" disabled={locked} onClick={() => setRows(rs => rs.filter((_, n) => n !== i))} />}
+                  <span className="text-xs font-medium text-foreground-muted">{tw('testRun.row', { number: i + 1 })}</span>
+                  {rows.length > 1 && <IconButton icon={Trash2} label={tw('testRun.removeRow', { number: i + 1 })} variant="danger" disabled={locked} onClick={() => setRows(rs => rs.filter((_, n) => n !== i))} />}
                 </div>
                 <FormGrid>
                   {inputs.map(f => (
                     <TypedInput
                       key={f.name}
-                      input={f.name === subject ? { ...f, description: [f.description, 'Run is about this number'].filter(Boolean).join(' · ') } : f}
+                      input={f.name === subject ? { ...f, description: [f.description, tw('testRun.subjectNote')].filter(Boolean).join(' · ') } : f}
                       value={r[f.name]}
                       onChange={v => setCell(i, f.name, v)}
-                      error={bad?.problems?.find(p => p.field === f.name)?.message ?? (bad?.missing.includes(f.name) ? 'is required' : undefined)}
+                      error={bad?.problems?.find(p => p.field === f.name)?.message ?? (bad?.missing.includes(f.name) ? tw('testRun.isRequired') : undefined)}
                       disabled={locked}
                     />
                   ))}
@@ -109,20 +114,20 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" className={btnGhost} disabled={locked || rows.length >= TEST_MAX_ROWS} onClick={() => setRows(rs => [...rs, blankRow()])}>
-            <Plus size={14} aria-hidden /> Add row
+            <Plus size={14} aria-hidden /> {tw('testRun.addRow')}
           </button>
           {onSaveSample && (
             <button type="button" className={btnGhost} disabled={locked} onClick={() => onSaveSample(rows.map(cleanRow))}>
-              Save as test data
+              {tw('testRun.saveSample')}
             </button>
           )}
-          <span className="text-xs text-foreground-muted">{`${rows.length} of ${TEST_MAX_ROWS} rows`}</span>
+          <span className="text-xs text-foreground-muted">{tw('testRun.rowCount', { count: rows.length, max: TEST_MAX_ROWS })}</span>
         </div>
         <div className="mt-4">
           <div className="flex h-control items-center">
-            <Toggle label="Dry run" checked={dry} onChange={setDry} disabled={locked} />
+            <Toggle label={tw('testRun.dryRun')} checked={dry} onChange={setDry} disabled={locked} />
           </div>
-          <p className="mt-1 text-xs text-foreground-muted">Sends nothing; any number works. Turn off to really call or message — only Settings › Test numbers are reached.</p>
+          <p className="mt-1 text-xs text-foreground-muted">{tw('testRun.dryRunHelp')}</p>
         </div>
         {refusal && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{refusal}</p>}
         {draftIssues.length > 0 && (
@@ -134,7 +139,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className={btnPrimary} disabled={locked || !!problem} onClick={submit}>
-            {busy ? 'Starting…' : 'Start'}
+            {busy ? tw('testRun.starting') : tw('testRun.start')}
           </button>
           {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
         </div>
@@ -146,33 +151,36 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
 }
 
 function TestOutcome({ data, executionId }: { data: ExecutionDetailData; executionId: string }) {
+  const tw = useTranslations('controller.workflows')
   const { execution: e, runs } = data
+  // i18n-keys: controller.workflows.testRun.skipReason.*
+  const reason = (r: string) => (tw.has(`testRun.skipReason.${textKey(r)}`) ? tw(`testRun.skipReason.${textKey(r)}`) : skipReason(r))
   if (runs.length)
     return (
-      <Card title="Test started" hint={`${runs.length} run${runs.length === 1 ? '' : 's'} started.`}>
+      <Card title={tw('testRun.outcomeTitle')} hint={tw('testRun.runsStarted', { count: runs.length })}>
         <div className="flex flex-wrap gap-2">
           {runs.map((r, i) => (
             <Link key={r.id} href={runPath(r.id)} className="inline-flex h-control items-center rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600">
-              {runs.length === 1 ? 'Open run' : `Open run ${i + 1}`}
+              {runs.length === 1 ? tw('testRun.openRun') : tw('testRun.openRunNumber', { number: i + 1 })}
             </Link>
           ))}
-          <Link href={executionPath(executionId)} className="inline-flex h-control items-center rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary">Open execution</Link>
+          <Link href={executionPath(executionId)} className="inline-flex h-control items-center rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary">{tw('testRun.openExecution')}</Link>
         </div>
       </Card>
     )
   const skipped = e.skipped ?? []
   if (!e.error && !skipped.length && !['completed', 'failed', 'cancelled'].includes(e.status)) return null
   return (
-    <Card title="No run started" hint="The execution finished without starting a run.">
+    <Card title={tw('testRun.noRun')} hint={tw('testRun.noRunHint')}>
       {e.error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{e.error}</p>}
       {skipped.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm text-amber-700 dark:text-amber-300">
           {skipped.map((s, i) => (
-            <li key={i}>{`Row ${s.row + 1}${s.label ? ` · ${s.label}` : ''} · ${skipReason(s.reason)}`}</li>
+            <li key={i}>{s.label ? tw('testRun.skippedNamed', { row: s.row + 1, label: s.label, reason: reason(s.reason) }) : tw('testRun.skipped', { row: s.row + 1, reason: reason(s.reason) })}</li>
           ))}
         </ul>
       )}
-      <Link href={executionPath(executionId)} className="mt-3 inline-block text-sm text-accent-500 hover:underline">Open execution</Link>
+      <Link href={executionPath(executionId)} className="mt-3 inline-block text-sm text-accent-500 hover:underline">{tw('testRun.openExecution')}</Link>
     </Card>
   )
 }

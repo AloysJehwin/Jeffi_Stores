@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Check, CircleAlert, Copy, KeyRound, Loader2, Zap } from 'lucide-react'
-import { api, btnGhost, when } from '@/components/admin/kit/core'
+import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel } from '@/components/admin/providers/parts'
 import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
 
@@ -13,39 +15,41 @@ import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralSta
 type Provider = 'razorpay' | 'delhivery'
 type Result = { ok: boolean; message: string; at: string }
 type Health = { label: string; dot: string; text: string }
+type Translate = (key: string, values?: Record<string, string | number>) => string
 
-const ago = (iso: string | null | undefined): string => {
+const lastWebhook = (t: Translate, iso: string | null | undefined): string => {
   const m = iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000)) : NaN
-  if (Number.isNaN(m)) return 'none yet'
-  if (m < 2) return 'just now'
-  if (m < 60) return `${m} minutes ago`
+  if (Number.isNaN(m)) return t('providers.central.webhook.none')
+  if (m < 2) return t('providers.central.webhook.justNow')
+  if (m < 60) return t('providers.central.webhook.minutes', { count: m })
   const h = Math.round(m / 60)
-  if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`
+  if (h < 24) return t('providers.central.webhook.hours', { count: h })
   const d = Math.round(h / 24)
-  return d === 1 ? 'yesterday' : `${d} days ago`
+  return d === 1 ? t('providers.central.webhook.yesterday') : t('providers.central.webhook.days', { count: d })
 }
 
 const GREEN: Omit<Health, 'label'> = { dot: 'bg-green-500', text: 'text-green-700 dark:text-green-400' }
 const AMBER: Omit<Health, 'label'> = { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-400' }
 const RED: Omit<Health, 'label'> = { dot: 'bg-red-500', text: 'text-red-600 dark:text-red-400' }
 
-function health(s: CentralStatus): Health {
-  if (!s.configured) return { label: 'Not set', ...RED }
-  if (s.mode === 'test') return { label: 'Test mode', ...AMBER }
-  return { label: 'Live', ...GREEN }
+function health(t: Translate, s: CentralStatus): Health {
+  if (!s.configured) return { label: t('providers.central.health.notSet'), ...RED }
+  if (s.mode === 'test') return { label: t('providers.central.health.testMode'), ...AMBER }
+  return { label: t('providers.central.health.live'), ...GREEN }
 }
 
 const n = (v: number | undefined) => (v ?? 0).toLocaleString('en-IN')
-const stores = (v: number | undefined) => `${n(v)} ${v === 1 ? 'store' : 'stores'}`
+const counted = (v: number | undefined) => ({ count: v ?? 0, formatted: n(v) })
 
-function usedBy(provider: Provider, s: CentralStatus): string {
+function usedBy(t: Translate, provider: Provider, s: CentralStatus): string {
   return provider === 'razorpay'
-    ? `Jeffi Stores + ${stores(s.usage.storesOnRoute)} on Route`
-    : `Jeffi Stores + ${stores(s.usage.storesOnPlatform)} on the platform account`
+    ? t('providers.central.usedByRoute', counted(s.usage.storesOnRoute))
+    : t('providers.central.usedByPlatform', counted(s.usage.storesOnPlatform))
 }
 
 function Tile({ name, s, provider }: { name: string; s: CentralStatus; provider: Provider }) {
-  const h = health(s)
+  const t = useTranslations('controller.console')
+  const h = health(t, s)
   return (
     <a href={`#central-${provider}`} className="block min-w-0 rounded-xl border border-border-default bg-surface-elevated px-4 py-3 transition-colors hover:border-accent-400">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -55,8 +59,8 @@ function Tile({ name, s, provider }: { name: string; s: CentralStatus; provider:
           {h.label}
         </span>
       </div>
-      <p className="mt-1.5 truncate font-mono text-sm text-foreground" title={s.hint ?? undefined}>{s.hint ?? 'No key'}</p>
-      <p className="mt-0.5 text-xs text-foreground-muted">Used by {s.configured ? usedBy(provider, s) : 'nothing yet'}</p>
+      <p className="mt-1.5 truncate font-mono text-sm text-foreground" title={s.hint ?? undefined}>{s.hint ?? t('providers.central.noKey')}</p>
+      <p className="mt-0.5 text-xs text-foreground-muted">{s.configured ? usedBy(t, provider, s) : t('providers.central.usedByNothing')}</p>
     </a>
   )
 }
@@ -80,13 +84,14 @@ function Check_({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 function CopyUrl({ url }: { url: string }) {
+  const t = useTranslations('controller.console')
   const [copied, setCopied] = useState(false)
   return (
     <span className="flex min-w-0 items-center gap-2">
       <code className="min-w-0 truncate font-mono text-xs" title={url}>{url}</code>
       <button
         type="button"
-        aria-label="Copy webhook URL"
+        aria-label={t('providers.central.copyWebhookUrl')}
         className="inline-flex h-control shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-border-default px-2 text-xs text-foreground hover:bg-surface-secondary"
         onClick={() => {
           void navigator.clipboard?.writeText(url).then(() => {
@@ -96,7 +101,7 @@ function CopyUrl({ url }: { url: string }) {
         }}
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('providers.central.copied') : t('providers.central.copy')}
       </button>
     </span>
   )
@@ -120,9 +125,11 @@ function Card({
   canWrite: boolean
   runs: { label: string; value?: string }[]
 }) {
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
-  const h = health(status)
+  const h = health(t, status)
   const env = CENTRAL_ENV[provider].join(', ')
 
   const test = async () => {
@@ -130,7 +137,7 @@ function Card({
     setResult(null)
     const { ok, data } = await api(CENTRAL_URL, { method: 'POST', json: { provider } })
     setBusy(false)
-    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? 'Done.' : 'Something went wrong.'), at: new Date().toISOString() })
+    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? t('providers.central.done') : t('providers.central.failed')), at: new Date().toISOString() })
   }
 
   return (
@@ -150,10 +157,10 @@ function Card({
           <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="min-w-0 text-sm">
-              <p className="font-medium text-foreground">The {title} account is not set</p>
+              <p className="font-medium text-foreground">{t('providers.central.notSetTitle', { name: title })}</p>
               <p className="mt-0.5 text-xs text-foreground-muted">{breaks}</p>
               <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">
-                Add <code className="font-mono">{env}</code> to the platform secrets, then redeploy.
+                {t.rich('providers.central.addSecret', { env, code: chunks => <code className="font-mono">{chunks}</code> })}
               </p>
             </div>
           </div>
@@ -161,34 +168,36 @@ function Card({
 
         {status.configured && (
           <>
-            <section aria-label={`${title} account`}>
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Account</h4>
+            <section aria-label={t('providers.central.accountLabel', { name: title })}>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('providers.central.account')}</h4>
               <dl className="mt-1 divide-y divide-border-default">
-                <Row label="Platform secrets">
+                <Row label={t('providers.central.platformSecrets')}>
                   <code className="font-mono text-xs [overflow-wrap:anywhere]">{env}</code>
                 </Row>
                 {status.hint && (
-                  <Row label={provider === 'razorpay' ? 'Key id' : 'API token'}>
+                  <Row label={provider === 'razorpay' ? t('providers.central.keyId') : t('providers.central.apiToken')}>
                     <span className="font-mono text-xs">{status.hint}</span>
                   </Row>
                 )}
                 {provider === 'razorpay' && (
                   <>
-                    <Row label="Mode">{status.mode ?? '-'}</Row>
-                    <Row label="Secrets">
+                    <Row label={t('providers.central.mode')}>
+                      {status.mode === 'live' ? t('providers.central.modes.live') : status.mode === 'test' ? t('providers.central.modes.test') : status.mode ?? '-'}
+                    </Row>
+                    <Row label={t('providers.central.secrets')}>
                       <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                        <Check_ ok={!!status.secretSet}>Key secret {status.secretSet ? 'set' : 'not set'}</Check_>
-                        <Check_ ok={!!status.webhookSecretSet}>Webhook secret {status.webhookSecretSet ? 'set' : 'not set'}</Check_>
+                        <Check_ ok={!!status.secretSet}>{status.secretSet ? t('providers.central.keySecretSet') : t('providers.central.keySecretNotSet')}</Check_>
+                        <Check_ ok={!!status.webhookSecretSet}>{status.webhookSecretSet ? t('providers.central.webhookSecretSet') : t('providers.central.webhookSecretNotSet')}</Check_>
                       </span>
                     </Row>
                     {status.webhookUrl && (
-                      <Row label="Webhook URL">
+                      <Row label={t('providers.central.webhookUrl')}>
                         <CopyUrl url={status.webhookUrl} />
                       </Row>
                     )}
-                    <Row label="Last webhook">
+                    <Row label={t('providers.central.lastWebhook')}>
                       <span className={status.lastWebhookAt ? '' : 'text-foreground-muted'}>
-                        Last webhook received {ago(status.lastWebhookAt)}
+                        {lastWebhook(t, status.lastWebhookAt)}
                       </span>
                     </Row>
                   </>
@@ -196,8 +205,8 @@ function Card({
               </dl>
             </section>
 
-            <section aria-label={`Runs on this ${title} account`}>
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Runs on this account</h4>
+            <section aria-label={t('providers.central.runsOnLabel', { name: title })}>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('providers.central.runsOn')}</h4>
               <ul className="mt-1 divide-y divide-border-default text-sm">
                 {runs.map(r => (
                   <li key={r.label} className="flex items-center justify-between gap-3 py-1.5">
@@ -213,7 +222,7 @@ function Card({
         {canWrite && status.configured && (
           <button type="button" className={`${btnGhost} whitespace-nowrap`} disabled={busy} onClick={test}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
-            {busy ? 'Testing…' : 'Test connection'}
+            {busy ? t('providers.central.testing') : t('providers.central.testConnection')}
           </button>
         )}
 
@@ -224,7 +233,7 @@ function Card({
           >
             {result.ok ? <Check className="mt-px h-3.5 w-3.5 shrink-0" /> : <CircleAlert className="mt-px h-3.5 w-3.5 shrink-0" />}
             <span className="min-w-0 break-words">
-              {result.message} <span className="whitespace-nowrap text-foreground-muted">{when(result.at)}</span>
+              {result.message} <span className="whitespace-nowrap text-foreground-muted">{f.date(result.at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
             </span>
           </p>
         )}
@@ -234,13 +243,14 @@ function Card({
 }
 
 export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
+  const t = useTranslations('controller.console')
   const [data, setData] = useState<CentralProvidersPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(async () => {
     const { ok, data: d } = await api<CentralProvidersPayload>(CENTRAL_URL)
     if (ok) setData(d)
-    else setError(d.error || 'Could not load the central providers')
-  }, [])
+    else setError(d.error || t('providers.central.loadError'))
+  }, [t])
   useEffect(() => {
     load()
   }, [load])
@@ -249,7 +259,7 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
   if (!data)
     return (
       <p role="status" className="text-sm text-foreground-muted">
-        Loading…
+        {t('providers.central.loading')}
       </p>
     )
 
@@ -265,29 +275,29 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
         <Card
           provider="razorpay"
           title="Razorpay"
-          description="The platform's money account."
-          breaks="Without it Jeffi Stores cannot collect, wallet top-ups and workspace subscriptions fail, and stores without their own account cannot be paid out."
+          description={t('providers.central.razorpay.description')}
+          breaks={t('providers.central.razorpay.breaks')}
           status={rz}
           canWrite={canWrite}
           runs={[
-            { label: "Jeffi Stores' own collections" },
-            { label: 'Wallet top-ups' },
-            { label: 'Workspace subscriptions' },
-            { label: 'Route payouts', value: stores(rz.usage.storesOnRoute) },
-            { label: 'Stores on their own Razorpay', value: n(rz.usage.storesOwn) },
+            { label: t('providers.central.razorpay.collections') },
+            { label: t('providers.central.razorpay.topUps') },
+            { label: t('providers.central.razorpay.subscriptions') },
+            { label: t('providers.central.razorpay.payouts'), value: t('providers.central.stores', counted(rz.usage.storesOnRoute)) },
+            { label: t('providers.central.razorpay.ownStores'), value: n(rz.usage.storesOwn) },
           ]}
         />
         <Card
           provider="delhivery"
           title="Delhivery"
-          description="The platform's shipping account."
-          breaks="Without it Jeffi Stores cannot ship, and stores on the platform account cannot book shipments."
+          description={t('providers.central.delhivery.description')}
+          breaks={t('providers.central.delhivery.breaks')}
           status={dl}
           canWrite={canWrite}
           runs={[
-            { label: "Jeffi Stores' shipments" },
-            { label: 'Stores on the platform account, billed to their wallets', value: n(dl.usage.storesOnPlatform) },
-            { label: 'Stores on their own Delhivery', value: n(dl.usage.storesOwn) },
+            { label: t('providers.central.delhivery.shipments') },
+            { label: t('providers.central.delhivery.platformStores'), value: n(dl.usage.storesOnPlatform) },
+            { label: t('providers.central.delhivery.ownStores'), value: n(dl.usage.storesOwn) },
           ]}
         />
       </div>

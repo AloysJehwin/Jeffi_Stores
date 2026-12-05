@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { AlertCircle, AlertTriangle, CheckCircle2, CreditCard, Info, Rocket, UserPlus, Wallet, type LucideIcon } from 'lucide-react'
 import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { numStr, rs } from '@/components/admin/kit/format'
@@ -6,37 +9,41 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import type { ActivityKind, ActivityRow, HomeTopStores } from '@controller/lib/overviews/controller-home'
 import { asPct } from './palette'
 import { SectionLink } from './SectionLink'
+import { attentionItems } from '../console-text'
 
-const SEV: Record<AttentionItem['severity'], { Icon: LucideIcon; cls: string; one: string; many: string }> = {
-  critical: { Icon: AlertCircle, cls: 'text-red-500', one: 'critical', many: 'critical' },
-  warning: { Icon: AlertTriangle, cls: 'text-amber-500', one: 'warning', many: 'warnings' },
-  info: { Icon: Info, cls: 'text-primary-600', one: 'notice', many: 'notices' },
+const SEV: Record<AttentionItem['severity'], { Icon: LucideIcon; cls: string }> = {
+  critical: { Icon: AlertCircle, cls: 'text-red-500' },
+  warning: { Icon: AlertTriangle, cls: 'text-amber-500' },
+  info: { Icon: Info, cls: 'text-primary-600' },
 }
 
 /** Everything across the platform that needs the operator, worst first; each row opens the page that fixes it. */
+// i18n-keys: controller.console.overview.severity.*
+// i18n-keys: controller.console.overview.severityCount.*
 export function AttentionCard({ items, className = '' }: { items: AttentionItem[]; className?: string }) {
+  const t = useTranslations('controller.console')
   const counts = (['critical', 'warning', 'info'] as const)
     .map(s => [s, items.filter(i => i.severity === s).length] as const)
     .filter(([, n]) => n > 0)
   return (
     <DashCard
       className={`h-full ${className}`}
-      title={`Needs attention${items.length ? ` (${items.length})` : ''}`}
-      hint={counts.length ? counts.map(([s, n]) => `${n} ${n === 1 ? SEV[s].one : SEV[s].many}`).join(' · ') : undefined}
-      action={<SectionLink href="/approvals" label="Approvals" />}
+      title={items.length ? t('overview.needsAttentionCount', { count: items.length }) : t('overview.needsAttention')}
+      hint={counts.length ? counts.map(([s, n]) => t(`overview.severityCount.${s}`, { count: n })).join(' · ') : undefined}
+      action={<SectionLink href="/approvals" label={t('nav.approvals')} />}
     >
       {items.length === 0 ? (
         <p className="flex items-center gap-2 py-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          All clear. Nothing on the platform needs you right now.
+          {t('overview.allClear')}
         </p>
       ) : (
         <ul className="divide-y divide-border-default">
-          {items.map(it => {
+          {attentionItems(t, items).map(it => {
             const { Icon, cls } = SEV[it.severity]
             const body = (
               <div className="flex items-start gap-2 py-2.5">
-                <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} aria-label={it.severity} />
+                <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} aria-label={t(`overview.severity.${it.severity}`)} />
                 <div className="min-w-0">
                   <p className="text-sm text-foreground">{it.title}</p>
                   {it.sub && <p className="truncate text-xs text-foreground-muted" title={it.sub}>{it.sub}</p>}
@@ -61,23 +68,27 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
   )
 }
 
-const ACTIVITY: Record<ActivityKind, { Icon: LucideIcon; verb: (r: ActivityRow) => string; href: (r: ActivityRow) => string }> = {
-  signup: { Icon: UserPlus, verb: r => (r.detail ? `signed up on ${r.detail}` : 'signed up'), href: r => `/tenants/${r.tenant_id}` },
-  live: { Icon: Rocket, verb: () => 'finished provisioning', href: r => `/tenants/${r.tenant_id}?tab=provisioning` },
-  payment: { Icon: CreditCard, verb: r => `paid a subscription charge of ${rs(r.amount ?? 0)}`, href: r => `/billing/${r.tenant_id}` },
-  topup: { Icon: Wallet, verb: r => `topped up the wallet by ${rs(r.amount ?? 0)}`, href: r => `/billing/${r.tenant_id}` },
+// `line` is the message under overview.activity.* that names the store and what happened.
+const ACTIVITY: Record<ActivityKind, { Icon: LucideIcon; line: (r: ActivityRow) => string; href: (r: ActivityRow) => string }> = {
+  signup: { Icon: UserPlus, line: r => (r.detail ? 'signedUpOn' : 'signedUp'), href: r => `/tenants/${r.tenant_id}` },
+  live: { Icon: Rocket, line: () => 'finished', href: r => `/tenants/${r.tenant_id}?tab=provisioning` },
+  payment: { Icon: CreditCard, line: () => 'paid', href: r => `/billing/${r.tenant_id}` },
+  topup: { Icon: Wallet, line: () => 'toppedUp', href: r => `/billing/${r.tenant_id}` },
 }
 
-// Fixed zone and format, so the server render and the browser agree.
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+// Fixed zone (createFormatters) and format, so the server render and the browser agree.
+const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }
 
 /** Latest signups, go-lives, subscription payments and wallet top-ups, newest first. */
+// i18n-keys: controller.console.overview.activity.*
 export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
+  const t = useTranslations('controller.console')
+  const fmt = createFormatters(useLocale())
+  const b = (chunks: ReactNode) => <span className="font-medium">{chunks}</span>
   return (
-    <DashCard className="h-full" title="Recent activity" hint="signups, go-lives and payments" action={<SectionLink href="/tenants?tab=list" label="All stores" />}>
+    <DashCard className="h-full" title={t('overview.cards.recentActivity')} hint={t('overview.activity.hint')} action={<SectionLink href="/tenants?tab=list" label={t('overview.allStores')} />}>
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-muted">Nothing has happened yet.</p>
+        <p className="py-8 text-center text-xs text-foreground-muted">{t('overview.activity.empty')}</p>
       ) : (
         <ol className="divide-y divide-border-default">
           {rows.map((r, i) => {
@@ -90,10 +101,10 @@ export function ActivityCard({ rows }: { rows: ActivityRow[] }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs text-foreground">
-                      <span className="font-medium">{r.name}</span> {a.verb(r)}
+                      {t.rich(`overview.activity.${a.line(r)}`, { b, name: r.name, plan: r.detail ?? '', amount: rs(r.amount ?? 0) })}
                     </span>
                     <time dateTime={r.at} className="block text-[11px] text-foreground-muted tabular-nums">
-                      {when(r.at)}
+                      {fmt.date(r.at, WHEN)}
                     </time>
                   </span>
                 </Link>
@@ -111,19 +122,20 @@ const td = 'py-2 text-xs tabular-nums text-foreground'
 
 /** The period's top stores by what the platform billed them and by messages and AI calls. */
 export function TopStoresCard({ top }: { top: HomeTopStores }) {
+  const t = useTranslations('controller.console')
   return (
-    <DashCard className="h-full" title="Top stores" hint="this period" action={<SectionLink href="/billing?tab=list" label="All stores" />}>
+    <DashCard className="h-full" title={t('overview.cards.topStores')} hint={t('overview.thisPeriod')} action={<SectionLink href="/billing?tab=list" label={t('overview.allStores')} />}>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <section>
-          <h4 className="mb-1 text-xs font-semibold text-foreground">By revenue</h4>
+          <h4 className="mb-1 text-xs font-semibold text-foreground">{t('overview.top.byRevenue')}</h4>
           {top.by_revenue.length === 0 ? (
-            <p className="py-4 text-xs text-foreground-muted">Nothing billed in this period.</p>
+            <p className="py-4 text-xs text-foreground-muted">{t('overview.nothingBilled')}</p>
           ) : (
             <table className="w-full table-fixed">
               <thead>
                 <tr>
-                  <th className={th}>Store</th>
-                  <th className={`${th} w-28 text-right`}>Billed</th>
+                  <th className={th}>{t('overview.top.store')}</th>
+                  <th className={`${th} w-28 text-right`}>{t('overview.top.billed')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">
@@ -145,16 +157,16 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
           )}
         </section>
         <section>
-          <h4 className="mb-1 text-xs font-semibold text-foreground">By usage</h4>
+          <h4 className="mb-1 text-xs font-semibold text-foreground">{t('overview.top.byUsage')}</h4>
           {top.by_usage.length === 0 ? (
-            <p className="py-4 text-xs text-foreground-muted">No billed messages or AI calls in this period.</p>
+            <p className="py-4 text-xs text-foreground-muted">{t('overview.top.noUsage')}</p>
           ) : (
             <table className="w-full table-fixed">
               <thead>
                 <tr>
-                  <th className={th}>Store</th>
-                  <th className={`${th} w-16 text-right`}>Msgs</th>
-                  <th className={`${th} w-14 text-right`}>AI</th>
+                  <th className={th}>{t('overview.top.store')}</th>
+                  <th className={`${th} w-16 text-right`}>{t('overview.top.messages')}</th>
+                  <th className={`${th} w-14 text-right`}>{t('overview.top.ai')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-default">

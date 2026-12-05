@@ -1,8 +1,10 @@
+import { useTranslations } from 'next-intl'
 import { CustomersOverviewLoading, EcomListLoading } from '../_components/skeletons'
 
 export default function Loading() {
+  const t = useTranslations('controller.console')
   return (
-    <EcomListLoading title="Customers" description="Stores and API (Messaging / Documents) workspaces" listLabel="All customers">
+    <EcomListLoading title={t('tenants.title')} description={t('tenants.description')} listLabel={t('tenants.listLabel')}>
       <CustomersOverviewLoading />
     </EcomListLoading>
   )

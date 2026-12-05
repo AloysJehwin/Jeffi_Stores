@@ -2,15 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { TextInput } from '@/components/admin/kit/form'
-import { CATEGORY_ICON, CATEGORY_LABEL, CATEGORY_STYLE, paletteEntries } from '../graph-utils'
+import { CATEGORY_ICON, CATEGORY_STYLE, paletteEntries } from '../graph-utils'
+import { useNodeText } from '../node-text'
 
 const MAX_RESULTS = 40
 
 /** Entries whose label, type or description holds every word typed, label matches first. */
 export function searchNodes(entries: ReturnType<typeof paletteEntries>, query: string, skip: (type: string) => boolean = () => false) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const hay = (e: (typeof entries)[number]) => `${e.label} ${e.type} ${e.description} ${e.category}`.toLowerCase()
+  const hay = (e: (typeof entries)[number]) => `${e.label} ${e.type} ${e.description} ${e.category} ${e.english.join(' ')}`.toLowerCase()
   return entries
     .filter(e => !skip(e.type) && words.every(w => hay(e).includes(w)))
     .sort((a, b) => Number(b.label.toLowerCase().startsWith(words[0] ?? '')) - Number(a.label.toLowerCase().startsWith(words[0] ?? '')))
@@ -21,10 +23,13 @@ export function searchNodes(entries: ReturnType<typeof paletteEntries>, query: s
  * Add a node by typing: the matches sit right under the field, arrows and Enter pick, Escape closes. `where` says what
  * picking does ("Add a node", "Insert on this connection").
  */
-export default function NodeSearch({ where = 'Add a node', onPick, onClose, skip }: { where?: string; onPick: (type: string) => void; onClose: () => void; skip?: (type: string) => boolean }) {
+export default function NodeSearch({ where: picking, onPick, onClose, skip }: { where?: string; onPick: (type: string) => void; onClose: () => void; skip?: (type: string) => boolean }) {
+  const tw = useTranslations('controller.workflows')
+  const where = picking ?? tw('canvas.search.addNode')
+  const words = useNodeText()
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
-  const entries = useMemo(() => paletteEntries(), [])
+  const entries = useMemo(() => paletteEntries(words), [words])
   const list = useMemo(() => searchNodes(entries, q, skip), [entries, q, skip])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => setAt(0), [q])
@@ -47,7 +52,7 @@ export default function NodeSearch({ where = 'Add a node', onPick, onClose, skip
           aria-expanded
           aria-controls="node-search-list"
           className="pl-8"
-          placeholder={`${where}… type to search`}
+          placeholder={tw('canvas.search.placeholder', { where })}
           value={q}
           onChange={e => setQ(e.target.value)}
           onKeyDown={e => {
@@ -78,12 +83,12 @@ export default function NodeSearch({ where = 'Add a node', onPick, onClose, skip
                   <span className="block truncate font-medium">{e.label}</span>
                   <span className="block truncate text-[11px] text-foreground-muted">{e.description}</span>
                 </span>
-                <span className="shrink-0 text-[10px] text-foreground-muted">{CATEGORY_LABEL[e.category]}</span>
+                <span className="shrink-0 text-[10px] text-foreground-muted">{tw(`categories.${e.category}`)}</span>
               </button>
             </li>
           )
         })}
-        {!list.length && <li className="px-2 py-1.5 text-xs text-foreground-muted">No node matches.</li>}
+        {!list.length && <li className="px-2 py-1.5 text-xs text-foreground-muted">{tw('canvas.search.noMatch')}</li>}
       </ul>
     </div>
   )

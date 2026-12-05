@@ -1,21 +1,24 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import type { DetailSection } from '@controller/components/admin/ecom/detail/labels'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 
 // Loading screens for the four tenant detail pages (Store, Instance, Status, Billing): the shared header with
 // that page's KPI labels, then section bodies with their real titles and field labels. Server-safe.
 
-const KPIS: Record<DetailSection, string[]> = {
-  store: ['Status', 'Plan', 'Price / mo', 'This month'],
-  instance: ['Servers', 'Pods', 'AWS / mo', 'Infra rate'],
-  status: ['Status', 'Serving', 'Provisioning', 'Review'],
-  billing: ['Price / mo', 'AWS / mo', 'Margin / mo', 'Wallet'],
-}
+const kpiLabels = (t: Translate): Record<DetailSection, string[]> => ({
+  store: [t('skeletons.detail.fields.status'), t('skeletons.detail.fields.plan'), t('skeletons.detail.fields.priceMo'), t('skeletons.detail.fields.thisMonth')],
+  instance: [t('skeletons.detail.fields.servers'), t('skeletons.detail.fields.pods'), t('skeletons.detail.fields.awsMo'), t('skeletons.detail.fields.infraRate')],
+  status: [t('skeletons.detail.fields.status'), t('skeletons.detail.fields.serving'), t('skeletons.detail.fields.provisioning'), t('skeletons.detail.fields.review')],
+  billing: [t('skeletons.detail.fields.priceMo'), t('skeletons.detail.fields.awsMo'), t('skeletons.detail.fields.marginMo'), t('skeletons.detail.fields.wallet')],
+})
 
 /** TenantObjectHeader: back link, the store's name and status, host, ids, actions, then the page's KPI tiles. */
 export function TenantDetailLoading({ back, section, children }: { back: string; section: DetailSection; children: ReactNode }) {
+  const t = useTranslations('controller.console')
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden" role="status" aria-busy="true" aria-label="Loading">
+    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden" role="status" aria-busy="true" aria-label={t('skeletons.detail.loading')}>
       <div className="space-y-4 min-w-0">
         <header className="space-y-1.5">
           <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
@@ -30,10 +33,10 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
               <Sk className="mt-1.5 h-3.5 w-48 max-w-full" />
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
                 <span className="inline-flex items-center gap-1">
-                  Slug <Sk className="h-3 w-20" />
+                  {t('skeletons.detail.slug')} <Sk className="h-3 w-20" />
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  ID <Sk className="h-3 w-48" />
+                  {t('skeletons.detail.id')} <Sk className="h-3 w-48" />
                 </span>
               </div>
             </div>
@@ -44,7 +47,7 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
           </div>
         </header>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          {KPIS[section].map(l => (
+          {kpiLabels(t)[section].map(l => (
             <div key={l} className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 min-w-0">
               <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{l}</p>
               <Sk className="mt-1.5 h-5 w-20" />
@@ -66,7 +69,7 @@ export function FieldsLoading({ labels, wide = [] }: { labels: string[]; wide?: 
   return (
     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
       {labels.map((l, i) => (
-        <div key={l} className={wide.includes(l) ? 'col-span-full sm:col-span-2' : undefined}>
+        <div key={i} className={wide.includes(l) ? 'col-span-full sm:col-span-2' : undefined}>
           <dt className="text-xs text-foreground-muted">{l}</dt>
           <dd className="mt-1">
             <Sk className={`h-3.5 ${wide.includes(l) ? 'w-64 max-w-full' : i % 2 ? 'w-24' : 'w-32'}`} />
@@ -111,11 +114,12 @@ function ListRows({ widths, right = 'w-16' }: { widths: string[]; right?: string
 }
 
 export function RunningNowLoading() {
+  const t = useTranslations('controller.console')
   return (
-    <LoadingSection title="Running now">
+    <LoadingSection title={t('skeletons.detail.sections.runningNow')}>
       <div className="space-y-4 min-w-0">
         <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-          {['Now', 'Placement', 'Servers'].map(l => (
+          {[t('skeletons.detail.fields.now'), t('skeletons.detail.fields.placement'), t('skeletons.detail.fields.servers')].map(l => (
             <div key={l} className="min-w-0">
               <dt className="text-xs text-foreground-muted">{l}</dt>
               <dd className="mt-1">
@@ -131,8 +135,9 @@ export function RunningNowLoading() {
 }
 
 export function SurfacesLoading() {
+  const t = useTranslations('controller.console')
   return (
-    <LoadingSection title="Surfaces">
+    <LoadingSection title={t('skeletons.detail.sections.surfaces')}>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {['w-44', 'w-52', 'w-56', 'w-48'].map(w => (
           <li key={w} className="flex items-center gap-2 min-w-0">
@@ -146,8 +151,9 @@ export function SurfacesLoading() {
 }
 
 function OwnersLoading() {
+  const t = useTranslations('controller.console')
   return (
-    <LoadingSection title="Owners">
+    <LoadingSection title={t('skeletons.detail.sections.owners')}>
       <ul className="space-y-3">
         {['w-48', 'w-40'].map(w => (
           <li key={w} className="flex items-start justify-between gap-3">
@@ -168,19 +174,20 @@ function OwnersLoading() {
 
 /** The Store page's Overview tab. */
 export function OverviewTabLoading() {
+  const t = useTranslations('controller.console')
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <BannerLoading />
       <DetailGrid>
         <RunningNowLoading />
-        <FieldsSection title="Cost" labels={['Price / month', 'Infra rate', 'AWS / month', 'Margin / month', 'This month so far', 'Compute']} />
+        <FieldsSection title={t('skeletons.detail.sections.cost')} labels={[t('skeletons.detail.fields.priceMonth'), t('skeletons.detail.fields.infraRate'), t('skeletons.detail.fields.awsMonth'), t('skeletons.detail.fields.marginMonth'), t('skeletons.detail.fields.thisMonthSoFar'), t('skeletons.detail.fields.compute')]} />
       </DetailGrid>
       <DetailGrid>
-        <FieldsSection title="Store" labels={['Subdomain', 'Custom domain', 'Plan', 'Plan fee', 'Billing', 'Payout', 'Subscription', 'Created']} />
+        <FieldsSection title={t('skeletons.detail.sections.store')} labels={[t('skeletons.detail.fields.subdomain'), t('skeletons.detail.fields.customDomain'), t('skeletons.detail.fields.plan'), t('skeletons.detail.fields.planFee'), t('skeletons.detail.fields.billing'), t('skeletons.detail.fields.payout'), t('skeletons.detail.fields.subscription'), t('skeletons.detail.fields.created')]} />
         <FieldsSection
-          title="Health"
-          labels={['Instance state', 'Database', 'Server', 'EC2 target', 'Cloud', 'Region', 'Last job', 'Last change', 'Notification email']}
-          wide={['Notification email']}
+          title={t('skeletons.detail.sections.health')}
+          labels={[t('skeletons.detail.fields.instanceState'), t('skeletons.detail.fields.database'), t('skeletons.detail.fields.server'), t('skeletons.detail.fields.ec2Target'), t('skeletons.detail.fields.cloud'), t('skeletons.detail.fields.region'), t('skeletons.detail.fields.lastJob'), t('skeletons.detail.fields.lastChange'), t('skeletons.detail.fields.notificationEmail')]}
+          wide={[t('skeletons.detail.fields.notificationEmail')]}
         />
       </DetailGrid>
       <OwnersLoading />
@@ -191,23 +198,29 @@ export function OverviewTabLoading() {
 
 /** HealthSummary: its banner and the Health fields. */
 export function HealthLoading() {
+  const t = useTranslations('controller.console')
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <BannerLoading />
-      <FieldsSection title="Health" labels={['Serving', 'Pods', 'Database', 'Compute', 'Instance state', 'Last job', 'Last change', 'Worker ticks']} />
+      <FieldsSection title={t('skeletons.detail.sections.health')} labels={[t('skeletons.detail.fields.serving'), t('skeletons.detail.fields.pods'), t('skeletons.detail.fields.database'), t('skeletons.detail.fields.compute'), t('skeletons.detail.fields.instanceState'), t('skeletons.detail.fields.lastJob'), t('skeletons.detail.fields.lastChange'), t('skeletons.detail.fields.workerTicks')]} />
     </div>
   )
 }
 
 /** InfrastructureTab: the Instance page's body and the Store page's Infrastructure tab. */
 export function InfrastructureLoading() {
+  const t = useTranslations('controller.console')
+  const compute = t('skeletons.detail.fields.compute')
+  const endpoint = t('skeletons.detail.fields.endpoint')
+  const s3Bucket = t('skeletons.detail.fields.s3Bucket')
+  const cloudFront = t('skeletons.detail.fields.cloudFront')
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
-      <LoadingSection title="Servers">
-        <LoadingTable columns={['Instance', 'Name', 'Type', 'State', 'Zone', 'Launched']} rows={2} bare />
+      <LoadingSection title={t('skeletons.detail.sections.servers')}>
+        <LoadingTable columns={[t('skeletons.detail.fields.instance'), t('skeletons.detail.fields.name'), t('skeletons.detail.fields.type'), t('skeletons.detail.fields.state'), t('skeletons.detail.fields.zone'), t('skeletons.detail.fields.launched')]} rows={2} bare />
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {['Target', 'Instance id (infra)', 'Instance state'].map((l, i) => (
-            <div key={l}>
+          {['', t('skeletons.detail.fields.instanceIdInfra'), t('skeletons.detail.fields.instanceState')].map((l, i) => (
+            <div key={i}>
               {i === 0 ? <Sk className="h-3 w-20" /> : <dt className="text-xs text-foreground-muted">{l}</dt>}
               <dd className="mt-1">
                 <Sk className="h-3.5 w-32" />
@@ -216,26 +229,26 @@ export function InfrastructureLoading() {
           ))}
         </dl>
       </LoadingSection>
-      <LoadingSection title="Workloads">
-        <FieldsLoading labels={['Namespace', 'Placement', 'Pod size', 'Replicas', 'Compute', 'Image']} wide={['Compute', 'Image']} />
+      <LoadingSection title={t('skeletons.detail.sections.workloads')}>
+        <FieldsLoading labels={[t('skeletons.detail.fields.namespace'), t('skeletons.detail.fields.placement'), t('skeletons.detail.fields.podSize'), t('skeletons.detail.fields.replicas'), compute, t('skeletons.detail.fields.image')]} wide={[compute, t('skeletons.detail.fields.image')]} />
         <div className="mt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">Deployments</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">{t('skeletons.detail.sections.deployments')}</h3>
           <ListRows widths={['w-40', 'w-32', 'w-36']} />
         </div>
       </LoadingSection>
       <DetailGrid>
         <FieldsSection
-          title="Database"
-          labels={['Mode', 'Size', 'Backups', 'Endpoint', 'Database', 'Port', 'Auth', 'User', 'Instance id', 'Param group', 'Region']}
-          wide={['Endpoint']}
+          title={t('skeletons.detail.sections.database')}
+          labels={[t('skeletons.detail.fields.mode'), t('skeletons.detail.fields.size'), t('skeletons.detail.fields.backups'), endpoint, t('skeletons.detail.fields.database'), t('skeletons.detail.fields.port'), t('skeletons.detail.fields.auth'), t('skeletons.detail.fields.user'), t('skeletons.detail.fields.instanceId'), t('skeletons.detail.fields.paramGroup'), t('skeletons.detail.fields.region')]}
+          wide={[endpoint]}
         />
-        <FieldsSection title="Storage" labels={['S3 bucket', 'Used', 'Allowance', 'CloudFront', 'Plan', 'Created']} wide={['S3 bucket', 'CloudFront']} />
+        <FieldsSection title={t('skeletons.detail.sections.storage')} labels={[s3Bucket, t('skeletons.detail.fields.used'), t('skeletons.detail.fields.allowance'), cloudFront, t('skeletons.detail.fields.plan'), t('skeletons.detail.fields.created')]} wide={[s3Bucket, cloudFront]} />
       </DetailGrid>
-      <LoadingSection title="Cost breakdown">
+      <LoadingSection title={t('skeletons.detail.sections.costBreakdown')}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 sm:gap-x-6 text-sm">
-          <span className="text-xs text-foreground-muted">Part</span>
-          <span className="text-xs text-foreground-muted text-right">AWS /mo</span>
-          <span className="text-xs text-foreground-muted text-right">Price /mo</span>
+          <span className="text-xs text-foreground-muted">{t('skeletons.detail.fields.part')}</span>
+          <span className="text-xs text-foreground-muted text-right">{t('skeletons.detail.fields.awsPerMo')}</span>
+          <span className="text-xs text-foreground-muted text-right">{t('skeletons.detail.fields.pricePerMo')}</span>
           {['w-32', 'w-24', 'w-28', 'w-20'].map(w => (
             <div key={w} className="contents">
               <div className="border-t border-border-default py-2.5">
@@ -251,8 +264,8 @@ export function InfrastructureLoading() {
           ))}
         </div>
       </LoadingSection>
-      <LoadingSection title="DNS">
-        <p className="text-xs text-foreground-muted mb-3">Re-sync adds any host the current plan includes (e.g. forms-) and removes hosts it no longer does. Active stores only.</p>
+      <LoadingSection title={t('skeletons.detail.sections.dns')}>
+        <p className="text-xs text-foreground-muted mb-3">{t('skeletons.detail.dnsNote')}</p>
         <div className="space-y-2.5">
           {['w-48', 'w-56', 'w-52'].map(w => (
             <div key={w} className="flex items-center justify-between gap-3">
@@ -262,8 +275,8 @@ export function InfrastructureLoading() {
           ))}
         </div>
       </LoadingSection>
-      <FieldsSection title="Schema version" labels={['Store is on', 'Platform is on', 'Last run', 'Result']} />
-      <LoadingSection title="Custom domains" lines={2} />
+      <FieldsSection title={t('skeletons.detail.sections.schemaVersion')} labels={[t('skeletons.detail.fields.storeIsOn'), t('skeletons.detail.fields.platformIsOn'), t('skeletons.detail.fields.lastRun'), t('skeletons.detail.fields.result')]} />
+      <LoadingSection title={t('skeletons.detail.sections.customDomains')} lines={2} />
     </div>
   )
 }
@@ -300,47 +313,53 @@ function TableSection({ title, columns, children, numeric }: { title: string; co
 
 /** The Billing detail page's body below the header. */
 export function BillingDetailLoading() {
+  const t = useTranslations('controller.console')
+  const linked = t('skeletons.detail.fields.linkedAccount')
+  const razorpay = t('skeletons.detail.fields.razorpaySubscription')
+  const amount = t('skeletons.detail.fields.amount')
+  const refunded = t('skeletons.detail.fields.refunded')
+  const splits = [t('skeletons.detail.fields.gross'), t('skeletons.detail.fields.tenantShare'), t('skeletons.detail.fields.commission'), t('skeletons.detail.fields.gatewayFee')]
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
-        {['Settlement balance', 'GMV', 'Tenant share', 'Your commission', 'Gateway fees', 'COD'].map(l => (
+        {[t('skeletons.detail.fields.settlementBalance'), t('skeletons.detail.fields.gmv'), t('skeletons.detail.fields.tenantShare'), t('skeletons.detail.fields.yourCommission'), t('skeletons.detail.fields.gatewayFees'), t('skeletons.detail.fields.cod')].map(l => (
           <Tile key={l} label={l} />
         ))}
       </div>
       <DetailGrid>
-        <LoadingSection title="Accounts">
+        <LoadingSection title={t('skeletons.detail.sections.accounts')}>
           <div className="divide-y divide-border-default">
-            {['Collection account', 'UPI collection', 'Delivery account', 'Settlements'].map(t => (
-              <SettingRowLoading key={t} title={t} />
+            {[t('skeletons.detail.fields.collectionAccount'), t('skeletons.detail.fields.upiCollection'), t('skeletons.detail.fields.deliveryAccount'), t('skeletons.detail.fields.settlements')].map(l => (
+              <SettingRowLoading key={l} title={l} />
             ))}
           </div>
         </LoadingSection>
-        <LoadingSection title="Store plan">
+        <LoadingSection title={t('skeletons.detail.sections.storePlan')}>
           <FieldsLoading
-            labels={['Plan', 'Store status', 'Price / month', 'Plan fee', 'Infra rate', 'Infra this month', 'Payout', 'Linked account']}
-            wide={['Linked account']}
+            labels={[t('skeletons.detail.fields.plan'), t('skeletons.detail.fields.storeStatus'), t('skeletons.detail.fields.priceMonth'), t('skeletons.detail.fields.planFee'), t('skeletons.detail.fields.infraRate'), t('skeletons.detail.fields.infraThisMonth'), t('skeletons.detail.fields.payout'), linked]}
+            wide={[linked]}
           />
-          <p className="mt-3 text-xs text-foreground-muted">The plan is one line of the workspace subscription below.</p>
+          <p className="mt-3 text-xs text-foreground-muted">{t('skeletons.detail.planNote')}</p>
         </LoadingSection>
       </DetailGrid>
       <FieldsSection
-        title="Subscription"
-        labels={['Status', 'Billing', 'Monthly total', 'Next charge', 'Payment method', 'Grace until', 'Razorpay subscription']}
-        wide={['Razorpay subscription']}
+        title={t('skeletons.detail.sections.subscription')}
+        labels={[t('skeletons.detail.fields.status'), t('skeletons.detail.fields.billing'), t('skeletons.detail.fields.monthlyTotal'), t('skeletons.detail.fields.nextCharge'), t('skeletons.detail.fields.paymentMethod'), t('skeletons.detail.fields.graceUntil'), razorpay]}
+        wide={[razorpay]}
       />
-      <TableSection title="Subscription charges" columns={['Charged', 'For', 'Period', 'Amount', 'Refunded', 'Payment']} numeric={['Amount', 'Refunded']} />
-      <TableSection title="Shipping wallet" columns={['Type', 'Order / AWB', 'Note', 'Amount', 'Date']} numeric={['Amount']}>
+      <TableSection title={t('skeletons.detail.sections.subscriptionCharges')} columns={[t('skeletons.detail.fields.charged'), t('skeletons.detail.fields.for'), t('skeletons.detail.fields.period'), amount, refunded, t('skeletons.detail.fields.payment')]} numeric={[amount, refunded]} />
+      <TableSection title={t('skeletons.detail.sections.shippingWallet')} columns={[t('skeletons.detail.fields.type'), t('skeletons.detail.fields.orderAwb'), t('skeletons.detail.fields.note'), amount, t('skeletons.detail.fields.date')]} numeric={[amount]}>
         <div className="space-y-4 mb-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-            {['Balance', 'Minimum', 'Spent, 30 days', 'Spent, all time', 'Ships on'].map(l => (
+            {[t('skeletons.detail.fields.balance'), t('skeletons.detail.fields.minimum'), t('skeletons.detail.fields.spent30'), t('skeletons.detail.fields.spentAll'), t('skeletons.detail.fields.shipsOn')].map(l => (
               <Tile key={l} label={l} />
             ))}
           </div>
-          <p className="text-xs text-foreground-muted">Prepaid. Shipments on the platform Delhivery account are debited here; so are messaging and AI usage.</p>
+          <p className="text-xs text-foreground-muted">{t('skeletons.detail.walletNote')}</p>
         </div>
       </TableSection>
-      <TableSection title="Transactions & splits" columns={['Order', 'Gross', 'Tenant share', 'Commission', 'Gateway fee', 'Mode', 'Status', 'Date']} numeric={['Gross', 'Tenant share', 'Commission', 'Gateway fee']} />
-      <TableSection title="Settlement ledger" columns={['Entry', 'Note', 'Amount', 'Date']} numeric={['Amount']} />
+      <TableSection title={t('skeletons.detail.sections.transactions')} columns={[t('skeletons.detail.fields.order'), ...splits, t('skeletons.detail.fields.mode'), t('skeletons.detail.fields.status'), t('skeletons.detail.fields.date')]} numeric={splits} />
+      <TableSection title={t('skeletons.detail.sections.settlementLedger')} columns={[t('skeletons.detail.fields.entry'), t('skeletons.detail.fields.note'), amount, t('skeletons.detail.fields.date')]} numeric={[amount]} />
     </>
   )
 }

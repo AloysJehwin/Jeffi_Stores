@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import DatePicker from '@/components/ui/DatePicker'
@@ -11,6 +12,7 @@ const str = (v: unknown) => (v == null ? '' : typeof v === 'string' ? v : typeof
 
 /** One workflow input as the control that matches its type; the value is typed (a number, a boolean) once edited. `compact` drops the visible label and description (a table column header carries them). */
 export default function TypedInput({ input, value, onChange, error, disabled, compact }: { input: WorkflowInput; value: unknown; onChange: (v: unknown) => void; error?: string; disabled?: boolean; compact?: boolean }) {
+  const ti = useTranslations('controller.workflows.executions.inputs')
   const id = useId()
   const label = input.label ?? humanize(input.name)
   const bad = error ? '!border-red-500' : ''
@@ -20,7 +22,7 @@ export default function TypedInput({ input, value, onChange, error, disabled, co
   else if (t === 'number') control = <NumberInput id={id} aria-label={label} className={bad} disabled={disabled} value={value == null ? '' : String(value)} placeholder={input.example} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
   else if (t === 'select') {
     const opts = (input.options ?? []).map(o => ({ value: o, label: o }))
-    control = <AdminSelect id={id} ariaLabel={label} className="w-full" disabled={disabled} value={str(value)} placeholder="Choose…" onChange={onChange} options={input.required ? opts : [{ value: '', label: 'None' }, ...opts]} />
+    control = <AdminSelect id={id} ariaLabel={label} className="w-full" disabled={disabled} value={str(value)} placeholder={ti('choose')} onChange={onChange} options={input.required ? opts : [{ value: '', label: ti('none') }, ...opts]} />
   } else if (t === 'boolean')
     control = (
       <div className="flex h-control items-center">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api, Kpi, KpiGrid } from '@/components/admin/kit/core'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
@@ -10,11 +11,14 @@ import type { Insights } from '@controller/lib/outreach/workflows/insights'
 import { WF_API } from '../workflows/types'
 import { CommonErrors, FailureTrend, RunsTrend, SlowestNodes, fmtMs, pct } from './InsightsCharts'
 
+// i18n-keys: controller.workflows.insights.duration.*
 const RANGES = [7, 30, 90] as const
 const BAD = 'text-red-600 dark:text-red-400'
 
 /** The Insights tab: how one workflow or all of them are doing over time (from the daily stats, so past the retention window), and the worker's health. */
 export default function InsightsClient() {
+  const ti = useTranslations('controller.workflows.insights')
+  const ms = (value: number | null | undefined) => fmtMs(value, (unit, v) => ti(`duration.${unit}`, { value: v }))
   const [workflows, setWorkflows] = useState<{ id: string; name: string }[]>([])
   const [workflowId, setWorkflowId] = useState('')
   const [days, setDays] = useState<number>(30)
@@ -27,34 +31,34 @@ export default function InsightsClient() {
   const load = useCallback(async () => {
     const qs = new URLSearchParams({ days: String(days), ...(workflowId ? { workflowId } : {}) })
     const { ok, data } = await api<{ insights: Insights }>(`${WF_API}/insights?${qs}`)
-    if (!ok) return setError(data.error || 'Could not load the insights')
+    if (!ok) return setError(data.error || ti('loadFailed'))
     setError(null)
     setData(data.insights)
-  }, [days, workflowId])
+  }, [days, workflowId, ti])
   useEffect(() => {
     load()
   }, [load])
 
-  if (error) return <ErrorState title="Could not load the insights" body={error} />
+  if (error) return <ErrorState title={ti('loadFailed')} body={error} />
   const t = data?.totals
   const h = data?.health
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <AdminSelect ariaLabel="Workflow" className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: 'All workflows' }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
-        <AdminSelect ariaLabel="Range" className="w-40" value={String(days)} onChange={v => setDays(Number(v))} options={RANGES.map(d => ({ value: String(d), label: `Last ${d} days` }))} />
+        <AdminSelect ariaLabel={ti('workflowAria')} className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: ti('allWorkflows') }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
+        <AdminSelect ariaLabel={ti('rangeAria')} className="w-40" value={String(days)} onChange={v => setDays(Number(v))} options={RANGES.map(d => ({ value: String(d), label: ti('lastDays', { days: d }) }))} />
       </div>
 
       {!data || !t || !h ? (
-        <p className="text-sm text-foreground-muted">Loading...</p>
+        <p className="text-sm text-foreground-muted">{ti('loading')}</p>
       ) : (
         <>
           <KpiGrid>
-            <Kpi label="Runs started" value={String(t.started)} sub={`${t.completed} completed · ${t.cancelled} cancelled`} />
-            <Kpi label="Failure rate" value={pct(t.failureRate)} sub={`${t.failed} failed`} highlight={t.failureRate >= 0.1} />
-            <Kpi label="Median duration" value={fmtMs(t.p50Ms)} sub="highest day" />
-            <Kpi label="p95 duration" value={fmtMs(t.p95Ms)} sub="highest day" />
-            <Kpi label="Steps" value={String(t.steps)} />
+            <Kpi label={ti('runsStarted')} value={String(t.started)} sub={ti('completedCancelled', { completed: t.completed, cancelled: t.cancelled })} />
+            <Kpi label={ti('failureRate')} value={pct(t.failureRate)} sub={ti('failedCount', { count: t.failed })} highlight={t.failureRate >= 0.1} />
+            <Kpi label={ti('median')} value={ms(t.p50Ms)} sub={ti('highestDay')} />
+            <Kpi label={ti('p95')} value={ms(t.p95Ms)} sub={ti('highestDay')} />
+            <Kpi label={ti('steps')} value={String(t.steps)} />
           </KpiGrid>
           <div className="grid gap-4 lg:grid-cols-2">
             <RunsTrend series={data.series} />
@@ -62,13 +66,13 @@ export default function InsightsClient() {
             <SlowestNodes nodes={data.slowestNodes} />
             <CommonErrors errors={data.errors} />
           </div>
-          <Card title="Worker health" hint="the engine behind every workflow">
-            <MiniStat label="Lag (oldest overdue run)" value={fmtMs(h.lagSeconds * 1000)} tone={h.lagSeconds > 600 ? BAD : undefined} />
-            <MiniStat label="Steps per minute (last 10 min)" value={String(h.advancesPerMinute)} />
-            <MiniStat label="Lease losses (last hour)" value={String(h.leaseLosses)} />
-            <MiniStat label="Poison runs (3+ failed advances)" value={String(h.poisonRuns)} tone={h.poisonRuns ? BAD : undefined} />
-            <MiniStat label="Inbox pending" value={String(h.inbox.pending)} />
-            <MiniStat label="Inbox unmatched" value={String(h.inbox.unmatched)} />
+          <Card title={ti('health')} hint={ti('healthHint')}>
+            <MiniStat label={ti('lag')} value={ms(h.lagSeconds * 1000)} tone={h.lagSeconds > 600 ? BAD : undefined} />
+            <MiniStat label={ti('stepsPerMinute')} value={String(h.advancesPerMinute)} />
+            <MiniStat label={ti('leaseLosses')} value={String(h.leaseLosses)} />
+            <MiniStat label={ti('poisonRuns')} value={String(h.poisonRuns)} tone={h.poisonRuns ? BAD : undefined} />
+            <MiniStat label={ti('inboxPending')} value={String(h.inbox.pending)} />
+            <MiniStat label={ti('inboxUnmatched')} value={String(h.inbox.unmatched)} />
           </Card>
         </>
       )}

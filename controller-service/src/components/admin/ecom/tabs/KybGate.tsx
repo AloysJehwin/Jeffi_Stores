@@ -1,8 +1,14 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Check } from 'lucide-react'
 import { ActionButton, StatusBadge, type StatusMap } from '@/components/admin/kit'
 import { SERVICE_LABEL, type KybService } from '@controller/lib/kyb/requirements'
+import { known } from './tabs-text'
+
+// i18n-keys: controller.console.tenantTabs.kyc.services.*
+// i18n-keys: controller.console.tenantTabs.kyc.items.*
 
 // KYB at the approval buttons: where a service stands, and the 409 an approval route answers while it isn't complete.
 
@@ -27,14 +33,16 @@ const READINESS: StatusMap = {
 }
 
 export function KybBadge({ readiness: r }: { readiness?: KybReadiness }) {
+  const t = useTranslations('controller.console')
   if (!r) return null
   const state = r.verified ? 'verified' : r.ready ? 'ready' : 'todo'
   const title = r.todo.length
-    ? `To do: ${r.todo.map(t => t.label).join(', ')}`
+    ? t('tenantTabs.kyc.gate.todoList', { items: r.todo.map(m => m.label).join(', ') })
     : r.verified
-      ? 'Everything is verified.'
-      : 'Everything is in; some documents are waiting for review.'
-  return <StatusBadge status={state} map={READINESS} label={state === 'todo' ? `KYB: ${r.todo.length} to do` : undefined} title={title} />
+      ? t('tenantTabs.kyc.gate.allVerified')
+      : t('tenantTabs.kyc.gate.allIn')
+  const label = state === 'todo' ? t('tenantTabs.kyc.gate.todoCount', { count: String(r.todo.length) }) : t(`tenantTabs.kyc.gate.readiness.${state}`)
+  return <StatusBadge status={state} map={READINESS} label={label} title={title} />
 }
 
 /** An approval route's 409 for a service whose KYB isn't complete, or null for any other answer. */
@@ -55,8 +63,8 @@ export function KybBlocked({
   block,
   onForce,
   onCancel,
-  forceLabel = 'Approve anyway',
-  cancelLabel = 'Keep in review',
+  forceLabel: force,
+  cancelLabel: cancel,
   labels = {},
 }: {
   block: KybBlock
@@ -66,13 +74,17 @@ export function KybBlocked({
   cancelLabel?: string
   labels?: Partial<Record<string, string>>
 }) {
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
+  const forceLabel = force ?? t('tenantTabs.kyc.gate.approveAnyway')
+  const cancelLabel = cancel ?? t('tenantTabs.kyc.gate.keepInReview')
   const services = Object.entries(block.missing)
-  const name = (s: string) => labels[s] ?? SERVICE_LABEL[s as KybService] ?? s
+  const name = (s: string) => labels[s] ?? known(t, 'tenantTabs.kyc.services', s) ?? SERVICE_LABEL[s as KybService] ?? s
   // Named from the services the gate checked, not the owner-facing message (which names only the first).
   const names = services.map(([s]) => name(s))
   const headline = names.length
-    ? `The KYB isn’t complete for ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`
-    : block.error || 'The business’s KYB isn’t complete.'
+    ? t('tenantTabs.kyc.gate.notCompleteFor', { services: f.list(names) })
+    : block.error || t('tenantTabs.kyc.gate.notComplete')
   // Full width under the row it blocks: what is missing on the left, the two choices stacked on the right.
   return (
     <div role="alert" className="w-full min-w-0 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm sm:p-5">
@@ -87,7 +99,7 @@ export function KybBlocked({
                   <ul className="mt-1 space-y-1 text-foreground-muted">
                     {items.map(m => (
                       <li key={m.item} className="break-words">
-                        {m.label}
+                        {known(t, 'tenantTabs.kyc.items', m.item) ?? m.label}
                         {m.problem ? `: ${m.problem}` : ''}
                       </li>
                     ))}
@@ -106,8 +118,8 @@ export function KybBlocked({
               danger: true,
               onClick: onForce,
               confirm: {
-                title: `${forceLabel}?`,
-                message: 'The KYB isn’t complete. Do this only for a business you have verified another way. What is missing stays on the owner’s Business verification page.',
+                title: t('tenantTabs.kyc.gate.forceTitle', { action: forceLabel }),
+                message: t('tenantTabs.kyc.gate.forceMessage'),
                 confirmLabel: forceLabel,
                 variant: 'danger',
               },

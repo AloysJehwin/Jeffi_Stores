@@ -1,9 +1,9 @@
 import { Suspense } from 'react'
+import { useTranslations } from 'next-intl'
 import { GroupLabel } from '@/components/admin/kit/stats'
 import type { Period } from '@/lib/overview/period'
 import { PeriodBarLoading } from '../skeletons'
 import OverviewPeriodBar from './OverviewPeriodBar'
-import { GROUPS } from './header'
 import { QuickLinks } from './QuickLinks'
 import { CardLoading, KpisLoading } from './skeletons'
 import {
@@ -23,6 +23,7 @@ import {
 /** The period-bound sections remount on a new period (key), so each shows its skeleton while it reloads. */
 export function OverviewBody({ period }: { period: Period }) {
   const k = `${period.from}:${period.to}`
+  const t = useTranslations('controller.console')
   return (
     <>
       <QuickLinks />
@@ -33,46 +34,46 @@ export function OverviewBody({ period }: { period: Period }) {
         <KpisSection period={period} />
       </Suspense>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Suspense key={`revenue:${k}`} fallback={<CardLoading title="Platform revenue" chart className="xl:col-span-2" />}>
+        <Suspense key={`revenue:${k}`} fallback={<CardLoading title={t('overview.cards.platformRevenue')} chart className="xl:col-span-2" />}>
           <RevenueTrendSection period={period} className="xl:col-span-2" />
         </Suspense>
-        <Suspense fallback={<CardLoading title="Needs attention" rows={5} />}>
+        <Suspense fallback={<CardLoading title={t('overview.needsAttention')} rows={5} />}>
           <AttentionSection />
         </Suspense>
       </div>
 
-      <GroupLabel {...GROUPS.money} />
+      <GroupLabel title={t('overview.groups.money.title')} hint={t('overview.groups.money.hint')} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Suspense key={`stores:${k}`} fallback={<CardLoading title="Stores" rows={6} />}>
+        <Suspense key={`stores:${k}`} fallback={<CardLoading title={t('overview.cards.stores')} rows={6} />}>
           <StoresSection period={period} />
         </Suspense>
-        <Suspense key={`streams:${k}`} fallback={<CardLoading title="Revenue by stream" rows={6} />}>
+        <Suspense key={`streams:${k}`} fallback={<CardLoading title={t('overview.cards.revenueByStream')} rows={6} />}>
           <RevenueStreamsSection period={period} />
         </Suspense>
-        <Suspense key={`wallet:${k}`} fallback={<CardLoading title="Wallet top-ups vs spend" chart />}>
+        <Suspense key={`wallet:${k}`} fallback={<CardLoading title={t('overview.cards.walletVsSpend')} chart />}>
           <WalletSection period={period} />
         </Suspense>
       </div>
 
-      <GroupLabel {...GROUPS.usage} />
+      <GroupLabel title={t('overview.groups.usage.title')} hint={t('overview.groups.usage.hint')} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Suspense key={`messages:${k}`} fallback={<CardLoading title="Messages sent" rows={5} />}>
+        <Suspense key={`messages:${k}`} fallback={<CardLoading title={t('overview.cards.messagesSent')} rows={5} />}>
           <MessagingSection period={period} />
         </Suspense>
-        <Suspense key={`ai:${k}`} fallback={<CardLoading title="AI usage" rows={5} />}>
+        <Suspense key={`ai:${k}`} fallback={<CardLoading title={t('overview.cards.aiUsage')} rows={5} />}>
           <AiSection period={period} />
         </Suspense>
-        <Suspense fallback={<CardLoading title="Infrastructure" rows={5} />}>
+        <Suspense fallback={<CardLoading title={t('overview.cards.infrastructure')} rows={5} />}>
           <InfraSection />
         </Suspense>
       </div>
 
-      <GroupLabel {...GROUPS.activity} />
+      <GroupLabel title={t('overview.groups.activity.title')} hint={t('overview.groups.activity.hint')} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Suspense fallback={<CardLoading title="Recent activity" rows={8} />}>
+        <Suspense fallback={<CardLoading title={t('overview.cards.recentActivity')} rows={8} />}>
           <ActivitySection />
         </Suspense>
-        <Suspense key={`top:${k}`} fallback={<CardLoading title="Top stores" rows={5} />}>
+        <Suspense key={`top:${k}`} fallback={<CardLoading title={t('overview.cards.topStores')} rows={5} />}>
           <TopStoresSection period={period} />
         </Suspense>
       </div>

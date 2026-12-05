@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { DashCard } from '@/components/admin/dashboard'
 import { ErrorState } from '@/components/admin/kit/states'
 import type { Period } from '@/lib/overview/period'
@@ -21,9 +23,10 @@ export async function settle<T>(p: Promise<T>, what: string): Promise<T | null> 
 }
 
 export function SectionError({ title, className = '' }: { title: string; className?: string }) {
+  const t = useTranslations('controller.console')
   return (
     <DashCard className={`h-full ${className}`} title={title}>
-      <ErrorState bare title="Could not load this" body="Refresh the page to try again." />
+      <ErrorState bare title={t('overview.sectionError.title')} body={t('overview.sectionError.body')} />
     </DashCard>
   )
 }
@@ -41,50 +44,60 @@ export async function KpisSection({ period }: P) {
 
 export async function RevenueTrendSection({ period, className }: P & { className?: string }) {
   const r = await settle(getRevenue(period.from, period.to), 'revenue')
-  return r ? <RevenueTrendCard revenue={r} className={className} /> : <SectionError title="Platform revenue" className={className} />
+  const t = await getTranslations('controller.console')
+  return r ? <RevenueTrendCard revenue={r} className={className} /> : <SectionError title={t('overview.cards.platformRevenue')} className={className} />
 }
 
 export async function RevenueStreamsSection({ period }: P) {
   const r = await settle(getRevenue(period.from, period.to), 'revenue')
-  return r ? <RevenueStreamsCard revenue={r} /> : <SectionError title="Revenue by stream" />
+  const t = await getTranslations('controller.console')
+  return r ? <RevenueStreamsCard revenue={r} /> : <SectionError title={t('overview.cards.revenueByStream')} />
 }
 
 export async function WalletSection({ period }: P) {
   const r = await settle(getRevenue(period.from, period.to), 'revenue')
-  return r ? <WalletFlowCard revenue={r} /> : <SectionError title="Wallet top-ups vs spend" />
+  const t = await getTranslations('controller.console')
+  return r ? <WalletFlowCard revenue={r} /> : <SectionError title={t('overview.cards.walletVsSpend')} />
 }
 
 export async function StoresSection({ period }: P) {
   const s = await settle(getStores(period.from, period.to), 'stores')
-  return s ? <StoresCard stores={s} /> : <SectionError title="Stores" />
+  const t = await getTranslations('controller.console')
+  return s ? <StoresCard stores={s} /> : <SectionError title={t('overview.cards.stores')} />
 }
 
 export async function MessagingSection({ period }: P) {
   const u = await settle(getUsage(period.from, period.to), 'usage')
-  return u ? <MessagingCard usage={u} /> : <SectionError title="Messages sent" />
+  const t = await getTranslations('controller.console')
+  return u ? <MessagingCard usage={u} /> : <SectionError title={t('overview.cards.messagesSent')} />
 }
 
 export async function AiSection({ period }: P) {
   const u = await settle(getUsage(period.from, period.to), 'usage')
-  return u ? <AiCard usage={u} /> : <SectionError title="AI usage" />
+  const t = await getTranslations('controller.console')
+  return u ? <AiCard usage={u} /> : <SectionError title={t('overview.cards.aiUsage')} />
 }
 
 export async function TopStoresSection({ period }: P) {
-  const t = await settle(getTopStores(period.from, period.to), 'top stores')
-  return t ? <TopStoresCard top={t} /> : <SectionError title="Top stores" />
+  const top = await settle(getTopStores(period.from, period.to), 'top stores')
+  const t = await getTranslations('controller.console')
+  return top ? <TopStoresCard top={top} /> : <SectionError title={t('overview.cards.topStores')} />
 }
 
 export async function AttentionSection({ className }: { className?: string }) {
   const items = await settle(getAttention(), 'attention')
-  return items ? <AttentionCard items={items} className={className} /> : <SectionError title="Needs attention" className={className} />
+  const t = await getTranslations('controller.console')
+  return items ? <AttentionCard items={items} className={className} /> : <SectionError title={t('overview.needsAttention')} className={className} />
 }
 
 export async function InfraSection() {
   const i = await settle(getInfra(), 'infrastructure')
-  return i ? <InfraCard infra={i} /> : <SectionError title="Infrastructure" />
+  const t = await getTranslations('controller.console')
+  return i ? <InfraCard infra={i} /> : <SectionError title={t('overview.cards.infrastructure')} />
 }
 
 export async function ActivitySection() {
   const rows = await settle(getActivity(), 'activity')
-  return rows ? <ActivityCard rows={rows} /> : <SectionError title="Recent activity" />
+  const t = await getTranslations('controller.console')
+  return rows ? <ActivityCard rows={rows} /> : <SectionError title={t('overview.cards.recentActivity')} />
 }

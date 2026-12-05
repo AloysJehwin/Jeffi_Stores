@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
-import { api, Badge, when } from '@/components/admin/kit/core'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
+import { api, Badge } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
 import { RUN_STATUS_TONE, WF_API, type RunListRow } from '../types'
 
@@ -10,12 +12,14 @@ import { RUN_STATUS_TONE, WF_API, type RunListRow } from '../types'
 export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect, onClose, refreshKey = 0 }: { workflowId: string; selectedRunId: string | null; onSelect: (runId: string | null) => void; onClose: () => void; refreshKey?: number }) {
   const [rows, setRows] = useState<RunListRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const tw = useTranslations('controller.workflows')
+  const fmt = createFormatters(useLocale())
   const load = useCallback(async () => {
     const { ok, data } = await api<{ runs: RunListRow[] }>(`${WF_API}/${workflowId}/runs`)
-    if (!ok) return setError(data.error || 'Could not load the runs')
+    if (!ok) return setError(data.error || tw('canvas.executions.loadError'))
     setError(null)
     setRows(data.runs.slice(0, 50))
-  }, [workflowId])
+  }, [workflowId, tw])
   useEffect(() => {
     load()
   }, [load, refreshKey])
@@ -25,12 +29,12 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
   }, [load])
 
   return (
-    <aside aria-label="Executions" data-testid="executions-sidebar" className="nodrag absolute bottom-28 left-3 top-14 z-10 flex w-64 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
+    <aside aria-label={tw('canvas.executions.title')} data-testid="executions-sidebar" className="nodrag absolute bottom-28 left-3 top-14 z-10 flex w-64 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
       <div className="flex items-center gap-1 border-b border-border-default px-3 py-2">
-        <h3 className="text-xs font-semibold text-foreground">Executions</h3>
+        <h3 className="text-xs font-semibold text-foreground">{tw('canvas.executions.title')}</h3>
         <span className="ml-auto flex items-center gap-1">
-          <IconButton icon={RefreshCw} label="Refresh executions" onClick={load} />
-          <IconButton icon={X} label="Close executions" onClick={onClose} />
+          <IconButton icon={RefreshCw} label={tw('canvas.executions.refresh')} onClick={load} />
+          <IconButton icon={X} label={tw('canvas.executions.close')} onClick={onClose} />
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -39,7 +43,7 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
         ) : !rows ? (
           <div className="h-16 animate-pulse rounded bg-surface-secondary" />
         ) : rows.length === 0 ? (
-          <p className="text-xs text-foreground-muted">No runs yet.</p>
+          <p className="text-xs text-foreground-muted">{tw('canvas.executions.none')}</p>
         ) : (
           <ul className="space-y-1">
             {rows.map(r => (
@@ -51,8 +55,9 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
                   className={`w-full rounded-md border px-2 py-1.5 text-left text-xs ${selectedRunId === r.id ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <span className="flex items-center gap-1.5">
-                    <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{r.status}</Badge>
-                    <span className="ml-auto text-[10px] text-foreground-muted">{when(r.started_at)}</span>
+                    {/* i18n-keys: controller.workflows.canvas.runStatus.* */}
+                    <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{tw.has(`canvas.runStatus.${r.status}`) ? tw(`canvas.runStatus.${r.status}`) : r.status}</Badge>
+                    <span className="ml-auto text-[10px] text-foreground-muted">{r.started_at ? fmt.date(r.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-foreground">{r.contact?.name ?? r.subject?.label ?? '-'}</span>
                 </button>

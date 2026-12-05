@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -11,10 +12,12 @@ export type BulkMeta = { key: string; value: string } | null
 type Action = { kind: 'rerun'; version: 'original' | 'latest' } | { kind: 'cancel' }
 type Result = { count: number; capped: boolean; done?: number; failed?: { runId: string; reason: string }[] }
 
-const ACTIONS: { id: string; label: string; action: Action; verb: string }[] = [
-  { id: 'rerun-original', label: 'Re-run from failed node', action: { kind: 'rerun', version: 'original' }, verb: 're-run from the node they failed at, on their own version' },
-  { id: 'rerun-latest', label: 'Re-run on latest version', action: { kind: 'rerun', version: 'latest' }, verb: 're-run from the node they failed at, on the latest published version' },
-  { id: 'cancel', label: 'Cancel open runs', action: { kind: 'cancel' }, verb: 'cancel' },
+// `label` and `sentence` are keys under runs.bulk.
+// i18n-keys: controller.workflows.runs.bulk.*
+const ACTIONS: { id: string; label: string; action: Action; sentence: string }[] = [
+  { id: 'rerun-original', label: 'rerunFailed', action: { kind: 'rerun', version: 'original' }, sentence: 'willRerun' },
+  { id: 'rerun-latest', label: 'rerunLatest', action: { kind: 'rerun', version: 'latest' }, sentence: 'willRerunLatest' },
+  { id: 'cancel', label: 'cancelOpen', action: { kind: 'cancel' }, sentence: 'willCancel' },
 ]
 
 /**
@@ -22,6 +25,7 @@ const ACTIONS: { id: string; label: string; action: Action; verb: string }[] = [
  * Choosing one counts the runs first and asks for confirmation inline; nothing happens before the confirm.
  */
 export default function BulkBar({ filters, meta = null, only, label }: { filters: Record<string, string>; meta?: BulkMeta; /** Just "re-run from the failed node", worded by `label`. */ only?: boolean; label?: string }) {
+  const tr = useTranslations('controller.workflows.runs')
   const canWrite = useCanWrite('ecom_outreach:write')
   const [pick, setPick] = useState<(typeof ACTIONS)[number] | null>(null)
   const [preview, setPreview] = useState<Result | null>(null)
@@ -37,7 +41,7 @@ export default function BulkBar({ filters, meta = null, only, label }: { filters
     setBusy(true)
     const { ok, data } = await api<Result>(`${WF_API}/runs/bulk`, { method: 'POST', json: body(a.action, false) })
     setBusy(false)
-    if (!ok) return setError(data.error || 'Could not count the runs')
+    if (!ok) return setError(data.error || tr('bulk.countFailed'))
     setPick(a)
     setPreview(data)
   }
@@ -48,26 +52,30 @@ export default function BulkBar({ filters, meta = null, only, label }: { filters
     setBusy(false)
     setPick(null)
     setPreview(null)
-    if (!ok) return setError(data.error || 'The bulk action failed')
+    if (!ok) return setError(data.error || tr('bulk.failed'))
     const failed = data.failed?.length ?? 0
-    setMessage(`${data.done ?? 0} of ${data.count} runs done${failed ? `, ${failed} could not be (${[...new Set(data.failed!.map(f => f.reason))].slice(0, 3).join(', ')})` : ''}${data.capped ? '. More runs match: run it again for the rest.' : ''}`)
+    const values = { done: data.done ?? 0, total: data.count }
+    const summary = failed
+      ? tr('bulk.doneWithFailures', { ...values, failed, reasons: [...new Set(data.failed!.map(f => f.reason))].slice(0, 3).join(', ') })
+      : tr('bulk.done', values)
+    setMessage(data.capped ? tr('bulk.moreMatch', { summary }) : summary)
   }
 
   const shown = only ? ACTIONS.slice(0, 1) : ACTIONS
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="bulk-bar">
       {pick && preview ? (
-        <span className="flex flex-wrap items-center gap-2" role="group" aria-label="Confirm bulk action">
+        <span className="flex flex-wrap items-center gap-2" role="group" aria-label={tr('bulk.confirmAria')}>
           <span className="text-foreground">
-            {preview.count === 0 ? 'No runs match.' : `${preview.count} run${preview.count === 1 ? '' : 's'} will be ${pick.verb}.${preview.capped ? ' More match; 500 at a time.' : ''}`}
+            {preview.count === 0 ? tr('bulk.noMatch') : `${tr(`bulk.${pick.sentence}`, { count: preview.count })}${preview.capped ? ` ${tr('bulk.capped')}` : ''}`}
           </span>
-          {preview.count > 0 && <FormButton type="button" pending={busy} pendingLabel="Working…" onClick={confirm}>Confirm {preview.count}</FormButton>}
-          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => { setPick(null); setPreview(null) }}>Back</FormButton>
+          {preview.count > 0 && <FormButton type="button" pending={busy} pendingLabel={tr('bulk.working')} onClick={confirm}>{tr('bulk.confirm', { count: preview.count })}</FormButton>}
+          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => { setPick(null); setPreview(null) }}>{tr('bulk.back')}</FormButton>
         </span>
       ) : (
         shown.map(a => (
           <FormButton key={a.id} type="button" variant="secondary" disabled={busy} onClick={() => choose(a)}>
-            {only && label ? label : a.label}
+            {only && label ? label : tr(`bulk.${a.label}`)}
           </FormButton>
         ))
       )}

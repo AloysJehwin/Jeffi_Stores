@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { DashCard } from '@/components/admin/dashboard'
 import { Sk } from '@/components/admin/kit/skeleton'
 
@@ -6,10 +7,14 @@ import { Sk } from '@/components/admin/kit/skeleton'
 
 export const KPI_LABELS = ['Platform revenue', 'MRR', 'Wallet top-ups', 'Wallet spend', 'New signups', 'Live stores', 'Messages sent', 'AI calls']
 
+const KPI_KEY: Record<string, string> = { 'Platform revenue': 'platformRevenue', MRR: 'mrr', 'Wallet top-ups': 'walletTopups', 'Wallet spend': 'walletSpend', 'New signups': 'newSignups', 'Live stores': 'liveStores', 'Messages sent': 'messagesSent', 'AI calls': 'aiCalls' }
+
 export function KpisLoading() {
+  const t = useTranslations('controller.console')
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-busy="true">
-      {KPI_LABELS.map(l => (
+      {/* i18n-keys: controller.console.overview.kpi.* */}
+      {KPI_LABELS.map(l => t(`overview.kpi.${KPI_KEY[l]}`)).map(l => (
         <DashCard key={l} className="h-full">
           <div className="flex items-end justify-between gap-2">
             <div className="min-w-0">

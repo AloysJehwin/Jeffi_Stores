@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
 import { FormButton, TextArea, TextInput } from '@/components/admin/kit/form'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -11,6 +12,7 @@ const parseTags = (s: string) => [...new Set(s.split(',').map(t => t.trim().toLo
 
 /** A note and tags on the run. An annotated run is kept past the retention period and can be found by its tag. */
 export default function RunAnnotation({ runId, annotation, onSaved }: { runId: string; annotation: Annotation | null; onSaved?: (a: Annotation | null) => void }) {
+  const tr = useTranslations('controller.workflows.runs')
   const canWrite = useCanWrite('ecom_outreach:write')
   const [note, setNote] = useState(annotation?.note ?? '')
   const [tags, setTags] = useState((annotation?.tags ?? []).join(', '))
@@ -30,7 +32,7 @@ export default function RunAnnotation({ runId, annotation, onSaved }: { runId: s
     setError(null)
     const { ok, data } = await api<{ annotation: Annotation | null }>(`${WF_API}/runs/${runId}/annotation`, { method: 'PUT', json: { note, tags: parseTags(tags) } })
     setBusy(false)
-    if (!ok) return setError(data.error || 'Could not save the note')
+    if (!ok) return setError(data.error || tr('annotation.saveFailed'))
     setDirty(false)
     setSaved(true)
     onSaved?.(data.annotation)
@@ -41,11 +43,11 @@ export default function RunAnnotation({ runId, annotation, onSaved }: { runId: s
     <div className="space-y-2" data-testid="run-annotation">
       {canWrite ? (
         <>
-          <TextArea aria-label="Run note" rows={2} maxLength={500} placeholder="Note" value={note} onChange={e => { setNote(e.target.value); setDirty(true); setSaved(false) }} />
-          <TextInput aria-label="Run tags" placeholder="Tags, separated by commas" value={tags} onChange={e => { setTags(e.target.value); setDirty(true); setSaved(false) }} />
+          <TextArea aria-label={tr('annotation.noteAria')} rows={2} maxLength={500} placeholder={tr('annotation.notePlaceholder')} value={note} onChange={e => { setNote(e.target.value); setDirty(true); setSaved(false) }} />
+          <TextInput aria-label={tr('annotation.tagsAria')} placeholder={tr('annotation.tagsPlaceholder')} value={tags} onChange={e => { setTags(e.target.value); setDirty(true); setSaved(false) }} />
           <div className="flex items-center gap-2">
-            <FormButton type="button" variant="secondary" pending={busy} pendingLabel="Saving…" disabled={!dirty} onClick={save}>Save note</FormButton>
-            {saved && <span role="status" className="text-xs text-foreground-muted">Saved. This run is kept past retention while it has a note or tags.</span>}
+            <FormButton type="button" variant="secondary" pending={busy} pendingLabel={tr('annotation.saving')} disabled={!dirty} onClick={save}>{tr('annotation.save')}</FormButton>
+            {saved && <span role="status" className="text-xs text-foreground-muted">{tr('annotation.saved')}</span>}
           </div>
         </>
       ) : (

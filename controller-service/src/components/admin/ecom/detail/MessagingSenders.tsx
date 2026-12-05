@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import SenderCard, { CHANNEL_LABEL, day } from '@/components/admin/messaging/SenderCard'
+import { useLocale, useTranslations } from 'next-intl'
+import SenderCard, { CHANNEL_LABEL } from '@/components/admin/messaging/SenderCard'
 import NumberBuyPanel from '@/components/admin/messaging/NumberBuyPanel'
 import { AUDIENCE_CHANNELS, type SenderAudience } from '@/lib/messaging/audiences'
 import type { TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 import type { EntitlementState, MessagingAddonStatus } from '@/lib/billing/messaging-addon'
+import { dateIN } from '../cells'
 
 // A store's numbers, set by the platform administrator: customer-facing (shoppers: orders, OTPs, support, the
 // shopper assistant) and admin-facing (staff: the admin assistant, staff OTPs). The store's own Settings → Numbers
@@ -13,11 +15,10 @@ import type { EntitlementState, MessagingAddonStatus } from '@/lib/billing/messa
 
 type Channel = 'sms' | 'whatsapp'
 
-const TIER_LABEL: Record<MessagingAddonStatus['tier'], string> = { none: 'Not bought', sms: 'SMS', whatsapp: 'WhatsApp', both: 'SMS & WhatsApp' }
-
+// title and blurb are keys. i18n-keys: controller.console.tenantDetail.messaging.*
 const GROUPS: { audience: SenderAudience; title: string; blurb: string }[] = [
-  { audience: 'customer', title: 'Customer-facing', blurb: 'Shoppers: order updates, OTPs, campaigns, support and the shopper assistant. WhatsApp and SMS.' },
-  { audience: 'admin', title: 'Admin-facing', blurb: 'Store staff: the admin assistant and staff sign-in codes. WhatsApp only; empty = the customer-facing number.' },
+  { audience: 'customer', title: 'customerTitle', blurb: 'customerBlurb' },
+  { audience: 'admin', title: 'adminTitle', blurb: 'adminBlurb' },
 ]
 
 export default function MessagingSenders({
@@ -37,6 +38,11 @@ export default function MessagingSenders({
   entitlement: Record<Channel, EntitlementState>
 }) {
   const [entitlement, setEntitlement] = useState(initial)
+  const t = useTranslations('controller.console')
+  const locale = useLocale()
+  // SMS and WhatsApp are product names.
+  const tierName = (tier: MessagingAddonStatus['tier']) =>
+    tier === 'sms' ? 'SMS' : tier === 'whatsapp' ? 'WhatsApp' : t(`tenantDetail.messaging.tier.${tier}`)
   const find = (channel: Channel, audience: SenderAudience) => senders.find(s => s.channel === channel && s.audience === audience) ?? null
   const url = (channel: Channel, audience: SenderAudience) => `/api/admin/ecom/${tenantId}/messaging-senders/${channel}?audience=${audience}`
 
@@ -44,12 +50,12 @@ export default function MessagingSenders({
     <div className="space-y-5 min-w-0">
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-foreground-muted font-medium">Add-on</dt>
-          <dd className="font-semibold text-foreground mt-0.5">{addon.active ? TIER_LABEL[addon.tier] : addon.tier === 'none' ? 'Not bought' : `${TIER_LABEL[addon.tier]} (lapsed)`}</dd>
+          <dt className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('tenantDetail.messaging.addon')}</dt>
+          <dd className="font-semibold text-foreground mt-0.5">{addon.active || addon.tier === 'none' ? tierName(addon.tier) : t('tenantDetail.messaging.lapsed', { tier: tierName(addon.tier) })}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{addon.active ? 'Paid until' : 'Ended'}</dt>
-          <dd className="font-semibold text-foreground mt-0.5">{addon.until ? day(addon.until) : '—'}</dd>
+          <dt className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{addon.active ? t('tenantDetail.messaging.paidUntil') : t('tenantDetail.messaging.ended')}</dt>
+          <dd className="font-semibold text-foreground mt-0.5">{addon.until ? dateIN(addon.until, locale) : '—'}</dd>
         </div>
       </dl>
 
@@ -57,8 +63,8 @@ export default function MessagingSenders({
         <section key={g.audience} className={`space-y-3 min-w-0 ${i > 0 ? 'border-t border-border-default pt-5' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-foreground">{g.title}</h3>
-              <p className="mt-0.5 text-xs text-foreground-muted">{g.blurb}</p>
+              <h3 className="text-sm font-semibold text-foreground">{t(`tenantDetail.messaging.${g.title}`)}</h3>
+              <p className="mt-0.5 text-xs text-foreground-muted">{t(`tenantDetail.messaging.${g.blurb}`)}</p>
             </div>
             <NumberBuyPanel tenantId={tenantId} audience={g.audience} storeName={storeName} rows={senders.filter(s => s.audience === g.audience)} />
           </div>
@@ -75,20 +81,20 @@ export default function MessagingSenders({
                 onChange={d => d.entitlement && setEntitlement(e => ({ ...e, [ch]: d.entitlement as EntitlementState }))}
                 empty={
                   g.audience === 'customer'
-                    ? `No number assigned. The store can't send ${CHANNEL_LABEL[ch]} until one is.`
-                    : `Not set: staff messages use the customer-facing ${CHANNEL_LABEL[ch]} number.`
+                    ? t('tenantDetail.messaging.noNumberAssigned', { channel: CHANNEL_LABEL[ch] })
+                    : t('tenantDetail.messaging.notSet', { channel: CHANNEL_LABEL[ch] })
                 }
                 badge={sender => {
                   const state = entitlement[ch]
-                  if (state === 'addon') return sender ? { tone: 'amber', label: 'Assigned, add-on missing' } : { tone: 'muted', label: 'No number' }
-                  if (!sender) return g.audience === 'customer' ? { tone: 'muted', label: 'No number' } : { tone: 'muted', label: 'Uses customer number' }
-                  if (sender.status === 'pending') return { tone: 'amber', label: 'Waiting for WhatsApp' }
-                  return { tone: 'green', label: 'Live' }
+                  if (state === 'addon') return sender ? { tone: 'amber', label: t('tenantDetail.messaging.addonMissing') } : { tone: 'muted', label: t('tenantDetail.messaging.noNumber') }
+                  if (!sender) return g.audience === 'customer' ? { tone: 'muted', label: t('tenantDetail.messaging.noNumber') } : { tone: 'muted', label: t('tenantDetail.messaging.usesCustomer') }
+                  if (sender.status === 'pending') return { tone: 'amber', label: t('tenantDetail.messaging.waitingWhatsApp') }
+                  return { tone: 'green', label: t('tenantDetail.messaging.live') }
                 }}
                 note={sender =>
                   entitlement[ch] === 'addon' ? (
                     <p className="text-xs text-amber-600 dark:text-amber-400">
-                      The store&apos;s add-on doesn&apos;t cover {CHANNEL_LABEL[ch]}. {sender ? 'This number is not used' : 'A number assigned now is not used'} until the owner buys it in the ecom portal (Billing).
+                      {t(sender ? 'tenantDetail.messaging.notCoveredAssigned' : 'tenantDetail.messaging.notCoveredUnassigned', { channel: CHANNEL_LABEL[ch] })}
                     </p>
                   ) : null
                 }
@@ -99,8 +105,7 @@ export default function MessagingSenders({
       ))}
 
       <p className="text-xs text-foreground-muted">
-        Twilio and AWS keys come from the platform&apos;s secrets. One number serves one audience. Point each number&apos;s incoming-message webhook at{' '}
-        <code className="text-[11px]">/api/webhooks/twilio</code> (Twilio) or the AWS SNS topic: the number messaged decides the store and audience.
+        {t.rich('tenantDetail.messaging.footer', { code: c => <code className="text-[11px]">{c}</code> })}
       </p>
     </div>
   )

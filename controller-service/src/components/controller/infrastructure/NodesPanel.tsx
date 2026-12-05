@@ -1,5 +1,7 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Unplug } from 'lucide-react'
 import { Table, type Col } from '@/components/admin/kit/core'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
@@ -7,29 +9,31 @@ import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls } from '@/components/admin/kit/tones'
 import type { ClusterState, NodeRow } from '@controller/lib/infrastructure/cluster'
 import UsageBar from './UsageBar'
-import { CLOUD_LABEL, ago, cores, gib } from './format'
+import { ago, cloudLabel, cores, gib, type Translate } from './format'
 
-const ROLE_LABEL: Record<string, string> = {
-  core: 'Core',
-  edge: 'Tenant edge',
-  'pool-basic': 'Shared pool',
-  dedicated: 'Store server',
-  'control-plane': 'Control plane',
-  worker: 'Worker',
+// i18n-keys: controller.console.infrastructure.role.*
+const ROLE_KEY: Record<string, string> = {
+  core: 'core',
+  edge: 'edge',
+  'pool-basic': 'poolBasic',
+  dedicated: 'dedicated',
+  'control-plane': 'controlPlane',
+  worker: 'worker',
 }
 
 /** Why the cluster can't be read, and how to connect it. */
 export function ClusterNotConnected({ reason, kubeconfig }: { reason: string; kubeconfig: string | null }) {
+  const t = useTranslations('controller.console')
+  const code = (chunks: React.ReactNode) => <code className="font-mono text-xs">{chunks}</code>
   return (
     <EmptyState
       icon={<Unplug className="h-5 w-5" />}
-      title="Cluster not connected"
+      title={t('infrastructure.nodes.notConnectedTitle')}
       body={
         <span className="block space-y-1">
           <span className="block">{reason}</span>
           <span className="block">
-            In the cluster the controller reads it with its ServiceAccount. Elsewhere, set <code className="font-mono text-xs">INFRA_KUBECONFIG</code> to a
-            kubeconfig file for the Jeffi cluster{kubeconfig ? ` (now ${kubeconfig})` : ''}; the default kubectl context is never used.
+            {kubeconfig ? t.rich('infrastructure.nodes.howToConnectWithPath', { path: kubeconfig, code }) : t.rich('infrastructure.nodes.howToConnect', { code })}
           </span>
         </span>
       }
@@ -37,10 +41,10 @@ export function ClusterNotConnected({ reason, kubeconfig }: { reason: string; ku
   )
 }
 
-const cols: Col<NodeRow>[] = [
+const nodeCols = (t: Translate): Col<NodeRow>[] => [
   {
     key: 'name',
-    label: 'Node',
+    label: t('infrastructure.nodes.node'),
     sort: n => n.name,
     render: n => (
       <div className="min-w-0">
@@ -49,75 +53,87 @@ const cols: Col<NodeRow>[] = [
       </div>
     ),
   },
-  { key: 'cloud', label: 'Cloud', sort: n => n.cloud, render: n => CLOUD_LABEL[n.cloud] ?? n.cloud },
+  { key: 'cloud', label: t('infrastructure.nodes.cloud'), sort: n => n.cloud, render: n => cloudLabel(t, n.cloud) },
   {
     key: 'role',
-    label: 'Role',
+    label: t('infrastructure.nodes.role'),
     sort: n => n.role,
     render: n => (
       <div>
-        <p>{ROLE_LABEL[n.role] ?? n.role}</p>
+        <p>{ROLE_KEY[n.role] ? t(`infrastructure.role.${ROLE_KEY[n.role]}`) : n.role}</p>
         {n.tenant && <p className="text-[11px] text-foreground-muted">{n.tenant}</p>}
       </div>
     ),
   },
   {
     key: 'ready',
-    label: 'Ready',
+    label: t('infrastructure.nodes.ready'),
     sort: n => (n.ready ? 1 : 0),
     render: n => (
-      <span className={badgeCls(!n.ready ? 'red' : n.unschedulable ? 'amber' : 'green')}>{!n.ready ? 'Not ready' : n.unschedulable ? 'Cordoned' : 'Ready'}</span>
+      <span className={badgeCls(!n.ready ? 'red' : n.unschedulable ? 'amber' : 'green')}>
+        {!n.ready ? t('infrastructure.nodes.notReady') : n.unschedulable ? t('infrastructure.nodes.cordoned') : t('infrastructure.nodes.ready')}
+      </span>
     ),
   },
   {
     key: 'cpu',
-    label: 'CPU',
+    label: t('infrastructure.nodes.cpu'),
     sort: n => (n.cpu.used ?? n.cpu.requested) / (n.cpu.allocatable || 1),
     render: n => (
       <UsageBar
         part={n.cpu.used ?? n.cpu.requested}
         whole={n.cpu.allocatable}
-        label={`${cores(n.cpu.used ?? n.cpu.requested)} / ${cores(n.cpu.allocatable)} cores${n.cpu.used == null ? ' requested' : ''}`}
-        title={`Capacity ${cores(n.cpu.capacity)} · requested ${cores(n.cpu.requested)}${n.cpu.used != null ? ` · in use ${cores(n.cpu.used)}` : ''}`}
+        label={t(n.cpu.used == null ? 'infrastructure.nodes.coresRequested' : 'infrastructure.nodes.cores', { used: cores(n.cpu.used ?? n.cpu.requested), total: cores(n.cpu.allocatable) })}
+        title={
+          n.cpu.used != null
+            ? t('infrastructure.nodes.capacityTitleInUse', { capacity: cores(n.cpu.capacity), requested: cores(n.cpu.requested), used: cores(n.cpu.used) })
+            : t('infrastructure.nodes.capacityTitle', { capacity: cores(n.cpu.capacity), requested: cores(n.cpu.requested) })
+        }
       />
     ),
   },
   {
     key: 'memory',
-    label: 'Memory',
+    label: t('infrastructure.nodes.memory'),
     sort: n => (n.memory.used ?? n.memory.requested) / (n.memory.allocatable || 1),
     render: n => (
       <UsageBar
         part={n.memory.used ?? n.memory.requested}
         whole={n.memory.allocatable}
-        label={`${gib(n.memory.used ?? n.memory.requested)} / ${gib(n.memory.allocatable)}${n.memory.used == null ? ' requested' : ''}`}
-        title={`Capacity ${gib(n.memory.capacity)} · requested ${gib(n.memory.requested)}${n.memory.used != null ? ` · in use ${gib(n.memory.used)}` : ''}`}
+        label={t(n.memory.used == null ? 'infrastructure.nodes.memoryRequested' : 'infrastructure.nodes.memoryUsed', { used: gib(n.memory.used ?? n.memory.requested), total: gib(n.memory.allocatable) })}
+        title={
+          n.memory.used != null
+            ? t('infrastructure.nodes.capacityTitleInUse', { capacity: gib(n.memory.capacity), requested: gib(n.memory.requested), used: gib(n.memory.used) })
+            : t('infrastructure.nodes.capacityTitle', { capacity: gib(n.memory.capacity), requested: gib(n.memory.requested) })
+        }
       />
     ),
   },
-  { key: 'pods', label: 'Pods', num: true, sort: n => n.pods.running, render: n => `${n.pods.running} / ${n.pods.capacity || '—'}` },
-  { key: 'age', label: 'Joined', sort: n => n.createdAt ?? '', render: n => <span className="text-foreground-muted">{ago(n.createdAt)}</span> },
+  { key: 'pods', label: t('infrastructure.nodes.pods'), num: true, sort: n => n.pods.running, render: n => `${n.pods.running} / ${n.pods.capacity || '—'}` },
+  { key: 'age', label: t('infrastructure.nodes.joined'), sort: n => n.createdAt ?? '', render: n => <span className="text-foreground-muted">{ago(t, n.createdAt)}</span> },
 ]
 
 /** The cluster's nodes across both clouds. */
 export default function NodesPanel({ cluster }: { cluster: ClusterState }) {
+  const t = useTranslations('controller.console')
+  const f = createFormatters(useLocale())
   if (!cluster.connected) return <ClusterNotConnected reason={cluster.reason} kubeconfig={cluster.kubeconfig} />
   const ready = cluster.nodes.filter(n => n.ready).length
   return (
     <div className="space-y-4">
-      <Card title={`Cluster ${cluster.name}`} hint={cluster.metrics ? undefined : 'metrics-server did not answer: CPU and memory show what pods request, not what they use.'}>
+      <Card title={t('infrastructure.nodes.clusterName', { name: cluster.name })} hint={cluster.metrics ? undefined : t('infrastructure.nodes.noMetrics')}>
         <Fields cols={3}>
-          <Field label="API server" value={cluster.server} mono />
-          <Field label="Version" value={cluster.version ?? '—'} />
-          <Field label="Read through" value={cluster.mode === 'in-cluster' ? 'ServiceAccount (in cluster)' : 'INFRA_KUBECONFIG'} />
-          <Field label="Nodes ready" value={`${ready} of ${cluster.nodes.length}`} />
-          <Field label="Clouds" value={[...new Set(cluster.nodes.map(n => CLOUD_LABEL[n.cloud] ?? n.cloud))].join(', ') || '—'} />
-          <Field label="Read" value={new Date(cluster.at).toLocaleTimeString('en-IN')} />
+          <Field label={t('infrastructure.nodes.apiServer')} value={cluster.server} mono />
+          <Field label={t('infrastructure.nodes.version')} value={cluster.version ?? '—'} />
+          <Field label={t('infrastructure.nodes.readThrough')} value={cluster.mode === 'in-cluster' ? t('infrastructure.nodes.serviceAccount') : 'INFRA_KUBECONFIG'} />
+          <Field label={t('infrastructure.nodes.nodesReady')} value={t('infrastructure.nodes.readyOf', { ready, total: cluster.nodes.length })} />
+          <Field label={t('infrastructure.nodes.clouds')} value={[...new Set(cluster.nodes.map(n => cloudLabel(t, n.cloud)))].join(', ') || '—'} />
+          <Field label={t('infrastructure.nodes.readAt')} value={f.date(cluster.at, { hour: 'numeric', minute: 'numeric', second: 'numeric' })} />
         </Fields>
       </Card>
-      <Card title="Nodes" flush>
+      <Card title={t('infrastructure.nodes.title')} flush>
         <div className="px-2 pb-3 sm:px-3">
-          <Table rows={cluster.nodes} cols={cols} rowKey={n => n.name} empty="The cluster has no nodes." noun="nodes" pageSize={25} />
+          <Table rows={cluster.nodes} cols={nodeCols(t)} rowKey={n => n.name} empty={t('infrastructure.nodes.empty')} noun={t('infrastructure.nodes.noun')} pageSize={25} />
         </div>
       </Card>
     </div>

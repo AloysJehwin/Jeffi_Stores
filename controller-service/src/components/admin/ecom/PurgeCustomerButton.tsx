@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { usePrompt } from '@/contexts/ConfirmContext'
@@ -45,36 +46,40 @@ export function usePurgeCustomer() {
   const prompt = usePrompt()
   const toast = useActionToast()
   const router = useRouter()
+  const t = useTranslations('controller.console')
   return useCallback(
-    async (t: PurgeTarget, onConfirmed?: () => void, after?: string) => {
+    async (store: PurgeTarget, onConfirmed?: () => void, after?: string) => {
+      const { slug } = store
       const typed = await prompt({
-        title: `Delete "${t.slug}" permanently?`,
-        message: `${PURGE_WARNING}\n\nType ${t.slug} to confirm.`,
-        placeholder: t.slug,
-        confirmLabel: 'Delete everything',
+        title: t('tenants.purge.title', { slug }),
+        message: `${t('tenants.purge.warning')}\n\n${t('tenants.purge.typeToConfirm', { slug })}`,
+        placeholder: slug,
+        confirmLabel: t('tenants.purge.confirm'),
       })
       if (typed == null) return false
-      if (typed !== t.slug) {
-        toast.error(`That doesn't match ${t.slug}; nothing was deleted.`)
+      if (typed !== slug) {
+        toast.error(t('tenants.purge.mismatch', { slug }))
         return false
       }
       onConfirmed?.()
-      const [r] = await purgeCustomers([t])
+      const [r] = await purgeCustomers([store])
       if (!r.ok) {
-        toast.error(`${t.slug}: ${r.error}`)
+        toast.error(`${slug}: ${r.error === 'Network error' ? t('tenants.purge.networkError') : r.error}`)
         return false
       }
-      toast.success(`Deleted ${t.slug}`)
+      toast.success(t('tenants.purge.deleted', { slug }))
       if (after) router.push(after)
       else router.refresh()
       return true
     },
-    [prompt, toast, router]
+    [prompt, toast, router, t]
   )
 }
 
 // afterHref: where to go once deleted (a detail page would 404 on refresh).
 export default function PurgeCustomerButton({ tenantId, slug, variant = 'button', afterHref }: { tenantId: string; slug: string; variant?: 'button' | 'menu'; afterHref?: string }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const purge = usePurgeCustomer()
   const [busy, setBusy] = useState(false)
   const run = async (e: React.MouseEvent) => {
@@ -90,9 +95,9 @@ export default function PurgeCustomerButton({ tenantId, slug, variant = 'button'
       ? 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
       : 'inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors'
   return (
-    <button type="button" onClick={run} disabled={busy} className={cls} title="Permanently delete this store, its servers and its backups">
+    <button type="button" onClick={run} disabled={busy} className={cls} title={t('tenants.purge.buttonTitle')}>
       <Trash2 className={variant === 'menu' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
-      {busy ? 'Deleting…' : 'Delete'}
+      {busy ? t('tenants.purge.deleting') : tc('actions.delete')}
     </button>
   )
 }

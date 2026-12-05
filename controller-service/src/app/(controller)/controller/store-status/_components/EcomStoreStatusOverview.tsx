@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters, type Formatters } from '@jeffi/i18n'
 import { Activity } from 'lucide-react'
 import { AttentionList } from '@/components/admin/overview/kit'
 import {
@@ -12,7 +14,6 @@ import {
   Badge,
   btnGhost,
   count,
-  when,
   type Col,
   type Tone,
 } from '@/components/admin/channels/ui'
@@ -20,6 +21,8 @@ import type { EcomStoreStatusOverview as Data } from '@controller/lib/overviews/
 import { ECOM_STORE_STATUS_INSIGHTS } from '../../_components/ecom-insights'
 import { OverviewShell, Grid2, dateIn, label, useEcomOverview } from '../../_components/overview-shell'
 import { StoreStatusOverviewLoading } from '../../_components/skeletons'
+import { attentionItems, whenIn } from '../../_components/console-text'
+import type { Translate } from '@controller/components/controller/infrastructure/format'
 
 const HEALTH_TONE: Record<string, Tone> = {
   up: 'green',
@@ -29,18 +32,19 @@ const HEALTH_TONE: Record<string, Tone> = {
   setting_up: 'blue',
 }
 const PROBE_TONE: Record<string, Tone> = { up: 'green', slow: 'amber', down: 'red' }
-const KIND: Record<string, string> = {
-  provisioning: 'Provisioning error',
-  release: 'Schema release failed',
-  suspended: 'Suspended',
-}
+const HEALTH_KEY: Record<string, string> = { up: 'up', degraded: 'degraded', down: 'down', suspended: 'suspended', setting_up: 'settingUp' }
+// i18n-keys: controller.console.storeStatus.health.*
+// i18n-keys: controller.console.storeStatus.kind.*
+// i18n-keys: controller.console.storeStatus.probe.*
+// i18n-keys: controller.console.storeStatus.domains.*
+const healthText = (t: Translate, h: string) => (HEALTH_KEY[h] ? t(`storeStatus.health.${HEALTH_KEY[h]}`) : label(h))
 
 type Incident = Data['incidents'][number]
-const INCIDENT_COLS: Col<Incident>[] = [
-  { key: 'at', label: 'When', render: r => when(r.at), sort: r => r.at },
+const incidentCols = (t: Translate, f: Formatters): Col<Incident>[] => [
+  { key: 'at', label: t('storeStatus.columns.when'), render: r => whenIn(f, r.at), sort: r => r.at },
   {
     key: 'name',
-    label: 'Store',
+    label: t('storeStatus.columns.store'),
     render: r => (
       <Link
         href={`/store-status/${r.id}`}
@@ -52,12 +56,12 @@ const INCIDENT_COLS: Col<Incident>[] = [
   },
   {
     key: 'kind',
-    label: 'What',
-    render: r => <Badge tone={r.kind === 'suspended' ? 'red' : 'amber'}>{KIND[r.kind]}</Badge>,
+    label: t('storeStatus.columns.what'),
+    render: r => <Badge tone={r.kind === 'suspended' ? 'red' : 'amber'}>{t.has(`storeStatus.kind.${r.kind}`) ? t(`storeStatus.kind.${r.kind}`) : r.kind}</Badge>,
   },
   {
     key: 'detail',
-    label: 'Detail',
+    label: t('storeStatus.columns.detail'),
     render: r => {
       const text = [r.detail && label(r.detail), r.message].filter(Boolean).join(': ')
       return (
@@ -70,10 +74,10 @@ const INCIDENT_COLS: Col<Incident>[] = [
 ]
 
 type Store = Data['not_up'][number]
-const STORE_COLS: Col<Store>[] = [
+const storeCols = (t: Translate): Col<Store>[] => [
   {
     key: 'name',
-    label: 'Store',
+    label: t('storeStatus.columns.store'),
     render: r => (
       <Link
         href={`/store-status/${r.id}`}
@@ -83,16 +87,16 @@ const STORE_COLS: Col<Store>[] = [
       </Link>
     ),
   },
-  { key: 'host', label: 'Host', render: r => <span className="text-xs text-foreground-muted">{r.slug}</span> },
-  { key: 'plan', label: 'Plan', render: r => <span className="capitalize">{r.plan || '-'}</span> },
-  { key: 'health', label: 'State', render: r => <Badge tone={HEALTH_TONE[r.health]}>{label(r.health)}</Badge> },
+  { key: 'host', label: t('storeStatus.columns.host'), render: r => <span className="text-xs text-foreground-muted">{r.slug}</span> },
+  { key: 'plan', label: t('storeStatus.columns.plan'), render: r => <span className="capitalize">{r.plan || '-'}</span> },
+  { key: 'health', label: t('storeStatus.columns.state'), render: r => <Badge tone={HEALTH_TONE[r.health]}>{healthText(t, r.health)}</Badge> },
 ]
 
 type Probe = NonNullable<Data['probe']>['results'][number]
-const PROBE_COLS: Col<Probe>[] = [
+const probeCols = (t: Translate): Col<Probe>[] => [
   {
     key: 'name',
-    label: 'Store',
+    label: t('storeStatus.columns.store'),
     render: r => (
       <Link
         href={`/store-status/${r.id}`}
@@ -102,12 +106,15 @@ const PROBE_COLS: Col<Probe>[] = [
       </Link>
     ),
   },
-  { key: 'state', label: 'State', render: r => <Badge tone={PROBE_TONE[r.state]}>{r.state}</Badge> },
-  { key: 'status', label: 'HTTP', num: true, render: r => (r.status ? String(r.status) : 'no answer') },
-  { key: 'ms', label: 'Time', num: true, render: r => `${count(r.ms)} ms`, sort: r => r.ms },
+  { key: 'state', label: t('storeStatus.columns.state'), render: r => <Badge tone={PROBE_TONE[r.state]}>{t.has(`storeStatus.probe.${r.state}`) ? t(`storeStatus.probe.${r.state}`) : r.state}</Badge> },
+  { key: 'status', label: t('storeStatus.columns.http'), num: true, render: r => (r.status ? String(r.status) : t('storeStatus.noAnswer')) },
+  { key: 'ms', label: t('storeStatus.columns.time'), num: true, render: r => t('storeStatus.ms', { ms: count(r.ms) }), sort: r => r.ms },
 ]
 
 export default function EcomStoreStatusOverview() {
+  const t = useTranslations('controller.console')
+  const locale = useLocale()
+  const fmt = createFormatters(locale)
   const [probe, setProbe] = useState(false)
   const o = useEcomOverview<Data>('/api/admin/ecom/store-status/overview', probe ? '&probe=1' : '')
   return (
@@ -115,24 +122,24 @@ export default function EcomStoreStatusOverview() {
       {d => (
         <>
           <KpiGrid>
-            <Kpi label="Up" value={count(d.health.up)} sub={`${count(d.live)} live stores`} highlight />
-            <Kpi label="Degraded" value={count(d.health.degraded)} sub="failed release or domain" />
-            <Kpi label="Down" value={count(d.health.down)} sub="instance stopped" />
-            <Kpi label="Suspended" value={count(d.health.suspended)} />
-            <Kpi label="Setting up" value={count(d.health.setting_up)} />
+            <Kpi label={t('storeStatus.health.up')} value={count(d.health.up)} sub={t('storeStatus.liveStores', { count: count(d.live) })} highlight />
+            <Kpi label={t('storeStatus.health.degraded')} value={count(d.health.degraded)} sub={t('storeStatus.degradedSub')} />
+            <Kpi label={t('storeStatus.health.down')} value={count(d.health.down)} sub={t('storeStatus.downSub')} />
+            <Kpi label={t('storeStatus.health.suspended')} value={count(d.health.suspended)} />
+            <Kpi label={t('storeStatus.health.settingUp')} value={count(d.health.setting_up)} />
             <Kpi
-              label="Incidents"
+              label={t('storeStatus.incidents')}
               value={count(d.current.incidents)}
               delta={d.deltas.incidents}
               invert
-              sub={`${count(d.current.release_failures)} releases, ${count(d.current.provisioning_errors)} provisioning`}
+              sub={t('storeStatus.incidentsSub', { releases: count(d.current.release_failures), provisioning: count(d.current.provisioning_errors) })}
             />
           </KpiGrid>
 
-          <AttentionList items={d.attention} />
+          <AttentionList items={attentionItems(t, d.attention)} title={t('overview.needsAttention')} empty={t('overview.nothingNeedsAttention')} />
 
           <Section
-            title="Live check"
+            title={t('storeStatus.liveCheck')}
             action={
               <button
                 type="button"
@@ -141,63 +148,62 @@ export default function EcomStoreStatusOverview() {
                 disabled={o.loading}
               >
                 <Activity className="w-4 h-4" />
-                {d.probe ? 'Check again' : 'Check stores now'}
+                {d.probe ? t('storeStatus.checkAgain') : t('storeStatus.checkNow')}
               </button>
             }
           >
             {d.probe ? (
               <>
                 <p className="text-sm text-foreground-muted mb-3">
-                  {count(d.probe.up)} up, {count(d.probe.slow)} slow (over 2 s), {count(d.probe.down)} down, checked{' '}
-                  {when(d.probe.checked_at)}.
+                  {t('storeStatus.probeSummary', { up: count(d.probe.up), slow: count(d.probe.slow), down: count(d.probe.down), when: whenIn(fmt, d.probe.checked_at) })}
                 </p>
-                <Table rows={d.probe.results} cols={PROBE_COLS} rowKey={r => r.id} empty="No live stores to check" />
+                <Table rows={d.probe.results} cols={probeCols(t)} rowKey={r => r.id} empty={t('storeStatus.noLiveStores')} />
               </>
             ) : (
               <p className="text-sm text-foreground-muted">
-                Uptime is not recorded. Run a check to call each live store&apos;s readiness endpoint.
+                {t('storeStatus.uptimeNote')}
               </p>
             )}
           </Section>
 
           <Grid2>
-            <Section title="Stores not fully up">
-              <Table rows={d.not_up} cols={STORE_COLS} rowKey={r => r.id} empty="Every store is up" />
+            <Section title={t('storeStatus.notUp')}>
+              <Table rows={d.not_up} cols={storeCols(t)} rowKey={r => r.id} empty={t('storeStatus.allUp')} />
             </Section>
-            <Section title="Domains and certificates">
+            <Section title={t('storeStatus.domainsAndCerts')}>
               <ul className="text-sm space-y-2">
                 {(['verified', 'pending', 'verifying', 'failed'] as const).map(s => (
                   <li key={s} className="flex justify-between gap-3">
-                    <span className="text-foreground-secondary">Custom domains {s}</span>
+                    <span className="text-foreground-secondary">{t(`storeStatus.domains.${s}`)}</span>
                     <span className="tabular-nums text-foreground">{count(d.domains[s] ?? 0)}</span>
                   </li>
                 ))}
                 <li className="flex justify-between gap-3 border-t border-border-default pt-2">
-                  <span className="text-foreground-secondary">Admin certificates active</span>
+                  <span className="text-foreground-secondary">{t('storeStatus.adminCerts')}</span>
                   <span className="tabular-nums text-foreground">{count(d.certs.admin_certs)}</span>
                 </li>
                 <li className="flex justify-between gap-3">
-                  <span className="text-foreground-secondary">Admin certificates expiring in 30 days</span>
+                  <span className="text-foreground-secondary">{t('storeStatus.adminCertsExpiring')}</span>
                   <span className="tabular-nums text-foreground">{count(d.certs.admin_certs_expiring_30d)}</span>
                 </li>
                 <li className="flex justify-between gap-3">
-                  <span className="text-foreground-secondary">Store CAs expiring in 30 days</span>
+                  <span className="text-foreground-secondary">{t('storeStatus.casExpiring')}</span>
                   <span className="tabular-nums text-foreground">{count(d.certs.ca_expiring_30d)}</span>
                 </li>
                 <li className="flex justify-between gap-3">
-                  <span className="text-foreground-secondary">Next CA expiry</span>
-                  <span className="tabular-nums text-foreground">{dateIn(d.certs.next_ca_expiry)}</span>
+                  <span className="text-foreground-secondary">{t('storeStatus.nextCaExpiry')}</span>
+                  <span className="tabular-nums text-foreground">{dateIn(d.certs.next_ca_expiry, locale)}</span>
                 </li>
               </ul>
             </Section>
           </Grid2>
 
-          <Section title="Incidents in this period">
+          <Section title={t('storeStatus.incidentsInPeriod')}>
             <Table
               rows={d.incidents}
-              cols={INCIDENT_COLS}
+              cols={incidentCols(t, fmt)}
               rowKey={r => `${r.kind}-${r.id}-${r.at}`}
-              empty="No incidents in this period"
+              empty={t('storeStatus.noIncidents')}
             />
           </Section>
         </>

@@ -1,4 +1,5 @@
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
+import { useTranslations } from 'next-intl'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
@@ -6,7 +7,7 @@ import { CLOUD_LABEL, TenantStatus, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
 import KpiStrip from './detail/KpiStrip'
-import { PIPELINE_REASON, apiServices, type DetailSection } from './detail/labels'
+import { apiServices, type DetailSection } from './detail/labels'
 
 export { apiServices }
 
@@ -17,8 +18,9 @@ export { apiServices }
  */
 export default function TenantObjectHeader({ d, back, section }: { d: TenantDetailData; back: { href: string; label: string }; section: DetailSection }) {
   const { t, job } = d
+  const tr = useTranslations('controller.console')
   // Jeffi Stores shows the same controls, disabled: the release pipeline deploys it (the API refuses them too).
-  const locked = t.kind === 'flagship' ? PIPELINE_REASON : undefined
+  const locked = t.kind === 'flagship' ? tr('tenantDetail.pipelineReason') : undefined
   return (
     <div className="space-y-4 min-w-0">
       <DetailHeader
@@ -28,13 +30,13 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
           <>
             <TenantStatus status={t.status} />
             {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
-            {d.kycPending && <span className={badgeCls('amber')}>Review pending</span>}
+            {d.kycPending && <span className={badgeCls('amber')}>{tr('tenantDetail.header.reviewPending')}</span>}
           </>
         }
-        subtitle={<span className="break-all">{d.isStore ? storeHost(t) : `API workspace · ${apiServices(t)} · no store`}</span>}
+        subtitle={<span className="break-all">{d.isStore ? storeHost(t) : tr('tenantDetail.header.apiWorkspaceNoStore', { services: apiServices(t, tr) })}</span>}
         identifiers={[
-          { label: 'Slug', value: t.slug },
-          { label: 'ID', value: t.id, copy: true },
+          { label: tr('tenantDetail.header.slug'), value: t.slug },
+          { label: tr('tenantDetail.header.id'), value: t.id, copy: true },
         ]}
         actions={
           d.isStore || d.purgeable ? (

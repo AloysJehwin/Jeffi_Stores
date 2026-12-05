@@ -2,15 +2,20 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost } from '@/components/admin/kit/core'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, JobRow } from '@controller/lib/outreach/agent/types'
 import CallPanelClient from './CallPanelClient'
-import { API, BASE, CHANNEL_LABEL, inr, JOB_STATUS_LABEL, JOB_STATUS_TONE, LANGUAGE_LABEL, maskPhone, slugLabel, SOURCE_LABEL } from './shared'
+import { API, BASE, inr, JOB_STATUS_TONE, LANGUAGE_LABEL, maskPhone, slugLabel } from './shared'
+import { useOutreachText } from './outreach-text'
 
-export const JobStatusChip = ({ status }: { status: string }) => <Badge tone={JOB_STATUS_TONE[status] ?? 'muted'}>{JOB_STATUS_LABEL[status] ?? status}</Badge>
+export const JobStatusChip = ({ status }: { status: string }) => {
+  const text = useOutreachText()
+  return <Badge tone={JOB_STATUS_TONE[status] ?? 'muted'}>{text.jobStatus(status)}</Badge>
+}
 
 type Row = Record<string, any>
 type Detail = {
@@ -28,6 +33,8 @@ const OPEN = ['queued', 'active', 'waiting']
 
 /** One job: inputs, resolved references, contact, status with Cancel / Retry, calls, messages and the tool call timeline. */
 export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBack: () => void }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const [d, setD] = useState<Detail | null>(null)
@@ -37,10 +44,10 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
 
   const load = useCallback(async () => {
     const { ok, data } = await api<Detail>(`${API}/jobs/${jobId}`)
-    if (!ok) return setError(data.error || 'Could not load the job')
+    if (!ok) return setError(data.error || tx('outreach.jobDetail.loadFailed'))
     setError(null)
     setD(data)
-  }, [jobId])
+  }, [jobId, tx])
   useEffect(() => {
     load()
   }, [load])
@@ -50,8 +57,8 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
     const { ok, data } = await api(`${API}/jobs/${jobId}`, { method: 'PATCH', json: { action } })
     setBusy(null)
     setConfirming(false)
-    if (!ok) return toast.error(data.error || `Could not ${action} the job`)
-    toast.success(action === 'cancel' ? 'Job cancelled' : 'Job queued again')
+    if (!ok) return toast.error(data.error || (action === 'cancel' ? tx('outreach.jobDetail.cancelFailed') : tx('outreach.jobDetail.retryFailed')))
+    toast.success(action === 'cancel' ? tx('outreach.jobDetail.cancelled') : tx('outreach.jobDetail.requeued'))
     await load()
   }
 
@@ -67,72 +74,72 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
   return (
     <div className="space-y-5">
       <Card
-        title="Job"
-        hint={`${SOURCE_LABEL[job.source] ?? job.source} · created ${when(job.created_at)}`}
+        title={tx('outreach.jobDetail.title')}
+        hint={tx('outreach.jobDetail.hint', { source: text.source(job.source), date: text.when(job.created_at) })}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <JobStatusChip status={job.status} />
             {job.outcome && <Badge tone="blue">{slugLabel(job.outcome)}</Badge>}
             <button type="button" className={btnGhost} onClick={onBack}>
-              Back to jobs
+              {tx('outreach.jobDetail.back')}
             </button>
             {canWrite && open && !confirming && (
               <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
-                Cancel job
+                {tx('outreach.jobDetail.cancel')}
               </button>
             )}
             {confirming && (
               <>
-                <span className="text-xs text-foreground-muted">The agent stops and nothing more is sent.</span>
+                <span className="text-xs text-foreground-muted">{tx('outreach.jobDetail.cancelNote')}</span>
                 <button type="button" className={btnGhost} disabled={busy === 'cancel'} onClick={() => act('cancel')}>
-                  Confirm cancel
+                  {tx('outreach.jobDetail.confirmCancel')}
                 </button>
                 <button type="button" className={btnGhost} onClick={() => setConfirming(false)}>
-                  Keep
+                  {tx('outreach.actions.keep')}
                 </button>
               </>
             )}
             {canWrite && canRetry && (
               <button type="button" className={btnGhost} disabled={busy === 'retry'} onClick={() => act('retry')}>
-                Retry
+                {tx('outreach.jobDetail.retry')}
               </button>
             )}
           </div>
         }
       >
         <Fields cols={3}>
-          <Field label="Due" value={when(job.due_at)} />
-          <Field label="Ended" value={when(job.ended_at)} />
-          <Field label="Attempts" value={`${job.attempts}`} />
-          <Field label="Source ref" value={job.source_ref ?? '-'} mono />
-          <Field label="Outcome" value={slugLabel(job.outcome)} />
-          <Field label="Updated" value={when(job.updated_at)} />
+          <Field label={tx('outreach.jobDetail.due')} value={text.when(job.due_at)} />
+          <Field label={tx('outreach.jobDetail.ended')} value={text.when(job.ended_at)} />
+          <Field label={tx('outreach.jobDetail.attempts')} value={`${job.attempts}`} />
+          <Field label={tx('outreach.jobDetail.sourceRef')} value={job.source_ref ?? '-'} mono />
+          <Field label={tx('outreach.jobDetail.outcome')} value={slugLabel(job.outcome)} />
+          <Field label={tx('outreach.jobDetail.updated')} value={text.when(job.updated_at)} />
         </Fields>
         {job.result && !!Object.keys(job.result).length && (
-          <pre aria-label="Job result" className="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{JSON.stringify(job.result, null, 2)}</pre>
+          <pre aria-label={tx('outreach.jobDetail.result')} className="mt-3 max-h-48 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{JSON.stringify(job.result, null, 2)}</pre>
         )}
       </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <Card title="Contact">
+        <Card title={tx('outreach.jobDetail.contact')}>
           <Fields cols={2}>
-            <Field label="Name" value={name} />
-            <Field label="Phone" value={<span className="tabular-nums">{maskPhone(c.phone)}</span>} />
-            <Field label="Language" value={(c.language && LANGUAGE_LABEL[c.language]) || '-'} />
-            <Field label="Status" value={slugLabel(c.status)} />
-            <Field label="WhatsApp consent" value={c.consent_whatsapp_at ? `Given ${when(c.consent_whatsapp_at)}` : 'Not given'} />
-            <Field label="DND" value={c.dnd_status ?? '-'} />
-            {c.opted_out_at && <Field label="Opted out" value={when(c.opted_out_at)} />}
-            {c.handoff_at && <Field label="Handed off" value={`${when(c.handoff_at)}${c.handoff_reason ? ` · ${c.handoff_reason}` : ''}`} />}
+            <Field label={tx('outreach.jobDetail.name')} value={name} />
+            <Field label={tx('outreach.jobDetail.phone')} value={<span className="tabular-nums">{maskPhone(c.phone)}</span>} />
+            <Field label={tx('outreach.jobDetail.language')} value={(c.language && LANGUAGE_LABEL[c.language]) || '-'} />
+            <Field label={tx('outreach.jobDetail.status')} value={text.contactState(c.status)} />
+            <Field label={tx('outreach.jobDetail.whatsappConsent')} value={c.consent_whatsapp_at ? tx('outreach.contact.consentGiven', { date: text.when(c.consent_whatsapp_at) }) : tx('outreach.contact.consentNotGiven')} />
+            <Field label={tx('outreach.jobDetail.dnd')} value={c.dnd_status != null ? text.dndState(c.dnd_status) : '-'} />
+            {c.opted_out_at && <Field label={tx('outreach.jobDetail.optedOut')} value={text.when(c.opted_out_at)} />}
+            {c.handoff_at && <Field label={tx('outreach.jobDetail.handedOff')} value={`${text.when(c.handoff_at)}${c.handoff_reason ? ` · ${c.handoff_reason}` : ''}`} />}
           </Fields>
           <Link href={`${BASE}/contacts/${c.id}`} className="mt-3 inline-block text-xs text-accent-500 hover:underline">
-            Open the contact
+            {tx('outreach.jobDetail.openContact')}
           </Link>
         </Card>
 
-        <Card title="Inputs">
+        <Card title={tx('outreach.jobDetail.inputs')}>
           {!inputs.length ? (
-            <p className="text-sm text-foreground-muted">No inputs.</p>
+            <p className="text-sm text-foreground-muted">{tx('outreach.jobDetail.noInputs')}</p>
           ) : (
             <dl className="space-y-1">
               {inputs.map(([k, v]) => (
@@ -147,7 +154,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
       </div>
 
       {!!refs.length && (
-        <Card title="Resolved references" hint="What the agent sees about the order, checkout, product or customer.">
+        <Card title={tx('outreach.jobDetail.refs')} hint={tx('outreach.jobDetail.refsHint')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {refs.map(([kind, r]) => (
               <div key={kind} className="rounded-lg bg-surface-secondary p-3 space-y-1">
@@ -157,7 +164,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                   .map(([k, v]) => (
                     <div key={k} className="flex gap-2 text-sm">
                       <span className="w-28 shrink-0 text-xs text-foreground-muted pt-0.5">{k}</span>
-                      <span className="min-w-0 break-words">{typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? when(v) : show(v)}</span>
+                      <span className="min-w-0 break-words">{typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? text.when(v) : show(v)}</span>
                     </div>
                   ))}
               </div>
@@ -167,28 +174,28 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
       )}
 
       {run && (
-        <Card title="Run" hint="The agent's run for this job.">
+        <Card title={tx('outreach.jobDetail.run')} hint={tx('outreach.jobDetail.runHint')}>
           <Fields cols={3}>
-            <Field label="Agent version" value={<span className="font-mono text-xs break-all">{run.skill_ref}</span>} />
-            <Field label="Status" value={slugLabel(run.status)} />
-            <Field label="Turns" value={`${run.turns}`} />
-            <Field label="Spend" value={<span className="tabular-nums">{inr(run.spend_paise)}</span>} />
-            <Field label="Last channel" value={run.last_channel ? CHANNEL_LABEL[run.last_channel] ?? run.last_channel : '-'} />
-            <Field label="Started" value={when(run.started_at)} />
+            <Field label={tx('outreach.jobDetail.agentVersion')} value={<span className="font-mono text-xs break-all">{run.skill_ref}</span>} />
+            <Field label={tx('outreach.jobDetail.status')} value={text.runState(run.status)} />
+            <Field label={tx('outreach.runFields.turns')} value={`${run.turns}`} />
+            <Field label={tx('outreach.runFields.spend')} value={<span className="tabular-nums">{inr(run.spend_paise)}</span>} />
+            <Field label={tx('outreach.runFields.lastChannel')} value={run.last_channel ? text.channel(run.last_channel) : '-'} />
+            <Field label={tx('outreach.runFields.started')} value={text.when(run.started_at)} />
           </Fields>
         </Card>
       )}
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Calls</h2>
-        {!calls.length && <p className="text-sm text-foreground-muted">No calls yet.</p>}
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{tx('outreach.calls.title')}</h2>
+        {!calls.length && <p className="text-sm text-foreground-muted">{tx('outreach.calls.none')}</p>}
         {calls.map(call => (
           <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{call.status}</Badge>
-              <span className="text-foreground-muted">{when(call.started_at ?? call.created_at)}</span>
-              {call.outcome && <span className="text-foreground-muted">{slugLabel(call.outcome)}</span>}
-              {call.duration_s != null && <span className="text-foreground-muted tabular-nums">{`${call.duration_s}s`}</span>}
+              <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{text.callStatus(call.status)}</Badge>
+              <span className="text-foreground-muted">{text.when(call.started_at ?? call.created_at)}</span>
+              {call.outcome && <span className="text-foreground-muted">{text.callOutcome(call.outcome)}</span>}
+              {call.duration_s != null && <span className="text-foreground-muted tabular-nums">{tx('outreach.call.seconds', { seconds: String(call.duration_s) })}</span>}
             </div>
             {call.summary && <p className="text-sm">{call.summary}</p>}
             <CallPanelClient callId={call.id} />
@@ -196,18 +203,18 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
         ))}
       </div>
 
-      <Card title="Messages" flush>
+      <Card title={tx('outreach.jobDetail.messages')} flush>
         {!messages.length ? (
-          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No messages.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{tx('outreach.jobDetail.noMessages')}</p>
         ) : (
           <ul className="divide-y divide-border-default/60">
             {messages.map(m => (
               <li key={m.id} className="px-4 sm:px-5 py-2 text-sm space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-                  <Badge tone={m.direction === 'inbound' ? 'blue' : 'muted'}>{m.direction === 'inbound' ? 'In' : 'Out'}</Badge>
-                  <span>{when(m.created_at)}</span>
+                  <Badge tone={m.direction === 'inbound' ? 'blue' : 'muted'}>{m.direction === 'inbound' ? tx('outreach.message.in') : tx('outreach.message.out')}</Badge>
+                  <span>{text.when(m.created_at)}</span>
                   {m.template_slug && <span className="font-mono">{m.template_slug}</span>}
-                  {m.status && <span>{m.status}</span>}
+                  {m.status && <span>{text.messageState(m.status)}</span>}
                 </div>
                 {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
               </li>
@@ -216,9 +223,9 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
         )}
       </Card>
 
-      <Card title="Tool calls" hint="What the agent did, in order." flush>
+      <Card title={tx('outreach.jobDetail.toolCalls')} hint={tx('outreach.jobDetail.toolCallsHint')} flush>
         {!toolCalls.length ? (
-          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No tool calls.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{tx('outreach.jobDetail.noToolCalls')}</p>
         ) : (
           <ol className="divide-y divide-border-default/60">
             {toolCalls.map(t => {
@@ -226,16 +233,16 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
               return (
                 <li key={t.id} className="px-4 sm:px-5 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-medium">{data.tool ?? 'tool'}</span>
-                    <Badge tone={data.ok ? 'green' : 'red'}>{data.ok ? 'ok' : 'failed'}</Badge>
-                    {data.channel && <span className="text-xs text-foreground-muted">{CHANNEL_LABEL[data.channel] ?? data.channel}</span>}
-                    <span className="text-xs text-foreground-muted">{when(t.created_at)}</span>
+                    <span className="font-mono text-xs font-medium">{data.tool ?? tx('outreach.jobDetail.tool')}</span>
+                    <Badge tone={data.ok ? 'green' : 'red'}>{data.ok ? tx('outreach.jobDetail.ok') : tx('outreach.jobDetail.failed')}</Badge>
+                    {data.channel && <span className="text-xs text-foreground-muted">{text.channel(data.channel)}</span>}
+                    <span className="text-xs text-foreground-muted">{text.when(t.created_at)}</span>
                   </div>
                   {data.error && <p className="text-xs text-red-600 dark:text-red-400">{String(data.error)}</p>}
-                  {data.say && <p className="text-xs text-foreground-muted">{`Said: ${data.say}`}</p>}
+                  {data.say && <p className="text-xs text-foreground-muted">{tx('outreach.jobDetail.said', { text: String(data.say) })}</p>}
                   {data.args && Object.keys(data.args).length > 0 && (
                     <details className="text-xs">
-                      <summary className="cursor-pointer text-foreground-muted">Arguments</summary>
+                      <summary className="cursor-pointer text-foreground-muted">{tx('outreach.jobDetail.arguments')}</summary>
                       <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 whitespace-pre-wrap break-words">{JSON.stringify(data.args, null, 2)}</pre>
                     </details>
                   )}
