@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import FreeShippingProgress from '@/components/visitor/cart/FreeShippingProgress'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { useCheckoutParts } from '../checkout/context'
@@ -78,7 +79,9 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
             </p>
             <div className="mt-3 flex items-center gap-3 flex-wrap">
               <DemoQty qty={l.qty} />
+              {/* i18n-ignore */}
               <span className="text-sm text-foreground-secondary">Save for later</span>
+              {/* i18n-ignore */}
               <span className="text-sm text-red-600">Remove</span>
             </div>
             <p className="mt-3 text-sm text-foreground-secondary">
@@ -163,7 +166,9 @@ export function CouponBoxPart({ className, demo = false }: { className?: string;
     return demo ? (
       <div className={className}>
         <div className="flex gap-2" aria-hidden>
+          {/* i18n-ignore */}
           <span className="min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground-muted">Coupon code</span>
+          {/* i18n-ignore */}
           <span className="shrink-0 px-4 py-2 text-sm font-semibold bg-accent-500 text-white rounded-lg">Apply</span>
         </div>
       </div>
@@ -186,6 +191,7 @@ export function FreeShippingPart({ className, demo = [] }: { className?: string;
       <div className={className}>
         <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
           <p className="text-sm text-foreground">
+            {/* i18n-ignore */}
             Add <span className="font-semibold">₹250</span> more to get free delivery
           </p>
           <div className="mt-2 h-2 rounded-full bg-surface-secondary overflow-hidden">
@@ -256,6 +262,7 @@ export function CartUpsellPart({
   carousel?: { itemClassName?: string } | null
 }) {
   const c = useCartParts()
+  const t = useTranslations('checkout')
   if (c && (c.isLoading || c.cartItems.length === 0)) return null
   const taken = new Set(c ? [...c.cartItems, ...c.savedItems].map(i => i.product_id) : [])
   const shown = items.filter(i => !taken.has(i.id)).slice(0, limit)
@@ -263,7 +270,7 @@ export function CartUpsellPart({
   if (carousel)
     return (
       <div className={className}>
-        <SectionCarousel ariaLabel="Add to your order" itemClassName={carousel.itemClassName || 'w-[45%] md:w-[23%]'}>
+        <SectionCarousel ariaLabel={t('parts.addToOrder')} itemClassName={carousel.itemClassName || 'w-[45%] md:w-[23%]'}>
           {shown.map(i => (
             <div key={i.id} className="h-full">
               {i.node}

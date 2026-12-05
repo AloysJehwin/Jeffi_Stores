@@ -1,0 +1,166 @@
+{
+  "couponTerms": {
+    "percent": "{percent}% सूट",
+    "percentCapped": "{percent}% सूट (कमाल {max})",
+    "fixed": "{amount} सूट",
+    "withMin": "{min} किंवा त्याहून अधिकच्या ऑर्डरवर {offer}",
+    "withExpiry": "{terms} · {date} पर्यंत वैध"
+  },
+  "cartScreen": {
+    "title": "शॉपिंग कार्ट",
+    "orderSummary": "ऑर्डरचा सारांश",
+    "coupon": {
+      "invalid": "अवैध कूपन",
+      "applyFailed": "कूपन लागू करता आला नाही",
+      "appliedToast": "कूपन \"{code}\" लागू झाले — {amount} ची बचत",
+      "savedCode": "<b>{code}</b> तुमच्या खात्यात सेव्ह आहे. कार्टमध्ये काहीतरी जोडा, ते येथे लागू होईल.",
+      "savedYour": "तुमचे कूपन तुमच्या खात्यात सेव्ह आहे. कार्टमध्ये काहीतरी जोडा, ते येथे लागू होईल.",
+      "signInCode": "<b>{code}</b> वापरण्यासाठी साइन इन करा — ते तुमच्या खात्यात सेव्ह आहे.",
+      "signInYour": "तुमचे कूपन वापरण्यासाठी साइन इन करा — ते तुमच्या खात्यात सेव्ह आहे.",
+      "signIn": "साइन इन करा"
+    },
+    "checkoutFailed": "चेकआउट सुरू करता आले नाही",
+    "unreachable": "सर्व्हरशी संपर्क होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा.",
+    "quantityFailed": "प्रमाण अपडेट करता आले नाही",
+    "removeTitle": "कार्टमधून काढा",
+    "removeMessage": "ही वस्तू तुमच्या कार्टमधून नक्की काढायची आहे का?",
+    "removed": "वस्तू कार्टमधून काढली",
+    "removeFailed": "वस्तू काढता आली नाही",
+    "saved": "नंतरसाठी सेव्ह केले",
+    "saveFailed": "सेव्ह करता आले नाही",
+    "moved": "कार्टमध्ये हलवले",
+    "moveFailed": "हलवता आले नाही"
+  },
+  "parts": {
+    "empty": {
+      "title": "तुमचे कार्ट रिकामे आहे",
+      "text": "कार्टमध्ये वस्तू जोडण्यासाठी खरेदी सुरू करा",
+      "browse": "उत्पादने पहा"
+    },
+    "emptyLines": {
+      "title": "तुमचे कार्ट रिकामे आहे.",
+      "hint": "खालील एखादी वस्तू कार्टमध्ये हलवा किंवा <link>उत्पादने पहा</link>."
+    },
+    "perPiece": "{amount}/नग",
+    "percentOff": "{percent}% सूट",
+    "digitalQty": "प्रमाण 1 · डिजिटल",
+    "decrease": "{name} चे प्रमाण कमी करा",
+    "increase": "{name} चे प्रमाण वाढवा",
+    "loading": "लोड होत आहे",
+    "min": "किमान: {value}",
+    "max": "कमाल: {value}",
+    "step": "टप्पा: {value}",
+    "unavailable": "उपलब्ध नाही",
+    "saveForLaterLabel": "{name} नंतरसाठी सेव्ह करा",
+    "saveForLater": "नंतरसाठी सेव्ह करा",
+    "save": "सेव्ह करा",
+    "removeLabel": "{name} कार्टमधून काढा",
+    "lineSubtotal": "उपएकूण:",
+    "savedCount": "नंतरसाठी सेव्ह केलेले <muted>({count})</muted>",
+    "moveToCart": "कार्टमध्ये हलवा",
+    "couponApplied": "{code} लागू झाले",
+    "couponCode": "कूपन कोड",
+    "apply": "लागू करा",
+    "subtotalItems": "{count, plural, one {उपएकूण ({count} वस्तू)} other {उपएकूण ({count} वस्तू)}}",
+    "inclGst": "GST सह",
+    "couponLine": "कूपन ({code})",
+    "total": "एकूण",
+    "youSave": "या कूपनमुळे तुमचे {amount} वाचतात",
+    "allTaxes": "किमतीत सर्व कर समाविष्ट आहेत",
+    "starting": "सुरू होत आहे…",
+    "removeUnavailableToCheckout": "चेकआउटसाठी अनुपलब्ध वस्तू काढा",
+    "proceed": "चेकआउटकडे जा",
+    "loginToCheckout": "चेकआउटसाठी लॉग इन करा",
+    "newCustomer": "नवीन ग्राहक आहात? <link>खाते तयार करा</link>",
+    "continueShopping": "खरेदी सुरू ठेवा",
+    "removeUnavailable": "अनुपलब्ध वस्तू काढा",
+    "totalItems": "एकूण ({count, plural, one {{count} वस्तू} other {{count} वस्तू}})",
+    "checkout": "चेकआउट",
+    "loginToCheckoutBar": "चेकआउटसाठी लॉग इन करा",
+    "addToOrder": "तुमच्या ऑर्डरमध्ये जोडा",
+    "delivery": "डिलिव्हरी",
+    "free": "मोफत",
+    "calculating": "हिशोब सुरू आहे…",
+    "codFee": "COD हाताळणी शुल्क",
+    "change": "बदला",
+    "deliveryAddress": "डिलिव्हरी पत्ता",
+    "landmark": "जवळची खूण: {landmark}",
+    "phone": "फोन: {phone}",
+    "notesTitle": "ऑर्डर नोट्स (ऐच्छिक)",
+    "notesPlaceholder": "काही खास सूचना किंवा विनंत्या...",
+    "paymentMethod": "पेमेंट पद्धत",
+    "contactName": "नाव",
+    "contactEmail": "ईमेल",
+    "contactPhone": "फोन",
+    "haveCoupon": "कूपन आहे? <link>ते तुमच्या कार्टमध्ये लागू करा</link>",
+    "subtotal": "उपएकूण"
+  },
+  "trustBadges": {
+    "secure": {
+      "title": "सुरक्षित चेकआउट",
+      "text": "256-बिट SSL एन्क्रिप्शन"
+    },
+    "returns": {
+      "title": "सोपे रिटर्न",
+      "text": "7 दिवसांची रिटर्न पॉलिसी"
+    },
+    "genuine": {
+      "title": "अस्सल उत्पादने",
+      "text": "100% अस्सल वस्तू"
+    },
+    "support": {
+      "title": "24×7 मदत",
+      "text": "मदतीसाठी नेहमी तयार"
+    }
+  },
+  "checkoutScreen": {
+    "title": "ऑर्डर द्या",
+    "orderItems": "ऑर्डरमधील वस्तू",
+    "orderSummary": "ऑर्डरचा सारांश",
+    "verifying": {
+      "title": "तुमच्या पेमेंटची पुष्टी होत आहे…",
+      "text": "तुमचे पेमेंट मिळाले आहे. आम्ही तुमच्या ऑर्डरची पुष्टी करत आहोत — कृपया हे पेज बंद करू नका.",
+      "retry": "पुष्टीसाठी पुन्हा प्रयत्न करा"
+    },
+    "goToOrder": "ऑर्डर #{number} वर जा",
+    "cancelling": "रद्द होत आहे...",
+    "cancelPrevious": "आधीची ऑर्डर रद्द करा",
+    "inclGstRate": "{amount} GST सह @ {percent}%",
+    "noMethodCart": "या कार्टसाठी कोणतीही पेमेंट पद्धत उपलब्ध नाही.",
+    "notServiceable": "या पिनकोडवर डिलिव्हरी उपलब्ध नाही. कृपया दुसरा डिलिव्हरी पत्ता वापरा.",
+    "contactUs": "आमच्याशी संपर्क साधा",
+    "contactSoon": "संपर्क तपशील लवकरच येत आहेत.",
+    "cannotAccept": "तांत्रिक अडचणीमुळे आम्ही सध्या ऑर्डर स्वीकारू शकत नाही. कृपया नंतर पुन्हा प्रयत्न करा किंवा सपोर्टशी संपर्क साधा.",
+    "processing": "प्रक्रिया सुरू आहे...",
+    "placingOrder": "ऑर्डर दिली जात आहे...",
+    "pay": "{amount} भरा",
+    "payOnDelivery": "ऑर्डर द्या — डिलिव्हरीवेळी पैसे भरा",
+    "placeOrder": "ऑर्डर द्या",
+    "backToReview": "← आढाव्याकडे परत",
+    "barTotalCod": "एकूण · डिलिव्हरीवेळी पेमेंट",
+    "placing": "ऑर्डर होत आहे…",
+    "payNow": "आता पैसे भरा",
+    "placeOrderShort": "ऑर्डर द्या",
+    "razorpayDescription": "ऑर्डरचे पेमेंट",
+    "problem": {
+      "selectAddress": "कृपया डिलिव्हरी पत्ता निवडा",
+      "noMethod": "या ऑर्डरसाठी कोणतीही पेमेंट पद्धत उपलब्ध नाही."
+    },
+    "toast": {
+      "confirmed": "पेमेंटची पुष्टी झाली!",
+      "unconfirmed": "पेमेंटची पुष्टी होऊ शकली नाही. माझ्या ऑर्डर तपासा किंवा सपोर्टशी संपर्क साधा.",
+      "gatewayFailed": "पेमेंट गेटवे लोड होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा किंवा सपोर्टशी संपर्क साधा.",
+      "verifyFailed": "पेमेंट पडताळणी अयशस्वी झाली",
+      "verifyFailedSupport": "पेमेंट पडताळणी अयशस्वी झाली. कृपया सपोर्टशी संपर्क साधा.",
+      "confirmFailed": "पेमेंट मिळाले, पण पुष्टी होऊ शकली नाही. माझ्या ऑर्डर तपासा — 2 मिनिटांत ऑर्डर दिसली नाही, तर या पेमेंट ID सह सपोर्टशी संपर्क साधा: {paymentId}",
+      "successful": "पेमेंट यशस्वी झाले!",
+      "initiateFailed": "पेमेंट सुरू करता आले नाही",
+      "startFailed": "पेमेंट सुरू करता आले नाही",
+      "cancelled": "पेमेंट रद्द झाले — तुमचे कार्ट तसेच आहे.",
+      "failed": "पेमेंट अयशस्वी झाले. कृपया पुन्हा प्रयत्न करा.",
+      "cancelOrderFailed": "ऑर्डर रद्द करता आली नाही",
+      "previousCancelled": "आधीची ऑर्डर रद्द झाली. आता तुम्ही नवीन ऑर्डर देऊ शकता.",
+      "createFailed": "ऑर्डर तयार करता आली नाही"
+    }
+  }
+}

@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import TrustBadges, { DEFAULT_TRUST_BADGES, TRUST_ICONS, badgeColumns } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
+import TrustBadges, { TRUST_ICONS, badgeColumns } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
 
 describe('TrustBadges', () => {
   it('shows the four built-in reassurance badges by default', () => {
     render(<TrustBadges />)
-    for (const b of DEFAULT_TRUST_BADGES) {
-      expect(screen.getByText(b.title)).toBeInTheDocument()
-      expect(screen.getByText(b.text!)).toBeInTheDocument()
+    for (const words of [
+      'Secure Checkout', '256-bit SSL encryption', 'Easy Returns', '7-day return policy',
+      'Genuine Products', '100% authentic items', '24×7 Support', 'Always here to help',
+    ]) {
+      expect(screen.getByText(words)).toBeInTheDocument()
     }
-    expect(screen.getByText('Secure Checkout')).toBeInTheDocument()
   })
 
   it('shows the design\'s own badges, with the text optional', () => {

@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
 import { useCheckoutParts, type CheckoutParts } from './context'
 import {
   BackToReview,
@@ -41,18 +42,19 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 /** The shopper's contact details for this order: name and phone from the delivery address, email from the account. */
 export function ContactFormPart({ className, demo = false }: { className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
+  const t = useTranslations('checkout')
   if (!c && !(outside && demo)) return null
   const name = c ? c.address?.full_name || [c.user?.firstName, c.user?.lastName].filter(Boolean).join(' ') : DEMO_ADDRESS.name
   return (
     <div className={className}>
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Field label="Name" value={name} />
-        <Field label="Email" value={c ? c.user?.email : DEMO_ADDRESS.email} />
-        <Field label="Phone" value={c ? c.address?.phone || c.user?.phone : DEMO_ADDRESS.phone} />
+        <Field label={t('parts.contactName')} value={name} />
+        <Field label={t('parts.contactEmail')} value={c ? c.user?.email : DEMO_ADDRESS.email} />
+        <Field label={t('parts.contactPhone')} value={c ? c.address?.phone || c.user?.phone : DEMO_ADDRESS.phone} />
       </dl>
-      <Link href="/checkout/review" className="inline-block mt-3 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
-        Change
-      </Link>
+      <LocaleLink href="/checkout/review" className="inline-block mt-3 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
+        {t('parts.change')}
+      </LocaleLink>
     </div>
   )
 }
@@ -70,7 +72,9 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
   return (
     <div className={className}>
       <div className="flex justify-between items-center mb-4">
+        {/* i18n-ignore */}
         <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
+        {/* i18n-ignore */}
         <span className="text-accent-600 dark:text-accent-400 text-sm font-medium">Change</span>
       </div>
       <div className="bg-surface p-4 rounded-lg">
@@ -86,18 +90,19 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
 /** Delivery for this address (the charge the store's rates give, any COD fee) and the order notes field. */
 export function DeliveryOptionsPart({ notes = true, className, demo = false }: { notes?: boolean; className?: string; demo?: boolean }) {
   const { c, outside } = useReady()
+  const t = useTranslations('checkout')
   if (!c && !(outside && demo)) return null
   const charge = c ? c.shippingCharge : 0
   return (
     <div className={className}>
       <div className="space-y-2 text-sm">
         <div className="flex justify-between gap-4">
-          <span className="text-foreground-secondary">Delivery</span>
-          <span className="font-medium text-foreground">{charge == null ? 'Calculating…' : charge === 0 ? 'Free' : money(charge)}</span>
+          <span className="text-foreground-secondary">{t('parts.delivery')}</span>
+          <span className="font-medium text-foreground">{charge == null ? t('parts.calculating') : charge === 0 ? t('parts.free') : money(charge)}</span>
         </div>
         {c && c.paymentMethod === 'cod' && c.codFee > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-foreground-secondary">COD handling fee</span>
+            <span className="text-foreground-secondary">{t('parts.codFee')}</span>
             <span className="font-medium text-foreground">{money(c.codFee)}</span>
           </div>
         )}
@@ -109,8 +114,10 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
           </div>
         ) : (
           <div className="mt-4">
+            {/* i18n-ignore */}
             <h2 className="text-xl font-bold text-foreground mb-4">Order Notes (Optional)</h2>
             <div className="w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
+              {/* i18n-ignore */}
               Any special instructions or requests...
             </div>
           </div>
@@ -164,12 +171,13 @@ export function OrderSummaryPart({ items = true, className, demo = [] }: { items
 
 /** At checkout the coupon comes from the cart: show it when one applies, else point back to the cart. */
 export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?: string }) {
+  const t = useTranslations('checkout')
   if (c.phase !== 'ready') return null
   if (c.couponCode && c.discountAmount > 0)
     return (
       <div className={className}>
         <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
-          <p className="text-sm font-semibold text-green-700 dark:text-green-400">{c.couponCode} applied</p>
+          <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: c.couponCode })}</p>
           <span className="text-sm font-medium text-green-700 dark:text-green-400">−{money(c.discountAmount)}</span>
         </div>
       </div>
@@ -178,10 +186,13 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
   return (
     <div className={className}>
       <p className="text-sm text-foreground-secondary">
-        Have a coupon?{' '}
-        <Link href="/cart" className="font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
-          Apply it in your cart
-        </Link>
+        {t.rich('parts.haveCoupon', {
+          link: chunks => (
+            <LocaleLink href="/cart" className="font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700">
+              {chunks}
+            </LocaleLink>
+          ),
+        })}
       </p>
     </div>
   )
@@ -213,6 +224,7 @@ export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
   const total = demoTotal(demo)
   return (
     <div data-payment-step aria-hidden>
+      {/* i18n-ignore */}
       <h2 className="text-xl font-bold text-foreground mb-4">Payment Method</h2>
       <div className="space-y-3">
         {['UPI', 'Cards, netbanking and wallets', 'Cash on delivery'].map((label, i) => (

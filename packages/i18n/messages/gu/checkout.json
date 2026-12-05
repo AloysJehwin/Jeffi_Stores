@@ -1,0 +1,166 @@
+{
+  "couponTerms": {
+    "percent": "{percent}% છૂટ",
+    "percentCapped": "{percent}% છૂટ (વધુમાં વધુ {max})",
+    "fixed": "{amount} છૂટ",
+    "withMin": "{min} કે તેથી વધુના ઑર્ડર પર {offer}",
+    "withExpiry": "{terms} · {date} સુધી માન્ય"
+  },
+  "cartScreen": {
+    "title": "શૉપિંગ કાર્ટ",
+    "orderSummary": "ઑર્ડરનો સારાંશ",
+    "coupon": {
+      "invalid": "કૂપન માન્ય નથી",
+      "applyFailed": "કૂપન લાગુ કરી શકાયું નહીં",
+      "appliedToast": "કૂપન \"{code}\" લાગુ થયું — {amount} ની બચત",
+      "savedCode": "<b>{code}</b> તમારા એકાઉન્ટમાં સાચવેલું છે. કાર્ટમાં કંઈક ઉમેરો, તે અહીં લાગુ થશે.",
+      "savedYour": "તમારું કૂપન તમારા એકાઉન્ટમાં સાચવેલું છે. કાર્ટમાં કંઈક ઉમેરો, તે અહીં લાગુ થશે.",
+      "signInCode": "<b>{code}</b> વાપરવા માટે સાઇન ઇન કરો — તે તમારા એકાઉન્ટમાં સાચવેલું છે.",
+      "signInYour": "તમારું કૂપન વાપરવા માટે સાઇન ઇન કરો — તે તમારા એકાઉન્ટમાં સાચવેલું છે.",
+      "signIn": "સાઇન ઇન"
+    },
+    "checkoutFailed": "ચેકઆઉટ શરૂ કરી શકાયું નહીં",
+    "unreachable": "સર્વરનો સંપર્ક થઈ શક્યો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+    "quantityFailed": "જથ્થો અપડેટ કરી શકાયો નહીં",
+    "removeTitle": "કાર્ટમાંથી દૂર કરો",
+    "removeMessage": "શું તમે ખરેખર આ આઇટમ તમારા કાર્ટમાંથી દૂર કરવા માંગો છો?",
+    "removed": "આઇટમ કાર્ટમાંથી દૂર કરી",
+    "removeFailed": "આઇટમ દૂર કરી શકાઈ નહીં",
+    "saved": "પછી માટે સાચવ્યું",
+    "saveFailed": "સાચવી શકાયું નહીં",
+    "moved": "કાર્ટમાં ખસેડ્યું",
+    "moveFailed": "ખસેડી શકાયું નહીં"
+  },
+  "parts": {
+    "empty": {
+      "title": "તમારું કાર્ટ ખાલી છે",
+      "text": "કાર્ટમાં આઇટમ ઉમેરવા ખરીદી શરૂ કરો",
+      "browse": "પ્રોડક્ટ જુઓ"
+    },
+    "emptyLines": {
+      "title": "તમારું કાર્ટ ખાલી છે.",
+      "hint": "નીચેથી કોઈ આઇટમ ખસેડો અથવા <link>પ્રોડક્ટ જુઓ</link>."
+    },
+    "perPiece": "{amount}/નંગ",
+    "percentOff": "{percent}% છૂટ",
+    "digitalQty": "જથ્થો 1 · ડિજિટલ",
+    "decrease": "{name} નો જથ્થો ઘટાડો",
+    "increase": "{name} નો જથ્થો વધારો",
+    "loading": "લોડ થઈ રહ્યું છે",
+    "min": "ઓછામાં ઓછું: {value}",
+    "max": "વધુમાં વધુ: {value}",
+    "step": "સ્ટેપ: {value}",
+    "unavailable": "ઉપલબ્ધ નથી",
+    "saveForLaterLabel": "{name} પછી માટે સાચવો",
+    "saveForLater": "પછી માટે સાચવો",
+    "save": "સાચવો",
+    "removeLabel": "{name} કાર્ટમાંથી દૂર કરો",
+    "lineSubtotal": "પેટા સરવાળો:",
+    "savedCount": "પછી માટે સાચવેલા <muted>({count})</muted>",
+    "moveToCart": "કાર્ટમાં ખસેડો",
+    "couponApplied": "{code} લાગુ થયું",
+    "couponCode": "કૂપન કોડ",
+    "apply": "લાગુ કરો",
+    "subtotalItems": "{count, plural, one {પેટા સરવાળો ({count} આઇટમ)} other {પેટા સરવાળો ({count} આઇટમ)}}",
+    "inclGst": "GST સહિત",
+    "couponLine": "કૂપન ({code})",
+    "total": "કુલ",
+    "youSave": "આ કૂપનથી તમે {amount} બચાવો છો",
+    "allTaxes": "કિંમતમાં બધા ટેક્સ સામેલ છે",
+    "starting": "શરૂ થઈ રહ્યું છે…",
+    "removeUnavailableToCheckout": "ચેકઆઉટ કરવા ઉપલબ્ધ ન હોય તેવી આઇટમ દૂર કરો",
+    "proceed": "ચેકઆઉટ પર આગળ વધો",
+    "loginToCheckout": "ચેકઆઉટ કરવા લૉગ ઇન કરો",
+    "newCustomer": "નવા ગ્રાહક છો? <link>એકાઉન્ટ બનાવો</link>",
+    "continueShopping": "ખરીદી ચાલુ રાખો",
+    "removeUnavailable": "ઉપલબ્ધ ન હોય તેવી આઇટમ દૂર કરો",
+    "totalItems": "કુલ ({count, plural, one {{count} આઇટમ} other {{count} આઇટમ}})",
+    "checkout": "ચેકઆઉટ",
+    "loginToCheckoutBar": "ચેકઆઉટ કરવા લૉગ ઇન કરો",
+    "addToOrder": "તમારા ઑર્ડરમાં ઉમેરો",
+    "delivery": "ડિલિવરી",
+    "free": "મફત",
+    "calculating": "ગણતરી ચાલુ છે…",
+    "codFee": "COD હેન્ડલિંગ ફી",
+    "change": "બદલો",
+    "deliveryAddress": "ડિલિવરી સરનામું",
+    "landmark": "લેન્ડમાર્ક: {landmark}",
+    "phone": "ફોન: {phone}",
+    "notesTitle": "ઑર્ડર નોંધ (વૈકલ્પિક)",
+    "notesPlaceholder": "કોઈ ખાસ સૂચના કે વિનંતી...",
+    "paymentMethod": "ચુકવણી પદ્ધતિ",
+    "contactName": "નામ",
+    "contactEmail": "ઇમેઇલ",
+    "contactPhone": "ફોન",
+    "haveCoupon": "કૂપન છે? <link>તેને તમારા કાર્ટમાં લાગુ કરો</link>",
+    "subtotal": "પેટા સરવાળો"
+  },
+  "trustBadges": {
+    "secure": {
+      "title": "સુરક્ષિત ચેકઆઉટ",
+      "text": "256-બિટ SSL એન્ક્રિપ્શન"
+    },
+    "returns": {
+      "title": "સરળ રિટર્ન",
+      "text": "7 દિવસની રિટર્ન પૉલિસી"
+    },
+    "genuine": {
+      "title": "અસલી પ્રોડક્ટ",
+      "text": "100% અસલ આઇટમ"
+    },
+    "support": {
+      "title": "24×7 સહાય",
+      "text": "મદદ માટે હંમેશા તૈયાર"
+    }
+  },
+  "checkoutScreen": {
+    "title": "ઑર્ડર કરો",
+    "orderItems": "ઑર્ડરની આઇટમ",
+    "orderSummary": "ઑર્ડરનો સારાંશ",
+    "verifying": {
+      "title": "તમારી ચુકવણીની પુષ્ટિ થઈ રહી છે…",
+      "text": "તમારી ચુકવણી મળી ગઈ છે. અમે તમારા ઑર્ડરની પુષ્ટિ કરી રહ્યા છીએ — કૃપા કરીને આ પેજ બંધ કરશો નહીં.",
+      "retry": "પુષ્ટિ માટે ફરી પ્રયાસ કરો"
+    },
+    "goToOrder": "ઑર્ડર #{number} પર જાઓ",
+    "cancelling": "રદ થઈ રહ્યું છે...",
+    "cancelPrevious": "પાછલો ઑર્ડર રદ કરો",
+    "inclGstRate": "{amount} GST સહિત @ {percent}%",
+    "noMethodCart": "આ કાર્ટ માટે કોઈ ચુકવણી પદ્ધતિ ઉપલબ્ધ નથી.",
+    "notServiceable": "આ પિનકોડ પર ડિલિવરી ઉપલબ્ધ નથી. કૃપા કરીને બીજું ડિલિવરી સરનામું વાપરો.",
+    "contactUs": "અમારો સંપર્ક કરો",
+    "contactSoon": "સંપર્ક વિગતો ટૂંક સમયમાં આવશે.",
+    "cannotAccept": "ટેકનિકલ સમસ્યાને કારણે અમે હાલમાં ઑર્ડર સ્વીકારી શકતા નથી. કૃપા કરીને પછીથી ફરી પ્રયાસ કરો અથવા સપોર્ટનો સંપર્ક કરો.",
+    "processing": "પ્રક્રિયા ચાલુ છે...",
+    "placingOrder": "ઑર્ડર થઈ રહ્યો છે...",
+    "pay": "{amount} ચૂકવો",
+    "payOnDelivery": "ઑર્ડર કરો — ડિલિવરી વખતે ચુકવણી",
+    "placeOrder": "ઑર્ડર કરો",
+    "backToReview": "← સમીક્ષા પર પાછા",
+    "barTotalCod": "કુલ · ડિલિવરી વખતે ચુકવણી",
+    "placing": "ઑર્ડર થાય છે…",
+    "payNow": "હમણાં ચૂકવો",
+    "placeOrderShort": "ઑર્ડર કરો",
+    "razorpayDescription": "ઑર્ડર ચુકવણી",
+    "problem": {
+      "selectAddress": "કૃપા કરીને ડિલિવરી સરનામું પસંદ કરો",
+      "noMethod": "આ ઑર્ડર માટે કોઈ ચુકવણી પદ્ધતિ ઉપલબ્ધ નથી."
+    },
+    "toast": {
+      "confirmed": "ચુકવણીની પુષ્ટિ થઈ!",
+      "unconfirmed": "ચુકવણીની પુષ્ટિ થઈ શકી નહીં. મારા ઑર્ડર તપાસો અથવા સપોર્ટનો સંપર્ક કરો.",
+      "gatewayFailed": "પેમેન્ટ ગેટવે લોડ થઈ શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો અથવા સપોર્ટનો સંપર્ક કરો.",
+      "verifyFailed": "ચુકવણીની ચકાસણી નિષ્ફળ ગઈ",
+      "verifyFailedSupport": "ચુકવણીની ચકાસણી નિષ્ફળ ગઈ. કૃપા કરીને સપોર્ટનો સંપર્ક કરો.",
+      "confirmFailed": "ચુકવણી મળી ગઈ પણ પુષ્ટિ નિષ્ફળ ગઈ. મારા ઑર્ડર તપાસો — જો 2 મિનિટમાં ઑર્ડર ન દેખાય, તો આ પેમેન્ટ ID સાથે સપોર્ટનો સંપર્ક કરો: {paymentId}",
+      "successful": "ચુકવણી સફળ થઈ!",
+      "initiateFailed": "ચુકવણી શરૂ કરી શકાઈ નહીં",
+      "startFailed": "ચુકવણી શરૂ કરી શકાઈ નહીં",
+      "cancelled": "ચુકવણી રદ થઈ — તમારું કાર્ટ હજી અહીં જ છે.",
+      "failed": "ચુકવણી નિષ્ફળ ગઈ. કૃપા કરીને ફરી પ્રયાસ કરો.",
+      "cancelOrderFailed": "ઑર્ડર રદ કરી શકાયો નહીં",
+      "previousCancelled": "પાછલો ઑર્ડર રદ થયો. હવે તમે નવો ઑર્ડર કરી શકો છો.",
+      "createFailed": "ઑર્ડર બનાવી શકાયો નહીં"
+    }
+  }
+}

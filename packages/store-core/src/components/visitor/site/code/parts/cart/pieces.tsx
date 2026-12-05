@@ -1,7 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
@@ -13,7 +15,7 @@ import type { CartLine, CartParts } from './context'
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
 export const SUMMARY_CTA_ID = 'cart-summary-cta'
-const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = (n: number) => formatMoney(Number(n))
 
 // Render unit labels with proper superscripts: "ft2" → "ft²", "m2" → "m²"
 export function UnitLabel({ label }: { label: string }) {
@@ -35,6 +37,7 @@ const imageIcon =
 
 /** The whole page when there is nothing in the cart or saved for later. */
 export function CartEmptyPage({ couponNotice }: { couponNotice?: ReactNode }) {
+  const t = useTranslations('checkout')
   return (
     <div className="container mx-auto px-4 py-16">
       <div className="max-w-md mx-auto text-center">
@@ -42,14 +45,14 @@ export function CartEmptyPage({ couponNotice }: { couponNotice?: ReactNode }) {
         <svg aria-hidden="true" className="w-24 h-24 mx-auto text-foreground-muted mb-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d={cartIcon} />
         </svg>
-        <h2 className="text-2xl font-bold text-foreground mb-2">Your cart is empty</h2>
-        <p className="text-foreground-secondary mb-6">Start shopping to add items to your cart</p>
-        <Link
+        <h2 className="text-2xl font-bold text-foreground mb-2">{t('parts.empty.title')}</h2>
+        <p className="text-foreground-secondary mb-6">{t('parts.empty.text')}</p>
+        <LocaleLink
           href="/products"
           className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
         >
-          Browse Products
-        </Link>
+          {t('parts.empty.browse')}
+        </LocaleLink>
       </div>
     </div>
   )
@@ -57,18 +60,21 @@ export function CartEmptyPage({ couponNotice }: { couponNotice?: ReactNode }) {
 
 /** In place of the lines when everything is saved for later. */
 export function CartLinesEmptyBox() {
+  const t = useTranslations('checkout')
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-8 text-center">
       <svg aria-hidden="true" className="w-16 h-16 mx-auto text-foreground-muted mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d={cartIcon} />
       </svg>
-      <p className="text-foreground-secondary mb-4">Your cart is empty.</p>
+      <p className="text-foreground-secondary mb-4">{t('parts.emptyLines.title')}</p>
       <p className="text-sm text-foreground-muted">
-        Move an item from below or{' '}
-        <Link href="/products" className="text-accent-600 hover:text-accent-700 font-medium">
-          browse products
-        </Link>
-        .
+        {t.rich('parts.emptyLines.hint', {
+          link: chunks => (
+            <LocaleLink href="/products" className="text-accent-600 hover:text-accent-700 font-medium">
+              {chunks}
+            </LocaleLink>
+          ),
+        })}
       </p>
     </div>
   )
@@ -157,10 +163,11 @@ function VariantChips({ item, className = 'flex flex-wrap gap-1 mt-1' }: { item:
 
 function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
   const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price } = info
+  const t = useTranslations('checkout')
   return (
     <div className="mt-2 flex items-center gap-3 flex-wrap">
       <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-        ₹{money(price)}
+        {money(price)}
         {isCustomQty ? (
           <>
             /&thinsp;
@@ -177,15 +184,14 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
       </span>
       {!isCustomQty && unitFactor > 1 && (
         <span className="text-xs text-foreground-muted">
-          ₹{money(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)}
-          /pc
+          {t('parts.perPiece', { amount: money(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) })}
         </span>
       )}
       {showMrp && (
         <>
-          <span className="text-sm text-foreground-muted line-through">₹{money(Number(mrp) * unitFactor)}</span>
+          <span className="text-sm text-foreground-muted line-through">{money(Number(mrp) * unitFactor)}</span>
           <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
-            {discountPct}% off
+            {t('parts.percentOff', { percent: discountPct })}
           </span>
         </>
       )}
@@ -196,7 +202,8 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
 /** The quantity control for a line: fixed for digital, free entry for measured units, a stepper otherwise. */
 function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: CartParts }) {
   const { isCustomQty, unitLabel, isUpdating, qtyMin, qtyMax, qtyStep } = info
-  if (isDigitalLine(item as any)) return <span className="text-sm text-foreground-secondary">Qty 1 · Digital</span>
+  const t = useTranslations('checkout')
+  if (isDigitalLine(item as any)) return <span className="text-sm text-foreground-secondary">{t('parts.digitalQty')}</span>
   if (isCustomQty)
     return (
       <div className="flex items-center gap-2">
@@ -228,7 +235,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
         <span className="text-xs text-foreground-muted">
-          @ ₹{money(Number(item.price_at_addition))}
+          @ {money(Number(item.price_at_addition))}
           /&thinsp;
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
@@ -239,7 +246,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       <button
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) - qtyStep)}
         disabled={isUpdating || Number(item.quantity) <= qtyMin}
-        aria-label={`Decrease quantity for ${item.products.name}`}
+        aria-label={t('parts.decrease', { name: item.products.name })}
         className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -249,7 +256,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       {isUpdating ? (
         <span
           role="status"
-          aria-label="Loading"
+          aria-label={t('parts.loading')}
           className="px-4 py-2 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
         >
           <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full"></div>
@@ -281,7 +288,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
       <button
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) + qtyStep)}
         disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
-        aria-label={`Increase quantity for ${item.products.name}`}
+        aria-label={t('parts.increase', { name: item.products.name })}
         className="px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -294,11 +301,12 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
 
 function QtyHint({ info }: { info: LineInfo }) {
   const { isCustomQty, qtyMin, qtyMax, qtyStep, unitLabel } = info
+  const t = useTranslations('checkout')
   const hintParts: string[] = []
-  if (qtyMin > (isCustomQty ? 0 : 1)) hintParts.push(`Min: ${qtyMin}`)
-  if (qtyMax != null) hintParts.push(`Max: ${qtyMax}`)
+  if (qtyMin > (isCustomQty ? 0 : 1)) hintParts.push(t('parts.min', { value: qtyMin }))
+  if (qtyMax != null) hintParts.push(t('parts.max', { value: qtyMax }))
   const defaultStep = isCustomQty ? 0.001 : 1
-  if (qtyStep !== defaultStep) hintParts.push(`Step: ${qtyStep}`)
+  if (qtyStep !== defaultStep) hintParts.push(t('parts.step', { value: qtyStep }))
   if (hintParts.length === 0) return null
   return (
     <p className="text-xs text-foreground-muted mt-1">
@@ -310,24 +318,26 @@ function QtyHint({ info }: { info: LineInfo }) {
 
 /** One cart line as a row: picture, name and chips, price, quantity, save/remove and the line total. */
 export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
   const { isCustomQty, showUnitLabel, unitLabel, sku, isInactive, itemTotal } = info
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
       <div className="flex gap-4 sm:gap-6">
         {/* Product Image */}
-        <Link href={`/products/${item.products.slug}`} className="flex-shrink-0">
+        <LocaleLink href={`/products/${item.products.slug}`} className="flex-shrink-0">
           <LineImage item={item} info={info} />
-        </Link>
+        </LocaleLink>
 
         {/* Product Details */}
         <div className="flex-1">
-          <Link
+          <LocaleLink
             href={`/products/${item.products.slug}`}
             className="text-base sm:text-lg font-semibold text-foreground hover:text-accent-600 transition-colors"
           >
             {item.products.name}
-          </Link>
+          </LocaleLink>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             {item.products.brand_name && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
@@ -342,7 +352,7 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
             )}
             {isInactive && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-                Unavailable
+                {t('parts.unavailable')}
               </span>
             )}
             <ProductWarningBadges
@@ -369,18 +379,18 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
 
               <button
                 onClick={() => c.handleSaveForLater(item.id)}
-                aria-label={`Save ${item.products.name} for later`}
+                aria-label={t('parts.saveForLaterLabel', { name: item.products.name })}
                 className="text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
               >
-                Save for later
+                {t('parts.saveForLater')}
               </button>
 
               <button
                 onClick={() => c.handleRemove(item.id)}
-                aria-label={`Remove ${item.products.name} from cart`}
+                aria-label={t('parts.removeLabel', { name: item.products.name })}
                 className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
               >
-                Remove
+                {tCommon('actions.remove')}
               </button>
             </div>
             <QtyHint info={info} />
@@ -388,8 +398,8 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
 
           {/* Item Total */}
           <div className="mt-4">
-            <span className="text-sm text-foreground-secondary">Subtotal: </span>
-            <span className="text-lg font-bold text-foreground">₹{money(itemTotal)}</span>
+            <span className="text-sm text-foreground-secondary">{t('parts.lineSubtotal')} </span>
+            <span className="text-lg font-bold text-foreground">{money(itemTotal)}</span>
           </div>
         </div>
       </div>
@@ -399,21 +409,23 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
 
 /** One cart line as a card (the AI's "cards" layout): the same controls, stacked. */
 export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   const info = lineInfo(item, c.updatingItems)
   return (
     <div className="flex flex-col bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
-      <Link href={`/products/${item.products.slug}`} className="block">
+      <LocaleLink href={`/products/${item.products.slug}`} className="block">
         <LineImage item={item} info={info} size="w-full aspect-square" icon="w-12 h-12" />
-      </Link>
-      <Link
+      </LocaleLink>
+      <LocaleLink
         href={`/products/${item.products.slug}`}
         className="mt-3 text-base font-semibold text-foreground hover:text-accent-600 transition-colors line-clamp-2"
       >
         {item.products.name}
-      </Link>
+      </LocaleLink>
       {info.isInactive && (
         <span className="mt-1 self-start text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-          Unavailable
+          {t('parts.unavailable')}
         </span>
       )}
       <VariantChips item={item} />
@@ -423,21 +435,21 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
       </div>
       <QtyHint info={info} />
       <div className="mt-auto pt-3 flex items-center justify-between gap-3">
-        <span className="text-base font-bold text-foreground">₹{money(info.itemTotal)}</span>
+        <span className="text-base font-bold text-foreground">{money(info.itemTotal)}</span>
         <span className="flex gap-3">
           <button
             onClick={() => c.handleSaveForLater(item.id)}
-            aria-label={`Save ${item.products.name} for later`}
+            aria-label={t('parts.saveForLaterLabel', { name: item.products.name })}
             className="text-foreground-secondary hover:text-accent-600 text-sm font-medium transition-colors"
           >
-            Save
+            {t('parts.save')}
           </button>
           <button
             onClick={() => c.handleRemove(item.id)}
-            aria-label={`Remove ${item.products.name} from cart`}
+            aria-label={t('parts.removeLabel', { name: item.products.name })}
             className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
           >
-            Remove
+            {tCommon('actions.remove')}
           </button>
         </span>
       </div>
@@ -458,12 +470,17 @@ export function CartLineList({ c }: { c: CartParts }) {
 /** The saved-for-later list under the lines. */
 export function SavedForLater({ c }: { c: CartParts }) {
   const { savedItems, updatingItems } = c
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   if (savedItems.length === 0) return null
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default mt-6 animate-fade-in-up">
       <div className="p-4 sm:p-6 border-b border-border-default flex items-center justify-between">
         <h2 className="font-semibold text-foreground">
-          Saved for later <span className="text-foreground-muted font-normal">({savedItems.length})</span>
+          {t.rich('parts.savedCount', {
+            count: savedItems.length,
+            muted: chunks => <span className="text-foreground-muted font-normal">{chunks}</span>,
+          })}
         </h2>
       </div>
       <div className="divide-y divide-border-default">
@@ -475,7 +492,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
           const isUpdating = updatingItems.has(item.id)
           return (
             <div key={item.id} className="p-4 sm:p-6 flex gap-4">
-              <Link href={`/products/${item.products.slug}`} className="shrink-0">
+              <LocaleLink href={`/products/${item.products.slug}`} className="shrink-0">
                 <div className="w-20 h-20 bg-surface-elevated rounded-lg overflow-hidden border border-border-default">
                   {primaryImage ? (
                     <img
@@ -491,14 +508,14 @@ export function SavedForLater({ c }: { c: CartParts }) {
                     </div>
                   )}
                 </div>
-              </Link>
+              </LocaleLink>
               <div className="flex-1 min-w-0">
-                <Link
+                <LocaleLink
                   href={`/products/${item.products.slug}`}
                   className="text-base font-semibold text-foreground hover:text-accent-600 transition-colors line-clamp-1"
                 >
                   {item.products.name}
-                </Link>
+                </LocaleLink>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   {item.products.brand_name && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-secondary text-foreground-secondary border border-border-default">
@@ -514,7 +531,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
                 </div>
                 <VariantChips item={item} className="flex flex-wrap gap-1 mt-0.5" />
                 <p className="text-sm font-bold text-primary-600 dark:text-primary-400 mt-1">
-                  ₹{money(Number(price))}
+                  {money(Number(price))}
                   {isCustomQty ? (
                     <>
                       /&thinsp;
@@ -530,15 +547,15 @@ export function SavedForLater({ c }: { c: CartParts }) {
                     disabled={isUpdating}
                     className="text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 transition-colors disabled:opacity-50"
                   >
-                    Move to cart
+                    {t('parts.moveToCart')}
                   </button>
                   <button
                     onClick={() => c.handleRemove(item.id)}
                     disabled={isUpdating}
-                    aria-label={`Remove ${item.products.name} from cart`}
+                    aria-label={t('parts.removeLabel', { name: item.products.name })}
                     className="text-sm font-medium text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
                   >
-                    Remove
+                    {tCommon('actions.remove')}
                   </button>
                 </div>
               </div>
@@ -553,14 +570,16 @@ export function SavedForLater({ c }: { c: CartParts }) {
 /** The coupon field, or the applied coupon with Remove; offers and the customer's coupons under the field. */
 export function CouponInput({ c }: { c: CartParts }) {
   const { appliedCoupon, couponCode, couponLoading, couponError, total, user } = c
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   return appliedCoupon ? (
     <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
       <div>
-        <p className="text-sm font-semibold text-green-700 dark:text-green-400">{appliedCoupon.code} applied</p>
+        <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: appliedCoupon.code })}</p>
         {appliedCoupon.description && <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>}
       </div>
       <button onClick={c.handleRemoveCoupon} className="text-xs text-red-500 hover:text-red-600 font-medium ml-3">
-        Remove
+        {tCommon('actions.remove')}
       </button>
     </div>
   ) : (
@@ -574,7 +593,7 @@ export function CouponInput({ c }: { c: CartParts }) {
             c.setCouponError('')
           }}
           onKeyDown={e => e.key === 'Enter' && c.handleApplyCoupon()}
-          placeholder="Coupon code"
+          placeholder={t('parts.couponCode')}
           className="min-w-0 flex-1 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <button
@@ -582,7 +601,7 @@ export function CouponInput({ c }: { c: CartParts }) {
           disabled={couponLoading || !couponCode.trim()}
           className="shrink-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {couponLoading ? '...' : 'Apply'}
+          {couponLoading ? '...' : t('parts.apply')}
         </button>
       </div>
       {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
@@ -595,35 +614,36 @@ export function CouponInput({ c }: { c: CartParts }) {
 /** Subtotal, GST, the coupon and the total. */
 export function SummaryTotals({ c }: { c: CartParts }) {
   const { cartCount, total, gstEnabled, tax, discount, appliedCoupon, finalTotal } = c
+  const t = useTranslations('checkout')
   return (
     <div className="space-y-3 mb-6">
       <div className="flex justify-between text-foreground-secondary">
-        <span>Subtotal ({cartCount} items)</span>
-        <span>₹{money(total)}</span>
+        <span>{t('parts.subtotalItems', { count: cartCount })}</span>
+        <span>{money(total)}</span>
       </div>
       {gstEnabled && (
         <div className="flex justify-between text-foreground-muted text-sm">
-          <span>Incl. GST</span>
-          <span>₹{money(tax)}</span>
+          <span>{t('parts.inclGst')}</span>
+          <span>{money(tax)}</span>
         </div>
       )}
       {discount > 0 && (
         <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
-          <span>Coupon ({appliedCoupon!.code})</span>
-          <span>-₹{money(discount)}</span>
+          <span>{t('parts.couponLine', { code: appliedCoupon!.code })}</span>
+          <span>-{money(discount)}</span>
         </div>
       )}
       <div className="border-t border-border-default pt-3">
         <div className="flex justify-between text-lg font-bold text-foreground">
-          <span>Total</span>
-          <span>₹{money(finalTotal)}</span>
+          <span>{t('parts.total')}</span>
+          <span>{money(finalTotal)}</span>
         </div>
         {discount > 0 && (
           <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-            You save ₹{money(discount)} with this coupon
+            {t('parts.youSave', { amount: money(discount) })}
           </p>
         )}
-        {gstEnabled && <p className="text-xs text-foreground-muted mt-1">Price inclusive of all taxes</p>}
+        {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
       </div>
     </div>
   )
@@ -638,6 +658,7 @@ const arrow = (
 /** Proceed to checkout (signed in) or sign in to check out. `label` replaces the default wording only. */
 export function CheckoutCta({ c, label, className }: { c: CartParts; label?: string; className?: string }) {
   const { user, proceedingToCheckout, cartCount, hasInactiveItems } = c
+  const t = useTranslations('checkout')
   const btn =
     className ??
     'w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center'
@@ -645,20 +666,23 @@ export function CheckoutCta({ c, label, className }: { c: CartParts; label?: str
     <div id={SUMMARY_CTA_ID}>
       {user ? (
         <button type="button" onClick={c.proceedToCheckout} disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems} className={btn}>
-          {proceedingToCheckout ? 'Starting…' : hasInactiveItems ? 'Remove unavailable items to checkout' : (label ?? 'Proceed to Checkout')}
+          {proceedingToCheckout ? t('parts.starting') : hasInactiveItems ? t('parts.removeUnavailableToCheckout') : (label ?? t('parts.proceed'))}
           {arrow}
         </button>
       ) : (
         <div className="space-y-3">
-          <Link href="/login?redirect=/checkout" className={className ?? 'w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center'}>
-            Login to Checkout
+          <LocaleLink href="/login?redirect=/checkout" className={className ?? 'w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center'}>
+            {t('parts.loginToCheckout')}
             {arrow}
-          </Link>
+          </LocaleLink>
           <p className="text-sm text-foreground-secondary text-center">
-            New customer?{' '}
-            <Link href="/signup" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
-              Create an account
-            </Link>
+            {t.rich('parts.newCustomer', {
+              link: chunks => (
+                <LocaleLink href="/signup" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
+                  {chunks}
+                </LocaleLink>
+              ),
+            })}
           </p>
         </div>
       )}
@@ -667,28 +691,30 @@ export function CheckoutCta({ c, label, className }: { c: CartParts; label?: str
 }
 
 export function ContinueShopping() {
+  const t = useTranslations('checkout')
   return (
-    <Link href="/products" className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4">
-      Continue Shopping
-    </Link>
+    <LocaleLink href="/products" className="block w-full text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4">
+      {t('parts.continueShopping')}
+    </LocaleLink>
   )
 }
 
 /** Phones: the bottom bar with the total and checkout, while the summary's own button is off screen. */
 export function CartMobileBar({ c }: { c: CartParts }) {
   const { cartItems, hasInactiveItems, cartCount, finalTotal, user, proceedingToCheckout } = c
+  const t = useTranslations('checkout')
   if (cartItems.length === 0) return null
   return (
     <MobileCheckoutBar
       watchId={SUMMARY_CTA_ID}
       label={
         hasInactiveItems ? (
-          <span className="text-red-600 dark:text-red-400">Remove unavailable items</span>
+          <span className="text-red-600 dark:text-red-400">{t('parts.removeUnavailable')}</span>
         ) : (
-          `Total (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`
+          t('parts.totalItems', { count: cartCount })
         )
       }
-      amount={`₹${money(finalTotal)}`}
+      amount={money(finalTotal)}
     >
       {user ? (
         <button
@@ -697,15 +723,15 @@ export function CartMobileBar({ c }: { c: CartParts }) {
           disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems}
           className="shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
         >
-          {proceedingToCheckout ? 'Starting…' : 'Checkout'}
+          {proceedingToCheckout ? t('parts.starting') : t('parts.checkout')}
         </button>
       ) : (
-        <Link
+        <LocaleLink
           href="/login?redirect=/checkout"
           className="shrink-0 min-h-[44px] px-5 inline-flex items-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
         >
-          Login to checkout
-        </Link>
+          {t('parts.loginToCheckoutBar')}
+        </LocaleLink>
       )}
     </MobileCheckoutBar>
   )

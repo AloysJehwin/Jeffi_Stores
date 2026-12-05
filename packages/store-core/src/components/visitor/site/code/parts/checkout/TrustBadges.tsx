@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useTranslations } from 'next-intl'
 
 // Reassurance badges for the checkout (and cart): the built-in four by default, or the design's own. Static markup.
 
@@ -22,12 +23,13 @@ export interface TrustBadge {
   text?: string
 }
 
-export const DEFAULT_TRUST_BADGES: TrustBadge[] = [
-  { icon: 'lock', title: 'Secure Checkout', text: '256-bit SSL encryption' },
-  { icon: 'returns', title: 'Easy Returns', text: '7-day return policy' },
-  { icon: 'shield', title: 'Genuine Products', text: '100% authentic items' },
-  { icon: 'phone', title: '24×7 Support', text: 'Always here to help' },
-]
+/** The built-in four; their words are `checkout.trustBadges.<key>`. */
+const DEFAULT_BADGES = [
+  { icon: 'lock', key: 'secure' },
+  { icon: 'returns', key: 'returns' },
+  { icon: 'shield', key: 'genuine' },
+  { icon: 'phone', key: 'support' },
+] as const
 
 /** Up to `n` columns of at least 10rem: in a narrow column (a cart summary) the badges stack instead of squeezing. */
 export const badgeColumns = (n: number): CSSProperties => {
@@ -35,12 +37,16 @@ export const badgeColumns = (n: number): CSSProperties => {
   return { gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, max(10rem, calc((100% - ${cols - 1} * 0.75rem) / ${cols}))), 1fr))` }
 }
 
-export default function TrustBadges({ items = DEFAULT_TRUST_BADGES, columns = 2, className }: { items?: TrustBadge[]; columns?: number; className?: string }) {
-  if (!items.length) return null
+export default function TrustBadges({ items, columns = 2, className }: { items?: TrustBadge[]; columns?: number; className?: string }) {
+  const t = useTranslations('checkout')
+  // i18n-keys: checkout.trustBadges.*
+  const badges: TrustBadge[] =
+    items ?? DEFAULT_BADGES.map(b => ({ icon: b.icon, title: t(`trustBadges.${b.key}.title`), text: t(`trustBadges.${b.key}.text`) }))
+  if (!badges.length) return null
   return (
     <div className={className}>
       <div className="grid gap-3" style={badgeColumns(columns)}>
-        {items.map((b, i) => (
+        {badges.map((b, i) => (
           <div key={`${b.title}:${i}`} className="flex items-center gap-3">
             <svg aria-hidden="true" className="w-8 h-8 text-accent-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={TRUST_ICONS[b.icon] ?? TRUST_ICONS.shield} />
