@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { FileSpreadsheet, FileUp, Images, Save, Search, Send, Upload } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -15,6 +16,7 @@ import type { ListingStatus } from '@/lib/marketplace/catalog-load'
 import type { ListingsPayload, ListingUnitView } from '@/lib/marketplace/catalog-routes'
 import type { ColumnSource, TemplateMapping, TemplateSheet } from '@/lib/marketplace/catalog-export'
 import type { ListingTaskRow, SkuReportField, SkuReportMatch } from '@/lib/marketplace/listings'
+import { localizedFields } from './ColumnMapper'
 import { download, postForm } from './files'
 import { ListingsLoading } from './skeletons'
 
@@ -23,14 +25,7 @@ const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkar
 const PAGE = 60
 
 const STATUS_TONE: Record<ListingStatus, Tone> = { unmapped: 'muted', mapped: 'blue', submitted: 'amber', live: 'green', rejected: 'red', inactive: 'muted' }
-const FILTERS = [
-  { value: 'all', label: 'All units' },
-  { value: 'unmapped', label: 'Not mapped' },
-  { value: 'mapped', label: 'Mapped' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'live', label: 'Live' },
-  { value: 'rejected', label: 'Rejected' },
-]
+const FILTERS: ListingStatus[] = ['unmapped', 'mapped', 'submitted', 'live', 'rejected']
 
 const statusOf = (u: ListingUnitView): ListingStatus => u.listing?.status ?? 'unmapped'
 const subtitle = (u: ListingUnitView) => [u.variantName, u.subVariantName].filter(Boolean).join(' · ')
@@ -41,6 +36,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   const name = LABEL[channel]
   const base = `/api/admin/${channel}/listings`
   const canWrite = useCanWrite(channel)
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const [data, setData] = useState<ListingsPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -62,8 +59,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
     if (r.ok) {
       setData(r.data)
       setError(null)
-    } else setError(r.data.error || 'Could not load listings')
-  }, [base])
+    } else setError(r.data.error || t('marketplace.listings.loadFailed'))
+  }, [base, t])
   useEffect(() => {
     load()
   }, [load])
@@ -94,8 +91,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
       json: { rows: dirty.map(key => ({ key, marketplaceSku: edits[key].marketplaceSku.trim() || null, styleId: edits[key].styleId.trim() || null })) },
     })
     setBusy(null)
-    if (!r.ok) return toast.error(r.data.error || 'Could not save')
-    toast.success(`Saved ${r.data.saved} mapping(s).`)
+    if (!r.ok) return toast.error(r.data.error || t('marketplace.common.couldNotSave'))
+    toast.success(t('marketplace.listings.saved', { count: String(r.data.saved) }))
     setEdits({})
     load()
   }
@@ -107,7 +104,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
     setBusy('report')
     const r = await postForm<ReportPreview>(`${base}?action=report`, form)
     setBusy(null)
-    if (!r.ok) return toast.error(r.data.error || 'Could not read the report')
+    if (!r.ok) return toast.error(r.data.error || t('marketplace.common.readReportFailed'))
     setReport({ file, preview: r.data })
   }
 
@@ -118,8 +115,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
     const r = await postForm(`${base}/submit`, form)
     setBusy(null)
     // Myntra's validation problems are long: they stay in the dialog.
-    if (!r.ok) return setSheetError(r.data.error || 'Could not upload the sheet')
-    toast.success(`Sheet sent to ${name}; ${r.data.submitted ?? 0} unit(s) are waiting for review.`)
+    if (!r.ok) return setSheetError(r.data.error || t('marketplace.listings.sheet.failed'))
+    toast.success(t('marketplace.listings.sheet.sent', { channel: name, count: String(r.data.submitted ?? 0) }))
     setSheet(null)
     load()
   }
@@ -142,18 +139,18 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   return (
     <div className="space-y-5">
       <Section
-        title={`Listings (${data.units.length})`}
+        title={t('marketplace.listings.title', { count: String(data.units.length) })}
         action={
           <div className="flex items-center gap-1">
             <ExportButton exportKey={`${channel}.listings`} query={`q=${encodeURIComponent(q.trim())}`} filters={{ statuses: filter === 'all' ? Object.keys(STATUS_TONE) : [filter] }} />
             {canWrite && (
               <>
-                <IconButton icon={Upload} label="Upload SKU report" busy={busy === 'report'} onClick={() => fileRef.current?.click()} />
-                <IconButton icon={FileSpreadsheet} label="Fill a listing template" disabled={!keys.length} onClick={() => setDialog('template')} />
-                <IconButton icon={Images} label="Build image pack" disabled={!keys.length} onClick={() => setDialog('images')} />
-                {data.submitSupported && <IconButton icon={Send} label={`Submit to ${name}`} disabled={!keys.length} onClick={() => setDialog('submit')} />}
-                {data.sheetUpload && <IconButton icon={FileUp} label={`Send filled sheet to ${name}`} busy={busy === 'sheet'} onClick={() => sheetRef.current?.click()} />}
-                <IconButton icon={Save} label="Save changes" variant="accent" disabled={!dirty.length} busy={busy === 'save'} onClick={save} />
+                <IconButton icon={Upload} label={t('marketplace.listings.uploadReport')} busy={busy === 'report'} onClick={() => fileRef.current?.click()} />
+                <IconButton icon={FileSpreadsheet} label={t('marketplace.listings.fillTemplate')} disabled={!keys.length} onClick={() => setDialog('template')} />
+                <IconButton icon={Images} label={t('marketplace.listings.buildPack')} disabled={!keys.length} onClick={() => setDialog('images')} />
+                {data.submitSupported && <IconButton icon={Send} label={t('marketplace.listings.submitTo', { channel: name })} disabled={!keys.length} onClick={() => setDialog('submit')} />}
+                {data.sheetUpload && <IconButton icon={FileUp} label={t('marketplace.listings.sheet.send', { channel: name })} busy={busy === 'sheet'} onClick={() => sheetRef.current?.click()} />}
+                <IconButton icon={Save} label={t('marketplace.listings.saveChanges')} variant="accent" disabled={!dirty.length} busy={busy === 'save'} onClick={save} />
               </>
             )}
           </div>
@@ -184,21 +181,27 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
           }}
         />
         <p className="mb-3 text-xs text-foreground-muted">
-          {counts.live ?? 0} live · {counts.mapped ?? 0} mapped · {counts.submitted ?? 0} submitted · {counts.rejected ?? 0} rejected · {counts.unmapped ?? 0} not mapped.
-          Map each unit to its {name} SKU by hand, or upload the SKU report from the portal. Select units to fill a template, build an image pack
-          {data.submitSupported ? ' or submit them' : ''}.
+          {t('marketplace.listings.counts', {
+            live: counts.live ?? 0,
+            mapped: counts.mapped ?? 0,
+            submitted: counts.submitted ?? 0,
+            rejected: counts.rejected ?? 0,
+            unmapped: counts.unmapped ?? 0,
+          })}{' '}
+          {data.submitSupported ? t('marketplace.listings.howToSubmit', { channel: name }) : t('marketplace.listings.howTo', { channel: name })}
         </p>
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => (setQ(e.target.value), setLimit(PAGE))} placeholder="Search name or SKU" className={`${inputCls} pl-9`} />
+            <input value={q} onChange={e => (setQ(e.target.value), setLimit(PAGE))} placeholder={t('marketplace.listings.search')} className={`${inputCls} pl-9`} />
           </div>
           <div className="sm:w-48">
-            <AdminSelect value={filter} options={FILTERS} onChange={v => (setFilter(v), setLimit(PAGE))} />
+            {/* i18n-keys: admin.marketing.marketplace.listings.status.* */}
+            <AdminSelect value={filter} options={[{ value: 'all', label: t('marketplace.listings.allUnits') }, ...FILTERS.map(value => ({ value, label: t(`marketplace.listings.status.${value}`) }))]} onChange={v => (setFilter(v), setLimit(PAGE))} />
           </div>
         </div>
         {rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-foreground-muted">{data.units.length ? 'No units match.' : 'No sellable products yet.'}</p>
+          <p className="py-8 text-center text-sm text-foreground-muted">{data.units.length ? t('marketplace.listings.noMatch') : t('marketplace.listings.noProducts')}</p>
         ) : (
           <>
             <label className="mb-2 flex items-center gap-2 text-xs text-foreground-muted">
@@ -207,8 +210,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
                 checked={allShown}
                 onChange={() => setSelected(s => (allShown ? new Set([...s].filter(k => !rows.some(u => u.key === k))) : new Set([...s, ...rows.map(u => u.key)])))}
               />
-              Select all {rows.length}
-              {keys.length > 0 && <span>· {keys.length} selected</span>}
+              {t('marketplace.listings.selectAll', { count: String(rows.length) })}
+              {keys.length > 0 && <span>{t('marketplace.listings.selected', { count: String(keys.length) })}</span>}
             </label>
             <ul className="divide-y divide-border-default/60 border-y border-border-default/60">
               {rows.slice(0, limit).map(u => (
@@ -229,7 +232,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
             {rows.length > limit && (
               <div className="mt-3 text-center">
                 <button type="button" className={btnGhost} onClick={() => setLimit(l => l + PAGE)}>
-                  Show more ({rows.length - limit} left)
+                  {t('marketplace.listings.showMore', { count: String(rows.length - limit) })}
                 </button>
               </div>
             )}
@@ -238,17 +241,15 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
       </Section>
 
       {sheet && (
-        <ConfirmDialog title={`Send sheet to ${name}`} confirm="Send sheet" busy={busy === 'sheet'} onClose={() => setSheet(null)} onConfirm={() => uploadSheet(sheet)}>
-          <p className="break-words text-sm text-foreground-secondary">
-            {sheet.name} goes to {name} as it is, for review. Send a filled category template: one category per file, up to 5,000 rows and 5 MB.
-          </p>
+        <ConfirmDialog title={t('marketplace.listings.sheet.title', { channel: name })} confirm={t('marketplace.listings.sheet.confirm')} busy={busy === 'sheet'} onClose={() => setSheet(null)} onConfirm={() => uploadSheet(sheet)}>
+          <p className="break-words text-sm text-foreground-secondary">{t('marketplace.listings.sheet.body', { file: sheet.name, channel: name })}</p>
           {sheetError && <p className="mt-3 max-h-48 overflow-y-auto break-words text-sm text-red-500">{sheetError}</p>}
         </ConfirmDialog>
       )}
 
       {data.tasks.length > 0 && (
-        <Section title="Submissions">
-          <Table rows={data.tasks} cols={TASK_COLS} rowKey={t => t.task_id} />
+        <Section title={t('marketplace.listings.submissions')}>
+          <Table rows={data.tasks} cols={taskCols(t)} rowKey={r => r.task_id} />
         </Section>
       )}
 
@@ -267,8 +268,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
             setBusy('apply')
             const r = await postForm(`${base}?action=report`, form)
             setBusy(null)
-            if (!r.ok) return toast.error(r.data.error || 'Could not save')
-            toast.success(`Mapped ${r.data.saved ?? 0} unit(s) from the report.`)
+            if (!r.ok) return toast.error(r.data.error || t('marketplace.common.couldNotSave'))
+            toast.success(t('marketplace.listings.report.mapped', { count: String(r.data.saved ?? 0) }))
             setReport(null)
             load()
           }}
@@ -277,50 +278,46 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
       {dialog === 'template' && <TemplateDialog channel={channel} keys={keys} categories={data.categories} attributeKeys={data.attributeKeys} onClose={() => setDialog(null)} />}
       {dialog === 'images' && (
         <ConfirmDialog
-          title={`${name} image pack`}
-          confirm="Build pack"
+          title={t('marketplace.listings.pack.title', { channel: name })}
+          confirm={t('marketplace.listings.pack.confirm')}
           busy={busy === 'images'}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             setBusy('images')
-            const r = await download(`${base}/images`, { json: { keys } })
+            const r = await download(`${base}/images`, { json: { keys }, failed: t('marketplace.common.requestFailed') })
             setBusy(null)
-            if (!r.ok) return toast.error(r.error || 'Could not build the pack')
+            if (!r.ok) return toast.error(r.error || t('marketplace.listings.pack.failed'))
             const failed = Number(r.headers?.get('x-failed') ?? 0)
-            toast.result({ ok: !failed, text: `${r.headers?.get('x-images') ?? 0} photo(s) ready${failed ? `; ${failed} could not be read` : ''}.` }, { warning: !!failed })
+            const ready = String(r.headers?.get('x-images') ?? 0)
+            toast.result({ ok: !failed, text: failed ? t('marketplace.listings.pack.readyPartial', { count: ready, failed }) : t('marketplace.listings.pack.ready', { count: ready }) }, { warning: !!failed })
             setDialog(null)
           }}
         >
           <p className="text-sm text-foreground-secondary">
-            Photos of the {keys.length} selected unit(s), one folder per style (sizes share photos), up to {data.imageSpec.maxImages} each and {data.imageSpec.maxPerPack} per pack.
+            {t('marketplace.listings.pack.body', { count: String(keys.length), max: String(data.imageSpec.maxImages), perPack: String(data.imageSpec.maxPerPack) })}
           </p>
-          <p className="mt-2 text-xs text-foreground-muted">
-            {channel === 'myntra'
-              ? 'Each photo is padded onto a white 3:4 canvas of at least 1080x1440 and saved as a JPEG between 500 KB and 1 MB.'
-              : 'Each photo is scaled so its short edge is at least 1000 px and uploaded; image-urls.csv in the zip lists the public links for the listing sheet.'}
-          </p>
+          <p className="mt-2 text-xs text-foreground-muted">{channel === 'myntra' ? t('marketplace.listings.pack.noteMyntra') : t('marketplace.listings.pack.note')}</p>
         </ConfirmDialog>
       )}
       {dialog === 'submit' && (
         <ConfirmDialog
-          title={`Submit to ${name}`}
-          confirm="Submit"
+          title={t('marketplace.listings.submitTo', { channel: name })}
+          confirm={tc('actions.submit')}
           busy={busy === 'submit'}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             setBusy('submit')
             const r = await api(`${base}/submit`, { method: 'POST', json: { keys } })
             setBusy(null)
-            if (!r.ok) return toast.error(r.data.error || 'Could not submit')
-            toast.success(`Submitted ${r.data.submitted ?? 0} listing(s) in ${r.data.tasks?.length ?? 0} batch(es)${r.data.skipped?.length ? `; ${r.data.skipped.length} skipped` : ''}.`)
+            if (!r.ok) return toast.error(r.data.error || t('marketplace.listings.submit.failed'))
+            const sent = { count: String(r.data.submitted ?? 0), batches: String(r.data.tasks?.length ?? 0) }
+            toast.success(r.data.skipped?.length ? t('marketplace.listings.submit.donePartial', { ...sent, skipped: String(r.data.skipped.length) }) : t('marketplace.listings.submit.done', sent))
             setDialog(null)
             setSelected(new Set())
             load()
           }}
         >
-          <p className="text-sm text-foreground-secondary">
-            Sends the {keys.length} selected unit(s) to {name}. Results arrive within minutes and show on each row; units without a mapping are submitted under your SKU.
-          </p>
+          <p className="text-sm text-foreground-secondary">{t('marketplace.listings.submit.body', { count: String(keys.length), channel: name })}</p>
         </ConfirmDialog>
       )}
     </div>
@@ -348,18 +345,20 @@ function UnitRow({
   dirty: boolean
   canWrite: boolean
 }) {
+  const t = useTranslations('admin.marketing')
   const status = statusOf(u)
   const drift = u.listing?.listedPrice != null && u.price != null && Math.abs(u.listing.listedPrice - u.price) >= 0.01
   return (
     <li className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 sm:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-center ${dirty ? 'bg-accent-500/5' : ''}`}>
-      <input type="checkbox" className="mt-1 sm:mt-0" checked={checked} onChange={onCheck} aria-label={`Select ${u.name}`} />
+      <input type="checkbox" className="mt-1 sm:mt-0" checked={checked} onChange={onCheck} aria-label={t('marketplace.listings.row.select', { name: u.name })} />
       <div className="flex min-w-0 items-center gap-3">
         <AdminImage src={u.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-foreground">{u.name}</p>
           <p className="truncate text-xs text-foreground-muted">
             {[subtitle(u), u.ourSku].filter(Boolean).join(' · ') || '-'}
-            {u.imageCount ? ` · ${u.imageCount} photo${u.imageCount === 1 ? '' : 's'}` : ' · no photos'}
+            {' · '}
+            {u.imageCount ? t('marketplace.listings.row.photos', { count: u.imageCount }) : t('marketplace.listings.row.noPhotos')}
           </p>
         </div>
       </div>
@@ -367,25 +366,25 @@ function UnitRow({
         value={sku}
         onChange={e => onEdit('marketplaceSku', e.target.value)}
         disabled={!canWrite}
-        placeholder={`${name} SKU`}
-        aria-label={`${name} SKU for ${u.name}`}
+        placeholder={t('marketplace.listings.row.sku', { channel: name })}
+        aria-label={t('marketplace.listings.row.skuFor', { channel: name, product: u.name })}
         className={`${inputCls} col-start-2 sm:col-start-auto`}
       />
       <input
         value={style}
         onChange={e => onEdit('styleId', e.target.value)}
         disabled={!canWrite}
-        placeholder="Style ID"
-        aria-label={`Style ID for ${u.name}`}
+        placeholder={t('marketplace.listings.row.styleId')}
+        aria-label={t('marketplace.listings.row.styleIdFor', { product: u.name })}
         className={`${inputCls} col-start-2 sm:col-start-auto`}
       />
       <div className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">
         <span title={u.listing?.issues.join('\n') || undefined}>
-          <Badge tone={STATUS_TONE[status]}>{status === 'unmapped' ? 'Not mapped' : status[0].toUpperCase() + status.slice(1)}</Badge>
+          <Badge tone={STATUS_TONE[status]}>{t(`marketplace.listings.status.${status}`)}</Badge>
         </span>
         {drift && (
-          <span title={`Listed at ${u.listing!.listedPrice}, your price is ${u.price}`}>
-            <Badge tone="amber">Price</Badge>
+          <span title={t('marketplace.listings.row.priceDrift', { listed: String(u.listing!.listedPrice), ours: String(u.price) })}>
+            <Badge tone="amber">{t('marketplace.listings.row.price')}</Badge>
           </span>
         )}
       </div>
@@ -394,16 +393,27 @@ function UnitRow({
   )
 }
 
-const TASK_COLS: Col<ListingTaskRow>[] = [
-  { key: 'task', label: 'Batch', render: t => <span className="font-mono text-xs">{t.task_id}</span> },
-  { key: 'status', label: 'Status', render: t => <Badge tone={t.status === 'done' ? 'green' : t.status === 'failed' ? 'red' : 'amber'}>{t.status}</Badge> },
-  { key: 'rows', label: 'Units', num: true, render: t => t.row_count },
-  { key: 'ok', label: 'Live', num: true, render: t => t.success_count },
-  { key: 'bad', label: 'Rejected', num: true, render: t => t.error_count },
-  { key: 'at', label: 'Submitted', render: t => when(t.submitted_at) },
+// i18n-keys: admin.marketing.marketplace.listings.taskStatus.*
+const taskCols = (t: ReturnType<typeof useTranslations>): Col<ListingTaskRow>[] => [
+  { key: 'task', label: t('marketplace.listings.tasks.batch'), render: r => <span className="font-mono text-xs">{r.task_id}</span> },
+  {
+    key: 'status',
+    label: t('marketplace.columns.status'),
+    render: r => (
+      <Badge tone={r.status === 'done' ? 'green' : r.status === 'failed' ? 'red' : 'amber'}>
+        {t.has(`marketplace.listings.taskStatus.${r.status}`) ? t(`marketplace.listings.taskStatus.${r.status}`) : r.status}
+      </Badge>
+    ),
+  },
+  { key: 'rows', label: t('marketplace.listings.tasks.units'), num: true, render: r => r.row_count },
+  { key: 'ok', label: t('marketplace.listings.status.live'), num: true, render: r => r.success_count },
+  { key: 'bad', label: t('marketplace.listings.status.rejected'), num: true, render: r => r.error_count },
+  { key: 'at', label: t('marketplace.listings.status.submitted'), render: r => when(r.submitted_at) },
 ]
 
 function ConfirmDialog({ title, confirm, busy, onClose, onConfirm, children }: { title: string; confirm: string; busy: boolean; onClose: () => void; onConfirm: () => void; children: React.ReactNode }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   return (
     <Dialog
       open
@@ -412,10 +422,10 @@ function ConfirmDialog({ title, confirm, busy, onClose, onConfirm, children }: {
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={busy} onClick={onConfirm}>
-            {busy ? 'Working…' : confirm}
+            {busy ? t('marketplace.common.working') : confirm}
           </button>
         </>
       }
@@ -435,13 +445,7 @@ interface ReportPreview {
   rows: number
 }
 
-const REPORT_FIELDS: { key: SkuReportField; label: string }[] = [
-  { key: 'seller_sku', label: 'Your SKU (seller SKU)' },
-  { key: 'marketplace_sku', label: 'Marketplace SKU' },
-  { key: 'style_id', label: 'Style ID' },
-  { key: 'listed_price', label: 'Selling price' },
-  { key: 'listed_mrp', label: 'MRP' },
-]
+const REPORT_FIELDS: SkuReportField[] = ['seller_sku', 'marketplace_sku', 'style_id', 'listed_price', 'listed_mrp']
 
 function ReportDialog({
   channel,
@@ -458,35 +462,38 @@ function ReportDialog({
   onClose: () => void
   onApply: () => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const p = report.preview
   const by = (c: SkuReportMatch['change']) => p.matches.filter(m => m.change === c).length
   const changes = by('new') + by('update')
-  const options = [{ value: '', label: 'Not in this file' }, ...p.headers.map(h => ({ value: h, label: h }))]
+  const options = [{ value: '', label: t('marketplace.mapper.notInFile') }, ...p.headers.map(h => ({ value: h, label: h }))]
   return (
     <Dialog
       open
       size="lg"
       onClose={onClose}
-      title={`${LABEL[channel]} SKU report`}
-      description={`${report.file.name} · ${p.rows} rows`}
+      title={t('marketplace.listings.report.title', { channel: LABEL[channel] })}
+      description={t('marketplace.common.fileRows', { file: report.file.name, rows: String(p.rows) })}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Cancel
+            {tc('actions.cancel')}
           </button>
           <button type="button" className={btnPrimary} disabled={busy || !changes} onClick={onApply}>
-            {busy ? 'Working…' : `Map ${changes} unit(s)`}
+            {busy ? t('marketplace.common.working') : t('marketplace.listings.report.map', { count: String(changes) })}
           </button>
         </>
       }
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {REPORT_FIELDS.map(f => (
-          <AdminSelect key={f.key} sm label={f.label} value={p.columns[f.key] ?? ''} options={options} disabled={busy} onChange={v => onColumns({ ...p.columns, [f.key]: v || undefined })} />
+        {/* i18n-keys: admin.marketing.marketplace.listings.reportFields.* */}
+        {REPORT_FIELDS.map(key => (
+          <AdminSelect key={key} sm label={t(`marketplace.listings.reportFields.${key}`)} value={p.columns[key] ?? ''} options={options} disabled={busy} onChange={v => onColumns({ ...p.columns, [key]: v || undefined })} />
         ))}
       </div>
       <p className="mt-4 text-sm text-foreground">
-        {by('new')} new · {by('update')} changed · {by('same')} unchanged · {p.unmatched.length} not in your catalogue
+        {t('marketplace.listings.report.summary', { added: by('new'), updated: by('update'), same: by('same'), unmatched: p.unmatched.length })}
       </p>
       {p.matches.filter(m => m.change !== 'same').length > 0 && (
         <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs text-foreground-secondary">
@@ -495,13 +502,18 @@ function ReportDialog({
             .slice(0, 50)
             .map(m => (
               <li key={m.key} className="truncate">
-                <Badge tone={m.change === 'new' ? 'green' : 'amber'}>{m.change}</Badge> {m.label} → {m.marketplaceSku}
-                {m.styleId ? ` (style ${m.styleId})` : ''}
+                {/* i18n-keys: admin.marketing.marketplace.listings.change.* */}
+                <Badge tone={m.change === 'new' ? 'green' : 'amber'}>{t(`marketplace.listings.change.${m.change}`)}</Badge> {m.label} → {m.marketplaceSku}
+                {m.styleId ? ` ${t('marketplace.listings.report.style', { id: m.styleId })}` : ''}
               </li>
             ))}
         </ul>
       )}
-      {p.unmatched.length > 0 && <p className="mt-3 break-words text-xs text-foreground-muted">Not matched: {p.unmatched.slice(0, 15).join(', ')}{p.unmatched.length > 15 ? '…' : ''}</p>}
+      {p.unmatched.length > 0 && (
+        <p className="mt-3 break-words text-xs text-foreground-muted">
+          {t('marketplace.listings.report.notMatched', { list: `${p.unmatched.slice(0, 15).join(', ')}${p.unmatched.length > 15 ? '…' : ''}` })}
+        </p>
+      )}
     </Dialog>
   )
 }
@@ -517,6 +529,8 @@ interface InspectResult {
 const FIXED = '__fixed__'
 
 function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: { channel: Channel; keys: string[]; categories: string[]; attributeKeys: string[]; onClose: () => void }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const base = `/api/admin/${channel}/listings/export`
   const [category, setCategory] = useState(categories[0] ?? '')
@@ -538,7 +552,7 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
   }
 
   async function inspect() {
-    if (!file) return toast.error('Choose the blank template first.')
+    if (!file) return toast.error(t('marketplace.listings.template.chooseFirst'))
     const form = new FormData()
     form.set('file', file)
     form.set('category', category)
@@ -546,7 +560,7 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
     setBusy(true)
     const r = await postForm<InspectResult>(`${base}?action=inspect`, form)
     setBusy(false)
-    if (!r.ok) return toast.error(r.data.error || 'Could not read the template')
+    if (!r.ok) return toast.error(r.data.error || t('marketplace.listings.template.readFailed'))
     setInfo(r.data)
     pick(r.data, r.data.saved?.sheet ?? r.data.sheets[0].name)
   }
@@ -560,29 +574,32 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
     form.set('mapping', JSON.stringify(mapping))
     form.set('keys', JSON.stringify(keys))
     setBusy(true)
-    const r = await download(base, { body: form })
+    const r = await download(base, { body: form, failed: t('marketplace.common.requestFailed') })
     setBusy(false)
-    if (!r.ok) return toast.error(r.error || 'Could not fill the template')
+    if (!r.ok) return toast.error(r.error || t('marketplace.listings.template.fillFailed'))
     let blanks: Record<string, number> = {}
     try {
       blanks = JSON.parse(decodeURIComponent(r.headers?.get('x-blank-columns') ?? '%7B%7D'))
     } catch {}
     const empty = Object.keys(blanks)
-    toast.result(
-      { ok: !empty.length, text: `Filled ${r.headers?.get('x-rows') ?? keys.length} row(s).${empty.length ? ` Some cells were blank in: ${empty.slice(0, 4).join(', ')}${empty.length > 4 ? '…' : ''}.` : ''}` },
-      { warning: !!empty.length }
-    )
+    const filled = t('marketplace.listings.template.filled', { count: String(r.headers?.get('x-rows') ?? keys.length) })
+    const columnsLeft = `${empty.slice(0, 4).join(', ')}${empty.length > 4 ? '…' : ''}`
+    toast.result({ ok: !empty.length, text: empty.length ? `${filled} ${t('marketplace.listings.template.blanks', { columns: columnsLeft })}` : filled }, { warning: !!empty.length })
   }
 
-  const sourceOptions = useMemo(
-    () => [
-      { value: '', label: 'Leave blank' },
-      ...(info?.fields ?? []).map(f => ({ value: f.key, label: f.label, group: 'Catalogue' })),
-      ...attributeKeys.map(k => ({ value: `attr:${k}`, label: k, group: 'Attributes' })),
-      { value: FIXED, label: 'Fixed value…', group: 'Other' },
-    ],
-    [info, attributeKeys]
-  )
+  const sourceOptions = useMemo(() => {
+    // TEMPLATE_FIELDS arrive in English; the numbered image columns share one message.
+    const fields = (info?.fields ?? []).map(f => {
+      const image = /^image_(\d+)$/.exec(f.key)
+      return image ? { ...f, label: t('marketplace.listings.template.imageUrl', { n: image[1] }) } : f
+    })
+    return [
+      { value: '', label: t('marketplace.listings.template.leaveBlank') },
+      ...localizedFields(t, 'template', fields).map(f => ({ value: f.key, label: f.label, group: t('marketplace.listings.template.catalogue') })),
+      ...attributeKeys.map(k => ({ value: `attr:${k}`, label: k, group: t('marketplace.listings.template.attributes') })),
+      { value: FIXED, label: t('marketplace.listings.template.fixed'), group: t('marketplace.listings.template.other') },
+    ]
+  }, [info, attributeKeys, t])
   const setSource = (h: string, v: string) =>
     setColumns(c => {
       const next = { ...c }
@@ -597,20 +614,20 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
       size="xl"
       dismissible={false}
       onClose={onClose}
-      title={`Fill a ${LABEL[channel]} listing template`}
-      description={`${keys.length} unit(s) selected, one row each. Upload the blank category template exactly as the portal gave it.`}
+      title={t('marketplace.listings.template.title', { channel: LABEL[channel] })}
+      description={t('marketplace.listings.template.description', { count: String(keys.length) })}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>
-            Close
+            {tc('actions.close')}
           </button>
           {info ? (
             <button type="button" className={btnPrimary} disabled={busy || !Object.keys(columns).length} onClick={fill}>
-              {busy ? 'Working…' : 'Download filled template'}
+              {busy ? t('marketplace.common.working') : t('marketplace.listings.template.download')}
             </button>
           ) : (
             <button type="button" className={btnPrimary} disabled={busy || !file} onClick={inspect}>
-              {busy ? 'Reading…' : 'Read columns'}
+              {busy ? t('marketplace.listings.template.reading') : t('marketplace.listings.template.read')}
             </button>
           )}
         </>
@@ -618,17 +635,17 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-foreground-secondary">{LABEL[channel]} category</span>
-          <input list={`${channel}-template-categories`} value={category} onChange={e => setCategory(e.target.value)} placeholder="e.g. Tshirts" className={inputCls} />
+          <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.category', { channel: LABEL[channel] })}</span>
+          <input list={`${channel}-template-categories`} value={category} onChange={e => setCategory(e.target.value)} placeholder={t('marketplace.listings.template.categoryExample')} className={inputCls} />
           <datalist id={`${channel}-template-categories`}>
             {categories.map(c => (
               <option key={c} value={c} />
             ))}
           </datalist>
-          <span className="mt-1 block text-[11px] text-foreground-muted">The column mapping is saved under this name.</span>
+          <span className="mt-1 block text-[11px] text-foreground-muted">{t('marketplace.listings.template.categoryHint')}</span>
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-foreground-secondary">Blank template (.xlsx)</span>
+          <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.blankFile')}</span>
           <input
             type="file"
             accept=".xlsx"
@@ -643,17 +660,17 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
       {info && current && (
         <div className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {info.sheets.length > 1 && <AdminSelect sm label="Sheet" value={sheet} options={info.sheets.map(s => ({ value: s.name, label: s.name }))} onChange={v => pick(info, v)} />}
+            {info.sheets.length > 1 && <AdminSelect sm label={t('marketplace.listings.template.sheet')} value={sheet} options={info.sheets.map(s => ({ value: s.name, label: s.name }))} onChange={v => pick(info, v)} />}
             <div>
-              <span className="mb-1 block text-xs font-medium text-foreground-secondary">Header row</span>
-              <p className="text-sm text-foreground">Row {current.headerRow}</p>
+              <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.headerRow')}</span>
+              <p className="text-sm text-foreground">{t('marketplace.listings.template.row', { row: String(current.headerRow) })}</p>
             </div>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-foreground-secondary">First data row</span>
+              <span className="mb-1 block text-xs font-medium text-foreground-secondary">{t('marketplace.listings.template.firstDataRow')}</span>
               <input type="number" min={current.headerRow + 1} max={1000} value={dataStartRow} onChange={e => setDataStartRow(Math.max(current.headerRow + 1, Number(e.target.value) || current.headerRow + 1))} className={inputCls} />
             </label>
           </div>
-          {info.saved && info.saved.sheet === current.name && <p className="text-xs text-foreground-muted">Using the mapping saved for {category} on {when(info.saved.updatedAt)}.</p>}
+          {info.saved && info.saved.sheet === current.name && <p className="text-xs text-foreground-muted">{t('marketplace.listings.template.usingSaved', { category, date: when(info.saved.updatedAt) })}</p>}
           <ul className="divide-y divide-border-default/60">
             {current.headers.map((h, i) =>
               h ? (
@@ -664,7 +681,7 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
                       <AdminSelect sm value={columns[h] ? (columns[h].value != null ? FIXED : columns[h].field ?? '') : ''} options={sourceOptions} onChange={v => setSource(h, v)} />
                     </div>
                     {columns[h]?.value != null && (
-                      <input value={columns[h].value} onChange={e => setColumns(c => ({ ...c, [h]: { value: e.target.value } }))} placeholder="Value" className={`${inputCls} min-w-0 flex-1`} />
+                      <input value={columns[h].value} onChange={e => setColumns(c => ({ ...c, [h]: { value: e.target.value } }))} placeholder={t('marketplace.listings.template.value')} className={`${inputCls} min-w-0 flex-1`} />
                     )}
                   </div>
                 </li>

@@ -2155,5 +2155,1132 @@
       "delivered_checkin": "ডেলিভারির পরে খোঁজ",
       "refund_update": "রিফান্ড আপডেট"
     }
+  },
+  "marketplace": {
+    "logistics": {
+      "marketplace": "মার্কেটপ্লেস কুরিয়ার",
+      "self": "নিজে পাঠানো",
+      "fba": "Amazon দ্বারা পূরণ"
+    },
+    "marketStatus": {
+      "created": "নতুন",
+      "accepted": "গৃহীত",
+      "packed": "প্যাক হয়েছে",
+      "ready_to_dispatch": "পাঠানোর জন্য প্রস্তুত",
+      "shipped": "পাঠানো হয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "cancelled": "বাতিল",
+      "rejected": "প্রত্যাখ্যাত",
+      "returned": "ফেরত এসেছে"
+    },
+    "returnStatus": {
+      "initiated": "শুরু হয়েছে",
+      "in_transit": "পথে আছে",
+      "received": "পাওয়া গেছে",
+      "qc_passed": "QC পাস",
+      "qc_failed": "QC ফেল",
+      "closed": "বন্ধ",
+      "cancelled": "বাতিল"
+    },
+    "countdown": {
+      "minutes": "{minutes} মি",
+      "hours": "{hours} ঘ {minutes} মি",
+      "days": "{days} দিন {hours} ঘ",
+      "overdue": "{time} দেরি",
+      "left": "{time} বাকি"
+    },
+    "common": {
+      "requestFailed": "অনুরোধ ব্যর্থ হয়েছে",
+      "noneYet": "এখনও কিছু নেই",
+      "chooseFile": "ফাইল বাছুন",
+      "fileRows": "{file} · {rows}টি সারি",
+      "working": "কাজ চলছে…",
+      "readReportFailed": "রিপোর্ট পড়া যায়নি",
+      "importFailed": "ইমপোর্ট করা যায়নি",
+      "checking": "যাচাই হচ্ছে…",
+      "checkMapping": "ম্যাপিং যাচাই করুন",
+      "couldNotSave": "সেভ করা যায়নি",
+      "refresh": "রিফ্রেশ করুন",
+      "saving": "সেভ হচ্ছে…",
+      "loadFailed": "লোড করা যায়নি",
+      "mode": "মোড",
+      "pushUrl": "পুশ URL",
+      "copyPushUrl": "পুশ URL কপি করুন"
+    },
+    "channelOrders": {
+      "createTestOrder": "টেস্ট অর্ডার তৈরি করুন",
+      "created": "{channel} টেস্ট অর্ডার তৈরি হয়েছে।",
+      "createdWithId": "{channel} টেস্ট অর্ডার তৈরি হয়েছে: {id}।",
+      "createFailed": "টেস্ট অর্ডার তৈরি করা যায়নি"
+    },
+    "mapper": {
+      "notInFile": "এই ফাইলে নেই",
+      "required": "আবশ্যক",
+      "alsoMapped": "অন্য ফিল্ডেও ম্যাপ করা আছে",
+      "example": "যেমন {value}"
+    },
+    "columns": {
+      "order": "অর্ডার",
+      "status": "অবস্থা"
+    },
+    "overview": {
+      "loadFailed": "ওভারভিউ লোড করা যায়নি",
+      "received": "পাওয়া",
+      "event": "ইভেন্ট",
+      "ordersToday": "আজকের অর্ডার",
+      "orders7d": "অর্ডার, ৭ দিন",
+      "salesSub": "{amount} বিক্রি",
+      "awaitingAccept": "গ্রহণ বাকি",
+      "breachingSla": "SLA পেরোচ্ছে",
+      "breachingSlaSub": "গ্রহণ বা ডিসপ্যাচের সময়সীমা পেরিয়ে গেছে",
+      "rtdPending": "RTD বাকি",
+      "rtdPendingSub": "গৃহীত, এখনও পাঠানোর জন্য প্রস্তুত নয়",
+      "returnsOpen": "খোলা রিটার্ন",
+      "stockIssues": "{count, plural, one {{count}টি অর্ডারের স্টক সরানো যায়নি (ঘাটতি বা SKU মেলেনি)।} other {{count}টি অর্ডারের স্টক সরানো যায়নি (ঘাটতি বা SKU মেলেনি)।}}",
+      "failedEvents": "{count, plural, one {{count}টি পুশ ইভেন্ট প্রসেস করা যায়নি। অ্যালার্ট দেখুন।} other {{count}টি পুশ ইভেন্ট প্রসেস করা যায়নি। অ্যালার্ট দেখুন।}}",
+      "recentImports": "সাম্প্রতিক ইমপোর্ট",
+      "recentPushes": "সাম্প্রতিক পুশ",
+      "lastImport": "শেষ ইমপোর্ট: {time}",
+      "lastPush": "{channel} থেকে শেষ পুশ: {time}",
+      "waiting": "{count}টি প্রসেসের অপেক্ষায়",
+      "noEvents": "{channel} থেকে এখনও কোনো ইভেন্ট আসেনি।"
+    },
+    "eventStatus": {
+      "done": "সম্পন্ন",
+      "pending": "বাকি",
+      "failed": "ব্যর্থ",
+      "ignored": "উপেক্ষিত"
+    },
+    "eventSource": {
+      "mock": "মক",
+      "poll": "পোল",
+      "manual": "ম্যানুয়াল"
+    },
+    "stockFile": {
+      "title": "AJIO-তে স্টক আপডেট করুন",
+      "intro": "AJIO-র কোনো স্টক API নেই। AJIO Seller Central থেকে ইনভেন্টরি ফাইল ডাউনলোড করুন, এখানে বেছে নিন, তারপর পূরণ করা কপিটি সেখানে আপলোড করুন। শুধু যে সারির SKU ম্যাপ করা লিস্টিং, সেগুলোই বদলায়।",
+      "needsAccess": "ফাইল পূরণ করতে AJIO লেখার অনুমতি লাগবে।",
+      "inputLabel": "AJIO ইনভেন্টরি ফাইল",
+      "readFailed": "ফাইল পড়া যায়নি",
+      "fillFailed": "ফাইল পূরণ করা যায়নি",
+      "filled": "{count}টি সারি পূরণ হয়েছে",
+      "unchanged": "{count}টি অপরিবর্তিত রাখা হয়েছে (ম্যাপ করা লিস্টিং নেই)",
+      "noDiscount": "{count}টিতে ছাড় নেই (MRP বা দাম নেই)",
+      "done": "{summary}। ডাউনলোড করা কপিটি AJIO Seller Central-এ আপলোড করুন।",
+      "download": "পূরণ করা ফাইল ডাউনলোড করুন"
+    },
+    "fields": {
+      "ajioStock": {
+        "sku": {
+          "label": "SKU কলাম",
+          "hint": "লিস্টিং ট্যাবে আপনার ম্যাপ করা SKU এতে থাকে"
+        },
+        "quantity": {
+          "label": "ইনভেন্টরি কলাম",
+          "hint": "খোলা অর্ডার ও বাফার বাদ দিয়ে আপনার স্টক এতে বসে"
+        },
+        "discount": {
+          "label": "ছাড় % কলাম",
+          "hint": "ঐচ্ছিক। MRP-র ওপর যত শতাংশ ছাড়ে আপনার দাম হয়, তা এতে বসে"
+        },
+        "mrp": {
+          "label": "MRP কলাম",
+          "hint": "ছাড়ের জন্য দরকার"
+        }
+      },
+      "ajioReports": {
+        "order_id": {
+          "label": "অর্ডার নম্বর"
+        },
+        "line_id": {
+          "label": "অর্ডার লাইন id"
+        },
+        "sku": {
+          "label": "বিক্রেতা SKU"
+        },
+        "quantity": {
+          "label": "পরিমাণ"
+        },
+        "price": {
+          "label": "প্রতি ইউনিট বিক্রয় মূল্য"
+        },
+        "status": {
+          "label": "অবস্থা"
+        },
+        "order_date": {
+          "label": "অর্ডারের তারিখ"
+        },
+        "dispatch_by": {
+          "label": "ডিসপ্যাচের শেষ সময়"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "size": {
+          "label": "সাইজ"
+        },
+        "colour": {
+          "label": "রং"
+        },
+        "title": {
+          "label": "পণ্যের নাম"
+        },
+        "city": {
+          "label": "ডেলিভারির শহর"
+        },
+        "state": {
+          "label": "ডেলিভারির রাজ্য"
+        },
+        "pincode": {
+          "label": "ডেলিভারি PIN"
+        },
+        "shipment_id": {
+          "label": "শিপমেন্ট id"
+        },
+        "awb": {
+          "label": "AWB নম্বর"
+        },
+        "courier": {
+          "label": "কুরিয়ার"
+        },
+        "ship_date": {
+          "label": "পাঠানোর তারিখ"
+        },
+        "return_id": {
+          "label": "রিটার্ন id"
+        },
+        "return_type": {
+          "label": "রিটার্নের ধরন"
+        },
+        "return_status": {
+          "label": "রিটার্নের অবস্থা"
+        },
+        "reason": {
+          "label": "রিটার্নের কারণ"
+        },
+        "return_date": {
+          "label": "রিটার্নের তারিখ"
+        },
+        "po_number": {
+          "label": "PO নম্বর"
+        },
+        "po_date": {
+          "label": "PO তারিখ"
+        },
+        "po_amount": {
+          "label": "PO মূল্য"
+        },
+        "invoice_no": {
+          "label": "AJIO-র B2B ইনভয়েস নম্বর"
+        },
+        "invoice_date": {
+          "label": "AJIO-র B2B ইনভয়েস তারিখ"
+        }
+      },
+      "connect": {
+        "myntra": {
+          "merchant_id": {
+            "label": "Merchant ID",
+            "placeholder": "API অ্যাক্সেসের জন্য Myntra দেয়"
+          },
+          "secret_key": {
+            "label": "Secret Key"
+          },
+          "warehouse_ids": {
+            "label": "স্টোর (ওয়্যারহাউস) কোড",
+            "placeholder": "কমা দিয়ে আলাদা করুন; প্রথমটিতে স্টক থাকে"
+          },
+          "fulfilment_model": {
+            "label": "ইন্টিগ্রেশন মডেল",
+            "options": {
+              "ppmp": "PPMP: অর্ডার প্যাক করার জন্য প্রস্তুত অবস্থায় আসে",
+              "omni": "Omni: প্রতিটি অর্ডার গ্রহণ বা বাতিল করুন"
+            }
+          },
+          "processing_days": {
+            "label": "ডিসপ্যাচে কত দিন",
+            "placeholder": "স্টকের সঙ্গে পাঠানো হয়; ফাঁকা থাকলে 1"
+          },
+          "partner_email": {
+            "label": "পার্টনার ইমেল",
+            "placeholder": "আপনার Myntra পার্টনার লগইন ইমেল; লিস্টিং শিট আপলোডের জন্য দরকার"
+          }
+        },
+        "ajio": {
+          "pob_id": {
+            "label": "POB ID",
+            "placeholder": "DV… (AJIO আপনার ড্রপশিপ অ্যাকাউন্টকে যে ID দিয়েছে)"
+          }
+        },
+        "flipkart": {
+          "app_id": {
+            "label": "Application ID",
+            "placeholder": "Seller Hub › Manage Profile › Developer Access"
+          },
+          "app_secret": {
+            "label": "Application Secret"
+          },
+          "location_id": {
+            "label": "Location ID",
+            "placeholder": "LOC…"
+          }
+        }
+      },
+      "template": {
+        "marketplace_sku": {
+          "label": "SKU (ম্যাপ করা, বা আপনার)"
+        },
+        "our_sku": {
+          "label": "আপনার SKU"
+        },
+        "style_id": {
+          "label": "Style ID"
+        },
+        "name": {
+          "label": "পণ্যের নাম"
+        },
+        "brand": {
+          "label": "ব্র্যান্ড"
+        },
+        "category": {
+          "label": "ক্যাটাগরি"
+        },
+        "description": {
+          "label": "বিবরণ"
+        },
+        "short_description": {
+          "label": "সংক্ষিপ্ত বিবরণ"
+        },
+        "size": {
+          "label": "সাইজ"
+        },
+        "colour": {
+          "label": "রং"
+        },
+        "variant_name": {
+          "label": "ভ্যারিয়েন্টের নাম"
+        },
+        "sub_variant_name": {
+          "label": "সাব-ভ্যারিয়েন্টের নাম"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "price": {
+          "label": "বিক্রয় মূল্য"
+        },
+        "hsn": {
+          "label": "HSN কোড"
+        },
+        "gst_rate": {
+          "label": "GST %"
+        },
+        "gtin": {
+          "label": "EAN / GTIN"
+        },
+        "material": {
+          "label": "উপাদান"
+        },
+        "quantity": {
+          "label": "স্টক"
+        },
+        "weight_grams": {
+          "label": "ওজন (g)"
+        },
+        "length_cm": {
+          "label": "দৈর্ঘ্য (cm)"
+        },
+        "breadth_cm": {
+          "label": "প্রস্থ (cm)"
+        },
+        "height_cm": {
+          "label": "উচ্চতা (cm)"
+        },
+        "country_of_origin": {
+          "label": "উৎপাদনকারী দেশ"
+        },
+        "manufacturer_details": {
+          "label": "প্রস্তুতকারকের নাম ও ঠিকানা"
+        },
+        "packer_details": {
+          "label": "প্যাকারের নাম ও ঠিকানা"
+        },
+        "importer_details": {
+          "label": "আমদানিকারকের নাম ও ঠিকানা"
+        },
+        "consumer_care": {
+          "label": "কাস্টমার কেয়ার"
+        },
+        "net_quantity": {
+          "label": "নিট পরিমাণ"
+        },
+        "model_number": {
+          "label": "মডেল নম্বর"
+        },
+        "mpn": {
+          "label": "পার্ট নম্বর (MPN)"
+        },
+        "pack_size": {
+          "label": "প্যাক সাইজ"
+        },
+        "in_the_box": {
+          "label": "বিক্রয় প্যাকেজ (বাক্সে)"
+        },
+        "warranty": {
+          "label": "ওয়ারেন্টির সারাংশ"
+        },
+        "care_instructions": {
+          "label": "যত্ন / ধোয়ার নির্দেশ"
+        },
+        "safety_warnings": {
+          "label": "নিরাপত্তা সতর্কতা"
+        },
+        "gender": {
+          "label": "লিঙ্গ"
+        },
+        "return_window_days": {
+          "label": "রিটার্নের সময় (দিন)"
+        }
+      },
+      "settlement": {
+        "settlement_ref": {
+          "label": "সেটেলমেন্ট / UTR রেফারেন্স",
+          "hint": "না থাকলে সারিগুলি সেটেলমেন্ট তারিখ অনুযায়ী ভাগ হয়"
+        },
+        "order_id": {
+          "label": "অর্ডার ID"
+        },
+        "line_id": {
+          "label": "অর্ডার লাইন ID"
+        },
+        "settled_on": {
+          "label": "সেটেলমেন্টের তারিখ"
+        },
+        "line_type": {
+          "label": "লেনদেনের ধরন"
+        },
+        "description": {
+          "label": "বিবরণ"
+        },
+        "gross": {
+          "label": "বিক্রয় অঙ্ক"
+        },
+        "commission": {
+          "label": "কমিশন"
+        },
+        "fees": {
+          "label": "ফি (লজিস্টিকস, নির্দিষ্ট, গেটওয়ে)"
+        },
+        "tax_withheld": {
+          "label": "TCS / TDS"
+        },
+        "net": {
+          "label": "নিট সেটেল",
+          "hint": "ফাঁকা থাকলে বিক্রয় থেকে কমিশন, ফি ও কর বাদ দিয়ে হিসাব হয়"
+        }
+      },
+      "ads": {
+        "date": {
+          "label": "তারিখ",
+          "hint": "তারিখ কলামহীন রিপোর্টের জন্য এটি বাদ দিন; তারপর আপনি তার সময়কাল বাছবেন।"
+        },
+        "campaign_name": {
+          "label": "ক্যাম্পেইনের নাম"
+        },
+        "campaign_id": {
+          "label": "ক্যাম্পেইন ID"
+        },
+        "ad_group": {
+          "label": "বিজ্ঞাপন গ্রুপ"
+        },
+        "sku": {
+          "label": "বিক্রেতা SKU",
+          "hint": "পণ্য রিপোর্টের জন্য SKU বা style ID ম্যাপ করুন।"
+        },
+        "style_id": {
+          "label": "Style ID / পণ্য কোড"
+        },
+        "product_name": {
+          "label": "পণ্যের নাম"
+        },
+        "impressions": {
+          "label": "ইম্প্রেশন"
+        },
+        "clicks": {
+          "label": "ক্লিক"
+        },
+        "spend": {
+          "label": "খরচ"
+        },
+        "orders": {
+          "label": "অর্ডার"
+        },
+        "units": {
+          "label": "বিক্রীত ইউনিট"
+        },
+        "sales": {
+          "label": "বিজ্ঞাপন বিক্রয় / আয়"
+        }
+      }
+    },
+    "ajioReports": {
+      "title": "AJIO রিপোর্ট ইমপোর্ট করুন",
+      "intro": "AJIO Seller Central থেকে রিপোর্ট ডাউনলোড করে এখানে আপলোড করুন। আগে অর্ডার রিপোর্ট ইমপোর্ট করুন: শিপমেন্ট ও রিটার্ন রিপোর্ট শুধু আগে ইমপোর্ট করা অর্ডার আপডেট করে। আগেই পাঠানো অর্ডার ইমপোর্ট করলে তার ইউনিট স্টক থেকে কমে যায়। অর্ডার রিপোর্টে AJIO-র B2B ইনভয়েস নম্বর থাকলে সেটি ম্যাপ করুন: আপনার GST রিপোর্টে এটি ব্যবহার হয়।",
+      "needsAccess": "ইমপোর্টের জন্য AJIO লেখার অনুমতি লাগবে।",
+      "report": "রিপোর্ট",
+      "fileLabel": "AJIO রিপোর্ট ফাইল",
+      "kinds": {
+        "orders": {
+          "label": "অর্ডার রিপোর্ট",
+          "hint": "নতুন অর্ডার ও তার অবস্থা"
+        },
+        "shipments": {
+          "label": "শিপমেন্ট রিপোর্ট",
+          "hint": "ইমপোর্ট করা অর্ডারের AWB, কুরিয়ার ও পাঠানোর তারিখ"
+        },
+        "returns": {
+          "label": "রিটার্ন (RTV) রিপোর্ট",
+          "hint": "ইমপোর্ট করা অর্ডারের রিটার্ন ও RTO"
+        }
+      },
+      "summary": {
+        "sentence": "{parts}।",
+        "imported": "{count}টি ইমপোর্ট হয়েছে",
+        "unchanged": "{count}টি অপরিবর্তিত",
+        "pending": "{count}টি এখনও প্রসেস হচ্ছে",
+        "failed": "{count}টি ব্যর্থ",
+        "skipped": "{count}টি সারি বাদ দেওয়া হয়েছে"
+      },
+      "willSkip": "{count}টি সারি বাদ দেওয়া হবে।",
+      "importRecords": "{count}টি রেকর্ড ইমপোর্ট করুন"
+    },
+    "inventory": {
+      "cols": {
+        "listing": "লিস্টিং",
+        "ourStock": "আমাদের স্টক",
+        "reserved": "রিজার্ভ করা",
+        "pushed": "পাঠানো / পাঠাতে হবে",
+        "lastPush": "শেষ পুশ",
+        "price": "দাম",
+        "toUpload": "আপলোডের জন্য"
+      },
+      "failed": "ব্যর্থ",
+      "never": "কখনও না",
+      "priceDrift": "{listed}-এ লিস্ট করা, আপনার দাম {ours}। পোর্টালে বদলান।",
+      "loadFailed": "স্টক লোড করা যায়নি",
+      "pushFailed": "স্টক পাঠানো যায়নি",
+      "pushedDone": "{changed}টি পরিবর্তন পাঠানো হয়েছে।",
+      "pushedPartial": "{changed}টি পরিবর্তন পাঠানো হয়েছে; {failed}টি ব্যর্থ।",
+      "bufferRange": "বাফার 0 থেকে 1000-এর মধ্যে পূর্ণ সংখ্যা।",
+      "bufferSetFile": "{channel} বাফার {buffer}-এ সেট হয়েছে। পরের ফাইল থেকে প্রযোজ্য।",
+      "bufferSetPush": "{channel} বাফার {buffer}-এ সেট হয়েছে। পরের পুশ থেকে প্রযোজ্য।",
+      "kpi": {
+        "withStock": "স্টক থাকা লিস্টিং",
+        "mapped": "ম্যাপ করা লিস্টিং",
+        "warehouse": "ওয়্যারহাউস {warehouse}",
+        "noWarehouse": "কোনও ওয়্যারহাউস সেট নেই",
+        "waiting": "পাঠানোর অপেক্ষায়",
+        "lastPushed": "শেষ পাঠানো {time}",
+        "notPushed": "এখনও পাঠানো হয়নি",
+        "pushErrors": "পুশ ত্রুটি",
+        "priceDiffers": "দাম আলাদা",
+        "priceDiffersSub": "লিস্টের দাম আপনার দাম নয়"
+      },
+      "title": "মার্কেটপ্লেসে স্টক",
+      "pushNow": "এখনই স্টক পাঠান",
+      "howFile": "প্রতিটি ম্যাপ করা লিস্টিং পায় তার স্টক, এখনও স্টক থেকে না নেওয়া অর্ডারের ইউনিট ও বাফার বাদ দিয়ে। স্টক শেষ বা লুকানো পণ্য 0 হিসেবে যায়।",
+      "howPush": "প্রতি 10 মিনিটে, এবং অর্ডার গ্রহণ বা বাতিল হওয়ার সঙ্গে সঙ্গে, প্রতিটি ম্যাপ করা লিস্টিংয়ের স্টক (এখনও স্টক থেকে না নেওয়া অর্ডারের ইউনিট ও বাফার বাদ দিয়ে) {channel}-এ পাঠানো হয়। শুধু যে লিস্টিংয়ের সংখ্যা বদলেছে সেগুলিই পাঠানো হয়। স্টক শেষ বা লুকানো পণ্য 0 হিসেবে যায়।",
+      "addWarehouse": "কানেকশন সেটিংসে (উপরে ডানদিকের গিয়ার) আপনার {channel} ওয়্যারহাউস ID যোগ করুন; এটি ছাড়া স্টক পাঠানো যায় না।",
+      "empty": "এখনও কোনও ম্যাপ করা লিস্টিং নেই। লিস্টিং ট্যাবে আপনার পণ্য {channel} SKU-র সঙ্গে ম্যাপ করুন।",
+      "bufferTitle": "সেফটি বাফার",
+      "unitsHeld": "ধরে রাখা ইউনিট",
+      "saveBuffer": "বাফার সেভ করুন",
+      "bufferHint": "আপনার স্টোর বা অন্য মার্কেটপ্লেসে বিক্রি হলে যাতে এখানে বেশি বিক্রি না হয়, তাই প্রতিটি লিস্টিং থেকে ধরে রাখা হয়।",
+      "lastRun": "শেষ রান {time}: {status}",
+      "runStatus": {
+        "running": "চলছে",
+        "success": "সফল",
+        "partial": "আংশিক",
+        "error": "ত্রুটি"
+      },
+      "runCount": {
+        "changed": "{count}টি বদলেছে",
+        "deferred": "{count}টি স্থগিত",
+        "pushed": "{count}টি পাঠানো",
+        "failed": "{count}টি ব্যর্থ"
+      }
+    },
+    "tabs": {
+      "overview": "সারসংক্ষেপ",
+      "import": "রিপোর্ট ইমপোর্ট করুন",
+      "orders": "অর্ডার",
+      "returns": "রিটার্ন",
+      "listings": "লিস্টিং",
+      "brands": "ব্র্যান্ড",
+      "inventory": "ইনভেন্টরি",
+      "settlements": "সেটেলমেন্ট",
+      "alerts": "সতর্কতা",
+      "changes": "পরিবর্তন",
+      "runs": "রান"
+    },
+    "info": {
+      "myntra": {
+        "description": "Seller API-র মাধ্যমে অর্ডার, রিটার্ন, প্যাকিং, স্টক, পেআউট ও লিস্টিং শিট",
+        "loadingDescription": "Myntra থেকে আসা অর্ডার, লিস্টিং, স্টক, রিটার্ন ও সেটেলমেন্ট"
+      },
+      "ajio": {
+        "description": "AJIO রিপোর্ট থেকে অর্ডার ও রিটার্ন, স্টক ফাইল, লিস্টিং ও সেটেলমেন্ট"
+      },
+      "flipkart": {
+        "description": "Flipkart শিপমেন্ট, লেবেল ও ডিসপ্যাচ, লিস্টিং, স্টক, রিটার্ন ও সেটেলমেন্ট"
+      }
+    },
+    "console": {
+      "connected": "{channel} যুক্ত হয়েছে।",
+      "signIn": {
+        "locationRequired": "আগে Location ID দিন।",
+        "notConfigured": "সাইন-ইন সেট করা নেই: একটি পার্টনার অ্যাপ সেভ করুন বা আপনার প্ল্যাটফর্মকে বলুন।",
+        "badState": "সেই সাইন-ইন লিঙ্কের মেয়াদ শেষ। আবার চেষ্টা করুন।",
+        "missingParams": "সাইন-ইন সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।"
+      },
+      "connectionTitle": "{channel} সংযোগ",
+      "connect": "{channel} যুক্ত করুন",
+      "connectFirst": "আগে {channel} যুক্ত করুন",
+      "enterDetails": "গিয়ারে (উপরে ডানদিকে) আপনার {channel} বিক্রেতার বিবরণ দিন।",
+      "connectButton": "যুক্ত করুন",
+      "nothingHere": "এখানে এখনও কিছু নেই",
+      "coming": {
+        "listings": "{channel} লিস্টিং ম্যাপিং এখানে দেখা যাবে।",
+        "inventory": "{channel}-এ পাঠানো স্টক এখানে দেখা যাবে।",
+        "settlements": "ইমপোর্ট করার পর {channel} সেটেলমেন্ট রিপোর্ট এখানে দেখা যাবে।"
+      },
+      "connection": "সংযোগ",
+      "lastEvent": "শেষ ইভেন্ট",
+      "noEventYet": "এখনও কিছু নেই",
+      "howArrive": "অর্ডার কীভাবে আসে",
+      "ajioArrival": "AJIO-র কোনও বিক্রেতা API নেই। AJIO Seller Central থেকে ডাউনলোড করা রিপোর্ট ইমপোর্ট করুন, এবং গ্রহণ, প্যাক ও ডিসপ্যাচ সেখানেই করুন।",
+      "noOrders": "এখনও কোনও অর্ডার আসেনি। পুশ টোকেন ও {channel}-এ তা রেজিস্টার করার ধাপের জন্য গিয়ার খুলুন।"
+    },
+    "mode": {
+      "mock": "মক",
+      "sandbox": "স্যান্ডবক্স",
+      "live": "লাইভ"
+    },
+    "modeHint": {
+      "mock": "ফ্লো পরখ করতে নমুনা অর্ডার; কিছু পাঠানো হয় না",
+      "sandbox": "মার্কেটপ্লেসের টেস্ট পরিবেশ",
+      "live": "আসল অর্ডার, স্টক ও লিস্টিং"
+    },
+    "fileModeHint": {
+      "mock": "ফ্লো পরখ করতে নমুনা অর্ডার",
+      "live": "AJIO রিপোর্ট থেকে আসল অর্ডার; স্টক ফাইল হিসেবে যায়"
+    },
+    "connect": {
+      "myntraSandbox": "Myntra কোনও টেস্ট পরিবেশ প্রকাশ করে না; শুধু যদি আপনাকে টেস্ট ঠিকানা দিয়ে থাকে",
+      "accepted": "{channel} এই বিবরণ গ্রহণ করেছে।",
+      "rejected": "{channel} এই বিবরণ গ্রহণ করেনি।",
+      "updated": "{channel} সংযোগ আপডেট হয়েছে।",
+      "tokenGenerated": "নতুন পুশ টোকেন তৈরি হয়েছে। আপনার অ্যাকাউন্ট ম্যানেজারকে পাঠান; পুরোনোটি 24 ঘণ্টা কাজ করবে।",
+      "testOrderNumber": "টেস্ট অর্ডার {number} পাওয়া গেছে।",
+      "testOrderReceived": "টেস্ট অর্ডার পাওয়া গেছে।",
+      "disconnected": "{channel} সংযোগ বিচ্ছিন্ন হয়েছে। ইমপোর্ট করা অর্ডার ও লিস্টিং রাখা হয়েছে।",
+      "savedSecret": "সেভ করা আছে। রাখতে চাইলে ফাঁকা রাখুন।",
+      "lastEventAt": "শেষ ইভেন্ট: {time}",
+      "refreshStatus": "অবস্থা রিফ্রেশ করুন",
+      "sending": "পাঠানো হচ্ছে...",
+      "sendTestOrder": "টেস্ট অর্ডার পাঠান",
+      "myntraIssues": "আপনার বিক্রেতা অ্যাকাউন্টে API অ্যাক্সেস চালু করার পর Myntra এগুলি দেয়: আপনার অ্যাকাউন্ট ম্যানেজারকে জিজ্ঞেস করুন, বা <link>Myntra-র ইন্টিগ্রেশন পোর্টালে</link> রেজিস্টার করুন। আপনার Partner Portal পাসওয়ার্ড এখানে কাজ করে না।",
+      "signInAgain": "আবার সাইন ইন করুন",
+      "signInFlipkart": "Flipkart দিয়ে সাইন ইন করুন",
+      "signedIn": "Flipkart দিয়ে সাইন ইন করা হয়েছে।",
+      "signInHint": "আপনার Location ID দিন, তারপর Flipkart-এ অ্যাক্সেস অনুমোদন করুন।",
+      "selfAccess": "এর বদলে self-access অ্যাপ ব্যবহার করুন",
+      "selfAccessNote": "Flipkart শুধু বিক্রেতার নিজস্ব সফটওয়্যারের জন্য self-access কী দেয়, এবং অন্য পরিষেবার সঙ্গে শেয়ার করলে অ্যাকাউন্ট নিষ্ক্রিয় করতে পারে।",
+      "testing": "পরীক্ষা হচ্ছে...",
+      "test": "পরীক্ষা করুন",
+      "saveAndConnect": "সেভ করে যুক্ত করুন",
+      "disconnect": "সংযোগ বিচ্ছিন্ন করুন",
+      "ajio": {
+        "title": "AJIO কীভাবে যুক্ত হয়",
+        "intro": "AJIO বিক্রেতাদের কোনও API দেয় না, তাই AJIO-তে কিছু পাঠানো বা সেখান থেকে আনা হয় না। আপনি AJIO Seller Central-এর ফাইল নিয়ে কাজ করেন।",
+        "reports": "Seller Central থেকে অর্ডার, শিপমেন্ট ও রিটার্ন রিপোর্ট ডাউনলোড করে রিপোর্ট ইমপোর্ট করুন অংশে ইমপোর্ট করুন।",
+        "dispatch": "Seller Central-এ প্যাক ও ডিসপ্যাচ করুন, এবং স্টক ও অর্ডারের অবস্থা ঠিক রাখতে প্রতিটি ধাপ এখানে নথিভুক্ত করুন।",
+        "inventory": "ইনভেন্টরিতে, AJIO-র ইনভেন্টরি ফাইলে আপনার স্টক পূরণ করে Seller Central-এ আপলোড করুন।",
+        "settlements": "সেটেলমেন্টে, পেমেন্ট রিপোর্ট ইমপোর্ট করুন।"
+      },
+      "notifications": "অর্ডার বিজ্ঞপ্তি (ঐচ্ছিক)",
+      "orderPush": "অর্ডার পুশ",
+      "myntraBaseUrl": "Myntra যে বেস URL কল করে",
+      "pushToken": "পুশ টোকেন",
+      "copyPushToken": "পুশ টোকেন কপি করুন",
+      "copyOnce": "এখনই কপি করুন। আর দেখানো হবে না।",
+      "tokenSetOn": "{time}-এ সেট করা হয়েছে। নতুন দেখতে রোটেট করুন।",
+      "tokenSet": "সেট করা আছে। নতুন দেখতে রোটেট করুন।",
+      "tokenNotSet": "এখনও সেট করা হয়নি।",
+      "previousToken": "আগের টোকেন {time} পর্যন্ত কাজ করবে।",
+      "rotating": "রোটেট হচ্ছে...",
+      "rotate": "টোকেন রোটেট করুন",
+      "generate": "টোকেন তৈরি করুন",
+      "flipkartPolling": "শিপমেন্ট ও রিটার্ন প্রতি 10 মিনিটে আনা হয়। তাৎক্ষণিক আপডেটের জন্য, অর্ডার বিজ্ঞপ্তিতে নাম লেখাতে Seller Hub টিকিট তুলুন (Flipkart VAPT ও NDA সার্টিফিকেট চায়) এবং উপরের URL তাদের দিন। Flipkart প্রতিটি বিজ্ঞপ্তি অ্যাপের সিক্রেট দিয়ে সই করে।",
+      "steps": {
+        "copy": "পুশ URL ও পুশ টোকেন কপি করুন।",
+        "myntra": "URL-টি আপনার সিস্টেমের বেস URL হিসেবে এবং টোকেনটি তার পাঠানো <code>access_token</code> হেডার হিসেবে রেজিস্টার করতে Myntra-কে বলুন। তারপর অর্ডার, বাতিল, শিপিং আপডেট ও রিটার্ন এখানে আসবে।",
+        "send": "দুটোই আপনার {channel} অ্যাকাউন্ট ম্যানেজারকে পাঠিয়ে অর্ডার পুশের জন্য রেজিস্টার করতে বলুন।",
+        "live": "রেজিস্টার হয়ে গেলে নতুন {channel} অর্ডার নিজে থেকেই এখানে আসবে।",
+        "tryTest": "ফ্লো পরখ করতে একটি টেস্ট অর্ডার পাঠান; সেটি এলে নিচের শেষ ইভেন্টের সময় আপডেট হবে।",
+        "switchLive": "টেস্ট সফল হলে মোড লাইভে বদলান।"
+      }
+    },
+    "queue": {
+      "anyChannel": "মার্কেটপ্লেস",
+      "loadFailed": "অর্ডার লোড করা যায়নি",
+      "unknownError": "অজানা ত্রুটি",
+      "buckets": {
+        "new": "নতুন",
+        "to_pack": "প্যাক করতে হবে",
+        "rtd": "ডিসপ্যাচের জন্য প্রস্তুত",
+        "shipped": "পাঠানো হয়েছে",
+        "closed": "বাতিল / ফেরত"
+      },
+      "reasons": {
+        "outOfStock": "স্টক শেষ",
+        "priceError": "দাম বা লিস্টিংয়ে ভুল",
+        "damaged": "পণ্য ক্ষতিগ্রস্ত",
+        "cannotDispatch": "সময়মতো ডিসপ্যাচ সম্ভব নয়",
+        "other": "অন্যান্য"
+      },
+      "done": {
+        "accept": {
+          "order": "অর্ডার {id} গ্রহণ করা হয়েছে।",
+          "orders": "{count}টি অর্ডার গ্রহণ করা হয়েছে।",
+          "partial": "{done}টি গৃহীত; {failed}টি ব্যর্থ: {error}"
+        },
+        "reject": {
+          "order": "অর্ডার {id} বাতিল করা হয়েছে।",
+          "orders": "{count}টি অর্ডার বাতিল করা হয়েছে।",
+          "partial": "{done}টি বাতিল; {failed}টি ব্যর্থ: {error}"
+        },
+        "pack": {
+          "order": "অর্ডার {id} প্যাক করা হয়েছে।",
+          "orders": "{count}টি অর্ডার প্যাক করা হয়েছে।",
+          "partial": "{done}টি প্যাক; {failed}টি ব্যর্থ: {error}"
+        },
+        "ready_to_dispatch": {
+          "order": "অর্ডার {id} ডিসপ্যাচের জন্য প্রস্তুত হিসেবে চিহ্নিত।",
+          "orders": "{count}টি অর্ডার ডিসপ্যাচের জন্য প্রস্তুত হিসেবে চিহ্নিত।",
+          "partial": "{done}টি প্রস্তুত চিহ্নিত; {failed}টি ব্যর্থ: {error}"
+        },
+        "ship": {
+          "order": "অর্ডার {id} পাঠানো হিসেবে চিহ্নিত।",
+          "orders": "{count}টি অর্ডার পাঠানো হিসেবে চিহ্নিত।",
+          "partial": "{done}টি পাঠানো চিহ্নিত; {failed}টি ব্যর্থ: {error}"
+        },
+        "mark_delivered": {
+          "order": "অর্ডার {id} ডেলিভার হিসেবে চিহ্নিত।",
+          "orders": "{count}টি অর্ডার ডেলিভার হিসেবে চিহ্নিত।",
+          "partial": "{done}টি ডেলিভার চিহ্নিত; {failed}টি ব্যর্থ: {error}"
+        }
+      },
+      "manifestMax": "একটি ম্যানিফেস্টে সর্বোচ্চ {max}টি প্যাকেট; {selected}টি নির্বাচিত।",
+      "manifestCreated": "{count, plural, one {{count}টি প্যাকেটের} other {{count}টি প্যাকেটের}} জন্য ম্যানিফেস্ট {id} তৈরি হয়েছে।",
+      "manifestFailed": "ম্যানিফেস্ট তৈরি করা যায়নি",
+      "docFailed": {
+        "label": "লেবেল পাওয়া যায়নি",
+        "invoice": "ইনভয়েস পাওয়া যায়নি",
+        "manifest": "ম্যানিফেস্ট পাওয়া যায়নি"
+      },
+      "actions": {
+        "accept": "গ্রহণ করুন",
+        "pack": "প্যাক হয়েছে চিহ্নিত করুন",
+        "readyToDispatch": "ডিসপ্যাচের জন্য প্রস্তুত",
+        "deliver": "ডেলিভার হয়েছে চিহ্নিত করুন",
+        "openToPack": "প্যাক করতে অর্ডার খুলুন",
+        "openToPickup": "পিকআপ বুক করতে অর্ডার খুলুন",
+        "openToShip": "ট্র্যাকিং সহ পাঠাতে অর্ডার খুলুন",
+        "reject": "বাতিল করুন",
+        "label": "লেবেল ডাউনলোড করুন",
+        "invoice": "ইনভয়েস ডাউনলোড করুন",
+        "manifest": "ম্যানিফেস্ট ডাউনলোড করুন",
+        "createManifest": "ম্যানিফেস্ট তৈরি করুন (সর্বোচ্চ {max})"
+      },
+      "units": "{count, plural, one {{count}টি ইউনিট} other {{count}টি ইউনিট}}",
+      "shortStock": "স্টক কম",
+      "unmatched": "SKU মেলেনি",
+      "packet": "প্যাকেট {id}",
+      "manifest": "ম্যানিফেস্ট {id}",
+      "cols": {
+        "acceptBy": "গ্রহণের শেষ সময়",
+        "dispatchBy": "ডিসপ্যাচের শেষ সময়",
+        "channel": "চ্যানেল",
+        "items": "পণ্য",
+        "amount": "পরিমাণ",
+        "packet": "প্যাকেট / ট্র্যাকিং"
+      },
+      "stages": "{channel} অর্ডারের ধাপ",
+      "ajioByFile": "AJIO-র কোনও বিক্রেতা API নেই: প্রতিটি ধাপ AJIO Seller Central-এ করুন, তারপর এখানে নথিভুক্ত করুন।",
+      "flipkartManifest": "Flipkart ম্যানিফেস্টে আপনার লোকেশনে হস্তান্তরের অপেক্ষায় থাকা প্রতিটি শিপমেন্ট থাকে। প্যাকেট ও ম্যানিফেস্ট Flipkart-এর কুরিয়ারকে দিন।",
+      "flipkartPack": "আগে প্যাক করুন: তারপর Flipkart লেবেল ও ইনভয়েস তৈরি করে, যাতে 30 মিনিট পর্যন্ত লাগতে পারে। দুটোই ডাউনলোড করে ডিসপ্যাচের জন্য প্রস্তুত চিহ্নিত করুন।",
+      "noun": "অর্ডার",
+      "searchPlaceholder": "অর্ডার, প্যাকেট বা ট্র্যাকিং",
+      "searchLabel": "অর্ডার খুঁজুন",
+      "emptyNew": "কোনও নতুন {channel} অর্ডার নেই",
+      "emptyOther": "এখানে কিছু নেই",
+      "emptyAll": "যুক্ত প্রতিটি মার্কেটপ্লেসের অর্ডার এখানে দেখা যায়।",
+      "emptyFile": "রিপোর্ট ইমপোর্ট করুন অংশে AJIO-র অর্ডার রিপোর্ট ইমপোর্ট করুন; নতুন অর্ডার এখানে দেখা যাবে।",
+      "emptyPush": "{channel} যে অর্ডার পাঠায় তা গ্রহণের জন্য এখানে দেখা যায়।",
+      "reject": {
+        "titleOne": "{channel} অর্ডার {id} বাতিল করুন",
+        "titleMany": "{count}টি {channel} অর্ডার বাতিল করুন",
+        "byFile": "{count, plural, one {AJIO Seller Central-এও বাতিল করুন: এটি শুধু নথিভুক্ত করে। অর্ডারটি এখানে বাতিল হবে এবং তার জন্য রাখা স্টক ফিরে আসবে।} other {AJIO Seller Central-এও বাতিল করুন: এটি শুধু নথিভুক্ত করে। অর্ডারগুলি এখানে বাতিল হবে এবং সেগুলির জন্য রাখা স্টক ফিরে আসবে।}}",
+        "pushed": "{count, plural, one {{channel} অর্ডারটি বাতিল করে এবং তার জন্য রাখা স্টক ফিরে আসে।} other {{channel} অর্ডারগুলি বাতিল করে এবং সেগুলির জন্য রাখা স্টক ফিরে আসে।}}",
+        "rejecting": "বাতিল হচ্ছে...",
+        "reason": "কারণ",
+        "reasonRequired": "কারণ (আবশ্যক)",
+        "details": "বিবরণ (ঐচ্ছিক)"
+      }
+    },
+    "listings": {
+      "allUnits": "সব ইউনিট",
+      "status": {
+        "unmapped": "ম্যাপ করা হয়নি",
+        "mapped": "ম্যাপ করা",
+        "submitted": "জমা দেওয়া",
+        "live": "লাইভ",
+        "rejected": "বাতিল",
+        "inactive": "নিষ্ক্রিয়"
+      },
+      "taskStatus": {
+        "pending": "অপেক্ষমাণ",
+        "processing": "প্রক্রিয়াধীন",
+        "done": "সম্পন্ন",
+        "partial": "আংশিক",
+        "failed": "ব্যর্থ"
+      },
+      "change": {
+        "new": "নতুন",
+        "update": "আপডেট",
+        "same": "একই"
+      },
+      "loadFailed": "লিস্টিং লোড করা যায়নি",
+      "saved": "{count}টি ম্যাপিং সেভ হয়েছে।",
+      "title": "লিস্টিং ({count})",
+      "uploadReport": "SKU রিপোর্ট আপলোড করুন",
+      "fillTemplate": "লিস্টিং টেমপ্লেট পূরণ করুন",
+      "buildPack": "ইমেজ প্যাক তৈরি করুন",
+      "submitTo": "{channel}-এ জমা দিন",
+      "saveChanges": "পরিবর্তন সেভ করুন",
+      "counts": "{live}টি লাইভ · {mapped}টি ম্যাপ · {submitted}টি জমা · {rejected}টি বাতিল · {unmapped}টি ম্যাপ হয়নি।",
+      "howTo": "প্রতিটি ইউনিট হাতে তার {channel} SKU-র সঙ্গে ম্যাপ করুন, বা পোর্টাল থেকে SKU রিপোর্ট আপলোড করুন। টেমপ্লেট পূরণ বা ইমেজ প্যাক তৈরির জন্য ইউনিট বাছুন।",
+      "howToSubmit": "প্রতিটি ইউনিট হাতে তার {channel} SKU-র সঙ্গে ম্যাপ করুন, বা পোর্টাল থেকে SKU রিপোর্ট আপলোড করুন। টেমপ্লেট পূরণ, ইমেজ প্যাক তৈরি বা জমা দিতে ইউনিট বাছুন।",
+      "search": "নাম বা SKU খুঁজুন",
+      "noMatch": "কোনও ইউনিট মেলে না।",
+      "noProducts": "এখনও বিক্রয়যোগ্য পণ্য নেই।",
+      "selectAll": "সব {count}টি বাছুন",
+      "selected": "· {count}টি নির্বাচিত",
+      "showMore": "আরও দেখান ({count}টি বাকি)",
+      "submissions": "জমা দেওয়া",
+      "tasks": {
+        "batch": "ব্যাচ",
+        "units": "ইউনিট"
+      },
+      "sheet": {
+        "send": "পূরণ করা শিট {channel}-এ পাঠান",
+        "title": "শিট {channel}-এ পাঠান",
+        "confirm": "শিট পাঠান",
+        "body": "{file} যেমন আছে তেমনই পর্যালোচনার জন্য {channel}-এ যাবে। পূরণ করা ক্যাটাগরি টেমপ্লেট পাঠান: প্রতি ফাইলে একটি ক্যাটাগরি, সর্বোচ্চ 5,000 সারি ও 5 MB।",
+        "failed": "শিট আপলোড করা যায়নি",
+        "sent": "শিট {channel}-এ পাঠানো হয়েছে; {count}টি ইউনিট পর্যালোচনার অপেক্ষায়।"
+      },
+      "pack": {
+        "title": "{channel} ইমেজ প্যাক",
+        "confirm": "প্যাক তৈরি করুন",
+        "failed": "প্যাক তৈরি করা যায়নি",
+        "ready": "{count}টি ছবি প্রস্তুত।",
+        "readyPartial": "{count}টি ছবি প্রস্তুত; {failed}টি পড়া যায়নি।",
+        "body": "নির্বাচিত {count}টি ইউনিটের ছবি, প্রতি স্টাইলে একটি ফোল্ডার (সাইজগুলি ছবি ভাগ করে), প্রতিটিতে সর্বোচ্চ {max} এবং প্রতি প্যাকে {perPack}।",
+        "noteMyntra": "প্রতিটি ছবি অন্তত 1080x1440 মাপের সাদা 3:4 ক্যানভাসে বসিয়ে 500 KB থেকে 1 MB-র মধ্যে JPEG হিসেবে সেভ করা হয়।",
+        "note": "প্রতিটি ছবি এমনভাবে স্কেল করে আপলোড করা হয় যাতে ছোট ধার অন্তত 1000 px হয়; zip-এর image-urls.csv-তে লিস্টিং শিটের পাবলিক লিঙ্ক থাকে।"
+      },
+      "submit": {
+        "failed": "জমা দেওয়া যায়নি",
+        "done": "{count}টি লিস্টিং {batches}টি ব্যাচে জমা দেওয়া হয়েছে।",
+        "donePartial": "{count}টি লিস্টিং {batches}টি ব্যাচে জমা; {skipped}টি বাদ।",
+        "body": "নির্বাচিত {count}টি ইউনিট {channel}-এ পাঠায়। কয়েক মিনিটের মধ্যে ফল এসে প্রতিটি সারিতে দেখায়; ম্যাপিং ছাড়া ইউনিট আপনার SKU-তে জমা হয়।"
+      },
+      "row": {
+        "select": "{name} বাছুন",
+        "photos": "{count, plural, one {{count}টি ছবি} other {{count}টি ছবি}}",
+        "noPhotos": "কোনও ছবি নেই",
+        "sku": "{channel} SKU",
+        "skuFor": "{product}-এর {channel} SKU",
+        "styleId": "Style ID",
+        "styleIdFor": "{product}-এর Style ID",
+        "priceDrift": "{listed}-এ লিস্ট করা, আপনার দাম {ours}",
+        "price": "দাম"
+      },
+      "reportFields": {
+        "seller_sku": "আপনার SKU (বিক্রেতা SKU)",
+        "marketplace_sku": "মার্কেটপ্লেস SKU",
+        "style_id": "Style ID",
+        "listed_price": "বিক্রয় মূল্য",
+        "listed_mrp": "MRP"
+      },
+      "report": {
+        "title": "{channel} SKU রিপোর্ট",
+        "map": "{count}টি ইউনিট ম্যাপ করুন",
+        "mapped": "রিপোর্ট থেকে {count}টি ইউনিট ম্যাপ হয়েছে।",
+        "summary": "{added}টি নতুন · {updated}টি বদলেছে · {same}টি অপরিবর্তিত · {unmatched}টি আপনার ক্যাটালগে নেই",
+        "style": "(style {id})",
+        "notMatched": "মেলেনি: {list}"
+      },
+      "template": {
+        "chooseFirst": "আগে ফাঁকা টেমপ্লেট বাছুন।",
+        "readFailed": "টেমপ্লেট পড়া যায়নি",
+        "fillFailed": "টেমপ্লেট পূরণ করা যায়নি",
+        "filled": "{count}টি সারি পূরণ হয়েছে।",
+        "blanks": "এগুলিতে কিছু সেল ফাঁকা ছিল: {columns}।",
+        "imageUrl": "ছবি {n} URL",
+        "leaveBlank": "ফাঁকা রাখুন",
+        "catalogue": "ক্যাটালগ",
+        "attributes": "বৈশিষ্ট্য",
+        "fixed": "নির্দিষ্ট মান…",
+        "other": "অন্যান্য",
+        "title": "{channel} লিস্টিং টেমপ্লেট পূরণ করুন",
+        "description": "{count}টি ইউনিট নির্বাচিত, প্রতিটির একটি করে সারি। পোর্টাল যেমন দিয়েছে ঠিক তেমন ফাঁকা ক্যাটাগরি টেমপ্লেট আপলোড করুন।",
+        "download": "পূরণ করা টেমপ্লেট ডাউনলোড করুন",
+        "reading": "পড়া হচ্ছে…",
+        "read": "কলাম পড়ুন",
+        "category": "{channel} ক্যাটাগরি",
+        "categoryExample": "যেমন Tshirts",
+        "categoryHint": "কলাম ম্যাপিং এই নামে সেভ হয়।",
+        "blankFile": "ফাঁকা টেমপ্লেট (.xlsx)",
+        "sheet": "শিট",
+        "headerRow": "হেডার সারি",
+        "row": "সারি {row}",
+        "firstDataRow": "প্রথম ডেটা সারি",
+        "usingSaved": "{category}-এর জন্য {date}-এ সেভ করা ম্যাপিং ব্যবহার হচ্ছে।",
+        "value": "মান"
+      }
+    },
+    "settlements": {
+      "cols": {
+        "settled": "সেটেল",
+        "reference": "রেফারেন্স",
+        "sales": "বিক্রয়",
+        "charges": "কমিশন + ফি",
+        "tax": "TCS / TDS",
+        "refunds": "রিফান্ড",
+        "matched": "মিলেছে",
+        "marketplaceOrder": "মার্কেটপ্লেস অর্ডার",
+        "value": "মূল্য",
+        "delivered": "ডেলিভারি",
+        "row": "সারি",
+        "type": "ধরন",
+        "sale": "বিক্রয়",
+        "lineCharges": "চার্জ",
+        "net": "নিট"
+      },
+      "lineType": {
+        "sale": "বিক্রয়",
+        "refund": "রিফান্ড",
+        "fee": "ফি",
+        "commission": "কমিশন",
+        "tax": "কর",
+        "adjustment": "সমন্বয়",
+        "other": "অন্যান্য"
+      },
+      "matchedTitle": "{lines}টি লাইনের {matched}টি অর্ডারের সঙ্গে মিলেছে",
+      "days": "{count} দিন",
+      "loadFailed": "সেটেলমেন্ট লোড করা যায়নি",
+      "pullFlipkart": "Flipkart থেকে আনুন",
+      "importReport": "সেটেলমেন্ট রিপোর্ট ইম্পোর্ট করুন",
+      "kpi": {
+        "toBank": "ব্যাঙ্কে সেটেল",
+        "payouts": "এই সময়ে {count}টি পেআউট",
+        "ofSales": "বিক্রয়ের {percent}%",
+        "claim": "আপনার GST ও আয়করে দাবি করুন",
+        "receivable": "প্রাপ্য",
+        "overdue": "{count}টি অর্ডার {days}+ দিন ধরে সেটেল হয়নি",
+        "unsettled": "{count}টি ডেলিভারি হওয়া অর্ডার এখনও সেটেল হয়নি"
+      },
+      "payouts": "পেআউট",
+      "noPayouts": "এই সময়ে কোনও {channel} পেআউট নেই। {channel} সেলার পোর্টাল থেকে সেটেলমেন্ট রিপোর্ট ইম্পোর্ট করুন।",
+      "note": "{channel} সেলার পোর্টাল থেকে পেমেন্ট / সেটেলমেন্ট রিপোর্ট ডাউনলোড করে এখানে ইম্পোর্ট করুন। একই পেআউট আবার ইম্পোর্ট করলে তা বদলে যায়, তাই ওভারল্যাপ করা রিপোর্ট নিরাপদ।",
+      "noteMyntra": "forward (বিক্রয়) ও reverse (রিটার্ন) দুই সেটেলড রিপোর্টই ইম্পোর্ট করুন।",
+      "noteFlipkart": "অথবা Flipkart আপনার অ্যাকাউন্টে চালু করলে, Flipkart-এর Reports API দিয়ে সেগুলি আনুন।",
+      "noteMapping": "আপনার শেষ ইম্পোর্টের কলাম ম্যাপিং আবার ব্যবহার হয়।",
+      "unsettledTitle": "ডেলিভারি হয়েছে, সেটেল হয়নি ({count})",
+      "allSettled": "প্রতিটি ডেলিভারি হওয়া অর্ডারের সেটেলমেন্ট লাইন আছে।",
+      "oldest": "সবচেয়ে পুরনো সেটেল না হওয়া ডেলিভারি: {date}।",
+      "importTitle": "{channel} সেটেলমেন্ট রিপোর্ট ইম্পোর্ট করুন",
+      "imported": "{payouts}টি পেআউটে {lines}টি লাইন ইম্পোর্ট হয়েছে; {matched}টি অর্ডারের সঙ্গে মিলেছে।",
+      "importCount": "{count}টি পেআউট ইম্পোর্ট করুন",
+      "matchHint": "রিপোর্টের কলামগুলি আমাদের সঙ্গে মেলান। অঙ্ক একাধিক কলাম থেকে আসতে পারে; বাকিগুলি প্রথমটির নিচে যোগ করুন।",
+      "removeColumn": "{column} সরান",
+      "addColumn": "একটি কলাম যোগ করুন",
+      "checkToSee": "এতে কোন পেআউট তৈরি হয় দেখতে ম্যাপিং যাচাই করুন।",
+      "total": "{count}টি পেআউট, {amount} সেটেল",
+      "payoutLine": "{lines}টি লাইন · {sales} বিক্রয় · {charges} চার্জ · <b>{net}</b>",
+      "skipped": "{count}টি সারি বাদ: {errors}",
+      "rowError": "সারি {row}: {message}",
+      "unsettled": "ডেলিভারি হয়েছে, সেটেল হয়নি"
+    },
+    "returns": {
+      "actions": {
+        "approve": "অনুমোদন করুন",
+        "reject": "বাতিল করুন",
+        "pickup": "পিকআপ হয়েছে বলে চিহ্নিত করুন",
+        "pass": "পাওয়া গেছে / QC ঠিক",
+        "fail": "QC ব্যর্থ"
+      },
+      "prompts": {
+        "approve": {
+          "title": "রিটার্ন অনুমোদন করুন",
+          "message": "আপনি এটি গ্রহণ করছেন বলে মার্কেটপ্লেসকে জানানো হয়। মন্তব্য আবশ্যক।"
+        },
+        "reject": {
+          "title": "রিটার্ন বাতিল করুন",
+          "message": "ক্রেতা আইটেমটি রাখেন এবং অর্ডার আবার ডেলিভারি হয়েছে দেখায়। আজকের তারিখ টেকনিশিয়ানের ভিজিটের তারিখ হিসেবে পাঠানো হয়। কারণ লিখুন (আবশ্যক)।"
+        },
+        "pickup": {
+          "message": "আপনি আজ আইটেমটি সংগ্রহ করেছেন বলে মার্কেটপ্লেসকে জানানো হয়। নোট যোগ করুন (ঐচ্ছিক)।"
+        },
+        "qcPass": {
+          "title": "পাওয়া গেছে এবং QC ঠিক",
+          "message": "আইটেমটি ফেরত এসেছে এবং বিক্রয়যোগ্য; তার স্টক ফিরিয়ে দেওয়া হবে। নোট যোগ করুন (ঐচ্ছিক)।",
+          "confirm": "QC ঠিক চিহ্নিত করুন"
+        },
+        "qcFail": {
+          "message": "স্টক ফেরানো হবে না। কী সমস্যা ছিল লিখুন (ঐচ্ছিক)।",
+          "confirm": "QC ব্যর্থ চিহ্নিত করুন"
+        }
+      },
+      "claims": {
+        "amazon": "এটি শুধু এখানেই নথিভুক্ত হয়; যেকোনও দাবি Seller Central-এ তুলুন।",
+        "myntra": "এটি শুধু এখানেই নথিভুক্ত হয়; যেকোনও দাবি Myntra Partner Portal-এ তুলুন।"
+      },
+      "note": "নোট",
+      "loadFailed": "রিটার্ন লোড করা যায়নি",
+      "badges": {
+        "approved": "অনুমোদিত",
+        "restocked": "স্টকে ফেরত",
+        "notRestocked": "স্টকে ফেরেনি",
+        "customer": "ক্রেতা"
+      },
+      "cols": {
+        "return": "রিটার্ন",
+        "type": "ধরন",
+        "reason": "কারণ",
+        "refund": "রিফান্ড",
+        "stock": "স্টক",
+        "updated": "আপডেট"
+      },
+      "noun": "রিটার্ন",
+      "open": "খোলা",
+      "all": "সব",
+      "noOpen": "কোনও খোলা রিটার্ন নেই",
+      "noneYet": "এখনও কোনও রিটার্ন নেই",
+      "emptyBody": "{channel} জানালে তার রিটার্ন ও RTO এখানে দেখা যায়।"
+    },
+    "adsConsole": {
+      "cols": {
+        "spend": "খরচ",
+        "adSales": "বিজ্ঞাপন বিক্রয়",
+        "sales": "বিক্রয়",
+        "clicks": "ক্লিক",
+        "orders": "অর্ডার",
+        "units": "ইউনিট",
+        "campaign": "ক্যাম্পেইন",
+        "adGroups": "বিজ্ঞাপন গ্রুপ",
+        "product": "পণ্য",
+        "stock": "স্টক",
+        "profit": "বিজ্ঞাপনের পরে লাভ",
+        "row": "সারি",
+        "date": "তারিখ",
+        "impr": "ইম্প্রে.",
+        "rows": "সারি"
+      },
+      "myntraPortal": "Myntra Ads কনসোল",
+      "openPortal": "<open>খুলুন</open> {portal}",
+      "description": "আপনার ইম্পোর্ট করা রিপোর্ট থেকে খরচ, বিক্রয়, ক্যাম্পেইন ও পণ্য",
+      "tabs": {
+        "overview": "সারসংক্ষেপ",
+        "campaigns": "ক্যাম্পেইন",
+        "products": "পণ্য",
+        "import": "ইম্পোর্ট",
+        "alerts": "সতর্কতা"
+      },
+      "alertParams": {
+        "maxAcos": "সর্বোচ্চ ACoS %",
+        "minSpend": "ন্যূনতম খরচ",
+        "days": "দিন"
+      },
+      "emptyTitle": "{portal} থেকে রিপোর্ট ইম্পোর্ট করুন",
+      "emptyBody": "কোনও বিজ্ঞাপন API নেই, তাই সংখ্যাগুলি সেখান থেকে ডাউনলোড করা বিজ্ঞাপন রিপোর্ট (CSV বা Excel) থেকে আসে। একই রিপোর্ট আবার ইম্পোর্ট করলে তা বদলে যায়।",
+      "importReport": "রিপোর্ট ইম্পোর্ট করুন",
+      "acosSub": "খরচ / বিজ্ঞাপন বিক্রয়",
+      "clicksOf": "{impressions}-এর মধ্যে {clicks} ক্লিক",
+      "unitsSub": "{count} ইউনিট",
+      "byDay": "দিন অনুযায়ী",
+      "chartLabel": "দিন অনুযায়ী {channel} খরচ ও বিক্রয়",
+      "noRows": "এই সময়ে রিপোর্টের কোনও সারি নেই।",
+      "coverage": "রিপোর্টগুলি {from} থেকে {to} পর্যন্ত।",
+      "lastImport": "শেষ ইম্পোর্ট {time}: {file} ({from} থেকে {to})।",
+      "reportFallback": "রিপোর্ট",
+      "noCampaignRows": "এই সময়ে কোনও ক্যাম্পেইন সারি নেই। ক্যাম্পেইন রিপোর্ট ইম্পোর্ট করুন।",
+      "advertised": "বিজ্ঞাপিত পণ্য",
+      "noProductRows": "এই সময়ে কোনও পণ্যের সারি নেই। পণ্য রিপোর্ট (SKU বা style ID সহ) ইম্পোর্ট করুন।",
+      "notMatched": "ক্যাটালগের সঙ্গে মেলেনি",
+      "noCost": "ক্রয়মূল্য নেই",
+      "profitNote": "বিজ্ঞাপনের পরে লাভ: GST ছাড়া বিজ্ঞাপন বিক্রয় থেকে প্রতিটি বিক্রীত ইউনিটের ক্যাটালগ ক্রয়মূল্য ও খরচ বাদ দিয়ে।",
+      "importFailed": "ইম্পোর্ট ব্যর্থ হয়েছে",
+      "imported": "{rows}টি সারি ইম্পোর্ট হয়েছে ({from} থেকে {to})।",
+      "importedReplacing": "{rows}টি সারি ইম্পোর্ট হয়েছে ({from} থেকে {to}), আগের {replaced}টি সারি বদলেছে।",
+      "startOver": "আবার শুরু করুন",
+      "howTo": "{portal} থেকে ক্যাম্পেইন বা পণ্য (SKU / style) রিপোর্ট CSV বা Excel হিসেবে ডাউনলোড করে এখানে আপলোড করুন। কলাম একবার মেলালেই হয়; পরের ফাইলের জন্য ম্যাপিং মনে রাখা হয়। কোনও সময়কাল আবার ইম্পোর্ট করলে তা বদলে যায়, তাই কিছু দুবার গোনা হয় না।",
+      "ajioNote": "AJIO কোনও রিপোর্ট ফরম্যাট নথিভুক্ত করে না, তাই ইম্পোর্টের আগে কলাম মিল যাচাই করুন।",
+      "chooseFile": "একটি ফাইল বাছুন",
+      "productReport": "পণ্য রিপোর্ট",
+      "campaignReport": "ক্যাম্পেইন রিপোর্ট",
+      "reading": "পড়া হচ্ছে...",
+      "sheetInfo": "শিট {sheet}, হেডার {row} সারিতে।",
+      "mappedSaved": "আপনার শেষ ইম্পোর্ট থেকে কলাম মেলানো হয়েছে।",
+      "mappedSuggested": "কলাম স্বয়ংক্রিয়ভাবে মেলানো হয়েছে; নিচে যাচাই করুন।",
+      "periodReplace": "বদলানোর সময়কাল (রিপোর্টে বাদ পড়া দিন মুছতে বাড়ান)",
+      "periodPick": "এই রিপোর্টে তারিখ কলাম নেই। এটি যে সময়ের, তা বাছুন:",
+      "from": "থেকে",
+      "to": "পর্যন্ত",
+      "toWord": "থেকে",
+      "totalSkipped": "{count}টি মোট-সারি বাদ",
+      "replaces": "যা বদলাবে",
+      "range": "{from} থেকে {to}",
+      "rowsThere": "এখন সেখানে {count}টি সারি",
+      "noneThere": "সেখানে এখনও কিছু ইম্পোর্ট হয়নি",
+      "noRowsToImport": "ইম্পোর্ট করার মতো সারি নেই।",
+      "showingFirst": "{total}টি সারির প্রথম {shown}টি দেখানো হচ্ছে।",
+      "rowProblems": "{count, plural, one {{shown}টি সারিতে সমস্যা আছে} other {{shown}টি সারিতে সমস্যা আছে}}",
+      "rowError": "সারি {line}: {message}",
+      "leaveOut": "বাকি সারিগুলি ইম্পোর্ট করুন, এগুলি বাদ দিন",
+      "importing": "ইম্পোর্ট হচ্ছে...",
+      "importRows": "{count, plural, one {{shown}টি সারি ইম্পোর্ট করুন} other {{shown}টি সারি ইম্পোর্ট করুন}}",
+      "needsAccess": "আপনি ইম্পোর্টের ইতিহাস দেখতে পারেন; ইম্পোর্ট করতে {channel} লেখার অনুমতি লাগবে।",
+      "historyTitle": "ইম্পোর্ট ইতিহাস",
+      "nothingImported": "এখনও কিছু ইম্পোর্ট হয়নি।",
+      "history": {
+        "imported": "ইম্পোর্ট",
+        "file": "ফাইল",
+        "kind": "ধরন",
+        "period": "সময়কাল",
+        "rows": "সারি",
+        "replaced": "বদলানো",
+        "spend": "খরচ",
+        "by": "কে"
+      }
+    },
+    "brandCols": {
+      "brand": "ব্র্যান্ড",
+      "products": "পণ্য",
+      "set": "সেট করা"
+    }
   }
 }

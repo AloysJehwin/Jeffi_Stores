@@ -11,7 +11,7 @@ export async function postForm<T = any>(url: string, form: FormData): Promise<{ 
 }
 
 /** Fetches a file response and saves it; JSON errors come back as `error`. */
-export async function download(url: string, init: { method?: string; body?: BodyInit; json?: unknown } = {}): Promise<{ ok: boolean; error?: string; headers?: Headers }> {
+export async function download(url: string, init: { method?: string; body?: BodyInit; json?: unknown; failed?: string } = {}): Promise<{ ok: boolean; error?: string; headers?: Headers }> {
   const r = await fetch(url, {
     method: init.method ?? 'POST',
     credentials: 'include',
@@ -20,7 +20,7 @@ export async function download(url: string, init: { method?: string; body?: Body
   })
   if (!r.ok) {
     const j = await r.json().catch(() => ({}))
-    return { ok: false, error: j.error || 'Request failed' }
+    return { ok: false, error: j.error || init.failed || 'Request failed' }
   }
   const blob = await r.blob()
   const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'download'

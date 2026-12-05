@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Badge, type Tone } from '@/components/admin/kit/core'
 import { CHANNEL_LABEL, type Logistics, type OrderChannel } from '@/lib/marketplace/types'
 
@@ -36,37 +38,46 @@ export const RETURN_STATUS: Record<string, { label: string; tone: Tone }> = {
 }
 
 export function StatusPill({ status, map = MARKET_STATUS }: { status: string; map?: Record<string, { label: string; tone: Tone }> }) {
+  const t = useTranslations('admin.marketing')
   const s = map[status]
-  return <Badge tone={s?.tone ?? 'muted'}>{s?.label ?? status.replace(/_/g, ' ')}</Badge>
+  // i18n-keys: admin.marketing.marketplace.marketStatus.*
+  // i18n-keys: admin.marketing.marketplace.returnStatus.*
+  const key = map === RETURN_STATUS ? `marketplace.returnStatus.${status}` : map === MARKET_STATUS ? `marketplace.marketStatus.${status}` : ''
+  const label = s ? (key && t.has(key) ? t(key) : s.label) : status.replace(/_/g, ' ')
+  return <Badge tone={s?.tone ?? 'muted'}>{label}</Badge>
 }
 
 /** Re-renders every `ms` so countdowns stay current. */
 export function useNow(ms = 30_000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(timer)
   }, [ms])
   return now
 }
 
-function span(ms: number): string {
+type T = ReturnType<typeof useTranslations>
+
+function span(t: T, ms: number): string {
   const mins = Math.max(1, Math.round(Math.abs(ms) / 60_000))
-  if (mins < 60) return `${mins}m`
+  if (mins < 60) return t('marketplace.countdown.minutes', { minutes: mins })
   const h = Math.floor(mins / 60)
-  if (h < 48) return `${h}h ${mins % 60}m`
-  return `${Math.floor(h / 24)}d ${h % 24}h`
+  if (h < 48) return t('marketplace.countdown.hours', { hours: h, minutes: mins % 60 })
+  return t('marketplace.countdown.days', { days: Math.floor(h / 24), hours: h % 24 })
 }
 
 /** "3h 10m left" or "Overdue 20m" against a deadline. */
 export function Countdown({ at, now }: { at: string | null; now: number }) {
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
   if (!at) return <span className="text-foreground-muted">-</span>
   const left = new Date(at).getTime() - now
   const late = left < 0
   const tight = !late && left < 2 * 3600_000
   return (
-    <span className={`tabular-nums text-xs font-medium ${late ? 'text-red-600 dark:text-red-400' : tight ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`} title={new Date(at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
-      {late ? `Overdue ${span(left)}` : `${span(left)} left`}
+    <span className={`tabular-nums text-xs font-medium ${late ? 'text-red-600 dark:text-red-400' : tight ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`} title={formatDate(at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}>
+      {late ? t('marketplace.countdown.overdue', { time: span(t, left) }) : t('marketplace.countdown.left', { time: span(t, left) })}
     </span>
   )
 }

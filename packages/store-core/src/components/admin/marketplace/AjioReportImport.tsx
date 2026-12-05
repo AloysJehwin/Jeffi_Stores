@@ -1,21 +1,18 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Upload } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Banner, Section, btnGhost, btnPrimary, count } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { AjioMapping, AjioReportKind } from '@/lib/marketplace/ajio-reports'
-import ColumnMapper, { type MapperField } from './ColumnMapper'
+import ColumnMapper, { localizedFields, type MapperField } from './ColumnMapper'
 import { postForm } from './files'
 
 const ENDPOINT = '/api/admin/ajio/reports'
-const KINDS: { value: AjioReportKind; label: string; hint: string }[] = [
-  { value: 'orders', label: 'Order report', hint: 'New orders and their status' },
-  { value: 'shipments', label: 'Shipment report', hint: 'AWB, courier and shipment date of imported orders' },
-  { value: 'returns', label: 'Returns (RTV) report', hint: 'Returns and RTOs of imported orders' },
-]
+const KINDS: AjioReportKind[] = ['orders', 'shipments', 'returns']
 
 interface Preview {
   fields: MapperField[]
@@ -39,20 +36,24 @@ interface Result {
   errors: string[]
 }
 
-const summary = (r: Result) =>
-  [
-    `Imported ${count(r.imported)}`,
-    r.unchanged ? `${count(r.unchanged)} unchanged` : null,
-    r.pending ? `${count(r.pending)} still processing` : null,
-    r.failed ? `${count(r.failed)} failed` : null,
-    r.skipped ? `${count(r.skipped)} row(s) skipped` : null,
-  ]
-    .filter(Boolean)
-    .join(', ') + '.'
+const summary = (t: ReturnType<typeof useTranslations>, r: Result) =>
+  t('marketplace.ajioReports.summary.sentence', {
+    parts: [
+      t('marketplace.ajioReports.summary.imported', { count: count(r.imported) }),
+      r.unchanged ? t('marketplace.ajioReports.summary.unchanged', { count: count(r.unchanged) }) : null,
+      r.pending ? t('marketplace.ajioReports.summary.pending', { count: count(r.pending) }) : null,
+      r.failed ? t('marketplace.ajioReports.summary.failed', { count: count(r.failed) }) : null,
+      r.skipped ? t('marketplace.ajioReports.summary.skipped', { count: count(r.skipped) }) : null,
+    ]
+      .filter(Boolean)
+      .join(', '),
+  })
 
 /** Imports the reports an AJIO seller downloads from Seller Central (AJIO has no seller API). */
 export default function AjioReportImport() {
   const canWrite = useCanWrite('ajio')
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const input = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState<AjioReportKind>('orders')
@@ -84,7 +85,7 @@ export default function AjioReportImport() {
 
   const check = async (f: File, m: AjioMapping | null) => {
     const r = await send<Preview>(f, m, false)
-    if (!r.ok) return setError(r.data.error || 'Could not read the report')
+    if (!r.ok) return setError(r.data.error || t('marketplace.common.readReportFailed'))
     setError(null)
     setPreview(r.data)
     setMapping(r.data.mapping)
@@ -94,8 +95,8 @@ export default function AjioReportImport() {
   const commit = async () => {
     if (!file) return
     const r = await send<Result>(file, mapping, true)
-    if (!r.ok) return toast.error(r.data.error || 'Could not import')
-    toast.result({ ok: true, text: summary(r.data) }, { warning: !!(r.data.failed || r.data.skipped || r.data.pending) })
+    if (!r.ok) return toast.error(r.data.error || t('marketplace.common.importFailed'))
+    toast.result({ ok: true, text: summary(t, r.data) }, { warning: !!(r.data.failed || r.data.skipped || r.data.pending) })
     setResult(r.data)
     reset()
   }
@@ -103,21 +104,19 @@ export default function AjioReportImport() {
   const dirty = JSON.stringify(mapping) !== checked
 
   return (
-    <Section title="Import AJIO reports">
+    <Section title={t('marketplace.ajioReports.title')}>
       <div className="space-y-3">
-        <p className="text-xs text-foreground-muted">
-          Download a report from AJIO Seller Central and upload it here. Import the order report first: shipment and return reports only update orders already imported. Importing an
-          order that has already shipped takes its units from stock. If the order report has AJIO&apos;s B2B invoice number, map it: your GST report uses it.
-        </p>
+        <p className="text-xs text-foreground-muted">{t('marketplace.ajioReports.intro')}</p>
         {!canWrite ? (
-          <p className="text-sm text-foreground-muted">Importing needs AJIO write access.</p>
+          <p className="text-sm text-foreground-muted">{t('marketplace.ajioReports.needsAccess')}</p>
         ) : (
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-64">
               <AdminSelect
-                label="Report"
+                label={t('marketplace.ajioReports.report')}
                 value={kind}
-                options={KINDS}
+                // i18n-keys: admin.marketing.marketplace.ajioReports.kinds.*
+                options={KINDS.map(k => ({ value: k, label: t(`marketplace.ajioReports.kinds.${k}.label`), hint: t(`marketplace.ajioReports.kinds.${k}.hint`) }))}
                 disabled={busy}
                 onChange={v => {
                   setKind(v as AjioReportKind)
@@ -127,13 +126,13 @@ export default function AjioReportImport() {
               />
             </div>
             <button type="button" className={btnGhost} disabled={busy} onClick={() => input.current?.click()}>
-              <Upload className="h-4 w-4" /> Choose file
+              <Upload className="h-4 w-4" /> {t('marketplace.common.chooseFile')}
             </button>
             <input
               ref={input}
               type="file"
               accept=".xlsx,.xls,.csv"
-              aria-label="AJIO report file"
+              aria-label={t('marketplace.ajioReports.fileLabel')}
               className="hidden"
               onChange={e => {
                 const f = e.target.files?.[0]
@@ -150,34 +149,32 @@ export default function AjioReportImport() {
         {error && <Banner ok={false}>{error}</Banner>}
         {result && (
           <div className="space-y-1">
-            <Banner ok={!result.failed}>{summary(result)}</Banner>
+            <Banner ok={!result.failed}>{summary(t, result)}</Banner>
             {result.error && <p className="text-xs text-amber-600">{result.error}</p>}
             {result.errors.length > 0 && <p className="text-xs text-amber-600">{result.errors.slice(0, 5).join(' ')}</p>}
           </div>
         )}
         {file && preview && (
           <div className="space-y-3">
-            <p className="text-sm text-foreground">
-              {file.name} · {count(preview.rows)} rows
-            </p>
-            <ColumnMapper fields={preview.fields} headers={preview.headers} value={mapping} onChange={setMapping} samples={preview.samples} disabled={busy} />
+            <p className="text-sm text-foreground">{t('marketplace.common.fileRows', { file: file.name, rows: count(preview.rows) })}</p>
+            <ColumnMapper fields={localizedFields(t, 'ajioReports', preview.fields)} headers={preview.headers} value={mapping} onChange={setMapping} samples={preview.samples} disabled={busy} />
             {!dirty && preview.problems.length > 0 && <Banner ok={false}>{preview.problems.join(' ')}</Banner>}
             {!dirty && preview.errors.length > 0 && (
               <p className="text-xs text-amber-600">
-                {count(preview.skipped)} row(s) will be skipped. {preview.errors.slice(0, 5).join(' ')}
+                {t('marketplace.ajioReports.willSkip', { count: count(preview.skipped) })} {preview.errors.slice(0, 5).join(' ')}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnGhost} disabled={busy} onClick={reset}>
-                Cancel
+                {tc('actions.cancel')}
               </button>
               {dirty ? (
                 <button type="button" className={btnPrimary} disabled={busy} onClick={() => void check(file, mapping)}>
-                  {busy ? 'Checking…' : 'Check mapping'}
+                  {busy ? t('marketplace.common.checking') : t('marketplace.common.checkMapping')}
                 </button>
               ) : (
                 <button type="button" className={btnPrimary} disabled={busy || preview.problems.length > 0 || !preview.ready} onClick={commit}>
-                  {busy ? 'Working…' : `Import ${count(preview.ready)} record(s)`}
+                  {busy ? t('marketplace.common.working') : t('marketplace.ajioReports.importRecords', { count: count(preview.ready) })}
                 </button>
               )}
             </div>

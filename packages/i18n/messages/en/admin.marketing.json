@@ -2155,5 +2155,1132 @@
       "delivered_checkin": "Delivered check-in",
       "refund_update": "Refund update"
     }
+  },
+  "marketplace": {
+    "logistics": {
+      "marketplace": "Marketplace courier",
+      "self": "Self-ship",
+      "fba": "Fulfilled by Amazon"
+    },
+    "marketStatus": {
+      "created": "New",
+      "accepted": "Accepted",
+      "packed": "Packed",
+      "ready_to_dispatch": "Ready to dispatch",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "rejected": "Rejected",
+      "returned": "Returned"
+    },
+    "returnStatus": {
+      "initiated": "Initiated",
+      "in_transit": "In transit",
+      "received": "Received",
+      "qc_passed": "QC passed",
+      "qc_failed": "QC failed",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "countdown": {
+      "minutes": "{minutes}m",
+      "hours": "{hours}h {minutes}m",
+      "days": "{days}d {hours}h",
+      "overdue": "Overdue {time}",
+      "left": "{time} left"
+    },
+    "common": {
+      "requestFailed": "Request failed",
+      "noneYet": "none yet",
+      "chooseFile": "Choose file",
+      "fileRows": "{file} · {rows} rows",
+      "working": "Working…",
+      "readReportFailed": "Could not read the report",
+      "importFailed": "Could not import",
+      "checking": "Checking…",
+      "checkMapping": "Check mapping",
+      "couldNotSave": "Could not save",
+      "refresh": "Refresh",
+      "saving": "Saving…",
+      "loadFailed": "Could not load",
+      "mode": "Mode",
+      "pushUrl": "Push URL",
+      "copyPushUrl": "Copy push URL"
+    },
+    "channelOrders": {
+      "createTestOrder": "Create test order",
+      "created": "Test {channel} order created.",
+      "createdWithId": "Test {channel} order created: {id}.",
+      "createFailed": "Could not create the test order"
+    },
+    "mapper": {
+      "notInFile": "Not in this file",
+      "required": "Required",
+      "alsoMapped": "Also mapped to another field",
+      "example": "e.g. {value}"
+    },
+    "columns": {
+      "order": "Order",
+      "status": "Status"
+    },
+    "overview": {
+      "loadFailed": "Could not load the overview",
+      "received": "Received",
+      "event": "Event",
+      "ordersToday": "Orders today",
+      "orders7d": "Orders, 7 days",
+      "salesSub": "{amount} sales",
+      "awaitingAccept": "Awaiting accept",
+      "breachingSla": "Breaching SLA",
+      "breachingSlaSub": "Past accept-by or dispatch-by",
+      "rtdPending": "RTD pending",
+      "rtdPendingSub": "Accepted, not yet ready to dispatch",
+      "returnsOpen": "Returns open",
+      "stockIssues": "{count, plural, one {{count} order could not move stock (short or SKU not matched).} other {{count} orders could not move stock (short or SKU not matched).}}",
+      "failedEvents": "{count, plural, one {{count} pushed event failed to process. See Alerts.} other {{count} pushed events failed to process. See Alerts.}}",
+      "recentImports": "Recent imports",
+      "recentPushes": "Recent pushes",
+      "lastImport": "Last import: {time}",
+      "lastPush": "Last push from {channel}: {time}",
+      "waiting": "{count} waiting to be processed",
+      "noEvents": "No events from {channel} yet."
+    },
+    "eventStatus": {
+      "done": "done",
+      "pending": "pending",
+      "failed": "failed",
+      "ignored": "ignored"
+    },
+    "eventSource": {
+      "mock": "mock",
+      "poll": "poll",
+      "manual": "manual"
+    },
+    "stockFile": {
+      "title": "Update stock on AJIO",
+      "intro": "AJIO has no stock API. Download the inventory file from AJIO Seller Central, choose it here, then upload the filled copy there. Only rows whose SKU is a mapped listing change.",
+      "needsAccess": "Filling the file needs AJIO write access.",
+      "inputLabel": "AJIO inventory file",
+      "readFailed": "Could not read the file",
+      "fillFailed": "Could not fill the file",
+      "filled": "Filled {count} row(s)",
+      "unchanged": "{count} left unchanged (no mapped listing)",
+      "noDiscount": "{count} without a discount (no MRP or price)",
+      "done": "{summary}. Upload the downloaded copy on AJIO Seller Central.",
+      "download": "Download filled file"
+    },
+    "fields": {
+      "ajioStock": {
+        "sku": {
+          "label": "SKU column",
+          "hint": "Holds the SKU you mapped on the Listings tab"
+        },
+        "quantity": {
+          "label": "Inventory column",
+          "hint": "Gets your stock less open orders and the buffer"
+        },
+        "discount": {
+          "label": "Discount % column",
+          "hint": "Optional. Gets the percent off MRP that makes your price"
+        },
+        "mrp": {
+          "label": "MRP column",
+          "hint": "Needed for the discount"
+        }
+      },
+      "ajioReports": {
+        "order_id": {
+          "label": "Order number"
+        },
+        "line_id": {
+          "label": "Order line id"
+        },
+        "sku": {
+          "label": "Seller SKU"
+        },
+        "quantity": {
+          "label": "Quantity"
+        },
+        "price": {
+          "label": "Selling price per unit"
+        },
+        "status": {
+          "label": "Status"
+        },
+        "order_date": {
+          "label": "Order date"
+        },
+        "dispatch_by": {
+          "label": "Dispatch by"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "colour": {
+          "label": "Colour"
+        },
+        "title": {
+          "label": "Product name"
+        },
+        "city": {
+          "label": "Ship-to city"
+        },
+        "state": {
+          "label": "Ship-to state"
+        },
+        "pincode": {
+          "label": "Ship-to PIN"
+        },
+        "shipment_id": {
+          "label": "Shipment id"
+        },
+        "awb": {
+          "label": "AWB number"
+        },
+        "courier": {
+          "label": "Courier"
+        },
+        "ship_date": {
+          "label": "Shipment date"
+        },
+        "return_id": {
+          "label": "Return id"
+        },
+        "return_type": {
+          "label": "Return type"
+        },
+        "return_status": {
+          "label": "Return status"
+        },
+        "reason": {
+          "label": "Return reason"
+        },
+        "return_date": {
+          "label": "Return date"
+        },
+        "po_number": {
+          "label": "PO number"
+        },
+        "po_date": {
+          "label": "PO date"
+        },
+        "po_amount": {
+          "label": "PO value"
+        },
+        "invoice_no": {
+          "label": "AJIO's B2B invoice number"
+        },
+        "invoice_date": {
+          "label": "AJIO's B2B invoice date"
+        }
+      },
+      "connect": {
+        "myntra": {
+          "merchant_id": {
+            "label": "Merchant ID",
+            "placeholder": "Issued by Myntra for API access"
+          },
+          "secret_key": {
+            "label": "Secret Key"
+          },
+          "warehouse_ids": {
+            "label": "Store (warehouse) codes",
+            "placeholder": "Comma-separated; the first carries stock"
+          },
+          "fulfilment_model": {
+            "label": "Integration model",
+            "options": {
+              "ppmp": "PPMP: orders arrive ready to pack",
+              "omni": "Omni: accept or reject each order"
+            }
+          },
+          "processing_days": {
+            "label": "Days to dispatch",
+            "placeholder": "Sent with stock; 1 if blank"
+          },
+          "partner_email": {
+            "label": "Partner email",
+            "placeholder": "Your Myntra partner login email; needed to upload listing sheets"
+          }
+        },
+        "ajio": {
+          "pob_id": {
+            "label": "POB ID",
+            "placeholder": "DV… (the ID AJIO gave your dropship account)"
+          }
+        },
+        "flipkart": {
+          "app_id": {
+            "label": "Application ID",
+            "placeholder": "Seller Hub › Manage Profile › Developer Access"
+          },
+          "app_secret": {
+            "label": "Application Secret"
+          },
+          "location_id": {
+            "label": "Location ID",
+            "placeholder": "LOC…"
+          }
+        }
+      },
+      "template": {
+        "marketplace_sku": {
+          "label": "SKU (mapped, or yours)"
+        },
+        "our_sku": {
+          "label": "Your SKU"
+        },
+        "style_id": {
+          "label": "Style ID"
+        },
+        "name": {
+          "label": "Product name"
+        },
+        "brand": {
+          "label": "Brand"
+        },
+        "category": {
+          "label": "Category"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "short_description": {
+          "label": "Short description"
+        },
+        "size": {
+          "label": "Size"
+        },
+        "colour": {
+          "label": "Colour"
+        },
+        "variant_name": {
+          "label": "Variant name"
+        },
+        "sub_variant_name": {
+          "label": "Sub-variant name"
+        },
+        "mrp": {
+          "label": "MRP"
+        },
+        "price": {
+          "label": "Selling price"
+        },
+        "hsn": {
+          "label": "HSN code"
+        },
+        "gst_rate": {
+          "label": "GST %"
+        },
+        "gtin": {
+          "label": "EAN / GTIN"
+        },
+        "material": {
+          "label": "Material"
+        },
+        "quantity": {
+          "label": "Stock"
+        },
+        "weight_grams": {
+          "label": "Weight (g)"
+        },
+        "length_cm": {
+          "label": "Length (cm)"
+        },
+        "breadth_cm": {
+          "label": "Breadth (cm)"
+        },
+        "height_cm": {
+          "label": "Height (cm)"
+        },
+        "country_of_origin": {
+          "label": "Country of origin"
+        },
+        "manufacturer_details": {
+          "label": "Manufacturer name & address"
+        },
+        "packer_details": {
+          "label": "Packer name & address"
+        },
+        "importer_details": {
+          "label": "Importer name & address"
+        },
+        "consumer_care": {
+          "label": "Customer care"
+        },
+        "net_quantity": {
+          "label": "Net quantity"
+        },
+        "model_number": {
+          "label": "Model number"
+        },
+        "mpn": {
+          "label": "Part number (MPN)"
+        },
+        "pack_size": {
+          "label": "Pack size"
+        },
+        "in_the_box": {
+          "label": "Sales package (in the box)"
+        },
+        "warranty": {
+          "label": "Warranty summary"
+        },
+        "care_instructions": {
+          "label": "Care / wash care"
+        },
+        "safety_warnings": {
+          "label": "Safety warnings"
+        },
+        "gender": {
+          "label": "Gender"
+        },
+        "return_window_days": {
+          "label": "Return window (days)"
+        }
+      },
+      "settlement": {
+        "settlement_ref": {
+          "label": "Settlement / UTR reference",
+          "hint": "Rows are grouped by settlement date when there is none"
+        },
+        "order_id": {
+          "label": "Order ID"
+        },
+        "line_id": {
+          "label": "Order line ID"
+        },
+        "settled_on": {
+          "label": "Settlement date"
+        },
+        "line_type": {
+          "label": "Transaction type"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "gross": {
+          "label": "Sale amount"
+        },
+        "commission": {
+          "label": "Commission"
+        },
+        "fees": {
+          "label": "Fees (logistics, fixed, gateway)"
+        },
+        "tax_withheld": {
+          "label": "TCS / TDS"
+        },
+        "net": {
+          "label": "Net settled",
+          "hint": "Worked out as sale minus commission, fees and tax when blank"
+        }
+      },
+      "ads": {
+        "date": {
+          "label": "Date",
+          "hint": "Leave out for a report without a date column; you then pick its period."
+        },
+        "campaign_name": {
+          "label": "Campaign name"
+        },
+        "campaign_id": {
+          "label": "Campaign ID"
+        },
+        "ad_group": {
+          "label": "Ad group"
+        },
+        "sku": {
+          "label": "Seller SKU",
+          "hint": "Map a SKU or style ID for a product report."
+        },
+        "style_id": {
+          "label": "Style ID / product code"
+        },
+        "product_name": {
+          "label": "Product name"
+        },
+        "impressions": {
+          "label": "Impressions"
+        },
+        "clicks": {
+          "label": "Clicks"
+        },
+        "spend": {
+          "label": "Spend"
+        },
+        "orders": {
+          "label": "Orders"
+        },
+        "units": {
+          "label": "Units sold"
+        },
+        "sales": {
+          "label": "Ad sales / revenue"
+        }
+      }
+    },
+    "ajioReports": {
+      "title": "Import AJIO reports",
+      "intro": "Download a report from AJIO Seller Central and upload it here. Import the order report first: shipment and return reports only update orders already imported. Importing an order that has already shipped takes its units from stock. If the order report has AJIO's B2B invoice number, map it: your GST report uses it.",
+      "needsAccess": "Importing needs AJIO write access.",
+      "report": "Report",
+      "fileLabel": "AJIO report file",
+      "kinds": {
+        "orders": {
+          "label": "Order report",
+          "hint": "New orders and their status"
+        },
+        "shipments": {
+          "label": "Shipment report",
+          "hint": "AWB, courier and shipment date of imported orders"
+        },
+        "returns": {
+          "label": "Returns (RTV) report",
+          "hint": "Returns and RTOs of imported orders"
+        }
+      },
+      "summary": {
+        "sentence": "{parts}.",
+        "imported": "Imported {count}",
+        "unchanged": "{count} unchanged",
+        "pending": "{count} still processing",
+        "failed": "{count} failed",
+        "skipped": "{count} row(s) skipped"
+      },
+      "willSkip": "{count} row(s) will be skipped.",
+      "importRecords": "Import {count} record(s)"
+    },
+    "inventory": {
+      "cols": {
+        "listing": "Listing",
+        "ourStock": "Our stock",
+        "reserved": "Reserved",
+        "pushed": "Pushed / to push",
+        "lastPush": "Last push",
+        "price": "Price",
+        "toUpload": "To upload"
+      },
+      "failed": "Failed",
+      "never": "Never",
+      "priceDrift": "Listed at {listed}, your price is {ours}. Change it on the portal.",
+      "loadFailed": "Could not load stock",
+      "pushFailed": "Could not push stock",
+      "pushedDone": "Pushed {changed} change(s).",
+      "pushedPartial": "Pushed {changed} change(s); {failed} failed.",
+      "bufferRange": "The buffer is a whole number from 0 to 1000.",
+      "bufferSetFile": "{channel} buffer set to {buffer}. It applies from the next file.",
+      "bufferSetPush": "{channel} buffer set to {buffer}. It applies from the next push.",
+      "kpi": {
+        "withStock": "Listings with stock",
+        "mapped": "Mapped listings",
+        "warehouse": "Warehouse {warehouse}",
+        "noWarehouse": "No warehouse set",
+        "waiting": "Waiting to push",
+        "lastPushed": "Last pushed {time}",
+        "notPushed": "Not pushed yet",
+        "pushErrors": "Push errors",
+        "priceDiffers": "Price differs",
+        "priceDiffersSub": "Listed price is not your price"
+      },
+      "title": "Stock on the marketplace",
+      "pushNow": "Push stock now",
+      "howFile": "Each mapped listing gets its stock less units in orders not yet taken from stock and the buffer. Out-of-stock or hidden products go as 0.",
+      "howPush": "Every 10 minutes, and right after an order is accepted or cancelled, {channel} gets each mapped listing's stock less units in orders not yet taken from stock and the buffer. Only listings whose number changed are sent. Out-of-stock or hidden products go as 0.",
+      "addWarehouse": "Add your {channel} warehouse ID in the connection settings (gear, top right); stock cannot be pushed without it.",
+      "empty": "No mapped listings yet. Map your products to {channel} SKUs on the Listings tab.",
+      "bufferTitle": "Safety buffer",
+      "unitsHeld": "Units held back",
+      "saveBuffer": "Save buffer",
+      "bufferHint": "Held back from every listing so a sale on your store or another marketplace does not oversell here.",
+      "lastRun": "Last run {time}: {status}",
+      "runStatus": {
+        "running": "running",
+        "success": "success",
+        "partial": "partial",
+        "error": "error"
+      },
+      "runCount": {
+        "changed": "changed {count}",
+        "deferred": "deferred {count}",
+        "pushed": "pushed {count}",
+        "failed": "failed {count}"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "import": "Import reports",
+      "orders": "Orders",
+      "returns": "Returns",
+      "listings": "Listings",
+      "brands": "Brands",
+      "inventory": "Inventory",
+      "settlements": "Settlements",
+      "alerts": "Alerts",
+      "changes": "Changes",
+      "runs": "Runs"
+    },
+    "info": {
+      "myntra": {
+        "description": "Orders, returns, packing, stock, payouts and listing sheets through the Seller API",
+        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements"
+      },
+      "ajio": {
+        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements"
+      },
+      "flipkart": {
+        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+      }
+    },
+    "console": {
+      "connected": "{channel} connected.",
+      "signIn": {
+        "locationRequired": "Enter the Location ID first.",
+        "notConfigured": "Sign-in is not set up: save a partner app or ask your platform to.",
+        "badState": "That sign-in link expired. Try again.",
+        "missingParams": "Sign-in was not completed. Try again."
+      },
+      "connectionTitle": "{channel} connection",
+      "connect": "Connect {channel}",
+      "connectFirst": "Connect {channel} first",
+      "enterDetails": "Enter your {channel} seller details in the gear (top right).",
+      "connectButton": "Connect",
+      "nothingHere": "Nothing here yet",
+      "coming": {
+        "listings": "{channel} listing mappings appear here.",
+        "inventory": "{channel} stock pushed to the marketplace appears here.",
+        "settlements": "{channel} settlement reports appear here once imported."
+      },
+      "connection": "Connection",
+      "lastEvent": "Last event",
+      "noEventYet": "None yet",
+      "howArrive": "How orders arrive",
+      "ajioArrival": "AJIO has no seller API. Import the reports you download from AJIO Seller Central, and accept, pack and dispatch there.",
+      "noOrders": "No orders have arrived yet. Open the gear for the push token and the steps to register it with {channel}."
+    },
+    "mode": {
+      "mock": "Mock",
+      "sandbox": "Sandbox",
+      "live": "Live"
+    },
+    "modeHint": {
+      "mock": "Simulated orders for trying the flow; nothing is sent",
+      "sandbox": "The marketplace test environment",
+      "live": "Real orders, stock and listings"
+    },
+    "fileModeHint": {
+      "mock": "Simulated orders for trying the flow",
+      "live": "Real orders from AJIO reports; stock goes out as a file"
+    },
+    "connect": {
+      "myntraSandbox": "Myntra publishes no test environment; only if it gave you a test address",
+      "accepted": "{channel} accepted these details.",
+      "rejected": "{channel} did not accept these details.",
+      "updated": "{channel} connection updated.",
+      "tokenGenerated": "New push token generated. Send it to your account manager; the old one works for 24 hours.",
+      "testOrderNumber": "Test order {number} received.",
+      "testOrderReceived": "Test order received.",
+      "disconnected": "{channel} disconnected. Imported orders and listings are kept.",
+      "savedSecret": "Saved. Leave blank to keep it.",
+      "lastEventAt": "Last event: {time}",
+      "refreshStatus": "Refresh status",
+      "sending": "Sending...",
+      "sendTestOrder": "Send test order",
+      "myntraIssues": "Myntra issues these after it enables API access for your seller account: ask your account manager, or register on <link>Myntra's integration portal</link>. Your Partner Portal password does not work here.",
+      "signInAgain": "Sign in again",
+      "signInFlipkart": "Sign in with Flipkart",
+      "signedIn": "Signed in with Flipkart.",
+      "signInHint": "Enter your Location ID, then approve access on Flipkart.",
+      "selfAccess": "Use a self-access app instead",
+      "selfAccessNote": "Flipkart allows self-access keys only for a seller's own software, and may deactivate accounts that share them with another service.",
+      "testing": "Testing...",
+      "test": "Test",
+      "saveAndConnect": "Save and connect",
+      "disconnect": "Disconnect",
+      "ajio": {
+        "title": "How AJIO connects",
+        "intro": "AJIO gives sellers no API, so nothing is sent to or fetched from AJIO. You work with the files in AJIO Seller Central.",
+        "reports": "Download the order, shipment and return reports from Seller Central and import them under Import reports.",
+        "dispatch": "Pack and dispatch on Seller Central, and record each step here so stock and order status stay right.",
+        "inventory": "Under Inventory, fill AJIO's inventory file with your stock and upload it on Seller Central.",
+        "settlements": "Under Settlements, import the payment report."
+      },
+      "notifications": "Order notifications (optional)",
+      "orderPush": "Order push",
+      "myntraBaseUrl": "Base URL Myntra calls",
+      "pushToken": "Push token",
+      "copyPushToken": "Copy push token",
+      "copyOnce": "Copy it now. It is not shown again.",
+      "tokenSetOn": "Set on {time}. Rotate to see a new one.",
+      "tokenSet": "Set. Rotate to see a new one.",
+      "tokenNotSet": "Not set yet.",
+      "previousToken": "The previous token keeps working until {time}.",
+      "rotating": "Rotating...",
+      "rotate": "Rotate token",
+      "generate": "Generate token",
+      "flipkartPolling": "Shipments and returns are fetched every 10 minutes. For instant updates, raise a Seller Hub ticket to enrol for order notifications (Flipkart asks for VAPT and NDA certificates) and give them the URL above. Flipkart signs each notification with the app's secret.",
+      "steps": {
+        "copy": "Copy the push URL and the push token.",
+        "myntra": "Ask Myntra to register the URL as your system's base URL, with the token as the <code>access_token</code> header it sends. Orders, cancellations, shipping updates and returns then arrive here.",
+        "send": "Send both to your {channel} account manager and ask them to register them for order push.",
+        "live": "Once registered, new {channel} orders arrive here on their own.",
+        "tryTest": "Send a test order to try the flow; the last event time below updates when it arrives.",
+        "switchLive": "Switch the mode to Live after a successful test."
+      }
+    },
+    "queue": {
+      "anyChannel": "marketplace",
+      "loadFailed": "Could not load orders",
+      "unknownError": "unknown error",
+      "buckets": {
+        "new": "New",
+        "to_pack": "To pack",
+        "rtd": "Ready to dispatch",
+        "shipped": "Shipped",
+        "closed": "Cancelled / returned"
+      },
+      "reasons": {
+        "outOfStock": "Out of stock",
+        "priceError": "Price or listing error",
+        "damaged": "Item damaged",
+        "cannotDispatch": "Cannot dispatch in time",
+        "other": "Other"
+      },
+      "done": {
+        "accept": {
+          "order": "Accepted order {id}.",
+          "orders": "Accepted {count} orders.",
+          "partial": "Accepted {done}; {failed} failed: {error}"
+        },
+        "reject": {
+          "order": "Rejected order {id}.",
+          "orders": "Rejected {count} orders.",
+          "partial": "Rejected {done}; {failed} failed: {error}"
+        },
+        "pack": {
+          "order": "Packed order {id}.",
+          "orders": "Packed {count} orders.",
+          "partial": "Packed {done}; {failed} failed: {error}"
+        },
+        "ready_to_dispatch": {
+          "order": "Marked ready to dispatch order {id}.",
+          "orders": "Marked ready to dispatch {count} orders.",
+          "partial": "Marked ready to dispatch {done}; {failed} failed: {error}"
+        },
+        "ship": {
+          "order": "Marked shipped order {id}.",
+          "orders": "Marked shipped {count} orders.",
+          "partial": "Marked shipped {done}; {failed} failed: {error}"
+        },
+        "mark_delivered": {
+          "order": "Marked delivered order {id}.",
+          "orders": "Marked delivered {count} orders.",
+          "partial": "Marked delivered {done}; {failed} failed: {error}"
+        }
+      },
+      "manifestMax": "A manifest takes at most {max} packets; {selected} are selected.",
+      "manifestCreated": "Manifest {id} created for {count, plural, one {{count} packet} other {{count} packets}}.",
+      "manifestFailed": "Could not create the manifest",
+      "docFailed": {
+        "label": "Could not get the label",
+        "invoice": "Could not get the invoice",
+        "manifest": "Could not get the manifest"
+      },
+      "actions": {
+        "accept": "Accept",
+        "pack": "Mark packed",
+        "readyToDispatch": "Ready to dispatch",
+        "deliver": "Mark delivered",
+        "openToPack": "Open order to pack",
+        "openToPickup": "Open order to book pickup",
+        "openToShip": "Open order to ship with tracking",
+        "reject": "Reject",
+        "label": "Download label",
+        "invoice": "Download invoice",
+        "manifest": "Download manifest",
+        "createManifest": "Create manifest (max {max})"
+      },
+      "units": "{count, plural, one {{count} unit} other {{count} units}}",
+      "shortStock": "Short on stock",
+      "unmatched": "SKU not matched",
+      "packet": "Packet {id}",
+      "manifest": "Manifest {id}",
+      "cols": {
+        "acceptBy": "Accept by",
+        "dispatchBy": "Dispatch by",
+        "channel": "Channel",
+        "items": "Items",
+        "amount": "Amount",
+        "packet": "Packet / tracking"
+      },
+      "stages": "{channel} order stages",
+      "ajioByFile": "AJIO has no seller API: do each step on AJIO Seller Central, then record it here.",
+      "flipkartManifest": "The Flipkart manifest covers every shipment waiting for handover at your location. Hand the packets and the manifest to Flipkart's courier.",
+      "flipkartPack": "Pack first: Flipkart then makes the label and invoice, which can take up to 30 minutes. Download both, then mark ready to dispatch.",
+      "noun": "orders",
+      "searchPlaceholder": "Order, packet or tracking",
+      "searchLabel": "Search orders",
+      "emptyNew": "No new {channel} orders",
+      "emptyOther": "Nothing here",
+      "emptyAll": "Orders from every connected marketplace appear here.",
+      "emptyFile": "Import AJIO’s order report under Import reports; new orders appear here.",
+      "emptyPush": "Orders {channel} pushes appear here to accept.",
+      "reject": {
+        "titleOne": "Reject {channel} order {id}",
+        "titleMany": "Reject {count} {channel} orders",
+        "byFile": "{count, plural, one {Cancel on AJIO Seller Central too: this only records it. The order is cancelled here and stock held for it comes back.} other {Cancel on AJIO Seller Central too: this only records it. The orders are cancelled here and stock held for them comes back.}}",
+        "pushed": "{count, plural, one {{channel} cancels the order and stock held for it comes back.} other {{channel} cancels the orders and stock held for them comes back.}}",
+        "rejecting": "Rejecting...",
+        "reason": "Reason",
+        "reasonRequired": "Reason (required)",
+        "details": "Details (optional)"
+      }
+    },
+    "listings": {
+      "allUnits": "All units",
+      "status": {
+        "unmapped": "Not mapped",
+        "mapped": "Mapped",
+        "submitted": "Submitted",
+        "live": "Live",
+        "rejected": "Rejected",
+        "inactive": "Inactive"
+      },
+      "taskStatus": {
+        "pending": "pending",
+        "processing": "processing",
+        "done": "done",
+        "partial": "partial",
+        "failed": "failed"
+      },
+      "change": {
+        "new": "new",
+        "update": "update",
+        "same": "same"
+      },
+      "loadFailed": "Could not load listings",
+      "saved": "Saved {count} mapping(s).",
+      "title": "Listings ({count})",
+      "uploadReport": "Upload SKU report",
+      "fillTemplate": "Fill a listing template",
+      "buildPack": "Build image pack",
+      "submitTo": "Submit to {channel}",
+      "saveChanges": "Save changes",
+      "counts": "{live} live · {mapped} mapped · {submitted} submitted · {rejected} rejected · {unmapped} not mapped.",
+      "howTo": "Map each unit to its {channel} SKU by hand, or upload the SKU report from the portal. Select units to fill a template, build an image pack.",
+      "howToSubmit": "Map each unit to its {channel} SKU by hand, or upload the SKU report from the portal. Select units to fill a template, build an image pack or submit them.",
+      "search": "Search name or SKU",
+      "noMatch": "No units match.",
+      "noProducts": "No sellable products yet.",
+      "selectAll": "Select all {count}",
+      "selected": "· {count} selected",
+      "showMore": "Show more ({count} left)",
+      "submissions": "Submissions",
+      "tasks": {
+        "batch": "Batch",
+        "units": "Units"
+      },
+      "sheet": {
+        "send": "Send filled sheet to {channel}",
+        "title": "Send sheet to {channel}",
+        "confirm": "Send sheet",
+        "body": "{file} goes to {channel} as it is, for review. Send a filled category template: one category per file, up to 5,000 rows and 5 MB.",
+        "failed": "Could not upload the sheet",
+        "sent": "Sheet sent to {channel}; {count} unit(s) are waiting for review."
+      },
+      "pack": {
+        "title": "{channel} image pack",
+        "confirm": "Build pack",
+        "failed": "Could not build the pack",
+        "ready": "{count} photo(s) ready.",
+        "readyPartial": "{count} photo(s) ready; {failed} could not be read.",
+        "body": "Photos of the {count} selected unit(s), one folder per style (sizes share photos), up to {max} each and {perPack} per pack.",
+        "noteMyntra": "Each photo is padded onto a white 3:4 canvas of at least 1080x1440 and saved as a JPEG between 500 KB and 1 MB.",
+        "note": "Each photo is scaled so its short edge is at least 1000 px and uploaded; image-urls.csv in the zip lists the public links for the listing sheet."
+      },
+      "submit": {
+        "failed": "Could not submit",
+        "done": "Submitted {count} listing(s) in {batches} batch(es).",
+        "donePartial": "Submitted {count} listing(s) in {batches} batch(es); {skipped} skipped.",
+        "body": "Sends the {count} selected unit(s) to {channel}. Results arrive within minutes and show on each row; units without a mapping are submitted under your SKU."
+      },
+      "row": {
+        "select": "Select {name}",
+        "photos": "{count, plural, one {{count} photo} other {{count} photos}}",
+        "noPhotos": "no photos",
+        "sku": "{channel} SKU",
+        "skuFor": "{channel} SKU for {product}",
+        "styleId": "Style ID",
+        "styleIdFor": "Style ID for {product}",
+        "priceDrift": "Listed at {listed}, your price is {ours}",
+        "price": "Price"
+      },
+      "reportFields": {
+        "seller_sku": "Your SKU (seller SKU)",
+        "marketplace_sku": "Marketplace SKU",
+        "style_id": "Style ID",
+        "listed_price": "Selling price",
+        "listed_mrp": "MRP"
+      },
+      "report": {
+        "title": "{channel} SKU report",
+        "map": "Map {count} unit(s)",
+        "mapped": "Mapped {count} unit(s) from the report.",
+        "summary": "{added} new · {updated} changed · {same} unchanged · {unmatched} not in your catalogue",
+        "style": "(style {id})",
+        "notMatched": "Not matched: {list}"
+      },
+      "template": {
+        "chooseFirst": "Choose the blank template first.",
+        "readFailed": "Could not read the template",
+        "fillFailed": "Could not fill the template",
+        "filled": "Filled {count} row(s).",
+        "blanks": "Some cells were blank in: {columns}.",
+        "imageUrl": "Image {n} URL",
+        "leaveBlank": "Leave blank",
+        "catalogue": "Catalogue",
+        "attributes": "Attributes",
+        "fixed": "Fixed value…",
+        "other": "Other",
+        "title": "Fill a {channel} listing template",
+        "description": "{count} unit(s) selected, one row each. Upload the blank category template exactly as the portal gave it.",
+        "download": "Download filled template",
+        "reading": "Reading…",
+        "read": "Read columns",
+        "category": "{channel} category",
+        "categoryExample": "e.g. Tshirts",
+        "categoryHint": "The column mapping is saved under this name.",
+        "blankFile": "Blank template (.xlsx)",
+        "sheet": "Sheet",
+        "headerRow": "Header row",
+        "row": "Row {row}",
+        "firstDataRow": "First data row",
+        "usingSaved": "Using the mapping saved for {category} on {date}.",
+        "value": "Value"
+      }
+    },
+    "settlements": {
+      "cols": {
+        "settled": "Settled",
+        "reference": "Reference",
+        "sales": "Sales",
+        "charges": "Commission + fees",
+        "tax": "TCS / TDS",
+        "refunds": "Refunds",
+        "matched": "Matched",
+        "marketplaceOrder": "Marketplace order",
+        "value": "Value",
+        "delivered": "Delivered",
+        "row": "Row",
+        "type": "Type",
+        "sale": "Sale",
+        "lineCharges": "Charges",
+        "net": "Net"
+      },
+      "lineType": {
+        "sale": "sale",
+        "refund": "refund",
+        "fee": "fee",
+        "commission": "commission",
+        "tax": "tax",
+        "adjustment": "adjustment",
+        "other": "other"
+      },
+      "matchedTitle": "{matched} of {lines} line(s) matched to orders",
+      "days": "{count} days",
+      "loadFailed": "Could not load settlements",
+      "pullFlipkart": "Pull from Flipkart",
+      "importReport": "Import a settlement report",
+      "kpi": {
+        "toBank": "Settled to bank",
+        "payouts": "{count} payout(s) in this period",
+        "ofSales": "{percent}% of sales",
+        "claim": "Claim against your GST and income tax",
+        "receivable": "Receivable",
+        "overdue": "{count} order(s) unsettled {days}+ days",
+        "unsettled": "{count} delivered order(s) not yet settled"
+      },
+      "payouts": "Payouts",
+      "noPayouts": "No {channel} payouts in this period. Import the settlement report from the {channel} seller portal.",
+      "note": "Download the payment / settlement report from the {channel} seller portal and import it here. Re-importing the same payout replaces it, so overlapping reports are safe.",
+      "noteMyntra": "Import both the forward (sales) and reverse (returns) settled reports.",
+      "noteFlipkart": "Or pull them through Flipkart's Reports API, once Flipkart has enabled it for your account.",
+      "noteMapping": "The column mapping from your last import is reused.",
+      "unsettledTitle": "Delivered, not settled ({count})",
+      "allSettled": "Every delivered order has a settlement line.",
+      "oldest": "Oldest unsettled delivery: {date}.",
+      "importTitle": "Import a {channel} settlement report",
+      "imported": "Imported {lines} line(s) in {payouts} payout(s); {matched} matched to orders.",
+      "importCount": "Import {count} payout(s)",
+      "matchHint": "Match the report's columns to ours. Amounts may come from several columns; add the rest under the first one.",
+      "removeColumn": "Remove {column}",
+      "addColumn": "Add a column",
+      "checkToSee": "Check the mapping to see the payouts it produces.",
+      "total": "{count} payout(s), {amount} settled",
+      "payoutLine": "{lines} line(s) · {sales} sales · {charges} charges · <b>{net}</b>",
+      "skipped": "{count} row(s) skipped: {errors}",
+      "rowError": "row {row}: {message}",
+      "unsettled": "Delivered, not settled"
+    },
+    "returns": {
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "pickup": "Mark picked up",
+        "pass": "Received / QC ok",
+        "fail": "QC failed"
+      },
+      "prompts": {
+        "approve": {
+          "title": "Approve return",
+          "message": "The marketplace is told you accept it. A comment is required."
+        },
+        "reject": {
+          "title": "Reject return",
+          "message": "The buyer keeps the item and the order shows delivered again. Today is sent as the technician's visit date. Say why (required)."
+        },
+        "pickup": {
+          "message": "The marketplace is told you collected the item today. Add a note (optional)."
+        },
+        "qcPass": {
+          "title": "Received and QC ok",
+          "message": "The item is back and sellable; its stock is restored. Add a note (optional).",
+          "confirm": "Mark QC ok"
+        },
+        "qcFail": {
+          "message": "Stock is not restored. Say what was wrong (optional).",
+          "confirm": "Mark QC failed"
+        }
+      },
+      "claims": {
+        "amazon": "This is recorded here only; raise any claim in Seller Central.",
+        "myntra": "This is recorded here only; raise any claim on the Myntra Partner Portal."
+      },
+      "note": "Note",
+      "loadFailed": "Could not load returns",
+      "badges": {
+        "approved": "Approved",
+        "restocked": "Restocked",
+        "notRestocked": "Not restocked",
+        "customer": "Customer"
+      },
+      "cols": {
+        "return": "Return",
+        "type": "Type",
+        "reason": "Reason",
+        "refund": "Refund",
+        "stock": "Stock",
+        "updated": "Updated"
+      },
+      "noun": "returns",
+      "open": "Open",
+      "all": "All",
+      "noOpen": "No open returns",
+      "noneYet": "No returns yet",
+      "emptyBody": "{channel} returns and RTOs appear here when {channel} reports them."
+    },
+    "adsConsole": {
+      "cols": {
+        "spend": "Spend",
+        "adSales": "Ad sales",
+        "sales": "Sales",
+        "clicks": "Clicks",
+        "orders": "Orders",
+        "units": "Units",
+        "campaign": "Campaign",
+        "adGroups": "Ad groups",
+        "product": "Product",
+        "stock": "Stock",
+        "profit": "Profit after ads",
+        "row": "Row",
+        "date": "Date",
+        "impr": "Impr.",
+        "rows": "Rows"
+      },
+      "myntraPortal": "Myntra Ads console",
+      "openPortal": "<open>Open</open> {portal}",
+      "description": "Spend, sales, campaigns and products from the reports you import",
+      "tabs": {
+        "overview": "Overview",
+        "campaigns": "Campaigns",
+        "products": "Products",
+        "import": "Import",
+        "alerts": "Alerts"
+      },
+      "alertParams": {
+        "maxAcos": "max ACoS %",
+        "minSpend": "minimum spend",
+        "days": "days"
+      },
+      "emptyTitle": "Import a report from the {portal}",
+      "emptyBody": "There is no ads API, so the numbers come from the advertising reports you download there (CSV or Excel). Importing the same report again replaces it.",
+      "importReport": "Import a report",
+      "acosSub": "spend / ad sales",
+      "clicksOf": "{clicks} clicks of {impressions}",
+      "unitsSub": "{count} units",
+      "byDay": "By day",
+      "chartLabel": "{channel} spend and sales by day",
+      "noRows": "No report rows in this period.",
+      "coverage": "Reports cover {from} to {to}.",
+      "lastImport": "Last import {time}: {file} ({from} to {to}).",
+      "reportFallback": "report",
+      "noCampaignRows": "No campaign rows in this period. Import a campaign report.",
+      "advertised": "Advertised products",
+      "noProductRows": "No product rows in this period. Import a product report (with SKU or style ID).",
+      "notMatched": "not matched to the catalogue",
+      "noCost": "no cost price",
+      "profitNote": "Profit after ads: ad sales without GST, less the catalogue cost price per unit sold, less spend.",
+      "importFailed": "The import failed",
+      "imported": "Imported {rows} rows ({from} to {to}).",
+      "importedReplacing": "Imported {rows} rows ({from} to {to}), replacing {replaced} earlier rows.",
+      "startOver": "Start over",
+      "howTo": "Download a campaign or product (SKU / style) report from the {portal} as CSV or Excel, then upload it here. You match its columns once; the mapping is remembered for the next file. Importing a period again replaces it, so nothing is counted twice.",
+      "ajioNote": "AJIO documents no report format, so check the column match before importing.",
+      "chooseFile": "Choose a file",
+      "productReport": "Product report",
+      "campaignReport": "Campaign report",
+      "reading": "Reading...",
+      "sheetInfo": "Sheet {sheet}, headers on row {row}.",
+      "mappedSaved": "Columns matched from your last import.",
+      "mappedSuggested": "Columns matched automatically; check them below.",
+      "periodReplace": "Period to replace (widen it to clear days the report leaves out)",
+      "periodPick": "This report has no date column. Pick the period it covers:",
+      "from": "From",
+      "to": "To",
+      "toWord": "to",
+      "totalSkipped": "{count} total rows skipped",
+      "replaces": "Replaces",
+      "range": "{from} to {to}",
+      "rowsThere": "{count} rows there now",
+      "noneThere": "nothing imported there yet",
+      "noRowsToImport": "No rows to import.",
+      "showingFirst": "Showing the first {shown} of {total} rows.",
+      "rowProblems": "{count, plural, one {{shown} row has problems} other {{shown} rows have problems}}",
+      "rowError": "Row {line}: {message}",
+      "leaveOut": "Import the other rows and leave these out",
+      "importing": "Importing...",
+      "importRows": "{count, plural, one {Import {shown} row} other {Import {shown} rows}}",
+      "needsAccess": "You can see the import history; importing needs {channel} write access.",
+      "historyTitle": "Import history",
+      "nothingImported": "Nothing imported yet.",
+      "history": {
+        "imported": "Imported",
+        "file": "File",
+        "kind": "Kind",
+        "period": "Period",
+        "rows": "Rows",
+        "replaced": "Replaced",
+        "spend": "Spend",
+        "by": "By"
+      }
+    },
+    "brandCols": {
+      "brand": "Brand",
+      "products": "Products",
+      "set": "Set"
+    }
   }
 }
