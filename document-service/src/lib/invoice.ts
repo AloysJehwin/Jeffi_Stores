@@ -16,6 +16,7 @@ import {
 } from './invoice-pdf'
 import { uploadInvoicePDF } from '@jeffi/tenancy'
 import { getFeatureFlags } from './site-controls'
+import { localeColumns } from './doc-text'
 
 /**
  * Creates a placeholder invoice row (status='draft', no invoice number) when an
@@ -97,7 +98,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   const order = await queryOne(
     `
-    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone
+    SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+      ${localeColumns('users.id = o.user_id')}
     FROM orders o
     LEFT JOIN addresses a ON o.shipping_address_id = a.id
     WHERE o.id = $1
@@ -273,6 +275,8 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     eway_bill_no: order.eway_bill_no || null,
     payment_transaction_id: paymentRecord?.transaction_id || null,
     estimated_delivery_date: order.estimated_delivery_date || null,
+    recipient_locale: order.recipient_locale,
+    store_locale: order.store_locale,
   }
 
   const invoiceItems: InvoiceOrderItem[] = (updatedItems || []).map((item: any) => ({

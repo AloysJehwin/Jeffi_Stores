@@ -21,7 +21,7 @@ export const block: Design = {
             <View style={{ marginTop: 22 }}><PartyBlock label={m.labels.from} p={m.seller} t={side} size={8} /></View>
             <View style={{ marginTop: 16 }}><PartyBlock label={m.labels.to} p={m.buyer} t={side} size={8} /></View>
             {m.shipTo && <View style={{ marginTop: 16 }}><PartyBlock label={m.labels.ship} p={m.shipTo} t={side} size={8} /></View>}
-            <Text style={{ position: 'absolute', bottom: 24, left: 22, color: fg, fontSize: 7, opacity: 0.8 }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+            <Text style={{ position: 'absolute', bottom: 24, left: 22, color: fg, fontSize: 7, opacity: 0.8 }} render={({ pageNumber, totalPages }) => m.text.t('design.pageOf', { page: pageNumber, total: totalPages ?? '' })} />
           </View>
           <ItemsTable m={m} t={t} variant="lined" size={8} />
           <TotalsBlock m={m} t={t} variant="band" width={210} />

@@ -3,6 +3,8 @@ import { numberToWords } from './format'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
+import { docText, documentLocale, type LocaleFields } from './doc-text'
+import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
 
 export interface QuotationBusiness {
   gstin: string
@@ -33,7 +35,7 @@ export interface QuotationItem {
   amount: number
 }
 
-export interface QuotationData {
+export interface QuotationData extends LocaleFields {
   quote_number: string
   quote_date: string
   consignee_name: string
@@ -137,6 +139,9 @@ export async function generateQuotationPDF(
   business: QuotationBusiness
 ): Promise<Buffer> {
   const logoBuf = await tenantLogoBuffer()
+  const text = await docText(documentLocale(data))
+  const { t, both, local } = text
+  const fonts = await scriptFonts(scriptsIn(text.locale, [data, items, business]))
   return new Promise((resolve, reject) => {
     const fontsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'fonts')
     const F = path.join(fontsDir, 'NotoSans-Regular.ttf')
@@ -145,6 +150,7 @@ export async function generateQuotationPDF(
     const FBI = path.join(fontsDir, 'NotoSans-BoldItalic.ttf')
 
     const doc = new PDFDocument({ size: 'A4', margin: 28 })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
@@ -160,8 +166,8 @@ export async function generateQuotationPDF(
 
     let y = LM
 
-    doc.font(FB).fontSize(14).text('Quotation', LM, y, { width: pw, align: 'center' })
-    y += 20
+    doc.font(FB).fontSize(14).text(t('type.quotation'), LM, y, { width: pw, align: 'center' })
+    y += local ? 24 : 20
 
     const topY = y
     const leftW = Math.round(pw * 0.55)
@@ -208,15 +214,16 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(7.5)
-      .text(`State Name : ${business.state}, Code : ${business.stateCode}`, bizX, sy, { width: bizW })
-    sy += 10
+      .text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, bizX, sy, { width: bizW })
+    sy += local ? 12 : 10
     if (business.email) {
-      doc.font(F).fontSize(7.5).text(`E-Mail : ${business.email}`, bizX, sy, { width: bizW })
+      doc.font(F).fontSize(7.5).text(`${t('tally.email')} : ${business.email}`, bizX, sy, { width: bizW })
       sy += 10
     }
-    const wa = whatsappLine(business.whatsapp)
-    if (wa) {
-      doc.font(F).fontSize(7.5).text(wa, bizX, sy, { width: bizW, link: `https://wa.me/${whatsappDigitsOf(business.whatsapp)}` })
+    const digits = whatsappDigitsOf(business.whatsapp)
+    if (digits) {
+      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp)!
+      doc.font(F).fontSize(7.5).text(wa, bizX, sy, { width: bizW, link: `https://wa.me/${digits}` })
       sy += 10
     }
 
@@ -231,9 +238,9 @@ export async function generateQuotationPDF(
     rect(doc, metaX + c3w, topY, c3bw, metaRowH)
     rect(doc, metaX + c3w + c3bw, topY, c3cw, metaRowH)
     doc.font(F).fontSize(6.5)
-    doc.text('Invoice No.', metaX + 2, topY + 2, { width: c3w - 4 })
-    doc.text('e-Way Bill No.', metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
-    doc.text('Dated', metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
+    doc.text(t('tally.invoiceNo'), metaX + 2, topY + 2, { width: c3w - 4 })
+    doc.text(both('tally.ewayBill'), metaX + c3w + 2, topY + 2, { width: c3bw - 4 })
+    doc.text(t('tally.dated'), metaX + c3w + c3bw + 2, topY + 2, { width: c3cw - 4 })
 
     let qnSize = 7.5
     while (qnSize > 5.5 && doc.font(FB).fontSize(qnSize).widthOfString(data.quote_number) > c3w - 4) qnSize -= 0.5
@@ -244,7 +251,7 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(9)
-      .text(formatDate(data.quote_date), metaX + c3w + c3bw + 2, topY + 10, { width: c3cw - 4 })
+      .text(text.date(data.quote_date, () => formatDate(data.quote_date)), metaX + c3w + c3bw + 2, topY + (local ? 12 : 10), { width: c3cw - 4 })
 
     let my = topY + metaRowH
     if (my < topY + sellerH) {
@@ -312,15 +319,15 @@ export async function generateQuotationPDF(
         ay += doc.font(F).fontSize(7.5).heightOfString('GSTIN/UIN', { width: tw }) + 1
       }
       const stCode = getStateCode(state)
-      doc
-        .font(F)
-        .fontSize(7.5)
-        .text('State Name', LM + 3, ay, { width: 44, lineBreak: false })
-      doc
-        .font(F)
-        .fontSize(7.5)
-        .text(`: ${state}${stCode ? ', Code : ' + stCode : ''}`, LM + 50, ay, { width: tw - 50, lineBreak: false })
-      ay += doc.font(F).fontSize(7.5).heightOfString('State Name', { width: tw }) + 1
+      const stateName = t('tally.stateName')
+      const stateValue = `: ${state}${stCode ? `, ${t('tally.code')} : ${stCode}` : ''}`
+      if (local) {
+        doc.font(F).fontSize(7.5).text(`${stateName} ${stateValue}`, LM + 3, ay, { width: tw, lineBreak: false })
+      } else {
+        doc.font(F).fontSize(7.5).text(stateName, LM + 3, ay, { width: 44, lineBreak: false })
+        doc.font(F).fontSize(7.5).text(stateValue, LM + 50, ay, { width: tw - 50, lineBreak: false })
+      }
+      ay += doc.font(F).fontSize(7.5).heightOfString(stateName, { width: tw }) + 1
 
       return ay - startY + 4
     }
@@ -344,20 +351,20 @@ export async function generateQuotationPDF(
           gstin: data.buyer_gstin,
         }
 
-    const consigneeH = addrBlockLeft('Consignee (Ship to)', ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.gstin, y)
-    const buyerH = addrBlockLeft('Buyer (Bill to)', ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.gstin, y + consigneeH)
+    const consigneeH = addrBlockLeft(t('tally.consignee'), ca.name, ca.a1, ca.a2, ca.city, ca.state, ca.gstin, y)
+    const buyerH = addrBlockLeft(t('tally.buyer'), ba.name, ba.a1, ba.a2, ba.city, ba.state, ba.gstin, y + consigneeH)
     const addrTotalH = consigneeH + buyerH
 
     hline(doc, LM, metaX, y + consigneeH)
     rect(doc, LM, y, leftW, addrTotalH)
 
     const metaRows: [string, string][] = [
-      ['Delivery Note', 'Mode/Terms of Payment'],
-      ['Reference No. & Date.', 'Other References'],
-      ["Buyer's Order No.", 'Dated'],
-      ['Dispatch Doc No.', 'Delivery Note Date'],
-      ['Dispatched through', 'Destination'],
-      ['Terms of Delivery', ''],
+      [t('tally.deliveryNote'), t('tally.paymentTerms')],
+      [t('tally.referenceNoDate'), t('tally.otherReferences')],
+      [t('tally.buyerOrderNo'), t('tally.dated')],
+      [t('tally.dispatchDocNo'), t('tally.deliveryNoteDate')],
+      [t('tally.dispatchedThrough'), t('tally.destination')],
+      [t('tally.termsOfDelivery'), ''],
     ]
     for (const [l, r2] of metaRows) {
       if (my >= y + addrTotalH) break
@@ -392,14 +399,14 @@ export async function generateQuotationPDF(
     y = y + addrTotalH
 
     const colDefs = [
-      { label: 'Sl\nNo.', w: 20, align: 'center' as const },
-      { label: 'Description of Goods', w: 172, align: 'left' as const },
+      { label: t('tally.col.slNo'), w: 20, align: 'center' as const },
+      { label: t('tally.col.description'), w: 172, align: 'left' as const },
       { label: 'HSN/SAC', w: 44, align: 'center' as const },
-      { label: 'Quantity', w: 50, align: 'right' as const },
-      { label: 'Rate', w: 54, align: 'right' as const },
-      { label: 'per', w: 24, align: 'center' as const },
-      { label: 'Disc. %', w: 32, align: 'center' as const },
-      { label: 'Amount', w: 76, align: 'right' as const },
+      { label: t('tally.col.quantity'), w: 50, align: 'right' as const },
+      { label: t('tally.rate'), w: 54, align: 'right' as const },
+      { label: t('tally.col.per'), w: 24, align: 'center' as const },
+      { label: t('tally.col.discPct'), w: 32, align: 'center' as const },
+      { label: t('tally.col.amount'), w: 76, align: 'right' as const },
     ]
     const rawSum = colDefs.reduce((s, c) => s + c.w, 0)
     const sc2 = pw / rawSum
@@ -409,7 +416,7 @@ export async function generateQuotationPDF(
     const amtW = cols[7].w
     const amtX = R - amtW
     const slW = cols[0].w
-    const hdrH = 26
+    const hdrH = local ? 30 : 26
     const rowH = 14
 
     // Prefer the stored quotation totals (what the app saved) over recomputation, so the PDF
@@ -441,7 +448,7 @@ export async function generateQuotationPDF(
         rect(doc, cx, y, col.w, hdrH)
         doc
           .font(FB)
-          .fontSize(7.5)
+          .fontSize(local ? 6.5 : 7.5)
           .text(col.label, cx + 2, y + (col.label.includes('\n') ? 4 : 9), { width: col.w - 4, align: col.align })
         cx += col.w
       }
@@ -514,11 +521,12 @@ export async function generateQuotationPDF(
     y += rowH
 
     const labelAreaW = amtX - (LM + slW) - 10 // extra right padding to clear the divider line
+    const labelDy = local ? 2 : 4
     hline(doc, LM, R, y)
     doc
       .font(FBI)
       .fontSize(7.5)
-      .text('CGST', LM + slW + 2, y + 4, { width: labelAreaW, align: 'right', lineBreak: false })
+      .text('CGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
     doc
       .font(F)
       .fontSize(7)
@@ -529,7 +537,7 @@ export async function generateQuotationPDF(
     doc
       .font(FBI)
       .fontSize(7.5)
-      .text('SGST', LM + slW + 2, y + 4, { width: labelAreaW, align: 'right', lineBreak: false })
+      .text('SGST', LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
     doc
       .font(F)
       .fontSize(7)
@@ -541,7 +549,7 @@ export async function generateQuotationPDF(
       doc
         .font(FBI)
         .fontSize(7.5)
-        .text('Round Off', LM + slW + 2, y + 4, { width: labelAreaW, align: 'right', lineBreak: false })
+        .text(t('tally.roundOffRow'), LM + slW + 2, y + labelDy, { width: labelAreaW, align: 'right', lineBreak: false })
       doc
         .font(F)
         .fontSize(7)
@@ -553,7 +561,7 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(8)
-      .text('Total', LM + slW + 2, y + 5, { width: labelAreaW, align: 'right', lineBreak: false })
+      .text(t('tally.total'), LM + slW + 2, y + (local ? 3 : 5), { width: labelAreaW, align: 'right', lineBreak: false })
     doc
       .font(FB)
       .fontSize(8)
@@ -567,13 +575,14 @@ export async function generateQuotationPDF(
       .font(FB)
       .fontSize(8)
       .heightOfString(wordsText, { width: pw - 10 })
-    const wordsRowH = Math.max(26, 11 + wordsLineH + 6)
+    const wordsDy = local ? 13 : 11
+    const wordsRowH = Math.max(26, wordsDy + wordsLineH + 6)
     const wordsY = y
     rect(doc, LM, wordsY, pw, wordsRowH)
     doc
       .font(F)
       .fontSize(6.5)
-      .text('Amount Chargeable (in words)', LM + 3, wordsY + 2, { width: pw * 0.7, lineBreak: false })
+      .text(t('tally.amountInWords'), LM + 3, wordsY + 2, { width: pw * 0.7, lineBreak: false })
     doc
       .font(F)
       .fontSize(6.5)
@@ -581,7 +590,7 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(8)
-      .text(wordsText, LM + 3, wordsY + 11, { width: pw - 10 })
+      .text(wordsText, LM + 3, wordsY + wordsDy, { width: pw - 10 })
     y = wordsY + wordsRowH
 
     if (y + 55 > pageBottom) {
@@ -614,8 +623,8 @@ export async function generateQuotationPDF(
     const hc = hDefs.map(c => ({ ...c, w: Math.round(c.w * hSc) }))
     hc[hc.length - 1].w += pw - hc.reduce((s, c) => s + c.w, 0)
 
-    const hh1 = 11,
-      hh2 = 11
+    const hh1 = local ? 13 : 11,
+      hh2 = local ? 13 : 11
 
     // Two-tier HSN/SAC column header — repeated at the top of the table on every page.
     function drawHsnHeader() {
@@ -627,7 +636,7 @@ export async function generateQuotationPDF(
       cx += hc[0].w
 
       rect(doc, cx, y, hc[1].w, hh1 + hh2)
-      doc.text('Taxable\nValue', cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
+      doc.text(t('tally.taxableValue'), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
       cx += hc[1].w
 
       const cgstSpan = hc[2].w + hc[3].w
@@ -639,7 +648,7 @@ export async function generateQuotationPDF(
       doc.text('SGST/UTGST', cx + cgstSpan + 2, y + 3, { width: sgstSpan - 4, align: 'center' })
 
       rect(doc, cx + cgstSpan + sgstSpan, y, hc[6].w, hh1 + hh2)
-      doc.text('Total\nTax Amount', cx + cgstSpan + sgstSpan + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
+      doc.text(t('tally.totalTaxAmount'), cx + cgstSpan + sgstSpan + 2, y + 2, { width: hc[6].w - 4, align: 'right' })
       y += hh1
 
       cx = LM + hc[0].w + hc[1].w
@@ -648,7 +657,7 @@ export async function generateQuotationPDF(
         doc
           .font(FB)
           .fontSize(6.5)
-          .text(hDefs[i].align === 'center' ? 'Rate' : 'Amount', cx + 2, y + 3, {
+          .text(hDefs[i].align === 'center' ? t('tally.rate') : t('tally.col.amount'), cx + 2, y + 3, {
             width: hc[i].w - 4,
             align: hc[i].align,
           })
@@ -701,7 +710,7 @@ export async function generateQuotationPDF(
     y += 1
     let cx = LM
     doc.font(FB).fontSize(7)
-    doc.text('Total', cx + 2, y + 2, { width: hc[0].w - 4, align: 'right' })
+    doc.text(t('tally.total'), cx + 2, y + 2, { width: hc[0].w - 4, align: 'right' })
     cx += hc[0].w
     doc.text(fmt2(totTaxable), cx + 2, y + 2, { width: hc[1].w - 4, align: 'right' })
     cx += hc[1].w
@@ -717,7 +726,8 @@ export async function generateQuotationPDF(
 
     const twY = y
     const taxWordsText = `INR ${numberToWords(cgst + sgst)} Only`
-    const taxWordsFullText = 'Tax Amount (in words) : ' + taxWordsText
+    const taxWordsLabel = `${t('tally.taxInWords')} `
+    const taxWordsFullText = taxWordsLabel + taxWordsText
     const taxWordsH = Math.max(
       14,
       doc
@@ -729,14 +739,14 @@ export async function generateQuotationPDF(
     doc
       .font(F)
       .fontSize(7)
-      .text('Tax Amount (in words) : ', LM + 3, twY + 3, { continued: true })
+      .text(taxWordsLabel, LM + 3, twY + 3, { continued: true })
     doc
       .font(FB)
       .fontSize(7)
       .text(taxWordsText, { width: pw - 10 })
     y = twY + taxWordsH
 
-    const botH = 52
+    const botH = local ? 66 : 52
     const sigH = 22
     const footerH = botH + sigH + 6 + 9 + 9 // 98
     if (y + footerH > pageBottom) {
@@ -751,38 +761,33 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(7)
-      .text('Declaration', LM + 3, y + 3)
-    y += 10
+      .text(t('tally.declaration'), LM + 3, y + 3)
+    y += local ? 13 : 10
     doc
       .font(F)
       .fontSize(6.5)
-      .text(
-        'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
-        LM + 3,
-        y,
-        { width: declW - 6 }
-      )
+      .text(t('tally.declarationText'), LM + 3, y, { width: declW - 6 })
 
     let by = botY + 3
     doc
       .font(F)
       .fontSize(7)
-      .text("Company's Bank Details", bankX + 3, by, { width: bankW - 6 })
-    by += 10
+      .text(t('tally.bankDetails'), bankX + 3, by, { width: bankW - 6 })
+    by += local ? 12 : 10
     const lblW = 82,
       valX = bankX + lblW + 4,
       valW = bankW - lblW - 10
     for (const bd of [
-      { l: 'Bank Name', v: business.bankName },
-      { l: 'A/c No.', v: business.bankAccount },
-      { l: 'Branch & IFS Code', v: `${business.bankBranch} & ${business.bankIfsc}` },
+      { l: t('tally.bankName'), v: business.bankName },
+      { l: t('tally.accountNo'), v: business.bankAccount },
+      { l: t('tally.branchIfsc'), v: `${business.bankBranch} & ${business.bankIfsc}` },
     ]) {
       doc
         .font(F)
         .fontSize(6.5)
         .text(`${bd.l}  :`, bankX + 3, by, { width: lblW })
       doc.font(FB).fontSize(6.5).text(bd.v, valX, by, { width: valW })
-      by += 9
+      by += local ? 11 : 9
     }
 
     y = botY + botH
@@ -794,19 +799,19 @@ export async function generateQuotationPDF(
     doc
       .font(FB)
       .fontSize(7)
-      .text(`for ${business.tradeName.toUpperCase()}`, bankX + 2, y + 3, { width: bankW - 4, align: 'right' })
+      .text(t('tally.forName', { name: business.tradeName.toUpperCase() }), bankX + 2, y + 3, { width: bankW - 4, align: 'right' })
     doc
       .font(F)
       .fontSize(7)
-      .text('Authorised Signatory', bankX + 2, y + sigH - 10, { width: bankW - 4, align: 'right' })
+      .text(both('tally.signatory'), bankX + 2, y + sigH - (local ? 11 : 10), { width: bankW - 4, align: 'right' })
     y += sigH + 6
 
     const jurisdiction = (business.city || business.state || '').trim().toUpperCase()
     if (jurisdiction) {
-      doc.font(F).fontSize(7).text(`SUBJECT TO ${jurisdiction} JURISDICTION`, LM, y, { width: pw, align: 'center' })
-      y += 9
+      doc.font(F).fontSize(7).text(both('tally.jurisdiction', { place: jurisdiction }), LM, y, { width: pw, align: 'center' })
+      y += local ? 12 : 9
     }
-    doc.font(F).fontSize(6.5).text('This is a Computer Generated Invoice', LM, y, { width: pw, align: 'center' })
+    doc.font(F).fontSize(6.5).text(t('tally.computerInvoice'), LM, y, { width: pw, align: 'center' })
 
     doc.end()
   })

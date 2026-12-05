@@ -1,5 +1,5 @@
 import { Page, View, Text } from '@react-pdf/renderer'
-import { Doc, ItemsTable, TotalsBlock, PartyBlock, Logo, Meta, NotesTerms, Stamp, LabelPage, Footer, onColor, A4, pageStyle } from '../kit.js'
+import { Doc, ItemsTable, TotalsBlock, PartyBlock, Logo, Meta, NotesTerms, Stamp, LabelPage, Footer, onColor, A4, pageStyle, track } from '../kit.js'
 import type { Design } from '../types.js'
 
 // Dense, boxed, GST-compliant: every block in a ruled cell, amount in words and signatory box.
@@ -13,7 +13,7 @@ export const grid: Design = {
       <Doc m={m}>
         <Page size={A4} style={pageStyle(t, { paddingHorizontal: 32, fontSize: 8.5 })}>
           <View style={{ ...cell, backgroundColor: t.accent, alignItems: 'center', paddingVertical: 6 }}>
-            <Text style={{ color: onColor(t.accent), fontWeight: 700, fontSize: 12, letterSpacing: 3, textTransform: 'uppercase' }}>{m.title}</Text>
+            <Text style={{ color: onColor(t.accent), fontWeight: 700, fontSize: 12, letterSpacing: track(t, 3), textTransform: 'uppercase' }}>{m.title}</Text>
           </View>
           <View style={{ flexDirection: 'row' }}>
             <View style={{ ...cell, flex: 3, borderTopWidth: 0 }}>
@@ -30,7 +30,7 @@ export const grid: Design = {
           {m.showPrices && (
             <View wrap={false} style={{ flexDirection: 'row', marginTop: 0 }}>
               <View style={{ ...cell, flex: 1, borderTopWidth: 0 }}>
-                <Text style={{ fontSize: 7, color: t.muted, textTransform: 'uppercase', letterSpacing: 1 }}>Amount in words</Text>
+                <Text style={{ fontSize: 7, color: t.muted, textTransform: 'uppercase', letterSpacing: track(t, 1) }}>{m.text.t('design.amountInWords')}</Text>
                 <Text style={{ fontSize: 8.5, fontWeight: 600, marginTop: 3 }}>{m.amountWords}</Text>
               </View>
               <View style={{ ...cell, width: 230, borderTopWidth: 0, borderLeftWidth: 0, padding: 0, paddingHorizontal: 8 }}><TotalsBlock m={m} t={t} variant="lined" width={214} /></View>
@@ -40,8 +40,8 @@ export const grid: Design = {
           <View wrap={false} style={{ marginTop: 22, marginLeft: 'auto', width: 200, alignItems: 'center' }}>
             <View style={{ height: 36 }} />
             <View style={{ borderTopWidth: 0.8, borderTopColor: t.ink, width: '100%', paddingTop: 4, alignItems: 'center' }}>
-              <Text style={{ fontSize: 8 }}>For {m.seller.name}</Text>
-              <Text style={{ fontSize: 7, color: t.muted }}>Authorised signatory</Text>
+              <Text style={{ fontSize: 8 }}>{m.text.t('design.forSeller', { name: m.seller.name })}</Text>
+              <Text style={{ fontSize: 7, color: t.muted }}>{m.text.both('design.signatory')}</Text>
             </View>
           </View>
           <Stamp m={m} t={t} />

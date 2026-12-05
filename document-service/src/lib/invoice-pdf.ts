@@ -1,4 +1,6 @@
 import { numberToWords } from './format'
+import { docText, documentLocale, type DocText, type LocaleFields } from './doc-text'
+import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
@@ -70,7 +72,7 @@ export interface InvoiceOrderItem {
   is_digital?: boolean
 }
 
-export interface InvoiceOrder {
+export interface InvoiceOrder extends LocaleFields {
   order_number: string
   invoice_number: string
   invoice_date: string
@@ -182,8 +184,13 @@ function drawVLine(doc: any, x: number, y1: number, y2: number) {
   doc.moveTo(x, y1).lineTo(x, y2).stroke()
 }
 
+/** English lines its colons up with padding; other scripts have their own widths. */
+const field = (text: DocText, label: string, pad: string, value: string) =>
+  `${label}${text.local ? ' ' : pad}: ${value}`
+
 function renderAddressBlock(
   doc: any,
+  text: DocText,
   label: string,
   addr: InvoiceBuyerAddress,
   buyerGstin: string | null,
@@ -215,23 +222,24 @@ function renderAddressBlock(
     doc
       .font('Helvetica')
       .fontSize(7)
-      .text(`GSTIN/UIN      : ${buyerGstin}`, LM + 3, y, { width: pw * 0.55 - 6 })
+      .text(field(text, 'GSTIN/UIN', '      ', buyerGstin), LM + 3, y, { width: pw * 0.55 - 6 })
     y += 9
     const pan = buyerGstin.substring(2, 12)
-    doc.text(`PAN/IT No       : ${pan}`, LM + 3, y, { width: pw * 0.55 - 6 })
-    y += 9
+    doc.text(field(text, text.t('tally.panNo'), '       ', pan), LM + 3, y, { width: pw * 0.55 - 6 })
+    y += text.local ? 11 : 9
   }
   doc.font('Helvetica').fontSize(7)
-  doc.text(`State Name      : ${addr.state}${stateCode ? ', Code : ' + stateCode : ''}`, LM + 3, y, {
+  const code = stateCode ? `, ${text.t('tally.code')} : ${stateCode}` : ''
+  doc.text(field(text, text.t('tally.stateName'), '      ', `${addr.state}${code}`), LM + 3, y, {
     width: pw * 0.55 - 6,
   })
-  y += 9
+  y += text.local ? 11 : 9
   if (addr.phone) {
-    doc.text(`Phone            : ${addr.phone}`, LM + 3, y, { width: pw * 0.55 - 6 })
-    y += 9
+    doc.text(field(text, text.t('tally.phone'), '            ', addr.phone), LM + 3, y, { width: pw * 0.55 - 6 })
+    y += text.local ? 11 : 9
   }
-  doc.text(`Place of Supply  : ${addr.state}`, LM + 3, y, { width: pw * 0.55 - 6 })
-  y += 11
+  doc.text(field(text, text.both('tally.placeOfSupply'), '  ', addr.state), LM + 3, y, { width: pw * 0.55 - 6 })
+  y += text.local ? 13 : 11
   drawRect(doc, LM, startY, pw, y - startY)
   return y
 }
@@ -258,9 +266,16 @@ export async function generateInvoicePDF(
   const payQRBuf = order.payment_link_url ? await buildQRBuffer(order.payment_link_url, 80) : null
   const sealBuf = await fetchImage(business.sealUrl)
   const allDigital = items.length > 0 && items.every(i => i.is_digital)
+  const text = await docText(documentLocale(order))
+  const { t, both, local } = text
+  const fonts = await scriptFonts(scriptsIn(text.locale, [order, items, business, buyerAddress, billingAddress]))
+  const date = (value: string) => text.date(value, () => formatDate(value))
+  // Indian scripts stand taller than Latin: rows that stack lines get more room.
+  const line = local ? 11 : 9
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 28 })
+    applyScriptFonts(doc, fonts)
     const chunks: Buffer[] = []
 
     doc.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -280,8 +295,8 @@ export async function generateInvoicePDF(
     doc
       .font(FB)
       .fontSize(12)
-      .text(taxFree ? 'Bill of Supply' : 'Tax Invoice', LM, y, { width: pw, align: 'center' })
-    y += 16
+      .text(taxFree ? both('type.billOfSupply') : both('type.invoice'), LM, y, { width: pw, align: 'center' })
+    y += local ? 20 : 16
 
     const topY = y
     const sellerW = pw * 0.55
@@ -303,50 +318,52 @@ export async function generateInvoicePDF(
     sy += doc.heightOfString(addrText, { width: sellerW - 6 }) + 2
     doc.text(`GSTIN/UIN: ${business.gstin}`, sellerX, sy, { width: sellerW - 6 })
     sy += 9
-    doc.text(`State Name : ${business.state}, Code : ${business.stateCode}`, sellerX, sy, { width: sellerW - 6 })
-    sy += 9
+    doc.text(`${t('tally.stateName')} : ${business.state}, ${t('tally.code')} : ${business.stateCode}`, sellerX, sy, { width: sellerW - 6 })
+    sy += line
     if (business.phone || business.email) {
       if (business.phone) {
-        doc.text(`Contact : ${business.phone}`, sellerX, sy, { width: sellerW - 6 })
-        sy += 9
+        doc.text(`${t('tally.contact')} : ${business.phone}`, sellerX, sy, { width: sellerW - 6 })
+        sy += line
       }
     }
     if (business.email) {
-      doc.text(`E-Mail : ${business.email}`, sellerX, sy, { width: sellerW - 6 })
-      sy += 9
+      doc.text(`${t('tally.email')} : ${business.email}`, sellerX, sy, { width: sellerW - 6 })
+      sy += line
     }
-    const wa = whatsappLine(business.whatsapp)
-    if (wa) {
-      doc.text(wa, sellerX, sy, { width: sellerW - 6, link: `https://wa.me/${whatsappDigitsOf(business.whatsapp)}` })
-      sy += 9
+    const digits = whatsappDigitsOf(business.whatsapp)
+    if (digits) {
+      const wa = local ? `${t('tally.whatsapp')} : +${digits}` : whatsappLine(business.whatsapp)!
+      doc.text(wa, sellerX, sy, { width: sellerW - 6, link: `https://wa.me/${digits}` })
+      sy += line
     }
 
-    const metaRowH = 18
+    const metaRowH = local ? 21 : 18
+    const valueDy = local ? 11 : 9
     const metaRows = [
-      { left: 'Invoice No.', leftVal: order.invoice_number, right: 'Dated', rightVal: formatDate(order.invoice_date) },
+      { left: t('tally.invoiceNo'), leftVal: order.invoice_number, right: t('tally.dated'), rightVal: date(order.invoice_date) },
       {
-        left: 'Delivery Note',
+        left: t('tally.deliveryNote'),
         leftVal: order.payment_transaction_id || order.tracking_number || '',
-        right: 'Mode/Terms of Payment',
-        rightVal: order.payment_mode || 'Online Payment',
+        right: t('tally.paymentTerms'),
+        rightVal: local && (!order.payment_mode || order.payment_mode === 'Online Payment') ? t('tally.onlinePayment') : order.payment_mode || 'Online Payment',
       },
-      { left: 'Reference No. & Date.', leftVal: '', right: 'Other References', rightVal: '' },
+      { left: t('tally.referenceNoDate'), leftVal: '', right: t('tally.otherReferences'), rightVal: '' },
       {
-        left: "Buyer's Order No.",
+        left: t('tally.buyerOrderNo'),
         leftVal: order.order_number,
-        right: 'Dated',
-        rightVal: order.order_date ? formatDate(order.order_date) : '',
+        right: t('tally.dated'),
+        rightVal: order.order_date ? date(order.order_date) : '',
       },
       {
-        left: 'Dispatch Doc No.',
+        left: t('tally.dispatchDocNo'),
         leftVal: order.tracking_number || '',
-        right: 'Delivery Note Date',
-        rightVal: order.shipped_at ? formatDate(order.shipped_at) : '',
+        right: t('tally.deliveryNoteDate'),
+        rightVal: order.shipped_at ? date(order.shipped_at) : '',
       },
       {
-        left: 'Dispatched through',
+        left: t('tally.dispatchedThrough'),
         leftVal: order.shipping_method || '',
-        right: 'Destination',
+        right: t('tally.destination'),
         rightVal: order.destination || '',
       },
     ]
@@ -359,8 +376,8 @@ export async function generateInvoicePDF(
       doc.text(row.left, metaX + 2, my + 2, { width: metaHalfW - 4 })
       doc.text(row.right, metaX + metaHalfW + 2, my + 2, { width: metaHalfW - 4 })
       doc.font(FB).fontSize(7)
-      if (row.leftVal) doc.text(row.leftVal, metaX + 2, my + 9, { width: metaHalfW - 4 })
-      if (row.rightVal) doc.text(row.rightVal, metaX + metaHalfW + 2, my + 9, { width: metaHalfW - 4 })
+      if (row.leftVal) doc.text(row.leftVal, metaX + 2, my + valueDy, { width: metaHalfW - 4 })
+      if (row.rightVal) doc.text(row.rightVal, metaX + metaHalfW + 2, my + valueDy, { width: metaHalfW - 4 })
       my += metaRowH
     }
 
@@ -368,12 +385,12 @@ export async function generateInvoicePDF(
     doc
       .font(F)
       .fontSize(6)
-      .text('Terms of Delivery', metaX + 2, my + 2, { width: metaW - 4 })
+      .text(t('tally.termsOfDelivery'), metaX + 2, my + 2, { width: metaW - 4 })
     if (order.estimated_delivery_date && !allDigital) {
       doc
         .font(FB)
         .fontSize(7)
-        .text(`Expected Delivery: ${formatDate(order.estimated_delivery_date)}`, metaX + 2, my + 9, {
+        .text(t('tally.expectedDelivery', { date: date(order.estimated_delivery_date) }), metaX + 2, my + valueDy, {
           width: metaW - 4,
         })
     }
@@ -401,7 +418,7 @@ export async function generateInvoicePDF(
         doc
           .font(F)
           .fontSize(6)
-          .text(`Ack Date: ${formatDate(order.irn_ack_dt)}`, LM + pw * 0.83, y + 3, { width: pw * 0.17 })
+          .text(`Ack Date: ${date(order.irn_ack_dt)}`, LM + pw * 0.83, y + 3, { width: pw * 0.17 })
       }
       y += irnRowH
     }
@@ -412,33 +429,33 @@ export async function generateInvoicePDF(
       doc
         .font(F)
         .fontSize(6)
-        .text('E-Way Bill No :', LM + 3, y + 3, { continued: true })
+        .text(`${both('tally.ewayBillNo')} :`, LM + 3, y + 3, { continued: true })
       doc.font(FB).fontSize(6).text(` ${order.eway_bill_no}`)
       y += ewbRowH
     }
 
     // An all-digital order is never shipped, so it has no consignee — only the bill-to party.
     if (!allDigital) {
-      y = renderAddressBlock(doc, 'Consignee (Ship to)', buyerAddress, order.buyer_gstin, LM, pw, y)
+      y = renderAddressBlock(doc, text, t('tally.consignee'), buyerAddress, order.buyer_gstin, LM, pw, y)
     }
 
     const billAddr = billingAddress || buyerAddress
-    y = renderAddressBlock(doc, 'Buyer (Bill to)', billAddr, order.buyer_gstin, LM, pw, y)
+    y = renderAddressBlock(doc, text, t('tally.buyer'), billAddr, order.buyer_gstin, LM, pw, y)
 
     const pageH = 841.89
     const bottomMargin = 28
     const pageBottom = pageH - bottomMargin
 
     const itemCols = [
-      { label: 'Sl\nNo.', w: 22, align: 'center' as const },
-      { label: 'Description of Goods', w: 192, align: 'left' as const },
+      { label: t('tally.col.slNo'), w: 22, align: 'center' as const },
+      { label: t('tally.col.description'), w: 192, align: 'left' as const },
       { label: 'HSN/SAC', w: 52, align: 'center' as const },
-      { label: 'GST\nRate', w: 36, align: 'center' as const },
-      { label: 'Quantity', w: 52, align: 'center' as const },
-      { label: 'Rate\n(Incl. of Tax)', w: 62, align: 'right' as const },
-      { label: 'per', w: 30, align: 'center' as const },
-      { label: 'Disc. %', w: 38, align: 'center' as const },
-      { label: 'Amount', w: 62, align: 'right' as const },
+      { label: t('tally.col.gstRate'), w: 36, align: 'center' as const },
+      { label: t('tally.col.quantity'), w: 52, align: 'center' as const },
+      { label: t('tally.col.rateInclTax'), w: 62, align: 'right' as const },
+      { label: t('tally.col.per'), w: 30, align: 'center' as const },
+      { label: t('tally.col.discPct'), w: 38, align: 'center' as const },
+      { label: t('tally.col.amount'), w: 62, align: 'right' as const },
     ]
 
     const rawTotal = itemCols.reduce((s, c) => s + c.w, 0)
@@ -449,7 +466,7 @@ export async function generateInvoicePDF(
     const drift = pw - itemCols.reduce((s, c) => s + c.w, 0)
     itemCols[itemCols.length - 1].w += drift
 
-    const headerH = 22
+    const headerH = local ? 27 : 22
     const rowH = 14
     const amountColW = itemCols[itemCols.length - 1].w
     const amountColX = R - amountColW
@@ -485,7 +502,7 @@ export async function generateInvoicePDF(
         doc
           .font(FI)
           .fontSize(6)
-          .text('Continued on next page...', LM, y + 2, { width: pw, align: 'center' })
+          .text(t('tally.continued'), LM, y + 2, { width: pw, align: 'center' })
         doc.addPage()
         y = LM
         tableTop = y
@@ -534,7 +551,7 @@ export async function generateInvoicePDF(
 
       const rowData = [
         String(i + 1),
-        item.is_digital ? `${item.product_name} (Digital)` : item.product_name,
+        item.is_digital ? t('tally.digital', { name: item.product_name }) : item.product_name,
         item.hsn_code || '',
         `${item.gst_rate} %`,
         qtyLabel,
@@ -626,7 +643,7 @@ export async function generateInvoicePDF(
       doc
         .font(FBI)
         .fontSize(8)
-        .text('DISCOUNT', descLabelX, y + 2, { width: itemCols[1].w - 12 })
+        .text(t('tally.discount'), descLabelX, y + 2, { width: itemCols[1].w - 12 })
       doc
         .font(F)
         .fontSize(7)
@@ -639,7 +656,7 @@ export async function generateInvoicePDF(
       doc
         .font(FBI)
         .fontSize(8)
-        .text('BUSINESS DISCOUNT', descLabelX, y + 2, { width: itemCols[1].w - 12 })
+        .text(t('tally.businessDiscount'), descLabelX, y + 2, { width: itemCols[1].w - 12 })
       doc
         .font(F)
         .fontSize(7)
@@ -656,7 +673,7 @@ export async function generateInvoicePDF(
       doc
         .font(FBI)
         .fontSize(8)
-        .text('DELIVERY CHARGES', descLabelX, y + 2, { width: itemCols[1].w - 12 })
+        .text(t('tally.deliveryCharges'), descLabelX, y + 2, { width: itemCols[1].w - 12 })
       doc
         .font(F)
         .fontSize(7)
@@ -670,7 +687,7 @@ export async function generateInvoicePDF(
       doc
         .font(FBI)
         .fontSize(8)
-        .text('ROUND OFF', descLabelX, y + 2, { width: itemCols[1].w - 12 })
+        .text(t('tally.roundOff'), descLabelX, y + 2, { width: itemCols[1].w - 12 })
       doc
         .font(F)
         .fontSize(7)
@@ -685,7 +702,7 @@ export async function generateInvoicePDF(
     doc
       .font(FB)
       .fontSize(7)
-      .text('Total', LM + itemCols[0].w + 2, y + 3, { width: 40, align: 'right' })
+      .text(t('tally.total'), LM + itemCols[0].w + 2, y + 3, { width: 40, align: 'right' })
     const totalStr = fmt(order.total_amount)
     // Check if "Rs. X" fits on one line; if not, draw Rs. + amount stacked
     doc.font(FB).fontSize(9)
@@ -720,12 +737,13 @@ export async function generateInvoicePDF(
     doc
       .font(F)
       .fontSize(7)
-      .text('Amount Chargeable (in words)', LM + 3, y + 2)
+      .text(t('tally.amountInWords'), LM + 3, y + 2)
     doc
       .font(F)
       .fontSize(7)
       .text('E. & O.E', R - 50, y + 2, { width: 48, align: 'right' })
-    y += 11
+    y += local ? 13 : 11
+    // Amount in words stays in English: it is part of the legal record.
     doc
       .font(FB)
       .fontSize(8)
@@ -757,30 +775,30 @@ export async function generateInvoicePDF(
       const hsnCols = order.is_igst
         ? [
             { label: 'HSN/SAC', w: 160, align: 'left' as const },
-            { label: 'Taxable\nValue', w: 90, align: 'right' as const },
+            { label: t('tally.taxableValue'), w: 90, align: 'right' as const },
             {
               label: 'IGST',
               w: 0,
               align: 'center' as const,
               sub: true,
               subCols: [
-                { label: 'Rate', w: 50, align: 'center' as const },
-                { label: 'Amount', w: 80, align: 'right' as const },
+                { label: t('tally.rate'), w: 50, align: 'center' as const },
+                { label: t('tally.col.amount'), w: 80, align: 'right' as const },
               ],
             },
-            { label: 'Total\nTax Amount', w: 80, align: 'right' as const },
+            { label: t('tally.totalTaxAmount'), w: 80, align: 'right' as const },
           ]
         : [
             { label: 'HSN/SAC', w: 130, align: 'left' as const },
-            { label: 'Taxable\nValue', w: 80, align: 'right' as const },
+            { label: t('tally.taxableValue'), w: 80, align: 'right' as const },
             {
               label: 'CGST',
               w: 0,
               align: 'center' as const,
               sub: true,
               subCols: [
-                { label: 'Rate', w: 40, align: 'center' as const },
-                { label: 'Amount', w: 60, align: 'right' as const },
+                { label: t('tally.rate'), w: 40, align: 'center' as const },
+                { label: t('tally.col.amount'), w: 60, align: 'right' as const },
               ],
             },
             {
@@ -789,11 +807,11 @@ export async function generateInvoicePDF(
               align: 'center' as const,
               sub: true,
               subCols: [
-                { label: 'Rate', w: 40, align: 'center' as const },
-                { label: 'Amount', w: 60, align: 'right' as const },
+                { label: t('tally.rate'), w: 40, align: 'center' as const },
+                { label: t('tally.col.amount'), w: 60, align: 'right' as const },
               ],
             },
-            { label: 'Total\nTax Amount', w: 70, align: 'right' as const },
+            { label: t('tally.totalTaxAmount'), w: 70, align: 'right' as const },
           ]
 
       type FlatCol = { label: string; w: number; align: 'left' | 'right' | 'center' }
@@ -812,8 +830,8 @@ export async function generateInvoicePDF(
       })
       flatCols[flatCols.length - 1].w += pw - flatCols.reduce((s, c) => s + c.w, 0)
 
-      const hsnHeaderH1 = 12
-      const hsnHeaderH2 = 12
+      const hsnHeaderH1 = local ? 14 : 12
+      const hsnHeaderH2 = local ? 14 : 12
       cx = LM
       doc.font(FB).fontSize(6.5)
 
@@ -892,7 +910,7 @@ export async function generateInvoicePDF(
       cx = LM
       doc.font(FB).fontSize(7)
 
-      doc.text('Total', cx + 2, y + 2, { width: flatCols[0].w - 4, align: 'right' })
+      doc.text(t('tally.total'), cx + 2, y + 2, { width: flatCols[0].w - 4, align: 'right' })
       cx += flatCols[0].w
       doc.text(fmt(hsnTotalTaxable), cx + 2, y + 2, { width: flatCols[1].w - 4, align: 'right' })
       cx += flatCols[1].w
@@ -917,7 +935,7 @@ export async function generateInvoicePDF(
       const taxWordsY = y
       const totalTaxAmount = order.is_igst ? order.igst_amount : order.cgst_amount + order.sgst_amount
       doc.font(F).fontSize(7)
-      doc.text('Tax Amount (in words) :', LM + 3, y + 3, { continued: true })
+      doc.text(t('tally.taxInWords'), LM + 3, y + 3, { continued: true })
       doc.font(FB).fontSize(7)
       doc.text(`  INR ${numberToWords(totalTaxAmount)} Only`)
       y += 14
@@ -933,29 +951,24 @@ export async function generateInvoicePDF(
     doc
       .font(FB)
       .fontSize(7)
-      .text('Declaration', LM + 3, y + 3, { width: declW - 6 })
-    y += 10
+      .text(t('tally.declaration'), LM + 3, y + 3, { width: declW - 6 })
+    y += local ? 13 : 10
     doc.font(F).fontSize(6.5)
-    doc.text(
-      'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
-      LM + 3,
-      y,
-      { width: declW - 6 }
-    )
+    doc.text(t('tally.declarationText'), LM + 3, y, { width: declW - 6 })
 
     const bankX = LM + declW
     let by = bottomY + 3
     doc.font(F).fontSize(7)
-    doc.text("Company's Bank Details", bankX + 2, by, { width: bankW - 4 })
-    by += 10
+    doc.text(t('tally.bankDetails'), bankX + 2, by, { width: bankW - 4 })
+    by += local ? 12 : 10
     const bankLabelW = 90
     const bankValX = bankX + bankLabelW + 10
     const bankValW = bankW - bankLabelW - 14
     const bankDetails = [
-      { label: "A/c Holder's Name", value: (business.holderName || business.legalName || business.tradeName).toUpperCase() },
-      { label: 'Bank Name', value: business.bankName.toUpperCase() },
-      { label: 'A/c No.', value: business.bankAccount },
-      { label: 'Branch & IFS Code', value: `${business.bankBranch} & ${business.bankIfsc}` },
+      { label: t('tally.accountHolder'), value: (business.holderName || business.legalName || business.tradeName).toUpperCase() },
+      { label: t('tally.bankName'), value: business.bankName.toUpperCase() },
+      { label: t('tally.accountNo'), value: business.bankAccount },
+      { label: t('tally.branchIfsc'), value: `${business.bankBranch} & ${business.bankIfsc}` },
     ]
     for (const bd of bankDetails) {
       doc
@@ -963,7 +976,7 @@ export async function generateInvoicePDF(
         .fontSize(6.5)
         .text(`${bd.label}  :`, bankX + 2, by, { width: bankLabelW })
       doc.font(FB).fontSize(6.5).text(bd.value, bankValX, by, { width: bankValW })
-      by += 9
+      by += line
     }
 
     y = bottomY + bottomH
@@ -979,11 +992,11 @@ export async function generateInvoicePDF(
     doc
       .font(F)
       .fontSize(7)
-      .text("Customer's Seal and Signature", LM + 3, sigY + 3)
+      .text(t('tally.customerSeal'), LM + 3, sigY + 3)
     doc
       .font(FB)
       .fontSize(7)
-      .text(`for ${business.tradeName.toUpperCase()}`, LM + declW + 2, sigY + 3, { width: bankW - 4, align: 'right' })
+      .text(t('tally.forName', { name: business.tradeName.toUpperCase() }), LM + declW + 2, sigY + 3, { width: bankW - 4, align: 'right' })
     if (sealBuf) {
       try {
         doc.image(sealBuf, LM + declW + 4, sigY + 2, { fit: [sigH - 4, sigH - 4] })
@@ -992,17 +1005,17 @@ export async function generateInvoicePDF(
     doc
       .font(F)
       .fontSize(7)
-      .text('Authorised Signatory', LM + declW + 2, sigY + sigH - 12, { width: bankW - 4, align: 'right' })
+      .text(both('tally.signatory'), LM + declW + 2, sigY + sigH - 12, { width: bankW - 4, align: 'right' })
 
     y = sigY + sigH + 8
 
     const jurisdiction = (business.city || business.state || '').trim().toUpperCase()
     if (jurisdiction) {
-      doc.font(F).fontSize(7).text(`SUBJECT TO ${jurisdiction} JURISDICTION`, LM, y, { width: pw, align: 'center' })
-      y += 10
+      doc.font(F).fontSize(7).text(both('tally.jurisdiction', { place: jurisdiction }), LM, y, { width: pw, align: 'center' })
+      y += local ? 13 : 10
     }
-    doc.font(F).fontSize(6.5).text('This is a Computer Generated Invoice', LM, y, { width: pw, align: 'center' })
-    y += 10
+    doc.font(F).fontSize(6.5).text(t('tally.computerInvoice'), LM, y, { width: pw, align: 'center' })
+    y += local ? 12 : 10
 
     if (nicQRBuf || payQRBuf) {
       ensureSpace(105)
@@ -1017,7 +1030,7 @@ export async function generateInvoicePDF(
         doc
           .font(F)
           .fontSize(6)
-          .text('Scan & Verify (NIC)', qrX, qrSectionY + 3, { width: qrSize, align: 'center' })
+          .text(t('tally.scanVerify'), qrX, qrSectionY + 3, { width: qrSize, align: 'center' })
         doc.image(nicQRBuf, qrX, qrSectionY + labelH, { width: qrSize, height: qrSize })
         qrX += qrSize + 10
       }
@@ -1025,7 +1038,7 @@ export async function generateInvoicePDF(
         doc
           .font(F)
           .fontSize(6)
-          .text('Pay Now', qrX, qrSectionY + 3, { width: qrSize, align: 'center' })
+          .text(t('tally.payNow'), qrX, qrSectionY + 3, { width: qrSize, align: 'center' })
         doc.image(payQRBuf, qrX, qrSectionY + labelH, { width: qrSize, height: qrSize })
       }
 
@@ -1042,8 +1055,13 @@ export async function generateInvoicePDF(
       doc.translate(cx, cy)
       doc.rotate(-45)
       doc.strokeColor('#cc0000').lineWidth(3).rect(-200, -36, 400, 72).stroke()
-      doc.font('Helvetica-Bold').fontSize(52).fillColor('#cc0000').fillOpacity(0.18)
-      doc.text(label, -200, -24, { width: 400, align: 'center', lineBreak: false })
+      doc.font('Helvetica-Bold').fontSize(local ? 40 : 52).fillColor('#cc0000').fillOpacity(0.18)
+      doc.text(label, -200, local ? -32 : -24, { width: 400, align: 'center', lineBreak: false })
+      if (local) {
+        // The English word stays; the reader's language goes under it.
+        const own = t(label === 'RETURNED' ? 'status.returned' : 'status.cancelled')
+        doc.fontSize(20).text(own, -200, 8, { width: 400, align: 'center', lineBreak: false })
+      }
       doc.restore()
     }
 

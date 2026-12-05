@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { resolveTenantFromHost, runWithTenant, runAsPlatform, appFromHost, slugFromHost, queryOne, type TenantContext } from '@jeffi/tenancy'
 import { FLAGSHIP_GOOGLE_TAG_ID, googleTagId, gtagHeadSnippet } from '@jeffi/api-contracts'
+import { docText, documentLocale } from '../lib/doc-text'
 import { loadInvoice, invoicePdf, loadQuotation, quotationPdf, loadPurchaseOrder, purchaseOrderPdf } from './loaders'
 import InvoiceView from './views/InvoiceView'
 import QuotationView from './views/QuotationView'
@@ -10,13 +11,12 @@ import PurchaseOrderView from './views/PurchaseOrderView'
 
 type App = 'invoice' | 'quotation' | 'purchaseorder'
 const APPS: App[] = ['invoice', 'quotation', 'purchaseorder']
-const TITLES: Record<App, string> = { invoice: 'Invoice', quotation: 'Quotation', purchaseorder: 'Purchase Order' }
 
 // Tailwind compiled from the view components at build time (npm run build:css) and inlined: the pages
 // must not depend on a CDN (tenant CSP) or on a static-file route.
 const CSS = readFileSync(new URL('./views/styles.css', import.meta.url), 'utf8')
-function page(title: string, body: string, head = '') {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
+function page(title: string, body: string, head = '', lang = 'en') {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${CSS}body{margin:0;background:#f3f4f6}</style></head><body>${body}</body></html>`
 }
 
 // The store's own Google tag (site_settings.google_tag_id); the platform store falls back to the flagship tag,
@@ -65,14 +65,17 @@ export async function publicRoutes(app: FastifyInstance) {
         return reply.headers({ 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${filename}"`, 'content-length': String(buffer.length) }).send(buffer)
       }
       const token = req.params.token
+      // The page speaks the recipient's language, whoever opens the link.
+      const text = await docText(documentLocale(data.order ?? data.qt ?? data.po ?? {}))
       const el =
-        docApp === 'invoice' ? <InvoiceView order={data.order} items={data.items} settings={data.settings} token={token} />
-        : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} />
-        : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} />
+        docApp === 'invoice' ? <InvoiceView order={data.order} items={data.items} settings={data.settings} token={token} text={text} />
+        : docApp === 'quotation' ? <QuotationView qt={data.qt} items={data.items} settings={data.settings} token={token} text={text} />
+        : <PurchaseOrderView po={data.po} items={data.items} settings={data.settings} token={token} grns={data.grns} text={text} />
       const number = data.order?.invoice_number ?? data.qt?.quote_number ?? data.po?.po_number ?? ''
       const tagId = await storeTagId(!!t.tenant)
       const head = tagId ? gtagHeadSnippet(tagId, { contentGroup: 'documents', event: { name: 'view_document', params: { document_type: docApp } } }) : ''
-      return reply.type('text/html; charset=utf-8').send(page(`${TITLES[docApp]} ${number}`, renderToStaticMarkup(el), head))
+      // i18n-keys: documents.page.title.*
+      return reply.type('text/html; charset=utf-8').send(page(`${text.t(`page.title.${docApp}`)} ${number}`, renderToStaticMarkup(el), head, text.locale))
     })
   }
   for (const prefix of ['/t/:app', '']) {

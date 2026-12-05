@@ -1,4 +1,6 @@
 import { generateInvoiceNumber, getFinancialYear, stateFromCode } from '@jeffi/gst'
+import { resolveRecipientLocale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
 import { sendPlatformInvoiceEmail } from '@/lib/shared/ecom-emails'
@@ -37,7 +39,7 @@ async function seller(pool: ReturnType<typeof controlPlanePool>) {
 
 async function buyer(pool: ReturnType<typeof controlPlanePool>, tenantId: string) {
   const r = (await pool.query(
-    `SELECT t.display_name, k.business_name, k.gst_number, k.business_address, k.mobile, o.email, o.name AS owner_name
+    `SELECT t.display_name, k.business_name, k.gst_number, k.business_address, k.mobile, o.email, o.name AS owner_name, o.preferred_locale
        FROM tenants t
        LEFT JOIN tenant_kyc k ON k.tenant_id = t.id
        LEFT JOIN owner_tenants ot ON ot.tenant_id = t.id
@@ -48,6 +50,8 @@ async function buyer(pool: ReturnType<typeof controlPlanePool>, tenantId: string
   return {
     store: r.display_name as string,
     email: r.email as string | null,
+    // The store owner's language, for the invoice itself.
+    locale: resolveRecipientLocale({ preferred: r.preferred_locale }),
     party: {
       name: r.business_name || r.display_name,
       address: r.business_address || undefined,
@@ -83,6 +87,7 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
       number = generateInvoiceNumber(PREFIX, fy, Number(seq))
     }
 
+    const words = await getTranslator(to.locale, 'documents')
     const res = await fetchService('documents', FLAGSHIP, '/documents/invoice', {
       method: 'POST',
       internal: true,
@@ -93,7 +98,8 @@ export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
         buyer: to.party,
         items: [{ description: c.description, hsn: c.sac, quantity: 1, unit: 'service', unit_price: c.amountInr, gst_rate: 18 }],
         prices_include_gst: c.pricesIncludeGst,
-        notes: `Paid online via Razorpay (payment ${c.externalRef}). Thank you for choosing Jeffi Commerce.`,
+        notes: words('platform.invoiceNote', { payment: c.externalRef }),
+        locale: to.locale,
       },
     })
     const doc = await res.json().catch(() => null)

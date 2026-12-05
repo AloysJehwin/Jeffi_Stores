@@ -1,8 +1,10 @@
 import { renderToBuffer } from '@react-pdf/renderer'
 import type { DocumentType, RenderDocumentRequest } from '@jeffi/api-contracts'
 import type { Totals } from '../totals.js'
+import { docText } from '../lib/doc-text.js'
+import { scriptFonts, scriptsIn } from '../lib/doc-fonts.js'
 import { buildModel, type Branding, type FontKey } from './model.js'
-import { registerFonts, FONT_PAIRINGS, FONT_KEYS } from './fonts.js'
+import { registerFonts, registerScriptFonts, FONT_PAIRINGS, FONT_KEYS } from './fonts.js'
 import { theme } from './kit.js'
 import type { Design } from './types.js'
 import { aurora } from './families/aurora.js'
@@ -41,8 +43,14 @@ export async function renderDocument(
   const r = resolveDesign(designKey)
   if (!r) throw Object.assign(new Error(`Unknown design '${designKey}'`), { status: 400 })
   const { design, thermal } = r
-  const t = theme(isHexColor(branding.accent) ? branding.accent : design.accent, isFontKey(branding.font) ? branding.font : design.font, design.palette)
-  const m = await buildModel(type, req, totals, number, viewUrl, branding)
+  // Only the language asked for: the caller knows who the document is for.
+  const text = await docText(req.locale)
+  const scripts = registerScriptFonts(await scriptFonts(scriptsIn(text.locale, req)))
+  const t = theme(
+    isHexColor(branding.accent) ? branding.accent : design.accent, isFontKey(branding.font) ? branding.font : design.font,
+    { ...design.palette, local: text.local }, scripts,
+  )
+  const m = await buildModel(type, req, totals, number, viewUrl, branding, text)
   return renderToBuffer(design.render(m, t, { thermal }))
 }
 

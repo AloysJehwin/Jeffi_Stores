@@ -10,12 +10,12 @@ export const aurora: Design = {
     const fg = onColor(t.accent)
     const header = (
       <View style={{ backgroundColor: t.accent, marginHorizontal: -40, marginTop: -40, paddingHorizontal: 40, paddingTop: 34, paddingBottom: 26, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View>
+        <View style={m.text.local ? { flexShrink: 1, paddingRight: 12 } : {}}>
           <Logo m={m} height={30} plate fallback={<Text style={{ fontFamily: t.head, fontWeight: 700, fontSize: 15, color: fg }}>{m.seller.name}</Text>} />
           <Text style={{ fontFamily: t.head, fontWeight: 700, fontSize: 26, color: fg, marginTop: 12 }}>{m.title}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 8, color: fg, opacity: 0.8 }}>No.</Text>
+          <Text style={{ fontSize: 8, color: fg, opacity: 0.8 }}>{m.text.t('design.numberShort')}</Text>
           <Text style={{ fontFamily: t.mono, fontSize: 13, color: fg, fontWeight: 700 }}>{m.number}</Text>
           <Text style={{ fontSize: 8.5, color: fg, marginTop: 4 }}>{m.date}{m.due ? `  ·  ${m.due.label} ${m.due.date}` : ''}</Text>
         </View>

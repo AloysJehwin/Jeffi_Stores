@@ -1,4 +1,6 @@
 import { fmtQty } from './number-display'
+import { docText, documentLocale, type LocaleFields } from './doc-text'
+import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 
 export interface ReceiptBusinessSettings {
@@ -23,7 +25,7 @@ export interface ReceiptItem {
   buy_unit?: string | null
 }
 
-export interface ReceiptOrder {
+export interface ReceiptOrder extends LocaleFields {
   invoice_number: string
   invoice_date: string
   payment_mode: string
@@ -99,6 +101,11 @@ export async function generateReceiptPDF(
   const LINE_H = 9
   const FS = 7
   const FS_SM = 6.5
+  const text = await docText(documentLocale(order))
+  const { t, local } = text
+  const fonts = await scriptFonts(scriptsIn(text.locale, [order, items, business]))
+  // Indian scripts stand about this much taller than Latin at the same size.
+  const tall = local ? 1.7 : 1
 
   function measureHeight(lines: Array<{ text: string; fs?: number; bold?: boolean; gap?: number }>): number {
     let h = 0
@@ -131,6 +138,7 @@ export async function generateReceiptPDF(
     margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
     autoFirstPage: true,
   })
+  applyScriptFonts(nameMeasureDoc, fonts)
   nameMeasureDoc.font('Helvetica').fontSize(FS)
   let itemsH = 0
   for (const it of items) {
@@ -172,11 +180,13 @@ export async function generateReceiptPDF(
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
-      size: [W, Math.max(100, estH)],
+      // The page is trimmed at the end, so over-estimating is safe where under-estimating paginates.
+      size: [W, Math.max(100, local || fonts.length ? estH * 2 + 120 : estH)],
       margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
       autoFirstPage: true,
       bufferPages: true,
     })
+    applyScriptFonts(doc, fonts)
 
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
@@ -220,11 +230,11 @@ export async function generateReceiptPDF(
     draw(business.tradeName || business.legalName, { align: 'center' }, 10, true)
     y += 1
     draw(business.address, { align: 'center' }, 7)
-    if (business.phone) draw(`Ph: ${business.phone}`, { align: 'center' }, 7)
+    if (business.phone) draw(`${t('receipt.phone')}: ${business.phone}`, { align: 'center' }, 7)
     if (business.gstin) draw(`GSTIN: ${business.gstin}`, { align: 'center' }, 7)
 
     ruler(false, 3)
-    draw('CASH SALE RECEIPT', { align: 'center' }, 9, true)
+    draw(t('receipt.title'), { align: 'center' }, 9, true)
     y += 2
 
     const labelW = 58
@@ -240,11 +250,12 @@ export async function generateReceiptPDF(
       y = Math.max(doc.y, ry + FS + 1) + 1
     }
 
-    metaRow('Receipt No.', order.invoice_number)
-    metaRow('Date', fmtDate(order.invoice_date))
-    metaRow('Payment', order.payment_mode || 'Cash')
+    metaRow(t('receipt.number'), order.invoice_number)
+    metaRow(t('receipt.date'), text.date(order.invoice_date, () => fmtDate(order.invoice_date)))
+    const mode = order.payment_mode || 'Cash'
+    metaRow(t('receipt.payment'), mode === 'Cash' ? t('receipt.cash') : mode)
     if (order.customer_name && order.customer_name.toLowerCase() !== 'walk-in customer') {
-      metaRow('Customer', order.customer_name)
+      metaRow(t('receipt.customer'), order.customer_name)
     }
 
     ruler(true, 2)
@@ -253,12 +264,12 @@ export async function generateReceiptPDF(
     const colW = { item: CW - 88, qty: 34, rate: 24, amt: 30 }
 
     doc.font('Helvetica-Bold').fontSize(FS)
-    doc.text('Item', col.item, y, { width: colW.item, lineGap: 0 })
-    doc.text('Qty', col.qty, y, { width: colW.qty, align: 'right', lineGap: 0 })
-    doc.text('Rate', col.rate, y, { width: colW.rate, align: 'right', lineGap: 0 })
-    doc.text('Amt', col.amt, y, { width: colW.amt, align: 'right', lineGap: 0 })
+    doc.text(t('receipt.item'), col.item, y, { width: colW.item, lineGap: 0 })
+    doc.text(t('receipt.qty'), col.qty, y, { width: colW.qty, align: 'right', lineGap: 0 })
+    doc.text(t('receipt.rate'), col.rate, y, { width: colW.rate, align: 'right', lineGap: 0 })
+    doc.text(t('receipt.amount'), col.amt, y, { width: colW.amt, align: 'right', lineGap: 0 })
     doc.font('Helvetica')
-    y += FS + 2
+    y += FS * tall + 2
 
     ruler(true, 1)
 
@@ -268,14 +279,14 @@ export async function generateReceiptPDF(
       const hasDiscount = (item.discount_amount ?? 0) > 0
       const mrpTotal = hasDiscount ? item.unit_price * item.quantity : 0
       const nameH = doc.heightOfString(item.product_name, { width: colW.item })
-      const discH = hasDiscount ? FS_SM + 1 : 0
+      const discH = hasDiscount ? FS_SM * tall + 1 : 0
       const qtyStr = item.buy_unit ? `${fmtQty(item.quantity)} ${item.buy_unit}` : fmtQty(item.quantity)
       doc.text(item.product_name, col.item, ry, { width: colW.item, lineGap: 0 })
       if (hasDiscount) {
         doc
           .font('Helvetica')
           .fontSize(FS_SM)
-          .text(`MRP ₹${fmtAmt(mrpTotal)}  Disc -₹${fmtAmt(item.discount_amount!)}`, col.item, ry + nameH, {
+          .text(t('receipt.mrpDiscount', { mrp: `₹${fmtAmt(mrpTotal)}`, discount: `-₹${fmtAmt(item.discount_amount!)}` }), col.item, ry + nameH, {
             width: colW.item,
             lineGap: 0,
           })
@@ -303,10 +314,10 @@ export async function generateReceiptPDF(
         .fontSize(fs)
         .text(val, x + CW - 30, ry, { width: 30, align: 'right', lineGap: 0 })
       doc.font('Helvetica')
-      y = ry + fs + 2
+      y = ry + fs * tall + 2
     }
 
-    sumRow('Taxable Amount', fmtAmt(order.taxable_amount))
+    sumRow(t('receipt.taxableAmount'), fmtAmt(order.taxable_amount))
     if (order.is_igst && order.igst_amount > 0) {
       sumRow('IGST', fmtAmt(order.igst_amount))
     } else {
@@ -315,18 +326,19 @@ export async function generateReceiptPDF(
     }
 
     ruler(false, 1)
-    sumRow(`TOTAL`, `Rs. ${fmtAmt(order.total_amount)}`, true)
+    sumRow(t('receipt.total'), `Rs. ${fmtAmt(order.total_amount)}`, true)
     ruler(false, 1)
 
     y += 2
     doc
       .font('Helvetica')
       .fontSize(FS_SM)
-      .text(`Amount in words: ${toWords(order.total_amount)}`, x, y, { width: CW, lineGap: 0 })
+      // The words themselves stay in English: they are part of the record.
+      .text(t('receipt.amountInWords', { words: toWords(order.total_amount) }), x, y, { width: CW, lineGap: 0 })
     y = doc.y + 3
 
     if (order.notes) {
-      doc.font('Helvetica').fontSize(FS_SM).text(`Notes: ${order.notes}`, x, y, { width: CW, lineGap: 0 })
+      doc.font('Helvetica').fontSize(FS_SM).text(t('receipt.notes', { notes: order.notes }), x, y, { width: CW, lineGap: 0 })
       y = doc.y + 3
     }
 
@@ -335,12 +347,12 @@ export async function generateReceiptPDF(
     doc
       .font('Helvetica')
       .fontSize(7)
-      .text('Thank you for your purchase!', x, y, { width: CW, align: 'center', lineGap: 0 })
+      .text(t('receipt.thanks'), x, y, { width: CW, align: 'center', lineGap: 0 })
     y = doc.y + 1
     doc
       .font('Helvetica')
       .fontSize(FS_SM)
-      .text('This is a computer-generated receipt.', x, y, { width: CW, align: 'center', lineGap: 0 })
+      .text(t('receipt.computerGenerated'), x, y, { width: CW, align: 'center', lineGap: 0 })
     y = doc.y
 
     doc.page.height = y + MARGIN + 2

@@ -3,6 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, queryOne } from '@jeffi/tenancy'
 import { generateQuotationPDF, QuotationBusiness } from '../../lib/quotation-pdf'
+import { localeColumns, QUOTATION_RECIPIENT } from '../../lib/doc-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!hasScope(admin.role, admin.scopes, 'quotations:read'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const qt = await queryOne<any>(`SELECT * FROM quotations WHERE id = $1`, [id])
+    const qt = await queryOne<any>(`SELECT *, ${localeColumns(QUOTATION_RECIPIENT)} FROM quotations WHERE id = $1`, [id])
     if (!qt) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     const items = await queryMany(`SELECT * FROM quotation_items WHERE quotation_id = $1 ORDER BY position`, [id])

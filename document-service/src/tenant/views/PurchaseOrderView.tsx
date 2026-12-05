@@ -1,4 +1,5 @@
 import { productLabel as grainLabel } from '../../lib/product-label'
+import { ENGLISH_TEXT, type DocText } from '../../lib/doc-text'
 
 interface Props {
   po: any
@@ -6,17 +7,19 @@ interface Props {
   settings: Record<string, string>
   token: string
   grns: any[]
+  text?: DocText
 }
 
 function fmt(n: any, decimals = 2) {
   return Number(n).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 
-function fmtDate(d: any) {
+function englishDate(d: any) {
   return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-export default function PurchaseOrderView({ po, items, settings, token, grns }: Props) {
+export default function PurchaseOrderView({ po, items, settings, token, grns, text = ENGLISH_TEXT }: Props) {
+  const fmtDate = (d: any) => text.date(d, () => englishDate(d))
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
 
   const tradeName = settings.business_trade_name || settings.business_legal_name || ''
@@ -46,25 +49,25 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
         {/* Header */}
         <div className="bg-[#1a3a4a] text-white px-6 py-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">PURCHASE ORDER</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{text.t('page.purchaseOrderTitle')}</h1>
             <p className="text-[#7ecde4] font-mono text-sm mt-0.5">#{po.po_number}</p>
             <div className="text-sm mt-1 space-y-0.5">
               <div className="text-gray-300">
-                Date: <span className="text-white font-medium">{fmtDate(po.order_date)}</span>
+                {text.t('page.dateLabel')} <span className="text-white font-medium">{fmtDate(po.order_date)}</span>
               </div>
               {po.expected_date && (
-                <div className="text-gray-400 text-xs">Expected by: {fmtDate(po.expected_date)}</div>
+                <div className="text-gray-400 text-xs">{text.t('page.expectedBy', { date: fmtDate(po.expected_date) })}</div>
               )}
               {po.status === 'draft' && (
                 <span className="inline-block mt-1 px-2 py-0.5 bg-yellow-400/20 text-yellow-300 text-xs font-semibold rounded">
-                  Draft
+                  {text.t('page.draft')}
                 </span>
               )}
             </div>
           </div>
           <a
             href={pdfHref}
-            title="Download PDF"
+            title={text.t('page.download')}
             className="shrink-0 self-start inline-flex items-center gap-2 px-4 py-2 rounded border border-white/30 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 disabled:opacity-60 transition-colors"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -75,7 +78,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
               </svg>
-            Download PDF
+            {text.t('page.download')}
           </a>
         </div>
 
@@ -83,21 +86,21 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
           {/* From + Supplier */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">From</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.from')}</p>
               <p className="font-semibold text-gray-800">{tradeName}</p>
               {settings.business_legal_name && settings.business_legal_name !== tradeName && (
                 <p className="text-gray-500 text-xs">{settings.business_legal_name}</p>
               )}
               {settings.business_address && <p className="text-gray-500 mt-0.5">{settings.business_address}</p>}
               {settings.business_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {settings.business_gstin}</p>}
-              {settings.business_phone && <p className="text-gray-500 mt-0.5">Ph: {settings.business_phone}</p>}
+              {settings.business_phone && <p className="text-gray-500 mt-0.5">{text.t('page.phone', { phone: settings.business_phone })}</p>}
               {settings.business_email && <p className="text-gray-500 mt-0.5">{settings.business_email}</p>}
             </div>
 
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Supplier</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{text.t('page.supplier')}</p>
               <p className="font-semibold text-gray-800">{po.supplier_name}</p>
-              {po.contact_name && <p className="text-gray-500 mt-0.5">Attn: {po.contact_name}</p>}
+              {po.contact_name && <p className="text-gray-500 mt-0.5">{text.t('page.attention', { name: po.contact_name })}</p>}
               {po.supplier_address && <p className="text-gray-500 mt-0.5">{po.supplier_address}</p>}
               {po.supplier_gstin && <p className="text-gray-500 mt-0.5">GSTIN: {po.supplier_gstin}</p>}
               {po.supplier_email && <p className="text-gray-500 mt-0.5">{po.supplier_email}</p>}
@@ -110,12 +113,12 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
               <thead>
                 <tr className="bg-[#1a3a4a] text-white">
                   <th className="text-left px-4 py-3 font-medium w-8">#</th>
-                  <th className="text-left px-4 py-3 font-medium">Product</th>
-                  <th className="text-right px-4 py-3 font-medium">Purchase Qty</th>
-                  <th className="text-right px-4 py-3 font-medium">Selling Units</th>
-                  <th className="text-right px-4 py-3 font-medium">Unit Cost</th>
+                  <th className="text-left px-4 py-3 font-medium">{text.t('page.product')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.purchaseQty')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.sellingUnits')}</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.unitCost')}</th>
                   <th className="text-right px-4 py-3 font-medium">GST%</th>
-                  <th className="text-right px-4 py-3 font-medium">Amount</th>
+                  <th className="text-right px-4 py-3 font-medium">{text.t('page.amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -125,9 +128,9 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                   const baseQty = Number(item.quantity)
                   const purchaseFactor = Number(item.purchase_unit_factor) || 1
                   const purchaseQty = baseQty / purchaseFactor
-                  const purchaseUnit = item.purchase_unit || item.base_unit || 'unit'
+                  const purchaseUnit = item.purchase_unit || item.base_unit || text.t('page.unit')
                   const sellFactor = Number(item.sell_unit_factor) || 1
-                  const sellUnit = item.sell_unit_label || item.sell_unit || item.base_unit || 'unit'
+                  const sellUnit = item.sell_unit_label || item.sell_unit || item.base_unit || text.t('page.unit')
                   const sellingUnits = baseQty / sellFactor
                   const lineTotal = Number(item.total_cost) || baseQty * Number(item.unit_cost)
                   const taxRate = Number(item.tax_rate) || 0
@@ -149,7 +152,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                         {purchaseFactor > 1 && (
                           <div className="text-xs text-gray-400 font-normal">
                             1 {purchaseUnit} = {fmt(purchaseFactor, purchaseFactor % 1 === 0 ? 0 : 3)}{' '}
-                            {item.base_unit || 'units'}
+                            {item.base_unit || text.t('page.units')}
                           </div>
                         )}
                       </td>
@@ -160,12 +163,12 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                       <td className="px-4 py-3 text-right text-gray-600">
                         ₹{fmt(item.unit_cost)}
                         {item.gst_inclusive && taxRate > 0 && (
-                          <div className="text-xs text-gray-400 font-normal">incl. GST</div>
+                          <div className="text-xs text-gray-400 font-normal">{text.t('page.inclGst')}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-500">
                         {taxRate > 0 ? `${taxRate}%` : '—'}
-                        {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">(incl.)</div>}
+                        {item.gst_inclusive && taxRate > 0 && <div className="text-xs text-gray-400">{text.t('page.incl')}</div>}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-800 font-semibold">₹{fmt(lineTotal)}</td>
                     </tr>
@@ -179,7 +182,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
           <div className="flex justify-end">
             <div className="w-72 text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between px-4 py-2.5 bg-gray-50">
-                <span className="text-gray-500">Subtotal (excl. GST)</span>
+                <span className="text-gray-500">{text.t('page.subtotalExclGst')}</span>
                 <span className="text-gray-700 font-medium">₹{fmt(subtotal)}</span>
               </div>
               {hasGst &&
@@ -190,7 +193,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                   </div>
                 ))}
               <div className="flex justify-between px-4 py-3 bg-[#1a3a4a] text-white font-bold">
-                <span>Total</span>
+                <span>{text.t('page.total')}</span>
                 <span>₹{fmt(total)}</span>
               </div>
             </div>
@@ -199,7 +202,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
           {/* Receipt History */}
           {grns.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-3">Receipt History</h3>
+              <h3 className="text-sm font-semibold text-gray-700 mb-3">{text.t('page.receiptHistory')}</h3>
               <div className="space-y-3">
                 {grns.map((grn: any) => {
                   const grnItems: any[] = grn.grn_items || []
@@ -220,8 +223,8 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                           const factor = Number(gi.purchase_unit_factor) || 1
                           const recvBase = Number(gi.quantity_received) || 0
                           const recvPu = factor > 1 ? Math.round((recvBase / factor) * 1000) / 1000 : recvBase
-                          const puLabel = matchItem?.purchase_unit || matchItem?.base_unit || 'unit'
-                          const productLabel = matchItem ? grainLabel(matchItem) : `Item #${idx + 1}`
+                          const puLabel = matchItem?.purchase_unit || matchItem?.base_unit || text.t('page.unit')
+                          const productLabel = matchItem ? grainLabel(matchItem) : text.t('page.itemNumber', { number: idx + 1 })
                           const taxRate = Number(gi.tax_rate ?? matchItem?.tax_rate) || 0
                           const costPerPu = gi.unit_cost ? Number(gi.unit_cost) * factor * (1 + taxRate / 100) : null
                           return (
@@ -252,7 +255,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
           {/* Notes */}
           {po.notes && (
             <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-gray-700">
-              <p className="font-semibold text-gray-600 mb-1">Notes</p>
+              <p className="font-semibold text-gray-600 mb-1">{text.t('page.notes')}</p>
               <p className="whitespace-pre-line">{po.notes}</p>
             </div>
           )}
@@ -260,23 +263,23 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
           {/* Bank details */}
           {(settings.bank_account || settings.bank_name) && (
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
-              <p className="font-semibold text-gray-600 mb-2">Bank Details</p>
+              <p className="font-semibold text-gray-600 mb-2">{text.t('page.bankDetails')}</p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-500">
                 {(settings.bank_holder_name || settings.business_legal_name) && (
                   <>
-                    <span className="text-gray-400">A/c Holder</span>
+                    <span className="text-gray-400">{text.t('page.accountHolder')}</span>
                     <span>{settings.bank_holder_name || settings.business_legal_name}</span>
                   </>
                 )}
                 {settings.bank_name && (
                   <>
-                    <span className="text-gray-400">Bank</span>
+                    <span className="text-gray-400">{text.t('page.bank')}</span>
                     <span>{settings.bank_name}</span>
                   </>
                 )}
                 {settings.bank_account && (
                   <>
-                    <span className="text-gray-400">Account No.</span>
+                    <span className="text-gray-400">{text.t('page.accountNo')}</span>
                     <span className="font-mono">{settings.bank_account}</span>
                   </>
                 )}
@@ -288,7 +291,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
                 )}
                 {settings.bank_branch && (
                   <>
-                    <span className="text-gray-400">Branch</span>
+                    <span className="text-gray-400">{text.t('page.branch')}</span>
                     <span>{settings.bank_branch}</span>
                   </>
                 )}
@@ -298,7 +301,7 @@ export default function PurchaseOrderView({ po, items, settings, token, grns }: 
 
           {/* Footer */}
           <div className="text-center text-xs text-gray-400 pt-2 border-t border-gray-100">
-            This is a computer-generated purchase order. For queries contact {settings.business_email || tradeName}.
+            {text.t('page.footerPurchaseOrder', { contact: settings.business_email || tradeName })}
           </div>
         </div>
       </div>

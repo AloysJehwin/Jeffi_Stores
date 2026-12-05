@@ -4,6 +4,7 @@ import { generateInvoicePDF, type InvoiceBusinessSettings, type InvoiceOrder, ty
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, type ReceiptItem } from '../lib/receipt-pdf'
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
 import { generatePurchaseOrderPDF, type POItem, type POBusinessSettings } from '../lib/po-pdf'
+import { localeColumns, QUOTATION_RECIPIENT } from '../lib/doc-text'
 
 export async function businessSettings(): Promise<Record<string, string>> {
   const rows = await queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%'`)
@@ -26,7 +27,8 @@ const num = (v: any) => parseFloat(v || '0')
 // No page or PDF for AJIO's own invoice number.
 export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
-    `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone
+    `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+       ${localeColumns('users.id = o.user_id')}
      FROM orders o LEFT JOIN addresses a ON o.shipping_address_id = a.id
      WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
        AND NOT ${ajioInvoiceSql('o')}`,
@@ -45,6 +47,7 @@ export async function invoicePdf({ order, items, settings: s }: NonNullable<Awai
       invoice_number: order.invoice_number, invoice_date: order.invoice_date || order.created_at, payment_mode: order.payment_mode || 'Cash',
       customer_name: order.customer_name, notes: order.notes || '', taxable_amount: num(order.taxable_amount), cgst_amount: num(order.cgst_amount),
       sgst_amount: num(order.sgst_amount), igst_amount: num(order.igst_amount), is_igst: order.is_igst || false, total_amount: num(order.total_amount),
+      recipient_locale: order.recipient_locale, store_locale: order.store_locale,
     }
     const ri: ReceiptItem[] = items.map((i: any) => ({
       product_name: i.product_name, quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price), taxable_amount: num(i.taxable_amount),
@@ -61,6 +64,7 @@ export async function invoicePdf({ order, items, settings: s }: NonNullable<Awai
     tracking_number: order.tracking_number || '', shipped_at: order.shipped_at || '', shipping_method: order.shipping_method || '',
     destination: [order.city, order.state].filter(Boolean).join(', '), irn: order.irn || null, irn_ack_no: order.irn_ack_no || null, irn_ack_dt: order.irn_ack_dt || null,
     signed_qr_code: order.signed_qr || null, payment_link_url: order.payment_link_url || null, eway_bill_no: order.eway_bill_no || null,
+    recipient_locale: order.recipient_locale, store_locale: order.store_locale,
   }
   const ii: InvoiceOrderItem[] = items.map((i: any) => ({
     product_name: i.product_name, hsn_code: i.hsn_code || null, gst_rate: num(i.gst_rate), quantity: i.quantity, unit_price: num(i.unit_price), total_price: num(i.total_price),
@@ -84,7 +88,7 @@ export async function invoicePdf({ order, items, settings: s }: NonNullable<Awai
 
 // ── quotation ──
 export async function loadQuotation(token: string) {
-  const qt = await queryOne<any>(`SELECT * FROM quotations WHERE view_token = $1`, [token])
+  const qt = await queryOne<any>(`SELECT *, ${localeColumns(QUOTATION_RECIPIENT)} FROM quotations WHERE view_token = $1`, [token])
   if (!qt) return null
   const items = await queryMany<any>(`SELECT * FROM quotation_items WHERE quotation_id = $1 ORDER BY position`, [qt.id])
   return { qt, items, settings: await businessSettings() }
@@ -101,7 +105,8 @@ export async function quotationPdf({ qt, items, settings }: NonNullable<Awaited<
 // ── purchase order ──
 export async function loadPurchaseOrder(token: string) {
   const po = await queryOne<any>(
-    `SELECT po.*, s.name AS supplier_name, s.contact_name, s.email AS supplier_email, s.address AS supplier_address, s.gstin AS supplier_gstin
+    `SELECT po.*, s.name AS supplier_name, s.contact_name, s.email AS supplier_email, s.address AS supplier_address, s.gstin AS supplier_gstin,
+       ${localeColumns('LOWER(users.email) = LOWER(s.email)')}
      FROM purchase_orders po JOIN suppliers s ON s.id = po.supplier_id WHERE po.view_token = $1`,
     [token]
   )
