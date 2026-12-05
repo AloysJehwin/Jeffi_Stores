@@ -1,31 +1,35 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { PageHeader } from '@/components/admin/kit'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import ScanClient from '../ScanClient'
 import { SCAN_KPIS } from './overview-kpis'
 
-const TABS = [
-  { id: 'scan', label: 'Scanner' },
-  { id: 'overview', label: 'Overview' },
-] as const
-type Tab = (typeof TABS)[number]['id']
+type Tab = 'scan' | 'overview'
 
 // A work screen: the scanner stays the default tab.
 export default function ScanTabs() {
+  const t = useTranslations('admin.commerce')
   const [tab, setTab] = useTab<Tab>(['scan', 'overview'], 'scan')
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'scan', label: t('scan.tabs.scanner') },
+    { id: 'overview', label: t('scan.tabs.overview') },
+  ]
+  // i18n-keys: admin.commerce.scan.kpi.*
+  const kpis = SCAN_KPIS.map(k => t(`scan.kpi.${k}`))
   return (
     <div className="flex flex-1 flex-col">
       <div className="px-4 pt-4 sm:px-6 sm:pt-6 bg-surface space-y-5">
-        <PageHeader title="QuickScan" description="Scan a packing slip QR to update orders, or a product label QR to view product details" />
-        <Tabs tabs={[...TABS]} value={tab} onChange={setTab} />
+        <PageHeader title={t('scan.title')} description={t('scan.description')} />
+        <Tabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
       {tab === 'scan' ? (
         <ScanClient />
       ) : (
         <div className="p-4 sm:p-6">
-          <OverviewPanel endpoint="/api/admin/scan/overview" kpis={SCAN_KPIS} />
+          <OverviewPanel endpoint="/api/admin/scan/overview" kpis={kpis} />
         </div>
       )}
     </div>

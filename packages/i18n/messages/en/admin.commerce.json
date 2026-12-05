@@ -522,6 +522,23 @@
       "low": "Shipping wallet is below its minimum — top up",
       "balance": "Shipping wallet balance",
       "unlimited": "Unlimited"
+    },
+    "scanPopup": {
+      "title": "Scanned product",
+      "loading": "Loading…",
+      "notFound": "Product not found for the scanned label.",
+      "price": "Price",
+      "inStock": "In stock",
+      "quickActions": "Quick actions",
+      "noPermission": "You don't have permission for any product actions.",
+      "actions": {
+        "newCashSale": "New Cash Sale",
+        "newInvoice": "New Invoice",
+        "newQuotation": "New Quotation",
+        "newPo": "New PO",
+        "editProduct": "Edit Product",
+        "viewStock": "View Stock"
+      }
     }
   },
   "products": {
@@ -6108,6 +6125,486 @@
       "rejected": "No rejected replacements",
       "history": "No completed or rejected replacements",
       "active": "No active replacement requests"
+    }
+  },
+  "shelving": {
+    "title": "Shelving",
+    "description": "Warehouse, location and stock placement",
+    "tabs": {
+      "overview": "Overview",
+      "locations": "Locations",
+      "labels": "Labels"
+    },
+    "overview": {
+      "kpi": {
+        "locations": "Locations",
+        "utilisation": "Utilisation",
+        "productsShelved": "Products shelved",
+        "unshelvedProducts": "Unshelved products",
+        "shelfMovements": "Shelf movements",
+        "unitsMoved": "Units moved"
+      },
+      "needsAttention": "Needs attention"
+    },
+    "insights": {
+      "title": "Shelf movements",
+      "unit": "movements",
+      "noun": "movements",
+      "empty": "No shelf movements in this range.",
+      "weekly": "Added and removed · weekly"
+    },
+    "errors": {
+      "loadWarehouses": "Failed to load warehouses",
+      "loadLocations": "Failed to load locations",
+      "loadStock": "Failed to load stock",
+      "delete": "Failed to delete",
+      "labelGeneration": "Label generation failed"
+    },
+    "deleteWarehouse": {
+      "title": "Delete warehouse?",
+      "message": "All locations must have no stock."
+    },
+    "deleteLocation": {
+      "title": "Delete location?",
+      "message": "It must have no stock assigned."
+    },
+    "chips": {
+      "warehouse": "Warehouse",
+      "noWarehouses": "No warehouses yet",
+      "aisle": "Aisle",
+      "selectWarehouseFirst": "Select a warehouse first",
+      "rack": "Rack",
+      "shelf": "Shelf",
+      "off": "off",
+      "editWarehouse": "Edit warehouse",
+      "deleteWarehouse": "Delete warehouse"
+    },
+    "forms": {
+      "editWarehouse": "Edit Warehouse",
+      "newWarehouse": "New Warehouse",
+      "editLocation": "Edit Location",
+      "newLocation": "New Location"
+    },
+    "stock": {
+      "noLocation": "No location selected",
+      "pickLocation": "Pick a location chip above to view stock",
+      "inactive": "inactive",
+      "editLocation": "Edit location",
+      "deleteLocation": "Delete location",
+      "generating": "Generating…",
+      "printLabel": "Print Label",
+      "assign": "+ Assign Stock",
+      "heading": "Stock",
+      "none": "No stock assigned here yet",
+      "noneHint": "Use the button above to assign products to this location",
+      "headingCount": "Stock — {count, plural, one {{count} SKU} other {{count} SKUs}}"
+    },
+    "labels": {
+      "filterLocations": "Filter Locations",
+      "warehouse": "Warehouse",
+      "selectWarehouseOption": "Select warehouse…",
+      "aisle": "Aisle",
+      "allAisles": "All aisles",
+      "rack": "Rack",
+      "allRacks": "All racks",
+      "shelfBin": "Shelf / Bin",
+      "allShelves": "All shelves",
+      "locations": "Locations",
+      "all": "All",
+      "none": "None",
+      "noMatch": "No locations match",
+      "selectWarehouse": "Select a warehouse",
+      "selected": "Selected",
+      "labelCount": "{count, plural, one {{count} label} other {{count} labels}}",
+      "copiesEach": "Copies each",
+      "allCount": "All ({count})",
+      "downloadPdf": "Download PDF",
+      "noneSelected": "No labels selected",
+      "checkHint": "Check locations on the left to add them here",
+      "skuCount": "{count, plural, one {{count} SKU} other {{count} SKUs}}"
+    }
+  },
+  "shelvingParts": {
+    "warehouseForm": {
+      "required": "Name and code required",
+      "name": "Name",
+      "namePlaceholder": "Main Store",
+      "code": "Code (short ID)",
+      "address": "Address (optional)"
+    },
+    "saving": "Saving…",
+    "locationForm": {
+      "required": "Aisle, rack and shelf required",
+      "aisle": "Aisle",
+      "rack": "Rack",
+      "shelf": "Shelf",
+      "bin": "Bin",
+      "optional": "(opt)",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "e.g. Fragile items only"
+    },
+    "stock": {
+      "unit": "unit",
+      "selectDestination": "Select destination",
+      "selectBatch": "Select at least one batch to move",
+      "invalidQty": "Enter valid quantity",
+      "move": "Move",
+      "lot": "Lot",
+      "mfg": "Mfg",
+      "expiry": "Expiry",
+      "qty": "Qty",
+      "toLocation": "To location",
+      "select": "Select…",
+      "avail": "Avail",
+      "moveQty": "Move qty",
+      "totalToMove": "Total to move: <b>{amount} {unit}</b>",
+      "qtyWithUnit": "Qty ({unit})"
+    },
+    "assign": {
+      "selectProduct": "Select a product first",
+      "onlyUnallocated": "Only {amount} {unit}(s) unallocated",
+      "title": "Assign stock to <loc>{code}</loc>",
+      "productSku": "Product / SKU",
+      "searchPlaceholder": "Search product or SKU…",
+      "totalInventory": "Total inventory",
+      "onShelves": "On shelves: <b>{amount} {unit}</b>",
+      "available": "{amount} available",
+      "allAllocated": "All allocated",
+      "quantity": "Quantity to assign ({unit})",
+      "all": "All ({amount})",
+      "submit": "Assign"
+    }
+  },
+  "labelPreview": {
+    "codesToPrint": "Codes to print",
+    "barcodeQr": "Barcode + QR",
+    "barcode": "Barcode",
+    "labelPreview": "Label preview",
+    "notes": {
+      "barcodeOmitted": "Too long for a barcode on this size: only the QR code and text print.",
+      "barcodeReplaced": "Too long for a barcode on this size: a QR code prints instead."
+    },
+    "labelSize": "Label Size",
+    "thermalPerPage": "Thermal (1/page)",
+    "thermal": "Thermal",
+    "a4Sheet": "A4 sheet",
+    "copies": "Copies",
+    "printPriceTitle": "Print price on label",
+    "printPriceOn": "Print Price: On",
+    "printPriceOff": "Print Price: Off",
+    "qrActionTitle": "QR opens quick actions when scanned",
+    "qrActionOn": "QR Action: On",
+    "qrActionOff": "QR Action: Off",
+    "generating": "Generating…",
+    "downloadCount": "Download PDF — {count, plural, one {{count} label} other {{count} labels}}",
+    "downloadFailed": "Download failed",
+    "preview": "Preview",
+    "sheetStock": "Sheet stock: {name}.",
+    "actualSize": "Print at actual size (100%), not fit to page.",
+    "size": "Size",
+    "format": "Format",
+    "items": "Items",
+    "totalLabels": "Total labels"
+  },
+  "batchLabels": {
+    "addedSerial": "Added serial {serial}",
+    "notFound": "Not found: {code}",
+    "noSerials": "No in-stock serials for this product",
+    "lookupFailed": "Lookup failed",
+    "productCodeScanLot": "That is the product code. Scan the lot barcode.",
+    "noBatchMatches": "No batch matches {code}",
+    "selectedLot": "Selected lot {lot}",
+    "productCodeScanSerial": "That is the product code. Scan the serial number barcode.",
+    "notInStockSerial": "{code} is not an in-stock serial for this product",
+    "noLookupPermission": "You do not have permission to look up codes. Choose the product first.",
+    "noSerialFound": "No serial number {code} found",
+    "scanWithCamera": "Scan with camera",
+    "selectOneBatch": "Select at least one batch",
+    "selectOneSerial": "Select at least one serial",
+    "selectBatches": "Select batches",
+    "batchSearchPlaceholder": "Search by lot number, product name or SKU…",
+    "noBatches": "No batches found.",
+    "batchLine": "LOT {lot} · EXP {expiry} · Qty {qty}",
+    "labelsForBatch": "Labels to print for this batch",
+    "selectSerials": "Select serials",
+    "serialHint": "Pick a serialized product to print its serial stickers. You can also scan a product/serial with a hardware scanner.",
+    "serialSearchPlaceholder": "Search serialized products by name or SKU…",
+    "noSerialProducts": "No serialized products with in-stock serials.",
+    "inStock": "{count} in stock",
+    "productName": "Product: <b>{name}</b>",
+    "changeProduct": "Change product",
+    "selectAll": "Select all ({count})",
+    "lot": "LOT {lot}",
+    "priceNotShown": "The price prints on the label but is left out of this preview.",
+    "a4SheetFormat": "A4 Sheet",
+    "scanLotTitle": "Scan a lot label",
+    "scanSerialTitle": "Scan a serial number"
+  },
+  "labels": {
+    "tabs": {
+      "product": "Product",
+      "batch": "Batch product",
+      "serial": "Serial product"
+    },
+    "generateFailed": "Failed to generate labels",
+    "selectToDownload": "Select products to download",
+    "noBarcode": "{count, plural, one {{count} of {total} selected item has an SKU too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.} other {{count} of {total} selected items have SKUs too long for a barcode on this size. Use a wider label, or scan the QR code printed instead.}}",
+    "selectProducts": "Select Products & Variants",
+    "allCategories": "All categories",
+    "allSubcategories": "All subcategories",
+    "searchPlaceholder": "Search by name, variant or SKU…",
+    "noProducts": "No products found",
+    "selectedCount": "Selected — {count, plural, one {{count} item} other {{count} items}}",
+    "clearAll": "Clear all",
+    "qty": "qty",
+    "prev": "← Prev",
+    "next": "Next →",
+    "selectToPreview": "Select a product to preview",
+    "metaTitle": "Label Generator — {name} Admin",
+    "title": "Label Generator",
+    "description": "Generate and download product labels with barcodes and QR codes",
+    "overview": {
+      "tab": "Overview",
+      "generatorTab": "Label generator",
+      "needsAttention": "Needs attention"
+    },
+    "kpi": {
+      "batchesReceived": "Batches received",
+      "serialUnits": "Serial units received",
+      "expiring": "Expiring in 30 days",
+      "noBarcode": "No barcode or GTIN"
+    }
+  },
+  "cameraScan": {
+    "errors": {
+      "insecure": "The camera only works on a secure (https://) address.",
+      "blocked": "Camera permission is blocked. Allow the camera for this site in your browser settings, then try again.",
+      "notFound": "No camera was found on this device.",
+      "inUse": "The camera is in use by another app. Close that app, then try again.",
+      "unsupported": "This browser cannot open the camera.",
+      "unavailable": "Camera access denied or unavailable."
+    },
+    "hint": "Point the camera at a barcode or QR code",
+    "torchOn": "Turn torch on",
+    "torchOff": "Turn torch off",
+    "title": "Scan a barcode",
+    "lookupFailed": "Could not look up that code. Try again.",
+    "close": "Close scanner",
+    "lookingUp": "Looking up…",
+    "holdSteady": "Hold the code steady inside the frame."
+  },
+  "scan": {
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "outForDelivery": "Out For Delivery",
+      "delivered": "Delivered",
+      "granted": "Access granted",
+      "cancelled": "Cancelled",
+      "cancelRequested": "Cancel Requested",
+      "cancelRejected": "Cancel Rejected",
+      "returnRequested": "Return Requested",
+      "returnApproved": "Return Approved",
+      "returnReceived": "Return Received",
+      "returnRejected": "Return Rejected",
+      "returned": "Returned",
+      "refunded": "Refunded"
+    },
+    "markAs": {
+      "confirmed": "Mark as Confirmed",
+      "processing": "Mark as Processing",
+      "shipped": "Mark as Shipped",
+      "delivered": "Mark as Delivered"
+    },
+    "marked": {
+      "confirmed": "Order #{number} marked Confirmed.",
+      "processing": "Order #{number} marked Processing.",
+      "shipped": "Order #{number} marked Shipped.",
+      "delivered": "Order #{number} marked Delivered."
+    },
+    "updatedTo": {
+      "confirmed": "Status updated to <b>Confirmed</b>",
+      "processing": "Status updated to <b>Processing</b>",
+      "shipped": "Status updated to <b>Shipped</b>",
+      "delivered": "Status updated to <b>Delivered</b>"
+    },
+    "orderLookupFailed": "Could not look up order. Check your connection.",
+    "productLookupFailed": "Could not look up product. Check your connection.",
+    "serverError": "Server error {status}",
+    "updateFailed": "Update failed",
+    "start": "Start Scanning",
+    "enterManually": "Enter order number manually",
+    "closeScanner": "Close scanner",
+    "hint": "Point at a QR code or barcode",
+    "lookingUp": "Looking up…",
+    "manual": {
+      "title": "Enter Order Number",
+      "help": "Type the order number from the packing slip.",
+      "placeholder": "e.g. ORD-1777399568448-4VQ4RG",
+      "lookUp": "Look Up"
+    },
+    "notFound": {
+      "title": "Not found",
+      "body": "This code does not match any order or product."
+    },
+    "tryAgain": "Try Again",
+    "order": {
+      "found": "Order Found",
+      "number": "Order Number",
+      "customer": "Customer",
+      "noUpdates": "No further status updates available for this order.",
+      "updateTo": "Update status to:"
+    },
+    "product": {
+      "title": "Product Details",
+      "stock": "Stock",
+      "inventory": "Inventory",
+      "listed": "Listed",
+      "pricing": "Pricing (inc. GST)",
+      "sellingPrice": "Selling Price",
+      "exGst": "ex. GST ({rate}%)",
+      "brand": "Brand",
+      "category": "Category",
+      "gtin": "GTIN / Barcode",
+      "shelfLocations": "Shelf Locations",
+      "noShelf": "Not assigned to any shelf"
+    },
+    "scanNext": "Scan Next",
+    "confirmShipped": "Confirm Shipped",
+    "trackingUrl": "Tracking URL",
+    "updatingOrder": "Updating order…",
+    "done": "Done!",
+    "somethingWrong": "Something went wrong",
+    "metaTitle": "QuickScan — {name} Admin",
+    "title": "QuickScan",
+    "description": "Scan a packing slip QR to update orders, or a product label QR to view product details",
+    "tabs": {
+      "scanner": "Scanner",
+      "overview": "Overview"
+    },
+    "kpi": {
+      "productsWithBarcode": "Products with barcode",
+      "serialInStock": "Serial units in stock",
+      "serialSold": "Serial units sold",
+      "serialReturned": "Serial units returned"
+    }
+  },
+  "packingSlips": {
+    "metaTitle": "Packing Slips — {name} Admin",
+    "title": "Packing Slips",
+    "description": "Packing slips, shipping labels and invoices for each order",
+    "tabs": {
+      "overview": "Overview",
+      "slips": "Packing slips"
+    },
+    "needsAttention": "Needs attention",
+    "kpi": {
+      "toPack": "To pack now",
+      "late": "Late to dispatch",
+      "shippedToday": "Shipped today",
+      "shippedInPeriod": "Shipped in period",
+      "avgDispatch": "Avg time to dispatch"
+    },
+    "ordersNoun": "Orders",
+    "footerNoun": "orders",
+    "ordersHeading": "Orders",
+    "cols": {
+      "order": "Order #",
+      "customer": "Customer",
+      "date": "Date",
+      "status": "Status",
+      "total": "Total"
+    },
+    "documents": "Documents",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out For Delivery",
+      "delivered": "Delivered",
+      "granted": "Granted",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancel Requested",
+      "cancel_rejected": "Cancel Rejected",
+      "return_requested": "Return Requested",
+      "return_approved": "Return Approved",
+      "return_received": "Return Received",
+      "return_rejected": "Return Rejected",
+      "returned": "Returned",
+      "refunded": "Refunded"
+    },
+    "skipped": {
+      "invoice": "no invoice for {numbers}",
+      "packing_slip": "no packing slip for {numbers}",
+      "label": "no shipping label for {numbers}"
+    },
+    "skippedMore": {
+      "invoice": "no invoice for {numbers} +{count} more",
+      "packing_slip": "no packing slip for {numbers} +{count} more",
+      "label": "no shipping label for {numbers} +{count} more"
+    },
+    "downloadedSkipped": "Downloaded {count} orders, but {skipped}.",
+    "downloadedRowSkipped": "Downloaded #{number}, but {skipped}.",
+    "downloadFailed": "Download failed",
+    "docNames": {
+      "invoice": "invoice",
+      "packing_slip": "packing slip",
+      "label": "shipping label"
+    },
+    "window": "Showing orders from the last {days} days. Pick an order date or search to see older ones.",
+    "countOfTotal": "{shown} of {total}",
+    "bulkTitle": "Download {docs} for the selected orders as one PDF",
+    "generating": "Generating…",
+    "downloadSelected": "Download Selected ({count})",
+    "noMatch": "No orders match the current filters.",
+    "noneInRange": "No orders found for the selected date range.",
+    "selectAll": "Select all loaded orders",
+    "download": {
+      "invoice": "Download invoice",
+      "packing_slip": "Download packing slip",
+      "label": "Download shipping label"
+    },
+    "docFor": {
+      "invoice": "Invoice for #{number}",
+      "packing_slip": "Packing slip for #{number}",
+      "label": "Shipping label for #{number}"
+    },
+    "setTitle": "Download {docs} as one PDF",
+    "chosenFor": "Download chosen documents for #{number}",
+    "downloadDocs": "Download {docs}",
+    "mobile": {
+      "missing": {
+        "invoice": "Invoice: not invoiced yet",
+        "packing_slip": "Packing slip: digital items only, nothing to pack",
+        "label": "Shipping label: no awb yet"
+      },
+      "viewOrder": "View order",
+      "deselect": "Deselect for bulk",
+      "select": "Select for bulk download",
+      "openOrder": "Open order {number}",
+      "selectOrder": "Select order {number}",
+      "actions": "Actions"
+    },
+    "docs": {
+      "invoice": "Invoice",
+      "packing_slip": "Packing slip",
+      "label": "Shipping label"
+    },
+    "unavailable": {
+      "invoice": "Not invoiced yet",
+      "packing_slip": "Digital items only, nothing to pack",
+      "label": "No AWB yet"
+    },
+    "ajioInvoice": "AJIO invoice {number}",
+    "picker": {
+      "group": "Documents to download",
+      "keepOne": "Keep at least one document",
+      "labelSize": "Label size",
+      "thermal": "4×6 in thermal label",
+      "a4": "Delhivery's A4 label"
     }
   }
 }

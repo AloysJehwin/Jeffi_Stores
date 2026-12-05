@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import ShelvingOverview from './ShelvingOverview'
 import { PageHeader } from '@/components/admin/kit'
@@ -17,6 +18,7 @@ export function viewFor(sp: URLSearchParams): View {
 }
 
 export default function ShelvingTabs({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('admin.commerce')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -25,11 +27,11 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
   return (
     <div className="h-full flex flex-col">
       <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
-        <PageHeader title="Shelving" description="Warehouse, location and stock placement" />
+        <PageHeader title={t('shelving.title')} description={t('shelving.description')} />
         <Tabs
           tabs={[
-            { id: 'overview' as View, label: 'Overview' },
-            { id: 'list' as View, label: 'Locations' },
+            { id: 'overview' as View, label: t('shelving.tabs.overview') },
+            { id: 'list' as View, label: t('shelving.tabs.locations') },
           ]}
           value={view}
           onChange={set}

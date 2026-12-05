@@ -522,6 +522,23 @@
       "low": "শিপিং ওয়ালেট ন্যূনতমের নিচে — টপ আপ করুন",
       "balance": "শিপিং ওয়ালেট ব্যালেন্স",
       "unlimited": "সীমাহীন"
+    },
+    "scanPopup": {
+      "title": "স্ক্যান করা পণ্য",
+      "loading": "লোড হচ্ছে…",
+      "notFound": "স্ক্যান করা লেবেলের পণ্য পাওয়া যায়নি।",
+      "price": "দাম",
+      "inStock": "স্টকে",
+      "quickActions": "দ্রুত কাজ",
+      "noPermission": "পণ্যের কোনো কাজের অনুমতি আপনার নেই।",
+      "actions": {
+        "newCashSale": "নতুন নগদ বিক্রি",
+        "newInvoice": "নতুন ইনভয়েস",
+        "newQuotation": "নতুন কোটেশন",
+        "newPo": "নতুন PO",
+        "editProduct": "পণ্য সম্পাদনা",
+        "viewStock": "স্টক দেখুন"
+      }
     }
   },
   "products": {
@@ -6108,6 +6125,486 @@
       "rejected": "কোনো বাতিল রিপ্লেসমেন্ট নেই",
       "history": "কোনো সম্পন্ন বা বাতিল রিপ্লেসমেন্ট নেই",
       "active": "কোনো সক্রিয় রিপ্লেসমেন্ট অনুরোধ নেই"
+    }
+  },
+  "shelving": {
+    "title": "শেলভিং",
+    "description": "ওয়্যারহাউস, লোকেশন ও স্টক রাখার জায়গা",
+    "tabs": {
+      "overview": "ওভারভিউ",
+      "locations": "লোকেশন",
+      "labels": "লেবেল"
+    },
+    "overview": {
+      "kpi": {
+        "locations": "লোকেশন",
+        "utilisation": "ব্যবহার",
+        "productsShelved": "তাকে রাখা পণ্য",
+        "unshelvedProducts": "তাকে না রাখা পণ্য",
+        "shelfMovements": "শেলফ মুভমেন্ট",
+        "unitsMoved": "সরানো ইউনিট"
+      },
+      "needsAttention": "নজর দেওয়া দরকার"
+    },
+    "insights": {
+      "title": "শেলফ মুভমেন্ট",
+      "unit": "মুভমেন্ট",
+      "noun": "মুভমেন্ট",
+      "empty": "এই সময়সীমায় কোনো শেলফ মুভমেন্ট নেই।",
+      "weekly": "যোগ ও সরানো · সাপ্তাহিক"
+    },
+    "errors": {
+      "loadWarehouses": "ওয়্যারহাউস লোড করা যায়নি",
+      "loadLocations": "লোকেশন লোড করা যায়নি",
+      "loadStock": "স্টক লোড করা যায়নি",
+      "delete": "মুছে ফেলা যায়নি",
+      "labelGeneration": "লেবেল তৈরি করা যায়নি"
+    },
+    "deleteWarehouse": {
+      "title": "ওয়্যারহাউস মুছবেন?",
+      "message": "কোনো লোকেশনেই স্টক থাকা চলবে না।"
+    },
+    "deleteLocation": {
+      "title": "লোকেশন মুছবেন?",
+      "message": "এতে কোনো স্টক বরাদ্দ থাকা চলবে না।"
+    },
+    "chips": {
+      "warehouse": "ওয়্যারহাউস",
+      "noWarehouses": "এখনো কোনো ওয়্যারহাউস নেই",
+      "aisle": "আইল",
+      "selectWarehouseFirst": "আগে একটি ওয়্যারহাউস বাছুন",
+      "rack": "র‍্যাক",
+      "shelf": "তাক",
+      "off": "বন্ধ",
+      "editWarehouse": "ওয়্যারহাউস সম্পাদনা করুন",
+      "deleteWarehouse": "ওয়্যারহাউস মুছুন"
+    },
+    "forms": {
+      "editWarehouse": "ওয়্যারহাউস সম্পাদনা",
+      "newWarehouse": "নতুন ওয়্যারহাউস",
+      "editLocation": "লোকেশন সম্পাদনা",
+      "newLocation": "নতুন লোকেশন"
+    },
+    "stock": {
+      "noLocation": "কোনো লোকেশন বাছা হয়নি",
+      "pickLocation": "স্টক দেখতে উপরের একটি লোকেশন বাছুন",
+      "inactive": "নিষ্ক্রিয়",
+      "editLocation": "লোকেশন সম্পাদনা করুন",
+      "deleteLocation": "লোকেশন মুছুন",
+      "generating": "তৈরি হচ্ছে…",
+      "printLabel": "লেবেল প্রিন্ট করুন",
+      "assign": "+ স্টক বরাদ্দ করুন",
+      "heading": "স্টক",
+      "none": "এখানে এখনো কোনো স্টক বরাদ্দ হয়নি",
+      "noneHint": "এই লোকেশনে পণ্য বরাদ্দ করতে উপরের বোতামটি ব্যবহার করুন",
+      "headingCount": "স্টক — {count, plural, one {{count}টি SKU} other {{count}টি SKU}}"
+    },
+    "labels": {
+      "filterLocations": "লোকেশন ফিল্টার",
+      "warehouse": "ওয়্যারহাউস",
+      "selectWarehouseOption": "ওয়্যারহাউস বাছুন…",
+      "aisle": "আইল",
+      "allAisles": "সব আইল",
+      "rack": "র‍্যাক",
+      "allRacks": "সব র‍্যাক",
+      "shelfBin": "তাক / বিন",
+      "allShelves": "সব তাক",
+      "locations": "লোকেশন",
+      "all": "সব",
+      "none": "একটিও না",
+      "noMatch": "মিলে এমন কোনো লোকেশন নেই",
+      "selectWarehouse": "একটি ওয়্যারহাউস বাছুন",
+      "selected": "বাছাই করা",
+      "labelCount": "{count, plural, one {{count}টি লেবেল} other {{count}টি লেবেল}}",
+      "copiesEach": "প্রতিটির কপি",
+      "allCount": "সব ({count})",
+      "downloadPdf": "PDF ডাউনলোড",
+      "noneSelected": "কোনো লেবেল বাছা হয়নি",
+      "checkHint": "এখানে যোগ করতে বাঁদিকের লোকেশনে টিক দিন",
+      "skuCount": "{count, plural, one {{count}টি SKU} other {{count}টি SKU}}"
+    }
+  },
+  "shelvingParts": {
+    "warehouseForm": {
+      "required": "নাম ও কোড আবশ্যক",
+      "name": "নাম",
+      "namePlaceholder": "প্রধান স্টোর",
+      "code": "কোড (ছোট ID)",
+      "address": "ঠিকানা (ঐচ্ছিক)"
+    },
+    "saving": "সেভ হচ্ছে…",
+    "locationForm": {
+      "required": "আইল, র‍্যাক ও তাক আবশ্যক",
+      "aisle": "আইল",
+      "rack": "র‍্যাক",
+      "shelf": "তাক",
+      "bin": "বিন",
+      "optional": "(ঐচ্ছিক)",
+      "notes": "নোট (ঐচ্ছিক)",
+      "notesPlaceholder": "যেমন: শুধু ভঙ্গুর জিনিস"
+    },
+    "stock": {
+      "unit": "ইউনিট",
+      "selectDestination": "গন্তব্য বাছুন",
+      "selectBatch": "সরাতে অন্তত একটি ব্যাচ বাছুন",
+      "invalidQty": "সঠিক পরিমাণ দিন",
+      "move": "সরান",
+      "lot": "লট",
+      "mfg": "উৎপাদন",
+      "expiry": "মেয়াদ",
+      "qty": "পরিমাণ",
+      "toLocation": "কোন লোকেশনে",
+      "select": "বাছুন…",
+      "avail": "উপলব্ধ",
+      "moveQty": "সরানোর পরিমাণ",
+      "totalToMove": "সরাতে হবে মোট: <b>{amount} {unit}</b>",
+      "qtyWithUnit": "পরিমাণ ({unit})"
+    },
+    "assign": {
+      "selectProduct": "আগে একটি পণ্য বাছুন",
+      "onlyUnallocated": "শুধু {amount} {unit} বরাদ্দ বাকি আছে",
+      "title": "<loc>{code}</loc>-এ স্টক বরাদ্দ করুন",
+      "productSku": "পণ্য / SKU",
+      "searchPlaceholder": "পণ্য বা SKU খুঁজুন…",
+      "totalInventory": "মোট ইনভেন্টরি",
+      "onShelves": "তাকে: <b>{amount} {unit}</b>",
+      "available": "{amount} উপলব্ধ",
+      "allAllocated": "সব বরাদ্দ হয়েছে",
+      "quantity": "বরাদ্দের পরিমাণ ({unit})",
+      "all": "সব ({amount})",
+      "submit": "বরাদ্দ করুন"
+    }
+  },
+  "labelPreview": {
+    "codesToPrint": "যে কোড প্রিন্ট হবে",
+    "barcodeQr": "বারকোড + QR",
+    "barcode": "বারকোড",
+    "labelPreview": "লেবেল প্রিভিউ",
+    "notes": {
+      "barcodeOmitted": "এই সাইজে বারকোডের জন্য খুব লম্বা: শুধু QR কোড ও লেখা প্রিন্ট হবে।",
+      "barcodeReplaced": "এই সাইজে বারকোডের জন্য খুব লম্বা: তার বদলে QR কোড প্রিন্ট হবে।"
+    },
+    "labelSize": "লেবেলের সাইজ",
+    "thermalPerPage": "থার্মাল (1/পাতা)",
+    "thermal": "থার্মাল",
+    "a4Sheet": "A4 শিট",
+    "copies": "কপি",
+    "printPriceTitle": "লেবেলে দাম প্রিন্ট করুন",
+    "printPriceOn": "দাম প্রিন্ট: চালু",
+    "printPriceOff": "দাম প্রিন্ট: বন্ধ",
+    "qrActionTitle": "স্ক্যান করলে QR কুইক অ্যাকশন খোলে",
+    "qrActionOn": "QR অ্যাকশন: চালু",
+    "qrActionOff": "QR অ্যাকশন: বন্ধ",
+    "generating": "তৈরি হচ্ছে…",
+    "downloadCount": "PDF ডাউনলোড — {count, plural, one {{count}টি লেবেল} other {{count}টি লেবেল}}",
+    "downloadFailed": "ডাউনলোড ব্যর্থ",
+    "preview": "প্রিভিউ",
+    "sheetStock": "শিট স্টক: {name}।",
+    "actualSize": "পাতায় ফিট না করে আসল সাইজে (100%) প্রিন্ট করুন।",
+    "size": "সাইজ",
+    "format": "ফরম্যাট",
+    "items": "আইটেম",
+    "totalLabels": "মোট লেবেল"
+  },
+  "batchLabels": {
+    "addedSerial": "সিরিয়াল {serial} যোগ হয়েছে",
+    "notFound": "পাওয়া যায়নি: {code}",
+    "noSerials": "এই পণ্যের স্টকে কোনো সিরিয়াল নেই",
+    "lookupFailed": "খোঁজা ব্যর্থ",
+    "productCodeScanLot": "এটি পণ্যের কোড। লট বারকোড স্ক্যান করুন।",
+    "noBatchMatches": "{code}-এর সঙ্গে কোনো ব্যাচ মেলে না",
+    "selectedLot": "লট {lot} বাছা হয়েছে",
+    "productCodeScanSerial": "এটি পণ্যের কোড। সিরিয়াল নম্বরের বারকোড স্ক্যান করুন।",
+    "notInStockSerial": "{code} এই পণ্যের স্টকে থাকা সিরিয়াল নয়",
+    "noLookupPermission": "কোড খোঁজার অনুমতি আপনার নেই। আগে পণ্যটি বাছুন।",
+    "noSerialFound": "সিরিয়াল নম্বর {code} পাওয়া যায়নি",
+    "scanWithCamera": "ক্যামেরা দিয়ে স্ক্যান করুন",
+    "selectOneBatch": "অন্তত একটি ব্যাচ বাছুন",
+    "selectOneSerial": "অন্তত একটি সিরিয়াল বাছুন",
+    "selectBatches": "ব্যাচ বাছুন",
+    "batchSearchPlaceholder": "লট নম্বর, পণ্যের নাম বা SKU দিয়ে খুঁজুন…",
+    "noBatches": "কোনো ব্যাচ পাওয়া যায়নি।",
+    "batchLine": "লট {lot} · মেয়াদ {expiry} · পরিমাণ {qty}",
+    "labelsForBatch": "এই ব্যাচের জন্য যত লেবেল প্রিন্ট হবে",
+    "selectSerials": "সিরিয়াল বাছুন",
+    "serialHint": "সিরিয়াল স্টিকার প্রিন্ট করতে একটি সিরিয়ালযুক্ত পণ্য বাছুন। হার্ডওয়্যার স্ক্যানার দিয়ে পণ্য/সিরিয়ালও স্ক্যান করতে পারেন।",
+    "serialSearchPlaceholder": "সিরিয়ালযুক্ত পণ্য নাম বা SKU দিয়ে খুঁজুন…",
+    "noSerialProducts": "স্টকে সিরিয়ালসহ কোনো পণ্য নেই।",
+    "inStock": "স্টকে {count}",
+    "productName": "পণ্য: <b>{name}</b>",
+    "changeProduct": "পণ্য বদলান",
+    "selectAll": "সব বাছুন ({count})",
+    "lot": "লট {lot}",
+    "priceNotShown": "দাম লেবেলে প্রিন্ট হবে, তবে এই প্রিভিউতে দেখানো হয়নি।",
+    "a4SheetFormat": "A4 শিট",
+    "scanLotTitle": "লট লেবেল স্ক্যান করুন",
+    "scanSerialTitle": "সিরিয়াল নম্বর স্ক্যান করুন"
+  },
+  "labels": {
+    "tabs": {
+      "product": "পণ্য",
+      "batch": "ব্যাচ পণ্য",
+      "serial": "সিরিয়াল পণ্য"
+    },
+    "generateFailed": "লেবেল তৈরি করা যায়নি",
+    "selectToDownload": "ডাউনলোডের জন্য পণ্য বাছুন",
+    "noBarcode": "{count, plural, one {বাছাই করা {total}টির মধ্যে {count}টি আইটেমের SKU এই সাইজের বারকোডের জন্য খুব লম্বা। চওড়া লেবেল নিন, বা তার বদলে প্রিন্ট হওয়া QR কোড স্ক্যান করুন।} other {বাছাই করা {total}টির মধ্যে {count}টি আইটেমের SKU এই সাইজের বারকোডের জন্য খুব লম্বা। চওড়া লেবেল নিন, বা তার বদলে প্রিন্ট হওয়া QR কোড স্ক্যান করুন।}}",
+    "selectProducts": "পণ্য ও ভ্যারিয়েন্ট বাছুন",
+    "allCategories": "সব ক্যাটাগরি",
+    "allSubcategories": "সব সাব-ক্যাটাগরি",
+    "searchPlaceholder": "নাম, ভ্যারিয়েন্ট বা SKU দিয়ে খুঁজুন…",
+    "noProducts": "কোনো পণ্য পাওয়া যায়নি",
+    "selectedCount": "বাছাই করা — {count, plural, one {{count}টি আইটেম} other {{count}টি আইটেম}}",
+    "clearAll": "সব সরান",
+    "qty": "পরিমাণ",
+    "prev": "← আগেরটি",
+    "next": "পরেরটি →",
+    "selectToPreview": "প্রিভিউ দেখতে একটি পণ্য বাছুন",
+    "metaTitle": "লেবেল জেনারেটর — {name} অ্যাডমিন",
+    "title": "লেবেল জেনারেটর",
+    "description": "বারকোড ও QR কোডসহ পণ্যের লেবেল তৈরি করে ডাউনলোড করুন",
+    "overview": {
+      "tab": "ওভারভিউ",
+      "generatorTab": "লেবেল জেনারেটর",
+      "needsAttention": "নজর দেওয়া দরকার"
+    },
+    "kpi": {
+      "batchesReceived": "পাওয়া ব্যাচ",
+      "serialUnits": "পাওয়া সিরিয়াল ইউনিট",
+      "expiring": "30 দিনে মেয়াদ শেষ",
+      "noBarcode": "বারকোড বা GTIN নেই"
+    }
+  },
+  "cameraScan": {
+    "errors": {
+      "insecure": "ক্যামেরা শুধু সুরক্ষিত (https://) ঠিকানায় চলে।",
+      "blocked": "ক্যামেরার অনুমতি আটকানো আছে। ব্রাউজার সেটিংসে এই সাইটকে ক্যামেরার অনুমতি দিন, তারপর আবার চেষ্টা করুন।",
+      "notFound": "এই ডিভাইসে কোনো ক্যামেরা পাওয়া যায়নি।",
+      "inUse": "ক্যামেরা অন্য অ্যাপ ব্যবহার করছে। সেই অ্যাপ বন্ধ করে আবার চেষ্টা করুন।",
+      "unsupported": "এই ব্রাউজার ক্যামেরা খুলতে পারে না।",
+      "unavailable": "ক্যামেরার অনুমতি মেলেনি বা ক্যামেরা পাওয়া যাচ্ছে না।"
+    },
+    "hint": "ক্যামেরা বারকোড বা QR কোডের দিকে ধরুন",
+    "torchOn": "টর্চ চালু করুন",
+    "torchOff": "টর্চ বন্ধ করুন",
+    "title": "বারকোড স্ক্যান করুন",
+    "lookupFailed": "কোডটি খোঁজা যায়নি। আবার চেষ্টা করুন।",
+    "close": "স্ক্যানার বন্ধ করুন",
+    "lookingUp": "খোঁজা হচ্ছে…",
+    "holdSteady": "কোডটি ফ্রেমের ভেতরে স্থির রাখুন।"
+  },
+  "scan": {
+    "status": {
+      "pending": "পেন্ডিং",
+      "confirmed": "নিশ্চিত",
+      "processing": "প্রসেসিং চলছে",
+      "shipped": "পাঠানো হয়েছে",
+      "outForDelivery": "ডেলিভারির জন্য বেরিয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "granted": "অ্যাক্সেস দেওয়া হয়েছে",
+      "cancelled": "বাতিল",
+      "cancelRequested": "বাতিলের অনুরোধ",
+      "cancelRejected": "বাতিলের অনুরোধ প্রত্যাখ্যাত",
+      "returnRequested": "রিটার্নের অনুরোধ",
+      "returnApproved": "রিটার্ন অনুমোদিত",
+      "returnReceived": "রিটার্ন পাওয়া গেছে",
+      "returnRejected": "রিটার্ন প্রত্যাখ্যাত",
+      "returned": "ফেরত এসেছে",
+      "refunded": "রিফান্ড হয়েছে"
+    },
+    "markAs": {
+      "confirmed": "নিশ্চিত হিসেবে চিহ্নিত করুন",
+      "processing": "প্রসেসিং হিসেবে চিহ্নিত করুন",
+      "shipped": "পাঠানো হিসেবে চিহ্নিত করুন",
+      "delivered": "ডেলিভারি হয়েছে হিসেবে চিহ্নিত করুন"
+    },
+    "marked": {
+      "confirmed": "অর্ডার #{number} নিশ্চিত হিসেবে চিহ্নিত হয়েছে।",
+      "processing": "অর্ডার #{number} প্রসেসিং হিসেবে চিহ্নিত হয়েছে।",
+      "shipped": "অর্ডার #{number} পাঠানো হিসেবে চিহ্নিত হয়েছে।",
+      "delivered": "অর্ডার #{number} ডেলিভারি হয়েছে হিসেবে চিহ্নিত হয়েছে।"
+    },
+    "updatedTo": {
+      "confirmed": "স্ট্যাটাস বদলে <b>নিশ্চিত</b> হয়েছে",
+      "processing": "স্ট্যাটাস বদলে <b>প্রসেসিং</b> হয়েছে",
+      "shipped": "স্ট্যাটাস বদলে <b>পাঠানো হয়েছে</b> হয়েছে",
+      "delivered": "স্ট্যাটাস বদলে <b>ডেলিভারি হয়েছে</b> হয়েছে"
+    },
+    "orderLookupFailed": "অর্ডার খোঁজা যায়নি। আপনার সংযোগ দেখে নিন।",
+    "productLookupFailed": "পণ্য খোঁজা যায়নি। আপনার সংযোগ দেখে নিন।",
+    "serverError": "সার্ভার ত্রুটি {status}",
+    "updateFailed": "আপডেট ব্যর্থ",
+    "start": "স্ক্যান শুরু করুন",
+    "enterManually": "অর্ডার নম্বর হাতে লিখুন",
+    "closeScanner": "স্ক্যানার বন্ধ করুন",
+    "hint": "QR কোড বা বারকোডের দিকে ধরুন",
+    "lookingUp": "খোঁজা হচ্ছে…",
+    "manual": {
+      "title": "অর্ডার নম্বর দিন",
+      "help": "প্যাকিং স্লিপ থেকে অর্ডার নম্বর টাইপ করুন।",
+      "placeholder": "যেমন ORD-1777399568448-4VQ4RG",
+      "lookUp": "খুঁজুন"
+    },
+    "notFound": {
+      "title": "পাওয়া যায়নি",
+      "body": "এই কোড কোনো অর্ডার বা পণ্যের সঙ্গে মেলে না।"
+    },
+    "tryAgain": "আবার চেষ্টা করুন",
+    "order": {
+      "found": "অর্ডার পাওয়া গেছে",
+      "number": "অর্ডার নম্বর",
+      "customer": "ক্রেতা",
+      "noUpdates": "এই অর্ডারের আর কোনো স্ট্যাটাস বদল নেই।",
+      "updateTo": "স্ট্যাটাস বদলে দিন:"
+    },
+    "product": {
+      "title": "পণ্যের বিবরণ",
+      "stock": "স্টক",
+      "inventory": "ইনভেন্টরি",
+      "listed": "তালিকাভুক্ত",
+      "pricing": "দাম (GST সহ)",
+      "sellingPrice": "বিক্রয় মূল্য",
+      "exGst": "GST ছাড়া ({rate}%)",
+      "brand": "ব্র্যান্ড",
+      "category": "ক্যাটাগরি",
+      "gtin": "GTIN / বারকোড",
+      "shelfLocations": "শেল্ফ লোকেশন",
+      "noShelf": "কোনো শেল্ফে রাখা হয়নি"
+    },
+    "scanNext": "পরেরটি স্ক্যান করুন",
+    "confirmShipped": "পাঠানো নিশ্চিত করুন",
+    "trackingUrl": "ট্র্যাকিং URL",
+    "updatingOrder": "অর্ডার আপডেট হচ্ছে…",
+    "done": "হয়ে গেছে!",
+    "somethingWrong": "কিছু একটা ভুল হয়েছে",
+    "metaTitle": "QuickScan — {name} অ্যাডমিন",
+    "title": "QuickScan",
+    "description": "অর্ডার আপডেট করতে প্যাকিং স্লিপের QR, বা পণ্যের বিবরণ দেখতে লেবেলের QR স্ক্যান করুন",
+    "tabs": {
+      "scanner": "স্ক্যানার",
+      "overview": "ওভারভিউ"
+    },
+    "kpi": {
+      "productsWithBarcode": "বারকোডযুক্ত পণ্য",
+      "serialInStock": "স্টকে থাকা সিরিয়াল ইউনিট",
+      "serialSold": "বিক্রি হওয়া সিরিয়াল ইউনিট",
+      "serialReturned": "ফেরত আসা সিরিয়াল ইউনিট"
+    }
+  },
+  "packingSlips": {
+    "metaTitle": "প্যাকিং স্লিপ — {name} অ্যাডমিন",
+    "title": "প্যাকিং স্লিপ",
+    "description": "প্রতিটি অর্ডারের প্যাকিং স্লিপ, শিপিং লেবেল ও ইনভয়েস",
+    "tabs": {
+      "overview": "ওভারভিউ",
+      "slips": "প্যাকিং স্লিপ"
+    },
+    "needsAttention": "নজর দেওয়া দরকার",
+    "kpi": {
+      "toPack": "এখন প্যাক করতে হবে",
+      "late": "পাঠাতে দেরি",
+      "shippedToday": "আজ পাঠানো",
+      "shippedInPeriod": "সময়কালে পাঠানো",
+      "avgDispatch": "পাঠানোর গড় সময়"
+    },
+    "ordersNoun": "অর্ডার",
+    "footerNoun": "অর্ডার",
+    "ordersHeading": "অর্ডার",
+    "cols": {
+      "order": "অর্ডার #",
+      "customer": "ক্রেতা",
+      "date": "তারিখ",
+      "status": "স্ট্যাটাস",
+      "total": "মোট"
+    },
+    "documents": "ডকুমেন্ট",
+    "status": {
+      "pending": "পেন্ডিং",
+      "confirmed": "নিশ্চিত",
+      "processing": "প্রসেসিং চলছে",
+      "shipped": "পাঠানো হয়েছে",
+      "out_for_delivery": "ডেলিভারির জন্য বেরিয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "granted": "দেওয়া হয়েছে",
+      "cancelled": "বাতিল",
+      "cancel_requested": "বাতিলের অনুরোধ",
+      "cancel_rejected": "বাতিলের অনুরোধ প্রত্যাখ্যাত",
+      "return_requested": "রিটার্নের অনুরোধ",
+      "return_approved": "রিটার্ন অনুমোদিত",
+      "return_received": "রিটার্ন পাওয়া গেছে",
+      "return_rejected": "রিটার্ন প্রত্যাখ্যাত",
+      "returned": "ফেরত এসেছে",
+      "refunded": "রিফান্ড হয়েছে"
+    },
+    "skipped": {
+      "invoice": "{numbers}-এর ইনভয়েস নেই",
+      "packing_slip": "{numbers}-এর প্যাকিং স্লিপ নেই",
+      "label": "{numbers}-এর শিপিং লেবেল নেই"
+    },
+    "skippedMore": {
+      "invoice": "{numbers} এবং আরও {count}টির ইনভয়েস নেই",
+      "packing_slip": "{numbers} এবং আরও {count}টির প্যাকিং স্লিপ নেই",
+      "label": "{numbers} এবং আরও {count}টির শিপিং লেবেল নেই"
+    },
+    "downloadedSkipped": "{count}টি অর্ডার ডাউনলোড হয়েছে, তবে {skipped}।",
+    "downloadedRowSkipped": "#{number} ডাউনলোড হয়েছে, তবে {skipped}।",
+    "downloadFailed": "ডাউনলোড ব্যর্থ",
+    "docNames": {
+      "invoice": "ইনভয়েস",
+      "packing_slip": "প্যাকিং স্লিপ",
+      "label": "শিপিং লেবেল"
+    },
+    "window": "গত {days} দিনের অর্ডার দেখানো হচ্ছে। পুরনো অর্ডার দেখতে অর্ডারের তারিখ বাছুন বা খুঁজুন।",
+    "countOfTotal": "{total}-এর মধ্যে {shown}",
+    "bulkTitle": "বাছাই করা অর্ডারের {docs} একটি PDF-এ ডাউনলোড করুন",
+    "generating": "তৈরি হচ্ছে…",
+    "downloadSelected": "বাছাই করা ডাউনলোড ({count})",
+    "noMatch": "বর্তমান ফিল্টারের সঙ্গে কোনো অর্ডার মেলে না।",
+    "noneInRange": "বাছাই করা তারিখের মধ্যে কোনো অর্ডার পাওয়া যায়নি।",
+    "selectAll": "লোড হওয়া সব অর্ডার বাছুন",
+    "download": {
+      "invoice": "ইনভয়েস ডাউনলোড করুন",
+      "packing_slip": "প্যাকিং স্লিপ ডাউনলোড করুন",
+      "label": "শিপিং লেবেল ডাউনলোড করুন"
+    },
+    "docFor": {
+      "invoice": "#{number}-এর ইনভয়েস",
+      "packing_slip": "#{number}-এর প্যাকিং স্লিপ",
+      "label": "#{number}-এর শিপিং লেবেল"
+    },
+    "setTitle": "{docs} একটি PDF-এ ডাউনলোড করুন",
+    "chosenFor": "#{number}-এর বাছাই করা ডকুমেন্ট ডাউনলোড করুন",
+    "downloadDocs": "{docs} ডাউনলোড করুন",
+    "mobile": {
+      "missing": {
+        "invoice": "ইনভয়েস: এখনও তৈরি হয়নি",
+        "packing_slip": "প্যাকিং স্লিপ: শুধু ডিজিটাল আইটেম, প্যাক করার কিছু নেই",
+        "label": "শিপিং লেবেল: এখনও AWB নেই"
+      },
+      "viewOrder": "অর্ডার দেখুন",
+      "deselect": "বাল্ক বাছাই থেকে সরান",
+      "select": "বাল্ক ডাউনলোডের জন্য বাছুন",
+      "openOrder": "অর্ডার {number} খুলুন",
+      "selectOrder": "অর্ডার {number} বাছুন",
+      "actions": "অ্যাকশন"
+    },
+    "docs": {
+      "invoice": "ইনভয়েস",
+      "packing_slip": "প্যাকিং স্লিপ",
+      "label": "শিপিং লেবেল"
+    },
+    "unavailable": {
+      "invoice": "এখনও ইনভয়েস হয়নি",
+      "packing_slip": "শুধু ডিজিটাল আইটেম, প্যাক করার কিছু নেই",
+      "label": "এখনও AWB নেই"
+    },
+    "ajioInvoice": "AJIO ইনভয়েস {number}",
+    "picker": {
+      "group": "যে ডকুমেন্ট ডাউনলোড হবে",
+      "keepOne": "অন্তত একটি ডকুমেন্ট রাখুন",
+      "labelSize": "লেবেলের সাইজ",
+      "thermal": "4×6 ইঞ্চি থার্মাল লেবেল",
+      "a4": "Delhivery-র A4 লেবেল"
     }
   }
 }

@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { Check, X } from 'lucide-react'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -76,6 +78,8 @@ export function WarehouseForm({
   onCancel: () => void
   initial?: Partial<Warehouse>
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [name, setName] = useState(initial?.name || '')
   const [code, setCode] = useState(initial?.code || '')
   const [address, setAddress] = useState(initial?.address || '')
@@ -86,7 +90,7 @@ export function WarehouseForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim() || !code.trim()) {
-      setErr('Name and code required')
+      setErr(t('shelvingParts.warehouseForm.required'))
       return
     }
     setSaving(true)
@@ -108,29 +112,29 @@ export function WarehouseForm({
         </div>
       )}
       <div>
-        <label className={labelCls}>Name</label>
-        <input value={name} onChange={e => setName(e.target.value)} className={inputCls} placeholder="Main Store" />
+        <label className={labelCls}>{t('shelvingParts.warehouseForm.name')}</label>
+        <input value={name} onChange={e => setName(e.target.value)} className={inputCls} placeholder={t('shelvingParts.warehouseForm.namePlaceholder')} />
       </div>
       <div>
-        <label className={labelCls}>Code (short ID)</label>
+        <label className={labelCls}>{t('shelvingParts.warehouseForm.code')}</label>
         <input
           value={code}
           onChange={e => setCode(e.target.value.toUpperCase())}
           className={inputCls + ' font-mono'}
-          placeholder="WH1"
+          placeholder="WH1" // i18n-ignore
           maxLength={10}
         />
       </div>
       <div>
-        <label className={labelCls}>Address (optional)</label>
+        <label className={labelCls}>{t('shelvingParts.warehouseForm.address')}</label>
         <textarea value={address} onChange={e => setAddress(e.target.value)} className={inputCls} rows={2} />
       </div>
       <div className="flex gap-2 pt-1">
         <button type="submit" disabled={saving} className={btnPrimary}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('shelvingParts.saving') : tc('actions.save')}
         </button>
         <button type="button" onClick={onCancel} className={btnSecondary}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
       </div>
     </form>
@@ -156,6 +160,8 @@ export function LocationForm({
   initial?: Partial<ShelfLocation>
   lockedLevels?: ('aisle' | 'rack' | 'shelf')[]
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [aisle, setAisle] = useState(initial?.aisle_code || '')
   const [rack, setRack] = useState(initial?.rack_code || '')
   const [shelf, setShelf] = useState(initial?.shelf_code || '')
@@ -168,7 +174,7 @@ export function LocationForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!aisle.trim() || !rack.trim() || !shelf.trim()) {
-      setErr('Aisle, rack and shelf required')
+      setErr(t('shelvingParts.locationForm.required'))
       return
     }
     setSaving(true)
@@ -191,7 +197,7 @@ export function LocationForm({
   const levels = [
     {
       key: 'aisle' as const,
-      label: 'Aisle',
+      label: t('shelvingParts.locationForm.aisle'),
       placeholder: 'A',
       value: aisle,
       onChange: (v: string) => setAisle(v.toUpperCase()),
@@ -199,7 +205,7 @@ export function LocationForm({
     },
     {
       key: 'rack' as const,
-      label: 'Rack',
+      label: t('shelvingParts.locationForm.rack'),
       placeholder: '01',
       value: rack,
       onChange: (v: string) => setRack(v),
@@ -207,7 +213,7 @@ export function LocationForm({
     },
     {
       key: 'shelf' as const,
-      label: 'Shelf',
+      label: t('shelvingParts.locationForm.shelf'),
       placeholder: 'C',
       value: shelf,
       onChange: (v: string) => setShelf(v.toUpperCase()),
@@ -215,7 +221,7 @@ export function LocationForm({
     },
     {
       key: 'bin' as const,
-      label: 'Bin',
+      label: t('shelvingParts.locationForm.bin'),
       placeholder: '02',
       value: bin,
       onChange: (v: string) => setBin(v),
@@ -235,12 +241,12 @@ export function LocationForm({
         {levels.map((lvl, i) => {
           const locked = lockedLevels.includes(lvl.key as any)
           return (
-            <React.Fragment key={lvl.label}>
+            <React.Fragment key={lvl.key}>
               {i > 0 && <span className="text-foreground-muted text-sm pb-1.5">–</span>}
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] font-semibold text-foreground-muted uppercase tracking-wide">
                   {lvl.label}
-                  {!lvl.required && <span className="normal-case font-normal ml-0.5">(opt)</span>}
+                  {!lvl.required && <span className="normal-case font-normal ml-0.5">{t('shelvingParts.locationForm.optional')}</span>}
                 </span>
                 {locked ? (
                   <div className="w-16 h-control flex items-center justify-center px-2 rounded-lg border border-border-default bg-surface-secondary text-sm font-mono select-none text-foreground-muted">
@@ -261,20 +267,20 @@ export function LocationForm({
         })}
       </div>
       <div>
-        <label className={labelCls}>Notes (optional)</label>
+        <label className={labelCls}>{t('shelvingParts.locationForm.notes')}</label>
         <input
           value={notes}
           onChange={e => setNotes(e.target.value)}
           className={inputCls}
-          placeholder="e.g. Fragile items only"
+          placeholder={t('shelvingParts.locationForm.notesPlaceholder')}
         />
       </div>
       <div className="flex gap-2 pt-1">
         <button type="submit" disabled={saving} className={btnPrimary}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('shelvingParts.saving') : tc('actions.save')}
         </button>
         <button type="button" onClick={onCancel} className={btnSecondary}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
       </div>
     </form>
@@ -292,10 +298,13 @@ export function StockRow({
   siblingLocations: ShelfLocation[]
   onRefresh: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
   const canWrite = useCanWrite('shelving')
   const factor = Number(row.unit_factor) || 1
   const isContinuous = ['length', 'weight', 'area', 'volume'].includes(row.unit_dimension ?? '')
-  const unitLabel = row.unit_label || 'unit'
+  const unitLabel = row.unit_label || t('shelvingParts.stock.unit')
 
   function toSell(baseQty: number): string {
     const v = baseQty / factor
@@ -375,25 +384,25 @@ export function StockRow({
 
   async function doMove() {
     if (!destId) {
-      setErr('Select destination')
+      setErr(t('shelvingParts.stock.selectDestination'))
       return
     }
     let qty: number
     if (isPerishableWithBatches) {
       qty = totalBatchMoveQty
       if (qty <= 0) {
-        setErr('Select at least one batch to move')
+        setErr(t('shelvingParts.stock.selectBatch'))
         return
       }
     } else {
       const sellVal = isContinuous ? parseFloat(moveQty) : parseInt(moveQty)
       if (!sellVal || sellVal <= 0) {
-        setErr('Enter valid quantity')
+        setErr(t('shelvingParts.stock.invalidQty'))
         return
       }
       qty = toBase(sellVal)
       if (qty <= 0) {
-        setErr('Enter valid quantity')
+        setErr(t('shelvingParts.stock.invalidQty'))
         return
       }
     }
@@ -456,14 +465,14 @@ export function StockRow({
               <button
                 onClick={saveQty}
                 disabled={saving}
-                aria-label="Save"
+                aria-label={tc('actions.save')}
                 className="w-8 h-8 flex items-center justify-center rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setEditing(false)}
-                aria-label="Cancel"
+                aria-label={tc('actions.cancel')}
                 className="w-8 h-8 flex items-center justify-center rounded-lg border border-border-default hover:bg-surface-secondary text-foreground-secondary transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
@@ -504,7 +513,7 @@ export function StockRow({
               }}
               className="px-2.5 h-control-sm rounded-lg text-xs font-medium border border-border-default bg-surface hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
             >
-              Move
+              {t('shelvingParts.stock.move')}
             </button>
           )}
         </div>
@@ -515,10 +524,10 @@ export function StockRow({
           <table className="w-full text-xs">
             <thead className="bg-surface border-b border-border-default">
               <tr>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Lot</th>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Mfg</th>
-                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Expiry</th>
-                <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">Qty</th>
+                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
+                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.mfg')}</th>
+                <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
+                <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">{t('shelvingParts.stock.qty')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
@@ -530,14 +539,14 @@ export function StockRow({
                       <td className="px-3 py-2 font-mono text-foreground">
                         {b.lot_number || <span className="text-foreground-muted">—</span>}
                         {idx === 0 && (
-                          <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium">
+                          <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
                             FIFO
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-foreground-muted">
                         {b.manufacture_date ? (
-                          new Date(b.manufacture_date).toLocaleDateString('en-IN', {
+                          f.date(b.manufacture_date, {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
@@ -548,7 +557,7 @@ export function StockRow({
                       </td>
                       <td className={`px-3 py-2 ${expiryColor(b.expiry_date)}`}>
                         {b.expiry_date ? (
-                          new Date(b.expiry_date).toLocaleDateString('en-IN', {
+                          f.date(b.expiry_date, {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
@@ -595,15 +604,15 @@ export function StockRow({
         <div className="mt-3 pt-3 border-t border-border-default space-y-3">
           {/* Destination picker */}
           <div>
-            <label className={labelCls}>To location</label>
+            <label className={labelCls}>{t('shelvingParts.stock.toLocation')}</label>
             <AdminSelect
               options={[
-                { value: '', label: 'Select…' },
+                { value: '', label: t('shelvingParts.stock.select') },
                 ...siblingLocations.filter(l => l.id !== locationId).map(l => ({ value: l.id, label: l.display_code })),
               ]}
               value={destId}
               onChange={v => setDestId(v)}
-              placeholder="Select…"
+              placeholder={t('shelvingParts.stock.select')}
               sm
             />
           </div>
@@ -615,10 +624,10 @@ export function StockRow({
                 <thead className="bg-surface border-b border-border-default">
                   <tr>
                     <th className="px-3 py-1.5 w-7"></th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Lot</th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Expiry</th>
-                    <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">Avail</th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Move qty</th>
+                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.lot')}</th>
+                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.expiry')}</th>
+                    <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">{t('shelvingParts.stock.avail')}</th>
+                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">{t('shelvingParts.stock.moveQty')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -665,17 +674,17 @@ export function StockRow({
                             className="accent-accent-500"
                           />
                         </td>
-                        <td data-label="Lot" className="px-3 py-2 font-mono text-foreground">
+                        <td data-label={t('shelvingParts.stock.lot')} className="px-3 py-2 font-mono text-foreground">
                           {b.lot_number || <span className="text-foreground-muted">—</span>}
                           {idx === 0 && (
-                            <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium">
+                            <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium" /* i18n-ignore */>
                               FIFO
                             </span>
                           )}
                         </td>
-                        <td data-label="Expiry" className={`px-3 py-2 ${expiryColor(b.expiry_date)}`}>
+                        <td data-label={t('shelvingParts.stock.expiry')} className={`px-3 py-2 ${expiryColor(b.expiry_date)}`}>
                           {b.expiry_date ? (
-                            new Date(b.expiry_date).toLocaleDateString('en-IN', {
+                            f.date(b.expiry_date, {
                               day: 'numeric',
                               month: 'short',
                               year: 'numeric',
@@ -684,8 +693,8 @@ export function StockRow({
                             <span className="text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td data-label="Avail" className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
-                        <td data-label="Move qty" className="px-3 py-2" onClick={e => e.stopPropagation()}>
+                        <td data-label={t('shelvingParts.stock.avail')} className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
+                        <td data-label={t('shelvingParts.stock.moveQty')} className="px-3 py-2" onClick={e => e.stopPropagation()}>
                           {checked ? (
                             <div className="flex items-center gap-1">
                               <button
@@ -736,17 +745,18 @@ export function StockRow({
               </table>
               {totalBatchMoveQty > 0 && (
                 <div className="px-3 py-2 bg-surface border-t border-border-default text-xs text-foreground-muted text-right">
-                  Total to move:{' '}
-                  <span className="font-semibold text-foreground">
-                    {toSell(totalBatchMoveQty)} {unitLabel}
-                  </span>
+                  {t.rich('shelvingParts.stock.totalToMove', {
+                    amount: toSell(totalBatchMoveQty),
+                    unit: unitLabel,
+                    b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                  })}
                 </div>
               )}
             </div>
           ) : (
             /* Plain qty input for non-perishable */
             <div className="w-24">
-              <label className={labelCls}>Qty ({unitLabel})</label>
+              <label className={labelCls}>{t('shelvingParts.stock.qtyWithUnit', { unit: unitLabel })}</label>
               <input
                 type="number"
                 value={moveQty}
@@ -765,13 +775,13 @@ export function StockRow({
               disabled={saving || (isPerishableWithBatches ? totalBatchMoveQty === 0 : false)}
               className="px-4 h-control-sm whitespace-nowrap rounded-lg text-xs font-medium bg-accent-500 hover:bg-accent-600 text-white transition-colors disabled:opacity-50"
             >
-              {saving ? '…' : 'Move'}
+              {saving ? '…' : t('shelvingParts.stock.move')}
             </button>
             <button
               onClick={() => setMoving(false)}
               className="px-3 h-control-sm rounded-lg text-xs font-medium border border-border-default bg-surface hover:bg-surface-secondary text-foreground-secondary transition-colors"
             >
-              Cancel
+              {tc('actions.cancel')}
             </button>
           </div>
         </div>
@@ -789,6 +799,8 @@ export function AssignStockForm({
   onSave: () => void
   onCancel: () => void
 }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<{
     productId: string
@@ -833,7 +845,7 @@ export function AssignStockForm({
       label: item.label,
       inventoryQty,
       unallocatedQty: null,
-      unitLabel: 'unit',
+      unitLabel: t('shelvingParts.stock.unit'),
       unitFactor: 1,
       unitStep: 1,
       isContinuous: false,
@@ -864,7 +876,7 @@ export function AssignStockForm({
         shelfTotal = (data.locations || []).reduce((s: number, l: { quantity: number }) => s + (l.quantity || 0), 0)
       }
 
-      let unitLabel = 'unit',
+      let unitLabel = t('shelvingParts.stock.unit'),
         unitFactor = 1,
         unitStep = 1,
         isContinuous = false
@@ -904,19 +916,19 @@ export function AssignStockForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!selected) {
-      setErr('Select a product first')
+      setErr(t('shelvingParts.assign.selectProduct'))
       return
     }
     // qty entered in sell units — convert to base units for API
     const qtyInSellUnits = selected.isContinuous ? parseFloat(qty) : parseInt(qty)
     if (!qtyInSellUnits || qtyInSellUnits <= 0) {
-      setErr('Enter valid quantity')
+      setErr(t('shelvingParts.stock.invalidQty'))
       return
     }
     const qtyInBaseUnits = Math.round(qtyInSellUnits * selected.unitFactor)
     if (selected.unallocatedQty !== null && qtyInBaseUnits > selected.unallocatedQty) {
       const maxSellUnits = toSellUnits(selected.unallocatedQty, selected.unitFactor, selected.isContinuous)
-      setErr(`Only ${maxSellUnits} ${selected.unitLabel}(s) unallocated`)
+      setErr(t('shelvingParts.assign.onlyUnallocated', { amount: String(maxSellUnits), unit: selected.unitLabel }))
       return
     }
     setSaving(true)
@@ -961,14 +973,16 @@ export function AssignStockForm({
   const maxQtyInSellUnits =
     unallocatedBase !== null ? Number(toSellUnits(unallocatedBase, factor, isContinuous)) : undefined
 
-  const unitLabel = selected?.unitLabel ?? 'unit'
+  const unitLabel = selected?.unitLabel ?? t('shelvingParts.stock.unit')
   const fillPct = inventoryBase > 0 && allocatedBase !== null ? Math.round((allocatedBase / inventoryBase) * 100) : 0
 
   return (
     <form onSubmit={submit} className="space-y-3 p-4 bg-surface-secondary rounded-xl border border-border-default">
       <p className="text-sm font-medium text-foreground">
-        Assign stock to{' '}
-        <span className="font-mono text-accent-500">{location.display_code}</span>
+        {t.rich('shelvingParts.assign.title', {
+          code: location.display_code,
+          loc: chunks => <span className="font-mono text-accent-500">{chunks}</span>,
+        })}
       </p>
       {err && (
         <div className="rounded-lg bg-red-500/5 border border-red-500/40 px-3 py-2 text-xs text-red-600 dark:text-red-400">
@@ -976,7 +990,7 @@ export function AssignStockForm({
         </div>
       )}
       <div>
-        <label className={labelCls}>Product / SKU</label>
+        <label className={labelCls}>{t('shelvingParts.assign.productSku')}</label>
         <AdminTypeahead
           type="label_products"
           value={query}
@@ -985,7 +999,7 @@ export function AssignStockForm({
             if (!v) setSelected(null)
           }}
           onSelect={handleSelect}
-          placeholder="Search product or SKU…"
+          placeholder={t('shelvingParts.assign.searchPlaceholder')}
         />
       </div>
 
@@ -996,7 +1010,7 @@ export function AssignStockForm({
           ) : unallocatedBase !== null ? (
             <>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-foreground-muted">Total inventory</span>
+                <span className="text-foreground-muted">{t('shelvingParts.assign.totalInventory')}</span>
                 <span className="font-medium text-foreground">
                   {inventoryDisplay} {unitLabel}
                 </span>
@@ -1009,15 +1023,16 @@ export function AssignStockForm({
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-foreground-muted">
-                  On shelves:{' '}
-                  <span className="font-medium text-foreground">
-                    {allocatedDisplay} {unitLabel}
-                  </span>
+                  {t.rich('shelvingParts.assign.onShelves', {
+                    amount: String(allocatedDisplay),
+                    unit: unitLabel,
+                    b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                  })}
                 </span>
                 {unallocatedBase > 0 ? (
-                  <span className="text-green-600 dark:text-green-400 font-medium">{unallocatedDisplay} available</span>
+                  <span className="text-green-600 dark:text-green-400 font-medium">{t('shelvingParts.assign.available', { amount: String(unallocatedDisplay) })}</span>
                 ) : (
-                  <span className="text-amber-600 dark:text-amber-400 font-medium">All allocated</span>
+                  <span className="text-amber-600 dark:text-amber-400 font-medium">{t('shelvingParts.assign.allAllocated')}</span>
                 )}
               </div>
             </>
@@ -1027,7 +1042,7 @@ export function AssignStockForm({
 
       {selected && (
         <div>
-          <label className={labelCls}>Quantity to assign ({unitLabel})</label>
+          <label className={labelCls}>{t('shelvingParts.assign.quantity', { unit: unitLabel })}</label>
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -1045,7 +1060,7 @@ export function AssignStockForm({
                 onClick={() => setQty(String(unallocatedDisplay))}
                 className="shrink-0 px-3 h-control-sm rounded-lg text-xs font-medium border border-border-default bg-surface hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors whitespace-nowrap"
               >
-                All ({unallocatedDisplay})
+                {t('shelvingParts.assign.all', { amount: String(unallocatedDisplay) })}
               </button>
             )}
           </div>
@@ -1058,10 +1073,10 @@ export function AssignStockForm({
           disabled={saving || !selected || loadingAvail || unallocatedBase === 0}
           className={btnPrimary}
         >
-          {saving ? 'Saving…' : 'Assign'}
+          {saving ? t('shelvingParts.saving') : t('shelvingParts.assign.submit')}
         </button>
         <button type="button" onClick={onCancel} className={btnSecondary}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
       </div>
     </form>

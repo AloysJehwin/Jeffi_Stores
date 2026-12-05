@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { ListFilters, PageHeader, useFilterQuery } from '@/components/admin/kit'
 import { isListUrl } from '@/lib/admin/filter-url'
@@ -8,25 +9,28 @@ import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import PackingSlipsClient from '../PackingSlipsClient'
 import { PACKING_KPIS } from './overview-kpis'
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'slips', label: 'Packing slips' },
-] as const
-type Tab = (typeof TABS)[number]['id']
+type Tab = 'overview' | 'slips'
 
 export default function PackingSlipsTabs() {
+  const t = useTranslations('admin.commerce')
   // Links carrying slip filters and no tab open the slips tab.
   const [tab, setTab] = useTab<Tab>(['overview', 'slips'], 'overview', {
     legacy: sp => (isListUrl(Object.fromEntries(sp), PACKING_FIELDS) ? 'slips' : null),
   })
   const filters = useFilterQuery(PACKING_FIELDS, { omit: ['from', 'to'] })
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'overview', label: t('packingSlips.tabs.overview') },
+    { id: 'slips', label: t('packingSlips.tabs.slips') },
+  ]
+  // i18n-keys: admin.commerce.packingSlips.kpi.*
+  const kpis = PACKING_KPIS.map(k => t(`packingSlips.kpi.${k}`))
   const header = (
     <>
       <div className="mb-5">
-        <PageHeader title="Packing Slips" description="Packing slips, shipping labels and invoices for each order" />
+        <PageHeader title={t('packingSlips.title')} description={t('packingSlips.description')} />
       </div>
       <div className="mb-5">
-        <Tabs tabs={[...TABS]} value={tab} onChange={setTab} />
+        <Tabs tabs={tabs} value={tab} onChange={setTab} />
       </div>
     </>
   )
@@ -39,9 +43,9 @@ export default function PackingSlipsTabs() {
         endpoint="/api/admin/packing-slips/overview"
         fallback="7d"
         query={filters}
-        kpis={PACKING_KPIS}
+        kpis={kpis}
         filters={
-          <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} period noun="Orders" tab="overview" exportable />
+          <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} period noun={t('packingSlips.ordersNoun')} tab="overview" exportable />
         }
       />
     </div>

@@ -1,25 +1,29 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { OverviewPanel, useTab } from '../../orders/_components/overview-shared'
 import { LABELS_KPIS } from './overview-kpis'
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'labels', label: 'Label generator' },
-] as const
-type View = (typeof TABS)[number]['id']
+type View = 'overview' | 'labels'
 
 // The generator owns ?tab (product / batch / serial), so the page switch uses ?view.
 export default function LabelsTabs({ generator }: { generator: React.ReactNode }) {
+  const t = useTranslations('admin.commerce')
   const [view, setView] = useTab<View>(['overview', 'labels'], 'overview', {
     param: 'view',
     legacy: sp => (sp.get('tab') ? 'labels' : null),
   })
+  const tabs: { id: View; label: string }[] = [
+    { id: 'overview', label: t('labels.overview.tab') },
+    { id: 'labels', label: t('labels.overview.generatorTab') },
+  ]
+  // i18n-keys: admin.commerce.labels.kpi.*
+  const kpis = LABELS_KPIS.map(k => t(`labels.kpi.${k}`))
   return (
     <div className="space-y-5">
-      <Tabs tabs={[...TABS]} value={view} onChange={setView} />
-      {view === 'overview' ? <OverviewPanel endpoint="/api/admin/labels/overview" kpis={LABELS_KPIS} /> : generator}
+      <Tabs tabs={tabs} value={view} onChange={setView} />
+      {view === 'overview' ? <OverviewPanel endpoint="/api/admin/labels/overview" kpis={kpis} /> : generator}
     </div>
   )
 }

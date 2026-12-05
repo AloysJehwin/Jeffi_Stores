@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import {
   InfiniteFooter,
   ListFilters,
@@ -32,6 +34,7 @@ import {
   useDocumentSet,
   type DocKey,
   type DocOrder,
+  type SkippedDocs,
 } from './_components/order-documents'
 
 interface Order extends DocOrder {
@@ -51,21 +54,45 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: TONE_CLS.red,
 }
 
-const SORT_COLS: SortCol[] = [
-  { key: 'order', label: 'Order #' },
-  { key: 'customer', label: 'Customer' },
-  { key: 'created_at', label: 'Date', type: 'date' },
-  { key: 'status', label: 'Status' },
-  { key: 'total', label: 'Total', type: 'number' },
-]
-const col = (k: string) => SORT_COLS.find(c => c.key === k)!
+// Statuses with a `packingSlips.status.*` message; others show as title case.
+const KNOWN_STATUSES = new Set([
+  'pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancelled',
+  'cancel_requested', 'cancel_rejected', 'return_requested', 'return_approved', 'return_received', 'return_rejected',
+  'returned', 'refunded',
+])
 
-function statusLabel(s: string) {
+function titleCase(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
 // header: the page title and tab bar, from the tabs wrapper.
 export default function PackingSlipsClient({ header }: { header?: React.ReactNode }) {
+  const t = useTranslations('admin.commerce')
+  const f = createFormatters(useLocale())
+  const sortCols: SortCol[] = [
+    { key: 'order', label: t('packingSlips.cols.order') },
+    { key: 'customer', label: t('packingSlips.cols.customer') },
+    { key: 'created_at', label: t('packingSlips.cols.date'), type: 'date' },
+    { key: 'status', label: t('packingSlips.cols.status') },
+    { key: 'total', label: t('packingSlips.cols.total'), type: 'number' },
+  ]
+  const col = (k: string) => sortCols.find(c => c.key === k)!
+  // i18n-keys: admin.commerce.packingSlips.status.*
+  const statusLabel = (s: string) => (KNOWN_STATUSES.has(s) ? t(`packingSlips.status.${s}`) : titleCase(s))
+  // "no invoice for #1043, #1051 · …"
+  const skippedText = (left: SkippedDocs | string) =>
+    typeof left === 'string'
+      ? left
+      : DOC_ORDER.filter(d => left[d]?.length)
+          .map(d => {
+            const nums = left[d]!
+            const numbers = nums.slice(0, 3).map(n => `#${n}`).join(', ')
+            // i18n-keys: admin.commerce.packingSlips.skipped.*
+            if (nums.length <= 3) return t(`packingSlips.skipped.${d}`, { numbers })
+            // i18n-keys: admin.commerce.packingSlips.skippedMore.*
+            return t(`packingSlips.skippedMore.${d}`, { numbers, count: nums.length - 3 })
+          })
+          .join(' · ')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [downloading, setDownloading] = useState(false)
   // `${orderId}:${doc|'set'}` while that row's download is being built.
@@ -128,9 +155,9 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     setDownloading(true)
     try {
       const skipped = await downloadDocuments({ orderIds: ids }, docSet)
-      if (skipped) toast.warning(`Downloaded ${ids.length} orders, but ${skipped}.`)
+      if (skipped) toast.warning(t('packingSlips.downloadedSkipped', { count: ids.length, skipped: skippedText(skipped) }))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(e.message || t('packingSlips.downloadFailed'))
     } finally {
       setDownloading(false)
     }
@@ -141,26 +168,27 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     setBusy(key)
     try {
       const skipped = await downloadDocuments({ orderId: order.id }, docs === 'set' ? docSet : { ...docSet, docs })
-      if (skipped) toast.warning(`Downloaded #${order.order_number}, but ${skipped}.`)
+      if (skipped) toast.warning(t('packingSlips.downloadedRowSkipped', { number: order.order_number, skipped: skippedText(skipped) }))
     } catch (e: any) {
-      toast.error(e.message)
+      toast.error(e.message || t('packingSlips.downloadFailed'))
     } finally {
       setBusy(null)
     }
   }
 
   const rowDocs = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
-  const setLabel = docSet.docs.map(d => DOC_META[d].label.toLowerCase()).join(' + ')
+  // i18n-keys: admin.commerce.packingSlips.docNames.*
+  const setLabel = docSet.docs.map(d => t(`packingSlips.docNames.${d}`)).join(' + ')
 
   return (
     <div className="p-4 sm:p-6">
       {header}
 
       <div className="mb-5 space-y-2">
-        <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun="Orders" tab="slips" exportable />
+        <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
-            Showing orders from the last {PACKING_DEFAULT_DAYS} days. Pick an order date or search to see older ones.
+            {t('packingSlips.window', { days: PACKING_DEFAULT_DAYS })}
           </p>
         )}
       </div>
@@ -174,9 +202,9 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       <div className="bg-surface-elevated rounded-xl border border-border-default">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
-            Orders
+            {t('packingSlips.ordersHeading')}
             <span className="ml-2 font-normal tabular-nums text-foreground-muted">
-              {list.total != null && list.total > orders.length ? `${orders.length} of ${list.total}` : orders.length}
+              {list.total != null && list.total > orders.length ? t('packingSlips.countOfTotal', { shown: orders.length, total: list.total }) : orders.length}
             </span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -185,26 +213,26 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
               <button
                 onClick={downloadBulk}
                 disabled={downloading}
-                title={`Download ${setLabel} for the selected orders as one PDF`}
+                title={t('packingSlips.bulkTitle', { docs: setLabel })}
                 className="inline-flex items-center gap-2 px-4 h-control-sm whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
               >
                 <Icon d={DOWNLOAD_ICON} />
-                {downloading ? 'Generating…' : `Download Selected (${selectedIds.size})`}
+                {downloading ? t('packingSlips.generating') : t('packingSlips.downloadSelected', { count: selectedIds.size })}
               </button>
             )}
           </div>
         </div>
 
         {orders.length === 0 && list.loading ? (
-          <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} numeric={['Total']} />
+          <LoadingTable bare columns={[...sortCols.map(c => c.label), t('packingSlips.documents')]} numeric={[t('packingSlips.cols.total')]} />
         ) : orders.length === 0 ? (
           <div className="px-4 py-12 text-center text-foreground-muted text-sm sm:px-5">
-            {filters ? 'No orders match the current filters.' : 'No orders found for the selected date range.'}
+            {filters ? t('packingSlips.noMatch') : t('packingSlips.noneInRange')}
           </div>
         ) : (
           <>
             <div className="lg:hidden p-4 space-y-3">
-              <MobileSort cols={SORT_COLS} />
+              <MobileSort cols={sortCols} />
               <PackingSlipsMobileList
                 orders={orders}
                 statusColors={STATUS_COLORS}
@@ -226,8 +254,8 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                         type="checkbox"
                         checked={allSelected}
                         onChange={toggleAll}
-                        aria-label="Select all loaded orders"
-                        title="Select all loaded orders"
+                        aria-label={t('packingSlips.selectAll')}
+                        title={t('packingSlips.selectAll')}
                         className="rounded border-border-default"
                       />
                     </th>
@@ -236,7 +264,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                     <SortTh col={col('created_at')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('status')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('total')} align="right" className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <th className="px-4 py-3 text-right font-semibold text-foreground-secondary">Documents</th>
+                    <th className="px-4 py-3 text-right font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -260,11 +288,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                       </td>
                       <td className="px-4 py-3 text-foreground">{order.customer_name || '—'}</td>
                       <td className="px-4 py-3 text-foreground-secondary">
-                        {new Date(order.created_at).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                        {f.date(order.created_at, { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -275,10 +299,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-foreground font-medium">
                         ₹
-                        {Number(order.total_amount).toLocaleString('en-IN', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
@@ -290,8 +311,10 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                                 type="button"
                                 onClick={() => downloadRow(order, [doc])}
                                 disabled={!ok || busy === `${order.id}:${doc}`}
-                                title={ok ? `Download ${DOC_META[doc].label.toLowerCase()}` : docMissing(order, doc)}
-                                aria-label={`${DOC_META[doc].label} for #${order.order_number}`}
+                                // i18n-keys: admin.commerce.packingSlips.download.*
+                                title={ok ? t(`packingSlips.download.${doc}`) : docMissing(order, doc, t)}
+                                // i18n-keys: admin.commerce.packingSlips.docFor.*
+                                aria-label={t(`packingSlips.docFor.${doc}`, { number: order.order_number })}
                                 className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                               >
                                 <Icon d={DOC_META[doc].icon} />
@@ -302,8 +325,8 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                             type="button"
                             onClick={() => downloadRow(order, 'set')}
                             disabled={!docSet.docs.some(d => docAvailable(order, d)) || busy === `${order.id}:set`}
-                            title={`Download ${setLabel} as one PDF`}
-                            aria-label={`Download chosen documents for #${order.order_number}`}
+                            title={t('packingSlips.setTitle', { docs: setLabel })}
+                            aria-label={t('packingSlips.chosenFor', { number: order.order_number })}
                             className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Icon d={DOWNLOAD_ICON} />
@@ -319,7 +342,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         )}
 
         <div className="px-4 pb-4">
-          <InfiniteFooter shown={orders.length} control={list} noun="orders" />
+          <InfiniteFooter shown={orders.length} control={list} noun={t('packingSlips.footerNoun')} />
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -18,12 +20,11 @@ interface ScannedProduct {
   brand_name: string | null
 }
 
-const INR = (n: number | null) =>
-  n == null
-    ? '—'
-    : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(n))
-
 export default function ScanActionPopup({ role, scopes, host }: { role: string; scopes: string[]; host: string }) {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const f = createFormatters(useLocale())
+  const money = (n: number | null) => (n == null ? '—' : f.money(Number(n)))
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -97,37 +98,37 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
   const actions: { label: string; scope: string; path: string; d: string }[] = product
     ? [
         {
-          label: 'New Cash Sale',
+          label: t('shared.scanPopup.actions.newCashSale'),
           scope: 'invoices:write',
           path: `/admin/cash-sale?${pq}`,
           d: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
         },
         {
-          label: 'New Invoice',
+          label: t('shared.scanPopup.actions.newInvoice'),
           scope: 'invoices:write',
           path: `/admin/invoices?view=edit&${pq}`,
           d: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
         },
         {
-          label: 'New Quotation',
+          label: t('shared.scanPopup.actions.newQuotation'),
           scope: 'quotations:write',
           path: `/admin/quotations?view=editor&${pq}`,
           d: 'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2',
         },
         {
-          label: 'New PO',
+          label: t('shared.scanPopup.actions.newPo'),
           scope: 'inventory:write',
           path: `/admin/purchase-orders/new?${pq}`,
           d: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4',
         },
         {
-          label: 'Edit Product',
+          label: t('shared.scanPopup.actions.editProduct'),
           scope: 'products:write',
           path: `/admin/products/${product.product_id}/edit`,
           d: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
         },
         {
-          label: 'View Stock',
+          label: t('shared.scanPopup.actions.viewStock'),
           scope: 'inventory:read',
           path: `/admin/inventory?tab=ledger&ledger_search=${encodeURIComponent(product.sku)}`,
           d: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4',
@@ -143,13 +144,13 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border-default">
           <p className="text-xs font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">
-            Scanned product
+            {t('shared.scanPopup.title')}
           </p>
           <button
             type="button"
             onClick={close}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
-            aria-label="Close"
+            aria-label={tc('actions.close')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -159,9 +160,9 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
 
         <div className="p-5">
           {loading ? (
-            <p className="text-sm text-foreground-muted text-center py-6">Loading…</p>
+            <p className="text-sm text-foreground-muted text-center py-6">{t('shared.scanPopup.loading')}</p>
           ) : notFound || !product ? (
-            <p className="text-sm text-foreground-muted text-center py-6">Product not found for the scanned label.</p>
+            <p className="text-sm text-foreground-muted text-center py-6">{t('shared.scanPopup.notFound')}</p>
           ) : (
             <>
               <h2 className="text-base font-bold text-foreground leading-tight">{product.name}</h2>
@@ -172,24 +173,24 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div>
-                  <p className="text-[11px] text-foreground-muted">Price</p>
-                  <p className="text-sm font-semibold text-foreground">{INR(product.base_price)}</p>
+                  <p className="text-[11px] text-foreground-muted">{t('shared.scanPopup.price')}</p>
+                  <p className="text-sm font-semibold text-foreground">{money(product.base_price)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-foreground-muted">MRP</p>
-                  <p className="text-sm font-semibold text-foreground">{INR(product.mrp)}</p>
+                  <p className="text-[11px] text-foreground-muted">MRP</p>{/* i18n-ignore */}
+                  <p className="text-sm font-semibold text-foreground">{money(product.mrp)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-foreground-muted">In stock</p>
+                  <p className="text-[11px] text-foreground-muted">{t('shared.scanPopup.inStock')}</p>
                   <p className="text-sm font-semibold text-foreground">{Number(product.inventory_quantity ?? 0)}</p>
                 </div>
               </div>
 
               <div className="mt-5">
-                <p className="text-sm font-semibold text-foreground mb-2">Quick actions</p>
+                <p className="text-sm font-semibold text-foreground mb-2">{t('shared.scanPopup.quickActions')}</p>
                 {actions.length === 0 ? (
                   <p className="text-sm text-foreground-muted py-3 text-center">
-                    You don&apos;t have permission for any product actions.
+                    {t('shared.scanPopup.noPermission')}
                   </p>
                 ) : (
                   <div className="grid grid-cols-3 gap-2.5">

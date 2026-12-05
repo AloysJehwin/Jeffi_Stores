@@ -1,15 +1,18 @@
+import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 import { LABELS_KPIS } from './_components/overview-kpis'
 
 export default function Loading() {
+  const t = useTranslations('admin.commerce')
   return (
-    <PageLoading title="Label Generator" description="Generate and download product labels with barcodes and QR codes">
+    <PageLoading title={t('labels.title')} description={t('labels.description')}>
       <div className="space-y-5">
-        <LoadingTabs tabs={['Overview', 'Label generator']} />
+        <LoadingTabs tabs={[t('labels.overview.tab'), t('labels.overview.generatorTab')]} />
         <div className="space-y-4">
           <Sk className="h-control w-full max-w-2xl rounded-lg" />
-          <LoadingKpis labels={LABELS_KPIS} />
-          <LoadingSection title="Needs attention" lines={3} />
+          {/* i18n-keys: admin.commerce.labels.kpi.* */}
+          <LoadingKpis labels={LABELS_KPIS.map(k => t(`labels.kpi.${k}`))} />
+          <LoadingSection title={t('labels.overview.needsAttention')} lines={3} />
         </div>
       </div>
     </PageLoading>

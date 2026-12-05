@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { MM, SHEET_STOCK, findLabelSpec, type LabelSpec } from '@/lib/documents/label-sizes'
 import { DOT_MM, DOT_PT, layoutLabel, type LabelCodes, type LabelContent, type LabelNote } from '@/lib/documents/label-layout'
 import { batchContent, productContent, scanQuery, serialContent } from '@/lib/documents/label-content'
@@ -37,16 +38,22 @@ export function previewActionUrl(productId = '00000000-0000-0000-0000-0000000000
   return `${origin}/admin/dashboard?${scanQuery(productId, variantId)}`
 }
 
-const CODE_CHOICES: { value: LabelCodes; label: string }[] = [
-  { value: 'both', label: 'Barcode + QR' },
-  { value: 'barcode', label: 'Barcode' },
-  { value: 'qr', label: 'QR' },
-]
+// Screen text for LABEL_NOTES.
+const NOTE_KEYS: Record<LabelNote, 'barcodeOmitted' | 'barcodeReplaced'> = {
+  'barcode-omitted': 'barcodeOmitted',
+  'barcode-replaced': 'barcodeReplaced',
+}
 
 export function CodesToggle({ value, onChange }: { value: LabelCodes; onChange: (value: LabelCodes) => void }) {
+  const t = useTranslations('admin.commerce')
+  const choices: { value: LabelCodes; label: string }[] = [
+    { value: 'both', label: t('labelPreview.barcodeQr') },
+    { value: 'barcode', label: t('labelPreview.barcode') },
+    { value: 'qr', label: 'QR' },
+  ]
   return (
-    <div role="group" aria-label="Codes to print" className="flex h-control rounded-lg border border-border-default overflow-hidden">
-      {CODE_CHOICES.map(c => (
+    <div role="group" aria-label={t('labelPreview.codesToPrint')} className="flex h-control rounded-lg border border-border-default overflow-hidden">
+      {choices.map(c => (
         <button
           key={c.value}
           type="button"
@@ -73,6 +80,7 @@ function LabelArt({
   scale: number
   sheet?: boolean
 }) {
+  const t = useTranslations('admin.commerce')
   const stock = sheet ? SHEET_STOCK[spec.size] : undefined
   const widthMm = stock?.labelW ?? spec.widthMm
   const heightMm = stock?.labelH ?? spec.heightMm
@@ -89,7 +97,7 @@ function LabelArt({
     <div className="flex min-w-0 max-w-full flex-col items-center gap-1.5">
       <svg
         role="img"
-        aria-label="Label preview"
+        aria-label={t('labelPreview.labelPreview')}
         width={Math.round(widthMm * MM * scale)}
         height={Math.round(heightMm * MM * scale)}
         viewBox={`0 0 ${widthMm / DOT_MM} ${heightMm / DOT_MM}`}
@@ -116,7 +124,8 @@ function LabelArt({
       </svg>
       {layout.notes.map(note => (
         <p key={note} className="max-w-[240px] text-center text-[11px] text-amber-700 dark:text-amber-400">
-          {LABEL_NOTES[note]}
+          {/* i18n-keys: admin.commerce.labelPreview.notes.* */}
+          {t(`labelPreview.notes.${NOTE_KEYS[note]}`)}
         </p>
       ))}
     </div>

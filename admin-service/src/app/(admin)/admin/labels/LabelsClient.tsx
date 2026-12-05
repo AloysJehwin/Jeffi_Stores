@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { LabelSpec, LabelSize, MM, SHEET_STOCK } from '@/lib/documents/label-sizes'
 import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
@@ -73,6 +74,7 @@ interface Props {
 }
 
 export default function LabelsClient({ labelSizes, categories }: Props) {
+  const t = useTranslations('admin.commerce')
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -84,16 +86,16 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   // Keep the tab in the URL so browser back/forward (and swipe-back) move between
   // tabs. Sync FROM the URL when it changes externally (back/forward navigation).
   useEffect(() => {
-    const t = searchParams.get('tab') as LabelTab | null
-    const next = t && TAB_KEYS.includes(t) ? t : 'product'
+    const tab = searchParams.get('tab') as LabelTab | null
+    const next = tab && TAB_KEYS.includes(tab) ? tab : 'product'
     setLabelTab(prev => (prev === next ? prev : next))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
-  function changeTab(t: LabelTab) {
-    setLabelTab(t)
+  function changeTab(tab: LabelTab) {
+    setLabelTab(tab)
     const params = new URLSearchParams(searchParams.toString())
-    params.set('tab', t)
+    params.set('tab', tab)
     router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
@@ -249,7 +251,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       })
       if (!res.ok) {
         const data = await res.json()
-        throw new Error(data.error || 'Failed to generate labels')
+        throw new Error(data.error || t('labels.generateFailed'))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -259,7 +261,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: any) {
-      setError(e.message || 'Download failed')
+      setError(e.message || t('labelPreview.downloadFailed'))
     } finally {
       setDownloading(false)
     }
@@ -278,9 +280,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       {/* Label type tabs */}
       <Tabs
         tabs={[
-          { id: 'product' as const, label: 'Product' },
-          { id: 'batch' as const, label: 'Batch product' },
-          { id: 'serial' as const, label: 'Serial product' },
+          { id: 'product' as const, label: t('labels.tabs.product') },
+          { id: 'batch' as const, label: t('labels.tabs.batch') },
+          { id: 'serial' as const, label: t('labels.tabs.serial') },
         ]}
         value={labelTab}
         onChange={changeTab}
@@ -295,7 +297,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Label Size</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labelPreview.labelSize')}</h2>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {labelSizes
                   .filter(spec => spec.size !== 'shelf-card')
@@ -349,12 +351,12 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       onClick={() => setOutputMode(m)}
                       className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors ${outputMode === m ? 'border-amber-500 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                     >
-                      {m === 'thermal' ? 'Thermal (1/page)' : 'A4 sheet'}
+                      {m === 'thermal' ? t('labelPreview.thermalPerPage') : t('labelPreview.a4Sheet')}
                     </button>
                   ))}
                 </div>
                 <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-                  Copies
+                  {t('labelPreview.copies')}
                   <input
                     type="number"
                     min={1}
@@ -367,19 +369,19 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 <button
                   type="button"
                   onClick={() => setShowPrice(v => !v)}
-                  title="Print price on label"
+                  title={t('labelPreview.printPriceTitle')}
                   className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors ${showPrice ? 'border-amber-500 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
-                  Print Price: {showPrice ? 'On' : 'Off'}
+                  {showPrice ? t('labelPreview.printPriceOn') : t('labelPreview.printPriceOff')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setQrAction(v => !v)}
                   disabled={codes === 'barcode'}
-                  title="QR opens quick actions when scanned"
+                  title={t('labelPreview.qrActionTitle')}
                   className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${actionOn ? 'border-amber-500 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
-                  QR Action: {actionOn ? 'On' : 'Off'}
+                  {actionOn ? t('labelPreview.qrActionOn') : t('labelPreview.qrActionOff')}
                 </button>
               </div>
               <button
@@ -389,23 +391,21 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 className="w-full sm:w-auto px-4 h-control rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {downloading
-                  ? 'Generating…'
+                  ? t('labelPreview.generating')
                   : selectedProducts.length === 0
-                    ? 'Select products to download'
-                    : `Download PDF — ${totalLabels} label${totalLabels !== 1 ? 's' : ''}`}
+                    ? t('labels.selectToDownload')
+                    : t('labelPreview.downloadCount', { count: totalLabels })}
               </button>
               {noBarcodeCount > 0 && (
                 <p className="w-full text-xs text-amber-700 dark:text-amber-400">
-                  {noBarcodeCount} of {selectedProducts.length} selected{' '}
-                  {noBarcodeCount === 1 ? 'item has an SKU' : 'items have SKUs'} too long for a barcode on this size. Use a
-                  wider label, or scan the QR code printed instead.
+                  {t('labels.noBarcode', { count: noBarcodeCount, total: selectedProducts.length })}
                 </p>
               )}
             </div>
 
             {/* Category filter + product search */}
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select Products &amp; Variants</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('labels.selectProducts')}</h2>
 
               {/* Category filters */}
               <div className="flex gap-2 mb-3">
@@ -413,10 +413,10 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                   <AdminSelect
                     sm
                     value={selectedMainCat}
-                    placeholder="All categories"
+                    placeholder={t('labels.allCategories')}
                     options={
                       [
-                        { value: '', label: 'All categories' },
+                        { value: '', label: t('labels.allCategories') },
                         ...mainCategories.map(c => ({ value: c.id, label: c.name })),
                       ] as SelectOption[]
                     }
@@ -428,10 +428,10 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     <AdminSelect
                       sm
                       value={selectedSubCat}
-                      placeholder="All subcategories"
+                      placeholder={t('labels.allSubcategories')}
                       options={
                         [
-                          { value: '', label: 'All subcategories' },
+                          { value: '', label: t('labels.allSubcategories') },
                           ...subCategories.map(c => ({ value: c.id, label: c.name })),
                         ] as SelectOption[]
                       }
@@ -446,7 +446,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 <input
                   ref={taInputRef}
                   type="text"
-                  placeholder="Search by name, variant or SKU…"
+                  placeholder={t('labels.searchPlaceholder')}
                   value={query}
                   onChange={e => {
                     setQuery(e.target.value)
@@ -544,7 +544,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     </div>
                   ))}
                 {!searching && searchResults.length === 0 && (
-                  <div className="text-sm text-foreground-muted text-center py-6">No products found</div>
+                  <div className="text-sm text-foreground-muted text-center py-6">{t('labels.noProducts')}</div>
                 )}
                 {!searching &&
                   searchResults.map(p => {
@@ -590,13 +590,13 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
-                    Selected — {selectedProducts.length} item{selectedProducts.length !== 1 ? 's' : ''}
+                    {t('labels.selectedCount', { count: selectedProducts.length })}
                   </h2>
                   <button
                     onClick={() => setSelectedProducts([])}
                     className="text-xs text-foreground-muted hover:text-red-500 transition-colors"
                   >
-                    Clear all
+                    {t('labels.clearAll')}
                   </button>
                 </div>
                 <div className="space-y-1.5">
@@ -621,7 +621,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-foreground-muted mr-0.5">qty</span>
+                        <span className="text-xs text-foreground-muted mr-0.5">{t('labels.qty')}</span>
                         <button
                           onClick={e => {
                             e.stopPropagation()
@@ -667,7 +667,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
           <div className="w-full lg:w-72 shrink-0 admin-sticky-pane">
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('labelPreview.preview')}</h2>
                 <span className="text-xs text-foreground-muted">{activeSize.label}</span>
               </div>
               <p className="text-xs text-foreground-muted mb-3">
@@ -740,7 +740,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     disabled={safePreviewIdx === 0}
                     className="px-3 h-control-sm rounded-lg border border-border-default text-xs font-medium text-foreground-secondary disabled:opacity-40 hover:bg-surface-secondary transition-colors"
                   >
-                    ← Prev
+                    {t('labels.prev')}
                   </button>
                   <span className="text-xs text-foreground-muted">
                     {safePreviewIdx + 1} / {selectedProducts.length}
@@ -750,7 +750,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     disabled={safePreviewIdx === selectedProducts.length - 1}
                     className="px-3 h-control-sm rounded-lg border border-border-default text-xs font-medium text-foreground-secondary disabled:opacity-40 hover:bg-surface-secondary transition-colors"
                   >
-                    Next →
+                    {t('labels.next')}
                   </button>
                 </div>
               )}
@@ -764,16 +764,16 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                   {previewProduct.variant_name ? ` — ${previewProduct.variant_name}` : ''}
                 </p>
               ) : (
-                <p className="text-xs text-foreground-muted text-center mt-2">Select a product to preview</p>
+                <p className="text-xs text-foreground-muted text-center mt-2">{t('labels.selectToPreview')}</p>
               )}
 
               {/* Summary grid */}
               <div className="mt-4 pt-3 border-t border-border-default grid grid-cols-2 gap-y-1.5">
                 {[
-                  ['Size', activeSize.label],
-                  ['Format', outputMode === 'thermal' ? 'Thermal' : 'A4 sheet'],
-                  ['Items', String(selectedProducts.length)],
-                  ['Total labels', totalLabels ? String(totalLabels) : '—'],
+                  [t('labelPreview.size'), activeSize.label],
+                  [t('labelPreview.format'), outputMode === 'thermal' ? t('labelPreview.thermal') : t('labelPreview.a4Sheet')],
+                  [t('labelPreview.items'), String(selectedProducts.length)],
+                  [t('labelPreview.totalLabels'), totalLabels ? String(totalLabels) : '—'],
                 ].map(([label, val]) => (
                   <div key={label} className="contents">
                     <span className="text-xs text-foreground-muted">{label}</span>
@@ -782,7 +782,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 ))}
               </div>
               <p className="mt-3 text-[11px] text-foreground-muted">
-                {stock ? `Sheet stock: ${stock.name}. ` : ''}Print at actual size (100%), not fit to page.
+                {stock ? `${t('labelPreview.sheetStock', { name: stock.name })} ` : ''}
+                {t('labelPreview.actualSize')}
               </p>
             </div>
           </div>
