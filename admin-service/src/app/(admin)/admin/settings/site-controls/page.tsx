@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
-import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
+import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
 import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
@@ -190,6 +190,7 @@ export default async function SiteControlsPage() {
     hasScope(admin.role, adminScopes, BUILTIN_SHORTCUT_SCOPES[field].scope)
   const uaHeader = headersList.get('user-agent') || ''
   const isMac = /mac/i.test(uaHeader) && !/iphone|ipad/i.test(uaHeader)
+  // i18n-keys: admin.core.siteControls.messagingLocks.*
   const t = await getTranslations('admin.core')
 
   return (
@@ -629,7 +630,7 @@ export default async function SiteControlsPage() {
                                 hint={t('siteControls.notifications.smsHint')}
                                 initial={c.flags.smsEnabled}
                                 locked={!!c.locks.sms}
-                                lockedHint={c.locks.sms && MESSAGING_LOCK_HINT[c.locks.sms]}
+                                lockedHint={c.locks.sms && t(`siteControls.messagingLocks.${c.locks.sms}`)}
                               />
                             </FullSpan>
                             <FullSpan>
@@ -639,7 +640,7 @@ export default async function SiteControlsPage() {
                                 hint={t('siteControls.notifications.whatsappHint')}
                                 initial={c.flags.whatsappEnabled}
                                 locked={!!c.locks.whatsapp}
-                                lockedHint={c.locks.whatsapp && MESSAGING_LOCK_HINT[c.locks.whatsapp]}
+                                lockedHint={c.locks.whatsapp && t(`siteControls.messagingLocks.${c.locks.whatsapp}`)}
                               />
                             </FullSpan>
                             {!isTenant && (
@@ -663,7 +664,7 @@ export default async function SiteControlsPage() {
                                   hint={t('siteControls.notifications.pushHint')}
                                   initial={c.flags.pushEnabled}
                                   locked={!!c.locks.push}
-                                  lockedHint={c.locks.push && MESSAGING_LOCK_HINT[c.locks.push]}
+                                  lockedHint={c.locks.push && t(`siteControls.messagingLocks.${c.locks.push}`)}
                                 />
                               </FullSpan>
                               <FullSpan>
@@ -673,7 +674,7 @@ export default async function SiteControlsPage() {
                                   hint={t('siteControls.notifications.marketingPushHint')}
                                   initial={c.flags.marketingPushEnabled}
                                   locked={!!c.locks.push}
-                                  lockedHint={c.locks.push && MESSAGING_LOCK_HINT[c.locks.push]}
+                                  lockedHint={c.locks.push && t(`siteControls.messagingLocks.${c.locks.push}`)}
                                 />
                               </FullSpan>
                               </>

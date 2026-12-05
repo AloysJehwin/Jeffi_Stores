@@ -4559,6 +4559,11 @@
           "description": "Order number (only in order emails; empty elsewhere)"
         }
       }
+    },
+    "messagingLocks": {
+      "addon": "Add SMS & WhatsApp in the ecom portal (Billing) to enable this.",
+      "number": "Waiting for your number to be assigned by Jeffi.",
+      "app": "Add your store app's build ID above to turn this on."
     }
   },
   "homepage": {
@@ -5489,7 +5494,8 @@
       "siteBuilderLive": "The site builder is live, so customers see the pages built there, not these layouts. Edit the site in <link>Site builder</link>, or make the Block builder live again.",
       "siteBuilder": "Site builder",
       "blockBuilder": "Block builder"
-    }
+    },
+    "draftNoun": "homepage"
   },
   "images": {
     "chooseFromGallery": "Choose from Gallery",

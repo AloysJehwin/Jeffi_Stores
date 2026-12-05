@@ -252,7 +252,7 @@ export default async function HomepagePage({
 
         {showDrafts ? (
           <PageDrafts type="homepage">
-            <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun="homepage" />
+            <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
           </PageDrafts>
         ) : (
           <>
@@ -291,7 +291,7 @@ export default async function HomepagePage({
           </section>
         )}
         {!draftId && drafts.length > 0 && (
-          <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun="homepage" />
+          <EntityDrafts drafts={drafts} start={startHomepageDraft} back={base} me={adminId} noun={t('homepage.draftNoun')} />
         )}
         {draftId && params.merge === '1' && (
           <MergeOnLoad
@@ -300,7 +300,7 @@ export default async function HomepagePage({
             closeHref={hrefFor(page)}
           />
         )}
-        {draftId && <DraftBehindBanner info={behind} siblings={drafts.length - 1} noun="homepage" />}
+        {draftId && <DraftBehindBanner info={behind} siblings={drafts.length - 1} noun={t('homepage.draftNoun')} />}
 
         <HomepageLockBanner />
         {siteBuilderOn && (
