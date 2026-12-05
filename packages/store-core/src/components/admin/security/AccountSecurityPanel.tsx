@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import IconButton from '@/components/ui/IconButton'
@@ -37,7 +39,17 @@ interface Overview {
 }
 
 const BASE = '/api/admin/account/security'
-const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }) : '')
+const fmt = (d: string | null | undefined, locale: string) => (d ? formatDate(d, locale, { dateStyle: 'medium' }) : '')
+const camel = (id: string) => id.replace(/_(\w)/g, (_, c) => c.toUpperCase())
+
+function useFactorLabel() {
+  const t = useTranslations('admin.core')
+  // i18n-keys: admin.core.security.factors.*
+  return (m: string) => {
+    const key = `security.factors.${camel(m)}`
+    return t.has(key) ? t(key) : FACTOR_LABELS[m as FactorMethod] || m
+  }
+}
 
 async function call<T = any>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -46,27 +58,32 @@ async function call<T = any>(url: string, method: string, body?: unknown): Promi
     ...(body !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data?.error || 'Something went wrong. Try again.')
+  if (!res.ok) throw new Error(data?.error || '')
   return data as T
 }
 
-
 const B = (props: ComponentProps<typeof FormButton>) => <FormButton type="button" variant="secondary" {...props} />
 
-const ROLE_NAMES: Record<string, string> = { super_admin: 'Store owners', admin: 'Admins', moderator: 'Moderators' }
-const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'None')
+const ROLE_IDS = ['super_admin', 'admin', 'moderator']
 
 /** The platform's sign-in policy, read only: it is set in the controller for every store. */
 function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: string | null }) {
+  const t = useTranslations('admin.core')
+  const label = useFactorLabel()
+  const list = (xs: string[]) => (xs.length ? xs.join(', ') : t('security.none'))
+  // i18n-keys: admin.core.security.roleNames.*
+  const roleNames = (r: string) => (ROLE_IDS.includes(r) ? t(`security.roleNames.${camel(r)}`) : r)
+  // i18n-keys: admin.core.security.stepUp.*
+  const stepUp = (g: keyof typeof STEP_UP_LABELS) => (t.has(`security.stepUp.${g}`) ? t(`security.stepUp.${g}`) : STEP_UP_LABELS[g])
   const rows: [string, string][] = [
-    ['Allowed methods', list(policy.allowedMethods.map(m => FACTOR_LABELS[m]))],
-    ['Passkey required for', list(policy.requirePasskeyRoles.map(r => ROLE_NAMES[r] || r))],
-    ['Methods each admin sets up', `At least ${policy.minFactors}`],
-    ['Confirm again before', [...policy.stepUp.map(g => STEP_UP_LABELS[g]), STEP_UP_LABELS.security].join(', ')],
-    ['A confirmation lasts', `${policy.stepUpMinutes} minutes`],
+    [t('security.policy.allowed'), list(policy.allowedMethods.map(label))],
+    [t('security.policy.passkeyRequired'), list(policy.requirePasskeyRoles.map(roleNames))],
+    [t('security.policy.minFactors'), t('security.policy.atLeast', { count: policy.minFactors })],
+    [t('security.policy.confirmBefore'), [...policy.stepUp.map(stepUp), stepUp('security')].join(', ')],
+    [t('security.policy.lasts'), t('security.policy.minutes', { count: policy.stepUpMinutes })],
   ]
   return (
-    <Card title="Sign-in policy" hint={`Set by the platform for every store${updatedAt ? `, last changed ${when(updatedAt)}` : ''}.`}>
+    <Card title={t('security.policy.title')} hint={updatedAt ? t('security.policy.hintChanged', { when: when(updatedAt) }) : t('security.policy.hint')}>
       <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="min-w-0">
@@ -80,16 +97,17 @@ function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: s
 }
 
 function Codes({ codes }: { codes: string[] }) {
+  const t = useTranslations('admin.core')
   return (
     <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3 space-y-2">
-      <p className="text-sm font-semibold text-yellow-900 dark:text-yellow-200">Save these codes — they will not be shown again.</p>
+      <p className="text-sm font-semibold text-yellow-900 dark:text-yellow-200">{t('security.codes.save')}</p>
       <div className="grid grid-cols-2 gap-2 font-mono text-sm bg-white dark:bg-black/40 p-3 rounded">
         {codes.map(c => (
           <div key={c}>{c}</div>
         ))}
       </div>
       <FormButton type="button" variant="secondary" onClick={() => navigator.clipboard.writeText(codes.join('\n'))}>
-        Copy all codes
+        {t('security.codes.copyAll')}
       </FormButton>
     </div>
   )
@@ -97,6 +115,10 @@ function Codes({ codes }: { codes: string[] }) {
 
 export default function AccountSecurityPanel() {
   const confirm = useConfirm()
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const label = useFactorLabel()
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -110,9 +132,9 @@ export default function AccountSecurityPanel() {
     try {
       setData(await call<Overview>(BASE, 'GET'))
     } catch (e: any) {
-      setError(e.message || 'Could not load your sign-in methods.')
+      setError(e.message || t('security.failed'))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     load()
@@ -125,7 +147,7 @@ export default function AccountSecurityPanel() {
       await fn()
       await load()
     } catch (e: any) {
-      if (!(e instanceof PasskeyCancelled)) setError(e.message || 'Something went wrong. Try again.')
+      if (!(e instanceof PasskeyCancelled)) setError(e.message || t('security.failed'))
     } finally {
       setBusy(false)
     }
@@ -134,14 +156,13 @@ export default function AccountSecurityPanel() {
   if (!data) {
     return (
       <div className="p-4 sm:p-6">
-        {error ? <ErrorState title="Could not load your sign-in methods" body={error} actionNode={<FormButton type="button" variant="secondary" onClick={() => { setError(''); load() }}>Try again</FormButton>} /> : <FormSkeleton sections={2} />}
+        {error ? <ErrorState title={t('security.loadFailed')} body={error} actionNode={<FormButton type="button" variant="secondary" onClick={() => { setError(''); load() }}>{tc('actions.retry')}</FormButton>} /> : <FormSkeleton sections={2} />}
       </div>
     )
   }
 
   const { methods, order, policy, session } = data
   const allowed = (m: SecondFactor) => policy.allowedMethods.includes(m)
-  const label = (m: string) => FACTOR_LABELS[m as FactorMethod] || m
   const elsewhere = methods.passkey.passkeys.length > 0 && !methods.passkey.passkeys.some(p => p.usableHere)
 
   const savePrefs = (next: SecondFactor[]) => run(async () => void (await call(BASE, 'PUT', { methods: next })))
@@ -153,7 +174,7 @@ export default function AccountSecurityPanel() {
   }
 
   const removePasskey = async (p: PasskeyItem) => {
-    const ok = await confirm({ title: 'Remove this passkey?', message: `“${p.name}” will no longer sign you in.`, variant: 'danger', confirmLabel: 'Remove' })
+    const ok = await confirm({ title: t('security.removePasskey.title'), message: t('security.removePasskey.message', { name: p.name }), variant: 'danger', confirmLabel: tc('actions.remove') })
     if (ok) run(async () => void (await call(`${BASE}/passkeys/${p.id}`, 'DELETE')))
   }
 
@@ -180,12 +201,12 @@ export default function AccountSecurityPanel() {
     })
 
   const removeTotp = async () => {
-    const ok = await confirm({ title: 'Remove the authenticator app?', message: 'Your authenticator app will stop working for sign-in.', variant: 'danger', confirmLabel: 'Remove' })
+    const ok = await confirm({ title: t('security.removeTotp.title'), message: t('security.removeTotp.message'), variant: 'danger', confirmLabel: tc('actions.remove') })
     if (ok) run(async () => void (await call(`${BASE}/totp`, 'DELETE')))
   }
 
   const regenerate = async () => {
-    const ok = await confirm({ title: 'Regenerate recovery codes?', message: 'Your old recovery codes will stop working immediately.', variant: 'danger', confirmLabel: 'Regenerate' })
+    const ok = await confirm({ title: t('security.regenerate.title'), message: t('security.regenerate.message'), variant: 'danger', confirmLabel: t('security.regenerate.confirm') })
     if (ok) run(async () => setCodes((await call('/api/admin/mfa/recovery-codes', 'POST')).recovery_codes || []))
   }
 
@@ -203,17 +224,17 @@ export default function AccountSecurityPanel() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4 items-start">
-        <Card title="Sign-in methods" hint="Changes here ask you to confirm with a passkey or authenticator code first." flush>
+        <Card title={t('security.methods.title')} hint={t('security.methods.hint')} flush>
           <div className="divide-y divide-border-default border-t border-border-default">
             <div className={row}>
               <div className={head}>
                 <div>
-                  <h3 className={title}>{FACTOR_LABELS.passkey}</h3>
-                  <p className={sub}>{methods.passkey.passkeys.length ? `${methods.passkey.passkeys.length} registered` : 'None yet'}</p>
+                  <h3 className={title}>{label('passkey')}</h3>
+                  <p className={sub}>{methods.passkey.passkeys.length ? t('security.passkeys.registered', { count: methods.passkey.passkeys.length }) : t('security.passkeys.noneYet')}</p>
                 </div>
                 {data.passkeysHere && allowed('passkey') && adding === null && (
                   <B disabled={busy} onClick={() => setAdding(defaultPasskeyName())}>
-                    Add a passkey
+                    {t('security.passkeys.add')}
                   </B>
                 )}
               </div>
@@ -233,24 +254,24 @@ export default function AccountSecurityPanel() {
                               })
                             }}
                           >
-                            <TextInput aria-label="Passkey name" autoFocus value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} className="min-w-0 flex-1" maxLength={80} />
+                            <TextInput aria-label={t('security.passkeys.name')} autoFocus value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} className="min-w-0 flex-1" maxLength={80} />
                             <FormButton type="submit" disabled={busy}>
-                              Save
+                              {tc('actions.save')}
                             </FormButton>
-                            <B onClick={() => setRenaming(null)}>Cancel</B>
+                            <B onClick={() => setRenaming(null)}>{tc('actions.cancel')}</B>
                           </form>
                         ) : (
                           <p title={p.name} className="text-sm font-medium text-foreground truncate">{p.name}</p>
                         )}
                         <p className={sub}>
-                          Added {fmt(p.created_at)} · {p.last_used_at ? `Last used ${fmt(p.last_used_at)}` : 'Never used'} · {p.backed_up ? 'Synced' : 'This device'}
-                          {!p.usableHere && ' · Not usable on this address'}
+                          {t('security.passkeys.added', { date: fmt(p.created_at, locale) })} · {p.last_used_at ? t('security.passkeys.lastUsed', { date: fmt(p.last_used_at, locale) }) : t('security.passkeys.neverUsed')} · {p.backed_up ? t('security.passkeys.synced') : t('security.passkeys.thisDevice')}
+                          {!p.usableHere && ` · ${t('security.passkeys.notUsableHere')}`}
                         </p>
                       </div>
                       {renaming?.id !== p.id && (
                         <div className="flex shrink-0 gap-1">
-                          <IconButton size="sm" icon={ACTION_ICONS.edit.icon} label="Rename" onClick={() => setRenaming({ id: p.id, name: p.name })} />
-                          <IconButton size="sm" variant="danger" icon={ACTION_ICONS.delete.icon} label="Remove" disabled={busy} onClick={() => removePasskey(p)} />
+                          <IconButton size="sm" icon={ACTION_ICONS.edit.icon} label={t('security.passkeys.rename')} onClick={() => setRenaming({ id: p.id, name: p.name })} />
+                          <IconButton size="sm" variant="danger" icon={ACTION_ICONS.delete.icon} label={tc('actions.remove')} disabled={busy} onClick={() => removePasskey(p)} />
                         </div>
                       )}
                     </li>
@@ -265,30 +286,36 @@ export default function AccountSecurityPanel() {
                     addPasskey()
                   }}
                 >
-                  <TextInput aria-label="New passkey name" value={adding} onChange={e => setAdding(e.target.value)} className="min-w-0 flex-1" maxLength={80} />
+                  <TextInput aria-label={t('security.passkeys.newName')} value={adding} onChange={e => setAdding(e.target.value)} className="min-w-0 flex-1" maxLength={80} />
                   <FormButton type="submit" disabled={busy}>
-                    Create passkey
+                    {t('security.passkeys.create')}
                   </FormButton>
-                  <B onClick={() => setAdding(null)}>Cancel</B>
+                  <B onClick={() => setAdding(null)}>{tc('actions.cancel')}</B>
                 </form>
               )}
-              {!data.passkeysHere && <p className={sub}>Passkeys can’t be added from this address.</p>}
+              {!data.passkeysHere && <p className={sub}>{t('security.passkeys.cannotAdd')}</p>}
             </div>
 
             <div className={row}>
               <div className={head}>
                 <div>
-                  <h3 className={title}>{FACTOR_LABELS.totp}</h3>
-                  <p className={sub}>{methods.totp.enabled ? `Enabled${methods.totp.enrolledAt ? ` · set up ${fmt(methods.totp.enrolledAt)}` : ''}` : 'Not set up'}</p>
+                  <h3 className={title}>{label('totp')}</h3>
+                  <p className={sub}>
+                    {!methods.totp.enabled
+                      ? t('security.totp.notSetUp')
+                      : methods.totp.enrolledAt
+                        ? t('security.totp.enabledSince', { date: fmt(methods.totp.enrolledAt, locale) })
+                        : t('security.totp.enabled')}
+                  </p>
                 </div>
                 {!totp && allowed('totp') && (
                   <div className="flex gap-2">
                     <B disabled={busy} onClick={startTotp}>
-                      {methods.totp.enabled ? 'Replace' : 'Set up'}
+                      {methods.totp.enabled ? t('security.totp.replace') : t('security.totp.setUp')}
                     </B>
                     {methods.totp.enabled && (
                       <B disabled={busy} onClick={removeTotp}>
-                        Remove
+                        {tc('actions.remove')}
                       </B>
                     )}
                   </div>
@@ -297,9 +324,9 @@ export default function AccountSecurityPanel() {
               {totp && (
                 <div className="space-y-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={totp.qr_data_url} alt="Authenticator QR code" width={160} height={160} className="rounded-lg border border-border-default bg-white" />
+                  <img src={totp.qr_data_url} alt={t('security.totp.qrAlt')} width={160} height={160} className="rounded-lg border border-border-default bg-white" />
                   <p className={sub}>
-                    Or enter this key: <span className="font-mono text-foreground break-all">{totp.secret}</span>
+                    {t.rich('security.totp.orKey', { secret: totp.secret, key: chunks => <span className="font-mono text-foreground break-all">{chunks}</span> })}
                   </p>
                   <form
                     className="flex gap-2 flex-wrap"
@@ -308,11 +335,11 @@ export default function AccountSecurityPanel() {
                       confirmTotp()
                     }}
                   >
-                    <TextInput aria-label="6-digit code" inputMode="numeric" maxLength={6} value={totpCode} onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" className="w-36 font-mono tracking-widest" />
+                    <TextInput aria-label={t('security.totp.code')} inputMode="numeric" maxLength={6} value={totpCode} onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" className="w-36 font-mono tracking-widest" />
                     <FormButton type="submit" disabled={busy || totpCode.length !== 6}>
-                      Confirm
+                      {tc('actions.confirm')}
                     </FormButton>
-                    <B onClick={() => setTotp(null)}>Cancel</B>
+                    <B onClick={() => setTotp(null)}>{tc('actions.cancel')}</B>
                   </form>
                 </div>
               )}
@@ -321,33 +348,33 @@ export default function AccountSecurityPanel() {
             <div className={row}>
               <div className={head}>
                 <div>
-                  <h3 className={title}>{FACTOR_LABELS.phone}</h3>
-                  <p className={sub}>{methods.phone.verified ? `Sent to ${methods.phone.number}` : 'Verify a mobile number in Settings › Account first'}</p>
+                  <h3 className={title}>{label('phone')}</h3>
+                  <p className={sub}>{methods.phone.verified ? t('security.sentTo', { to: String(methods.phone.number) }) : t('security.verifyPhoneFirst')}</p>
                 </div>
-                {methods.phone.verified && allowed('phone') && <Toggle checked={methods.phone.on} disabled={busy} onChange={on => setFactor('phone', on)} label={methods.phone.on ? 'On' : 'Off'} />}
+                {methods.phone.verified && allowed('phone') && <Toggle checked={methods.phone.on} disabled={busy} onChange={on => setFactor('phone', on)} label={methods.phone.on ? t('security.on') : t('security.off')} />}
               </div>
             </div>
 
             <div className={row}>
               <div className={head}>
                 <div>
-                  <h3 className={title}>{FACTOR_LABELS.email_otp}</h3>
-                  <p className={sub}>{methods.email_otp.address ? `Sent to ${methods.email_otp.address}` : 'No email address on this account'}</p>
+                  <h3 className={title}>{label('email_otp')}</h3>
+                  <p className={sub}>{methods.email_otp.address ? t('security.sentTo', { to: methods.email_otp.address }) : t('security.noEmail')}</p>
                 </div>
-                {methods.email_otp.address && allowed('email_otp') && <Toggle checked={methods.email_otp.on} disabled={busy} onChange={on => setFactor('email_otp', on)} label={methods.email_otp.on ? 'On' : 'Off'} />}
+                {methods.email_otp.address && allowed('email_otp') && <Toggle checked={methods.email_otp.on} disabled={busy} onChange={on => setFactor('email_otp', on)} label={methods.email_otp.on ? t('security.on') : t('security.off')} />}
               </div>
             </div>
 
             <div className={row}>
               <div className={head}>
                 <div>
-                  <h3 className={title}>{FACTOR_LABELS.recovery_code}s</h3>
+                  <h3 className={title}>{t('security.factors.recoveryCodes')}</h3>
                   <p className={sub}>
-                    Remaining: <span className="font-semibold">{methods.recovery_code.remaining}</span>
+                    {t.rich('security.remaining', { count: methods.recovery_code.remaining, b: chunks => <span className="font-semibold">{chunks}</span> })}
                   </p>
                 </div>
                 <B disabled={busy} onClick={regenerate}>
-                  Generate new codes
+                  {t('security.generateCodes')}
                 </B>
               </div>
               {codes && codes.length > 0 && <Codes codes={codes} />}
@@ -356,37 +383,37 @@ export default function AccountSecurityPanel() {
         </Card>
 
         <div className="space-y-4 min-w-0">
-          <Card title="Order" hint="After your email code or Google, the first method is asked; the rest are fallbacks." flush>
+          <Card title={t('security.order.title')} hint={t('security.order.hint')} flush>
             {order.length === 0 ? (
-              <EmptyState bare title="No sign-in methods set up yet" />
+              <EmptyState bare title={t('security.order.empty')} />
             ) : (
               <ol className="divide-y divide-border-default border-t border-border-default">
                 {order.map((m, i) => (
                   <li key={m} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">{label(m)}</p>
-                      <p className={sub}>{i === 0 ? 'Asked first' : 'Fallback'}</p>
+                      <p className={sub}>{i === 0 ? t('security.order.first') : t('security.order.fallback')}</p>
                     </div>
                     <div className="flex gap-2 shrink-0">
-                      <IconButton size="sm" icon={ArrowUp} label={`Move ${label(m)} up`} disabled={busy || i === 0} onClick={() => move(i, -1)} />
-                      <IconButton size="sm" icon={ArrowDown} label={`Move ${label(m)} down`} disabled={busy || i === order.length - 1} onClick={() => move(i, 1)} />
+                      <IconButton size="sm" icon={ArrowUp} label={t('security.order.moveUp', { method: label(m) })} disabled={busy || i === 0} onClick={() => move(i, -1)} />
+                      <IconButton size="sm" icon={ArrowDown} label={t('security.order.moveDown', { method: label(m) })} disabled={busy || i === order.length - 1} onClick={() => move(i, 1)} />
                     </div>
                   </li>
                 ))}
               </ol>
             )}
-            {elsewhere && <p className={`${sub} px-4 sm:px-5 py-3 border-t border-border-default`}>Your passkey was made on another address, so sign-in here doesn’t ask for it. Add one on this address to use it here.</p>}
+            {elsewhere && <p className={`${sub} px-4 sm:px-5 py-3 border-t border-border-default`}>{t('security.order.elsewhere')}</p>}
           </Card>
 
-          <Card title="This session">
+          <Card title={t('security.session.title')}>
             <div className="text-sm text-foreground space-y-1">
               {session ? (
                 <>
-                  <p>Signed in with {session.methods.map(label).join(' + ') || 'unknown methods'}</p>
-                  <p className={sub}>{session.stepUpAt ? `Last confirmed ${when(session.stepUpAt)}` : 'Not confirmed again since sign-in'}</p>
+                  <p>{t('security.session.signedInWith', { methods: session.methods.map(label).join(' + ') || t('security.session.unknownMethods') })}</p>
+                  <p className={sub}>{session.stepUpAt ? t('security.session.lastConfirmed', { when: when(session.stepUpAt) }) : t('security.session.notConfirmed')}</p>
                 </>
               ) : (
-                <p className="text-foreground-muted">Signed in before sign-in methods were tracked</p>
+                <p className="text-foreground-muted">{t('security.session.untracked')}</p>
               )}
             </div>
           </Card>

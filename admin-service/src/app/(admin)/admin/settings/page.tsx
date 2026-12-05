@@ -1,13 +1,15 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { Card } from '@/components/admin/kit'
 import { resolveSettingsHubTab, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import SettingsHub from '@/components/admin/SettingsHub'
 import ProvidersPage from '@/components/admin/providers/ProvidersPage'
 import CliTokensPanel from './_components/CliTokensPanel'
 import AccountPanel from './_components/AccountPanel'
 import NumbersPanel from './_components/NumbersPanel'
+import LanguagesPanel from './_components/LanguagesPanel'
 import TeamPanel from '../team/_components/TeamPanel'
 import ServiceAccountsPanel from '../service-accounts/_components/ServiceAccountsPanel'
 import AccountSecurityPanel from '@/components/admin/security/AccountSecurityPanel'
@@ -37,6 +39,14 @@ export default async function SettingsPage({
       </>
     )
   }
+  if (tab === 'languages') {
+    return (
+      <>
+        <SettingsHub active="languages" />
+        <LanguagesPanel canWrite={hasScope(role, scopes, 'settings:write')} />
+      </>
+    )
+  }
   if (tab === 'team') return <TeamPanel />
   if (tab === 'numbers') {
     return (
@@ -47,13 +57,14 @@ export default async function SettingsPage({
     )
   }
   if (tab === 'whatsapp') {
+    const tk = await getTranslations('admin.core')
     return (
       <>
         <SettingsHub active="whatsapp" />
         <div className="p-4 sm:p-6">
-          <Card title="WhatsApp" hint="Link your own WhatsApp number, chat with customers and manage the AI assistant on the WhatsApp page.">
+          <Card title="WhatsApp" hint={tk('settings.whatsapp.hint')}>
             <Link href="/admin/whatsapp" className="inline-flex h-control whitespace-nowrap items-center rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600">
-              Open WhatsApp
+              {tk('settings.whatsapp.open')}
             </Link>
           </Card>
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useRouter } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
@@ -19,6 +20,7 @@ interface Created {
 
 export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin }: { allowedKeys: string[]; host: string; publicOrigin: string }) {
   const router = useRouter()
+  const t = useTranslations('admin.core')
   const [name, setName] = useState('')
   const [selectedScopes, setSelectedScopes] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -52,7 +54,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Failed to create service account')
+        setError(data.error || t('serviceAccounts.add.createFailed'))
         return
       }
       setCreated(data)
@@ -65,7 +67,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
     if (!created) return
     const res = await fetch(created.download_url)
     if (!res.ok) {
-      setError('Download failed or certificate already downloaded')
+      setError(t('serviceAccounts.add.downloadFailed'))
       return
     }
     const blob = await res.blob()
@@ -111,9 +113,9 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               </svg>
             </div>
             <div>
-              <h1 className="text-lg font-bold text-foreground">Service account created</h1>
+              <h1 className="text-lg font-bold text-foreground">{t('serviceAccounts.add.createdTitle')}</h1>
               <p className="text-xs text-foreground-muted">
-                Download the certificate bundle now — it cannot be retrieved again.
+                {t('serviceAccounts.add.createdHint')}
               </p>
             </div>
           </div>
@@ -134,11 +136,8 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               />
             </svg>
             <div className="text-xs text-amber-700 dark:text-amber-400 space-y-0.5">
-              <p className="font-semibold">One-time download only</p>
-              <p>
-                After downloading, the .p12 data is permanently deleted from the server. Store both the file and
-                password in a secure secrets manager.
-              </p>
+              <p className="font-semibold">{t('serviceAccounts.add.onceTitle')}</p>
+              <p>{t('serviceAccounts.add.onceBody')}</p>
             </div>
           </div>
 
@@ -146,7 +145,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
           {created.api_key && (
             <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-border-default">
-                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">API Key</p>
+                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.add.apiKey')}</p>
               </div>
               <div className="p-5 space-y-3">
                 <div className="flex items-center gap-2">
@@ -158,16 +157,19 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                     onClick={copyKey}
                     className="shrink-0 px-3 h-control whitespace-nowrap rounded-lg bg-surface-secondary hover:bg-surface text-xs text-foreground-muted hover:text-foreground border border-border-default transition-colors"
                   >
-                    {keyCopied ? 'Copied' : 'Copy'}
+                    {keyCopied ? t('serviceAccounts.add.copied') : t('serviceAccounts.add.copy')}
                   </button>
                 </div>
                 <p className="text-xs text-foreground-muted">
-                  Shown only now. Call this store&apos;s API from anywhere with it, no certificate needed; it can do what this account&apos;s scopes allow. Revoke it under Settings → CLI &amp; tokens.
+                  {t('serviceAccounts.add.keyHint')}
                 </p>
                 <pre className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`curl ${publicOrigin}/v1/admin/service-accounts \\
   -H 'Authorization: Bearer ${created.api_key}'`}</pre>
                 <p className="text-xs text-foreground-muted">
-                  Every endpoint is listed at <a className="text-accent-500 hover:underline" href={`${publicOrigin}/docs`} target="_blank" rel="noreferrer">{publicOrigin.replace(/^https?:\/\//, '')}/docs</a>.
+                  {t.rich('serviceAccounts.add.docs', {
+                    url: `${publicOrigin.replace(/^https?:\/\//, '')}/docs`,
+                    link: chunks => <a className="text-accent-500 hover:underline" href={`${publicOrigin}/docs`} target="_blank" rel="noreferrer">{chunks}</a>,
+                  })}
                 </p>
               </div>
             </div>
@@ -177,19 +179,19 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
           <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-border-default">
               <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">
-                Certificate Details
+                {t('serviceAccounts.add.certDetails')}
               </p>
             </div>
             <div className="p-5 space-y-5">
               {/* Name */}
               <div>
-                <p className="text-xs text-foreground-muted mb-1">Account Name</p>
+                <p className="text-xs text-foreground-muted mb-1">{t('serviceAccounts.add.accountName')}</p>
                 <p className="text-sm font-mono font-medium text-foreground">{created.name}</p>
               </div>
 
               {/* Password */}
               <div>
-                <p className="text-xs text-foreground-muted mb-1.5">P12 Password</p>
+                <p className="text-xs text-foreground-muted mb-1.5">{t('serviceAccounts.add.p12Password')}</p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 min-w-0 px-3 py-[5px] bg-surface-secondary rounded-lg text-sm font-mono text-foreground border border-border-default break-all select-all">
                     {created.p12_password}
@@ -198,7 +200,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                     type="button"
                     onClick={copyPassword}
                     className="shrink-0 h-control w-8 inline-flex items-center justify-center rounded-lg bg-surface-secondary hover:bg-surface text-foreground-muted hover:text-foreground border border-border-default transition-colors"
-                    title="Copy password"
+                    title={t('serviceAccounts.add.copyPassword')}
                   >
                     {copied ? (
                       <svg
@@ -222,7 +224,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                   </button>
                 </div>
                 <p className="text-xs text-foreground-muted mt-1.5">
-                  You will need this password to import the .p12 file into curl, openssl, or your keychain.
+                  {t('serviceAccounts.add.passwordHint')}
                 </p>
               </div>
 
@@ -238,7 +240,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    Downloaded
+                    {t('serviceAccounts.add.downloaded')}
                   </>
                 ) : (
                   <>
@@ -249,7 +251,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                         d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
                       />
                     </svg>
-                    Download {created.name}.p12
+                    {t('serviceAccounts.add.download', { name: created.name })}
                   </>
                 )}
               </button>
@@ -260,11 +262,11 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
           {downloaded && (
             <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-border-default">
-                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">Usage</p>
+                <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.add.usage')}</p>
               </div>
               <div className="p-5 space-y-3">
                 <p className="text-xs text-foreground-muted">
-                  Extract cert and key from the .p12 bundle, then pass them to curl:
+                  {t('serviceAccounts.add.usageHint')}
                 </p>
                 <pre className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`openssl pkcs12 -in ${created.name}.p12 \\
   -clcerts -nokeys -out cert.pem -nodes
@@ -279,7 +281,7 @@ curl --cert cert.pem --key key.pem \\
                   onClick={() => router.push(ap('/admin/service-accounts'))}
                   className="w-full inline-flex items-center justify-center px-4 h-control rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground text-sm font-medium transition-colors"
                 >
-                  Back to Service Accounts
+                  {t('serviceAccounts.add.backToList')}
                 </button>
               </div>
             </div>
@@ -298,29 +300,28 @@ curl --cert cert.pem --key key.pem \\
         <FormPage
           header={
             <PageHeader
-              back={{ href: ap('/admin/service-accounts'), label: 'Service accounts' }}
-              title="Create Service Account"
-              description="Generate an mTLS client certificate for M2M authentication"
+              back={{ href: ap('/admin/service-accounts'), label: t('settings.tabs.serviceAccounts') }}
+              title={t('serviceAccounts.add.title')}
+              description={t('serviceAccounts.add.description')}
             />
           }
           footer={
             <FormFooter onCancel={cancel}>
-              <FormButton disabled={loading || !name.trim()} pending={loading} pendingLabel="Generating certificate…">
-                Create Service Account
+              <FormButton disabled={loading || !name.trim()} pending={loading} pendingLabel={t('serviceAccounts.add.pending')}>
+                {t('serviceAccounts.add.title')}
               </FormButton>
             </FormFooter>
           }
         >
-          <FormSection title="Details">
+          <FormSection title={t('serviceAccounts.add.details')}>
             <div className="max-w-md">
               <FormField
-                label="Name"
+                label={t('serviceAccounts.add.name')}
                 htmlFor="sa-name"
                 required
                 hint={
                   <>
-                    Lowercase letters, digits, hyphens and underscores only. Cert CN will be{' '}
-                    <code className="bg-surface-secondary px-1 rounded">svc-{name || '…'}</code>.
+                    {t.rich('serviceAccounts.add.nameHint', { name: name || '…', code: chunks => <code className="bg-surface-secondary px-1 rounded">{chunks}</code> })}
                   </>
                 }
               >
@@ -339,21 +340,21 @@ curl --cert cert.pem --key key.pem \\
           </FormSection>
 
           <FormSection
-            title="Scopes"
+            title={t('serviceAccounts.columns.scopes')}
             description={
               <>
-                This account will only be permitted to call endpoints in the selected scopes.
-                {selectedScopes.length > 0 && <span className="ml-2 text-accent-500 font-medium">{selectedScopes.length} selected</span>}
+                {t('serviceAccounts.add.scopesHint')}
+                {selectedScopes.length > 0 && <span className="ml-2 text-accent-500 font-medium">{t('serviceAccounts.add.selected', { count: selectedScopes.length })}</span>}
               </>
             }
             aside={
               <div className="flex items-center gap-1 shrink-0 text-xs font-medium">
                 <button type="button" onClick={selectAll} className="control-sm text-accent-500 hover:bg-surface-secondary">
-                  Select All
+                  {t('scopes.grid.selectAll')}
                 </button>
                 <span className="text-foreground-secondary">|</span>
                 <button type="button" onClick={clearAll} className="control-sm text-accent-500 hover:bg-surface-secondary">
-                  Clear All
+                  {t('scopes.grid.clearAll')}
                 </button>
               </div>
             }

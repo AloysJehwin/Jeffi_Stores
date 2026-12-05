@@ -1,6 +1,8 @@
 'use client'
 
-import { PageInsights } from '@/components/admin/insights'
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
+import { PageInsights, weekdaySection, weeklySection, type InsightsConfig } from '@/components/admin/insights'
 import { TEAM_INSIGHTS } from './team-insights'
 import {
   usePeriod,
@@ -16,13 +18,20 @@ import TeamOverviewSkeleton from './TeamOverviewSkeleton'
 
 // Team overview: members, activity, sign-ins and MFA coverage.
 export default function TeamOverview() {
+  const t = useTranslations('admin.core')
+  const insights = useMemo<InsightsConfig>(() => ({
+    ...TEAM_INSIGHTS,
+    title: t('team.insights.title'),
+    copy: { ...TEAM_INSIGHTS.copy, subject: t('team.insights.subject'), unit: t('team.insights.unit'), noun: t('team.insights.noun'), empty: t('team.insights.empty') },
+    sections: [weekdaySection({ title: t('team.insights.weekday') }), weeklySection({ title: t('team.insights.weekly'), half: true })],
+  }), [t])
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<{ kpis: OverviewKpi[]; attention: AttentionItem[] }>(
     `/api/admin/team/overview?from=${period.from}&to=${period.to}`
   )
   return (
     <div className="space-y-3">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={TEAM_INSIGHTS} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       {error && <p className="text-sm text-red-500">{error}</p>}
       {loading && <TeamOverviewSkeleton />}
       {data && (

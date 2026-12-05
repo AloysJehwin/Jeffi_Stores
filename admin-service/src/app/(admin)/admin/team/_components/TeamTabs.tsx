@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Tabs } from '@/components/admin/channels/ui'
 import { isSettingsHubTabId } from '@/lib/admin/settings-hub'
 import TeamOverview from './TeamOverview'
@@ -21,6 +22,7 @@ export function viewFor(sp: URLSearchParams): View {
 }
 
 export default function TeamTabs({ children }: { children: React.ReactNode }) {
+  const tk = useTranslations('admin.core')
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -34,8 +36,8 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
     <div className="space-y-6">
       <Tabs
         tabs={[
-          { id: 'overview' as View, label: 'Overview' },
-          { id: 'list' as View, label: 'Members' },
+          { id: 'overview' as View, label: tk('team.tabs.overview') },
+          { id: 'list' as View, label: tk('team.tabs.members') },
         ]}
         value={view}
         onChange={set}

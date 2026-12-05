@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { assignableScopes } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import { FormFooter } from '@/components/admin/kit/form'
@@ -12,6 +13,7 @@ export default function CreateAdminForm({
   onCreated?: () => void
   allowedScopeKeys?: string[]
 }) {
+  const t = useTranslations('admin.core')
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -67,7 +69,7 @@ export default function CreateAdminForm({
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.error || 'Failed to create admin')
+        setError(data.error || t('team.create.failed'))
         return
       }
 
@@ -109,7 +111,7 @@ export default function CreateAdminForm({
 
       onCreated?.()
     } catch (err) {
-      setError('Network error. Please try again.')
+      setError(t('team.create.networkError'))
     } finally {
       setLoading(false)
     }
@@ -118,10 +120,10 @@ export default function CreateAdminForm({
   if (certInfo) {
     return (
       <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4 sm:p-6">
-        <h3 className="text-lg font-bold text-green-800 dark:text-green-300 mb-4">Admin Created Successfully</h3>
+        <h3 className="text-lg font-bold text-green-800 dark:text-green-300 mb-4">{t('team.create.success')}</h3>
         <div className="space-y-3">
           <div>
-            <p className="text-sm text-green-700 dark:text-green-400">Admin</p>
+            <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.admin')}</p>
             <p className="font-mono font-bold text-green-900 dark:text-green-200 [overflow-wrap:anywhere]">
               {certInfo.fullName || certInfo.email}
             </p>
@@ -129,7 +131,7 @@ export default function CreateAdminForm({
           </div>
           {certInfo.p12Password && (
             <div>
-              <p className="text-sm text-green-700 dark:text-green-400">Certificate Password (one-time view)</p>
+              <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.password')}</p>
               <p className="font-mono font-bold text-green-900 dark:text-green-200 bg-green-100 dark:bg-green-800/50 px-3 py-2 rounded select-all break-all">
                 {certInfo.p12Password}
               </p>
@@ -137,13 +139,13 @@ export default function CreateAdminForm({
           )}
           {certInfo.serialNumber && (
             <div>
-              <p className="text-sm text-green-700 dark:text-green-400">Certificate Serial</p>
+              <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.serial')}</p>
               <p className="font-mono text-xs text-green-800 dark:text-green-300 break-all">{certInfo.serialNumber}</p>
             </div>
           )}
           {certInfo.expiresAt && (
             <div>
-              <p className="text-sm text-green-700 dark:text-green-400">Expires</p>
+              <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.expires')}</p>
               <p className="text-green-800 dark:text-green-300">
                 {new Date(certInfo.expiresAt).toLocaleDateString('en-IN')}
               </p>
@@ -152,25 +154,19 @@ export default function CreateAdminForm({
         </div>
         {certInfo.portalInvite ? (
           <p className="text-sm text-green-800 dark:text-green-300 bg-green-100 dark:bg-green-800/40 px-3 py-2 rounded mt-4">
-            An invitation was sent. The admin downloads their certificate once from{' '}
-            <a href={certInfo.portalUrl} className="underline font-medium" target="_blank" rel="noreferrer">
-              {certInfo.portalUrl.replace('https://', '')}
-            </a>{' '}
-            by signing in with this Google account. No certificate file or password is shown here.
+            {t.rich('team.create.invited', {
+              url: certInfo.portalUrl.replace('https://', ''),
+              link: chunks => <a href={certInfo.portalUrl} className="underline font-medium" target="_blank" rel="noreferrer">{chunks}</a>,
+            })}
           </p>
         ) : (
           <p className="text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 px-3 py-2 rounded mt-4">
-            The .p12 certificate file has been downloaded. Save the password above — it will not be shown again.
-            {certInfo.portalUrl && (
-              <>
-                {' '}
-                The admin can also fetch it once from{' '}
-                <a href={certInfo.portalUrl} className="underline font-medium" target="_blank" rel="noreferrer">
-                  {certInfo.portalUrl.replace('https://', '')}
-                </a>
-                .
-              </>
-            )}
+            {certInfo.portalUrl
+              ? t.rich('team.create.downloadedPortal', {
+                  url: certInfo.portalUrl.replace('https://', ''),
+                  link: chunks => <a href={certInfo.portalUrl} className="underline font-medium" target="_blank" rel="noreferrer">{chunks}</a>,
+                })
+              : t('team.create.downloaded')}
           </p>
         )}
         {!certInfo.emailSent && (
@@ -184,13 +180,13 @@ export default function CreateAdminForm({
               />
             </svg>
             <p className="text-xs text-red-700 dark:text-red-300">
-              Email delivery failed — use the <strong>Resend Email</strong> button in the Admin Users table to retry.
+              {t.rich('team.create.emailFailed', { strong: chunks => <strong>{chunks}</strong> })}
             </p>
           </div>
         )}
         {certInfo.emailSent && (
           <p className="text-xs text-green-700 dark:text-green-400 mt-2">
-            Certificate emailed to the admin&apos;s address.
+            {t('team.create.emailed')}
           </p>
         )}
         <button
@@ -201,7 +197,7 @@ export default function CreateAdminForm({
           }}
           className="mt-4 bg-green-600 hover:bg-green-700 text-white px-4 h-control rounded-lg text-sm font-medium"
         >
-          Done
+          {t('team.create.done')}
         </button>
       </div>
     )
@@ -214,7 +210,7 @@ export default function CreateAdminForm({
         onClick={() => setIsOpen(true)}
         className="bg-accent-500 hover:bg-accent-600 text-white px-4 h-control inline-flex items-center rounded-lg text-sm font-semibold whitespace-nowrap transition-colors"
       >
-        Create New Admin
+        {t('team.create.open')}
       </button>
     )
   }
@@ -230,7 +226,7 @@ export default function CreateAdminForm({
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <div>
           <label htmlFor="admin-first-name" className="block text-sm font-medium text-foreground-secondary mb-1">
-            First Name *
+            {t('team.create.firstName')}
           </label>
           <input
             id="admin-first-name"
@@ -243,7 +239,7 @@ export default function CreateAdminForm({
         </div>
         <div>
           <label htmlFor="admin-last-name" className="block text-sm font-medium text-foreground-secondary mb-1">
-            Last Name *
+            {t('team.create.lastName')}
           </label>
           <input
             id="admin-last-name"
@@ -256,7 +252,7 @@ export default function CreateAdminForm({
         </div>
         <div>
           <label htmlFor="admin-email" className="block text-sm font-medium text-foreground-secondary mb-1">
-            Email *
+            {t('team.create.email')}
           </label>
           <input
             id="admin-email"
@@ -269,7 +265,7 @@ export default function CreateAdminForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-foreground-secondary mb-1">Role</label>
+          <label className="block text-sm font-medium text-foreground-secondary mb-1">{t('team.create.role')}</label>
           <div className="flex gap-2">
             {(['admin', 'moderator'] as const).map(r => (
               <button
@@ -282,7 +278,8 @@ export default function CreateAdminForm({
                     : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'
                 }`}
               >
-                <span className="capitalize">{r}</span>
+                {/* i18n-keys: admin.core.team.roles.* */}
+                <span className="capitalize">{t(`team.roles.${r}`)}</span>
               </button>
             ))}
           </div>
@@ -290,7 +287,7 @@ export default function CreateAdminForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-foreground-secondary mb-2">Scopes</label>
+        <label className="block text-sm font-medium text-foreground-secondary mb-2">{t('team.create.scopes')}</label>
         <ScopeGrid
           selected={form.scopes}
           onToggle={toggleScope}
@@ -303,9 +300,9 @@ export default function CreateAdminForm({
       <FormFooter
         sticky={false}
         onCancel={() => setIsOpen(false)}
-        submitLabel="Create Admin & Generate Certificate"
+        submitLabel={t('team.create.submit')}
         pending={loading}
-        pendingLabel="Creating..."
+        pendingLabel={t('team.create.creating')}
       />
     </form>
   )

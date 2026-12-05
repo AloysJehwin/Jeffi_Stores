@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -29,6 +30,21 @@ function certStatus(admin: any): string {
 
 export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: Props) {
   const [selected, setSelected] = useState<any>(null)
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  // Keyed by what certStatus() returns.
+  const certLabels: Record<string, string> = {
+    Active: t('team.certStatus.active'),
+    'Pending Download': t('team.certStatus.pendingDownload'),
+    Revoked: t('team.certStatus.revoked'),
+    Expired: t('team.certStatus.expired'),
+    'No Certificate': t('team.certStatus.noCertificate'),
+  }
+  // i18n-keys: admin.core.team.roles.*
+  const roleName = (role: string) => {
+    const key = `team.roles.${role.replace(/_(\w)/g, (_, c) => c.toUpperCase())}`
+    return t.has(key) ? t(key) : role.replace('_', ' ')
+  }
 
   return (
     <div className="divide-y divide-border-default">
@@ -37,7 +53,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
         const isSuper = isPlatformOwner(admin.role)
         return (
           <div key={admin.id} className="py-3 first:pt-0 last:pb-0">
-            <MobileListCard ariaLabel={`View ${displayName(admin)}`} onTap={() => setSelected(admin)}>
+            <MobileListCard ariaLabel={t('team.mobile.view', { name: displayName(admin) })} onTap={() => setSelected(admin)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-secondary-500/10 flex items-center justify-center shrink-0">
@@ -49,19 +65,19 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                     <p title={displayName(admin)} className="text-sm font-semibold text-foreground truncate">
                       {displayName(admin)}
                       {admin.id === currentAdminId && (
-                        <span className="ml-1.5 text-xs font-normal text-accent-500">(you)</span>
+                        <span className="ml-1.5 text-xs font-normal text-accent-500">{t('team.you')}</span>
                       )}
                     </p>
-                    <p className="text-xs text-foreground-muted capitalize">{admin.role.replace('_', ' ')}</p>
+                    <p className="text-xs text-foreground-muted capitalize">{roleName(admin.role)}</p>
                   </div>
                 </div>
                 <span className={`shrink-0 ${badgeCls(admin.is_active !== false ? 'green' : 'muted')}`}>
-                  {admin.is_active !== false ? 'Active' : 'Inactive'}
+                  {admin.is_active !== false ? tc('status.active') : tc('status.inactive')}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1 mt-2">
                 {isSuper ? (
-                  <span className={badgeCls('blue')}>All Access</span>
+                  <span className={badgeCls('blue')}>{t('team.allAccess')}</span>
                 ) : scopes.length > 0 ? (
                   <>
                     {scopes.slice(0, 4).map(scope => (
@@ -74,7 +90,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                     )}
                   </>
                 ) : (
-                  <span className="text-xs text-foreground-muted">No scopes</span>
+                  <span className="text-xs text-foreground-muted">{t('team.noScopes')}</span>
                 )}
               </div>
             </MobileListCard>
@@ -92,35 +108,35 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
               <span className={badgeCls(selected.is_active !== false ? 'green' : 'muted')}>
-                {selected.is_active !== false ? 'Active' : 'Inactive'}
+                {selected.is_active !== false ? tc('status.active') : tc('status.inactive')}
               </span>
-              <span className={`capitalize ${badgeCls('muted')}`}>{selected.role.replace('_', ' ')}</span>
+              <span className={`capitalize ${badgeCls('muted')}`}>{roleName(selected.role)}</span>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
-                <p className="text-xs text-foreground-muted">Certificate</p>
-                <p className="text-sm text-foreground font-medium">{certStatus(selected)}</p>
+                <p className="text-xs text-foreground-muted">{t('team.columns.certificate')}</p>
+                <p className="text-sm text-foreground font-medium">{certLabels[certStatus(selected)]}</p>
               </div>
               <div>
                 <p className="text-xs text-foreground-muted">2FA</p>
-                <p className="text-sm text-foreground font-medium">{selected.mfa_enabled ? 'Enabled' : 'Disabled'}</p>
+                <p className="text-sm text-foreground font-medium">{selected.mfa_enabled ? t('team.enabled') : t('team.disabled')}</p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Mobile</p>
-                <p className="text-sm text-foreground font-medium">{selected.mobile_hint ?? 'Not verified'}</p>
+                <p className="text-xs text-foreground-muted">{t('team.columns.mobile')}</p>
+                <p className="text-sm text-foreground font-medium">{selected.mobile_hint ?? t('team.notVerified')}</p>
               </div>
               <div>
-                <p className="text-xs text-foreground-muted">Last login</p>
+                <p className="text-xs text-foreground-muted">{t('team.mobile.lastLogin')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.last_login ? new Date(selected.last_login).toLocaleDateString('en-IN') : 'Never'}
+                  {selected.last_login ? new Date(selected.last_login).toLocaleDateString('en-IN') : t('team.never')}
                 </p>
               </div>
             </div>
             <div className="border-t border-border-default pt-4">
-              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Scopes</p>
+              <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">{t('team.columns.scopes')}</p>
               <div className="flex flex-wrap gap-1">
                 {isPlatformOwner(selected.role) ? (
-                  <span className={badgeCls('blue')}>All Access</span>
+                  <span className={badgeCls('blue')}>{t('team.allAccess')}</span>
                 ) : (selected.scopes || []).length > 0 ? (
                   (selected.scopes as string[]).map(s => (
                     <span key={s} className={badgeCls('muted')}>
@@ -128,12 +144,12 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-foreground-muted">No scopes</span>
+                  <span className="text-xs text-foreground-muted">{t('team.noScopes')}</span>
                 )}
               </div>
             </div>
             <p className="text-xs text-foreground-muted border-t border-border-default pt-4">
-              Open this page on a larger screen to manage team members.
+              {t('team.mobile.largerScreen')}
             </p>
           </div>
         )}

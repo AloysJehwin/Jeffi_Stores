@@ -2,20 +2,25 @@
 
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { badgeCls, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import type { RazorpayAccountInfo } from '@/lib/payments/rzp-account'
 
-const fmtAgo = (iso: string) => {
+const fmtAgo = (iso: string, t: ReturnType<typeof useTranslations>, locale: string) => {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  if (mins < 60) return `${Math.max(mins, 1)} min ago`
-  if (mins < 48 * 60) return `${Math.round(mins / 60)} h ago`
-  return new Date(iso).toLocaleDateString('en-IN', { dateStyle: 'medium' })
+  if (mins < 60) return t('integrations.razorpay.minutesAgo', { count: Math.max(mins, 1) })
+  if (mins < 48 * 60) return t('integrations.razorpay.hoursAgo', { count: Math.round(mins / 60) })
+  return formatDate(iso, locale, { dateStyle: 'medium' })
 }
 
 /** The Razorpay account this store collects on: keys, webhook URL and events, and whether webhooks arrive. */
 export default function RazorpayAccountCard() {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const { data, error, reload } = useOverviewData<RazorpayAccountInfo>('/api/admin/integrations/razorpay')
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -42,15 +47,15 @@ export default function RazorpayAccountCard() {
     const { ok, data: r } = await post({ action: 'test' })
     setTesting(false)
     if (ok && r.ok) toast.success(r.message)
-    else toast.error(r.message || r.error || 'Could not reach Razorpay.')
+    else toast.error(r.message || r.error || t('integrations.razorpay.unreachable'))
   }
 
   async function save() {
     setSaving(true)
     const { ok, data: r } = await post({ action: 'save', ...form })
     setSaving(false)
-    if (!ok) return toast.error(r.error || 'Could not save the keys.')
-    toast.success(r.message || 'Razorpay keys saved.')
+    if (!ok) return toast.error(r.error || t('integrations.razorpay.saveFailed'))
+    toast.success(r.message || t('integrations.razorpay.saved'))
     setForm({ key_id: '', key_secret: '', webhook_secret: '' })
     setEditing(false)
     reload()
@@ -61,18 +66,19 @@ export default function RazorpayAccountCard() {
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-          <span className="text-sm font-semibold text-foreground">Razorpay account</span>
+          <span className="text-sm font-semibold text-foreground">{t('integrations.razorpay.title')}</span>
           <span className="truncate text-xs text-foreground-muted">
-            {own ? 'Your own account' : 'Central account'}
+            {own ? t('integrations.razorpay.ownAccount') : t('integrations.razorpay.centralAccount')}
             {data.keyId ? ` · ${data.keyId}` : ''}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          {data.mode && <span className={badgeCls(data.mode === 'live' ? 'green' : 'amber')}>{data.mode}</span>}
+          {/* i18n-keys: admin.core.integrations.razorpay.mode.* */}
+          {data.mode && <span className={badgeCls(data.mode === 'live' ? 'green' : 'amber')}>{t.has(`integrations.razorpay.mode.${data.mode}`) ? t(`integrations.razorpay.mode.${data.mode}`) : data.mode}</span>}
           {noKeys ? (
-            <span className={badgeCls('red')}>keys not set</span>
+            <span className={badgeCls('red')}>{t('integrations.razorpay.keysNotSet')}</span>
           ) : (
-            <span className={badgeCls(stale ? 'amber' : 'green')}>{data.lastWebhookAt ? `webhook ${fmtAgo(data.lastWebhookAt)}` : 'no webhook yet'}</span>
+            <span className={badgeCls(stale ? 'amber' : 'green')}>{data.lastWebhookAt ? t('integrations.razorpay.webhookAgo', { ago: fmtAgo(data.lastWebhookAt, t, locale) }) : t('integrations.razorpay.noWebhook')}</span>
           )}
         </span>
       </button>
@@ -80,27 +86,28 @@ export default function RazorpayAccountCard() {
       {open && (
         <div className="space-y-4 border-t border-border-default px-4 py-4 text-sm">
           {data.kind === 'central' && (
-            <p className="text-xs text-foreground-muted">Central account, managed in the controller. Its keys and webhook can&apos;t be changed here.</p>
+            <p className="text-xs text-foreground-muted">{t('integrations.razorpay.centralNote')}</p>
           )}
-          {noKeys && <p className="text-xs text-red-600 dark:text-red-400">This store is set to collect on its own Razorpay account, but no keys are saved. Until they are, payments go through the platform account.</p>}
+          {noKeys && <p className="text-xs text-red-600 dark:text-red-400">{t('integrations.razorpay.noKeysWarning')}</p>}
 
           {data.webhookUrl && (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-foreground-secondary">Webhook</p>
+              <p className="text-xs font-medium text-foreground-secondary">{t('integrations.shared.webhook')}</p>
               <div className="flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate rounded-md bg-surface-secondary px-2 py-1.5 text-xs">{data.webhookUrl}</code>
                 <button
                   type="button"
-                  title="Copy"
-                  onClick={() => navigator.clipboard.writeText(data.webhookUrl!).then(() => toast.success('Copied.'))}
+                  title={t('integrations.shared.copy')}
+                  onClick={() => navigator.clipboard.writeText(data.webhookUrl!).then(() => toast.success(t('integrations.shared.copied')))}
                   className="control-sm border border-border-default"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
               <p className="text-[11px] text-foreground-muted">
-                Add it in the Razorpay dashboard under Account &amp; Settings → Webhooks, with the webhook secret{' '}
-                {data.webhookSecretSet ? '(set)' : <span className="text-red-600 dark:text-red-400">(not set — add one below)</span>}, and tick these events:
+                {data.webhookSecretSet
+                  ? t('integrations.razorpay.webhookHelpSet')
+                  : t.rich('integrations.razorpay.webhookHelpMissing', { missing: chunks => <span className="text-red-600 dark:text-red-400">{chunks}</span> })}
               </p>
               <div className="flex flex-wrap gap-1">
                 {data.events.map(e => (
@@ -115,12 +122,12 @@ export default function RazorpayAccountCard() {
           <div className="flex flex-wrap gap-2">
             {canWrite && data.keyId && (
               <button type="button" onClick={test} disabled={testing} className="control-md border border-border-default font-medium disabled:opacity-50">
-                {testing ? 'Testing…' : 'Test connection'}
+                {testing ? t('integrations.shared.testing') : t('integrations.shared.testConnection')}
               </button>
             )}
             {data.editable && !editing && (
               <button type="button" onClick={() => setEditing(true)} className="control-md border border-border-default font-medium">
-                {data.keyId ? 'Change keys' : 'Add keys'}
+                {data.keyId ? t('integrations.razorpay.changeKeys') : t('integrations.razorpay.addKeys')}
               </button>
             )}
           </div>
@@ -128,14 +135,18 @@ export default function RazorpayAccountCard() {
           {editing && (
             <div className="space-y-3 rounded-lg border border-border-default p-3">
               <p className="text-[11px] text-foreground-muted">
-                From the Razorpay dashboard → Account &amp; Settings → API keys. The keys are checked with Razorpay before they are saved. Checkouts already open
-                when you change them may need the customer to try again.
+                {t('integrations.razorpay.keysHelp')}
               </p>
               {(['key_id', 'key_secret', 'webhook_secret'] as const).map(k => (
                 <label key={k} className="block">
                   <span className="mb-1 block text-xs font-medium text-foreground-secondary">
-                    {k === 'key_id' ? 'Key id' : k === 'key_secret' ? 'Key secret' : 'Webhook secret'}
-                    {k === 'webhook_secret' && data.webhookSecretSet ? ' (leave blank to keep the current one)' : ''}
+                    {k === 'key_id'
+                      ? t('integrations.razorpay.keyId')
+                      : k === 'key_secret'
+                        ? t('integrations.razorpay.keySecret')
+                        : data.webhookSecretSet
+                          ? t('integrations.razorpay.webhookSecretKeep')
+                          : t('integrations.razorpay.webhookSecret')}
                   </span>
                   <input
                     type={k === 'key_id' ? 'text' : 'password'}
@@ -154,10 +165,10 @@ export default function RazorpayAccountCard() {
                   disabled={saving || !form.key_id || !form.key_secret}
                   className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
                 >
-                  {saving ? 'Checking…' : 'Save keys'}
+                  {saving ? t('integrations.shared.checking') : t('integrations.razorpay.saveKeys')}
                 </button>
                 <button type="button" onClick={() => setEditing(false)} className="control-md border border-border-default font-medium">
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import CopyLinkButton from '@/components/admin/CopyLinkButton'
 import { Banner, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -23,16 +24,6 @@ type AppState = {
   loginUri?: string | null
 }
 
-const LABEL: Record<OwnAppFamily, string> = {
-  google: 'Google OAuth client',
-  amazon_seller: 'Amazon Selling Partner app',
-  amazon_ads: 'Amazon Ads (Login with Amazon) app',
-  flipkart: 'Flipkart partner app',
-  pinterest: 'Pinterest app',
-  linkedin: 'LinkedIn app',
-  x: 'X app',
-}
-
 // Any one of these lets the admin change the family's app (mirrors the route).
 const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   google: ['merchant_sync:write', 'google_ads:write', 'social:write'],
@@ -44,23 +35,15 @@ const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   x: ['social:write'],
 }
 
+/** Message ids under integrations.ownApp.help, one per setup step. */
 const HELP: Record<OwnAppFamily, string[]> = {
-  google: [
-    'In Google Cloud, open APIs & Services, Credentials and create an OAuth client (Web application). Enable the APIs you use (Content API / Merchant API, Google Ads API, Business Profile, YouTube Data API).',
-  ],
-  amazon_seller: [
-    'In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).',
-    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting, Brand Analytics (for the sales and traffic report). Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
-  ],
-  amazon_ads: [
-    'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
-  ],
-  flipkart: [
-    'On the Flipkart Partner Dashboard, register as an API Partner, then open Profile, Manage API Access, Create Application and add the redirect URI below.',
-  ],
-  pinterest: ['At developers.pinterest.com, create an app with the boards and pins scopes.'],
-  linkedin: ['At linkedin.com/developers, create an app for your company page and add the Community Management API.'],
-  x: ['At developer.x.com, create a project app and turn on OAuth 2.0 as a Web App.'],
+  google: ['google'],
+  amazon_seller: ['amazonSeller', 'amazonSellerRoles'],
+  amazon_ads: ['amazonAds'],
+  flipkart: ['flipkart'],
+  pinterest: ['pinterest'],
+  linkedin: ['linkedin'],
+  x: ['x'],
 }
 
 const EMPTY = { clientId: '', clientSecret: '', applicationId: '' }
@@ -87,6 +70,8 @@ export default function OwnAppPanel({
   help?: string[]
   onChange?: () => void
 }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const scopes = WRITE_SCOPES[family]
   const w0 = useCanWrite(scopes[0])
   const w1 = useCanWrite(scopes[1] ?? scopes[0])
@@ -104,13 +89,13 @@ export default function OwnAppPanel({
 
   const load = useCallback(async () => {
     const r = await api<AppState>(route).catch(() => null)
-    if (!r?.data) return setMsg({ ok: false, text: 'Could not load the app settings' })
+    if (!r?.data) return setMsg({ ok: false, text: t('integrations.ownApp.loadFailed') })
     if (r.ok) {
       setApp(r.data)
       setF({ clientId: r.data.clientId ?? '', clientSecret: '', applicationId: r.data.applicationId ?? '' })
     } else if (r.data && (r.data as any).error === 'Insufficient permissions') setHidden(true)
-    else setMsg({ ok: false, text: r.data.error || 'Could not load the app settings' })
-  }, [route])
+    else setMsg({ ok: false, text: r.data.error || t('integrations.ownApp.loadFailed') })
+  }, [route, t])
 
   useEffect(() => {
     load()
@@ -118,8 +103,11 @@ export default function OwnAppPanel({
 
   if (hidden || app?.isPlatform) return null
 
-  const label = app?.label ?? LABEL[family]
-  const heading = title ?? `Your own ${label}`
+  // i18n-keys: admin.core.integrations.ownApp.labels.*
+  const label = t(`integrations.ownApp.labels.${family.replace(/_(\w)/g, (_, c) => c.toUpperCase())}`)
+  const heading = title ?? t('integrations.ownApp.heading', { app: label })
+  // i18n-keys: admin.core.integrations.ownApp.help.*
+  const steps = help ?? HELP[family].map(id => t(`integrations.ownApp.help.${id}`))
   const isOwn = !!app?.own
   const keepsSecret = isOwn && !!app?.clientId && app.clientId === f.clientId
   const needsAppId = family === 'amazon_seller'
@@ -132,8 +120,8 @@ export default function OwnAppPanel({
     if (needsAppId) json.applicationId = f.applicationId
     const r = await api(route, { method: 'POST', json, headers: WRITE_HEADERS })
     setBusy(null)
-    if (!r.ok) return setMsg({ ok: false, text: r.data.error || 'Could not save the app' })
-    setMsg({ ok: true, text: 'Saved. Connect again to sign in with your app.' })
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.ownApp.saveFailed') })
+    setMsg({ ok: true, text: t('integrations.ownApp.saved') })
     await load()
     onChange?.()
   }
@@ -144,24 +132,22 @@ export default function OwnAppPanel({
     const r = await api(route, { method: 'DELETE', headers: WRITE_HEADERS })
     setBusy(null)
     setConfirmRemove(false)
-    if (!r.ok) return setMsg({ ok: false, text: r.data.error || 'Could not remove the app' })
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.ownApp.removeFailed') })
     setMsg({
       ok: true,
-      text: app?.platformReady
-        ? 'Removed. Sign-in uses the platform app again; existing connections keep working.'
-        : 'Removed. Existing connections keep working until they are reconnected.',
+      text: app?.platformReady ? t('integrations.ownApp.removedToPlatform') : t('integrations.ownApp.removed'),
     })
     await load()
     onChange?.()
   }
 
   const status = !app
-    ? 'Loading...'
+    ? tc('status.loading')
     : isOwn
-      ? `Sign-in uses your app${app.clientId ? ` (${app.clientId})` : ''}.`
+      ? app.clientId ? t('integrations.ownApp.usesYoursId', { id: app.clientId }) : t('integrations.ownApp.usesYours')
       : app.platformReady
-        ? "Sign-in uses the platform's app. Use your own to keep the connection under your account."
-        : "The platform app isn't set up here, so add your own app to connect."
+        ? t('integrations.ownApp.usesPlatform')
+        : t('integrations.ownApp.needsOwn')
 
   return (
     <div className="rounded-xl border border-border-default p-4 space-y-3">
@@ -171,17 +157,17 @@ export default function OwnAppPanel({
           <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">{status}</p>
         </div>
         <button type="button" className={btnGhost} disabled={!app} onClick={() => setOpen(o => !o)}>
-          {open ? 'Hide' : isOwn ? 'Manage' : 'Use your own'}
+          {open ? t('integrations.ownApp.hide') : isOwn ? t('integrations.ownApp.manage') : t('integrations.ownApp.useOwn')}
         </button>
       </div>
 
       {open && app && (
         <div className="space-y-3">
           <ol className="list-decimal pl-4 space-y-1 text-xs text-foreground-muted">
-            {(help ?? HELP[family]).map(h => (
+            {steps.map(h => (
               <li key={h}>{h}</li>
             ))}
-            <li>{app.redirectUris.length > 1 ? 'Add all of these as redirect URIs:' : 'Add this as the redirect URI:'}</li>
+            <li>{app.redirectUris.length > 1 ? t('integrations.ownApp.redirectMany') : t('integrations.ownApp.redirectOne')}</li>
           </ol>
           <div className="space-y-1.5">
             {app.redirectUris.map(u => (
@@ -190,28 +176,28 @@ export default function OwnAppPanel({
           </div>
           {app.loginUri && (
             <div className="space-y-1.5">
-              <p className="text-xs text-foreground-muted">And this as the Log-in URI:</p>
+              <p className="text-xs text-foreground-muted">{t('integrations.ownApp.loginUri')}</p>
               <CopyLinkButton url={app.loginUri} />
             </div>
           )}
           {canWrite ? (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Client ID">
+                <Field label={t('integrations.ownApp.clientId')}>
                   <input className={inputCls} autoComplete="off" value={f.clientId} onChange={set('clientId')} />
                 </Field>
-                <Field label="Client Secret">
+                <Field label={t('integrations.ownApp.clientSecret')}>
                   <input
                     className={inputCls}
                     type="password"
                     autoComplete="off"
-                    placeholder={isOwn ? 'Leave blank to keep the saved secret' : undefined}
+                    placeholder={isOwn ? t('integrations.ownApp.keepSecret') : undefined}
                     value={f.clientSecret}
                     onChange={set('clientSecret')}
                   />
                 </Field>
                 {needsAppId && (
-                  <Field label="Application ID" hint="Seller Central, Develop apps.">
+                  <Field label={t('integrations.ownApp.applicationId')} hint={t('integrations.ownApp.applicationIdHint')}>
                     <input
                       className={inputCls}
                       autoComplete="off"
@@ -229,7 +215,7 @@ export default function OwnAppPanel({
                   disabled={!!busy || !f.clientId || (!f.clientSecret && !keepsSecret) || (needsAppId && !f.applicationId)}
                   onClick={save}
                 >
-                  {busy === 'save' ? 'Saving...' : 'Save'}
+                  {busy === 'save' ? tc('status.saving') : tc('actions.save')}
                 </button>
                 {isOwn && (
                   <button
@@ -240,18 +226,18 @@ export default function OwnAppPanel({
                     onClick={() => (confirmRemove ? remove() : setConfirmRemove(true))}
                   >
                     {busy === 'remove'
-                      ? 'Removing...'
+                      ? t('integrations.ownApp.removing')
                       : confirmRemove
-                        ? 'Click again to confirm'
+                        ? t('integrations.ownApp.confirmAgain')
                         : app.platformReady
-                          ? 'Use platform app'
-                          : 'Remove'}
+                          ? t('integrations.ownApp.usePlatform')
+                          : tc('actions.remove')}
                   </button>
                 )}
               </div>
             </>
           ) : (
-            <p className="text-xs text-foreground-muted">You don&apos;t have permission to change this app.</p>
+            <p className="text-xs text-foreground-muted">{t('integrations.ownApp.noPermission')}</p>
           )}
         </div>
       )}

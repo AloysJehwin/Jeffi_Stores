@@ -2,7 +2,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 
 // Tabs of the Settings hub (/admin/settings?tab=). Each tab keeps its old route's gate; the old
 // routes redirect into the hub for admins who can open /admin/settings (settings:read).
-export type SettingsHubTabId = 'account' | 'security' | 'team' | 'numbers' | 'whatsapp' | 'providers' | 'service-accounts' | 'cli' | 'audit'
+export type SettingsHubTabId = 'account' | 'security' | 'languages' | 'team' | 'numbers' | 'whatsapp' | 'providers' | 'service-accounts' | 'cli' | 'audit'
 
 export const SETTINGS_HUB_TABS: {
   id: SettingsHubTabId
@@ -14,6 +14,8 @@ export const SETTINGS_HUB_TABS: {
 }[] = [
   { id: 'account', label: 'Account', href: '/admin/settings', scope: 'settings:read' },
   { id: 'security', label: 'Account security', href: '/admin/settings?tab=security', scope: 'settings:read' },
+  // The store's default language and the ones its storefront offers; saving needs settings:write.
+  { id: 'languages', label: 'Languages', href: '/admin/settings?tab=languages', scope: 'settings:read' },
   { id: 'team', label: 'Team', href: '/admin/team', scope: 'settings:read', ownerOnly: true },
   // The store's SMS / WhatsApp numbers, read-only: the platform sets them in the controller.
   { id: 'numbers', label: 'Numbers', href: '/admin/settings?tab=numbers', scope: 'settings:read' },

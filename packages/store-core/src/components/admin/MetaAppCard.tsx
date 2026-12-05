@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import CopyLinkButton from '@/components/admin/CopyLinkButton'
 import { Banner, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 
@@ -31,6 +32,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolean; canWrite: boolean; onChanged?: () => void }) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [app, setApp] = useState<AppState | null>(null)
   const [f, setF] = useState(EMPTY)
@@ -41,11 +44,11 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
   useEffect(() => {
     if (!open || app) return
     api<AppState>(ROUTE).then(r => {
-      if (!r.ok) return setMsg({ ok: false, text: r.data.error || 'Could not load the Meta app' })
+      if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.metaApp.loadFailed') })
       setApp(r.data)
       setF({ ...EMPTY, appId: r.data.appId ?? '', loginConfigId: r.data.loginConfigId ?? '', adsLoginConfigId: r.data.adsLoginConfigId ?? '' })
     })
-  }, [open, app])
+  }, [open, app, t])
 
   const isOwn = app?.own ?? !!own
   const keepsSecret = isOwn && !!app?.appId && app.appId === f.appId
@@ -56,8 +59,8 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
     setMsg(null)
     const r = await api(ROUTE, { method: 'POST', json: f })
     setBusy(null)
-    if (!r.ok) return setMsg({ ok: false, text: r.data.error || 'Could not save the Meta app' })
-    setMsg({ ok: true, text: 'Meta accepted the app and it is saved. Connect with Facebook again to sign in with it.' })
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.metaApp.saveFailed') })
+    setMsg({ ok: true, text: t('integrations.metaApp.saved') })
     setApp(null)
     onChanged?.()
   }
@@ -68,8 +71,8 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
     const r = await api(ROUTE, { method: 'DELETE' })
     setBusy(null)
     setConfirmRemove(false)
-    if (!r.ok) return setMsg({ ok: false, text: r.data.error || 'Could not remove the Meta app' })
-    setMsg({ ok: true, text: 'Removed. Sign-in uses the platform app again; existing connections keep working.' })
+    if (!r.ok) return setMsg({ ok: false, text: r.data.error || t('integrations.metaApp.removeFailed') })
+    setMsg({ ok: true, text: t('integrations.metaApp.removed') })
     setApp(null)
     setF(EMPTY)
     onChanged?.()
@@ -79,34 +82,31 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
     <div className="rounded-xl border border-border-default p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">Your own Meta app</p>
+          <p className="text-sm font-medium text-foreground">{t('integrations.metaApp.title')}</p>
           <p className="text-xs text-foreground-muted">
             {isOwn
-              ? `Facebook sign-in uses your app${app?.appId ? ` (${app.appId})` : ''}.`
-              : "Facebook sign-in uses the platform's app. Use your own to keep the connection under your Meta business."}
+              ? app?.appId ? t('integrations.metaApp.usesYoursId', { id: app.appId }) : t('integrations.metaApp.usesYours')
+              : t('integrations.metaApp.usesPlatform')}
           </p>
         </div>
         <button type="button" className={btnGhost} onClick={() => setOpen(o => !o)}>
-          {open ? 'Hide' : isOwn ? 'Manage' : 'Use your own Meta app'}
+          {open ? t('integrations.metaApp.hide') : isOwn ? t('integrations.metaApp.manage') : t('integrations.metaApp.useOwn')}
         </button>
       </div>
 
-      {open && !app && !msg && <p className="text-sm text-foreground-muted">Loading...</p>}
+      {open && !app && !msg && <p className="text-sm text-foreground-muted">{tc('status.loading')}</p>}
       {open && app && (
         <div className="space-y-3">
           <ol className="list-decimal pl-4 space-y-1 text-xs text-foreground-muted">
-            <li>
-              At developers.facebook.com create a Business app with Facebook Login for Business (or a classic app with
-              Facebook Login), and add Meta Ads (Marketing API) if you advertise.
-            </li>
-            <li>Add both of these as Valid OAuth Redirect URIs:</li>
+            <li>{t('integrations.metaApp.createStep')}</li>
+            <li>{t('integrations.metaApp.redirectStep')}</li>
           </ol>
           <div className="space-y-1.5">
             {app.redirectUris.map(u => (
               <CopyLinkButton key={u} url={u} />
             ))}
           </div>
-          <p className="text-xs text-foreground-muted">Set the Deauthorize callback URL and the Data Deletion Request URL to:</p>
+          <p className="text-xs text-foreground-muted">{t('integrations.metaApp.callbackStep')}</p>
           <div className="space-y-1.5">
             <CopyLinkButton url={app.deauthorizeUrl} />
             <CopyLinkButton url={app.dataDeletionUrl} />
@@ -114,16 +114,16 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
           {canWrite ? (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="App ID">
+                <Field label={t('integrations.metaApp.appId')}>
                   <input className={inputCls} inputMode="numeric" value={f.appId} onChange={set('appId')} />
                 </Field>
-                <Field label="App Secret" hint={keepsSecret ? 'Saved. Leave blank to keep it.' : undefined}>
+                <Field label={t('integrations.metaApp.appSecret')} hint={keepsSecret ? t('integrations.metaApp.secretSaved') : undefined}>
                   <input className={inputCls} type="password" autoComplete="off" value={f.appSecret} onChange={set('appSecret')} />
                 </Field>
-                <Field label="Social Posts login configuration ID (optional)" hint="Facebook Login for Business only.">
+                <Field label={t('integrations.metaApp.postsConfigId')} hint={t('integrations.metaApp.configHint')}>
                   <input className={inputCls} inputMode="numeric" value={f.loginConfigId} onChange={set('loginConfigId')} />
                 </Field>
-                <Field label="Meta Ads login configuration ID (optional)" hint="Facebook Login for Business only.">
+                <Field label={t('integrations.metaApp.adsConfigId')} hint={t('integrations.metaApp.configHint')}>
                   <input className={inputCls} inputMode="numeric" value={f.adsLoginConfigId} onChange={set('adsLoginConfigId')} />
                 </Field>
               </div>
@@ -134,7 +134,7 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
                   disabled={!!busy || !f.appId || (!f.appSecret && !keepsSecret)}
                   onClick={save}
                 >
-                  {busy === 'save' ? 'Checking with Meta...' : 'Verify and save'}
+                  {busy === 'save' ? t('integrations.metaApp.checking') : t('integrations.metaApp.verifyAndSave')}
                 </button>
                 {isOwn && (
                   <button
@@ -144,13 +144,13 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
                     onBlur={() => setConfirmRemove(false)}
                     onClick={() => (confirmRemove ? remove() : setConfirmRemove(true))}
                   >
-                    {busy === 'remove' ? 'Removing...' : confirmRemove ? 'Click again to remove' : 'Remove'}
+                    {busy === 'remove' ? t('integrations.metaApp.removing') : confirmRemove ? t('integrations.metaApp.confirmAgain') : tc('actions.remove')}
                   </button>
                 )}
               </div>
             </>
           ) : (
-            <p className="text-xs text-foreground-muted">You don&apos;t have permission to change the Meta app.</p>
+            <p className="text-xs text-foreground-muted">{t('integrations.metaApp.noPermission')}</p>
           )}
         </div>
       )}

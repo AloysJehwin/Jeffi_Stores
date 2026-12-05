@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
-import AuthSplitShell, { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
+import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { FACTOR_LABELS, type FactorMethod } from '@/lib/auth/factors'
@@ -55,6 +56,13 @@ function controllerNext(raw: string | null): string | null {
 export default function AdminLogin() {
   const { name: storeName, web: storeWeb, logoUrl } = useStoreConfig().identity
   const { leaving, go } = useLeaveTo()
+  const tk = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  // i18n-keys: admin.core.security.factors.*
+  const factorLabel = (m: FactorMethod) => {
+    const key = `security.factors.${m.replace(/_(\w)/g, (_, c) => c.toUpperCase())}`
+    return tk.has(key) ? tk(key) : FACTOR_LABELS[m]
+  }
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
   const searchParams = useSearchParams()
@@ -124,7 +132,7 @@ export default function AdminLogin() {
       body: JSON.stringify({ ticket: t }),
     })
     const startData = await startRes.json()
-    if (!startRes.ok) throw new Error(startData.error || 'Could not start enrollment')
+    if (!startRes.ok) throw new Error(startData.error || tk('login.errors.startEnroll'))
     setEnrollData({
       secret: startData.secret,
       qr_data_url: startData.qr_data_url,
@@ -195,7 +203,7 @@ export default function AdminLogin() {
       await beginEnroll(data.ticket, data.enroll)
       return
     }
-    throw new Error('Unexpected response')
+    throw new Error(tk('login.errors.unexpected'))
   }
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -214,12 +222,12 @@ export default function AdminLogin() {
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 403) setIsCertError(true)
-        throw new Error(data.error || 'Could not send code')
+        throw new Error(data.error || tk('login.errors.sendCode'))
       }
       setOtpSent(true)
       setResendCooldown(data.nextCooldown || 30)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send code')
+      setError(err instanceof Error ? err.message : tk('login.errors.sendCode'))
     } finally {
       setLoading(false)
     }
@@ -241,11 +249,11 @@ export default function AdminLogin() {
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 403) setIsCertError(true)
-        throw new Error(data.error || 'Verification failed')
+        throw new Error(data.error || tk('login.errors.verify'))
       }
       await handleIdentityResult(data)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed')
+      setError(err instanceof Error ? err.message : tk('login.errors.verify'))
     } finally {
       setLoading(false)
     }
@@ -263,7 +271,7 @@ export default function AdminLogin() {
     const data = await res.json()
     if (!res.ok) {
       if (res.status === 403) setIsCertError(true)
-      throw new Error(data.error || 'Google sign-in failed')
+      throw new Error(data.error || tk('login.errors.google'))
     }
     await handleIdentityResult(data)
   }
@@ -284,7 +292,7 @@ export default function AdminLogin() {
       }
       await exchangeGoogleToken(accessToken)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed')
+      setError(err instanceof Error ? err.message : tk('login.errors.google'))
     } finally {
       setGoogleLoading(false)
     }
@@ -308,7 +316,7 @@ export default function AdminLogin() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
 
     if (hashError) {
-      setError('Google sign-in failed. Please try again.')
+      setError(tk('login.errors.googleRetry'))
       return
     }
     if (accessToken) {
@@ -317,7 +325,7 @@ export default function AdminLogin() {
       via.current = 'google'
       setGoogleLoading(true)
       exchangeGoogleToken(accessToken)
-        .catch(err => setError(err instanceof Error ? err.message : 'Google sign-in failed'))
+        .catch(err => setError(err instanceof Error ? err.message : tk('login.errors.google')))
         .finally(() => setGoogleLoading(false))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -347,12 +355,12 @@ export default function AdminLogin() {
       if (!res.ok) {
         if (res.status === 429 && data.retryAfter) setResendCooldown(data.retryAfter)
         if (res.status === 403) setIsCertError(true)
-        throw new Error(data.error || 'Could not resend code')
+        throw new Error(data.error || tk('login.errors.resend'))
       }
       setOtp('')
       setResendCooldown(data.nextCooldown || 30)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not resend code')
+      setError(err instanceof Error ? err.message : tk('login.errors.resend'))
     } finally {
       setLoading(false)
     }
@@ -371,10 +379,10 @@ export default function AdminLogin() {
         body: JSON.stringify({ ticket, code, ...(methods ? { method } : {}) }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Verification failed')
+      if (!res.ok) throw new Error(data.error || tk('login.errors.verify'))
       await handleSessionResult(data)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed')
+      setError(err instanceof Error ? err.message : tk('login.errors.verify'))
       setLoading(false)
     }
   }
@@ -390,7 +398,7 @@ export default function AdminLogin() {
     } catch (err) {
       setLoading(false)
       if (err instanceof PasskeyCancelled) return
-      setError(err instanceof Error ? err.message : 'Passkey verification failed')
+      setError(err instanceof Error ? err.message : tk('login.errors.passkeyVerify'))
     }
   }
 
@@ -406,7 +414,7 @@ export default function AdminLogin() {
     } catch (err) {
       const e = err as { status?: number; data?: { retryAfter?: number } }
       if (e?.status === 429 && e.data?.retryAfter) setMfaCooldown(e.data.retryAfter)
-      setError(err instanceof Error ? err.message : 'Could not send code')
+      setError(err instanceof Error ? err.message : tk('login.errors.sendCode'))
     } finally {
       setLoading(false)
     }
@@ -446,7 +454,7 @@ export default function AdminLogin() {
     } catch (err) {
       setLoading(false)
       if (err instanceof PasskeyCancelled) return
-      setError(err instanceof Error ? err.message : 'Could not set up the passkey')
+      setError(err instanceof Error ? err.message : tk('login.errors.passkeySetup'))
     }
   }
 
@@ -457,7 +465,7 @@ export default function AdminLogin() {
       try {
         await startTotpEnroll(ticket)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not start enrollment')
+        setError(err instanceof Error ? err.message : tk('login.errors.startEnroll'))
         setLoading(false)
         return
       }
@@ -481,10 +489,10 @@ export default function AdminLogin() {
         body: JSON.stringify({ ticket, secret: enrollData.secret, code }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Verification failed')
+      if (!res.ok) throw new Error(data.error || tk('login.errors.verify'))
       await handleSessionResult(data)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed')
+      setError(err instanceof Error ? err.message : tk('login.errors.verify'))
       setLoading(false)
     }
   }
@@ -502,19 +510,19 @@ export default function AdminLogin() {
     <AuthSplitShell
       brandName={storeName}
       logoUrl={logoUrl}
-      headline={`Run ${storeName} from one place`}
-      sub="The admin panel for orders, catalogue, customers and accounts."
-      points={AUTH_POINTS.admin}
-      footnote="Authorized personnel only. All access is logged and monitored."
+      headline={tk('login.headline', { store: storeName })}
+      sub={tk('login.sub')}
+      points={[tk('login.points.orders'), tk('login.points.customers'), tk('login.points.devices')]}
+      footnote={tk('login.footnote')}
       theme={AUTH_THEMES.admin}
     >
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-foreground mb-1">Admin Panel</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-1">{tk('login.title')}</h1>
           <p className="text-sm text-foreground-muted">
-            {step === 'identity' && 'Sign in to access the dashboard'}
-            {step === 'verify' && (method === 'passkey' ? 'Confirm it\u2019s you with your passkey' : method === 'phone' || method === 'email_otp' ? 'Verify with a one-time code' : 'Enter the 6-digit code from your authenticator app')}
-            {step === 'enroll' && !recoveryCodes && 'Set up two-factor authentication'}
-            {step === 'enroll' && recoveryCodes && 'Save these recovery codes — shown only once'}
+            {step === 'identity' && tk('login.signInToAccess')}
+            {step === 'verify' && (method === 'passkey' ? tk('login.step.passkey') : method === 'phone' || method === 'email_otp' ? tk('login.step.oneTime') : tk('login.step.authenticator'))}
+            {step === 'enroll' && !recoveryCodes && tk('login.step.setUp')}
+            {step === 'enroll' && recoveryCodes && tk('login.step.saveCodes')}
           </p>
         </div>
 
@@ -542,7 +550,7 @@ export default function AdminLogin() {
                     clipRule="evenodd"
                   />
                 </svg>
-                <span className="font-medium">Client Certificate Verified</span>
+                <span className="font-medium">{tk('login.cert.verified')}</span>
               </>
             )}
             {certStatus === 'development' && (
@@ -554,7 +562,7 @@ export default function AdminLogin() {
                     clipRule="evenodd"
                   />
                 </svg>
-                <span className="font-medium">Development Mode - Certificate Check Bypassed</span>
+                <span className="font-medium">{tk('login.cert.development')}</span>
               </>
             )}
             {certStatus === 'not_found' && (
@@ -566,13 +574,13 @@ export default function AdminLogin() {
                     clipRule="evenodd"
                   />
                 </svg>
-                <span className="font-medium">Client Certificate Not Detected</span>
+                <span className="font-medium">{tk('login.cert.notFound')}</span>
               </>
             )}
             {certStatus === 'checking' && (
               <>
                 <div className="w-5 h-5 flex-shrink-0 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin"></div>
-                <span className="font-medium">Checking certificate...</span>
+                <span className="font-medium">{tk('login.cert.checking')}</span>
               </>
             )}
           </div>
@@ -629,11 +637,11 @@ export default function AdminLogin() {
                       />
                     </svg>
                   )}
-                  {googleBusy ? 'Signing in…' : 'Continue with Google'}
+                  {googleBusy ? tk('login.signingIn') : tk('login.google')}
                 </button>
                 <div className="flex items-center gap-3 text-foreground-muted text-sm">
                   <div className="flex-1 h-px bg-border-default" />
-                  <span>or</span>
+                  <span>{tk('login.or')}</span>
                   <div className="flex-1 h-px bg-border-default" />
                 </div>
               </>
@@ -643,7 +651,7 @@ export default function AdminLogin() {
               <form onSubmit={handleSendOtp} className="space-y-6">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
-                    Admin email
+                    {tk('login.email')}
                   </label>
                   <input
                     type="email"
@@ -663,14 +671,14 @@ export default function AdminLogin() {
                   disabled={formBusy}
                   className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
                 >
-                  {formBusy ? 'Sending code…' : 'Send verification code'}
+                  {formBusy ? tk('login.sendingCode') : tk('login.sendVerification')}
                 </button>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-6">
                 <div>
                   <label htmlFor="otp" className="block text-sm font-medium text-foreground mb-1.5">
-                    Enter the 6-digit code sent to <span className="text-foreground font-semibold break-words">{email}</span>
+                    {tk.rich('login.codeSentTo', { to: email, b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
                   </label>
                   <input
                     type="text"
@@ -691,7 +699,7 @@ export default function AdminLogin() {
                   disabled={formBusy || otp.length !== 6}
                   className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
                 >
-                  {formBusy ? 'Verifying…' : 'Continue'}
+                  {formBusy ? tk('login.verifying') : tc('actions.continue')}
                 </button>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
                   <button
@@ -703,7 +711,7 @@ export default function AdminLogin() {
                     }}
                     className="text-foreground-muted hover:text-foreground"
                   >
-                    ← Use a different email
+                    {tk('login.differentEmail')}
                   </button>
                   <button
                     type="button"
@@ -711,11 +719,11 @@ export default function AdminLogin() {
                     disabled={resendCooldown > 0 || formBusy}
                     className="text-foreground-muted hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+                    {resendCooldown > 0 ? tk('login.resendIn', { seconds: resendCooldown }) : tk('login.resend')}
                   </button>
                 </div>
                 <p className="text-center text-xs text-foreground-muted">
-                  Didn&apos;t get the email? Check spam, or wait a moment and resend.
+                  {tk('login.noEmailHint')}
                 </p>
               </form>
             )}
@@ -731,7 +739,7 @@ export default function AdminLogin() {
                 disabled={formBusy}
                 className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
               >
-                {formBusy ? 'Waiting for your passkey...' : 'Use your passkey'}
+                {formBusy ? tk('login.waitingPasskey') : tk('login.usePasskey')}
               </button>
             )}
 
@@ -742,7 +750,11 @@ export default function AdminLogin() {
                 disabled={formBusy}
                 className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
               >
-                {formBusy ? 'Sending code...' : `Send a code to ${(method === 'phone' ? hints.phone : hints.email) || (method === 'phone' ? 'your phone' : 'your email')}`}
+                {formBusy
+                  ? tk('login.sendingCodeDots')
+                  : (method === 'phone' ? hints.phone : hints.email)
+                    ? tk('login.sendCodeTo', { to: String(method === 'phone' ? hints.phone : hints.email) })
+                    : method === 'phone' ? tk('login.sendCodeToPhone') : tk('login.sendCodeToEmail')}
               </button>
             )}
 
@@ -751,10 +763,10 @@ export default function AdminLogin() {
                 <div>
                   <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">
                     {useRecovery
-                      ? 'Enter a recovery code'
+                      ? tk('login.recoveryCode')
                       : method === 'totp'
-                        ? 'Enter the 6-digit code from your authenticator app'
-                        : <>Enter the 6-digit code sent to <span className="text-foreground font-semibold break-words">{sentTo}</span></>}
+                        ? tk('login.step.authenticator')
+                        : tk.rich('login.codeSentTo', { to: String(sentTo), b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
                   </label>
                   <input
                     type="text"
@@ -775,7 +787,7 @@ export default function AdminLogin() {
                   disabled={formBusy || (!useRecovery && code.length !== 6)}
                   className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
                 >
-                  {formBusy ? 'Verifying...' : 'Verify and Continue'}
+                  {formBusy ? tk('login.verifyingDots') : tk('login.verifyContinue')}
                 </button>
                 {(method === 'phone' || method === 'email_otp') && (
                   <button
@@ -784,7 +796,7 @@ export default function AdminLogin() {
                     disabled={mfaCooldown > 0 || formBusy}
                     className="w-full text-sm text-foreground-muted hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {mfaCooldown > 0 ? `Resend code in ${mfaCooldown}s` : 'Resend code'}
+                    {mfaCooldown > 0 ? tk('login.resendIn', { seconds: mfaCooldown }) : tk('login.resend')}
                   </button>
                 )}
               </form>
@@ -802,7 +814,7 @@ export default function AdminLogin() {
                 }}
                 className="text-foreground-muted hover:text-foreground"
               >
-                ← Use a different account
+                {tk('login.differentAccount')}
               </button>
               {(method === 'totp' ? !methods || methods.includes('recovery_code') : method === 'recovery_code' && (!methods || methods.includes('totp'))) && (
                 <button
@@ -810,7 +822,7 @@ export default function AdminLogin() {
                   onClick={() => switchMethod(useRecovery ? 'totp' : 'recovery_code')}
                   className="text-foreground-muted hover:text-foreground"
                 >
-                  {useRecovery ? 'Use authenticator code' : 'Lost your device? Use a recovery code'}
+                  {useRecovery ? tk('login.useAuthenticator') : tk('login.lostDevice')}
                 </button>
               )}
             </div>
@@ -818,7 +830,7 @@ export default function AdminLogin() {
             {otherMethods.length > 0 && (
               <div className="text-sm text-center">
                 <button type="button" onClick={() => setShowOther(v => !v)} className="text-foreground-muted hover:text-foreground">
-                  Try another way
+                  {tk('login.tryAnother')}
                 </button>
                 {showOther && (
                   <div className="mt-2 flex flex-col gap-2">
@@ -829,7 +841,7 @@ export default function AdminLogin() {
                         onClick={() => switchMethod(m)}
                         className="control-md w-full border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground"
                       >
-                        {FACTOR_LABELS[m]}
+                        {factorLabel(m)}
                       </button>
                     ))}
                   </div>
@@ -841,14 +853,14 @@ export default function AdminLogin() {
 
         {step === 'enroll' && !recoveryCodes && enrollChoice === null && (
           <div className="space-y-3">
-            <p className="text-sm text-foreground-secondary">Choose how to secure your account. You can add the other later in Account security.</p>
+            <p className="text-sm text-foreground-secondary">{tk('login.choose')}</p>
             {passkeyOk && enrollKinds.includes('passkey') && (
               <button
                 type="button"
                 onClick={() => chooseEnroll('passkey')}
                 className="control-md w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
               >
-                Set up a passkey
+                {tk('login.setUpPasskey')}
               </button>
             )}
             {enrollKinds.includes('totp') && (
@@ -858,7 +870,7 @@ export default function AdminLogin() {
                 disabled={formBusy}
                 className="control-md w-full border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60"
               >
-                Use an authenticator app
+                {tk('login.useApp')}
               </button>
             )}
           </div>
@@ -867,11 +879,11 @@ export default function AdminLogin() {
         {step === 'enroll' && !recoveryCodes && enrollChoice === 'passkey' && (
           <form onSubmit={handleEnrollPasskey} className="space-y-5">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary">
-              A passkey uses your fingerprint, face or device PIN. Name it so you can recognise it later.
+              {tk('login.passkeyIntro')}
             </div>
             <div>
               <label htmlFor="passkey_name" className="block text-sm font-medium text-foreground mb-1.5">
-                Passkey name
+                {tk('login.passkeyName')}
               </label>
               <input
                 type="text"
@@ -888,11 +900,11 @@ export default function AdminLogin() {
               disabled={formBusy}
               className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
             >
-              {formBusy ? 'Waiting for your device...' : 'Set up a passkey'}
+              {formBusy ? tk('login.waitingDevice') : tk('login.setUpPasskey')}
             </button>
             {enrollKinds.includes('totp') && (
               <button type="button" onClick={() => chooseEnroll('totp')} className="w-full text-sm text-foreground-muted hover:text-foreground">
-                Use an authenticator app instead
+                {tk('login.useAppInstead')}
               </button>
             )}
           </form>
@@ -901,22 +913,18 @@ export default function AdminLogin() {
         {step === 'enroll' && enrollData && !recoveryCodes && enrollChoice === 'totp' && (
           <div className="space-y-5">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
-              <p>
-                Two-factor authentication is required for all admins. Open your authenticator app (Google Authenticator,
-                1Password, Authy, etc.) and scan this QR code:
-              </p>
+              <p>{tk('login.totpIntro')}</p>
               <div className="bg-white p-3 rounded-lg w-fit mx-auto">
-                <img src={enrollData.qr_data_url} alt="Scan to add to your authenticator" className="w-48 h-48" />
+                <img src={enrollData.qr_data_url} alt={tk('login.qrAlt')} className="w-48 h-48" />
               </div>
               <p className="text-xs text-foreground-muted">
-                Can&apos;t scan? Enter this secret manually:{' '}
-                <span className="font-mono text-foreground break-all">{enrollData.secret}</span>
+                {tk.rich('login.cantScan', { value: enrollData.secret, secret: chunks => <span className="font-mono text-foreground break-all">{chunks}</span> })}
               </p>
             </div>
             <form onSubmit={handleEnrollConfirm} className="space-y-4">
               <div>
                 <label htmlFor="enroll_code" className="block text-sm font-medium text-foreground mb-1.5">
-                  Enter the 6-digit code shown by your app
+                  {tk('login.appCode')}
                 </label>
                 <input
                   type="text"
@@ -937,12 +945,12 @@ export default function AdminLogin() {
                 disabled={formBusy || code.length !== 6}
                 className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
               >
-                {formBusy ? 'Confirming...' : 'Confirm and Finish Setup'}
+                {formBusy ? tk('login.confirming') : tk('login.confirmFinish')}
               </button>
             </form>
             {passkeyOk && enrollKinds.includes('passkey') && (
               <button type="button" onClick={() => chooseEnroll('passkey')} className="w-full text-sm text-foreground-muted hover:text-foreground">
-                Set up a passkey instead
+                {tk('login.setUpPasskeyInstead')}
               </button>
             )}
           </div>
@@ -951,11 +959,8 @@ export default function AdminLogin() {
         {step === 'enroll' && recoveryCodes && (
           <div className="space-y-5">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
-              <p className="font-semibold text-foreground">Save these recovery codes now — they will not be shown again.</p>
-              <p>
-                Use any one of these codes if you lose access to your authenticator. Each code works only once. Store
-                them in a password manager or print them.
-              </p>
+              <p className="font-semibold text-foreground">{tk('login.saveCodesNow')}</p>
+              <p>{tk('login.saveCodesHint')}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-foreground text-sm bg-surface border border-border-default p-3 rounded">
                 {recoveryCodes.map(c => (
                   <div key={c}>{c}</div>
@@ -966,7 +971,7 @@ export default function AdminLogin() {
                 onClick={() => navigator.clipboard.writeText(recoveryCodes.join('\n'))}
                 className="control-md w-full bg-surface-secondary hover:bg-surface text-foreground border border-border-default font-medium"
               >
-                Copy all codes
+                {tk('security.codes.copyAll')}
               </button>
             </div>
             <button
@@ -980,12 +985,12 @@ export default function AdminLogin() {
                 try {
                   await beginEnroll(next.ticket, next.enroll)
                 } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Could not start enrollment')
+                  setError(err instanceof Error ? err.message : tk('login.errors.startEnroll'))
                 }
               }}
               className="control-md w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
             >
-              {pendingEnroll ? 'I\u2019ve saved them \u2014 continue' : <>I&apos;ve saved them — continue to dashboard</>}
+              {pendingEnroll ? tk('login.savedContinue') : tk('login.savedDashboard')}
             </button>
           </div>
         )}
@@ -999,7 +1004,7 @@ export default function AdminLogin() {
                 clipRule="evenodd"
               />
             </svg>
-            <span>Authorized Personnel Only</span>
+            <span>{tk('login.authorizedOnly')}</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-foreground-muted justify-center">
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -1010,7 +1015,7 @@ export default function AdminLogin() {
                 clipRule="evenodd"
               />
             </svg>
-            <span>All access is logged and monitored</span>
+            <span>{tk('login.logged')}</span>
           </div>
         </div>
     </AuthSplitShell>

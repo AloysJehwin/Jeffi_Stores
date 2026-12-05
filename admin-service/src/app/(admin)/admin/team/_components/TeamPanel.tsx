@@ -8,6 +8,7 @@ import TeamTabs from './TeamTabs'
 import { Suspense } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { headers } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { ADMIN_SCOPES, isPlatformOwner, assignableScopes } from '@/lib/auth/scopes'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
@@ -48,9 +49,14 @@ export default async function TeamPanel() {
   const allAdmins = await getAllAdmins()
   await overlayPortalState(allAdmins as any[])
 
+  const t = await getTranslations('admin.core')
+  // The catalogue's English stands in for a scope or group with no message yet.
+  // i18n-keys: admin.core.scopes.*
+  const word = (key: string, english: string) => (t.has(`scopes.${key}`) ? t(`scopes.${key}`) : english)
+  const scopeId = (key: string) => key.replace(/[:_](\w)/g, (_, c) => c.toUpperCase())
   const scopeLabels: Record<string, string> = {}
   ADMIN_SCOPES.forEach(s => {
-    scopeLabels[s.key] = s.label
+    scopeLabels[s.key] = word(`${scopeId(s.key)}.label`, s.label)
   })
 
   return (
@@ -60,13 +66,13 @@ export default async function TeamPanel() {
         <Suspense fallback={null}>
           <TeamTabs>
             {/* Add member */}
-            <Card title="Add Team Member" hint="Generate credentials and a client certificate for a new admin user">
+            <Card title={t('team.add.title')} hint={t('team.add.hint')}>
               <CreateAdminForm allowedScopeKeys={allowedScopeKeys} />
             </Card>
 
             <Card
-              title="All Members"
-              hint={`${allAdmins.filter((a: any) => a.is_active !== false).length} active · ${allAdmins.length} total`}
+              title={t('team.members.title')}
+              hint={t('team.members.hint', { active: allAdmins.filter((a: any) => a.is_active !== false).length, total: allAdmins.length })}
               action={<ExportButton exportKey="team.members" />}
               flush
             >
@@ -80,8 +86,8 @@ export default async function TeamPanel() {
             </Card>
 
             <Card
-              title="Available Scopes"
-              hint={`${visibleScopes.length} scopes${planSlug ? ` on the ${planSlug} plan` : ''} — assign these when creating a team member`}
+              title={t('team.available.title')}
+              hint={planSlug ? t('team.available.planHint', { count: visibleScopes.length, plan: planSlug }) : t('team.available.hint', { count: visibleScopes.length })}
             >
               <div className="space-y-2">
                 {Array.from(new Set(visibleScopes.map(s => s.group || 'General'))).map(groupName => {
@@ -90,16 +96,16 @@ export default async function TeamPanel() {
                     <details key={groupName} className="group rounded-lg border border-border-default bg-surface">
                       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
                         <ChevronRight className="w-4 h-4 shrink-0 text-foreground-muted transition-transform group-open:rotate-90" aria-hidden />
-                        <span className="text-sm font-semibold text-foreground">{groupName}</span>
+                        <span className="text-sm font-semibold text-foreground">{word(`groups.${groupName.toLowerCase()}`, groupName)}</span>
                         <span className="text-xs text-foreground-muted tabular-nums">{groupScopes.length}</span>
                       </summary>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-2.5 px-4 pb-4">
                         {groupScopes.map(scope => (
                           <div key={scope.key} className="flex flex-wrap items-start gap-2.5 sm:flex-nowrap">
                             <span className="shrink-0 max-w-full sm:max-w-none mt-px px-1.5 py-0.5 rounded text-xs font-semibold bg-surface-secondary border border-border-default text-foreground-secondary font-mono leading-tight">
-                              {scope.label}
+                              {scopeLabels[scope.key] || scope.label}
                             </span>
-                            <span className="text-xs text-foreground-muted leading-relaxed">{scope.description}</span>
+                            <span className="text-xs text-foreground-muted leading-relaxed">{word(`${scopeId(scope.key)}.description`, scope.description)}</span>
                           </div>
                         ))}
                       </div>

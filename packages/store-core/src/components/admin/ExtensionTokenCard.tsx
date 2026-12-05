@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
 
 export default function ExtensionTokenCard() {
+  const t = useTranslations('admin.core')
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   // When the clipboard API is unavailable (non-secure origin) we still show the token
@@ -22,15 +24,15 @@ export default function ExtensionTokenCard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kind: 'extension', scopes: ['products:write'], ttl: '24h', name: 'Gallery Uploader extension' }),
       })
-      if (res.status === 401) throw new Error('Your admin session expired — reload and sign in, then try again.')
+      if (res.status === 401) throw new Error(t('account.extension.sessionExpired'))
       if (res.status === 400 || res.status === 403)
-        throw new Error('Your account lacks the products:write permission needed for the extension token.')
-      if (!res.ok) throw new Error(`Failed to generate token (HTTP ${res.status}).`)
+        throw new Error(t('account.extension.noPermission'))
+      if (!res.ok) throw new Error(t('account.extension.failedHttp', { status: res.status }))
       const data = await res.json()
-      if (!data?.token) throw new Error('No token returned by the server.')
+      if (!data?.token) throw new Error(t('account.extension.noToken'))
       minted = data.token
     } catch (e: any) {
-      setError(e?.message || 'Could not generate token. Try again.')
+      setError(e?.message || t('account.extension.failed'))
       return
     }
     // 2) Copy — if the clipboard API is unavailable (e.g. non-secure origin), fall back
@@ -49,7 +51,7 @@ export default function ExtensionTokenCard() {
   }
 
   return (
-    <Card title="Chrome Extension Token" hint="Generate a scoped upload token for the Jeffi Gallery Uploader extension.">
+    <Card title={t('account.extension.title')} hint={t('account.extension.hint')}>
       <div className="space-y-3">
         <div className="flex items-center gap-3 p-3 bg-surface-secondary rounded-lg border border-border-default font-mono text-sm text-foreground-secondary">
           {token ? (
@@ -66,7 +68,7 @@ export default function ExtensionTokenCard() {
         {error && <p className="text-sm text-red-500">{error}</p>}
         {token && (
           <p className="text-xs text-amber-600 dark:text-amber-400">
-            Auto-copy unavailable on this origin — select the token above and copy it manually.
+            {t('account.extension.manualCopy')}
           </p>
         )}
         <RequireWrite scope="settings:write">
@@ -74,12 +76,11 @@ export default function ExtensionTokenCard() {
             onClick={handleCopy}
             className={`w-full h-control rounded-lg text-sm font-semibold transition-colors ${copied ? 'bg-green-500 text-white' : 'bg-accent-500 hover:bg-accent-600 text-white'}`}
           >
-            {copied ? 'Copied!' : 'Copy Token'}
+            {copied ? t('account.extension.copied') : t('account.extension.copy')}
           </button>
         </RequireWrite>
         <p className="text-xs text-foreground-muted">
-          Scoped to product image uploads only, valid 24 hours. Revoke it any time under Settings → CLI &amp; tokens.
-          Your login session is never shared.
+          {t('account.extension.note')}
         </p>
       </div>
     </Card>

@@ -550,6 +550,1344 @@
       "actions": "Actions"
     }
   },
+  "scopes": {
+    "groups": {
+      "dashboard": "Dashboard",
+      "catalogue": "Catalogue",
+      "orders": "Orders",
+      "sales": "Sales",
+      "fulfilment": "Fulfilment",
+      "marketing": "Marketing",
+      "finance": "Finance",
+      "ai": "AI",
+      "business": "Business",
+      "settings": "Settings",
+      "general": "General"
+    },
+    "dashboardRead": {
+      "label": "Dashboard (Read)",
+      "description": "View dashboard analytics and traffic reports"
+    },
+    "notificationsRead": {
+      "label": "Notifications (Read)",
+      "description": "View the admin notification feed (bell)"
+    },
+    "setupGuideRead": {
+      "label": "Setup Guide (Read)",
+      "description": "View the setup checklist and what is left to connect"
+    },
+    "setupGuideWrite": {
+      "label": "Setup Guide (Write)",
+      "description": "Mark setup steps applied, approved or skipped"
+    },
+    "productsRead": {
+      "label": "Products (Read)",
+      "description": "View products, variants, images and units"
+    },
+    "productsWrite": {
+      "label": "Products (Write)",
+      "description": "Create, edit and delete products, variants, images and units"
+    },
+    "categoriesRead": {
+      "label": "Categories (Read)",
+      "description": "View product categories and brands"
+    },
+    "categoriesWrite": {
+      "label": "Categories (Write)",
+      "description": "Create, edit and delete categories and brands"
+    },
+    "brandsRead": {
+      "label": "Brands (Read)",
+      "description": "View product brands"
+    },
+    "brandsWrite": {
+      "label": "Brands (Write)",
+      "description": "Create, edit and delete product brands"
+    },
+    "catalogEnrichmentRead": {
+      "label": "AI Enrichment (Read)",
+      "description": "View AI-powered catalog enrichment suggestions"
+    },
+    "catalogEnrichmentWrite": {
+      "label": "AI Enrichment (Write)",
+      "description": "Use AI tools (field enrichment, AI fill, email and campaign copy, images) and run bulk catalog enrichment"
+    },
+    "merchantSyncRead": {
+      "label": "Merchant Sync (Read)",
+      "description": "View Google/Amazon merchant feed sync status"
+    },
+    "merchantSyncWrite": {
+      "label": "Merchant Sync (Write)",
+      "description": "Run and manage Google/Amazon merchant feed synchronization"
+    },
+    "merchantSyncSettingsWrite": {
+      "label": "Merchant Center Settings (Write)",
+      "description": "Change Google Merchant Center shipping settings, return policies and promotions"
+    },
+    "amazonRead": {
+      "label": "Amazon (Read)",
+      "description": "View Amazon listing health, Buy Box, fees, orders and sales reports"
+    },
+    "amazonWrite": {
+      "label": "Amazon (Write)",
+      "description": "Connect Amazon, refresh data and fix listings"
+    },
+    "amazonPricingWrite": {
+      "label": "Amazon Pricing (Write)",
+      "description": "Change Amazon prices and manage repricer rules"
+    },
+    "amazonOrdersWrite": {
+      "label": "Amazon Orders & Stock (Write)",
+      "description": "Import Amazon orders into Orders and push stock to Amazon"
+    },
+    "myntraRead": {
+      "label": "Myntra (Read)",
+      "description": "View Myntra orders, returns, listings, stock, settlements and alerts"
+    },
+    "myntraWrite": {
+      "label": "Myntra (Write)",
+      "description": "Connect Myntra, map listings, push stock and import settlements"
+    },
+    "myntraOrdersWrite": {
+      "label": "Myntra Orders (Write)",
+      "description": "Accept, reject and dispatch Myntra orders, and handle Myntra returns"
+    },
+    "ajioRead": {
+      "label": "AJIO (Read)",
+      "description": "View AJIO orders, returns, listings, stock, settlements and alerts"
+    },
+    "ajioWrite": {
+      "label": "AJIO (Write)",
+      "description": "Connect AJIO, map listings, push stock and import settlements"
+    },
+    "ajioOrdersWrite": {
+      "label": "AJIO Orders (Write)",
+      "description": "Accept, reject and dispatch AJIO orders, and handle AJIO returns"
+    },
+    "flipkartRead": {
+      "label": "Flipkart (Read)",
+      "description": "View Flipkart shipments, returns, listings, stock, settlements and alerts"
+    },
+    "flipkartWrite": {
+      "label": "Flipkart (Write)",
+      "description": "Connect Flipkart, map and submit listings, push stock and import settlements"
+    },
+    "flipkartOrdersWrite": {
+      "label": "Flipkart Orders (Write)",
+      "description": "Pack, dispatch and cancel Flipkart shipments, and handle Flipkart returns"
+    },
+    "ordersRead": {
+      "label": "Orders (Read)",
+      "description": "View orders, shipment status and documents"
+    },
+    "ordersWrite": {
+      "label": "Orders (Write)",
+      "description": "Update orders, create shipments, cancel and manage fulfilment"
+    },
+    "returnsRead": {
+      "label": "Returns (Read)",
+      "description": "View return requests"
+    },
+    "returnsWrite": {
+      "label": "Returns (Write)",
+      "description": "Approve, reject and process return requests and refunds"
+    },
+    "replacementsRead": {
+      "label": "Replacements (Read)",
+      "description": "View replacement requests"
+    },
+    "replacementsWrite": {
+      "label": "Replacements (Write)",
+      "description": "Process replacement requests and issue replacement orders"
+    },
+    "delhiveryRead": {
+      "label": "Pickup Requests (Read)",
+      "description": "View Delhivery pickup requests and scheduling"
+    },
+    "delhiveryWrite": {
+      "label": "Pickup Requests (Write)",
+      "description": "Schedule and manage Delhivery pickup requests"
+    },
+    "quotationsRead": {
+      "label": "Quotations (Read)",
+      "description": "View and download B2B quotations"
+    },
+    "quotationsWrite": {
+      "label": "Quotations (Write)",
+      "description": "Create, edit and convert B2B quotations to invoices"
+    },
+    "invoicesRead": {
+      "label": "Invoices (Read)",
+      "description": "View invoices and invoice details"
+    },
+    "invoicesWrite": {
+      "label": "Invoices (Write)",
+      "description": "Create offline invoices, cash sales and manage invoice drafts"
+    },
+    "customersRead": {
+      "label": "Customers (Read)",
+      "description": "View customer accounts, notes, tags, activity and support chats"
+    },
+    "customersWrite": {
+      "label": "Customers (Write)",
+      "description": "Edit customer accounts, add notes, tags, manage CRM tasks and reply in support chats"
+    },
+    "whatsappRead": {
+      "label": "WhatsApp (Read)",
+      "description": "Read the WhatsApp chats on the store's number, with each customer's orders, quotations and payments"
+    },
+    "whatsappWrite": {
+      "label": "WhatsApp (Write)",
+      "description": "Reply on WhatsApp, send templates, products, documents and payment links, assign chats and use the AI suggestions"
+    },
+    "crmRead": {
+      "label": "CRM (Read)",
+      "description": "View the CRM pipeline, deals and customer relationship data"
+    },
+    "crmWrite": {
+      "label": "CRM (Write)",
+      "description": "Manage CRM pipeline stages, deals and customer relationships"
+    },
+    "tasksRead": {
+      "label": "Tasks (Read)",
+      "description": "View team tasks and follow-ups"
+    },
+    "tasksWrite": {
+      "label": "Tasks (Write)",
+      "description": "Create, assign and complete team tasks"
+    },
+    "packingSlipsRead": {
+      "label": "Packing Slips (Read)",
+      "description": "View and download packing slips"
+    },
+    "packingSlipsWrite": {
+      "label": "Packing Slips (Write)",
+      "description": "Generate bulk packing slips"
+    },
+    "labelsRead": {
+      "label": "Labels (Read)",
+      "description": "View label generator"
+    },
+    "labelsWrite": {
+      "label": "Labels (Write)",
+      "description": "Generate and download product labels with QR codes and barcodes"
+    },
+    "quickScanRead": {
+      "label": "QuickScan (Read)",
+      "description": "View QuickScan interface"
+    },
+    "quickScanWrite": {
+      "label": "QuickScan (Write)",
+      "description": "Scan barcodes into documents and update order status from packing slips"
+    },
+    "reviewsRead": {
+      "label": "Reviews (Read)",
+      "description": "View product reviews"
+    },
+    "reviewsWrite": {
+      "label": "Reviews (Write)",
+      "description": "Approve, reject and moderate product reviews"
+    },
+    "couponsRead": {
+      "label": "Coupons (Read)",
+      "description": "View discount coupons and Razorpay bank offers"
+    },
+    "couponsWrite": {
+      "label": "Coupons (Write)",
+      "description": "Create, edit and delete discount coupons"
+    },
+    "reviewFormsRead": {
+      "label": "Review Forms (Read)",
+      "description": "View Google review incentive forms and submissions"
+    },
+    "reviewFormsWrite": {
+      "label": "Review Forms (Write)",
+      "description": "Create and manage Google review incentive forms"
+    },
+    "mailerRead": {
+      "label": "Messaging (Read)",
+      "description": "View email campaigns and audience previews"
+    },
+    "mailerWrite": {
+      "label": "Messaging (Write)",
+      "description": "Create, send and schedule email campaigns to customers"
+    },
+    "templatesRead": {
+      "label": "Messaging Templates (Read)",
+      "description": "View email, SMS and WhatsApp message templates"
+    },
+    "templatesWrite": {
+      "label": "Messaging Templates (Write)",
+      "description": "Edit message templates and submit WhatsApp templates for approval"
+    },
+    "campaignsRead": {
+      "label": "Campaigns (Read)",
+      "description": "View marketing campaigns"
+    },
+    "campaignsWrite": {
+      "label": "Campaigns (Write)",
+      "description": "Create and manage marketing campaigns"
+    },
+    "subscriptionsRead": {
+      "label": "Subscriptions (Read)",
+      "description": "View customer subscriptions and their cycles"
+    },
+    "subscriptionsWrite": {
+      "label": "Subscriptions (Write)",
+      "description": "Cancel, pause, resume and sync customer subscriptions"
+    },
+    "vaultRead": {
+      "label": "Vault (Read)",
+      "description": "View digital files and vault access logs"
+    },
+    "vaultWrite": {
+      "label": "Vault (Write)",
+      "description": "Upload, replace and delete digital files; set download permissions"
+    },
+    "driveRead": {
+      "label": "Drive (Read)",
+      "description": "Browse Drive folders shared with you, view and download files"
+    },
+    "driveWrite": {
+      "label": "Drive (Write)",
+      "description": "Upload, rename, move, share and delete Drive files and folders"
+    },
+    "trafficRead": {
+      "label": "Traffic (Read)",
+      "description": "View storefront traffic and visitor analytics"
+    },
+    "googleAdsRead": {
+      "label": "Google Ads (Read)",
+      "description": "View Google Ads performance, campaigns, keywords and sync status"
+    },
+    "googleAdsWrite": {
+      "label": "Google Ads (Write)",
+      "description": "Connect or disconnect a Google Ads account and run an Ads sync"
+    },
+    "googleAdsCampaignsWrite": {
+      "label": "Google Ads Campaigns (Write)",
+      "description": "Create Google Ads campaigns and change budgets, bids, keywords, ads, assets and recommendations"
+    },
+    "amazonAdsRead": {
+      "label": "Amazon Ads (Read)",
+      "description": "View Amazon Sponsored Products performance, campaigns, keywords and search terms"
+    },
+    "amazonAdsWrite": {
+      "label": "Amazon Ads (Write)",
+      "description": "Connect Amazon Ads and change campaigns, budgets, bids, keywords and negatives"
+    },
+    "myntraAdsRead": {
+      "label": "Myntra Ads (Read)",
+      "description": "View Myntra Ads spend, sales, campaigns and products from imported reports"
+    },
+    "myntraAdsWrite": {
+      "label": "Myntra Ads (Write)",
+      "description": "Import Myntra Ads performance reports"
+    },
+    "ajioAdsRead": {
+      "label": "AJIO Ads (Read)",
+      "description": "View AJIO Ads spend, sales, campaigns and products from imported reports"
+    },
+    "ajioAdsWrite": {
+      "label": "AJIO Ads (Write)",
+      "description": "Import AJIO Ads reports from the AJIO Seller Central"
+    },
+    "flipkartAdsRead": {
+      "label": "Flipkart Ads (Read)",
+      "description": "View Flipkart Ads spend, sales, campaigns and products from imported reports"
+    },
+    "flipkartAdsWrite": {
+      "label": "Flipkart Ads (Write)",
+      "description": "Import Flipkart Ads reports from the Flipkart Ads console"
+    },
+    "metaAdsRead": {
+      "label": "Meta Ads (Read)",
+      "description": "View Facebook and Instagram ads performance and Conversions API health"
+    },
+    "metaAdsWrite": {
+      "label": "Meta Ads (Write)",
+      "description": "Connect a Meta ad account and run a Meta Ads sync"
+    },
+    "metaAdsCampaignsWrite": {
+      "label": "Meta Ads Campaigns (Write)",
+      "description": "Create Meta campaigns and change budgets, ad sets and ads"
+    },
+    "socialRead": {
+      "label": "Social (Read)",
+      "description": "View social posts, the calendar, insights and the social inbox"
+    },
+    "socialWrite": {
+      "label": "Social (Write)",
+      "description": "Connect social accounts, write and schedule posts, reply to comments"
+    },
+    "socialApprove": {
+      "label": "Social (Approve)",
+      "description": "Approve social posts that need sign-off before they publish"
+    },
+    "financialRead": {
+      "label": "Financial (Read)",
+      "description": "View payables, receivables, P&L and financial summaries"
+    },
+    "financialWrite": {
+      "label": "Financial (Write)",
+      "description": "Record payments, process payouts and sync financial data"
+    },
+    "inventoryRead": {
+      "label": "Inventory (Read)",
+      "description": "View stock levels, purchase orders, suppliers and movements"
+    },
+    "inventoryWrite": {
+      "label": "Inventory (Write)",
+      "description": "Manage stock, raise purchase orders and update supplier records"
+    },
+    "shelvingRead": {
+      "label": "Shelving (Read)",
+      "description": "View warehouse shelving and bin locations"
+    },
+    "shelvingWrite": {
+      "label": "Shelving (Write)",
+      "description": "Manage warehouse shelving, bins and stock locations"
+    },
+    "gstRead": {
+      "label": "GST Compliance (Read)",
+      "description": "View GST reports, GSTR summaries and tax compliance tools"
+    },
+    "gstWrite": {
+      "label": "GST Compliance (Write)",
+      "description": "File GST returns and manage compliance actions"
+    },
+    "agentRead": {
+      "label": "AI Agent (Read)",
+      "description": "View AI agent conversations and tool call logs"
+    },
+    "agentWrite": {
+      "label": "AI Agent (Write)",
+      "description": "Use the AI admin assistant; approve and reject proposed tool actions"
+    },
+    "businessCustomersRead": {
+      "label": "Business Customers (Read)",
+      "description": "View business partner accounts and approval status"
+    },
+    "businessCustomersWrite": {
+      "label": "Business Customers (Write)",
+      "description": "Manage business partner accounts, approvals and discounts"
+    },
+    "businessRfqsRead": {
+      "label": "Business RFQs (Read)",
+      "description": "View business partner RFQ requests"
+    },
+    "businessRfqsWrite": {
+      "label": "Business RFQs (Write)",
+      "description": "Respond to and manage business partner RFQ requests"
+    },
+    "inflationRead": {
+      "label": "Inflation / Pricing (Read)",
+      "description": "View bulk price adjustment history and logs"
+    },
+    "inflationWrite": {
+      "label": "Inflation / Pricing (Write)",
+      "description": "Run and rollback bulk price adjustments via inflation tool"
+    },
+    "settingsRead": {
+      "label": "Settings (Read)",
+      "description": "View system settings and configuration"
+    },
+    "settingsWrite": {
+      "label": "Settings (Write)",
+      "description": "Edit system settings, admin accounts and configuration"
+    },
+    "controlsRead": {
+      "label": "Site Controls (Read)",
+      "description": "View site controls, feature flags and background job status"
+    },
+    "controlsWrite": {
+      "label": "Site Controls (Write)",
+      "description": "Toggle feature flags, site controls and run background jobs"
+    },
+    "auditRead": {
+      "label": "Audit Log (Read)",
+      "description": "View system audit logs, cron job history and agent tool call logs"
+    },
+    "auditWrite": {
+      "label": "Audit Log (Write)",
+      "description": "Post audit log entries from service accounts and automated systems"
+    },
+    "serviceAccountsRead": {
+      "label": "Service Accounts (Read)",
+      "description": "View M2M service accounts and their status"
+    },
+    "serviceAccountsWrite": {
+      "label": "Service Accounts (Write)",
+      "description": "Create, revoke and manage M2M service accounts and certificates"
+    },
+    "grid": {
+      "findPlaceholder": "Find a permission",
+      "selectAll": "Select All",
+      "clearAll": "Clear All",
+      "noMatch": "No permission matches “{query}”.",
+      "pickedOf": "{picked} of {total}",
+      "all": "All",
+      "none": "None"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Your account, team, service accounts, CLI tokens and the audit log",
+    "whatsapp": {
+      "hint": "Link your own WhatsApp number, chat with customers and manage the AI assistant on the WhatsApp page.",
+      "open": "Open WhatsApp"
+    },
+    "numbers": {
+      "flagshipIntro": "The numbers this store sends from. The platform team manages them in the controller.",
+      "storeIntro": "The numbers your store sends from. They are assigned to your store by the platform; contact platform support to change one.",
+      "use": {
+        "customer": "Shoppers: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.",
+        "admin": "Store staff: the admin assistant and staff sign-in codes. WhatsApp only.",
+        "ecom": "Store owners on the ecom portal. WhatsApp and SMS."
+      },
+      "platformDefault": "Platform default",
+      "notAssigned": "Not assigned yet",
+      "sameAsCustomer": "Same as customer-facing"
+    },
+    "cli": {
+      "kinds": {
+        "cli": "CLI",
+        "extension": "Extension",
+        "serviceAccount": "Service account key"
+      },
+      "loadFailed": "Could not load tokens (HTTP {status})",
+      "confirmHolderKey": "Revoke {holder}'s API key? Calls with it stop at once.",
+      "confirmServiceKey": "Revoke this service account's API key? Calls with it stop at once.",
+      "confirmToken": "Revoke this token? The CLI or extension using it is signed out.",
+      "revoke": "Revoke",
+      "revoked": "Revoked",
+      "hint": "Sign in from a terminal with <code>jeffi login</code>. A token never does more than its holder can, and stops working when revoked or expired.",
+      "everyones": "Everyone's, with service-account keys",
+      "columns": {
+        "token": "Token",
+        "holder": "Holder",
+        "access": "Access",
+        "lastUsed": "Last used",
+        "expires": "Expires"
+      },
+      "emptyTitle": "No tokens",
+      "emptyBody": "Run jeffi login in a terminal, or copy an extension token from the Account tab.",
+      "created": "created {when}",
+      "everything": "Everything the holder can do",
+      "scopeCount": "{count} scope(s)",
+      "revokedWhen": "Revoked {when}",
+      "never": "Never"
+    },
+    "entityFields": {
+      "picker": "{label} picker",
+      "default": "Default",
+      "yes": "Yes",
+      "no": "No",
+      "url": "{name} URL"
+    },
+    "tabs": {
+      "account": "Account",
+      "security": "Account security",
+      "languages": "Languages",
+      "team": "Team",
+      "numbers": "Numbers",
+      "whatsapp": "WhatsApp",
+      "providers": "Providers",
+      "serviceAccounts": "Service accounts",
+      "cli": "CLI & tokens",
+      "audit": "Audit log"
+    }
+  },
+  "team": {
+    "you": "(you)",
+    "roles": {
+      "superAdmin": "super admin",
+      "admin": "admin",
+      "moderator": "moderator"
+    },
+    "add": {
+      "title": "Add Team Member",
+      "hint": "Generate credentials and a client certificate for a new admin user"
+    },
+    "members": {
+      "title": "All Members",
+      "hint": "{active} active · {total} total"
+    },
+    "available": {
+      "title": "Available Scopes",
+      "hint": "{count, plural, one {{count} scope} other {{count} scopes}} — assign these when creating a team member",
+      "planHint": "{count, plural, one {{count} scope} other {{count} scopes}} on the {plan} plan — assign these when creating a team member"
+    },
+    "certStatus": {
+      "active": "Active",
+      "pendingDownload": "Pending Download",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "noCertificate": "No Certificate"
+    },
+    "columns": {
+      "member": "Member",
+      "role": "Role",
+      "scopes": "Scopes",
+      "status": "Status",
+      "mobile": "Mobile",
+      "certificate": "Certificate",
+      "expiry": "Expiry",
+      "lastLogin": "Last Login",
+      "actions": "Actions"
+    },
+    "all": "All",
+    "none": "None",
+    "on": "On",
+    "off": "Off",
+    "never": "Never",
+    "noun": "members",
+    "empty": "No team members yet.",
+    "allAccess": "All Access",
+    "noScopes": "No scopes",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "notVerified": "Not verified",
+    "mobile": {
+      "view": "View {name}",
+      "lastLogin": "Last login",
+      "largerScreen": "Open this page on a larger screen to manage team members."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "members": "Members"
+    },
+    "kpis": {
+      "activeMembers": "Active members",
+      "activeInPeriod": "Active in period",
+      "signIns": "Sign-ins",
+      "mfaCoverage": "MFA coverage"
+    },
+    "insights": {
+      "title": "Team activity",
+      "subject": "Team sign-ins and actions",
+      "unit": "events",
+      "noun": "sign-ins and actions",
+      "empty": "No team activity in this range.",
+      "weekday": "Activity by weekday",
+      "weekly": "Members vs actions · weekly"
+    },
+    "actions": {
+      "idleDefault": "Default (8h)",
+      "idleHours": "{count, plural, one {{count} hour} other {{count} hours}}",
+      "emailSent": "Email sent!",
+      "deactivateAsk": "Deactivate?",
+      "activateAsk": "Activate?",
+      "yes": "Yes",
+      "no": "No",
+      "deleteAsk": "Delete?",
+      "resetMobileAsk": "Reset mobile?",
+      "resetMfaAsk": "Reset 2FA?",
+      "editScopes": "Edit scopes",
+      "resend": "Resend certificate email",
+      "resetMfa": "Reset 2FA — forces re-enroll on next login",
+      "resetMobile": "Reset mobile number — asked again before the next certificate download",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "you": "You",
+      "superAdmin": "Super Admin",
+      "editAdmin": "Edit admin",
+      "role": "Role",
+      "idle": "Auto-logout after inactivity",
+      "idleHint": "The session ends after this much inactivity, even if the browser was left open or closed.",
+      "scopes": "Scopes",
+      "selected": "{selected} of {total} selected",
+      "deselectAll": "Deselect all",
+      "selectAll": "Select all",
+      "saving": "Saving…",
+      "save": "Save changes",
+      "saveFailed": "Failed to save"
+    },
+    "create": {
+      "failed": "Failed to create admin",
+      "networkError": "Network error. Please try again.",
+      "success": "Admin Created Successfully",
+      "admin": "Admin",
+      "password": "Certificate Password (one-time view)",
+      "serial": "Certificate Serial",
+      "expires": "Expires",
+      "invited": "An invitation was sent. The admin downloads their certificate once from <link>{url}</link> by signing in with this Google account. No certificate file or password is shown here.",
+      "downloaded": "The .p12 certificate file has been downloaded. Save the password above — it will not be shown again.",
+      "downloadedPortal": "The .p12 certificate file has been downloaded. Save the password above — it will not be shown again. The admin can also fetch it once from <link>{url}</link>.",
+      "emailFailed": "Email delivery failed — use the <strong>Resend Email</strong> button in the Admin Users table to retry.",
+      "emailed": "Certificate emailed to the admin's address.",
+      "done": "Done",
+      "open": "Create New Admin",
+      "firstName": "First Name *",
+      "lastName": "Last Name *",
+      "email": "Email *",
+      "role": "Role",
+      "scopes": "Scopes",
+      "submit": "Create Admin & Generate Certificate",
+      "creating": "Creating..."
+    }
+  },
+  "account": {
+    "title": "Account",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "joined": "Joined",
+    "lastLogin": "Last Login",
+    "never": "Never",
+    "scopes": "Scopes",
+    "allAccess": "All Access",
+    "noScopes": "No scopes assigned",
+    "twoFactor": {
+      "title": "Two-Factor Authentication",
+      "regenerateFailed": "Failed to regenerate",
+      "statusOn": "Status: <state>Enabled</state>",
+      "statusOff": "Status: <state>Not enabled</state>",
+      "enrolledOn": "Enrolled on {date}",
+      "remaining": "Recovery codes remaining: <b>{count}</b>",
+      "generating": "Generating…",
+      "regenerate": "Regenerate recovery codes",
+      "required": "Two-factor authentication is required for all admins. You will be prompted to set it up on next login.",
+      "manage": "Manage passkeys and sign-in methods →"
+    },
+    "mobile": {
+      "title": "Mobile number",
+      "failed": "Something went wrong. Try again.",
+      "verified": "Verified: <b>{mobile}</b>",
+      "none": "No number yet. You will be asked for one before your next certificate download.",
+      "hint": "Used to confirm certificate downloads, and the number the admin assistant answers on WhatsApp.",
+      "change": "Change number",
+      "add": "Add a number",
+      "sendAgain": "Send again",
+      "sendCode": "Send code",
+      "codeSentOn": "Code sent on {channel}",
+      "verify": "Verify"
+    },
+    "extension": {
+      "title": "Chrome Extension Token",
+      "hint": "Generate a scoped upload token for the Jeffi Gallery Uploader extension.",
+      "sessionExpired": "Your admin session expired — reload and sign in, then try again.",
+      "noPermission": "Your account lacks the products:write permission needed for the extension token.",
+      "failedHttp": "Failed to generate token (HTTP {status}).",
+      "noToken": "No token returned by the server.",
+      "failed": "Could not generate token. Try again.",
+      "manualCopy": "Auto-copy unavailable on this origin — select the token above and copy it manually.",
+      "copied": "Copied!",
+      "copy": "Copy Token",
+      "note": "Scoped to product image uploads only, valid 24 hours. Revoke it any time under Settings → CLI & tokens. Your login session is never shared."
+    },
+    "system": {
+      "title": "System",
+      "platform": "Platform",
+      "platformName": "{store} Admin",
+      "version": "Version",
+      "environment": "Environment",
+      "production": "Production",
+      "development": "Development",
+      "totalAdmins": "Total Admins",
+      "activeAdmins": "Active Admins"
+    },
+    "loading": "Loading…"
+  },
+  "serviceAccounts": {
+    "create": "Create",
+    "revoked": "Revoked",
+    "none": "None",
+    "never": "Never",
+    "readOnlyAccess": "Read-only access",
+    "kpis": {
+      "total": "Total",
+      "neverUsed": "Never Used",
+      "neverCalled": "Active but never called"
+    },
+    "all": {
+      "title": "All Accounts",
+      "hint": "M2M authentication via mTLS client certificates"
+    },
+    "empty": {
+      "title": "No service accounts",
+      "body": "Create one to enable M2M authentication via mTLS.",
+      "action": "Create first account"
+    },
+    "roles": {
+      "title": "Scope Roles",
+      "hint": "Assign the minimum scopes needed — write always implies read",
+      "readTitle": "Read-only scopes",
+      "readBody": "Can call GET endpoints only. Safe to give to monitoring scripts, dashboards, and read-heavy automation.",
+      "writeTitle": "Write scopes",
+      "writeBody": "Can call POST, PUT, DELETE endpoints. Grants write implicitly includes read. Use only for automation that needs to mutate data."
+    },
+    "columns": {
+      "account": "Account",
+      "certCn": "Cert CN",
+      "scopes": "Scopes",
+      "status": "Status",
+      "created": "Created",
+      "lastUsed": "Last Used",
+      "actions": "Actions"
+    },
+    "ago": {
+      "justNow": "Just now",
+      "justNowLower": "just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago"
+    },
+    "revoke": {
+      "title": "Revoke service account?",
+      "message": "\"{name}\" will be permanently revoked. Any systems using this certificate will immediately lose access. This cannot be undone.",
+      "confirm": "Revoke",
+      "failed": "Failed to revoke service account",
+      "done": "Service account \"{name}\" revoked"
+    },
+    "mobile": {
+      "revokeAction": "Revoke service account",
+      "open": "Open {name}",
+      "scopeCount": "{count, plural, one {{count} scope} other {{count} scopes}}",
+      "used": "used {ago}",
+      "neverUsed": "never used",
+      "noScopes": "No scopes",
+      "lastUsed": "Last used"
+    },
+    "add": {
+      "title": "Create Service Account",
+      "description": "Generate an mTLS client certificate for M2M authentication",
+      "createFailed": "Failed to create service account",
+      "downloadFailed": "Download failed or certificate already downloaded",
+      "createdTitle": "Service account created",
+      "createdHint": "Download the certificate bundle now — it cannot be retrieved again.",
+      "onceTitle": "One-time download only",
+      "onceBody": "After downloading, the .p12 data is permanently deleted from the server. Store both the file and password in a secure secrets manager.",
+      "apiKey": "API Key",
+      "copied": "Copied",
+      "copy": "Copy",
+      "keyHint": "Shown only now. Call this store's API from anywhere with it, no certificate needed; it can do what this account's scopes allow. Revoke it under Settings → CLI & tokens.",
+      "docs": "Every endpoint is listed at <link>{url}</link>.",
+      "certDetails": "Certificate Details",
+      "accountName": "Account Name",
+      "p12Password": "P12 Password",
+      "copyPassword": "Copy password",
+      "passwordHint": "You will need this password to import the .p12 file into curl, openssl, or your keychain.",
+      "downloaded": "Downloaded",
+      "download": "Download {name}.p12",
+      "usage": "Usage",
+      "usageHint": "Extract cert and key from the .p12 bundle, then pass them to curl:",
+      "backToList": "Back to Service Accounts",
+      "pending": "Generating certificate…",
+      "details": "Details",
+      "name": "Name",
+      "nameHint": "Lowercase letters, digits, hyphens and underscores only. Cert CN will be <code>svc-{name}</code>.",
+      "scopesHint": "This account will only be permitted to call endpoints in the selected scopes.",
+      "selected": "{count} selected"
+    }
+  },
+  "security": {
+    "regenerate": {
+      "title": "Regenerate recovery codes?",
+      "message": "Your old recovery codes will stop working immediately.",
+      "confirm": "Regenerate"
+    },
+    "codes": {
+      "save": "Save these codes — they will not be shown again.",
+      "copyAll": "Copy all codes"
+    },
+    "factors": {
+      "passkey": "Passkey",
+      "totp": "Authenticator app",
+      "phone": "Text or WhatsApp code",
+      "emailOtp": "Email code",
+      "recoveryCode": "Recovery code",
+      "recoveryCodes": "Recovery codes"
+    },
+    "stepUp": {
+      "team": "Team changes",
+      "payouts": "Payouts and wallet top-ups",
+      "pricing": "Bulk price changes",
+      "security": "Sign-in methods"
+    },
+    "roleNames": {
+      "superAdmin": "Store owners",
+      "admin": "Admins",
+      "moderator": "Moderators"
+    },
+    "none": "None",
+    "failed": "Something went wrong. Try again.",
+    "loadFailed": "Could not load your sign-in methods",
+    "policy": {
+      "title": "Sign-in policy",
+      "hint": "Set by the platform for every store.",
+      "hintChanged": "Set by the platform for every store, last changed {when}.",
+      "allowed": "Allowed methods",
+      "passkeyRequired": "Passkey required for",
+      "minFactors": "Methods each admin sets up",
+      "atLeast": "At least {count}",
+      "confirmBefore": "Confirm again before",
+      "lasts": "A confirmation lasts",
+      "minutes": "{count, plural, one {{count} minute} other {{count} minutes}}"
+    },
+    "methods": {
+      "title": "Sign-in methods",
+      "hint": "Changes here ask you to confirm with a passkey or authenticator code first."
+    },
+    "passkeys": {
+      "registered": "{count} registered",
+      "noneYet": "None yet",
+      "add": "Add a passkey",
+      "name": "Passkey name",
+      "added": "Added {date}",
+      "lastUsed": "Last used {date}",
+      "neverUsed": "Never used",
+      "synced": "Synced",
+      "thisDevice": "This device",
+      "notUsableHere": "Not usable on this address",
+      "rename": "Rename",
+      "newName": "New passkey name",
+      "create": "Create passkey",
+      "cannotAdd": "Passkeys can’t be added from this address."
+    },
+    "totp": {
+      "enabledSince": "Enabled · set up {date}",
+      "enabled": "Enabled",
+      "notSetUp": "Not set up",
+      "replace": "Replace",
+      "setUp": "Set up",
+      "qrAlt": "Authenticator QR code",
+      "orKey": "Or enter this key: <key>{secret}</key>",
+      "code": "6-digit code"
+    },
+    "sentTo": "Sent to {to}",
+    "verifyPhoneFirst": "Verify a mobile number in Settings › Account first",
+    "on": "On",
+    "off": "Off",
+    "noEmail": "No email address on this account",
+    "remaining": "Remaining: <b>{count}</b>",
+    "generateCodes": "Generate new codes",
+    "order": {
+      "title": "Order",
+      "hint": "After your email code or Google, the first method is asked; the rest are fallbacks.",
+      "empty": "No sign-in methods set up yet",
+      "first": "Asked first",
+      "fallback": "Fallback",
+      "moveUp": "Move {method} up",
+      "moveDown": "Move {method} down",
+      "elsewhere": "Your passkey was made on another address, so sign-in here doesn’t ask for it. Add one on this address to use it here."
+    },
+    "session": {
+      "title": "This session",
+      "signedInWith": "Signed in with {methods}",
+      "unknownMethods": "unknown methods",
+      "lastConfirmed": "Last confirmed {when}",
+      "notConfirmed": "Not confirmed again since sign-in",
+      "untracked": "Signed in before sign-in methods were tracked"
+    },
+    "removePasskey": {
+      "title": "Remove this passkey?",
+      "message": "“{name}” will no longer sign you in."
+    },
+    "removeTotp": {
+      "title": "Remove the authenticator app?",
+      "message": "Your authenticator app will stop working for sign-in."
+    }
+  },
+  "login": {
+    "loading": "Loading Admin Panel",
+    "headline": "Run {store} from one place",
+    "sub": "The admin panel for orders, catalogue, customers and accounts.",
+    "footnote": "Authorized personnel only. All access is logged and monitored.",
+    "points": {
+      "orders": "Orders, inventory and invoicing in one place",
+      "customers": "Customers, campaigns and reports",
+      "devices": "Signed-in devices and certificates you control"
+    },
+    "title": "Admin Panel",
+    "signInToAccess": "Sign in to access the dashboard",
+    "step": {
+      "passkey": "Confirm it’s you with your passkey",
+      "oneTime": "Verify with a one-time code",
+      "authenticator": "Enter the 6-digit code from your authenticator app",
+      "setUp": "Set up two-factor authentication",
+      "saveCodes": "Save these recovery codes — shown only once"
+    },
+    "cert": {
+      "verified": "Client Certificate Verified",
+      "development": "Development Mode - Certificate Check Bypassed",
+      "notFound": "Client Certificate Not Detected",
+      "checking": "Checking certificate..."
+    },
+    "signingIn": "Signing in…",
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Admin email",
+    "sendingCode": "Sending code…",
+    "sendingCodeDots": "Sending code...",
+    "sendVerification": "Send verification code",
+    "codeSentTo": "Enter the 6-digit code sent to <b>{to}</b>",
+    "verifying": "Verifying…",
+    "verifyingDots": "Verifying...",
+    "differentEmail": "← Use a different email",
+    "resendIn": "Resend code in {seconds}s",
+    "resend": "Resend code",
+    "noEmailHint": "Didn't get the email? Check spam, or wait a moment and resend.",
+    "waitingPasskey": "Waiting for your passkey...",
+    "usePasskey": "Use your passkey",
+    "sendCodeTo": "Send a code to {to}",
+    "sendCodeToPhone": "Send a code to your phone",
+    "sendCodeToEmail": "Send a code to your email",
+    "recoveryCode": "Enter a recovery code",
+    "verifyContinue": "Verify and Continue",
+    "differentAccount": "← Use a different account",
+    "useAuthenticator": "Use authenticator code",
+    "lostDevice": "Lost your device? Use a recovery code",
+    "tryAnother": "Try another way",
+    "choose": "Choose how to secure your account. You can add the other later in Account security.",
+    "setUpPasskey": "Set up a passkey",
+    "useApp": "Use an authenticator app",
+    "passkeyIntro": "A passkey uses your fingerprint, face or device PIN. Name it so you can recognise it later.",
+    "passkeyName": "Passkey name",
+    "waitingDevice": "Waiting for your device...",
+    "useAppInstead": "Use an authenticator app instead",
+    "totpIntro": "Two-factor authentication is required for all admins. Open your authenticator app (Google Authenticator, 1Password, Authy, etc.) and scan this QR code:",
+    "qrAlt": "Scan to add to your authenticator",
+    "cantScan": "Can't scan? Enter this secret manually: <secret>{value}</secret>",
+    "appCode": "Enter the 6-digit code shown by your app",
+    "confirming": "Confirming...",
+    "confirmFinish": "Confirm and Finish Setup",
+    "setUpPasskeyInstead": "Set up a passkey instead",
+    "saveCodesNow": "Save these recovery codes now — they will not be shown again.",
+    "saveCodesHint": "Use any one of these codes if you lose access to your authenticator. Each code works only once. Store them in a password manager or print them.",
+    "savedContinue": "I’ve saved them — continue",
+    "savedDashboard": "I've saved them — continue to dashboard",
+    "authorizedOnly": "Authorized Personnel Only",
+    "logged": "All access is logged and monitored",
+    "errors": {
+      "startEnroll": "Could not start enrollment",
+      "unexpected": "Unexpected response",
+      "sendCode": "Could not send code",
+      "verify": "Verification failed",
+      "google": "Google sign-in failed",
+      "googleRetry": "Google sign-in failed. Please try again.",
+      "resend": "Could not resend code",
+      "passkeyVerify": "Passkey verification failed",
+      "passkeySetup": "Could not set up the passkey"
+    }
+  },
+  "integrations": {
+    "ownApp": {
+      "labels": {
+        "google": "Google OAuth client",
+        "amazonSeller": "Amazon Selling Partner app",
+        "amazonAds": "Amazon Ads (Login with Amazon) app",
+        "flipkart": "Flipkart partner app",
+        "pinterest": "Pinterest app",
+        "linkedin": "LinkedIn app",
+        "x": "X app"
+      },
+      "help": {
+        "google": "In Google Cloud, open APIs & Services, Credentials and create an OAuth client (Web application). Enable the APIs you use (Content API / Merchant API, Google Ads API, Business Profile, YouTube Data API).",
+        "amazonSeller": "In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).",
+        "amazonSellerRoles": "Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting, Brand Analytics (for the sales and traffic report). Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.",
+        "amazonAds": "In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.",
+        "flipkart": "On the Flipkart Partner Dashboard, register as an API Partner, then open Profile, Manage API Access, Create Application and add the redirect URI below.",
+        "pinterest": "At developers.pinterest.com, create an app with the boards and pins scopes.",
+        "linkedin": "At linkedin.com/developers, create an app for your company page and add the Community Management API.",
+        "x": "At developer.x.com, create a project app and turn on OAuth 2.0 as a Web App."
+      },
+      "heading": "Your own {app}",
+      "loadFailed": "Could not load the app settings",
+      "saveFailed": "Could not save the app",
+      "saved": "Saved. Connect again to sign in with your app.",
+      "removeFailed": "Could not remove the app",
+      "removedToPlatform": "Removed. Sign-in uses the platform app again; existing connections keep working.",
+      "removed": "Removed. Existing connections keep working until they are reconnected.",
+      "usesYoursId": "Sign-in uses your app ({id}).",
+      "usesYours": "Sign-in uses your app.",
+      "usesPlatform": "Sign-in uses the platform's app. Use your own to keep the connection under your account.",
+      "needsOwn": "The platform app isn't set up here, so add your own app to connect.",
+      "hide": "Hide",
+      "manage": "Manage",
+      "useOwn": "Use your own",
+      "redirectMany": "Add all of these as redirect URIs:",
+      "redirectOne": "Add this as the redirect URI:",
+      "loginUri": "And this as the Log-in URI:",
+      "clientId": "Client ID",
+      "clientSecret": "Client Secret",
+      "keepSecret": "Leave blank to keep the saved secret",
+      "applicationId": "Application ID",
+      "applicationIdHint": "Seller Central, Develop apps.",
+      "removing": "Removing...",
+      "confirmAgain": "Click again to confirm",
+      "usePlatform": "Use platform app",
+      "noPermission": "You don't have permission to change this app."
+    },
+    "metaApp": {
+      "loadFailed": "Could not load the Meta app",
+      "saveFailed": "Could not save the Meta app",
+      "saved": "Meta accepted the app and it is saved. Connect with Facebook again to sign in with it.",
+      "removeFailed": "Could not remove the Meta app",
+      "removed": "Removed. Sign-in uses the platform app again; existing connections keep working.",
+      "title": "Your own Meta app",
+      "usesYoursId": "Facebook sign-in uses your app ({id}).",
+      "usesYours": "Facebook sign-in uses your app.",
+      "usesPlatform": "Facebook sign-in uses the platform's app. Use your own to keep the connection under your Meta business.",
+      "hide": "Hide",
+      "manage": "Manage",
+      "useOwn": "Use your own Meta app",
+      "createStep": "At developers.facebook.com create a Business app with Facebook Login for Business (or a classic app with Facebook Login), and add Meta Ads (Marketing API) if you advertise.",
+      "redirectStep": "Add both of these as Valid OAuth Redirect URIs:",
+      "callbackStep": "Set the Deauthorize callback URL and the Data Deletion Request URL to:",
+      "appId": "App ID",
+      "appSecret": "App Secret",
+      "secretSaved": "Saved. Leave blank to keep it.",
+      "postsConfigId": "Social Posts login configuration ID (optional)",
+      "adsConfigId": "Meta Ads login configuration ID (optional)",
+      "configHint": "Facebook Login for Business only.",
+      "checking": "Checking with Meta...",
+      "verifyAndSave": "Verify and save",
+      "removing": "Removing...",
+      "confirmAgain": "Click again to remove",
+      "noPermission": "You don't have permission to change the Meta app."
+    },
+    "shared": {
+      "webhook": "Webhook",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "testing": "Testing…",
+      "testConnection": "Test connection",
+      "checking": "Checking…",
+      "saving": "Saving…",
+      "saveCredentials": "Save credentials"
+    },
+    "razorpay": {
+      "minutesAgo": "{count} min ago",
+      "hoursAgo": "{count} h ago",
+      "unreachable": "Could not reach Razorpay.",
+      "saveFailed": "Could not save the keys.",
+      "saved": "Razorpay keys saved.",
+      "title": "Razorpay account",
+      "ownAccount": "Your own account",
+      "centralAccount": "Central account",
+      "mode": {
+        "live": "live",
+        "test": "test"
+      },
+      "keysNotSet": "keys not set",
+      "webhookAgo": "webhook {ago}",
+      "noWebhook": "no webhook yet",
+      "centralNote": "Central account, managed in the controller. Its keys and webhook can't be changed here.",
+      "noKeysWarning": "This store is set to collect on its own Razorpay account, but no keys are saved. Until they are, payments go through the platform account.",
+      "webhookHelpSet": "Add it in the Razorpay dashboard under Account & Settings → Webhooks, with the webhook secret (set), and tick these events:",
+      "webhookHelpMissing": "Add it in the Razorpay dashboard under Account & Settings → Webhooks, with the webhook secret <missing>(not set — add one below)</missing>, and tick these events:",
+      "changeKeys": "Change keys",
+      "addKeys": "Add keys",
+      "keysHelp": "From the Razorpay dashboard → Account & Settings → API keys. The keys are checked with Razorpay before they are saved. Checkouts already open when you change them may need the customer to try again.",
+      "keyId": "Key id",
+      "keySecret": "Key secret",
+      "webhookSecret": "Webhook secret",
+      "webhookSecretKeep": "Webhook secret (leave blank to keep the current one)",
+      "saveKeys": "Save keys"
+    },
+    "upi": {
+      "provider": {
+        "phonepe": {
+          "label": "PhonePe",
+          "why": "PhonePe credentials are saved, so customers pay on PhonePe’s page and payments are confirmed automatically."
+        },
+        "upg": {
+          "label": "Direct to your UPI ID",
+          "why": "No PhonePe account is connected, so customers pay your UPI ID from a QR code or their UPI app. A payment is confirmed automatically when your bank’s credit alert email reaches us (set up below); otherwise the customer enters the UTR and you approve it under Financial → UPI confirmations."
+        },
+        "none": {
+          "label": "Not set up",
+          "why": "Add a UPI ID or PhonePe credentials below to offer UPI at checkout."
+        }
+      },
+      "fields": {
+        "clientId": "Client id",
+        "clientSecret": "Client secret",
+        "clientVersion": "Client version",
+        "merchantId": "Merchant id",
+        "webhookUsername": "Webhook username",
+        "webhookPassword": "Webhook password"
+      },
+      "unreachable": "Could not reach PhonePe.",
+      "saveFailed": "Could not save the credentials.",
+      "saved": "PhonePe credentials saved. UPI is now collected through PhonePe.",
+      "removeFailed": "Could not remove the credentials.",
+      "removed": "PhonePe credentials removed.",
+      "vpaSaveFailed": "Could not save the UPI ID.",
+      "vpaSaved": "UPI ID saved.",
+      "title": "UPI collection",
+      "env": {
+        "sandbox": "sandbox",
+        "production": "production"
+      },
+      "off": "off",
+      "notSetUp": "not set up",
+      "alertsNotConnected": "alerts not connected",
+      "active": "active",
+      "inEffect": "In effect",
+      "offWouldUse": "UPI is off (would use: {provider})",
+      "switchedOff": "UPI is switched off for this store, by the UPI switch above or by the platform. Nothing below is used until it is back on.",
+      "vpa": "UPI ID",
+      "vpaNotSet": "Not set",
+      "copyVpa": "Copy UPI ID",
+      "change": "Change",
+      "addVpa": "Add UPI ID",
+      "vpaInvalid": "Enter a UPI ID like name@bank.",
+      "vpaHint": "Customers pay this ID when PhonePe is not connected. Use the UPI ID of the bank account whose credit alerts you forward below.",
+      "vpaOwnerOnly": "Only the owner can change the UPI ID.",
+      "businessVpa": "Use a business UPI ID (PhonePe Business, Google Pay for Business, Paytm Business or BharatPe). Google Pay and PhonePe refuse payments opened from your checkout to a personal UPI ID as risky; customers can then only pay by scanning the QR.",
+      "bankAlerts": "Bank alerts",
+      "alertsOff": "Automatic confirmation isn't switched on for this platform yet, so payments can't be confirmed from your bank's alerts. Until it is, customers enter their UTR after paying and you approve it under Financial → UPI confirmations.",
+      "connected": "connected",
+      "notConnected": "not connected",
+      "refresh": "Refresh",
+      "forwardIntro": "Forward your bank's credit alert emails to this address and UPI payments are confirmed by themselves, within seconds of the alert.",
+      "lastAlert": "Last alert: {when}.",
+      "noAlertYet": "No alert has arrived yet.",
+      "verifiedCount": "{count} verified in the last 30 days.",
+      "copyAddress": "Copy forwarding address",
+      "stepForwarding": "In Gmail on a computer (the mailbox your bank sends alerts to), open Settings → See all settings → Forwarding and POP/IMAP → <b>Add a forwarding address</b> and paste the address above.",
+      "stepCode": "Gmail emails a confirmation code to that address — it shows up here. Enter it in Gmail to verify.",
+      "code": "Code",
+      "copyCode": "Copy code",
+      "openGmailLink": "Open Gmail's confirmation link",
+      "received": "received {when}",
+      "nothingReceived": "Nothing received yet — it usually takes under a minute; press Refresh.",
+      "stepFilter": "Keep \"Disable forwarding\" selected there, then under Filters and blocked addresses → <b>Create a new filter</b>: From = your bank's alert address, Has the words = <mono>{word}</mono> → Create filter → <b>Forward it to</b> the address above.",
+      "stepTest": "Pay ₹1 to your UPI ID to test. The badge turns to connected when the first alert arrives.",
+      "trustNote": "Only alerts genuinely sent by a bank are trusted. Until alerts are connected, customers enter their UTR and you approve each payment under Financial → UPI confirmations.",
+      "phonepeAccount": "PhonePe account",
+      "phonepeHint": "Optional. Saving PhonePe Business credentials switches UPI collection to PhonePe at once; removing them switches back to paying your UPI ID directly.",
+      "copyWebhook": "Copy webhook URL",
+      "webhookHelpSet": "Register it on the PhonePe Business dashboard under Developer settings → Webhooks, with the webhook username and password (set), for the checkout order and refund events.",
+      "webhookHelpMissing": "Register it on the PhonePe Business dashboard under Developer settings → Webhooks, with the webhook username and password <missing>(not set — add them below)</missing>, for the checkout order and refund events.",
+      "merchantIdValue": "Merchant id <mono>{value}</mono>",
+      "clientVersionValue": "client version <mono>{value}</mono>",
+      "changeCredentials": "Change credentials",
+      "addCredentials": "Add credentials",
+      "removeTitle": "Remove PhonePe credentials?",
+      "removeMessage": "The saved client secret and webhook password are deleted. UPI collection switches back to your UPI ID straight away (or turns off if no UPI ID is set).",
+      "credentialsHelp": "From the PhonePe Business dashboard → Developer settings → API keys. The credentials are checked with PhonePe before they are saved; secrets are encrypted and never shown again.",
+      "environment": "Environment",
+      "sandboxOption": "Sandbox (test)",
+      "productionOption": "Production",
+      "keepField": "{field} (leave blank to keep the current one)",
+      "optionalField": "{field} (optional)"
+    },
+    "popup": {
+      "errors": {
+        "notConfigured": "sign-in is not set up on this platform yet. Enter the credentials manually instead.",
+        "badState": "the sign-in link expired or was not valid. Please try again.",
+        "missingParams": "the provider did not return an authorization code. Please try again.",
+        "invalidMerchantId": "enter your numeric Merchant Center ID first.",
+        "scopeNotGranted": "Merchant Center access was not granted. Tick the permission on the consent screen.",
+        "noRefreshToken": "Google did not return a long-lived token. Remove the app at myaccount.google.com/permissions and connect again.",
+        "accessDenied": "access was declined."
+      },
+      "connectFailed": "Could not connect {name}: {reason}",
+      "syncNotEnabled": "{name} connected, but Merchant API sync could not be enabled: {reason}",
+      "choosePageToast": "Signed in with Facebook. Choose the Page to post to.",
+      "connectedToast": "{name} connected. Use Test connection to check it.",
+      "configureTitle": "Configure credentials",
+      "configure": "Configure",
+      "marketplaceTitle": "Marketplace credentials",
+      "socialTitle": "Social credentials",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "oauthUnavailable": "Sign-in with {provider} is not available on this platform yet, so enter the credentials manually.",
+      "oauthRegister": "Platform owner: register <mono>{redirectUri}</mono> as the redirect URI in the {provider} developer console and set the app credentials.",
+      "networkError": "Network error",
+      "testFailed": "Test failed",
+      "enableSyncFailed": "Could not enable Merchant API sync",
+      "enableSync": "Enable Merchant API sync",
+      "adminEmailPlaceholder": "Email of an admin on this Merchant Center account",
+      "enabling": "Enabling…",
+      "enable": "Enable",
+      "disconnected": "Disconnected.",
+      "disconnectFailed": "Failed to disconnect",
+      "removing": "Removing…",
+      "confirmDisconnect": "Click again to disconnect",
+      "disconnect": "Disconnect",
+      "enteredManually": "Credentials entered manually",
+      "saveFailed": "Failed to save credentials",
+      "method": "Method",
+      "noPermission": "You don't have permission to change these credentials.",
+      "hideManual": "Hide manual entry",
+      "refreshToken": "Refresh token",
+      "google": {
+        "saved": "Google Merchant credentials saved. Use Test connection to check them.",
+        "subtitle": "Sync your catalog to Google Shopping.",
+        "merchantId": "Merchant ID",
+        "signIn": "Google sign-in",
+        "ownClient": "Your own OAuth client",
+        "serviceAccount": "Service account",
+        "centerId": "Merchant Center ID",
+        "centerIdHint": "The number shown at the top of Merchant Center.",
+        "reconnect": "Reconnect with Google",
+        "connect": "Connect with Google",
+        "useOwn": "Use your own credentials",
+        "keyLabel": "Service account key (JSON)",
+        "keyHint": "Create a key in Google Cloud > IAM > Service accounts, then add the service account's email as a user in Merchant Center (People and access).",
+        "ownClientHelp": "Create an OAuth client (Web application) in your Google Cloud project with {playground} as a redirect URI, then get a refresh token for it with the content scope ({scope}) in the Google OAuth Playground.",
+        "clientId": "OAuth client ID",
+        "clientSecret": "OAuth client secret",
+        "dataSource": "Data source (optional)",
+        "dataSourceHint": "Merchant API data source id; one is found or created when blank."
+      },
+      "amazon": {
+        "saved": "Amazon Seller credentials saved. Use Test connection to check them.",
+        "sellerIdToken": "Seller ID (Merchant Token)",
+        "sellerIdHint": "Seller Central > Settings > Account Info > Your Merchant Token.",
+        "clientId": "LWA client ID",
+        "clientIdHint": "From your SP-API app in Seller Central > Develop Apps.",
+        "clientSecret": "LWA client secret",
+        "refreshTokenHint": "Starts with Atzr|. Shown after self-authorizing the app.",
+        "marketplaceIdOptional": "Marketplace ID (optional)",
+        "marketplaceIdHint": "Defaults to Amazon.in (A21TJRUUN4KGV).",
+        "subtitle": "List your products on Amazon.in.",
+        "sellerId": "Seller ID",
+        "marketplace": "Marketplace",
+        "apiEndpoint": "API endpoint",
+        "authorization": "Seller Central authorization",
+        "reconnect": "Reconnect with Amazon",
+        "connect": "Connect with Amazon",
+        "enterCredentials": "Enter credentials",
+        "spApiEndpoint": "SP-API endpoint",
+        "spApiEndpointHint": "Your app's region, or a sandbox for testing. Amazon.in is in the EU region.",
+        "platformDefault": "Platform default"
+      },
+      "meta": {
+        "listFailed": "Could not list your Pages",
+        "savePageFailed": "Could not save the Page",
+        "connectedTo": "Connected to {name}.",
+        "connectedToInstagram": "Connected to {name} and its Instagram account.",
+        "connectedPage": "Connected to the Page.",
+        "connectedPageInstagram": "Connected to the Page and its Instagram account.",
+        "loadingPages": "Loading your Pages…",
+        "choosePage": "Choose the Facebook Page to post to",
+        "noPages": "No Pages are left to choose from.",
+        "withInstagram": "with Instagram",
+        "noInstagram": "no Instagram",
+        "startOver": "Start over",
+        "subtitle": "Auto-post new products to your pages.",
+        "facebookPage": "Facebook Page",
+        "linkedVia": "linked via {page}",
+        "page": "Page",
+        "missingPermissions": "Reconnect to enable insights and comments. This connection was made without {permissions}.",
+        "reconnect": "Reconnect with Facebook",
+        "connect": "Connect with Facebook",
+        "enterToken": "Enter Page token",
+        "pageId": "Facebook Page ID",
+        "pageIdHint": "Page > About > Page transparency, or the id in the Page URL.",
+        "token": "Page access token",
+        "tokenHint": "A long-lived Page token with pages_manage_posts (and instagram_content_publish for Instagram), e.g. from a Business Manager system user.",
+        "igId": "Instagram business account ID (optional)",
+        "igIdHint": "Read from the Page when blank.",
+        "saveAndVerify": "Save and verify"
+      }
+    }
+  },
   "controls": {
     "title": "Product Controls",
     "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes derive from MRP (Ex-GST); GST, selling price and discount recalculate automatically.",
@@ -3118,18 +4456,31 @@
       "loadingTheme": "Loading the theme"
     }
   },
-  "settings": {
-    "tabs": {
-      "account": "Account",
-      "security": "Account security",
-      "languages": "Languages",
-      "team": "Team",
-      "numbers": "Numbers",
-      "whatsapp": "WhatsApp",
-      "providers": "Providers",
-      "serviceAccounts": "Service accounts",
-      "cli": "CLI & tokens",
-      "audit": "Audit log"
+  "languages": {
+    "title": "Store languages",
+    "hint": "The language your store opens in, and the others customers can switch to.",
+    "defaultLabel": "Default language",
+    "defaultHint": "Visitors see this language until they choose another.",
+    "offeredLabel": "Languages your storefront offers",
+    "defaultBadge": "Default",
+    "saved": "Languages saved",
+    "saveFailed": "Could not save the languages",
+    "readOnly": "You can see these, but changing them needs permission to edit settings.",
+    "aboutTitle": "How languages work",
+    "aboutSwitch": "Customers can switch language on your storefront. The switcher appears once you offer more than one.",
+    "aboutMessages": "Emails, WhatsApp messages, SMS and notifications follow each customer's own choice, or your default language if they never chose.",
+    "aboutTemplates": "WhatsApp and SMS in a language need approved templates in that language. Until one is approved, that message goes in English.",
+    "aboutContent": "Your product names, descriptions and page text show as you wrote them.",
+    "names": {
+      "en": "English",
+      "hi": "Hindi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengali",
+      "gu": "Gujarati"
     }
   }
 }

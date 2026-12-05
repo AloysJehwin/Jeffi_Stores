@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { assignableScopes, isPlatformOwner } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -25,14 +26,7 @@ interface AdminUser {
 }
 
 // value '' = default (null on the server); other values are minutes as strings for AdminSelect.
-const IDLE_CHOICES = [
-  { value: '', label: 'Default (8h)' },
-  { value: '60', label: '1 hour' },
-  { value: '120', label: '2 hours' },
-  { value: '240', label: '4 hours' },
-  { value: '480', label: '8 hours' },
-  { value: '1440', label: '24 hours' },
-]
+const IDLE_CHOICES = ['', '60', '120', '240', '480', '1440']
 
 export default function AdminUserActions({
   admin,
@@ -52,6 +46,13 @@ export default function AdminUserActions({
   const [idleTimeout, setIdleTimeout] = useState<number | null>(admin.idle_timeout_minutes ?? null)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const sentMsg = t('team.actions.emailSent')
+  const idleOptions = IDLE_CHOICES.map(value => ({
+    value,
+    label: value ? t('team.actions.idleHours', { count: Number(value) / 60 }) : t('team.actions.idleDefault'),
+  }))
 
   const [confirmAction, setConfirmAction] = useState<'toggle' | 'delete' | 'reset_mfa' | 'reset_mobile' | null>(null)
 
@@ -64,7 +65,7 @@ export default function AdminUserActions({
     try {
       const res = await fetch(`/api/admin/users/${admin.id}/resend-certificate`, { method: 'POST' })
       const data = await res.json()
-      setResendMsg(res.ok ? 'Email sent!' : data.error || 'Failed')
+      setResendMsg(res.ok ? sentMsg : data.error || tc('status.failed'))
     } finally {
       setResending(false)
       setTimeout(() => setResendMsg(null), 4000)
@@ -138,7 +139,7 @@ export default function AdminUserActions({
         onUpdate ? onUpdate() : router.refresh()
       } else {
         const data = await res.json()
-        setError(data.error || 'Failed to save')
+        setError(data.error || t('team.actions.saveFailed'))
       }
     } finally {
       setLoading(false)
@@ -192,7 +193,7 @@ export default function AdminUserActions({
             {confirmAction === 'toggle' ? (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-foreground-secondary">
-                  {admin.is_active ? 'Deactivate' : 'Activate'}?
+                  {admin.is_active ? t('team.actions.deactivateAsk') : t('team.actions.activateAsk')}
                 </span>
                 <button
                   type="button"
@@ -200,71 +201,71 @@ export default function AdminUserActions({
                   disabled={loading}
                   className={`max-md:min-h-11 max-md:min-w-11 text-xs font-medium${admin.is_active ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'}`}
                 >
-                  {loading ? '…' : 'Yes'}
+                  {loading ? '…' : t('team.actions.yes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
-                  No
+                  {t('team.actions.no')}
                 </button>
               </div>
             ) : confirmAction === 'delete' ? (
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-foreground-secondary">Delete?</span>
+                <span className="text-xs text-foreground-secondary">{t('team.actions.deleteAsk')}</span>
                 <button
                   type="button"
                   onClick={handleDelete}
                   disabled={loading}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-red-600 hover:text-red-700"
                 >
-                  {loading ? '…' : 'Yes'}
+                  {loading ? '…' : t('team.actions.yes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
-                  No
+                  {t('team.actions.no')}
                 </button>
               </div>
             ) : confirmAction === 'reset_mobile' ? (
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-foreground-secondary">Reset mobile?</span>
+                <span className="text-xs text-foreground-secondary">{t('team.actions.resetMobileAsk')}</span>
                 <button
                   type="button"
                   onClick={handleResetMobile}
                   disabled={loading}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-amber-600 hover:text-amber-700"
                 >
-                  {loading ? '…' : 'Yes'}
+                  {loading ? '…' : t('team.actions.yes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
-                  No
+                  {t('team.actions.no')}
                 </button>
               </div>
             ) : confirmAction === 'reset_mfa' ? (
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-foreground-secondary">Reset 2FA?</span>
+                <span className="text-xs text-foreground-secondary">{t('team.actions.resetMfaAsk')}</span>
                 <button
                   type="button"
                   onClick={handleResetMfa}
                   disabled={loading}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-amber-600 hover:text-amber-700"
                 >
-                  {loading ? '…' : 'Yes'}
+                  {loading ? '…' : t('team.actions.yes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
                   className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
-                  No
+                  {t('team.actions.no')}
                 </button>
               </div>
             ) : (
@@ -273,7 +274,7 @@ export default function AdminUserActions({
                 <button
                   type="button"
                   onClick={openEdit}
-                  title="Edit scopes"
+                  title={t('team.actions.editScopes')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -290,9 +291,9 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleResendEmail}
                   disabled={resending}
-                  title={resendMsg ?? 'Resend certificate email'}
+                  title={resendMsg ?? t('team.actions.resend')}
                   className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
-                    resendMsg === 'Email sent!'
+                    resendMsg === sentMsg
                       ? 'text-green-500'
                       : resendMsg
                         ? 'text-red-500'
@@ -313,7 +314,7 @@ export default function AdminUserActions({
                     type="button"
                     onClick={handleResetMfa}
                     disabled={loading}
-                    title="Reset 2FA — forces re-enroll on next login"
+                    title={t('team.actions.resetMfa')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -331,7 +332,7 @@ export default function AdminUserActions({
                     type="button"
                     onClick={handleResetMobile}
                     disabled={loading}
-                    title="Reset mobile number — asked again before the next certificate download"
+                    title={t('team.actions.resetMobile')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -345,7 +346,7 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleToggleActive}
                   disabled={loading}
-                  title={admin.is_active ? 'Deactivate' : 'Activate'}
+                  title={admin.is_active ? t('team.actions.deactivate') : t('team.actions.activate')}
                   className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
                     admin.is_active
                       ? 'text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary'
@@ -376,7 +377,7 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleDelete}
                   disabled={loading}
-                  title="Delete"
+                  title={tc('actions.delete')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-red-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -391,8 +392,8 @@ export default function AdminUserActions({
             )}
           </>
         )}
-        {isSelf && <span className="text-xs text-foreground-muted">You</span>}
-        {isSuperAdmin && !isSelf && <span className="text-xs text-foreground-muted">Super Admin</span>}
+        {isSelf && <span className="text-xs text-foreground-muted">{t('team.actions.you')}</span>}
+        {isSuperAdmin && !isSelf && <span className="text-xs text-foreground-muted">{t('team.actions.superAdmin')}</span>}
       </div>
 
       {editing &&
@@ -407,7 +408,7 @@ export default function AdminUserActions({
             <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-lg flex flex-col max-h-[90vh] max-md:max-h-full">
               <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
                 <div>
-                  <h3 className="font-semibold text-foreground text-base">Edit admin</h3>
+                  <h3 className="font-semibold text-foreground text-base">{t('team.actions.editAdmin')}</h3>
                   <p className="text-xs text-foreground-muted mt-0.5">
                     {admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.username}
                   </p>
@@ -425,7 +426,7 @@ export default function AdminUserActions({
 
               <div className="overflow-y-auto p-6 space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">Role</label>
+                  <label className="block text-sm font-medium text-foreground mb-2">{t('team.actions.role')}</label>
                   <div className="flex gap-2">
                     {(['admin', 'moderator'] as const).map(r => (
                       <button
@@ -438,30 +439,31 @@ export default function AdminUserActions({
                             : 'border-border-default bg-surface text-foreground hover:bg-surface-secondary'
                         }`}
                       >
-                        <span className="capitalize">{r}</span>
+                        {/* i18n-keys: admin.core.team.roles.* */}
+                        <span className="capitalize">{t(`team.roles.${r}`)}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">Auto-logout after inactivity</label>
+                  <label className="block text-sm font-medium text-foreground mb-2">{t('team.actions.idle')}</label>
                   <AdminSelect
                     value={idleTimeout === null ? '' : String(idleTimeout)}
                     onChange={v => setIdleTimeout(v === '' ? null : Number(v))}
-                    options={IDLE_CHOICES}
+                    options={idleOptions}
                   />
                   <p className="mt-1 text-xs text-foreground-muted">
-                    The session ends after this much inactivity, even if the browser was left open or closed.
+                    {t('team.actions.idleHint')}
                   </p>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-sm font-medium text-foreground">
-                      Scopes
+                      {t('team.actions.scopes')}
                       <span className="ml-2 text-xs font-normal text-foreground-muted">
-                        {grantable.filter(k => scopes.includes(k)).length} of {grantable.length} selected
+                        {t('team.actions.selected', { selected: grantable.filter(k => scopes.includes(k)).length, total: grantable.length })}
                       </span>
                     </label>
                     <button
@@ -469,7 +471,7 @@ export default function AdminUserActions({
                       onClick={() => setScopes(allSelected ? [] : grantable)}
                       className="text-xs text-accent-500 hover:text-accent-600 font-medium"
                     >
-                      {allSelected ? 'Deselect all' : 'Select all'}
+                      {allSelected ? t('team.actions.deselectAll') : t('team.actions.selectAll')}
                     </button>
                   </div>
                   <ScopeGrid selected={scopes} onToggle={toggleScope} variant="button" allowedKeys={allowedScopeKeys} />
@@ -501,7 +503,7 @@ export default function AdminUserActions({
                   onClick={() => setEditing(false)}
                   className="px-4 h-control rounded-lg text-sm text-foreground-secondary bg-surface-secondary hover:bg-border-default transition-colors"
                 >
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
                 <button
                   type="button"
@@ -509,7 +511,7 @@ export default function AdminUserActions({
                   disabled={loading}
                   className="px-5 h-control whitespace-nowrap rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors"
                 >
-                  {loading ? 'Saving…' : 'Save changes'}
+                  {loading ? t('team.actions.saving') : t('team.actions.save')}
                 </button>
               </div>
             </div>

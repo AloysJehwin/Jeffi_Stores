@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { FieldSpec } from '@/lib/catalog/entity-fields'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from './AdminSelect'
@@ -27,13 +28,14 @@ function BoolField({ spec, initial }: { spec: FieldSpec; initial: boolean }) {
 
 function ColorField({ spec, initial }: { spec: FieldSpec; initial: string }) {
   const [v, setV] = useState(initial)
+  const t = useTranslations('admin.core')
   const valid = /^#[0-9a-f]{6}$/i.test(v)
   return (
     <FormField label={spec.label} htmlFor={`pf_${spec.key}`} hint={spec.hint}>
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${spec.label} picker`}
+          aria-label={t('settings.entityFields.picker', { label: spec.label })}
           value={valid ? v : '#000000'}
           onChange={e => setV(e.target.value)}
           className="h-8 w-10 shrink-0 cursor-pointer rounded border border-border-secondary bg-surface p-0.5"
@@ -45,6 +47,7 @@ function ColorField({ spec, initial }: { spec: FieldSpec; initial: string }) {
 }
 
 function Field({ spec, values }: { spec: FieldSpec; values: Record<string, any> }) {
+  const t = useTranslations('admin.core')
   const id = `pf_${spec.key}`
   const raw = values[spec.key]
   switch (spec.kind) {
@@ -56,9 +59,9 @@ function Field({ spec, values }: { spec: FieldSpec; values: Record<string, any> 
       return (
         <FormField label={spec.label} htmlFor={id} hint={spec.hint}>
           <select id={id} name={spec.key} defaultValue={raw === true || raw === 'true' ? 'true' : raw === false || raw === 'false' ? 'false' : ''} className={fieldInputCls}>
-            <option value="">Default</option>
-            <option value="true">Yes</option>
-            <option value="false">No</option>
+            <option value="">{t('settings.entityFields.default')}</option>
+            <option value="true">{t('settings.entityFields.yes')}</option>
+            <option value="false">{t('settings.entityFields.no')}</option>
           </select>
         </FormField>
       )
@@ -92,7 +95,7 @@ function Field({ spec, values }: { spec: FieldSpec; values: Record<string, any> 
                 name={`${spec.key}.${sub}`}
                 aria-label={`${spec.label}: ${sub}`}
                 defaultValue={str(raw && typeof raw === 'object' ? raw[sub] : '')}
-                placeholder={`${sub.charAt(0).toUpperCase()}${sub.slice(1)} URL`}
+                placeholder={t('settings.entityFields.url', { name: `${sub.charAt(0).toUpperCase()}${sub.slice(1)}` })}
               />
             ))}
           </div>
