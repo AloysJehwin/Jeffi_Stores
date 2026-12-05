@@ -1,10 +1,10 @@
 import { queryMany } from '@/lib/shared/db'
+import { GOOGLE_ADS_CHANNEL, UNATTRIBUTED_CHANNEL } from '@/lib/traffic/channels'
 
 // Admin Traffic > Sources: orders, revenue and sessions by first-party click / UTM attribution.
 // A click id (gclid / gbraid / wbraid) marks the row as Google Ads whatever its UTM tags say.
 
-export const GOOGLE_ADS_CHANNEL = 'Google Ads'
-export const UNATTRIBUTED_CHANNEL = 'Direct / unattributed'
+export { GOOGLE_ADS_CHANNEL, UNATTRIBUTED_CHANNEL }
 
 const CHANNEL_SQL = `CASE
   WHEN COALESCE(gclid, gbraid, wbraid) IS NOT NULL THEN '${GOOGLE_ADS_CHANNEL}'
