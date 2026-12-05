@@ -792,5 +792,49 @@
     "goBack": "मागे जा",
     "backToCart": "कार्टवर परत जा",
     "secureCheckout": "सुरक्षित चेकआउट"
+  },
+  "showcaseParts": {
+    "photos": "फोटो:",
+    "photosOn": "<source></source> वरील <names></names>",
+    "countdown": {
+      "days": "दिवस",
+      "hours": "तास",
+      "mins": "मिनि",
+      "secs": "सेकंद",
+      "daysShort": "{days} दि"
+    },
+    "tab": "टॅब {number}",
+    "ourWork": "आमचे काम",
+    "ratingOutOf": "5 पैकी {rating}",
+    "services": "सेवा",
+    "testimonials": "ग्राहकांचे अभिप्राय",
+    "numbers": "आकडेवारी",
+    "leadForm": {
+      "name": "तुमचे नाव",
+      "phone": "फोन",
+      "email": "ईमेल",
+      "message": "संदेश",
+      "nameRequired": "कृपया तुमचे नाव सांगा.",
+      "checkPhone": "कृपया तुमचा फोन नंबर तपासा.",
+      "checkEmail": "कृपया तुमचा ईमेल पत्ता तपासा.",
+      "needPhone": "आम्ही तुमच्याशी संपर्क साधू शकू म्हणून कृपया फोन नंबर द्या.",
+      "needEmail": "आम्ही तुमच्याशी संपर्क साधू शकू म्हणून कृपया ईमेल पत्ता द्या.",
+      "notLive": "तुमची साइट लाइव्ह झाल्यावर हा फॉर्म काम करू लागेल.",
+      "sendFailed": "तुमचा संदेश पाठवता आला नाही. कृपया पुन्हा प्रयत्न करा.",
+      "sendFailedConnection": "तुमचा संदेश पाठवता आला नाही. तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
+      "messagePlaceholder": "आम्ही कशी मदत करू शकतो?",
+      "send": "पाठवा",
+      "thanks": "धन्यवाद. आम्ही लवकरच तुमच्याशी संपर्क साधू."
+    },
+    "slides": {
+      "carousel": "कॅरोसेल",
+      "slide": "स्लाइड",
+      "position": "{total} पैकी {number}",
+      "previous": "{kind, select, offer {मागील ऑफर} image {मागील प्रतिमा} other {मागील स्लाइड}}",
+      "next": "{kind, select, offer {पुढील ऑफर} image {पुढील प्रतिमा} other {पुढील स्लाइड}}",
+      "goTo": "{kind, select, offer {ऑफर {number} वर जा} image {प्रतिमा {number} वर जा} other {स्लाइड {number} वर जा}}",
+      "scrollLeft": "{label} डावीकडे स्क्रोल करा",
+      "scrollRight": "{label} उजवीकडे स्क्रोल करा"
+    }
   }
 }

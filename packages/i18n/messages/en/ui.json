@@ -792,5 +792,49 @@
     "goBack": "Go Back",
     "backToCart": "Back to Cart",
     "secureCheckout": "Secure Checkout"
+  },
+  "showcaseParts": {
+    "photos": "Photos:",
+    "photosOn": "<names></names> on <source></source>",
+    "countdown": {
+      "days": "Days",
+      "hours": "Hours",
+      "mins": "Mins",
+      "secs": "Secs",
+      "daysShort": "{days}d"
+    },
+    "tab": "Tab {number}",
+    "ourWork": "Our work",
+    "ratingOutOf": "{rating} out of 5",
+    "services": "Services",
+    "testimonials": "Testimonials",
+    "numbers": "Numbers",
+    "leadForm": {
+      "name": "Your name",
+      "phone": "Phone",
+      "email": "Email",
+      "message": "Message",
+      "nameRequired": "Please tell us your name.",
+      "checkPhone": "Please check your phone number.",
+      "checkEmail": "Please check your email address.",
+      "needPhone": "Please leave a phone number so we can reach you.",
+      "needEmail": "Please leave an email address so we can reach you.",
+      "notLive": "This form starts working once your site is live.",
+      "sendFailed": "Your message could not be sent. Please try again.",
+      "sendFailedConnection": "Your message could not be sent. Check your connection and try again.",
+      "messagePlaceholder": "How can we help?",
+      "send": "Send",
+      "thanks": "Thank you. We will get back to you soon."
+    },
+    "slides": {
+      "carousel": "carousel",
+      "slide": "slide",
+      "position": "{number} of {total}",
+      "previous": "{kind, select, offer {Previous offer} image {Previous image} other {Previous slide}}",
+      "next": "{kind, select, offer {Next offer} image {Next image} other {Next slide}}",
+      "goTo": "{kind, select, offer {Go to offer {number}} image {Go to image {number}} other {Go to slide {number}}}",
+      "scrollLeft": "Scroll {label} left",
+      "scrollRight": "Scroll {label} right"
+    }
   }
 }
