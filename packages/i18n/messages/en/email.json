@@ -623,5 +623,488 @@
     "total": "Total Amount:",
     "cta": "View Quotation",
     "questions": "If you have any questions regarding this quotation, please feel free to contact us."
+  },
+  "platform": {
+    "kicker": "Merchant Onboarding",
+    "footerReply": "Questions? Reply to this email or write to <link>{email}</link>.",
+    "footerWrite": "Questions? Write to <link>{email}</link>.",
+    "footerSite": "Questions about your site? Write to <link>{email}</link>.",
+    "greeting": "Hi {name},",
+    "greetingThere": "Hi there,",
+    "reason": "<strong>Reason:</strong> {reason}",
+    "openConsole": "Open the console",
+    "interval": {
+      "monthly": "monthly",
+      "yearly": "yearly"
+    },
+    "status": {
+      "settingUp": "Setting up",
+      "provisioning": "Provisioning"
+    },
+    "row": {
+      "applicant": "Applicant",
+      "email": "Email",
+      "received": "Received",
+      "storeName": "Store name",
+      "storeAddress": "Store address",
+      "status": "Status",
+      "store": "Store",
+      "plan": "Plan",
+      "storefront": "Storefront",
+      "adminPanel": "Admin panel",
+      "signInEmail": "Sign-in email",
+      "invoice": "Invoice",
+      "invoiceFor": "For",
+      "walletCredit": "Wallet credit",
+      "taxableValue": "Taxable value",
+      "gst": "GST (18%)",
+      "totalPaid": "Total paid",
+      "workspace": "Workspace",
+      "requested": "Requested",
+      "owner": "Owner",
+      "walletBalance": "Wallet balance",
+      "serversPerDay": "Servers per day"
+    },
+    "outreach": {
+      "defaultSubject": "A message for you"
+    }
+  },
+  "owner": {
+    "otp": {
+      "subject": "{code} is your {brand} verification code",
+      "kicker": "Verification Code",
+      "title": "Your verification code",
+      "preheader": "Your {brand} code is {code}. It expires in 10 minutes. Do not share it.",
+      "intro": "Hi {name}, your {brand} verification code is:",
+      "introThere": "Hi there, your {brand} verification code is:",
+      "enterIt": "Enter it on {host} to continue.",
+      "expires": "This code expires in 10 minutes.",
+      "keepPrivate": "Do not share it with anyone.",
+      "ignore": "If you didn't ask for this code, you can ignore this email.",
+      "textIntro": "Hi {name}, your {brand} verification code is {code}.",
+      "textIntroThere": "Hi there, your {brand} verification code is {code}.",
+      "textExpiry": "It expires in 10 minutes. Do not share this code with anyone."
+    },
+    "kycSubmitted": {
+      "preheader": "We have received your application and started the review.",
+      "title": "Your application is under review",
+      "subject": "Your {brand} application is under review",
+      "thanks": "Thank you for applying to {brand}. We have received your business details, licences and certificates, and our team has started the verification.",
+      "timing": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, you will complete your subscription payment and your store will be provisioned automatically.",
+      "next": "We will email you as soon as there is an update. No action is needed from you in the meantime."
+    },
+    "kycApproved": {
+      "title": "Your application has been approved",
+      "verified": "Your business details and licences have been verified and your application for <strong>{store}</strong> is approved.",
+      "building": {
+        "preheader": "Your application is approved. We're building your store now.",
+        "subject": "Approved: we're building your store",
+        "noPayment": "We have started building your store. No payment is needed now; billing starts later.",
+        "whenLive": "We will email you the moment it is live, usually within a few minutes."
+      },
+      "payment": {
+        "preheader": "Your application is approved. Complete payment to launch your store.",
+        "subject": "Approved: complete your payment to launch your store",
+        "instructions": "Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.",
+        "cta": "Complete payment",
+        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes."
+      }
+    },
+    "kycRejected": {
+      "preheader": "We could not verify your application. Action is required.",
+      "title": "We could not verify your application",
+      "subject": "Action required: we could not verify your application",
+      "unable": "We were unable to verify the details submitted with your application.",
+      "fix": "This is usually straightforward to resolve. Reply to this email with corrected details and we will re-review your application.",
+      "noPayment": "No payment has been taken."
+    },
+    "paymentConfirmed": {
+      "preheader": "Payment confirmed. Your store is being provisioned.",
+      "title": "Payment confirmed",
+      "subject": "Payment confirmed for {store}",
+      "received": "We have received your subscription payment for <strong>{store}</strong>. Your store is being provisioned now.",
+      "next": "Provisioning sets up your database, storage and store addresses. We will email you the moment it is live, usually within a few minutes."
+    },
+    "storeLive": {
+      "preheader": "{store} is live. Here are your store links.",
+      "title": "{store} is now live",
+      "subject": "{store} is live",
+      "ready": "Your store has been provisioned and is ready to use.",
+      "cta": "Open your admin panel",
+      "signIn": "Sign in with <strong>{email}</strong> using the same one-time code or Google sign-in you used during onboarding.",
+      "certificate": "Your admin panel is protected by a client certificate, sent separately. Install it on each device you use to manage the store."
+    },
+    "platformInvoice": {
+      "preheaderTopup": "Tax invoice {number} for your wallet top-up.",
+      "preheaderSubscription": "Tax invoice {number} for your subscription.",
+      "title": "Tax invoice",
+      "subject": "Tax invoice {number} — {store}",
+      "thanks": "Thanks for your payment. Your tax invoice for <strong>{store}</strong> is attached.",
+      "cta": "View invoice"
+    },
+    "servicesRequested": {
+      "subject": "We're reviewing your {services} request",
+      "preheader": "Your {services} request is under review.",
+      "title": "Your request is under review",
+      "thanks": "Thanks for choosing Jeffi. We have received your request for the <strong>{services}</strong> for <strong>{workspace}</strong>.",
+      "timing": "Reviews usually finish within <strong>1–2 business days</strong>. Meanwhile you can explore the console, set up templates and create API keys — sending starts as soon as we approve."
+    },
+    "servicesReviewed": {
+      "approved": {
+        "subject": "Approved: your {services} is ready",
+        "preheader": "Your {services} is approved — you can start sending.",
+        "title": "You are approved",
+        "body": "The <strong>{services}</strong> for <strong>{workspace}</strong> is approved. Your API keys and the console can now send and render."
+      },
+      "rejected": {
+        "subject": "Update on your {services} request",
+        "preheader": "We could not approve your {services} request.",
+        "title": "We could not approve your request",
+        "body": "We were unable to approve the <strong>{services}</strong> for <strong>{workspace}</strong>.",
+        "next": "Reply to this email with any corrections and we will review it again."
+      }
+    },
+    "infraBalance": {
+      "perDay": "{amount} + GST on top-up",
+      "cta": "Top up the wallet",
+      "low": {
+        "subject": "{count, plural, other {{store}: about {days} days of servers left}}",
+        "lead": "{count, plural, other {Your wallet covers about <strong>{days} more days</strong> of servers for {store}. Top up to keep the store running.}}"
+      },
+      "negative": {
+        "subject": "{store}: your wallet is below zero",
+        "lead": "Your wallet no longer covers the servers for {store}. The store keeps running until <strong>{date}</strong>; if the wallet is still below zero then, the store is paused until you top up."
+      },
+      "paused": {
+        "subject": "{store} is paused",
+        "lead": "{store} has been paused because its wallet stayed below zero. Your data is kept. Top up and the store starts again within a few minutes."
+      },
+      "resumed": {
+        "subject": "{store} is running again",
+        "lead": "Thanks for topping up. {store} is running again."
+      }
+    },
+    "billing": {
+      "openBilling": "Open billing",
+      "setUp": "Set up your subscription",
+      "paymentPending": {
+        "subject": "Your Jeffi payment did not go through",
+        "title": "Update your payment method",
+        "line": "We couldn't collect {amount} for your subscription. Razorpay will try again; everything keeps running meanwhile.",
+        "cta": "Update payment"
+      },
+      "halted": {
+        "subject": "Your Jeffi subscription is on hold",
+        "title": "Your subscription is on hold",
+        "stopped": "Razorpay stopped retrying the payment for your subscription.",
+        "suspended": "Your store is suspended until it is paid.",
+        "running": "Everything keeps running for now.",
+        "warn": "Sites go offline and add-ons stop on {date} unless it is paid. Pay now from Billing."
+      },
+      "trialEnding": {
+        "subject": "{site}: your free trial ends on {date}",
+        "title": "Your free trial ends soon",
+        "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
+      },
+      "offline": {
+        "subject": "{site} is offline",
+        "title": "Your site is offline",
+        "trialEnded": "The free trial of <strong>{site}</strong> ended without a subscription, so we paused it. Your page and its enquiries are kept.",
+        "unpaid": "We paused <strong>{site}</strong> because its hosting isn't paid. Your page and its enquiries are kept.",
+        "bringBack": "Add it to your subscription to bring it back."
+      },
+      "migrate": {
+        "announceSubject": "Jeffi is moving to one monthly subscription",
+        "remindSubject": "Set up your subscription before {date}",
+        "title": "One monthly subscription",
+        "moving": "Monthly charges no longer come out of your wallet. They move to one Razorpay subscription with one monthly payment:",
+        "credited": "Any time you already paid for from the wallet is credited back to it. The wallet stays for usage (messages, documents, AI).",
+        "warn": "Set it up by {date} to keep everything running."
+      },
+      "migrateEnded": {
+        "subject": "Some Jeffi services have stopped",
+        "title": "Some services have stopped",
+        "notMoved": "These were paid from the wallet and were not moved to a subscription in time:",
+        "bringBack": "Set up your subscription to bring them back."
+      }
+    },
+    "compliance": {
+      "number": "Number",
+      "expiredOn": "Expired on",
+      "validUntil": "Valid until",
+      "rejected": {
+        "subject": "{store}: your {document} was not accepted",
+        "titleKyb": "A verification document was not accepted",
+        "titleLicence": "A licence was not accepted",
+        "line": "We could not accept the <strong>{document}</strong> you sent for <strong>{store}</strong>.",
+        "fixKyb": "Upload a corrected copy from Business verification in your console. We review it again as soon as it arrives.",
+        "fixLicence": "Upload a corrected copy from Licences &amp; certificates in your console. We review it again as soon as it arrives.",
+        "cta": "Upload a new copy"
+      },
+      "expiry": {
+        "one": {
+          "expiredSubject": "{store}: your {document} has expired",
+          "expiresSubject": "{store}: your {document} expires on {date}",
+          "expiredLead": "Your <strong>{document}</strong> for <strong>{store}</strong> expired on <strong>{date}</strong>. It shows as expired on your store's record until you upload the renewed one.",
+          "todayLead": "Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, that is today. Renew it and upload the renewed one before then.",
+          "tomorrowLead": "Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, tomorrow. Renew it and upload the renewed one before then.",
+          "inDaysLead": "{count, plural, one {Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, {days} day from now. Renew it and upload the renewed one before then.} other {Your <strong>{document}</strong> for <strong>{store}</strong> is valid until <strong>{date}</strong>, {days} days from now. Renew it and upload the renewed one before then.}}"
+        },
+        "many": {
+          "expiredSubject": "{count, plural, one {{store}: {number} licence needs renewing} other {{store}: {number} licences need renewing}}",
+          "expiresSubject": "{count, plural, one {{store}: {number} licence expires soon} other {{store}: {number} licences expire soon}}",
+          "expiredLead": "These licences for <strong>{store}</strong> have expired or are about to. Renew each one and upload the renewed copy; an expired one shows on your store's record until you do.",
+          "expiresLead": "These licences for <strong>{store}</strong> are about to expire. Renew each one and upload the renewed copy; an expired one shows on your store's record until you do."
+        },
+        "title": {
+          "oneExpired": "A licence has expired",
+          "manyExpired": "Licences need renewing",
+          "oneExpiring": "A licence expires soon",
+          "manyExpiring": "Licences expire soon"
+        },
+        "review": "We review each renewed licence as soon as it arrives.",
+        "rowExpired": "expired {date}",
+        "rowValid": "valid until {date}",
+        "ctaOne": "Upload the renewed licence",
+        "ctaMany": "Upload renewed licences"
+      }
+    },
+    "domain": {
+      "openSiteDomain": "Open your site's domain",
+      "openDomains": "Open your domains",
+      "topUpWallet": "Top up your wallet",
+      "row": {
+        "site": "Site",
+        "store": "Store",
+        "adminPanel": "Admin panel",
+        "also": "Also",
+        "renewsOn": "Renews on"
+      },
+      "active": {
+        "subject": "{domain} is live",
+        "servesSite": "Your domain is registered and now serves your Showcase site.",
+        "servesStore": "Your domain is registered and now serves your store.",
+        "renewsPrice": "{date}, {price} from your wallet",
+        "renewsOff": "{date} (auto-renew is off)",
+        "renewsPriceOff": "{date}, {price} from your wallet (auto-renew is off)",
+        "confirmContact": "The domain registry emails {email} to confirm the contact address. Click the link within 15 days or the domain is suspended."
+      },
+      "failed": {
+        "subject": "We couldn't register {domain}",
+        "title": "{domain} wasn't registered",
+        "reason": "The registry did not accept the registration: {reason}",
+        "refunded": "{amount} is back in your wallet. You can try another name."
+      },
+      "cancelled": {
+        "subject": "{domain} wasn't bought",
+        "unavailable": "{domain} is no longer available.",
+        "nothingCharged": "Nothing was charged. You can pick another name."
+      },
+      "walletShort": {
+        "subject": "Top up to buy {domain}",
+        "line": "{domain} costs {price} for the first year and your wallet has {balance}. Top up {missing} and we'll buy it."
+      },
+      "renewalShort": {
+        "subject": "Top up to renew {domain}",
+        "title": "{domain} needs a top-up to renew",
+        "cost": "{domain} expires on {date}. Renewing it for a year costs {price} and your wallet has {balance}.",
+        "retry": "We'll try again every day until {date}. After that the domain is not renewed and stops working when it expires."
+      },
+      "renewalFailed": {
+        "subject": "Renewal of {domain} didn't go through",
+        "reason": "The registry did not accept the renewal: {reason}",
+        "refunded": "{amount} is back in your wallet. We'll try again tomorrow; the domain expires on {date}."
+      },
+      "lapsed": {
+        "subject": "{domain} will expire",
+        "title": "{domain} will expire on {date}",
+        "site": "We couldn't renew {domain} in time, so it will not be renewed. Your site stays on its jeffistores.in address.",
+        "store": "We couldn't renew {domain} in time, so it will not be renewed. Your store stays on its jeffistores.in address."
+      },
+      "renewed": {
+        "subject": "{domain} renewed",
+        "line": "{domain} is renewed until {date}. {price} was charged to your wallet."
+      },
+      "renewalOff": {
+        "subject": "{domain} expires on {date}",
+        "title": "{domain} expires soon",
+        "line": "Auto-renew is off for {domain}. It expires on {date}. Turn auto-renew on to keep it ({price} a year from your wallet)."
+      },
+      "expired": {
+        "subject": "{domain} expired",
+        "site": "{domain} expired and no longer points at your site. Your site stays on its jeffistores.in address.",
+        "store": "{domain} expired and no longer points at your store. Your store stays on its jeffistores.in address."
+      }
+    },
+    "support": {
+      "subject": "Jeffi Stores support",
+      "kicker": "Support",
+      "title": "{author} replied",
+      "continue": "Reply to this email to continue the conversation."
+    }
+  },
+  "controllerStaff": {
+    "merchantApplication": {
+      "preheader": "A new merchant application needs review.",
+      "title": "New merchant application",
+      "review": "Review it in the Ecom Store section of the admin panel.",
+      "subject": "New merchant application: {email}"
+    },
+    "serviceRequest": {
+      "subject": "Service request: {services} — {workspace}",
+      "preheader": "A Messaging/Documents request needs review.",
+      "title": "New service request",
+      "review": "Approve or reject it from Admin → Ecom → Customers → the workspace → KYC."
+    },
+    "licenceReview": {
+      "subject": "Licence to review: {document} for {store}",
+      "store": "Store: {store} ({slug})",
+      "document": "Document: {document}",
+      "documentReplaces": "Document: {document} (replaces the one on file)",
+      "category": "Category: {category}",
+      "number": "Number: {number}",
+      "validUntil": "Valid until: {date}"
+    },
+    "common": {
+      "platformAccess": "{brand}: platform access",
+      "automated": "This is an automated message.",
+      "automatedSecurity": "This is an automated security message. Do not reply."
+    },
+    "role": {
+      "administrator": "Administrator",
+      "manager": "Manager",
+      "developer": "Developer",
+      "finance": "Finance",
+      "support": "Support",
+      "viewer": "Viewer"
+    },
+    "signInCode": {
+      "kicker": "Controller access",
+      "title": "Your controller sign-in code",
+      "preheader": "{code} is your controller sign-in code. It expires in 10 minutes.",
+      "hello": "Hello {name}, your code is:",
+      "helloThere": "Hello there, your code is:",
+      "warning": "This code opens the platform controller. It expires in 10 minutes.",
+      "ignore": "If you didn't try to sign in, ignore this email.",
+      "subject": "{code} is your controller sign-in code",
+      "textIntro": "Your controller sign-in code:",
+      "textExpiry": "It expires in 10 minutes. Do not share it."
+    },
+    "invite": {
+      "kicker": "Invitation",
+      "title": "You have been invited to the Jeffi controller",
+      "preheader": "Set up your controller access as {role}.",
+      "invitedBy": "{inviter} invited you to the Jeffi platform controller as <strong>{role}</strong>.",
+      "invited": "You have been invited to the Jeffi platform controller as <strong>{role}</strong>.",
+      "steps": "Setting up takes a few minutes: confirm your email with a code, add your name, create a passkey on this device,\n      optionally add an authenticator app, save your recovery codes and accept the terms.",
+      "cta": "Set up controller access",
+      "until": "This invitation works until {until}. If the button doesn't work, open {url}",
+      "notExpected": "If you were not expecting this, ignore this email.",
+      "subject": "Your invitation to the Jeffi controller",
+      "textInvited": "You have been invited to the Jeffi platform controller as {role}.",
+      "textSetUp": "Set up your access: {url}",
+      "textUntil": "This invitation works until {until}."
+    },
+    "githubLogin": {
+      "kicker": "Team access",
+      "title": "Your GitHub username changed",
+      "subject": "Your GitHub username on the Jeffi controller changed",
+      "set": {
+        "did": "{by} set your GitHub username to {login}.",
+        "hello": "Hello {name}, {by} set your GitHub username to {login}.",
+        "helloThere": "Hello there, {by} set your GitHub username to {login}.",
+        "next": "Repository access goes to that GitHub account. If GitHub sends you an invitation, accept it."
+      },
+      "removed": {
+        "did": "{by} removed your GitHub username.",
+        "hello": "Hello {name}, {by} removed your GitHub username.",
+        "helloThere": "Hello there, {by} removed your GitHub username.",
+        "next": "Repository access on GitHub is taken back until a username is set again."
+      },
+      "notYours": "Not your account? Correct it in <link>Settings</link> or reply to the person who changed it.",
+      "textSettings": "Settings: {url}"
+    },
+    "devDevice": {
+      "kicker": "Team access",
+      "title": "A terminal was signed in",
+      "preheader": "Dev credentials are now available on {where}.",
+      "hello": "Hello {name}, you approved a terminal on {where} to fetch development credentials.",
+      "helloThere": "Hello there, you approved a terminal on {where} to fetch development credentials.",
+      "notYou": "Not you? Sign it out under <link>Dev credentials</link> and tell an administrator.",
+      "subject": "A terminal was signed in to the Jeffi controller",
+      "textApproved": "You approved a terminal on {where} to fetch development credentials.",
+      "textSignOut": "Not you? Sign it out: {url}"
+    },
+    "aws": {
+      "subject": "Your AWS console access for Jeffi",
+      "kicker": "Cloud access",
+      "title": "Your AWS console access",
+      "preheader": "Your AWS console user is ready. Change the password at first sign-in.",
+      "hello": "Hello {name}, an AWS console user was created for you.",
+      "helloThere": "Hello there, an AWS console user was created for you.",
+      "signInUrl": "Sign-in URL: <link>{url}</link>",
+      "userName": "User name: <strong>{userName}</strong>",
+      "password": "Temporary password: <code>{password}</code>",
+      "changeAtFirst": "You'll be asked to choose a new password at first sign-in.",
+      "mfa": "Set up MFA on your user straight after. Never share these details.",
+      "footer": "Jeffi Controller: cloud access",
+      "textReady": "Your AWS console user for Jeffi is ready.",
+      "textSignInUrl": "Sign-in URL: {url}",
+      "textUserName": "User name: {userName}",
+      "textPassword": "Temporary password: {password}"
+    },
+    "alerts": {
+      "provisioning": {
+        "kicker": "Provisioning Alert",
+        "footer": "Automated provisioning alert."
+      },
+      "aiHealth": {
+        "kicker": "AI Platform Alert",
+        "footer": "Automated AI health check (every 5 min)."
+      },
+      "walletHolds": {
+        "kicker": "Wallet Alert",
+        "footer": "Automated AI wallet hold sweep (every 15 min)."
+      },
+      "licenceReview": {
+        "kicker": "Licence Review",
+        "footer": "Sent when a store owner uploads a licence from the console."
+      }
+    }
+  },
+  "showcase": {
+    "resumed": {
+      "subject": "{host} is back online",
+      "title": "Your site is back online",
+      "line": "Thanks, the payment went through and <strong>{host}</strong> is live again.",
+      "paidUntil": "Paid until",
+      "cta": "Open your site settings"
+    },
+    "lead": {
+      "visitor": "A visitor",
+      "subject": "New enquiry from {name} · {business}",
+      "preheader": "{name} contacted {business} through {host}.",
+      "title": "You have a new enquiry",
+      "contacted": "{name} contacted {business} through your site <strong>{host}</strong>.",
+      "answer": {
+        "both": "Reply to this email to answer {name}, or call or WhatsApp them.",
+        "call": "Reply to this email to answer {name}, or call them.",
+        "whatsapp": "Reply to this email to answer {name}, or WhatsApp them.",
+        "replyOnly": "Reply to this email to answer {name}."
+      },
+      "noEmail": {
+        "both": "{name} left no email: call or WhatsApp them on {phone}.",
+        "call": "{name} left no email: call them on {phone}.",
+        "whatsapp": "{name} left no email: WhatsApp them on {phone}."
+      },
+      "row": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "message": "Message",
+        "received": "Received"
+      },
+      "cta": "Open your enquiries"
+    }
   }
 }

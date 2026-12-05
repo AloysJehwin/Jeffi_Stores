@@ -1,6 +1,7 @@
 import 'server-only'
 import { sendWhatsAppDirect, sendSupportReplyWhatsApp } from '@/lib/shared/whatsapp'
 import { sendAuditedMail, mailShell, escapeHtml } from '@/lib/email/shared'
+import { mailFor } from '@/lib/email/recipient'
 import { ownerHelpAddress } from './address'
 import type { SupportChannel } from './types'
 
@@ -55,12 +56,15 @@ async function viaEmail(c: DeliveryTarget, body: string, authorName: string): Pr
   const to = c.contactEmail || c.ownerEmail
   if (!to) return fail('No email address for this owner')
   const replyTo = ownerHelpAddress(c.replyToken)
-  const subject = c.subject ? (/^re:/i.test(c.subject) ? c.subject : `Re: ${c.subject}`) : 'Jeffi Stores support'
+  // The team's words go out as written; only the frame around them is translated.
+  const m = await mailFor('email.owner.support', { kind: 'owner', email: c.ownerEmail || to })
+  const subject = c.subject ? (/^re:/i.test(c.subject) ? c.subject : `Re: ${c.subject}`) : m.t('subject')
   const html = mailShell({
     brand: 'Jeffi Stores',
-    kicker: 'Support',
-    title: `${authorName} replied`,
-    content: `<p style="white-space:pre-wrap;">${escapeHtml(body)}</p><p class="muted">Reply to this email to continue the conversation.</p>`,
+    ...m.frame,
+    kicker: m.t('kicker'),
+    title: m.t('title', { author: authorName }),
+    content: `<p style="white-space:pre-wrap;">${escapeHtml(body)}</p><p class="muted">${m.t('continue')}</p>`,
   })
   const r = await sendAuditedMail({
     to,
@@ -68,6 +72,7 @@ async function viaEmail(c: DeliveryTarget, body: string, authorName: string): Pr
     html,
     text: body,
     kind: 'owner_support_reply',
+    locale: m.locale,
     entityType: 'owner_support_conversations',
     entityId: c.id,
     replyTo,

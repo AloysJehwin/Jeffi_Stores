@@ -32,7 +32,6 @@ async function alertUnsettled(failed: HoldSweep['failed']): Promise<void> {
   const { sendPlatformAlert } = await import('@controller/lib/provisioning/alerts')
   await sendPlatformAlert('[Jeffi] AI wallet holds not settled', body, {
     kind: 'ai_hold_alert',
-    kicker: 'Wallet Alert',
-    footer: 'Automated AI wallet hold sweep (every 15 min).',
+    chrome: 'walletHolds',
   })
 }

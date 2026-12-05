@@ -126,8 +126,7 @@ export async function defaultAlertSender(subject: string, body: string): Promise
   const { sendPlatformAlert } = await import('@controller/lib/provisioning/alerts')
   await sendPlatformAlert(subject, body, {
     kind: 'ai_health_alert',
-    kicker: 'AI Platform Alert',
-    footer: 'Automated AI health check (every 5 min).',
+    chrome: 'aiHealth',
   })
 }
 

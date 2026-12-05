@@ -1,3 +1,5 @@
+import { resolveRecipientLocale } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import { settingsProgram } from '../../agent/runtime'
 import { normalizePhone } from '../../phone'
 import { getProgramState } from '../../program-state'
@@ -82,15 +84,19 @@ async function sendEmail(ctx: NodeContext, to: string): Promise<{ id: string | n
   if (process.env.MAIL_DISABLED === 'true') return 'mail_disabled'
   const body = text(ctx.config.text, 5000)
   const { sendAuditedMail } = await import('@/lib/shared/mail-audit')
+  // The author's words go out as written; only the subject we supply follows the contact's language.
+  const written = text(ctx.config.subject, 200)
+  const locale = written ? null : resolveRecipientLocale({ preferred: ctx.contact.language })
   const r = await sendAuditedMail({
     to,
-    subject: text(ctx.config.subject, 200) || 'A message for you',
+    subject: locale ? (await getTranslator(locale, 'email.platform.outreach'))('defaultSubject') : written,
     text: body,
     html: `<p>${esc(body).replace(/\n/g, '<br>')}</p>`,
     kind: 'outreach_workflow',
     entityType: ctx.contact.id ? 'outreach_contact' : 'workflow_run',
     entityId: ctx.contact.id || ctx.run.id,
     metadata: { workflowId: ctx.workflow.id, runId: ctx.run.id },
+    ...(locale && { locale }),
   })
   return r.messageId ? { id: r.messageId } : 'not_sent'
 }
