@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, AlertCircle, Info, CheckCircle2, RefreshCw } from 'lucide-react'
 import { PERIOD_PRESETS, matchPreset, parsePeriod, previousPeriod, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { api } from './core'
@@ -34,6 +34,7 @@ export function usePeriod(fallback: PeriodPreset = '30d'): [Period, (p: Period) 
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
 export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode }) {
   const t = useTranslations('admin.kit')
+  const locale = useLocale()
   const active = matchPreset(value)
   const prev = previousPeriod(value)
   return (
@@ -50,7 +51,7 @@ export function PeriodBar({ value, onChange, onRefresh, busy, actions }: { value
         <span className="text-foreground-muted">{t('period.between')}</span>
 <DatePicker aria-label={t('period.to')} value={value.to} min={value.from} onChange={v => v && onChange({ from: value.from, to: v })} />
       </div>
-      <span className="text-xs text-foreground-muted">{t('period.versus', { from: formatDisplay(prev.from) || prev.from, to: formatDisplay(prev.to) || prev.to })}</span>
+      <span className="text-xs text-foreground-muted">{t('period.versus', { from: formatDisplay(prev.from, locale) || prev.from, to: formatDisplay(prev.to, locale) || prev.to })}</span>
       {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       {onRefresh && (
         <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className={`${actions ? '' : 'ml-auto '}control-md control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated`}>
