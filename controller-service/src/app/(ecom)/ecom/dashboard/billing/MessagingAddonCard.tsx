@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { MessagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
 
@@ -10,18 +12,20 @@ type Channel = 'sms' | 'whatsapp'
 const CHANNEL_LABEL: Record<Channel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' }
 const TIER_LABEL = { sms: 'SMS', whatsapp: 'WhatsApp', both: 'SMS & WhatsApp' } as const
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const fmtDate = (iso: string, locale: string) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 // SMS & WhatsApp add-on: a monthly line on the workspace's subscription for the store's own sender numbers (message
 // usage is billed from the wallet as before). A store sends only once it is on and Jeffi has assigned the numbers.
 export default function MessagingAddonCard({ initial, tenantSlug }: { initial: MessagingAddonState; tenantSlug: string }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { showToast } = useToast()
   const [s, setS] = useState(initial)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const price = `${inr(s.priceInr)}/month`
+  const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
   const covered: Channel[] = s.active ? (s.tier === 'both' ? ['sms', 'whatsapp'] : s.tier === 'none' ? [] : [s.tier]) : []
   const onBill = s.lineStatus === 'active' || s.lineStatus === 'trial' || s.lineStatus === 'ending' || s.lineStatus === 'legacy_wallet'
   // An older single-channel add-on can move to both channels.
@@ -38,20 +42,20 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Could not update the add-on', 'error')
+        showToast(data.error || t('billing.sms.updateFailed'), 'error')
         return
       }
       if (data.checkoutUrl) {
         leaving = true
-        showToast('Opening Razorpay to approve the payment…', 'info')
+        showToast(t('billing.toast.openingApprove'), 'info')
         window.location.href = data.checkoutUrl
         return
       }
       setS(data)
-      if (action === 'add') showToast('SMS & WhatsApp added to your subscription', 'success')
-      if (action === 'remove') showToast(data.endsAt ? `SMS & WhatsApp ends on ${fmtDate(data.endsAt)}` : 'SMS & WhatsApp removed', 'success')
+      if (action === 'add') showToast(t('billing.sms.added'), 'success')
+      if (action === 'remove') showToast(data.endsAt ? t('billing.sms.endsOn', { date: fmtDate(data.endsAt, locale) }) : t('billing.sms.removed'), 'success')
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
     } finally {
       if (!leaving) setBusy(false)
       setConfirming(false)
@@ -64,77 +68,74 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
 
   const removeControl = confirming ? (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="text-sm text-foreground">Remove SMS & WhatsApp? Sending stays on until the paid cycle ends.</span>
+      <span className="text-sm text-foreground">{t('billing.sms.confirmRemove')}</span>
       <button onClick={() => act('remove')} disabled={busy} className={primary}>
-        {busy ? 'Removing…' : 'Remove'}
+        {busy ? t('billing.removing') : t('billing.remove')}
       </button>
       <button onClick={() => setConfirming(false)} disabled={busy} className={ghost}>
-        Keep it
+        {t('billing.keepIt')}
       </button>
     </div>
   ) : (
     <button onClick={() => setConfirming(true)} disabled={busy} className={ghost}>
-      Remove
+      {t('billing.remove')}
     </button>
   )
 
   const add = (
     <div className="space-y-4">
-      <p className="text-sm text-foreground-secondary">
-        {price} on your subscription. Messages you send are charged from your wallet as usual. Jeffi then assigns your sender numbers; each channel
-        {' '}switches on in Site Controls once its number is in place.
-      </p>
+      <p className="text-sm text-foreground-secondary">{t('billing.sms.pitch', { price })}</p>
       <button onClick={() => act('add')} disabled={busy} className={primary}>
-        {busy ? 'Adding…' : `${partial ? 'Switch to SMS & WhatsApp' : 'Add to subscription'} · ${price}`}
+        {busy ? t('billing.adding') : partial ? t('billing.sms.switchBoth', { price }) : t('billing.addToSubscription', { price })}
       </button>
     </div>
   )
 
   const tierLabel = s.tier === 'none' ? TIER_LABEL.both : TIER_LABEL[s.tier]
   let headline: string = tierLabel
-  let sub = `On your subscription · ${price}.`
+  let sub: string = t('billing.onSubscriptionPrice', { price })
   let control: ReactNode = removeControl
   if (s.lineStatus === 'ending') {
-    headline = s.endsAt ? `${tierLabel} until ${fmtDate(s.endsAt)}` : tierLabel
-    sub = 'Removed from your subscription. Sending switches off when the paid cycle ends.'
+    headline = s.endsAt ? t('billing.sms.tierUntil', { tier: tierLabel, date: fmtDate(s.endsAt, locale) }) : tierLabel
+    sub = t('billing.sms.endingText')
     control = (
       <button onClick={() => act('add')} disabled={busy} className={primary}>
-        Keep it · {price}
+        {t('billing.keepItPrice', { price })}
       </button>
     )
   } else if (s.lineStatus === 'legacy_wallet') {
-    headline = s.until ? `${tierLabel} until ${fmtDate(s.until)}` : tierLabel
-    sub = 'Paid from your wallet. Move it to your subscription to keep sending.'
+    headline = s.until ? t('billing.sms.tierUntil', { tier: tierLabel, date: fmtDate(s.until, locale) }) : tierLabel
+    sub = t('billing.sms.walletText')
     control = (
       <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenantSlug)}`} className={primary}>
-        Set up subscription
+        {t('billing.setUp')}
       </Link>
     )
   } else if (!onBill) {
     // Still entitled from before, with nothing on the subscription.
-    sub = s.until ? `Active until ${fmtDate(s.until)}. Add it to your subscription to keep sending.` : 'Add it to your subscription to keep sending.'
+    sub = s.until ? t('billing.sms.activeUntil', { date: fmtDate(s.until, locale) }) : t('billing.sms.addToKeep')
     control = partial ? null : (
       <button onClick={() => act('add')} disabled={busy} className={primary}>
-        Add to subscription · {price}
+        {t('billing.addToSubscription', { price })}
       </button>
     )
   }
 
   return (
     <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
-      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">SMS & WhatsApp</h2>
+      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{TIER_LABEL.both}</h2>
       {s.lineStatus === 'awaiting_payment' ? (
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
-            <div className="text-lg font-bold text-foreground">Waiting for your approval</div>
+            <div className="text-lg font-bold text-foreground">{t('billing.waiting')}</div>
             <div className="text-sm text-foreground-muted mt-0.5">
-              SMS & WhatsApp ({price}) is on your subscription. {s.checkoutUrl ? 'Approve the payment to switch it on.' : 'It switches on once the payment goes through.'}
+              {s.checkoutUrl ? t('billing.sms.pendingApprove', { price }) : t('billing.sms.pendingWait', { price })}
             </div>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {s.checkoutUrl && (
               <a href={s.checkoutUrl} className={primary}>
-                Approve payment
+                {t('billing.approvePayment')}
               </a>
             )}
             {removeControl}
@@ -156,7 +157,7 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
                 <li key={ch} className="flex items-center gap-2 text-sm">
                   <span className={`inline-block h-2 w-2 rounded-full ${ok ? 'bg-green-500' : 'bg-amber-500'}`} aria-hidden />
                   <span className="font-medium text-foreground">{CHANNEL_LABEL[ch]}</span>
-                  <span className="text-foreground-muted">{ok ? 'number assigned' : 'waiting for your number from Jeffi'}</span>
+                  <span className="text-foreground-muted">{ok ? t('billing.sms.numberAssigned') : t('billing.sms.waitingNumber')}</span>
                 </li>
               )
             })}
@@ -167,16 +168,13 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
         <>
           {s.requested && (
             <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-surface-secondary px-4 py-3">
-              <p className="min-w-0 flex-1 text-sm text-foreground">You chose this during signup — add it to your subscription below to switch it on.</p>
+              <p className="min-w-0 flex-1 text-sm text-foreground">{t('billing.chosenAtSignup')}</p>
               <button onClick={() => act('decline_request')} disabled={busy} className="text-sm font-medium text-foreground-muted hover:text-foreground disabled:opacity-50">
-                Not now
+                {t('billing.notNow')}
               </button>
             </div>
           )}
-          <p className="text-sm text-foreground-secondary mb-4">
-            Send OTPs, order updates and campaigns by SMS and WhatsApp from your own numbers. Includes two dedicated numbers: a customer-facing
-            number for WhatsApp and SMS, and an admin-facing WhatsApp number where your team uses the store assistant.
-          </p>
+          <p className="text-sm text-foreground-secondary mb-4">{t('billing.sms.about')}</p>
           {add}
         </>
       )}

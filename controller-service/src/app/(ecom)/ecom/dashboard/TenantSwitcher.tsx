@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
-import { workspaceLabel } from '@controller/lib/ecom/console-copy'
+import { useTranslations } from 'next-intl'
+import { SERVICE_NAME } from '@controller/lib/ecom/console-copy'
 
 interface Item {
   slug: string
@@ -11,10 +12,11 @@ interface Item {
 }
 
 export default function TenantSwitcher({ items, value, disabled, onChange }: { items: Item[]; value: string; disabled?: boolean; onChange: (slug: string) => void }) {
+  const t = useTranslations('controller.ecom')
   const [open, setOpen] = useState(false)
-  const [hi, setHi] = useState(() => Math.max(0, items.findIndex(t => t.slug === value)))
+  const [hi, setHi] = useState(() => Math.max(0, items.findIndex(w => w.slug === value)))
   const ref = useRef<HTMLDivElement>(null)
-  const current = items.find(t => t.slug === value) ?? items[0]
+  const current = items.find(w => w.slug === value) ?? items[0]
   const single = items.length < 2
 
   useEffect(() => {
@@ -31,8 +33,10 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open ? pick(items[hi].slug) : setOpen(true) }
     else if (e.key === 'Escape') setOpen(false)
   }
-  // Each service by its own name, as Services and the nav name them.
-  const label = (t: Item) => workspaceLabel(t.service_types) || 'Workspace'
+  // Each service by its own name, in nav order, as Services and the nav name them.
+  // i18n-keys: controller.ecom.shared.serviceName.*
+  const label = (w: Item) =>
+    Object.keys(SERVICE_NAME).filter(s => w.service_types.includes(s)).map(s => t(`shared.serviceName.${s}`)).join(' + ') || t('console.workspace')
 
   return (
     <div ref={ref} className="relative mb-6">
@@ -54,21 +58,21 @@ export default function TenantSwitcher({ items, value, disabled, onChange }: { i
       </button>
       {open && (
         <ul role="listbox" className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-border-default bg-surface-elevated p-1 shadow-xl">
-          {items.map((t, i) => {
-            const active = t.slug === value
+          {items.map((w, i) => {
+            const active = w.slug === value
             return (
               <li
-                key={t.slug}
+                key={w.slug}
                 role="option"
                 aria-selected={active}
                 onMouseEnter={() => setHi(i)}
-                onClick={() => pick(t.slug)}
+                onClick={() => pick(w.slug)}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm ${i === hi ? 'org-sand' : ''}`}
               >
-                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach text-[13px] font-display font-black uppercase">{t.display_name.slice(0, 1)}</span>
+                <span className="inline-flex shrink-0 items-center justify-center w-7 h-7 rounded-lg org-peach text-[13px] font-display font-black uppercase">{w.display_name.slice(0, 1)}</span>
                 <span className="flex-1 min-w-0">
-                  <span className={`block truncate ${active ? 'font-semibold' : ''}`}>{t.display_name}</span>
-                  <span className="block truncate text-[11px] text-foreground-muted">{label(t)}</span>
+                  <span className={`block truncate ${active ? 'font-semibold' : ''}`}>{w.display_name}</span>
+                  <span className="block truncate text-[11px] text-foreground-muted">{label(w)}</span>
                 </span>
                 {active && <Check className="w-4 h-4 org-brown" />}
               </li>

@@ -1,6 +1,7 @@
 'use client'
 
 import { Check, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PhoneInput } from '../../../_ui/phone'
 import { Card } from '../../../dashboard/_components/Card'
 import { fieldInput, fieldLabel, fieldRow } from '../../ui'
@@ -17,14 +18,12 @@ import type { SlugState } from './useShowcaseDetails'
 
 const inp = fieldInput
 const lbl = fieldLabel
-const optional = <span className="font-normal text-foreground-muted">(optional)</span>
 const errCls = 'mt-1 text-xs text-[#8a2e1f]'
 const ROOT = 'jeffistores.in'
 
-const SOCIAL_HINT: Record<SocialNetwork, string> = {
-  instagram: '@yourbusiness or instagram.com/yourbusiness',
+// Hints that are only a handle or a link; instagram and youtube have words and are translated.
+const SOCIAL_HINT: Record<Exclude<SocialNetwork, 'instagram' | 'youtube'>, string> = {
   facebook: 'facebook.com/yourbusiness',
-  youtube: '@yourbusiness or a channel link',
   x: '@yourbusiness',
   linkedin: 'linkedin.com/company/yourbusiness',
   pinterest: 'pinterest.com/yourbusiness',
@@ -49,25 +48,28 @@ export default function BusinessFields({
   /** The site being edited; null until a new site's draft is saved. */
   siteId: string | null
 }) {
+  const t = useTranslations('controller.ecom')
+  const optional = <span className="font-normal text-foreground-muted">{t('domains.contact.optional')}</span>
+  const socialHint = (n: SocialNetwork) => (n === 'instagram' ? t('showcase.business.instagramHint') : n === 'youtube' ? t('showcase.business.youtubeHint') : SOCIAL_HINT[n])
   const b = form.business
   const set = (patch: Partial<BusinessForm>) => setForm(f => ({ ...f, business: { ...f.business, ...patch } }))
   const reachable = hasContact(b)
 
   return (
     <div className="space-y-4">
-      <Card title="Your business">
+      <Card title={t('showcase.yourBusiness')}>
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div>
               <label htmlFor="sc-name" className={lbl}>
-                Business name
+                {t('domains.contact.businessName')}
               </label>
               <input
                 id="sc-name"
                 className={inp}
                 maxLength={120}
                 autoComplete="organization"
-                placeholder="e.g. Lens & Light Studio"
+                placeholder={t('showcase.business.namePlaceholder')}
                 value={b.name}
                 onChange={e => {
                   const name = e.target.value
@@ -77,7 +79,7 @@ export default function BusinessFields({
             </div>
             <div>
               <label htmlFor="sc-slug" className={lbl}>
-                Site address
+                {t('showcase.business.siteAddress')}
               </label>
               <div className="flex items-center gap-1.5">
                 <span className="shrink-0 font-mono text-sm text-foreground-muted">{SHOWCASE_HOST_PREFIX}</span>
@@ -101,20 +103,19 @@ export default function BusinessFields({
               </div>
               <p id="sc-slug-state" className="mt-1 min-h-[1rem] text-xs" aria-live="polite">
                 {slugLocked ? (
-                  <span className="text-foreground-muted">Your site lives here; a published address can&apos;t change.</span>
+                  <span className="text-foreground-muted">{t('showcase.business.addressLocked')}</span>
                 ) : slug.state === 'checking' ? (
                   <span className="inline-flex items-center gap-1 text-foreground-muted">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Checking…
+                    <Loader2 className="h-3 w-3 animate-spin" /> {t('showcase.business.checking')}
                   </span>
                 ) : slug.state === 'ok' && form.slug ? (
                   <span className="inline-flex items-center gap-1 org-sage-text">
-                    <Check className="h-3 w-3" strokeWidth={3} /> {SHOWCASE_HOST_PREFIX}
-                    {form.slug}.{ROOT} is yours
+                    <Check className="h-3 w-3" strokeWidth={3} /> {t('showcase.business.yours', { host: `${SHOWCASE_HOST_PREFIX}${form.slug}.${ROOT}` })}
                   </span>
                 ) : slug.state === 'taken' ? (
                   <span className="text-[#8a2e1f]">{slug.error}</span>
                 ) : (
-                  <span className="text-foreground-muted">Lowercase letters, numbers and hyphens.</span>
+                  <span className="text-foreground-muted">{t('showcase.business.slugHint')}</span>
                 )}
               </p>
             </div>
@@ -122,33 +123,33 @@ export default function BusinessFields({
 
           <div>
             <label htmlFor="sc-profession" className={lbl}>
-              What you do {optional}
+              {t('showcase.business.whatYouDo')} {optional}
             </label>
-            <input id="sc-profession" className={inp} maxLength={120} placeholder="e.g. Wedding photographer in Chennai" value={b.profession} onChange={e => set({ profession: e.target.value })} />
+            <input id="sc-profession" className={inp} maxLength={120} placeholder={t('showcase.business.whatPlaceholder')} value={b.profession} onChange={e => set({ profession: e.target.value })} />
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[9rem_1fr]">
             <div>
-              <span className={lbl}>Logo {optional}</span>
-              <ImageField value={b.logo} onChange={url => set({ logo: url ?? '' })} kind="logo" label="Upload your logo" className="h-28 w-full sm:w-36" fit="contain" siteId={siteId} />
-              <p className="mt-1 text-[11px] text-foreground-muted">PNG, JPG or WebP.</p>
+              <span className={lbl}>{t('showcase.business.logo')} {optional}</span>
+              <ImageField value={b.logo} onChange={url => set({ logo: url ?? '' })} kind="logo" label={t('showcase.business.uploadLogo')} className="h-28 w-full sm:w-36" fit="contain" siteId={siteId} />
+              <p className="mt-1 text-[11px] text-foreground-muted">{t('showcase.business.logoHint')}</p>
             </div>
             <div className="space-y-4">
               <div>
                 <label htmlFor="sc-tagline" className={lbl}>
-                  Tagline {optional}
+                  {t('showcase.business.tagline')} {optional}
                 </label>
-                <input id="sc-tagline" className={inp} maxLength={160} placeholder="e.g. Candid stories of your big day" value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
+                <input id="sc-tagline" className={inp} maxLength={160} placeholder={t('showcase.business.taglinePlaceholder')} value={b.tagline} onChange={e => set({ tagline: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="sc-about" className={lbl}>
-                  About {optional}
+                  {t('showcase.business.about')} {optional}
                 </label>
                 <textarea
                   id="sc-about"
                   className={`${inp} h-28 resize-y`}
                   maxLength={2000}
-                  placeholder="A few lines on who you are, how you work and what makes you different."
+                  placeholder={t('showcase.business.aboutPlaceholder')}
                   value={b.about}
                   onChange={e => set({ about: e.target.value })}
                 />
@@ -158,15 +159,15 @@ export default function BusinessFields({
         </div>
       </Card>
 
-      <Card title="How people reach you">
+      <Card title={t('showcase.business.reachTitle')}>
         <p className={`-mt-2 mb-4 text-xs ${reachable ? 'text-foreground-muted' : 'text-[#8a2e1f]'}`}>
-          At least one of phone, WhatsApp or email. Your site shows them, and its enquiry form sends you leads.
+          {t('showcase.business.reachHint')}
         </p>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <label htmlFor="sc-phone" className={lbl}>
-                Phone
+                {t('domains.contact.phone')}
               </label>
               <PhoneInput id="sc-phone" value={b.phone} onChange={v => set({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
             </div>
@@ -175,7 +176,7 @@ export default function BusinessFields({
                 WhatsApp
               </label>
               {b.whatsappSame ? (
-                <div className={`flex items-center rounded-xl border border-border-default bg-surface-secondary px-3.5 text-sm text-foreground-secondary ${fieldRow}`}>{b.phone || 'Same as the phone number'}</div>
+                <div className={`flex items-center rounded-xl border border-border-default bg-surface-secondary px-3.5 text-sm text-foreground-secondary ${fieldRow}`}>{b.phone || t('showcase.business.sameAsPhoneNumber')}</div>
               ) : (
                 <PhoneInput id="sc-whatsapp" value={b.whatsapp} onChange={v => set({ whatsapp: v })} inputClassName={`${inp} min-w-0 flex-1`} />
               )}
@@ -186,47 +187,47 @@ export default function BusinessFields({
                   checked={b.whatsappSame}
                   onChange={e => set({ whatsappSame: e.target.checked, ...(e.target.checked ? {} : { whatsapp: b.whatsapp || b.phone }) })}
                 />
-                Same as phone
+                {t('showcase.business.sameAsPhone')}
               </label>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <label htmlFor="sc-email" className={lbl}>
-                Email
+                {t('domains.contact.email')}
               </label>
               <input id="sc-email" type="email" autoComplete="email" className={inp} maxLength={200} value={b.email} onChange={e => set({ email: e.target.value.trim() })} />
             </div>
             <div>
               <label htmlFor="sc-hours" className={lbl}>
-                Hours {optional}
+                {t('showcase.business.hours')} {optional}
               </label>
-              <input id="sc-hours" className={inp} maxLength={160} placeholder="e.g. Mon–Sat, 10 am – 7 pm" value={b.hours} onChange={e => set({ hours: e.target.value })} />
+              <input id="sc-hours" className={inp} maxLength={160} placeholder={t('showcase.business.hoursPlaceholder')} value={b.hours} onChange={e => set({ hours: e.target.value })} />
             </div>
           </div>
           <div className="space-y-3">
             <div>
               <label htmlFor="sc-address" className={lbl}>
-                Address {optional}
+                {t('domains.contact.address')} {optional}
               </label>
-              <input id="sc-address" className={inp} maxLength={300} autoComplete="street-address" placeholder="Building, street and area" value={b.address} onChange={e => set({ address: e.target.value })} />
+              <input id="sc-address" className={inp} maxLength={300} autoComplete="street-address" placeholder={t('showcase.business.streetPlaceholder')} value={b.address} onChange={e => set({ address: e.target.value })} />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="sc-city" className={lbl}>
-                  City
+                  {t('domains.contact.city')}
                 </label>
                 <input id="sc-city" className={inp} maxLength={80} autoComplete="address-level2" value={b.city} onChange={e => set({ city: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="sc-state" className={lbl}>
-                  State
+                  {t('domains.contact.state')}
                 </label>
                 <input id="sc-state" className={inp} maxLength={80} autoComplete="address-level1" value={b.state} onChange={e => set({ state: e.target.value })} />
               </div>
               <div>
                 <label htmlFor="sc-pin" className={lbl}>
-                  PIN code
+                  {t('domains.contact.pin')}
                 </label>
                 <input
                   id="sc-pin"
@@ -241,15 +242,15 @@ export default function BusinessFields({
                     set({ pincode, ...(state ? { state } : {}) })
                   }}
                 />
-                {b.pincode && b.pincode.length !== 6 && <p className={errCls}>6 digits</p>}
+                {b.pincode && b.pincode.length !== 6 && <p className={errCls}>{t('showcase.business.pinDigits')}</p>}
               </div>
             </div>
           </div>
         </div>
       </Card>
 
-      <Card title="Social links">
-        <p className="-mt-2 mb-4 text-xs text-foreground-muted">All optional. Paste a profile link or type the handle; your site links to each one you add.</p>
+      <Card title={t('showcase.business.socialTitle')}>
+        <p className="-mt-2 mb-4 text-xs text-foreground-muted">{t('showcase.business.socialHint')}</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {SHOWCASE_SOCIALS.map(n => {
             const raw = b.socials[n] ?? ''
@@ -265,12 +266,12 @@ export default function BusinessFields({
                   inputMode="url"
                   autoCapitalize="none"
                   maxLength={300}
-                  placeholder={SOCIAL_HINT[n]}
+                  placeholder={socialHint(n)}
                   value={raw}
                   onChange={e => set({ socials: { ...b.socials, [n]: e.target.value } })}
                 />
                 {raw.trim() && !url ? (
-                  <p className={errCls}>That doesn&apos;t look like a {SOCIAL_NETWORK_LABELS[n]} profile.</p>
+                  <p className={errCls}>{t('showcase.business.notProfile', { network: SOCIAL_NETWORK_LABELS[n] })}</p>
                 ) : url && url !== raw.trim() ? (
                   <p className="mt-1 truncate text-[11px] text-foreground-muted">{url}</p>
                 ) : null}

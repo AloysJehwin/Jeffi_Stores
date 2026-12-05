@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
 import { Card } from '../../../dashboard/_components/Card'
 import { fieldInput, fieldLabel, secondaryBtn } from '../../ui'
@@ -24,8 +25,6 @@ function edited<T>(item: T, patch: Partial<T>): T {
   return rest as T
 }
 
-const SUGGESTED = 'Suggested by AI. Check it, then edit or remove it.'
-
 function ListCard<T>({
   title,
   hint,
@@ -36,7 +35,7 @@ function ListCard<T>({
   addLabel,
   render,
   extra,
-  aiNote = SUGGESTED,
+  aiNote,
 }: {
   title: string
   hint: string
@@ -51,6 +50,7 @@ function ListCard<T>({
   /** What an item the AI suggested or made says until the owner edits it. */
   aiNote?: string
 }) {
+  const t = useTranslations('controller.ecom')
   const move = (i: number, by: number) =>
     update(list => {
       const next = [...list]
@@ -68,19 +68,19 @@ function ListCard<T>({
               <div className="min-w-0 flex-1">
                 {(item as { ai?: boolean }).ai && (
                   <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 text-xs text-foreground-secondary">
-                    <Sparkles className="h-3.5 w-3.5" /> {aiNote}
+                    <Sparkles className="h-3.5 w-3.5" /> {aiNote ?? t('showcase.content.suggested')}
                   </p>
                 )}
                 {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
               </div>
               <div className="flex shrink-0 flex-col gap-1">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
                   <ArrowUp className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label="Move down" className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
+                <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30">
                   <ArrowDown className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label="Remove" className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-[#8a2e1f]">
+                <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="ecom-focus rounded-lg p-1.5 text-foreground-muted ecom-hover hover:text-[#8a2e1f]">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -95,7 +95,7 @@ function ListCard<T>({
           </button>
         )}
         {extra}
-        {items.length >= limit && <span className="text-xs text-foreground-muted">Up to {limit}.</span>}
+        {items.length >= limit && <span className="text-xs text-foreground-muted">{t('showcase.content.upTo', { limit })}</span>}
       </div>
     </Card>
   )
@@ -103,6 +103,7 @@ function ListCard<T>({
 
 /** Several work pictures at once: each uploaded becomes a work sample to caption. */
 function AddPictures({ room, onAdd, siteId }: { room: number; onAdd: (urls: string[]) => void; siteId: string | null }) {
+  const t = useTranslations('controller.ecom')
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState<string | null>(null)
   async function pick(files: File[]) {
@@ -114,7 +115,7 @@ function AddPictures({ room, onAdd, siteId }: { room: number; onAdd: (urls: stri
       try {
         urls.push(await uploadShowcaseImage(f, 'work', siteId))
       } catch (e) {
-        setError((e as Error).message)
+        setError((e as Error).message || t('showcase.upload.failed'))
       }
       setBusy(n => n - 1)
     }
@@ -124,7 +125,7 @@ function AddPictures({ room, onAdd, siteId }: { room: number; onAdd: (urls: stri
     <>
       <label className={`${secondaryBtn} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-        {busy ? `Uploading ${busy}…` : 'Add pictures'}
+        {busy ? t('showcase.content.uploading', { count: busy }) : t('showcase.content.addPictures')}
         <input
           type="file"
           accept=".png,.jpg,.jpeg,.webp"
@@ -144,15 +145,16 @@ function AddPictures({ room, onAdd, siteId }: { room: number; onAdd: (urls: stri
 }
 
 function Stars({ value, onChange }: { value: number | undefined; onChange: (v: number | undefined) => void }) {
+  const t = useTranslations('controller.ecom')
   return (
-    <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-0.5" role="radiogroup" aria-label={t('showcase.content.rating')}>
       {[1, 2, 3, 4, 5].map(n => (
         <button
           key={n}
           type="button"
           role="radio"
           aria-checked={value === n}
-          aria-label={`${n} star${n === 1 ? '' : 's'}`}
+          aria-label={t('showcase.content.stars', { count: n })}
           onClick={() => onChange(value === n ? undefined : n)}
           className="ecom-focus rounded p-0.5 text-[#c99a2e]"
         >
@@ -164,6 +166,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
 }
 
 export default function ContentFields({ form, setForm, siteId }: { form: DetailsForm; setForm: (f: (f: DetailsForm) => DetailsForm) => void; siteId: string | null }) {
+  const t = useTranslations('controller.ecom')
   const c = form.content
   const setList =
     <K extends ListKey>(key: K) =>
@@ -173,32 +176,32 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
   return (
     <div className="space-y-4">
       <ListCard<ShowcaseService>
-        title="Services"
-        hint="What you offer, with a price when you want to show one."
+        title={t('showcase.content.services.title')}
+        hint={t('showcase.content.services.hint')}
         items={c.services}
         limit={SHOWCASE_LIMITS.services}
         update={setList('services')}
         blank={() => ({ title: '', description: '', price: '', image: null })}
-        addLabel="Add a service"
+        addLabel={t('showcase.content.services.add')}
         render={(s, set, i) => (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ImageField value={s.image} onChange={image => set({ image })} kind="service" label="Picture (optional)" className="h-24 w-24" siteId={siteId} />
+            <ImageField value={s.image} onChange={image => set({ image })} kind="service" label={t('showcase.content.pictureOptional')} className="h-24 w-24" siteId={siteId} />
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-[1fr_10rem]">
               <div>
                 <label htmlFor={`sv-title-${i}`} className={lbl}>
-                  Service
+                  {t('showcase.content.services.service')}
                 </label>
-                <input id={`sv-title-${i}`} className={inp} maxLength={120} placeholder="e.g. Wedding photography" value={s.title} onChange={e => set({ title: e.target.value })} />
+                <input id={`sv-title-${i}`} className={inp} maxLength={120} placeholder={t('showcase.content.services.servicePlaceholder')} value={s.title} onChange={e => set({ title: e.target.value })} />
               </div>
               <div>
                 <label htmlFor={`sv-price-${i}`} className={lbl}>
-                  Price
+                  {t('showcase.site.price')}
                 </label>
-                <input id={`sv-price-${i}`} className={inp} maxLength={60} placeholder="e.g. From ₹25,000" value={s.price ?? ''} onChange={e => set({ price: e.target.value })} />
+                <input id={`sv-price-${i}`} className={inp} maxLength={60} placeholder={t('showcase.content.services.pricePlaceholder')} value={s.price ?? ''} onChange={e => set({ price: e.target.value })} />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor={`sv-desc-${i}`} className={lbl}>
-                  Description
+                  {t('showcase.content.description')}
                 </label>
                 <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
               </div>
@@ -208,13 +211,13 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
       />
 
       <ListCard<ShowcaseWork>
-        title="Your work"
-        hint="Pictures of what you have done, with a caption and a link when there is one."
+        title={t('showcase.content.work.title')}
+        hint={t('showcase.content.work.hint')}
         items={c.work}
         limit={SHOWCASE_LIMITS.work}
         update={setList('work')}
         blank={() => ({ title: '', description: '', image: '', link: '' })}
-        addLabel="Add one"
+        addLabel={t('showcase.content.work.add')}
         extra={
           <AddPictures
             siteId={siteId}
@@ -226,85 +229,85 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
         }
         render={(w, set, i) => (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ImageField value={w.image} onChange={image => set({ image: image ?? '' })} kind="work" label="Picture" className="h-24 w-24" siteId={siteId} />
+            <ImageField value={w.image} onChange={image => set({ image: image ?? '' })} kind="work" label={t('showcase.content.picture')} className="h-24 w-24" siteId={siteId} />
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor={`wk-title-${i}`} className={lbl}>
-                  Title
+                  {t('showcase.content.work.workTitle')}
                 </label>
                 <input id={`wk-title-${i}`} className={inp} maxLength={120} value={w.title} onChange={e => set({ title: e.target.value })} />
               </div>
               <div>
                 <label htmlFor={`wk-link-${i}`} className={lbl}>
-                  Link
+                  {t('showcase.content.work.link')}
                 </label>
                 <input id={`wk-link-${i}`} className={inp} inputMode="url" maxLength={500} placeholder="https://" value={w.link ?? ''} onChange={e => set({ link: e.target.value.trim() })} />
-                {w.link && !/^https:\/\//i.test(w.link) && <p className="mt-1 text-xs text-[#8a2e1f]">Links start with https://</p>}
+                {w.link && !/^https:\/\//i.test(w.link) && <p className="mt-1 text-xs text-[#8a2e1f]">{t('showcase.content.work.linkNote')}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor={`wk-desc-${i}`} className={lbl}>
-                  Description
+                  {t('showcase.content.description')}
                 </label>
                 <input id={`wk-desc-${i}`} className={inp} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
               </div>
-              {!w.image && <p className="text-xs text-[#8a2e1f] sm:col-span-2">Add the picture: a work sample shows only with one.</p>}
+              {!w.image && <p className="text-xs text-[#8a2e1f] sm:col-span-2">{t('showcase.content.work.needPicture')}</p>}
             </div>
           </div>
         )}
       />
 
       <ListCard<ShowcasePagePicture>
-        title="Pictures for your page"
-        hint="Pictures that set the mood, shown after your work photos (never as your work). When you have few work photos, designing your page adds some: free stock photos (credited at the foot of your page) or ones made by AI."
+        title={t('showcase.content.pictures.title')}
+        hint={t('showcase.content.pictures.hint')}
         items={c.pictures ?? []}
         limit={SHOWCASE_LIMITS.pictures}
         update={fn => setForm(f => ({ ...f, content: { ...f.content, pictures: fn(f.content.pictures ?? []) } }))}
         blank={() => ({ image: '', alt: '' })}
-        addLabel="Add a picture"
-        aiNote="Made by AI for your page. Replace it with your own photo whenever you like."
+        addLabel={t('showcase.content.pictures.add')}
+        aiNote={t('showcase.content.pictures.aiNote')}
         render={(p, set, i) => (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ImageField value={p.image} onChange={image => set({ image: image ?? '' })} kind="work" label="Picture" className="h-24 w-24" siteId={siteId} />
+            <ImageField value={p.image} onChange={image => set({ image: image ?? '' })} kind="work" label={t('showcase.content.picture')} className="h-24 w-24" siteId={siteId} />
             <div className="min-w-0 flex-1">
               <label htmlFor={`pc-alt-${i}`} className={lbl}>
-                What it shows
+                {t('showcase.content.pictures.alt')}
               </label>
-              <input id={`pc-alt-${i}`} className={inp} maxLength={120} placeholder="e.g. Our counter in the morning" value={p.alt ?? ''} onChange={e => set({ alt: e.target.value })} />
+              <input id={`pc-alt-${i}`} className={inp} maxLength={120} placeholder={t('showcase.content.pictures.altPlaceholder')} value={p.alt ?? ''} onChange={e => set({ alt: e.target.value })} />
             </div>
           </div>
         )}
       />
 
       <ListCard<ShowcaseReview>
-        title="What clients say"
-        hint="Reviews from your clients, in their words. Only add real ones."
+        title={t('showcase.content.reviews.title')}
+        hint={t('showcase.content.reviews.hint')}
         items={c.reviews}
         limit={SHOWCASE_LIMITS.reviews}
         update={setList('reviews')}
         blank={() => ({ name: '', quote: '', rating: 5, source: '' })}
-        addLabel="Add a review"
+        addLabel={t('showcase.content.reviews.add')}
         render={(r, set, i) => (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor={`rv-name-${i}`} className={lbl}>
-                Name
+                {t('showcase.content.reviews.name')}
               </label>
               <input id={`rv-name-${i}`} className={inp} maxLength={80} value={r.name} onChange={e => set({ name: e.target.value })} />
             </div>
             <div>
               <label htmlFor={`rv-source-${i}`} className={lbl}>
-                Where they said it
+                {t('showcase.content.reviews.source')}
               </label>
-              <input id={`rv-source-${i}`} className={inp} maxLength={60} placeholder="e.g. Google" value={r.source ?? ''} onChange={e => set({ source: e.target.value })} />
+              <input id={`rv-source-${i}`} className={inp} maxLength={60} placeholder={t('showcase.content.reviews.sourcePlaceholder')} value={r.source ?? ''} onChange={e => set({ source: e.target.value })} />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor={`rv-quote-${i}`} className={lbl}>
-                Review
+                {t('showcase.content.reviews.review')}
               </label>
               <textarea id={`rv-quote-${i}`} className={`${inp} h-20 resize-y`} maxLength={800} value={r.quote} onChange={e => set({ quote: e.target.value })} />
             </div>
             <div className="sm:col-span-2">
-              <span className={lbl}>Rating</span>
+              <span className={lbl}>{t('showcase.content.rating')}</span>
               <Stars value={r.rating} onChange={rating => set({ rating })} />
             </div>
           </div>
@@ -312,50 +315,50 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
       />
 
       <ListCard<ShowcaseStat>
-        title="Numbers"
-        hint="Facts you are proud of, such as weddings shot or years in business. Only true ones."
+        title={t('showcase.content.stats.title')}
+        hint={t('showcase.content.stats.hint')}
         items={c.stats}
         limit={SHOWCASE_LIMITS.stats}
         update={setList('stats')}
         blank={() => ({ value: '', label: '' })}
-        addLabel="Add a number"
+        addLabel={t('showcase.content.stats.add')}
         render={(s, set, i) => (
           <div className="grid grid-cols-[7rem_1fr] gap-3">
             <div>
               <label htmlFor={`st-value-${i}`} className={lbl}>
-                Number
+                {t('showcase.content.stats.number')}
               </label>
               <input id={`st-value-${i}`} className={inp} maxLength={30} placeholder="500+" value={s.value} onChange={e => set({ value: e.target.value })} />
             </div>
             <div>
               <label htmlFor={`st-label-${i}`} className={lbl}>
-                What it counts
+                {t('showcase.content.stats.label')}
               </label>
-              <input id={`st-label-${i}`} className={inp} maxLength={80} placeholder="weddings shot" value={s.label} onChange={e => set({ label: e.target.value })} />
+              <input id={`st-label-${i}`} className={inp} maxLength={80} placeholder={t('showcase.content.stats.labelPlaceholder')} value={s.label} onChange={e => set({ label: e.target.value })} />
             </div>
           </div>
         )}
       />
 
       <ListCard<ShowcaseFaq>
-        title="Questions people ask"
-        hint="With your answers: they save you calls and help people decide."
+        title={t('showcase.content.faqs.title')}
+        hint={t('showcase.content.faqs.hint')}
         items={c.faqs}
         limit={SHOWCASE_LIMITS.faqs}
         update={setList('faqs')}
         blank={() => ({ q: '', a: '' })}
-        addLabel="Add a question"
+        addLabel={t('showcase.content.faqs.add')}
         render={(f, set, i) => (
           <div className="space-y-3">
             <div>
               <label htmlFor={`fq-q-${i}`} className={lbl}>
-                Question
+                {t('showcase.content.faqs.question')}
               </label>
               <input id={`fq-q-${i}`} className={inp} maxLength={200} value={f.q} onChange={e => set({ q: e.target.value })} />
             </div>
             <div>
               <label htmlFor={`fq-a-${i}`} className={lbl}>
-                Answer
+                {t('showcase.content.faqs.answer')}
               </label>
               <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
             </div>

@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Empty, Section, Table, count, type Col } from '@/components/admin/channels/ui'
 import { Donut, PALETTE } from '@/components/admin/traffic/charts'
 import { rateText, ratio } from '@/components/admin/traffic/shared'
@@ -7,51 +9,82 @@ import type { ShowcaseShareRow } from '@/lib/traffic/showcase-types'
 
 export { Change, Note, PointChange, bucketLabel, rateText, ratio } from '@/components/admin/traffic/shared'
 
-export const TARGET_LABELS: Record<string, string> = {
-  call: 'Call',
-  whatsapp: 'WhatsApp',
-  email: 'Email',
-  map: 'Map / directions',
-  social: 'Social profile',
-  link: 'Other link',
+/** The 'controller.ecom' translator. */
+export type T = ReturnType<typeof useTranslations>
+
+const TARGETS = ['call', 'whatsapp', 'email', 'map', 'social', 'link']
+// i18n-keys: controller.ecom.showcase.analytics.targets.*
+export const targetLabel = (t: T, target: string) => (TARGETS.includes(target) ? t(`showcase.analytics.targets.${target}`) : target)
+
+// Values the report sends in English.
+// i18n-keys: controller.ecom.showcase.analytics.channel.* controller.ecom.showcase.analytics.device.* controller.ecom.showcase.analytics.visitorType.*
+const SERVER_LABELS = new Map([
+  ['Direct', 'channel.direct'],
+  ['Organic search', 'channel.organicSearch'],
+  ['Paid search', 'channel.paidSearch'],
+  ['Paid social', 'channel.paidSocial'],
+  ['Social', 'channel.social'],
+  ['Email / messaging', 'channel.email'],
+  ['Referral', 'channel.referral'],
+  ['Marketplace', 'channel.marketplace'],
+  ['Mobile', 'device.mobile'],
+  ['Tablet', 'device.tablet'],
+  ['Desktop', 'device.desktop'],
+  ['New', 'visitorType.new'],
+  ['Returning', 'visitorType.returning'],
+  ['Unknown', 'unknown'],
+  ['Other', 'other'],
+  ['Meta ads', 'metaAds'],
+  ['Not linked to a visit', 'notLinked'],
+])
+export function serverLabel(t: T, value: string) {
+  const key = SERVER_LABELS.get(value)
+  return key ? t(`showcase.analytics.${key}`) : value
 }
-export const targetLabel = (t: string) => TARGET_LABELS[t] ?? t
+
+/** Date and time in IST, as the admin tables show it. */
+export const whenText = (iso: string, locale: string) => formatDate(iso, locale, { dateStyle: 'medium', timeStyle: 'short' }) || '-'
 
 /** "1m 05s", "42s". */
-export function duration(ms: number | null) {
+export function duration(t: T, ms: number | null) {
   if (ms == null || !Number.isFinite(ms)) return '-'
   const s = Math.round(ms / 1000)
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+  return s < 60
+    ? t('showcase.analytics.duration.seconds', { seconds: s })
+    : t('showcase.analytics.duration.minutes', { minutes: Math.floor(s / 60), seconds: String(s % 60).padStart(2, '0') })
 }
 
-let regionNames: Intl.DisplayNames | null | undefined
+const regionNames = new Map<string, Intl.DisplayNames | null>()
 /** "IN" -> "India"; anything else as it is. */
-export function countryName(code: string | null | undefined) {
-  if (!code || !/^[A-Z]{2}$/.test(code)) return code || '-'
-  if (regionNames === undefined) {
+export function countryName(t: T, locale: string, code: string | null | undefined) {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return code ? serverLabel(t, code) : '-'
+  let names = regionNames.get(locale)
+  if (names === undefined) {
     try {
-      regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
+      names = new Intl.DisplayNames([locale], { type: 'region' })
     } catch {
-      regionNames = null
+      names = null
     }
+    regionNames.set(locale, names)
   }
-  return regionNames?.of(code) ?? code
+  return names?.of(code) ?? code
 }
 
 /** A donut and table of visits by one trait, with each value's contact rate. */
 export function ShareCard({ title, rows, colors, label }: { title: string; rows: ShowcaseShareRow[]; colors?: Record<string, string>; label?: (key: string) => string }) {
+  const t = useTranslations('controller.ecom')
   const total = rows.reduce((s, r) => s + r.sessions, 0)
   const name = label ?? ((k: string) => k)
   const cols: Col<ShowcaseShareRow>[] = [
     { key: 'key', label: title, render: r => name(r.key), sort: r => name(r.key) },
-    { key: 'sessions', label: 'Visits', num: true, sort: r => r.sessions, render: r => count(r.sessions) },
-    { key: 'share', label: 'Share', num: true, sort: r => r.sessions, render: r => rateText(r.sessions, total, 0) },
-    { key: 'conv', label: 'Contact rate', num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
+    { key: 'sessions', label: t('showcase.analytics.cols.visits'), num: true, sort: r => r.sessions, render: r => count(r.sessions) },
+    { key: 'share', label: t('showcase.analytics.cols.share'), num: true, sort: r => r.sessions, render: r => rateText(r.sessions, total, 0) },
+    { key: 'conv', label: t('showcase.analytics.cols.contactRate'), num: true, sort: r => ratio(r.convertedSessions, r.sessions) ?? -1, render: r => rateText(r.convertedSessions, r.sessions, 1) },
   ]
   return (
     <Section title={title}>
       {total === 0 ? (
-        <Empty msg="No visits with this detail in this period" />
+        <Empty msg={t('showcase.analytics.noDetail')} />
       ) : (
         <div className="space-y-4">
           <Donut size={110} segments={rows.slice(0, 8).map((r, i) => ({ label: name(r.key), value: r.sessions, color: colors?.[r.key] ?? PALETTE[i % PALETTE.length] }))} />

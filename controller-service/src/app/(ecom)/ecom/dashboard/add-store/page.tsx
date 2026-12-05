@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { hasService } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
@@ -8,31 +9,36 @@ import AddStoreClient from './AddStoreClient'
 import { primaryBtn } from '../../onboard/ui'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Add a store' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('addStore.metaTitle') }
+}
 
 export default async function AddStorePage() {
   const { tenant } = await loadOwnerContext()
+  const t = await getTranslations('controller.ecom')
   // Mandatory: checkout after approval. Optional: approval starts the build. Under review, payment is assumed.
   const payments = paymentRequired(tenant)
   if (hasService(tenant, 'store') && !tenant.store_request) {
     return (
       <>
-        <PageHeader eyebrow="Store" title="Your store" actions={<StatusPill status={tenant.status} />} />
+        <PageHeader eyebrow={t('addStore.eyebrow')} title={t('addStore.yourStore')} actions={<StatusPill status={tenant.status} />} />
         <Card>
           <p className="text-sm text-foreground-secondary">
             {tenant.status === 'active'
-              ? `Live at ${tenant.slug}.jeffistores.in.`
+              ? t('addStore.liveAt', { host: `${tenant.slug}.jeffistores.in` })
               : tenant.status === 'pending_approval'
-                ? 'Your store is under review. We email you when it is approved and ready for payment.'
+                ? t('addStore.underReview')
                 : tenant.status === 'awaiting_payment'
                   ? payments
-                    ? 'Approved — complete the subscription payment from the onboarding page to start provisioning.'
-                    : 'Approved — your store setup is starting. Billing starts later.'
+                    ? t('addStore.payFromOnboarding')
+                    : t('addStore.setupStarting')
                   : tenant.status === 'provisioning'
-                    ? `Setting up ${tenant.slug}.jeffistores.in. We email you when it is live.`
-                    : `Status: ${tenant.status}.`}
+                    ? t('addStore.settingUpHost', { host: `${tenant.slug}.jeffistores.in` })
+                    : t('addStore.status', { status: tenant.status })}
           </p>
-          {payments && tenant.status === 'awaiting_payment' && <a href="/onboard" className={`${primaryBtn} mt-4`}>Complete payment →</a>}
+          {payments && tenant.status === 'awaiting_payment' && <a href="/onboard" className={`${primaryBtn} mt-4`}>{t('addStore.completePayment')}</a>}
         </Card>
       </>
     )
@@ -40,23 +46,23 @@ export default async function AddStorePage() {
   if (tenant.store_request === 'awaiting_payment') {
     return (
       <>
-        <PageHeader eyebrow="Store" title="Add an online store" />
+        <PageHeader eyebrow={t('addStore.eyebrow')} title={t('addStore.addOnline')} />
         <Card>
           <p className="text-sm text-foreground-secondary">
             {!payments
-              ? 'Approved — your store setup is starting. Billing starts later.'
+              ? t('addStore.setupStarting')
               : tenant.subscription_status === 'active'
-                ? 'Payment confirmed — provisioning your store. This takes a few minutes.'
-                : 'Approved — complete the subscription payment from the onboarding page to start provisioning.'}
+                ? t('addStore.paymentConfirmed')
+                : t('addStore.payFromOnboarding')}
           </p>
-          {payments && tenant.subscription_status !== 'active' && <a href="/onboard" className={`${primaryBtn} mt-4`}>Complete payment →</a>}
+          {payments && tenant.subscription_status !== 'active' && <a href="/onboard" className={`${primaryBtn} mt-4`}>{t('addStore.completePayment')}</a>}
         </Card>
       </>
     )
   }
   return (
     <>
-      <PageHeader eyebrow="Store" title="Add an online store" description={`Your store will live at ${tenant.slug}.jeffistores.in and share this workspace's wallet, API keys and business details.`} />
+      <PageHeader eyebrow={t('addStore.eyebrow')} title={t('addStore.addOnline')} description={t('addStore.willLive', { host: `${tenant.slug}.jeffistores.in` })} />
       <AddStoreClient tenant={tenant} />
     </>
   )

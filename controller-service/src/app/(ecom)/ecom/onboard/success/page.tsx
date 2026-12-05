@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { getOwnerTenants, setSubscriptionStatus } from '@/lib/tenant-registry'
 import { getSubscription } from '@controller/lib/payments/razorpay-subscriptions'
@@ -10,11 +11,15 @@ import PurchaseBeacon from './PurchaseBeacon'
 import OnboardShell from '../OnboardShell'
 import PageHeader from '../../dashboard/_components/PageHeader'
 import { Card } from '../../dashboard/_components/Card'
-import { statusSteps } from '../steps'
+import { localizeSteps, statusSteps } from '../steps'
 import { primaryBtn } from '../ui'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Payment confirmed' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('onboard.success.metaTitle') }
+}
 
 // Razorpay redirects here after checkout.
 // We verify the subscription status directly with Razorpay and activate the
@@ -35,7 +40,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
 
   // Find the tenant and verify subscription status with Razorpay.
   const tenants = await getOwnerTenants(owner.id)
-  const tenant = tenantSlug ? tenants.find(t => t.slug === tenantSlug) : tenants[0]
+  const tenant = tenantSlug ? tenants.find(x => x.slug === tenantSlug) : tenants[0]
   // Deprovisioned since checkout: /onboard says so; this page would say it is being set up.
   if (!tenant || tenant.status === 'terminated') redirect('/onboard')
   // Live already: nothing is being set up.
@@ -59,11 +64,12 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
   if (!paidNow && !(building && tenant.subscription_status === 'active')) redirect('/onboard')
 
   // Razorpay's return URL: every step, payment included, is done.
-  const steps = statusSteps(true)
+  const t = await getTranslations('controller.ecom')
+  const steps = localizeSteps(statusSteps(true), t)
   return (
     <OnboardShell
       owner={{ email: owner.email, name: owner.name }}
-      heading={tenant?.display_name ?? 'Your store'}
+      heading={tenant?.display_name ?? t('onboard.success.yourStore')}
       subheading={tenantSlug ? `${tenantSlug}.jeffistores.in` : undefined}
       steps={steps}
       current={steps.length}
@@ -75,25 +81,24 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         />
       )}
       <div className="w-full">
-      <PageHeader eyebrow="Payment" title="Payment confirmed!" />
+      <PageHeader eyebrow={t('onboard.success.eyebrow')} title={t('onboard.success.title')} />
       <Card>
         <div className="flex items-start gap-3">
           <span className="inline-flex shrink-0 items-center justify-center w-9 h-9 rounded-full org-sage org-sage-text">
             <CheckMark className="w-5 h-5" />
           </span>
           <p className="min-w-0 text-sm text-foreground-secondary break-words">
-            {tenantSlug ? (
-              <>
-                Your store <span className="font-semibold text-foreground">{tenantSlug}.jeffistores.in</span> is being set up.
-              </>
-            ) : (
-              <>Your store is being set up.</>
-            )}{' '}
-            You&apos;ll be notified when it&apos;s live.
+            {tenantSlug
+              ? t.rich('onboard.success.settingUpHost', {
+                  domain: `${tenantSlug}.jeffistores.in`,
+                  host: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                })
+              : t('onboard.success.settingUp')}{' '}
+            {t('onboard.success.notify')}
           </p>
         </div>
         <Link href="/dashboard" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
-          Go to dashboard →
+          {t('onboard.goToDashboard')}
         </Link>
       </Card>
       </div>

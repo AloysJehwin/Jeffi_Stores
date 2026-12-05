@@ -1,12 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, LinesLoading, PillLoading, Sk } from './_components/Skeleton'
 
 // A store's Overview and an API workspace's share this shape (four tiles, three cards); what differs shimmers.
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
-    <ConsoleLoading eyebrow="Overview" actions={<PillLoading />}>
+    <ConsoleLoading eyebrow={t('overview.eyebrow')} actions={<PillLoading />}>
       <div className="space-y-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {['Wallet balance', '', '', ''].map((label, i) => (
+          {[t('overview.walletBalance'), '', '', ''].map((label, i) => (
             <div key={i} className="rounded-2xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               {label ? (
                 <div className="text-xs text-foreground-muted uppercase tracking-widest mb-2">{label}</div>
@@ -28,7 +30,7 @@ export default function Loading() {
               <LinesLoading lines={4} />
             </section>
           ))}
-          <CardLoading title="Quick links">
+          <CardLoading title={t('overview.quickLinks')}>
             <LinesLoading lines={4} />
           </CardLoading>
         </div>

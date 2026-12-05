@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { SkeletonRows } from './_components/Skeleton'
 import { Card } from './_components/Card'
 import { useToast } from '@/contexts/ToastContext'
@@ -15,7 +16,15 @@ interface Domain {
   verification_token: string | null
 }
 
-const TITLE = 'Connect a domain you own'
+// i18n-keys: controller.ecom.domains.connect.status.*
+const STATUS_KEY: Record<string, string> = {
+  pending: 'pending',
+  'dns-verified': 'dnsVerified',
+  'cert-pending': 'certPending',
+  verified: 'verified',
+  failed: 'failed',
+  expired: 'expired',
+}
 const rowBtn = `text-xs px-3 py-1 rounded-xl border border-border-default text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
 
 /** Domains the owner already has, pointed at the store (or with siteId at that Showcase site; slug is then its site- label). Buying one is DomainPurchase. */
@@ -24,14 +33,18 @@ export default function CustomDomains({
   slug,
   maxDomains,
   siteId,
-  ownDomainFrom = null,
+  ownDomainPlan = null,
 }: {
   tenantId: string
   slug: string
   maxDomains: number
   siteId?: string
-  ownDomainFrom?: string | null
+  /** Cheapest plan that connects an owned domain; null when none does. */
+  ownDomainPlan?: string | null
 }) {
+  const t = useTranslations('controller.ecom')
+  const mono = (chunks: React.ReactNode) => <span className="font-mono text-foreground">{chunks}</span>
+  const wrap = (chunks: React.ReactNode) => <span className="font-mono text-foreground break-all">{chunks}</span>
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [domains, setDomains] = useState<Domain[]>([])
@@ -43,16 +56,16 @@ export default function CustomDomains({
 
   async function del(id: string, domain: string) {
     const ok = await confirm({
-      title: 'Remove this domain?',
-      message: `Your ${siteId ? 'site' : 'store'} stops using ${domain}. You can add it again later.`,
-      confirmLabel: 'Remove',
+      title: t('domains.connect.removeTitle'),
+      message: t(siteId ? 'domains.connect.removeSite' : 'domains.connect.removeStore', { domain }),
+      confirmLabel: t('domains.connect.remove'),
       variant: 'danger',
     })
     if (!ok) return
     setBusy(true)
     const res = await fetch(`/api/ecom/domains/${id}`, { method: 'DELETE' })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) showToast(data.error ?? 'Failed to delete', 'error')
+    if (!res.ok) showToast(data.error ?? t('domains.connect.deleteError'), 'error')
     await load()
     setBusy(false)
   }
@@ -104,25 +117,21 @@ export default function CustomDomains({
   // The plan's max_custom_domains (custom-domains.ts): Pro 1, Enterprise 3, none below.
   if (maxDomains === 0) {
     return (
-      <Card title={TITLE}>
+      <Card title={t('domains.connect.title')}>
         <p className="text-sm text-foreground-secondary">
-          {ownDomainFrom ? `Connecting a domain you already own is available on the ${ownDomainFrom}. ` : 'Your plan can\'t connect a domain you already own. '}You can buy a domain through Jeffi on any plan.{' '}
-          <Link href="/dashboard/compute" className="font-semibold ecom-accent-text hover:underline">
-            Upgrade
-          </Link>
+          {t.rich(ownDomainPlan ? 'domains.connect.availableOn' : 'domains.connect.notAvailable', {
+            plan: ownDomainPlan ?? '',
+            link: chunks => (
+              <Link href="/dashboard/compute" className="font-semibold ecom-accent-text hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </Card>
     )
   }
 
-  const STATUS_LABEL: Record<string, string> = {
-    pending: 'Waiting for DNS',
-    'dns-verified': 'Waiting for pointing record',
-    'cert-pending': 'Issuing certificate',
-    verified: 'Live',
-    failed: 'Failed',
-    expired: 'Expired',
-  }
   // Failed and expired claims don't hold a slot (custom-domains.ts).
   const used = domains.filter(d => d.status !== 'failed' && d.status !== 'expired').length
 
@@ -137,9 +146,9 @@ export default function CustomDomains({
   }
 
   return (
-    <Card title={TITLE} action={<span className="text-xs text-foreground-secondary">{used}/{maxDomains} used</span>}>
+    <Card title={t('domains.connect.title')} action={<span className="text-xs text-foreground-secondary">{t('domains.connect.used', { used: String(used), max: String(maxDomains) })}</span>}>
       <p className="mb-3 text-sm text-foreground-secondary">
-        Already have a domain? Point it at your {siteId ? 'site' : 'store'} with two DNS records at your provider.
+        {t(siteId ? 'domains.connect.introSite' : 'domains.connect.introStore')}
       </p>
 
       {!loaded && <SkeletonRows rows={2} cols={3} />}
@@ -149,7 +158,7 @@ export default function CustomDomains({
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="font-mono text-foreground break-all">{d.domain}</span>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColor[d.status] ?? ''}`}>
-                {STATUS_LABEL[d.status] ?? d.status}
+                {STATUS_KEY[d.status] ? t(`domains.connect.status.${STATUS_KEY[d.status]}`) : d.status}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -159,7 +168,7 @@ export default function CustomDomains({
                   disabled={busy}
                   className={rowBtn}
                 >
-                  Verify
+                  {t('domains.connect.verify')}
                 </button>
               )}
               <button
@@ -167,7 +176,7 @@ export default function CustomDomains({
                 disabled={busy}
                 className={rowBtn}
               >
-                Delete
+                {t('domains.connect.delete')}
               </button>
             </div>
           </div>
@@ -184,14 +193,14 @@ export default function CustomDomains({
                 <span className="font-mono text-foreground break-all">{cnameTarget}</span>
                 {aRecord && (
                   <>
-                    {' '}(root domain: A record → <span className="font-mono text-foreground">{aRecord}</span>)
+                    {' '}{t.rich('domains.connect.rootRecord', { ip: aRecord, mono })}
                   </>
                 )}
               </li>
             </ol>
           )}
           {(d.status === 'failed' || d.status === 'expired') && (
-            <div className="mt-1 text-xs text-foreground-secondary">Delete it and add it again once the DNS records are in place.</div>
+            <div className="mt-1 text-xs text-foreground-secondary">{t('domains.connect.deleteAgain')}</div>
           )}
         </div>
       ))}
@@ -203,38 +212,25 @@ export default function CustomDomains({
               value={newDomain}
               onChange={e => setNewDomain(e.target.value)}
               placeholder="shop.yourbrand.com"
-              aria-label="Domain you own"
+              aria-label={t('domains.connect.inputAria')}
               className="min-w-0 flex-1 rounded-xl border border-border-default bg-surface px-3 py-2 text-sm text-foreground ecom-field"
             />
             <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow}`}>
-              Add
+              {t('domains.connect.add')}
             </button>
           </div>
           <p className="text-xs text-foreground-secondary">
-            After adding, create these two records:
+            {t('domains.connect.afterAdding')}
           </p>
           <ol className="text-xs text-foreground-secondary list-decimal pl-4 space-y-1">
+            <li>{t.rich('domains.connect.txtStep', { host: '_jeffi.<domain>', mono, wrap })}</li>
             <li>
-              A <span className="font-mono text-foreground">TXT</span> record at{' '}
-              <span className="font-mono text-foreground break-all">_jeffi.&lt;domain&gt;</span> set to the token
-              shown above — this proves you own the domain and is what Verify checks.
-            </li>
-            <li>
-              A record that points the domain itself at{' '}
-              <span className="font-mono text-foreground break-all">{cnameTarget}</span> — a{' '}
-              <span className="font-mono text-foreground">CNAME</span> for a subdomain
-              (e.g. <span className="font-mono text-foreground">shop.yourbrand.com</span>)
-              {aRecord ? (
-                <>
-                  , or an <span className="font-mono text-foreground">A</span> record to{' '}
-                  <span className="font-mono text-foreground">{aRecord}</span> for a root domain.
-                </>
-              ) : (
-                '.'
-              )}
+              {aRecord
+                ? t.rich('domains.connect.pointStep', { target: cnameTarget, ip: aRecord, mono, wrap })
+                : t.rich('domains.connect.pointStepNoA', { target: cnameTarget, mono, wrap })}
             </li>
           </ol>
-          <p className="text-xs text-foreground-secondary">Then click Verify. We check every 10 minutes too, and issue the certificate once the domain points at us.</p>
+          <p className="text-xs text-foreground-secondary">{t('domains.connect.thenVerify')}</p>
         </div>
       )}
     </Card>

@@ -2,20 +2,23 @@
 
 import { useState, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import OnboardWizard from './OnboardWizard'
 import ServicePicker, { type ServiceChoice } from './ServicePicker'
 import ServicesOnboard from './ServicesOnboard'
 import OnboardShell from './OnboardShell'
-import { ENTRY_STEPS } from './steps'
+import { ENTRY_STEPS, localizeSteps } from './steps'
 
 // Step 0 for every new owner: pick services. Store → the full wizard (with extra services carried on
 // submit); services only → the short wizard; Showcase → its own signup.
 export default function OnboardEntry(props: ComponentProps<typeof OnboardWizard>) {
   const router = useRouter()
+  const t = useTranslations('controller.ecom')
+  const entrySteps = localizeSteps(ENTRY_STEPS, t)
   const [choice, setChoice] = useState<ServiceChoice[] | null>(null)
   if (!choice) {
     return (
-      <OnboardShell owner={props.owner} heading="Get started" subheading="Pick what you need." steps={ENTRY_STEPS} current={0} groupTitle="Get started">
+      <OnboardShell owner={props.owner} heading={t('onboard.entry.getStarted')} subheading={t('onboard.entry.pickNeed')} steps={entrySteps} current={0} groupTitle={t('onboard.entry.getStarted')}>
         <ServicePicker onContinue={c => (c.includes('showcase') ? router.push('/onboard/showcase') : setChoice(c))} />
       </OnboardShell>
     )
@@ -25,11 +28,11 @@ export default function OnboardEntry(props: ComponentProps<typeof OnboardWizard>
   return (
     <OnboardShell
       owner={props.owner}
-      heading="Your workspace"
-      subheading="Ready to explore as soon as you submit."
-      steps={ENTRY_STEPS}
+      heading={t('onboard.entry.yourWorkspace')}
+      subheading={t('onboard.entry.readyAfterSubmit')}
+      steps={entrySteps}
       current={1}
-      groupTitle="Get started"
+      groupTitle={t('onboard.entry.getStarted')}
       onSelect={() => setChoice(null)}
     >
       <ServicesOnboard services={extras} ownerName={props.ownerName ?? null} onBack={() => setChoice(null)} />

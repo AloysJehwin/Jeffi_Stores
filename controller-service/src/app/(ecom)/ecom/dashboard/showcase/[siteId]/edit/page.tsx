@@ -1,11 +1,15 @@
 import { notFound, redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { showcaseUrl } from '@/lib/showcase/host'
 import { ownedShowcase, siteForClient } from '@controller/lib/showcase-builder/site'
 import ShowcaseEditor from './ShowcaseEditor'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Edit your Showcase' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('showcase.edit.metaTitle') }
+}
 
 // One Showcase's editor: the studio (preview, sections to arrange, words and pictures to change, AI changes), the
 // business details and the page's content. Details and content save to the site at once; the design goes live when

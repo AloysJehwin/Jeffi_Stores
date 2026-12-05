@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Image as ImageIcon, LayoutTemplate, Store } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import PageHeader from '../../../_components/PageHeader'
@@ -25,6 +26,7 @@ import { useRefreshAfterBuild, useShowcaseDetails } from '../../../../onboard/sh
 type Tab = 'design' | 'details' | 'content'
 
 export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner: { email: string }; initialSite: ClientSite; siteUrl: string }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const d = useShowcaseDetails(initialSite, owner.email)
   const [tab, setTab] = useState<Tab>('design')
@@ -43,34 +45,30 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
   return (
     <>
       <PageHeader
-        eyebrow="Showcase"
-        title="Edit your site"
-        description={
-          live
-            ? 'Changes to your details and content show on your site within a minute. Design changes go live when you publish them.'
-            : 'Your site is a draft: design it, then publish it to put it live.'
-        }
+        eyebrow={t('shared.serviceName.showcase')}
+        title={t('showcase.edit.title')}
+        description={live ? t('showcase.edit.descriptionLive') : t('showcase.edit.descriptionDraft')}
         actions={
           live && (
             <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
-              Open site <ExternalLink className="h-4 w-4" />
+              {t('showcase.actions.openSite')} <ExternalLink className="h-4 w-4" />
             </a>
           )
         }
       />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Segmented<Tab>
-          ariaLabel="What to edit"
+          ariaLabel={t('showcase.edit.tabsAria')}
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'design', label: 'Design', icon: LayoutTemplate },
-            { value: 'details', label: 'Details', icon: Store },
-            { value: 'content', label: 'Content', icon: ImageIcon },
+            { value: 'design', label: t('showcase.edit.design'), icon: LayoutTemplate },
+            { value: 'details', label: t('showcase.details'), icon: Store },
+            { value: 'content', label: t('showcase.edit.content'), icon: ImageIcon },
           ]}
         />
         <span className="text-xs text-foreground-muted" aria-live="polite">
-          {d.saveError && d.saveError.field !== 'slug' ? <span className="text-[#8a2e1f]">{d.saveError.error}</span> : d.saving ? 'Saving…' : d.dirty ? 'Unsaved changes' : 'All changes saved'}
+          {d.saveError && d.saveError.field !== 'slug' ? <span className="text-[#8a2e1f]">{d.saveError.error}</span> : d.saving ? t('showcase.saving') : d.dirty ? t('showcase.edit.unsaved') : t('showcase.edit.allSaved')}
         </span>
       </div>
 
@@ -79,7 +77,7 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
         <div hidden={tab !== 'design'} className="space-y-4">
           <ThemesEntry>
             <ShowcaseThemes
-              name={d.form.business.name.trim() || 'Your business'}
+              name={d.form.business.name.trim() || t('showcase.yourBusiness')}
               view={studio}
               onApplied={v => {
                 setStudio(v)
@@ -91,17 +89,17 @@ export default function ShowcaseEditor({ owner, initialSite, siteUrl }: { owner:
           <PublishPanel
             site={site}
             ready={ready}
-            blocker={problem}
+            blocker={problem ? t(problem) : null}
             siteUrl={siteUrl}
             onPublished={p => {
               d.setSite(p.site)
-              showToast(p.first ? 'Your site is live.' : 'Your changes are live.', 'success')
+              showToast(p.first ? t('showcase.edit.liveToast') : t('showcase.edit.changesToast'), 'success')
             }}
           />
         </div>
         {tab === 'details' && (
           <>
-            {problem && <p className={`${noteCls} org-peach text-foreground`}>{problem}</p>}
+            {problem && <p className={`${noteCls} org-peach text-foreground`}>{t(problem)}</p>}
             <BusinessFields form={d.form} setForm={d.setForm} slug={d.slug} slugLocked={live} slugTouched onSlugTouched={() => {}} siteId={site.id} />
           </>
         )}

@@ -1,13 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, CloudOff, LayoutTemplate, Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import { ChoiceCards } from '../../_ui'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { isAiDown, studioGet, studioPost, type StudioView } from './api'
+import { isAiDown, studioErrorText, studioGet, studioPost, type StudioView } from './api'
 import BriefStep from './BriefStep'
 import PlanStep from './PlanStep'
 import DirectionsStep from './DirectionsStep'
@@ -36,12 +37,9 @@ export interface StudioSummary {
 }
 
 type Phase = 'intro' | 'brief' | 'plan' | 'direction' | 'build'
-const PHASES: { id: Phase; label: string }[] = [
-  { id: 'brief', label: 'Brief' },
-  { id: 'plan', label: 'Pages' },
-  { id: 'direction', label: 'Look' },
-  { id: 'build', label: 'Build' },
-]
+// i18n-keys: controller.ecom.studio.phase.*
+const PHASES: Phase[] = ['brief', 'plan', 'direction', 'build']
+const strong = (chunks: ReactNode) => <strong className="font-semibold">{chunks}</strong>
 
 function phaseOf(v: StudioView | null): Phase {
   const s = v?.session
@@ -72,6 +70,7 @@ export default function SiteStudio({
   /** Moves the wizard on while the build keeps running. */
   onContinue?: () => void
 }) {
+  const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [view, setView] = useState<StudioView | null>(null)
@@ -137,7 +136,7 @@ export default function SiteStudio({
       const v = await studioGet({ fresh: true })
       apply(v, false)
       if (v.ai?.available === false) {
-        showToast('AI site generation is still not available. You can carry on without it.', 'info')
+        showToast(t('studio.site.aiStillDown'), 'info')
         return
       }
       setAiOff(false)
@@ -145,15 +144,15 @@ export default function SiteStudio({
         autoSkipped.current = false
         onModeChange('ai')
       }
-      showToast('AI site generation is available again.', 'success')
+      showToast(t('studio.site.aiBack'), 'success')
     } catch (e) {
-      showToast((e as Error).message, 'error')
+      showToast(studioErrorText(t, (e as Error).message), 'error')
     } finally {
       setChecking(false)
     }
   }
 
-  const failed = (e: unknown) => (isAiDown(e) ? setAiOff(true) : showToast((e as Error).message, 'error'))
+  const failed = (e: unknown) => (isAiDown(e) ? setAiOff(true) : showToast(studioErrorText(t, (e as Error).message), 'error'))
 
   useEffect(() => {
     // Until the studio has loaded, the wizard keeps what its draft said (a built site, the brief).
@@ -197,12 +196,9 @@ export default function SiteStudio({
 
   const startOver = async () => {
     const ok = await confirm({
-      title: 'Start over?',
-      message:
-        view?.allowance.free === 'used'
-          ? 'Your designed site is cleared, and another full generation is only available from Site Builder after your store is live, charged to your AI wallet.'
-          : 'Your answers, pages and look are cleared.',
-      confirmLabel: 'Start over',
+      title: t('studio.site.startOverTitle'),
+      message: view?.allowance.free === 'used' ? t('studio.site.startOverUsed') : t('studio.site.startOverFresh'),
+      confirmLabel: t('studio.site.startOver'),
       variant: 'danger',
     })
     if (!ok) return
@@ -212,9 +208,9 @@ export default function SiteStudio({
   // A theme left the free generation unused: the AI designs the site from a fresh brief instead.
   const designWithAi = async () => {
     const ok = await confirm({
-      title: 'Design your site with AI instead?',
-      message: 'The theme’s pages are cleared, you answer a few questions, and your free AI generation designs a new site.',
-      confirmLabel: 'Design with AI',
+      title: t('studio.site.designAiTitle'),
+      message: t('studio.site.designAiMessage'),
+      confirmLabel: t('studio.site.designAi'),
       variant: 'danger',
     })
     if (!ok) return
@@ -222,8 +218,7 @@ export default function SiteStudio({
     await call('restart', 'start', { restart: true, prefill: { storeName, sell: categories.join(', '), logoUrl } }, () => go('brief'))
   }
 
-  const steps = useMemo(() => PHASES.map(p => p.id), [])
-  const at = steps.indexOf(phase)
+  const at = PHASES.indexOf(phase)
   const reachable = (p: Phase) => {
     if (!s) return false
     if (p === 'brief') return true
@@ -235,7 +230,7 @@ export default function SiteStudio({
   return (
     <div className="space-y-4" ref={top}>
       <ChoiceCards<'ai' | 'theme' | 'self'>
-        ariaLabel="How to start your site"
+        ariaLabel={t('studio.site.chooseLabel')}
         columns={themesOffered ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}
         value={shown}
         onChange={v => {
@@ -247,32 +242,28 @@ export default function SiteStudio({
             ? [
                 {
                   value: 'theme' as const,
-                  label: 'Start with a ready-made theme',
-                  description: 'Recommended. A pre-built site, ready at once with your details: pick one of five styles in five colour palettes, or keep our default. Free, and your free AI generation stays for later.',
+                  label: t('studio.site.optionTheme'),
+                  description: t('studio.site.optionThemeDesc'),
                 },
               ]
             : []),
           {
             value: 'ai',
-            label: 'Design it with AI',
-            description: offline
-              ? 'Not available right now: AI site generation is offline.'
-              : 'Describe your store and watch the AI design every page, live, on desktop and phone. Free for new stores.',
+            label: t('studio.site.optionAi'),
+            description: offline ? t('studio.site.optionAiOffline') : t('studio.site.optionAiDesc'),
             disabled: offline,
           },
-          { value: 'self', label: 'I’ll design it myself', description: 'Start from our standard pages and change them later in Site Builder, where your first full AI generation is free.' },
+          { value: 'self', label: t('studio.site.optionSelf'), description: t('studio.site.optionSelfDesc') },
         ]}
       />
       {offline && (
         <div role="status" className={`${noteCls} org-peach flex flex-col gap-3 sm:flex-row sm:items-center`}>
           <CloudOff className="h-5 w-5 shrink-0 org-brown" aria-hidden />
           <p className="min-w-0 flex-1 text-foreground">
-            <strong className="font-semibold">AI site generation isn’t available right now.</strong> {themesOffered
-              ? 'You can carry on: pick a ready-made theme, or start from our standard pages and design them with AI later in Site Builder, where your first full generation is free.'
-              : 'You can carry on: your store starts with our standard pages, and you can design them with AI later in Site Builder, where your first full generation is free.'}
+            {themesOffered ? t.rich('studio.site.offlineWithThemes', { b: strong }) : t.rich('studio.site.offlineNoThemes', { b: strong })}
           </p>
           <button type="button" onClick={checkAgain} disabled={checking} className={`${secondaryBtn} max-sm:w-full`}>
-            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} Check again
+            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} {t('studio.site.checkAgain')}
           </button>
         </div>
       )}
@@ -280,18 +271,18 @@ export default function SiteStudio({
         <Card className="max-sm:px-4">
           {aiDown && !showGallery && (
             <p role="status" className={`${noteCls} org-peach mb-5 flex items-center gap-2 text-foreground`}>
-              <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> AI changes aren’t available right now. Your designed site is kept.
+              <CloudOff className="h-4 w-4 shrink-0 org-brown" aria-hidden /> {t('studio.site.aiChangesDown')}
             </p>
           )}
           {loadErr ? (
-            <p className="text-sm text-red-600">{loadErr}</p>
+            <p className="text-sm text-red-600">{studioErrorText(t, loadErr)}</p>
           ) : !view || (showGallery && themes === undefined) ? (
             <div className="flex items-center gap-2 py-8 text-sm text-foreground-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" /> Opening the studio…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t('studio.site.opening')}
             </div>
           ) : showGallery ? (
             <ThemeGallery
-              name={s?.brief?.storeName || storeName || 'Your store'}
+              name={s?.brief?.storeName || storeName || t('studio.site.yourStore')}
               view={view}
               available={themes ?? null}
               onView={v => apply(v, false)}
@@ -300,7 +291,7 @@ export default function SiteStudio({
                 setGallery(false)
                 onModeChange('theme')
                 scrollTop()
-                showToast(`Your site is ready in the ${label} theme. Change anything you like.`, 'success')
+                showToast(t('studio.site.appliedToast', { theme: label }), 'success')
               }}
               onCancel={built ? () => setGallery(false) : undefined}
             />
@@ -310,13 +301,13 @@ export default function SiteStudio({
                 <Sparkles className="h-7 w-7 org-brown" />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="font-display text-xl font-black text-foreground">The AI Site Studio</h3>
+                <h3 className="font-display text-xl font-black text-foreground">{t('studio.site.introTitle')}</h3>
                 <p className="mt-1 text-sm text-foreground-secondary">
-                  Answer a few questions, pick a look, and the AI designs your home, product, cart and checkout pages, with sample products so you see it for real.
+                  {t('studio.site.introBody')}
                 </p>
               </div>
               <button type="button" onClick={start} disabled={!!busy} className={`${primaryBtn} max-sm:w-full`}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Start <ArrowRight className="h-4 w-4" />
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('studio.site.start')} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           ) : (
@@ -324,24 +315,27 @@ export default function SiteStudio({
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 {fromTheme ? (
                   <p className="text-sm text-foreground-secondary">
-                    Your site wears the <span className="font-semibold text-foreground">{s.direction?.name}</span> theme.
+                    {t.rich('studio.site.wears', {
+                      theme: s.direction?.name ?? '',
+                      b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                    })}
                   </p>
                 ) : (
-                <ol className="flex flex-wrap items-center gap-1.5" aria-label="Studio steps">
-                  {PHASES.map((p, i) => {
-                    const on = p.id === phase
+                <ol className="flex flex-wrap items-center gap-1.5" aria-label={t('studio.site.stepsLabel')}>
+                  {PHASES.map((id, i) => {
+                    const on = id === phase
                     const done = i < at
                     return (
-                      <li key={p.id} className="flex items-center gap-1.5">
+                      <li key={id} className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={!reachable(p.id) || on || !!busy}
-                          onClick={() => go(p.id)}
+                          disabled={!reachable(id) || on || !!busy}
+                          onClick={() => go(id)}
                           aria-current={on ? 'step' : undefined}
                           className={`ecom-focus inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                         >
                           {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                          {p.label}
+                          {t(`studio.phase.${id}`)}
                         </button>
                         {i < PHASES.length - 1 && <span className="h-px w-3 bg-border-default" aria-hidden />}
                       </li>
@@ -352,22 +346,22 @@ export default function SiteStudio({
                 {fromTheme || (shown === 'theme' && built) ? (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <button type="button" onClick={() => setGallery(true)} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
-                      <LayoutTemplate className="h-3.5 w-3.5" /> {fromTheme ? 'Change theme' : 'Browse themes'}
+                      <LayoutTemplate className="h-3.5 w-3.5" /> {fromTheme ? t('studio.themes.change') : t('studio.themes.browse')}
                     </button>
                     {fromTheme && view.allowance.free !== 'used' ? (
                       <button type="button" onClick={designWithAi} disabled={!!busy || s.status === 'building' || aiDown} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
-                        <Sparkles className="h-3.5 w-3.5" /> Design with AI instead
+                        <Sparkles className="h-3.5 w-3.5" /> {t('studio.site.designInstead')}
                       </button>
                     ) : !fromTheme && (s.plan || s.free_used_at) ? (
                       <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
-                        <RotateCcw className="h-3.5 w-3.5" /> Start over
+                        <RotateCcw className="h-3.5 w-3.5" /> {t('studio.site.startOver')}
                       </button>
                     ) : null}
                   </div>
                 ) : (
                   (s.plan || s.free_used_at) && (
                     <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
-                      <RotateCcw className="h-3.5 w-3.5" /> Start over
+                      <RotateCcw className="h-3.5 w-3.5" /> {t('studio.site.startOver')}
                     </button>
                   )
                 )}
@@ -377,7 +371,7 @@ export default function SiteStudio({
                 <BriefStep
                   answers={s.answers}
                   logoUrl={logoUrl}
-                  storeName={s.brief?.storeName || storeName || 'Your store'}
+                  storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
                   finishing={busy === 'finish'}
                   onSave={a => void studioPost('answer', { answers: a }).catch(() => {})}
                   onHelp={async (key, a) => {
@@ -408,7 +402,7 @@ export default function SiteStudio({
                   busy={busy === 'directions'}
                   onToggle={(key, on) => void call('toggle', 'plan', { enabled: { [key]: on } })}
                   onBack={() => go('brief')}
-                  nextLabel={s.directions.length ? 'See the looks' : 'Choose a look'}
+                  nextLabel={s.directions.length ? t('studio.site.seeLooks') : t('studio.site.chooseLook')}
                   onNext={() => {
                     if (s.directions.length || locked) go(locked && !s.directions.length ? 'build' : 'direction')
                     else void call('directions', 'directions', { action: 'generate' }, () => go('direction'))
@@ -420,7 +414,7 @@ export default function SiteStudio({
                 <DirectionsStep
                   directions={s.directions}
                   chosenId={s.direction?.id ?? null}
-                  storeName={s.brief?.storeName || storeName || 'Your store'}
+                  storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
                   locked={locked}
                   onChoose={async i => void (await call('choose', 'choose', { index: i }))}
                   onShuffle={async i => void (await call('shuffle', 'directions', { action: 'shuffle', index: i }))}
@@ -455,7 +449,7 @@ export default function SiteStudio({
       )}
       {shown === 'ai' && !aiDown && s && phase !== 'build' && phase !== 'intro' && (
         <p className={`${noteCls} bg-surface-secondary/60 text-foreground-secondary`}>
-          You can continue without building now: we&apos;ll build your site from your answers once your store is live.
+          {t('studio.site.continueLater')}
         </p>
       )}
     </div>
@@ -463,18 +457,19 @@ export default function SiteStudio({
 }
 
 function BuildButton({ free, chosen, built, onBuild }: { free: 'available' | 'resume' | 'used'; chosen: boolean; built: boolean; onBuild: () => void }) {
+  const t = useTranslations('controller.ecom')
   if (built)
     return (
       <button type="button" onClick={onBuild} className={primaryBtn}>
-        See your site <ArrowRight className="h-4 w-4" />
+        {t('studio.site.seeSite')} <ArrowRight className="h-4 w-4" />
       </button>
     )
   if (free === 'used')
-    return <p className="max-w-sm text-right text-xs text-foreground-muted">You have used your free generation. Another full generation is available from Site Builder after your store is live, charged to your AI wallet.</p>
+    return <p className="max-w-sm text-right text-xs text-foreground-muted">{t('studio.freeUsed')}</p>
   return (
-    <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : 'Pick a look first'}>
+    <button type="button" onClick={onBuild} disabled={!chosen} className={primaryBtn} title={chosen ? undefined : t('studio.site.pickFirst')}>
       <Sparkles className="h-4 w-4" />
-      {free === 'resume' ? 'Continue building' : 'Build my site, free'}
+      {free === 'resume' ? t('studio.build.continueBuilding') : t('studio.site.buildFree')}
     </button>
   )
 }

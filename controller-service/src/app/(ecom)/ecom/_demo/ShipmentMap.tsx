@@ -1,7 +1,9 @@
 'use client'
 
 import { motion } from 'motion/react'
+import { useLocale, useTranslations } from 'next-intl'
 
+import { demoDate } from './data'
 import { ACCENT } from './theme'
 const TRACK = '#cbd5e1'
 const IDLE = '#94a3b8'
@@ -22,7 +24,8 @@ interface ShipmentMapProps {
 const STAGES = ['created', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered'] as const
 type Stage = (typeof STAGES)[number]
 
-const STAGE_LABELS: Record<Stage, string> = {
+// Each stage's label in an order's stored timeline, for matching; shown words are demo.shipment.stage.<key>.
+const TIMELINE_LABELS: Record<Stage, string> = {
   created: 'Placed',
   picked_up: 'Packed',
   in_transit: 'Shipped',
@@ -32,7 +35,7 @@ const STAGE_LABELS: Record<Stage, string> = {
 
 const TIMELINE_STEPS: { key: Stage; label: string }[] = STAGES.map(key => ({
   key,
-  label: STAGE_LABELS[key],
+  label: TIMELINE_LABELS[key],
 }))
 
 // Cubic path from warehouse (left) to destination (right) as an S-curve.
@@ -56,13 +59,15 @@ function progressForStage(idx: number): number {
 }
 
 export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentMapProps) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const currentIdx = stageIndex(stage)
   const progress = progressForStage(currentIdx)
   const delivered = currentIdx >= STAGES.length - 1
 
   const atFor = (label: string): string => {
-    const match = timeline.find(t => t.label.toLowerCase() === label.toLowerCase())
-    return match?.at ?? ''
+    const match = timeline.find(entry => entry.label.toLowerCase() === label.toLowerCase())
+    return demoDate(match?.at ?? '', locale)
   }
   const doneFor = (idx: number): boolean => idx <= currentIdx
 
@@ -71,8 +76,10 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 shrink-0">
         <div className="flex items-center gap-2">
           <span className="ecom-accent-bg inline-flex h-7 whitespace-nowrap items-center rounded-md px-2 text-xs font-semibold text-white">
+            {/* i18n-ignore: brand */}
             Delhivery
           </span>
+          {/* i18n-ignore: the courier's service name */}
           <span className="text-xs font-medium text-foreground-muted">Surface Express</span>
         </div>
         {awb ? (
@@ -89,7 +96,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
             preserveAspectRatio="xMidYMid meet"
             className="h-full w-full"
             role="img"
-            aria-label="Delivery route from warehouse to destination"
+            aria-label={t('demo.shipment.routeAlt')}
           >
             <path d={ROUTE_D} fill="none" stroke={TRACK} strokeWidth={3} strokeLinecap="round" strokeDasharray="2 8" />
             <motion.path
@@ -138,9 +145,10 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
           </svg>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-2 text-[10px] font-medium uppercase tracking-wide text-foreground-muted">
-            <span>Warehouse</span>
-            <span>{STAGE_LABELS[STAGES[currentIdx]]}</span>
-            <span>Destination</span>
+            <span>{t('demo.shipment.warehouse')}</span>
+            {/* i18n-keys: controller.ecom.demo.shipment.stage.* */}
+            <span>{t(`demo.shipment.stage.${STAGES[currentIdx]}`)}</span>
+            <span>{t('demo.shipment.destination')}</span>
           </div>
         </div>
 
@@ -175,10 +183,14 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
                 </div>
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 pb-1 sm:block sm:pb-2">
                   <p className="text-sm font-semibold leading-tight" style={{ color: done ? '#0f172a' : IDLE }}>
-                    {step.label}
+                    {t(`demo.shipment.stage.${step.key}`)}
                   </p>
                   <p className="text-[11px] leading-tight text-foreground-muted">
-                    {done ? at || 'Completed' : isCurrent ? 'In progress' : 'Pending'}
+                    {done
+                      ? at || t('demo.shipment.completed')
+                      : isCurrent
+                        ? t('demo.shipment.inProgress')
+                        : t('demo.shipment.pending')}
                   </p>
                 </div>
               </li>

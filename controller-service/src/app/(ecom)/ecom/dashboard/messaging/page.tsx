@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { priceList } from '@jeffi/pricing'
 import { getTenantWallet } from '@/lib/payments/wallet'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
@@ -8,7 +9,11 @@ import ServiceNotOn from '../services/ServiceNotOn'
 import MessagingClient from './MessagingClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Messaging' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('messaging.title') }
+}
 
 export default async function MessagingPage() {
   const { tenant } = await loadOwnerContext()
@@ -17,9 +22,10 @@ export default async function MessagingPage() {
     return <MessagingClient prices={{ ...priceList().messages, media: priceList().media }} balance={Number(wallet?.balance ?? 0)} storeName={tenant.display_name} />
   }
   const { messaging } = await serviceStates(tenant)
+  const t = await getTranslations('controller.ecom')
   return (
     <>
-      <PageHeader eyebrow="Developers" title="Messaging" description="Templates, bulk sends and the delivery log for email, SMS and WhatsApp sent through your API keys." />
+      <PageHeader eyebrow={t('messaging.eyebrow')} title={t('messaging.title')} description={t('messaging.description')} />
       <ServiceNotOn service="messaging" state={messaging} />
     </>
   )

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { Badge, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../onboard/ui'
@@ -19,17 +21,22 @@ interface State {
   contact: Partial<DomainContact>
 }
 
-const STEPS = ['Paid', 'Registered', 'DNS', 'Connected', 'HTTPS', 'Live']
-const HOST_LABEL: Record<string, string> = {
-  '': 'Store',
-  www: 'Store (www)',
-  admin: 'Admin panel',
-  invoice: 'Invoices',
-  quotation: 'Quotations',
-  purchaseorder: 'Purchase orders',
-  forms: 'Review forms',
-  business: 'B2B portal',
-  vault: 'Vault',
+// Values are keys under controller.ecom.domains.
+// i18n-keys: controller.ecom.domains.steps.*
+// i18n-keys: controller.ecom.domains.hosts.*
+// i18n-keys: controller.ecom.domains.status.*
+// i18n-keys: controller.ecom.domains.contactProblem.*
+const STEPS = ['paid', 'registered', 'dns', 'connected', 'https', 'live']
+const HOST_KEY: Record<string, string> = {
+  '': 'store',
+  www: 'storeWww',
+  admin: 'admin',
+  invoice: 'invoices',
+  quotation: 'quotations',
+  purchaseorder: 'purchaseOrders',
+  forms: 'reviewForms',
+  business: 'b2b',
+  vault: 'vault',
 }
 const POLLED = ['registering', 'configuring']
 
@@ -40,17 +47,18 @@ function stepIndex(o: OwnerOrderView): number {
   return STEPS.length
 }
 
-const STATUS: Record<string, { label: string; tone: 'sage' | 'peach' | 'red' | 'muted' }> = {
-  requested: { label: 'Not bought yet', tone: 'peach' },
-  registering: { label: 'Registering', tone: 'peach' },
-  configuring: { label: 'Setting up', tone: 'peach' },
-  active: { label: 'Live', tone: 'sage' },
-  failed: { label: 'Failed', tone: 'red' },
-  cancelled: { label: 'Cancelled', tone: 'muted' },
-  expired: { label: 'Expired', tone: 'red' },
+const STATUS_TONE: Record<string, 'sage' | 'peach' | 'red' | 'muted'> = {
+  requested: 'peach',
+  registering: 'peach',
+  configuring: 'peach',
+  active: 'sage',
+  failed: 'red',
+  cancelled: 'muted',
+  expired: 'red',
 }
 
 function Progress({ o }: { o: OwnerOrderView }) {
+  const t = useTranslations('controller.ecom')
   const at = stepIndex(o)
   return (
     <ol className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
@@ -61,7 +69,7 @@ function Progress({ o }: { o: OwnerOrderView }) {
           >
             {i < at ? <Check className="h-3 w-3" /> : i === at ? <Loader2 className="h-3 w-3 animate-spin" /> : <span className="text-[10px]">{i + 1}</span>}
           </span>
-          <span className={i <= at ? 'text-foreground' : 'text-foreground-muted'}>{s}</span>
+          <span className={i <= at ? 'text-foreground' : 'text-foreground-muted'}>{t(`domains.steps.${s}`)}</span>
           {i < STEPS.length - 1 && <span className="mx-1 h-px w-4 bg-border-default" />}
         </li>
       ))}
@@ -71,6 +79,9 @@ function Progress({ o }: { o: OwnerOrderView }) {
 
 /** Buy a domain through the platform: search, confirm, then watch it register and go live. With siteId, for that Showcase site. */
 export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenantId: string; tenantSlug: string; siteId?: string }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const mono = (chunks: React.ReactNode) => <span className="font-mono text-foreground">{chunks}</span>
   const { showToast } = useToast()
   const [s, setS] = useState<State | null>(null)
   const [picked, setPicked] = useState<SearchResult | null>(null)
@@ -100,7 +111,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   const inFlight = s?.orders.filter(o => POLLED.includes(o.status)).map(o => o.id).join(',') ?? ''
   useEffect(() => {
     if (!inFlight) return
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       for (const id of inFlight.split(',')) {
         const res = await fetch(`/api/ecom/domains/orders/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check' }) }).catch(() => null)
         const data = await res?.json().catch(() => null)
@@ -111,7 +122,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
         }
       }
     }, 4000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [inFlight, load])
 
   async function act(o: OwnerOrderView, body: Record<string, unknown>, ok?: string) {
@@ -120,7 +131,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       const res = await fetch(`/api/ecom/domains/orders/${o.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
       if (data.order) replace(data.order)
-      if (!res.ok) showToast(data.error || 'Something went wrong', 'error')
+      if (!res.ok) showToast(data.error || t('domains.somethingWrong'), 'error')
       else if (ok) showToast(ok, 'success')
       if (body.action === 'buy' || body.action === 'renew') load()
     } finally {
@@ -131,7 +142,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   async function buy() {
     if (!picked) return
     const problem = contactProblem(contact)
-    if (problem) return showToast(problem, 'error')
+    if (problem) return showToast(t(problem), 'error')
     setBusy('buy')
     try {
       const res = await fetch('/api/ecom/domains/orders', {
@@ -143,15 +154,15 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       if (data.order) replace(data.order)
       if (!res.ok) {
         if (data.code === 'price_changed' && data.priceInr) setPicked({ ...picked, priceInr: data.priceInr })
-        showToast(data.error || 'Could not buy the domain', 'error')
+        showToast(data.error || t('domains.buyError'), 'error')
         return
       }
-      showToast(`Paid. Registering ${picked.domain}…`, 'success')
+      showToast(t('domains.paidRegistering', { domain: picked.domain }), 'success')
       setPicked(null)
       setSearchKey(k => k + 1)
       load()
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('domains.networkError'), 'error')
     } finally {
       setBusy(null)
     }
@@ -160,32 +171,32 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   const walletHref = `/dashboard/wallet?tenant=${encodeURIComponent(tenantSlug)}`
   const hostLabel = (o: OwnerOrderView, host: string) => {
     const label = host === o.domain ? '' : host.split('.')[0]
-    if (siteId && (label === '' || label === 'www')) return label ? 'Site (www)' : 'Site'
-    return HOST_LABEL[label] ?? label
+    if (siteId && (label === '' || label === 'www')) return label ? t('domains.hosts.siteWww') : t('domains.hosts.site')
+    return HOST_KEY[label] === undefined ? label : t(`domains.hosts.${HOST_KEY[label]}`)
   }
 
   return (
     <section className="rounded-2xl border border-border-default bg-surface-elevated p-6">
-      <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">Buy a domain</h2>
+      <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
-          Buy a domain for this site. We register it in your name with privacy protection and point it and its <span className="font-mono text-foreground">www.</span> at
-          your site, with HTTPS. Billed yearly from your wallet.
+          {t.rich('domains.buy.siteIntro', { mono })}
         </p>
       ) : (
         <p className="mb-4 text-sm text-foreground-secondary">
-          Buy a domain for your store. We register it in your name with privacy protection and move everything your plan gives you onto it, with HTTPS: the
-          store, <span className="font-mono text-foreground">admin.</span>, <span className="font-mono text-foreground">invoice.</span> and the rest. Billed yearly from your wallet.
+          {t.rich('domains.buy.storeIntro', { mono })}
         </p>
       )}
 
       {!s && <SkeletonRows rows={2} cols={3} />}
-      {s && !s.enabled && <p className="text-sm text-foreground-muted">Buying domains isn&apos;t available yet.</p>}
+      {s && !s.enabled && <p className="text-sm text-foreground-muted">{t('domains.unavailable')}</p>}
 
       {s && s.orders.length > 0 && (
         <ul className="mb-5 divide-y divide-border-default/60 rounded-xl border border-border-default/60">
           {s.orders.map(o => {
-            const st = STATUS[o.status] ?? { label: o.status, tone: 'muted' as const }
+            const st = STATUS_TONE[o.status]
+              ? { label: t(`domains.status.${o.status}`), tone: STATUS_TONE[o.status] }
+              : { label: o.status, tone: 'muted' as const }
             const r = o.renewal
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
@@ -195,8 +206,8 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                   <Badge tone={st.tone}>{st.label}</Badge>
                   {o.status === 'active' && o.expires_at && (
                     <span className="ml-auto text-xs text-foreground-muted">
-                      {o.auto_renew ? 'Renews' : 'Expires'} {fmtDate(o.expires_at)}
-                      {o.auto_renew && o.renewalPriceInr ? ` · ${inr(o.renewalPriceInr)}/year` : ''}
+                      {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
+                      {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
                     </span>
                   )}
                 </div>
@@ -208,17 +219,17 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
                 {o.status === 'requested' && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-foreground-secondary">{inr(o.price_inr)} for the first year.</span>
+                    <span className="text-foreground-secondary">{t('domains.firstYear', { price: inr(o.price_inr) })}</span>
                     <button onClick={() => act(o, { action: 'buy' })} disabled={!!busy} className={primaryBtn}>
-                      {busy === o.id ? 'Buying…' : `Buy now · ${inr(o.price_inr)}`}
+                      {busy === o.id ? t('domains.buying') : t('domains.buyNow', { price: inr(o.price_inr) })}
                     </button>
                     {s.walletInr < o.price_inr && (
                       <Link href={walletHref} className={secondaryBtn}>
-                        Top up {inr(o.price_inr - s.walletInr)}
+                        {t('domains.topUpAmount', { amount: inr(o.price_inr - s.walletInr) })}
                       </Link>
                     )}
-                    <button onClick={() => act(o, { action: 'cancel' }, 'Cancelled')} disabled={!!busy} className={ghostBtn}>
-                      Cancel
+                    <button onClick={() => act(o, { action: 'cancel' }, t('domains.cancelledToast'))} disabled={!!busy} className={ghostBtn}>
+                      {t('domains.cancel')}
                     </button>
                   </div>
                 )}
@@ -232,34 +243,36 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                           <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 break-all font-mono text-xs text-foreground underline-offset-2 hover:underline">
                             {h.host} <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
-                          {!h.live && <span className="text-[10px] text-foreground-muted">issuing HTTPS…</span>}
+                          {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}
                         </li>
                       ))}
                     </ul>
-                    {!siteId && <p className="text-xs text-foreground-muted">The admin panel needs your admin certificate, as on admin-{tenantSlug}.</p>}
+                    {!siteId && <p className="text-xs text-foreground-muted">{t('domains.adminCert', { slug: tenantSlug })}</p>}
                     {!o.contact_verified && (
                       <div className={`${noteCls} org-peach`}>
-                        Confirm the email the domain registry sent to <span className="font-medium">{o.contactEmail}</span>. Without it the domain is suspended 15 days after registration.
+                        {t.rich('domains.confirmEmail', { email: o.contactEmail, b: chunks => <span className="font-medium">{chunks}</span> })}
                       </div>
                     )}
                     {shortRenewal && (
                       <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
                         <span className="min-w-0 flex-1">
-                          Renewal needs {inr(r!.price_inr ?? 0)} in your wallet (you have {inr(s.walletInr)}). We retry daily until {s.renewCutoffDays} days before {fmtDate(o.expires_at!)}; after that it expires.
+                          {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale) })}
                         </span>
                         <Link href={walletHref} className={secondaryBtn}>
-                          Top up
+                          {t('domains.topUp')}
                         </Link>
-                        <button onClick={() => act(o, { action: 'renew' }, 'Renewal submitted')} disabled={!!busy} className={primaryBtn}>
-                          Renew now
+                        <button onClick={() => act(o, { action: 'renew' }, t('domains.renewalSubmitted'))} disabled={!!busy} className={primaryBtn}>
+                          {t('domains.renewNow')}
                         </button>
                       </div>
                     )}
-                    {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">Renewal paid and in progress at the registry.</p>}
-                    {r?.status === 'lapsed' && <div className={`${noteCls} bg-[#f2d4cd] text-[#8a2e1f]`}>Not renewed. {o.domain} expires on {fmtDate(o.expires_at!)}.</div>}
+                    {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">{t('domains.renewing')}</p>}
+                    {r?.status === 'lapsed' && <div className={`${noteCls} bg-[#f2d4cd] text-[#8a2e1f]`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale) })}</div>}
                     <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-                      <input type="checkbox" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? 'Auto-renew on' : 'Auto-renew off')} />
-                      Renew every year from my wallet{o.renewalPriceInr ? ` (${inr(o.renewalPriceInr)})` : ''}, starting {s.renewLeadDays} days before it expires
+                      <input type="checkbox" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? t('domains.autoRenewOn') : t('domains.autoRenewOff'))} />
+                      {o.renewalPriceInr
+                        ? t('domains.autoRenew', { price: inr(o.renewalPriceInr), days: String(s.renewLeadDays) })
+                        : t('domains.autoRenewNoPrice', { days: String(s.renewLeadDays) })}
                     </label>
                   </div>
                 )}
@@ -267,21 +280,21 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                 {o.status === 'failed' && (
                   <p className="mt-2 text-xs text-foreground-secondary">
                     {o.last_error}
-                    {o.refunded_inr ? ` · ${inr(o.refunded_inr)} refunded to your wallet.` : ''}
+                    {o.refunded_inr ? ` · ${t('domains.refunded', { amount: inr(o.refunded_inr) })}` : ''}
                   </p>
                 )}
-                {o.status === 'expired' && <p className="mt-2 text-xs text-foreground-secondary">This domain expired and no longer points at your {siteId ? 'site' : 'store'}.</p>}
+                {o.status === 'expired' && <p className="mt-2 text-xs text-foreground-secondary">{t(siteId ? 'domains.expiredSite' : 'domains.expiredStore')}</p>}
 
                 {o.events.length > 1 && (
                   <button onClick={() => setOpenLog(openLog === o.id ? null : o.id)} className="mt-2 text-xs text-foreground-muted underline-offset-2 hover:underline">
-                    {openLog === o.id ? 'Hide activity' : 'Show activity'}
+                    {openLog === o.id ? t('domains.hideActivity') : t('domains.showActivity')}
                   </button>
                 )}
                 {openLog === o.id && (
                   <ol className="mt-2 space-y-1 border-l border-border-default pl-3 text-xs text-foreground-secondary">
                     {[...o.events].reverse().map((e, i) => (
                       <li key={i} className={e.level === 'error' ? 'text-[#8a2e1f]' : ''}>
-                        <span className="text-foreground-muted">{new Date(e.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
+                        <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
                       </li>
                     ))}
                   </ol>
@@ -294,43 +307,41 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
       {s?.enabled && (
         <div className="space-y-5">
-          <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel="Buy" />
+          <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
           {picked && (
             <div className="space-y-5 rounded-xl border border-border-default p-5">
               <div>
                 <div className="font-mono text-lg text-foreground break-all">{picked.domain}</div>
                 <ul className="mt-2 space-y-1 text-sm text-foreground-secondary">
                   <li>
-                    <span className="font-semibold text-foreground">{inr(picked.priceInr)}</span> for the first year, charged now from your wallet (balance {inr(s.walletInr)}).
+                    {t.rich('domains.priceFirstYear', { price: inr(picked.priceInr), balance: inr(s.walletInr), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                   </li>
-                  <li>Renews every year at {inr(picked.renewalPriceInr)} from your wallet; you can turn auto-renew off.</li>
+                  <li>{t('domains.renewsEveryYear', { price: inr(picked.renewalPriceInr) })}</li>
                   <li>
-                    {siteId
-                      ? `Includes WHOIS privacy, DNS and HTTPS for ${picked.domain} and www.${picked.domain}. If registration fails, the charge is refunded.`
-                      : `Includes WHOIS privacy, DNS and HTTPS for ${picked.domain} and every address your plan has on it (www., admin., invoice. and so on). If registration fails, the charge is refunded.`}
+                    {t(siteId ? 'domains.includesSite' : 'domains.includesStore', { domain: picked.domain })}
                   </li>
                 </ul>
               </div>
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-foreground">Registrant contact</h3>
+                <h3 className="mb-3 text-sm font-semibold text-foreground">{t('domains.registrant')}</h3>
                 <ContactFields value={contact} onChange={setContact} />
-                <p className="mt-2 text-xs text-foreground-muted">The registry emails this address to confirm it. Confirm within 15 days or the domain is suspended.</p>
+                <p className="mt-2 text-xs text-foreground-muted">{t('domains.registryEmail')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 {s.walletInr < picked.priceInr ? (
                   <>
-                    <span className="text-sm text-foreground-secondary">Your wallet is {inr(picked.priceInr - s.walletInr)} short.</span>
+                    <span className="text-sm text-foreground-secondary">{t('domains.walletShort', { amount: inr(picked.priceInr - s.walletInr) })}</span>
                     <Link href={walletHref} className={primaryBtn}>
-                      Top up wallet
+                      {t('domains.topUpWallet')}
                     </Link>
                   </>
                 ) : (
                   <button onClick={buy} disabled={busy === 'buy'} className={primaryBtn}>
-                    {busy === 'buy' ? 'Buying…' : `Buy ${picked.domain} · ${inr(picked.priceInr)}/year`}
+                    {busy === 'buy' ? t('domains.buying') : t('domains.buyDomain', { domain: picked.domain, price: inr(picked.priceInr) })}
                   </button>
                 )}
                 <button onClick={() => setPicked(null)} className={ghostBtn}>
-                  Cancel
+                  {t('domains.cancel')}
                 </button>
               </div>
             </div>

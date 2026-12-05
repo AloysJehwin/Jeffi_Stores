@@ -2,28 +2,39 @@
 
 import Link from 'next/link'
 import { Download, Inbox } from 'lucide-react'
-import { Badge, Kpi, KpiGrid, Section, Table, btnGhost, change, count, when, type Col } from '@/components/admin/channels/ui'
+import { useLocale, useTranslations } from 'next-intl'
+import { Badge, Kpi, KpiGrid, Section, Table, btnGhost, change, count, type Col } from '@/components/admin/channels/ui'
 import { BarSeries, HBars, chartColor } from '@/components/admin/traffic/charts'
 import type { LeadRow, ShowcaseLeads } from '@/lib/traffic/showcase-types'
-import { Note, bucketLabel, countryName, rateText } from './shared'
+import { Note, bucketLabel, countryName, rateText, serverLabel, whenText } from './shared'
 
+/** The report's key for leads with no matched visit. */
 const UNLINKED = 'Not linked to a visit'
 
-function Breakdown({ title, rows, color, empty }: { title: string; rows: { key: string; leads: number }[]; color?: string; empty: string }) {
+/** `asIs`: the keys are the visitor's own tags, never translated. */
+function Breakdown({ title, rows, color, empty, asIs }: { title: string; rows: { key: string; leads: number }[]; color?: string; empty: string; asIs?: boolean }) {
+  const t = useTranslations('controller.ecom')
+  const name = (k: string) => (asIs ? k : serverLabel(t, k))
   return (
     <Section title={title}>
-      <HBars empty={empty} color={color} rows={rows.map(r => ({ key: r.key, label: r.key === UNLINKED ? <span className="text-foreground-muted">{r.key}</span> : r.key, value: r.leads }))} />
+      <HBars empty={empty} color={color} rows={rows.map(r => ({ key: r.key, label: r.key === UNLINKED ? <span className="text-foreground-muted">{name(r.key)}</span> : name(r.key), value: r.leads }))} />
     </Section>
   )
 }
 
 export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseLeads; csvHref: string; inboxHref: string }) {
-  const t = data.totals
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const totals = data.totals
+  const enquiries = t('showcase.analytics.cols.enquiries')
+  const device = t('showcase.analytics.cols.device')
+  const cameFrom = t('showcase.analytics.cols.cameFrom')
+  const noneInPeriod = t('showcase.analytics.leads.empty')
   const cols: Col<LeadRow>[] = [
-    { key: 'at', label: 'Received', sort: r => r.createdAt, render: r => when(r.createdAt) },
+    { key: 'at', label: t('showcase.analytics.cols.received'), sort: r => r.createdAt, render: r => whenText(r.createdAt, locale) },
     {
       key: 'who',
-      label: 'From',
+      label: t('showcase.analytics.cols.from'),
       sort: r => r.name.toLowerCase(),
       render: r => (
         <span className="flex flex-col">
@@ -32,75 +43,72 @@ export default function LeadsTab({ data, csvHref, inboxHref }: { data: ShowcaseL
         </span>
       ),
     },
-    { key: 'msg', label: 'Message', render: r => <span className="block max-w-[22rem] truncate text-foreground-secondary" title={r.message ?? ''}>{r.message || '-'}</span> },
+    { key: 'msg', label: t('showcase.analytics.cols.message'), render: r => <span className="block max-w-[22rem] truncate text-foreground-secondary" title={r.message ?? ''}>{r.message || '-'}</span> },
     {
       key: 'channel',
-      label: 'Came from',
+      label: cameFrom,
       sort: r => r.channel ?? '',
       render: r =>
         r.channel ? (
           <span className="flex flex-col">
-            {r.channel}
-            <span className="text-xs text-foreground-muted break-all">{[r.source, r.campaign].filter(Boolean).join(' · ')}</span>
+            {serverLabel(t, r.channel)}
+            <span className="text-xs text-foreground-muted break-all">{[r.source && serverLabel(t, r.source), r.campaign].filter(Boolean).join(' · ')}</span>
           </span>
         ) : (
-          <span className="text-foreground-muted">{UNLINKED}</span>
+          <span className="text-foreground-muted">{t('showcase.analytics.notLinked')}</span>
         ),
     },
-    { key: 'device', label: 'Device', sort: r => r.device ?? '', render: r => (r.device ? `${r.device}${r.country ? ` · ${countryName(r.country)}` : ''}` : '-') },
-    { key: 'status', label: 'Status', sort: r => (r.readAt ? 1 : 0), render: r => <Badge tone={r.readAt ? 'muted' : 'amber'}>{r.readAt ? 'Handled' : 'New'}</Badge> },
+    { key: 'device', label: device, sort: r => r.device ?? '', render: r => (r.device ? `${serverLabel(t, r.device)}${r.country ? ` · ${countryName(t, locale, r.country)}` : ''}` : '-') },
+    { key: 'status', label: t('showcase.analytics.cols.status'), sort: r => (r.readAt ? 1 : 0), render: r => <Badge tone={r.readAt ? 'muted' : 'amber'}>{r.readAt ? t('showcase.analytics.leads.handled') : t('showcase.analytics.leads.new')}</Badge> },
   ]
 
   return (
     <div className="space-y-5">
       <KpiGrid>
-        <Kpi label="Enquiries" value={count(t.leads)} delta={change(t.leads, t.previous)} highlight />
-        <Kpi label="Waiting for a reply" value={count(t.unread)} sub="All time, not marked handled" href={inboxHref} />
-        <Kpi label="Form enquiry rate" value={rateText(t.linked, t.sessions, 1)} sub={`${count(t.linked)} of ${count(t.sessions)} visits`} />
-        <Kpi label="Contact taps" value={count(t.contactSessions)} sub="Visits that tapped call, WhatsApp or email" />
-        <Kpi label="Matched to a visit" value={rateText(t.linked, t.leads, 0)} sub={`${count(t.linked)} of ${count(t.leads)} enquiries`} />
+        <Kpi label={enquiries} value={count(totals.leads)} delta={change(totals.leads, totals.previous)} highlight />
+        <Kpi label={t('showcase.analytics.leads.waiting')} value={count(totals.unread)} sub={t('showcase.analytics.leads.waitingSub')} href={inboxHref} />
+        <Kpi label={t('showcase.analytics.leads.formRate')} value={rateText(totals.linked, totals.sessions, 1)} sub={t('showcase.analytics.leads.ofVisits', { count: count(totals.linked), total: count(totals.sessions) })} />
+        <Kpi label={t('showcase.analytics.cols.contactTaps')} value={count(totals.contactSessions)} sub={t('showcase.analytics.leads.contactTapsSub')} />
+        <Kpi label={t('showcase.analytics.leads.matched')} value={rateText(totals.linked, totals.leads, 0)} sub={t('showcase.analytics.leads.ofEnquiries', { count: count(totals.linked), total: count(totals.leads) })} />
       </KpiGrid>
 
-      <Section title={`Enquiries by ${data.period.bucket}`}>
-        <BarSeries rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: 'Enquiries', color: chartColor(2) }]} />
+      <Section title={data.period.bucket === 'week' ? t('showcase.analytics.leads.byWeek') : t('showcase.analytics.leads.byDay')}>
+        <BarSeries rows={data.trend} label={r => bucketLabel(r.bucket, data.period.bucket)} series={[{ key: 'leads', label: enquiries, color: chartColor(2) }]} />
       </Section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Breakdown title="By channel" rows={data.byChannel} empty="No enquiries in this period" />
-        <Breakdown title="By source" rows={data.bySource} color={chartColor(1)} empty="No enquiries in this period" />
-        <Breakdown title="By campaign" rows={data.byCampaign} color={chartColor(4)} empty="No enquiries from UTM-tagged links in this period" />
-        <Breakdown title="By device" rows={data.byDevice} color={chartColor(3)} empty="No enquiries in this period" />
+        <Breakdown title={t('showcase.analytics.byChannel')} rows={data.byChannel} empty={noneInPeriod} />
+        <Breakdown title={t('showcase.analytics.leads.bySource')} rows={data.bySource} color={chartColor(1)} empty={noneInPeriod} />
+        <Breakdown title={t('showcase.analytics.leads.byCampaign')} rows={data.byCampaign} color={chartColor(4)} empty={t('showcase.analytics.leads.emptyCampaign')} asIs />
+        <Breakdown title={t('showcase.analytics.byDevice')} rows={data.byDevice} color={chartColor(3)} empty={noneInPeriod} />
       </div>
 
-      <Section title="When enquiries arrive (IST)">
-        <BarSeries rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: 'Enquiries', color: chartColor(1) }]} height={110} />
+      <Section title={t('showcase.analytics.leads.byHour')}>
+        <BarSeries rows={data.byHour.map(h => ({ ...h, label: `${h.hour}:00` }))} label={r => r.label} series={[{ key: 'leads', label: enquiries, color: chartColor(1) }]} height={110} />
       </Section>
 
       <Section
-        title="Enquiries in this period"
+        title={t('showcase.analytics.leads.inPeriod')}
         action={
           <span className="flex flex-wrap gap-2">
             <a href={csvHref} className={btnGhost} download>
-              <Download className="h-4 w-4" /> Export CSV
+              <Download className="h-4 w-4" /> {t('showcase.analytics.leads.exportCsv')}
             </a>
             <Link href={inboxHref} className={btnGhost}>
-              <Inbox className="h-4 w-4" /> Open inbox
+              <Inbox className="h-4 w-4" /> {t('showcase.analytics.leads.openInbox')}
             </Link>
           </span>
         }
       >
-        <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty="No enquiries in this period" noun="enquiries" />
+        <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty={noneInPeriod} noun={t('showcase.analytics.leads.noun')} />
         {data.truncated && (
           <div className="mt-2">
-            <Note>Showing the newest {count(data.rows.length)}. The CSV export has every enquiry in the period.</Note>
+            <Note>{t('showcase.analytics.leads.truncated', { count: count(data.rows.length) })}</Note>
           </div>
         )}
       </Section>
 
-      <Note>
-        An enquiry is matched to the visit it came from when the same browser visited in the six hours before it, so a
-        form sent with scripts turned off, or from another network, shows as not linked.
-      </Note>
+      <Note>{t('showcase.analytics.leads.note')}</Note>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
 import { Landmark } from 'lucide-react'
@@ -8,7 +9,10 @@ import { PayoutsTable } from '../_components/finance'
 import PayoutsClient, { type BankState } from './PayoutsClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Payouts' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('payouts.title') }
+}
 
 export default async function PayoutsPage() {
   const { owner, tenant } = await loadOwnerContext()
@@ -32,26 +36,23 @@ export default async function PayoutsPage() {
         }
       : null
 
+  const t = await getTranslations('controller.ecom')
   return (
     <>
-      <PageHeader
-        eyebrow="Finance"
-        title="Payouts"
-        description="Where your sales settle. Changes here are sent to the payment provider straight away."
-      />
+      <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
       <div className="space-y-6">
         <PayoutsClient initial={initial} hasStore={hasStore} />
-        <Card title="Recent payouts">
+        <Card title={t('payouts.recent')}>
           <PayoutsTable
             payouts={payouts}
             empty={
               <EmptyState
                 bare
                 icon={Landmark}
-                title="No payouts yet"
-                action={hasStore ? { href: '/dashboard/transactions', label: 'View transactions' } : { href: '/dashboard/add-store', label: 'Add a store' }}
+                title={t('payouts.emptyTitle')}
+                action={hasStore ? { href: '/dashboard/transactions', label: t('payouts.viewTransactions') } : { href: '/dashboard/add-store', label: t('transactions.next.addStore') }}
               >
-                {hasStore ? 'Sales are paid out once the payment provider settles them.' : 'Payouts start once you add a store and it sells.'}
+                {hasStore ? t('payouts.emptyStore') : t('payouts.emptyNone')}
               </EmptyState>
             }
           />

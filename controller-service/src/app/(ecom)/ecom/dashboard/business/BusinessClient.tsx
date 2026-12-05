@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
-import { ENTITY_TYPES, PAN_HOLDERS, checkGstin, checkPan, gstinParts, idChars, isEntityType } from '@controller/lib/kyb/ids'
+import { ENTITY_TYPES, checkGstin, checkPan, gstinParts, idChars, isEntityType } from '@controller/lib/kyb/ids'
 import {
   GST_EXEMPT_REASONS,
   INDIAN_STATES,
-  KYB_DOCS,
   MESSAGING_POLICY_VERSION,
   MESSAGING_PURPOSES,
   MESSAGING_VOLUMES,
@@ -28,7 +29,7 @@ import { PhoneInput, isValidPhone } from '../../_ui/phone'
 import { Badge, fieldInput, fieldLabel, noteCls, primaryBtn } from '../../onboard/ui'
 import { putKyb, kybCall } from './api'
 import DocCard from './DocCard'
-import { ITEM_BADGE, VerificationChecklist } from './KybChecklist'
+import { ITEM_TONE, VerificationChecklist } from './KybChecklist'
 
 // The console's Business verification: one checklist of what each service needs, then every section of the KYB
 // answers with its documents and their automatic checks. Checks still running are polled until they finish.
@@ -38,32 +39,26 @@ type Section = 'details' | 'pan' | 'gst' | 'website' | 'messaging'
 
 const errCls = 'mt-1 text-xs text-[#8a2e1f]'
 const lockedInput = 'w-full cursor-not-allowed rounded-xl border border-border-default bg-surface-secondary px-3.5 py-2.5 text-[16px] text-foreground-secondary focus:outline-none sm:text-sm'
-const LOCKED = 'Verified by Jeffi. Contact support to change this.'
 const POLL_MS = 3000
 const MAX_POLLS = 60
 
 const stateOption = (v: string) => canonicalState(v) || v.trim()
-const GST_REASONS = GST_EXEMPT_REASONS.map(r => ({ value: r.id, label: r.label }))
 
-const POLICY = [
-  'Message only people who agreed to hear from you, and stop when they ask you to.',
-  'Send offers and promotions only to people who opted in to them.',
-  'Nothing misleading, illegal or abusive, and never pretend to be someone else.',
-  'Jeffi may pause sending if people complain or messages keep failing.',
-]
+const POLICY = ['consent', 'offers', 'honest', 'pause'] as const
 
 type DetailKey = 'legalName' | 'tradeName' | 'entityType' | 'addressLine' | 'city' | 'state' | 'pincode' | 'authorizedName' | 'authorizedDesignation' | 'mobile'
 type Details = Record<DetailKey, string>
 const DETAIL_KEYS: DetailKey[] = ['legalName', 'tradeName', 'entityType', 'addressLine', 'city', 'state', 'pincode', 'authorizedName', 'authorizedDesignation', 'mobile']
-const DETAIL_RULES: Partial<Record<DetailKey, [(v: string) => boolean, string]>> = {
-  legalName: [v => v.trim().length >= 2, 'Enter the legal name.'],
-  entityType: [v => isEntityType(v), 'Pick the business type.'],
-  addressLine: [v => v.trim().length >= 3, 'Enter the address.'],
-  city: [v => v.trim().length >= 2, 'Enter the city.'],
-  state: [v => v.trim().length >= 2, 'Pick the state.'],
-  pincode: [v => /^[1-9][0-9]{5}$/.test(v.trim()), 'Enter the 6-digit PIN code.'],
-  authorizedName: [v => v.trim().length >= 2, 'Enter who signs for the business.'],
-  mobile: [v => !v || isValidPhone(v), 'Enter a valid mobile number.'],
+// A failed rule's message is `business.errors.<field>`.
+const DETAIL_RULES: Partial<Record<DetailKey, (v: string) => boolean>> = {
+  legalName: v => v.trim().length >= 2,
+  entityType: v => isEntityType(v),
+  addressLine: v => v.trim().length >= 3,
+  city: v => v.trim().length >= 2,
+  state: v => v.trim().length >= 2,
+  pincode: v => /^[1-9][0-9]{5}$/.test(v.trim()),
+  authorizedName: v => v.trim().length >= 2,
+  mobile: v => !v || isValidPhone(v),
 }
 
 const str = (v: string | null | undefined) => v ?? ''
@@ -91,8 +86,10 @@ const usageFrom = (p: Profile): Usage => {
 const usageKey = (u: Usage) => JSON.stringify([[...u.purposes].sort(), u.volume, u.optIn.trim(), u.sample.trim(), u.accept])
 const readyKey = (v: KybView) => (Object.keys(v.services) as KybService[]).map(s => `${s}:${v.services[s].ready}`).join(',')
 
+// i18n-keys: controller.ecom.business.badge.*
 function Block({ id, title, item, description, children }: { id: string; title: string; item?: ItemStatus; description?: ReactNode; children: ReactNode }) {
-  const badge = item ? ITEM_BADGE[item.state] : null
+  const t = useTranslations('controller.ecom')
+  const tone = item ? ITEM_TONE[item.state] : null
   // Only a problem to fix: what is still to do is the section itself.
   const fix = item?.problem && (item.state === 'invalid' || item.state === 'rejected')
   return (
@@ -101,7 +98,7 @@ function Block({ id, title, item, description, children }: { id: string; title: 
         <h2 id={`${id}-title`} className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
           {title}
         </h2>
-        {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
+        {tone && <Badge tone={tone}>{t(`business.badge.${item!.state}`)}</Badge>}
       </div>
       {description && <p className="mt-2 max-w-2xl text-sm text-foreground-secondary">{description}</p>}
       {fix && <p className="mt-2 text-sm text-[#8a2e1f]">{item!.problem}</p>}
@@ -111,11 +108,12 @@ function Block({ id, title, item, description, children }: { id: string; title: 
 }
 
 function Field({ id, label, optional, hint, error, className = '', children }: { id: string; label: string; optional?: boolean; hint?: ReactNode; error?: string; className?: string; children: ReactNode }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div className={className}>
       <label htmlFor={id} className={fieldLabel}>
         {label}
-        {optional && <span className="font-normal text-foreground-muted"> (optional)</span>}
+        {optional && <span className="font-normal text-foreground-muted"> {t('business.optional')}</span>}
       </label>
       {children}
       {error ? (
@@ -149,7 +147,8 @@ function TextField({ id, label, value, onChange, error, hint, locked, optional, 
   className?: string
   input?: InputHTMLAttributes<HTMLInputElement>
 }) {
-  const note = locked ? LOCKED : hint
+  const t = useTranslations('controller.ecom')
+  const note = locked ? t('business.locked') : hint
   return (
     <Field id={id} label={label} optional={optional} hint={note} error={error} className={className}>
       <input
@@ -165,20 +164,25 @@ function TextField({ id, label, value, onChange, error, hint, locked, optional, 
   )
 }
 
-function SaveRow({ dirty, busy, onSave, error, label = 'Save' }: { dirty: boolean; busy: boolean; onSave: () => void; error?: string; label?: string }) {
+function SaveRow({ dirty, busy, onSave, error, label }: { dirty: boolean; busy: boolean; onSave: () => void; error?: string; label?: string }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
       <button type="button" className={primaryBtn} disabled={!dirty || busy} onClick={onSave}>
         {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-        {busy ? 'Saving…' : label}
+        {busy ? t('business.saving') : (label ?? t('business.save'))}
       </button>
-      {dirty && !busy && <span className="text-xs text-foreground-muted">Unsaved changes</span>}
+      {dirty && !busy && <span className="text-xs text-foreground-muted">{t('business.unsaved')}</span>}
       {error && <p className="w-full text-sm text-[#8a2e1f]">{error}</p>}
     </div>
   )
 }
 
+// i18n-keys: controller.ecom.business.errors.*, controller.ecom.business.gstExempt.*, controller.ecom.business.entity.*, controller.ecom.business.purposes.*, controller.ecom.business.volumes.*
+// i18n-keys: controller.ecom.business.docs.*, controller.ecom.business.pan.issuedTo.*, controller.ecom.business.messaging.policy.*, controller.ecom.business.apiError.*, controller.ecom.business.badge.*
 export default function BusinessClient({ initial, focus, slug, hasStore, today }: { initial: KybView; focus: KybService | null; slug: string; hasStore: boolean; today: string }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const router = useRouter()
   const { showToast } = useToast()
   const [kyb, setKyb] = useState(initial)
@@ -206,7 +210,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   const pending = kyb.docs.some(d => d.analysisStatus === 'pending')
   useEffect(() => {
     if (!pending || polls >= MAX_POLLS) return
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const g = gen.current
       const r = await kybCall('/api/ecom/kyb')
       if (r.ok && g === gen.current) {
@@ -215,7 +219,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
       }
       setPolls(n => n + 1)
     }, POLL_MS)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [pending, polls])
 
   // A service becoming ready (or not) changes the console's banner and the Services page.
@@ -239,7 +243,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
     if (!r.ok) {
       const mine = Object.keys(r.fields).some(k => keys.some(x => k === x || k.startsWith(`${x}.`)))
       setErrs(e => ({ ...e, ...r.fields }))
-      if (!mine) showToast(r.error, 'error')
+      if (!mine) showToast(r.fallback ? t(`business.apiError.${r.fallback}`) : r.error, 'error')
       return null
     }
     apply(r.kyb)
@@ -263,13 +267,13 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
     clear('entityType', 'authorizedDesignation')
   }
   async function saveDetails() {
-    const bad = Object.fromEntries(changedDetails.flatMap(k => (DETAIL_RULES[k] && !DETAIL_RULES[k]![0](details[k]) ? [[k, DETAIL_RULES[k]![1]]] : [])))
+    const bad = Object.fromEntries(changedDetails.flatMap(k => (DETAIL_RULES[k] && !DETAIL_RULES[k]!(details[k]) ? [[k, t(`business.errors.${k}`)]] : [])))
     if (Object.keys(bad).length) return setErrs(e => ({ ...e, ...bad }))
     // Every filled-in field goes, not only the changed ones: answers carried over from an older application (an
     // address read off the one-line address) are only derived until saved.
     const sent = DETAIL_KEYS.filter(k => !locked.has(k) && (details[k].trim() || changedDetails.includes(k)))
     const body = Object.fromEntries(sent.map(k => [k, details[k].trim() || null]))
-    const next = await save('details', body, DETAIL_KEYS, 'Business details saved.')
+    const next = await save('details', body, DETAIL_KEYS, t('business.saved.details'))
     if (next) setDetails(detailsFrom(next.profile))
   }
 
@@ -285,7 +289,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   async function savePan() {
     setPanLeft(true)
     if (!panCheck.ok) return
-    const next = await save('pan', { pan: panValue }, ['pan'], 'PAN saved.')
+    const next = await save('pan', { pan: panValue }, ['pan'], t('business.saved.pan'))
     if (next) setPan(str(next.profile.pan))
   }
 
@@ -307,22 +311,22 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
     clear(...keys)
   }
   async function saveGst() {
-    if (gst.registered === null) return setErrs(e => ({ ...e, gstRegistered: 'Tell us whether the business is registered for GST.' }))
+    if (gst.registered === null) return setErrs(e => ({ ...e, gstRegistered: t('business.errors.gstRegistered') }))
     const body: Record<string, unknown> = {}
     if (!registeredLocked) body.gstRegistered = gst.registered
     if (gst.registered) {
       if (!gstinLocked) {
         setGstinLeft(true)
-        if (!gstinValue) return setErrs(e => ({ ...e, gstin: 'Enter your GSTIN.' }))
+        if (!gstinValue) return setErrs(e => ({ ...e, gstin: t('business.errors.gstin') }))
         if (!gstinCheck.ok) return
         body.gstin = gstinValue
       }
     } else {
-      if (!gst.reason) return setErrs(e => ({ ...e, gstExemptReason: 'Tell us why the business isn’t registered for GST.' }))
+      if (!gst.reason) return setErrs(e => ({ ...e, gstExemptReason: t('business.errors.gstExemptReason') }))
       body.gstExemptReason = gst.reason
       body.gstExemptNote = gst.note.trim() || null
     }
-    const next = await save('gst', body, ['gstRegistered', 'gstin', 'gstExemptReason', 'gstExemptNote'], 'GST details saved.')
+    const next = await save('gst', body, ['gstRegistered', 'gstin', 'gstExemptReason', 'gstExemptNote'], t('business.saved.gst'))
     if (next) setGst(gstFrom(next.profile))
   }
 
@@ -332,8 +336,8 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   async function saveWebsite() {
     const w = website.trim()
     const problem = websiteProblem(w)
-    if (problem) return setErrs(e => ({ ...e, website: problem }))
-    const next = await save('website', { website: w }, ['website'], 'Website saved.')
+    if (problem) return setErrs(e => ({ ...e, website: t(w ? 'business.website.invalid' : 'business.website.missing') }))
+    const next = await save('website', { website: w }, ['website'], t('business.saved.website'))
     if (next) setWebsite(str(next.profile.website))
   }
   const savedUsage = usageFrom(p)
@@ -344,33 +348,35 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   }
   async function saveUsage() {
     const bad: Record<string, string> = {}
-    if (!usage.purposes.length) bad['messagingUse.purposes'] = 'Pick what you will send.'
-    if (!usage.volume) bad['messagingUse.volume'] = 'Pick how many messages you expect to send.'
-    if (usage.optIn.trim().length < 15) bad['messagingUse.optIn'] = 'Describe how people agree to receive your messages.'
-    if (usage.sample.trim().length < 10) bad['messagingUse.sample'] = 'Add one message you will send.'
-    if (!usage.accept) bad['messagingUse.accept'] = 'Accept the messaging policy.'
+    if (!usage.purposes.length) bad['messagingUse.purposes'] = t('business.errors.purposes')
+    if (!usage.volume) bad['messagingUse.volume'] = t('business.errors.volume')
+    if (usage.optIn.trim().length < 15) bad['messagingUse.optIn'] = t('business.errors.optIn')
+    if (usage.sample.trim().length < 10) bad['messagingUse.sample'] = t('business.errors.sample')
+    if (!usage.accept) bad['messagingUse.accept'] = t('business.errors.accept')
     if (Object.keys(bad).length) return setErrs(e => ({ ...e, ...bad }))
-    const next = await save('messaging', { messagingUse: { ...usage, optIn: usage.optIn.trim(), sample: usage.sample.trim() } }, ['messagingUse'], 'Saved how you will message people.')
+    const next = await save('messaging', { messagingUse: { ...usage, optIn: usage.optIn.trim(), sample: usage.sample.trim() } }, ['messagingUse'], t('business.saved.messaging'))
     if (next) setUsage(usageFrom(next.profile))
   }
 
   // ── Documents ──
-  const docOf = (t: string) => kyb.docs.find(d => d.docType === t)
+  const docOf = (type: string) => kyb.docs.find(d => d.docType === type)
   const stalled = pending && polls >= MAX_POLLS
-  const nameBlock = !p.legalName ? 'Save your business details first: documents are checked against your legal name.' : null
+  const nameBlock = !p.legalName ? t('business.nameBlock') : null
   const docProps = { today, stalled, onKyb: apply }
   const regOptions = registrationDocsFor(savedEntity)
   const regDocs = kyb.docs.filter(d => REGISTRATION_DOCS.includes(d.docType))
   const regUsed = regOptions.some(o => regDocs.some(d => d.docType === o))
   const regChoice = regPick && regOptions.includes(regPick) ? regPick : regOptions.length === 1 ? regOptions[0] : null
-  const entityLabel = (ENTITY_TYPES.find(e => e.id === savedEntity)?.label ?? 'business').toLowerCase()
+  // English reads the type mid-sentence in lower case.
+  const entityName = savedEntity ? t(`business.entity.${savedEntity}`) : ''
+  const entityLabel = locale === 'en' ? entityName.toLowerCase() : entityName
   const regCards = regDocs.map(d => (
     <DocCard
       key={d.docType}
       docType={d.docType}
       doc={d}
       removable
-      note={savedEntity && !regOptions.includes(d.docType) ? `This proof doesn’t suit a ${entityLabel}. Remove it and upload one that does.` : null}
+      note={savedEntity && !regOptions.includes(d.docType) ? t('business.registration.unsuited', { entity: entityLabel }) : null}
       blocked={nameBlock}
       {...docProps}
     />
@@ -380,79 +386,80 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
   const ORDER: KybService[] = ['messaging', 'documents', 'store']
   const shown = ORDER.filter(s => s !== 'store' || kyb.services.store?.active).sort((a, b) => Number(b === focus) - Number(a === focus))
   const regItem = kyb.items.registration
-  const regBadge = regItem ? ITEM_BADGE[regItem.state] : null
+  const regTone = regItem ? ITEM_TONE[regItem.state] : null
+  const gstReasons = GST_EXEMPT_REASONS.map(r => ({ value: r.id, label: t(`business.gstExempt.${r.id}`) }))
 
   return (
     <div className="space-y-6">
       {kyb.reviewerNote && (
         <div className={`${noteCls} ${kyb.status === 'rejected' ? 'bg-[#f2d4cd] text-[#8a2e1f]' : 'org-peach text-foreground'}`}>
-          <span className="font-semibold">Note from our review: </span>
+          <span className="font-semibold">{t('business.reviewNote')} </span>
           <span className="whitespace-pre-line">{kyb.reviewerNote}</span>
         </div>
       )}
 
       <VerificationChecklist kyb={kyb} services={shown} showcase={!!kyb.services.showcase?.active} />
 
-      <Block id="kyb-profile" title="Business details" item={kyb.items.profile} description="As registered with the government. Your documents are checked against these.">
+      <Block id="kyb-profile" title={t('business.items.profile')} item={kyb.items.profile} description={t('business.details.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-legal-name"
-            label="Legal name"
+            label={t('business.fields.legalName')}
             value={details.legalName}
             onChange={v => setDetail('legalName', v)}
             error={errs.legalName}
             locked={locked.has('legalName')}
-            hint="Exactly as on your PAN or registration."
+            hint={t('business.fields.legalNameHint')}
             input={{ maxLength: 200, autoComplete: 'organization' }}
           />
           <TextField
             id="kyb-trade-name"
-            label="Trade name"
+            label={t('business.fields.tradeName')}
             optional
             value={details.tradeName}
             onChange={v => setDetail('tradeName', v)}
             error={errs.tradeName}
-            hint="The name customers know you by, if it is different."
+            hint={t('business.fields.tradeNameHint')}
             input={{ maxLength: 200 }}
           />
-          <Field id="kyb-entity" label="Business type" error={errs.entityType} hint={locked.has('entityType') ? LOCKED : undefined}>
+          <Field id="kyb-entity" label={t('business.fields.entityType')} error={errs.entityType} hint={locked.has('entityType') ? t('business.locked') : undefined}>
             <AdminSelect
               id="kyb-entity"
               value={details.entityType}
               disabled={locked.has('entityType')}
-              placeholder="Pick the business type"
-              options={ENTITY_TYPES.map(e => ({ value: e.id, label: e.label }))}
+              placeholder={t('business.fields.entityPlaceholder')}
+              options={ENTITY_TYPES.map(e => ({ value: e.id, label: t(`business.entity.${e.id}`) }))}
               onChange={setEntity}
             />
           </Field>
-          <Field id="kyb-mobile" label="Mobile" optional error={errs.mobile} hint="For calls about your verification.">
+          <Field id="kyb-mobile" label={t('business.fields.mobile')} optional error={errs.mobile} hint={t('business.fields.mobileHint')}>
             <PhoneInput id="kyb-mobile" value={details.mobile} onChange={v => setDetail('mobile', v)} inputClassName={`${fieldInput} min-w-0 flex-1`} />
           </Field>
           <TextField
             id="kyb-address"
             className="sm:col-span-2"
-            label="Address"
+            label={t('business.fields.address')}
             value={details.addressLine}
             onChange={v => setDetail('addressLine', v)}
             error={errs.addressLine}
-            hint="Building, street and area, as on your registration."
+            hint={t('business.fields.addressHint')}
             input={{ maxLength: 300, autoComplete: 'street-address' }}
           />
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <TextField id="kyb-city" label="City" value={details.city} onChange={v => setDetail('city', v)} error={errs.city} input={{ maxLength: 100, autoComplete: 'address-level2' }} />
-          <Field id="kyb-state" label="State" error={errs.state}>
+          <TextField id="kyb-city" label={t('business.fields.city')} value={details.city} onChange={v => setDetail('city', v)} error={errs.city} input={{ maxLength: 100, autoComplete: 'address-level2' }} />
+          <Field id="kyb-state" label={t('business.fields.state')} error={errs.state}>
             <AdminSelect
               id="kyb-state"
               value={details.state}
-              placeholder="Pick the state"
+              placeholder={t('business.fields.statePlaceholder')}
               options={[...(details.state && !INDIAN_STATES.includes(details.state) ? [details.state] : []), ...INDIAN_STATES].map(s => ({ value: s, label: s }))}
               onChange={v => setDetail('state', v)}
             />
           </Field>
           <TextField
             id="kyb-pincode"
-            label="PIN code"
+            label={t('business.fields.pincode')}
             value={details.pincode}
             error={errs.pincode}
             input={{ inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 6 }}
@@ -467,41 +474,41 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-signatory"
-            label="Authorised signatory"
+            label={t('business.fields.signatory')}
             value={details.authorizedName}
             onChange={v => setDetail('authorizedName', v)}
             error={errs.authorizedName}
-            hint="The person who signs for the business. For a proprietorship, the proprietor."
+            hint={t('business.fields.signatoryHint')}
             input={{ maxLength: 120, autoComplete: 'name' }}
           />
           <TextField
             id="kyb-designation"
-            label="Designation"
+            label={t('business.fields.designation')}
             optional
             value={details.authorizedDesignation}
             onChange={v => setDetail('authorizedDesignation', v)}
             error={errs.authorizedDesignation}
-            hint="Proprietor, partner, director…"
+            hint={t('business.fields.designationHint')}
             input={{ maxLength: 80 }}
           />
         </div>
         <SaveRow dirty={changedDetails.length > 0} busy={saving === 'details'} onSave={saveDetails} />
       </Block>
 
-      <Block id="kyb-pan" title="PAN" item={kyb.items.pan} description="The business’s Permanent Account Number. A sole proprietorship uses the proprietor’s own PAN.">
+      <Block id="kyb-pan" title={t('business.items.pan')} item={kyb.items.pan} description={t('business.pan.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-pan-number"
-            label="PAN"
+            label={t('business.items.pan')}
             value={panValue}
             locked={panLocked}
             error={panError}
             hint={
               savedEntity && draftEntity && savedEntity !== draftEntity
-                ? 'You changed the business type above. Save the business details first: the PAN is checked against the saved type.'
+                ? t('business.pan.changedType')
                 : panCheck.ok
-                  ? `Issued to ${PAN_HOLDERS[panValue[3]]}.`
-                  : 'Like ABCDE1234F.'
+                  ? t(`business.pan.issuedTo.${panValue[3]}`)
+                  : t('business.pan.example')
             }
             input={{ autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, maxLength: 14, onBlur: () => setPanLeft(true) }}
             onChange={v => {
@@ -512,31 +519,31 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         </div>
         {!panLocked && <SaveRow dirty={panDirty} busy={saving === 'pan'} onSave={savePan} />}
         <div className="mt-5">
-          <DocCard docType="pan_card" doc={docOf('pan_card')} blocked={nameBlock ?? (!p.pan ? 'Save your PAN above first: the card is checked against it.' : null)} {...docProps} />
+          <DocCard docType="pan_card" doc={docOf('pan_card')} blocked={nameBlock ?? (!p.pan ? t('business.pan.saveFirst') : null)} {...docProps} />
         </div>
       </Block>
 
       <Block
         id="kyb-gst"
-        title="GST registration"
+        title={t('business.items.gst')}
         item={kyb.items.gst}
-        description="A business registered for GST uploads its certificate. One that isn’t tells us why and uploads a registration proof instead."
+        description={t('business.gst.description')}
       >
         <div>
           <p className={fieldLabel} id="kyb-gst-q">
-            Is the business registered for GST?
+            {t('business.gst.question')}
           </p>
           <ChoiceChips
-            ariaLabel="Is the business registered for GST?"
+            ariaLabel={t('business.gst.question')}
             size="md"
             value={gst.registered === null ? null : gst.registered ? 'yes' : 'no'}
             onChange={v => setG({ registered: v === 'yes' }, 'gstRegistered', 'gstin', 'gstExemptReason')}
             options={[
-              { value: 'yes', label: 'Yes', disabled: registeredLocked },
-              { value: 'no', label: 'No', disabled: registeredLocked },
+              { value: 'yes', label: t('business.yes'), disabled: registeredLocked },
+              { value: 'no', label: t('business.no'), disabled: registeredLocked },
             ]}
           />
-          {registeredLocked && <p className="mt-1 text-xs text-foreground-muted">{LOCKED}</p>}
+          {registeredLocked && <p className="mt-1 text-xs text-foreground-muted">{t('business.locked')}</p>}
           {errs.gstRegistered && <p className={errCls}>{errs.gstRegistered}</p>}
         </div>
 
@@ -549,7 +556,7 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                 value={gstinValue}
                 locked={gstinLocked}
                 error={gstinError}
-                hint={gstinValue && gstinCheck.ok ? `Registered in ${gstinParts(gstinValue).state}.` : 'The 15-character number on your GST certificate.'}
+                hint={gstinValue && gstinCheck.ok ? t('business.gst.registeredIn', { state: gstinParts(gstinValue).state }) : t('business.gst.gstinHint')}
                 input={{ autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, maxLength: 20, onBlur: () => setGstinLeft(true) }}
                 onChange={v => setG({ gstin: idChars(v, 15) }, 'gstin')}
               />
@@ -559,12 +566,12 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
               <DocCard
                 docType="gst_cert"
                 doc={docOf('gst_cert')}
-                blocked={nameBlock ?? (!(p.gstRegistered && p.gstin) ? 'Save your GSTIN above first: the certificate is checked against it.' : null)}
+                blocked={nameBlock ?? (!(p.gstRegistered && p.gstin) ? t('business.gst.saveFirst') : null)}
                 {...docProps}
               />
               {regCards.length > 0 && (
                 <>
-                  <p className="pt-2 text-sm text-foreground-secondary">You don’t need a registration proof with GST. Remove this one, or leave it for the reviewer.</p>
+                  <p className="pt-2 text-sm text-foreground-secondary">{t('business.gst.noProofNeeded')}</p>
                   {regCards}
                 </>
               )}
@@ -575,10 +582,10 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         {gst.registered === false && (
           <>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="kyb-gst-reason" label="Why isn’t it registered?" error={errs.gstExemptReason}>
-                <AdminSelect id="kyb-gst-reason" value={gst.reason} placeholder="Pick a reason" options={GST_REASONS} onChange={v => setG({ reason: v }, 'gstExemptReason')} />
+              <Field id="kyb-gst-reason" label={t('business.gst.whyNot')} error={errs.gstExemptReason}>
+                <AdminSelect id="kyb-gst-reason" value={gst.reason} placeholder={t('business.gst.reasonPlaceholder')} options={gstReasons} onChange={v => setG({ reason: v }, 'gstExemptReason')} />
               </Field>
-              <Field id="kyb-gst-note" label="Anything to add" optional error={errs.gstExemptNote} className="sm:col-span-2">
+              <Field id="kyb-gst-note" label={t('business.gst.anythingToAdd')} optional error={errs.gstExemptNote} className="sm:col-span-2">
                 <textarea
                   id="kyb-gst-note"
                   rows={2}
@@ -594,12 +601,12 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
 
             <div id="kyb-registration" className="mt-6 scroll-mt-24 border-t border-border-default/60 pt-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">Registration proof</h3>
-                {regBadge && <Badge tone={regBadge.tone}>{regBadge.label}</Badge>}
+                <h3 className="text-sm font-semibold text-foreground">{t('business.items.registration')}</h3>
+                {regTone && <Badge tone={regTone}>{t(`business.badge.${regItem!.state}`)}</Badge>}
               </div>
               <p className="mt-1 text-sm text-foreground-secondary">
-                Without GST, the business shows it exists with one of these.
-                {!savedEntity && ' Save your business type above to see the ones that suit it.'}
+                {t('business.registration.intro')}
+                {!savedEntity && <> {t('business.registration.saveType')}</>}
               </p>
               {regItem?.problem && (regItem.state === 'invalid' || regItem.state === 'rejected') && <p className="mt-1 text-sm text-[#8a2e1f]">{regItem.problem}</p>}
               <div className="mt-4 space-y-3">
@@ -608,11 +615,11 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
                   <>
                     {regOptions.length > 1 && (
                       <ChoiceCards
-                        ariaLabel="Registration proof"
+                        ariaLabel={t('business.items.registration')}
                         columns="grid-cols-1 sm:grid-cols-2"
                         value={regChoice}
                         onChange={setRegPick}
-                        options={regOptions.map(o => ({ value: o, label: KYB_DOCS[o].label, description: KYB_DOCS[o].hint }))}
+                        options={regOptions.map(o => ({ value: o, label: t(`business.docs.${o}.label`), description: t(`business.docs.${o}.hint`) }))}
                       />
                     )}
                     {regChoice && <DocCard key={regChoice} docType={regChoice} blocked={nameBlock} {...docProps} />}
@@ -624,14 +631,14 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
         )}
       </Block>
 
-      <Block id="kyb-website" title="Website" item={kyb.items.website} description="Where your business presents itself online. Carriers and WhatsApp look at it before they allow business messages.">
+      <Block id="kyb-website" title={t('business.items.website')} item={kyb.items.website} description={t('business.website.description')}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
             id="kyb-website-url"
-            label="Website or business page"
+            label={t('business.website.label')}
             value={website}
             error={errs.website}
-            hint="A social media page works too, if it shows the business."
+            hint={t('business.website.hint')}
             input={{ type: 'url', inputMode: 'url', autoComplete: 'url', placeholder: 'https://yourbusiness.in', maxLength: 255 }}
             onChange={v => {
               setWebsite(v)
@@ -648,38 +655,38 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
               clear('website')
             }}
           >
-            Use your store, {suggested.replace('https://', '')}
+            {t('business.website.useStore', { host: suggested.replace('https://', '') })}
           </button>
         )}
         <SaveRow dirty={websiteDirty} busy={saving === 'website'} onSave={saveWebsite} />
       </Block>
 
-      <Block id="kyb-messaging" title="How you will message people" item={kyb.items.messaging_use} description="What you will send and to whom. Carriers and Meta ask Jeffi for this before your messages go out.">
+      <Block id="kyb-messaging" title={t('business.items.messaging_use')} item={kyb.items.messaging_use} description={t('business.messaging.description')}>
         <div className="space-y-5">
           <div>
-            <p className={fieldLabel}>What you will send</p>
+            <p className={fieldLabel}>{t('business.messaging.whatSend')}</p>
             <ChoiceChips<string>
               multiple
-              ariaLabel="What you will send"
+              ariaLabel={t('business.messaging.whatSend')}
               size="md"
               value={usage.purposes}
               onChange={v => setU('purposes', v)}
-              options={MESSAGING_PURPOSES.map(o => ({ value: o.id, label: o.label }))}
+              options={MESSAGING_PURPOSES.map(o => ({ value: o.id, label: t(`business.purposes.${o.id}`) }))}
             />
             {errs['messagingUse.purposes'] && <p className={errCls}>{errs['messagingUse.purposes']}</p>}
           </div>
           <div>
-            <p className={fieldLabel}>Messages a month</p>
+            <p className={fieldLabel}>{t('business.messaging.perMonth')}</p>
             <ChoiceChips<string>
-              ariaLabel="Messages a month"
+              ariaLabel={t('business.messaging.perMonth')}
               size="md"
               value={usage.volume || null}
               onChange={v => setU('volume', v)}
-              options={MESSAGING_VOLUMES.map(o => ({ value: o.id, label: o.label }))}
+              options={MESSAGING_VOLUMES.map(o => ({ value: o.id, label: t(`business.volumes.${o.id}`) }))}
             />
             {errs['messagingUse.volume'] && <p className={errCls}>{errs['messagingUse.volume']}</p>}
           </div>
-          <Field id="kyb-optin" label="How people agree to hear from you" error={errs['messagingUse.optIn']} hint="For example: customers tick a box at checkout to get order updates on WhatsApp.">
+          <Field id="kyb-optin" label={t('business.messaging.optInLabel')} error={errs['messagingUse.optIn']} hint={t('business.messaging.optInHint')}>
             <textarea
               id="kyb-optin"
               rows={3}
@@ -690,14 +697,14 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
               {...described('kyb-optin', errs['messagingUse.optIn'], true)}
             />
           </Field>
-          <Field id="kyb-sample" label="One message you will send" error={errs['messagingUse.sample']} hint="Write it as people will see it.">
+          <Field id="kyb-sample" label={t('business.messaging.sampleLabel')} error={errs['messagingUse.sample']} hint={t('business.messaging.sampleHint')}>
             <textarea
               id="kyb-sample"
               rows={3}
               maxLength={1000}
               className={fieldInput}
               value={usage.sample}
-              placeholder="Hi Priya, your order #1042 has shipped and arrives by Friday. Track it here: …"
+              placeholder={t('business.messaging.samplePlaceholder')}
               onChange={e => setU('sample', e.target.value)}
               {...described('kyb-sample', errs['messagingUse.sample'], true)}
             />
@@ -706,18 +713,18 @@ export default function BusinessClient({ initial, focus, slug, hasStore, today }
             <label className="flex items-start gap-3 text-sm text-foreground">
               <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={usage.accept} onChange={e => setU('accept', e.target.checked)} aria-describedby="kyb-policy" />
               <span>
-                <span className="font-semibold">I accept Jeffi’s messaging policy.</span>
+                <span className="font-semibold">{t('business.messaging.accept')}</span>
                 {savedUsage.accept && p.messagingUse?.acceptedAt && (
                   <span className="text-foreground-muted">
                     {' '}
-                    Accepted on {new Date(p.messagingUse.acceptedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}.
+                    {t('business.messaging.acceptedOn', { date: formatDate(p.messagingUse.acceptedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
                   </span>
                 )}
               </span>
             </label>
             <ul id="kyb-policy" className="ml-7 mt-2 list-disc space-y-1 pl-4 text-xs text-foreground-secondary">
-              {POLICY.map(t => (
-                <li key={t}>{t}</li>
+              {POLICY.map(line => (
+                <li key={line}>{t(`business.messaging.policy.${line}`)}</li>
               ))}
             </ul>
             {errs['messagingUse.accept'] && <p className={`${errCls} ml-7`}>{errs['messagingUse.accept']}</p>}

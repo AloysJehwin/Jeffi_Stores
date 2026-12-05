@@ -1,5 +1,6 @@
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, cleanSocials, socialUrl, whatsappDigits, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import { isValidPhone } from '../_ui/phone'
+import type { Say } from './kyb'
 
 // The Store step's site details: what the generated site shows (tagline, story, contacts, social links). The draft
 // keeps them as typed; submit sends them cleaned.
@@ -53,17 +54,25 @@ export function initialStoreDetails(init: Record<string, any>, ownerEmail: strin
 
 export const whatsappOf = (c: StoreContact) => (c.whatsappSame ? c.phone : c.whatsapp)
 
+// i18n-keys: controller.ecom.onboard.checks.*
+const word = (say: Say | undefined, key: string, english: string, values?: Record<string, string>) =>
+  say ? say(`onboard.checks.${key}`, values) : english
+
 /** The first thing to fix, in the order the step shows them; null when the details are complete. */
-export function storeDetailsProblem(d: StoreDetails): string | null {
+export function storeDetailsProblem(d: StoreDetails, say?: Say): string | null {
   const c = d.contact
-  if (!c.phone) return 'Add a phone number customers can call.'
-  if (!isValidPhone(c.phone)) return 'Check the store phone number.'
+  if (!c.phone) return word(say, 'storePhoneMissing', 'Add a phone number customers can call.')
+  if (!isValidPhone(c.phone)) return word(say, 'storePhone', 'Check the store phone number.')
   const wa = whatsappOf(c)
-  if (wa && (!isValidPhone(wa) || whatsappDigits(wa) === null)) return 'Check the WhatsApp number.'
-  if (!c.email.trim()) return 'Add an email customers can write to.'
-  if (!EMAIL.test(c.email.trim())) return 'Check the store email.'
-  if (c.pincode && !/^\d{6}$/.test(c.pincode)) return 'The PIN code must be 6 digits.'
-  for (const n of STORE_SOCIAL_NETWORKS) if (socialUrl(n, d.socials[n]) === null) return `Check the ${STORE_SOCIAL_LABELS[n]} link or handle.`
+  if (wa && (!isValidPhone(wa) || whatsappDigits(wa) === null)) return word(say, 'whatsapp', 'Check the WhatsApp number.')
+  if (!c.email.trim()) return word(say, 'storeEmailMissing', 'Add an email customers can write to.')
+  if (!EMAIL.test(c.email.trim())) return word(say, 'storeEmail', 'Check the store email.')
+  if (c.pincode && !/^\d{6}$/.test(c.pincode)) return word(say, 'storePin', 'The PIN code must be 6 digits.')
+  for (const n of STORE_SOCIAL_NETWORKS)
+    if (socialUrl(n, d.socials[n]) === null) {
+      const network = STORE_SOCIAL_LABELS[n]
+      return word(say, 'social', `Check the ${network} link or handle.`, { network })
+    }
   return null
 }
 

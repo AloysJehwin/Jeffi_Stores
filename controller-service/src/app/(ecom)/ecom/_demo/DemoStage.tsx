@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import clsx from 'clsx'
 import { Play, Pause } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { BrowserFrame } from '@controller/app/(ecom)/ecom/BrowserFrame'
 import { DemoProvider, useDemo } from './store'
 import StorefrontSurface from './StorefrontSurface'
@@ -34,6 +35,7 @@ function SurfaceFade({ surfaceKey, reduced, children }: { surfaceKey: string; re
 }
 
 function FlowTabs() {
+  const t = useTranslations('controller.ecom')
   const { flow, flows, isPlaying, actions } = useDemo()
   const rowRef = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
@@ -68,7 +70,8 @@ function FlowTabs() {
                   active ? 'ecom-accent-bg text-white' : 'org-sand org-sand-hover text-foreground'
                 )}
               >
-                {f.title}
+                {/* i18n-keys: controller.ecom.demo.flows.* */}
+                {t(`demo.flows.${f.id}.title`)}
               </button>
             )
           })}
@@ -82,7 +85,7 @@ function FlowTabs() {
       <button
         type="button"
         onClick={isPlaying ? actions.pause : actions.play}
-        aria-label={isPlaying ? 'Pause demo' : 'Play demo'}
+        aria-label={isPlaying ? t('demo.controls.pause') : t('demo.controls.play')}
         className="shrink-0 flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full org-sand org-sand-hover ecom-accent-text"
       >
         {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
@@ -93,6 +96,7 @@ function FlowTabs() {
 
 // Dots on a hairline; always 4 slots so 3-chapter flows don't change the row width or height.
 function Stepper() {
+  const t = useTranslations('controller.ecom')
   const { chapter, chapters, flow, actions } = useDemo()
   const steps = chapters.filter(c => c.flow === flow)
   const activePos = steps.findIndex(c => c.id === chapter.id)
@@ -126,7 +130,8 @@ function Stepper() {
                 active ? 'font-bold text-foreground' : 'text-foreground-muted'
               )}
             >
-              {c.title}
+              {/* i18n-keys: controller.ecom.demo.chapters.* */}
+              {t(`demo.chapters.${c.id}.title`)}
             </div>
           </button>
         )
@@ -136,16 +141,18 @@ function Stepper() {
 }
 
 function StageInner() {
+  const t = useTranslations('controller.ecom')
   const { chapter, reducedMotion } = useDemo()
 
   const isStorefront = chapter.surface === 'storefront'
-  const caption = isStorefront ? 'novastore.jeffistores.in' : `admin - ${chapter.title}`
+  const title = t(`demo.chapters.${chapter.id}.title`)
+  const caption = isStorefront ? 'novastore.jeffistores.in' : t('demo.controls.adminCaption', { title })
 
   return (
     <div className="w-full flex flex-col">
       <FlowTabs />
 
-      <BrowserFrame alt={chapter.title} caption={caption} className="w-full relative mt-2">
+      <BrowserFrame alt={title} caption={caption} className="w-full relative mt-2">
         <div className="h-[560px] lg:h-[620px] overflow-hidden">
           <SurfaceFade surfaceKey={chapter.surface} reduced={reducedMotion}>
             {isStorefront ? <StorefrontSurface /> : <AdminSurface />}
@@ -157,7 +164,7 @@ function StageInner() {
         <Stepper />
       </div>
       <p className="mt-1 min-h-[2.5rem] text-sm text-foreground-secondary break-words sm:mt-0 sm:h-6 sm:min-h-0 sm:text-base sm:truncate">
-        <span className="font-semibold text-foreground">{chapter.title}</span> — {chapter.blurb}
+        <span className="font-semibold text-foreground">{title}</span> — {t(`demo.chapters.${chapter.id}.blurb`)}
       </p>
     </div>
   )

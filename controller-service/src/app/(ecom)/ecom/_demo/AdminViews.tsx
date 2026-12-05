@@ -2,6 +2,8 @@
 
 import { type ReactNode } from 'react'
 import clsx from 'clsx'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import {
   Boxes,
   ClipboardList,
@@ -24,13 +26,19 @@ import {
   RETURN_REQUEST,
   QUOTE,
   RFQ,
+  demoDate,
 } from './data'
 
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
   'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
-export const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
+export const rupees = (n: number) => '₹' + formatNumber(Math.round(n))
 
+const STOCK_KEY: Record<string, string> = {
+  'In Stock': 'inStock',
+  'Low Stock': 'lowStock',
+  'Out of Stock': 'outOfStock',
+}
 const STOCK_TONE: Record<string, string> = {
   'In Stock': 'org-sage org-sage-text',
   'Low Stock': 'org-peach org-brown',
@@ -91,7 +99,8 @@ export function Kv({
   )
 }
 function Note() {
-  return <p className="text-[11px] text-foreground-muted mt-3 shrink-0">Demo only. Dummy data, no live network.</p>
+  const t = useTranslations('controller.ecom')
+  return <p className="text-[11px] text-foreground-muted mt-3 shrink-0">{t('demo.note')}</p>
 }
 
 export type Col = {
@@ -162,6 +171,7 @@ export function DataTable({
   )
 }
 function Steps({ steps, idx }: { steps: string[]; idx: number }) {
+  const t = useTranslations('controller.ecom')
   return (
     <ol className="space-y-1.5">
       {steps.map((s, i) => (
@@ -173,7 +183,8 @@ function Steps({ steps, idx }: { steps: string[]; idx: number }) {
             )}
           />
           <span className={i <= idx ? 'text-foreground font-medium' : 'text-foreground-muted'}>
-            {s.replace('_', ' ')}
+            {/* i18n-keys: controller.ecom.demo.state.* */}
+            {t(`demo.state.${s}`)}
           </span>
         </li>
       ))}
@@ -182,14 +193,15 @@ function Steps({ steps, idx }: { steps: string[]; idx: number }) {
 }
 
 export function InventoryView() {
+  const t = useTranslations('controller.ecom')
   const value = STOCK_ROWS.reduce((s, r) => s + r.onHand, 0)
   const low = STOCK_ROWS.filter(r => r.status !== 'In Stock').length
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<Boxes className="w-4 h-4" />}
-        title="Inventory"
-        right={<Chip label={`${low} need attention`} tone="org-peach org-brown" />}
+        title={t('demo.tabs.inventory')}
+        right={<Chip label={t('demo.inventory.needAttention', { count: low })} tone="org-peach org-brown" />}
       />
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
@@ -201,34 +213,37 @@ export function InventoryView() {
               head: 'SKU',
               cell: r => <span className="font-mono text-xs text-foreground-secondary">{r.sku as string}</span>,
             },
-            { head: 'Product', cell: r => <span className="text-foreground">{r.name as string}</span> },
+            { head: t('demo.cols.product'), cell: r => <span className="text-foreground">{r.name as string}</span> },
             {
-              head: 'On hand',
+              head: t('demo.cols.onHand'),
               align: 'center',
               cell: r => <span className="text-foreground tabular-nums">{r.onHand as number}</span>,
             },
             {
-              head: 'Reorder',
+              head: t('demo.cols.reorder'),
               align: 'center',
               cell: r => <span className="text-foreground-muted tabular-nums">{r.threshold as number}</span>,
             },
             {
-              head: 'Status',
+              head: t('demo.cols.status'),
               align: 'right',
-              cell: r => <Chip label={r.status as string} tone={STOCK_TONE[r.status as string]} />,
+              // i18n-keys: controller.ecom.demo.stock.*
+              cell: r => <Chip label={t(`demo.stock.${STOCK_KEY[r.status as string]}`)} tone={STOCK_TONE[r.status as string]} />,
             },
           ]}
         />
       </div>
       <div className="mt-2 flex justify-between text-sm font-semibold text-foreground border-t border-border-default pt-2 shrink-0">
-        <span>Units on hand</span>
-        <span className="tabular-nums">{value.toLocaleString('en-IN')}</span>
+        <span>{t('demo.inventory.unitsOnHand')}</span>
+        <span className="tabular-nums">{formatNumber(value)}</span>
       </div>
     </div>
   )
 }
 
 export function PoView() {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { world, actions } = useDemo()
   const raised = world.poRaised
   const po = PURCHASE_ORDER
@@ -237,13 +252,13 @@ export function PoView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<ClipboardList className="w-4 h-4" />}
-        title={`Purchase order ${po.poNumber}`}
-        right={<Chip label={raised ? 'sent' : 'draft'} tone={raised ? STAGE_TONE.sent : STAGE_TONE.draft} />}
+        title={t('demo.po.title', { number: po.poNumber })}
+        right={<Chip label={raised ? t('demo.state.sent') : t('demo.state.draft')} tone={raised ? STAGE_TONE.sent : STAGE_TONE.draft} />}
       />
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mt-3 shrink-0">
-        <Kv label="Supplier" value={SUPPLIER.name} strong />
+        <Kv label={t('demo.po.supplier')} value={SUPPLIER.name} strong />
         <Kv label="GSTIN" value={SUPPLIER.gstin} className="col-span-2 order-last sm:col-span-1 sm:order-none" />
-        <Kv label="Terms" value={`${SUPPLIER.terms} days`} />
+        <Kv label={t('demo.po.terms')} value={t('demo.po.termsDays', { count: SUPPLIER.terms })} />
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
@@ -251,19 +266,19 @@ export function PoView() {
           phone={{ aside: 3 }}
           rows={po.lines as unknown as Record<string, unknown>[]}
           cols={[
-            { head: 'Item', cell: r => <span className="text-foreground">{r.name as string}</span> },
+            { head: t('demo.cols.item'), cell: r => <span className="text-foreground">{r.name as string}</span> },
             {
-              head: 'Qty',
+              head: t('demo.cols.qty'),
               align: 'center',
               cell: r => <span className="text-foreground-secondary tabular-nums">{r.ordered as number}</span>,
             },
             {
-              head: 'Rate',
+              head: t('demo.cols.rate'),
               align: 'right',
               cell: r => <span className="text-foreground-secondary tabular-nums">{rupees(r.rate as number)}</span>,
             },
             {
-              head: 'Amount',
+              head: t('demo.cols.amount'),
               align: 'right',
               cell: r => (
                 <span className="text-foreground tabular-nums">
@@ -275,12 +290,12 @@ export function PoView() {
         />
       </div>
       <div className="mt-2 flex justify-between text-sm font-semibold text-foreground border-t border-border-default pt-2 shrink-0">
-        <span>Expected {po.expected}</span>
+        <span>{t('demo.po.expected', { date: demoDate(po.expected, locale) })}</span>
         <span className="tabular-nums">{rupees(total)}</span>
       </div>
       {!raised ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.raisePo}>
-          <ClipboardList className="w-4 h-4" /> Raise PO
+          <ClipboardList className="w-4 h-4" /> {t('demo.po.raise')}
         </button>
       ) : (
         <Note />
@@ -290,6 +305,7 @@ export function PoView() {
 }
 
 export function GrnView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const received = world.goodsReceived
   const po = PURCHASE_ORDER
@@ -297,23 +313,23 @@ export function GrnView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<PackageCheck className="w-4 h-4" />}
-        title={`Goods receipt · ${po.poNumber}`}
-        right={<Chip label={received ? 'received' : 'sent'} tone={received ? STAGE_TONE.completed : STAGE_TONE.sent} />}
+        title={t('demo.grn.title', { number: po.poNumber })}
+        right={<Chip label={received ? t('demo.state.received') : t('demo.state.sent')} tone={received ? STAGE_TONE.completed : STAGE_TONE.sent} />}
       />
-      <p className="text-xs text-foreground-muted mt-1 shrink-0">From {SUPPLIER.name}</p>
+      <p className="text-xs text-foreground-muted mt-1 shrink-0">{t('demo.grn.from', { supplier: SUPPLIER.name })}</p>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
           keyOf={r => r.name as string}
           rows={po.lines as unknown as Record<string, unknown>[]}
           cols={[
-            { head: 'Item', cell: r => <span className="text-foreground">{r.name as string}</span> },
+            { head: t('demo.cols.item'), cell: r => <span className="text-foreground">{r.name as string}</span> },
             {
-              head: 'Ordered',
+              head: t('demo.cols.ordered'),
               align: 'center',
               cell: r => <span className="text-foreground-secondary tabular-nums">{r.ordered as number}</span>,
             },
             {
-              head: 'Received',
+              head: t('demo.cols.received'),
               align: 'center',
               cell: r => (
                 <span className="tabular-nums font-semibold text-foreground">
@@ -325,10 +341,10 @@ export function GrnView() {
         />
       </div>
       {received ? (
-        <p className="text-sm org-sage-text font-medium mt-2 shrink-0">Stock restored and back on shelf.</p>
+        <p className="text-sm org-sage-text font-medium mt-2 shrink-0">{t('demo.grn.restored')}</p>
       ) : (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.receiveGoods}>
-          <PackageCheck className="w-4 h-4" /> Receive goods
+          <PackageCheck className="w-4 h-4" /> {t('demo.grn.receive')}
         </button>
       )}
     </div>
@@ -336,26 +352,30 @@ export function GrnView() {
 }
 
 export function SettlementView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const s = SETTLEMENT
   const settled = world.settled
   const rows = [
-    { label: 'Gross captured', value: s.gross, tone: 'text-foreground' },
-    { label: `Platform commission (~5%)`, value: -s.commission, tone: 'text-foreground-secondary' },
-    { label: `${s.gateway} gateway fee`, value: -s.gatewayFee, tone: 'text-foreground-secondary' },
+    { label: t('demo.settlement.grossCaptured'), value: s.gross, tone: 'text-foreground' },
+    { label: t('demo.settlement.commission'), value: -s.commission, tone: 'text-foreground-secondary' },
+    { label: t('demo.settlement.gatewayFee', { gateway: s.gateway }), value: -s.gatewayFee, tone: 'text-foreground-secondary' },
   ]
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<Wallet className="w-4 h-4" />}
-        title="Settlement"
+        title={t('demo.tabs.settlement')}
         right={
-          <Chip label={settled ? 'settled' : 'captured'} tone={settled ? STAGE_TONE.completed : STAGE_TONE.sent} />
+          <Chip
+            label={settled ? t('demo.state.settled') : t('demo.state.captured')}
+            tone={settled ? STAGE_TONE.completed : STAGE_TONE.sent}
+          />
         }
       />
       <div className="grid grid-cols-2 gap-3 mt-3 shrink-0">
-        <Kv label="Gateway" value={s.gateway} strong />
-        <Kv label="Mode" value={s.isCod ? 'COD' : 'Prepaid'} />
+        <Kv label={t('demo.settlement.gateway')} value={s.gateway} strong />
+        <Kv label={t('demo.settlement.mode')} value={s.isCod ? 'COD' : t('demo.settlement.prepaid')} />
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden space-y-1.5 text-sm">
         {rows.map(r => (
@@ -366,21 +386,23 @@ export function SettlementView() {
         ))}
       </div>
       <div className="mt-2 flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-2 shrink-0">
-        <span>Your share</span>
+        <span>{t('demo.settlement.yourShare')}</span>
         <span className="tabular-nums">{rupees(s.tenantShare)}</span>
       </div>
       {!settled ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.settle}>
-          <Wallet className="w-4 h-4" /> Settle
+          <Wallet className="w-4 h-4" /> {t('demo.settlement.settle')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">Settled to your bank account.</p>
+        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.settlement.settledToBank')}</p>
       )}
     </div>
   )
 }
 
 export function GstInvoiceView() {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { world, actions } = useDemo()
   const inv = INVOICE
   if (!world.invoiceReady) {
@@ -388,16 +410,16 @@ export function GstInvoiceView() {
       <div className={clsx(PANEL, 'h-full p-6 flex flex-col items-center justify-center text-center gap-3')}>
         <ReceiptText className="w-8 h-8 ecom-accent-text" />
         <p className="text-sm text-foreground-secondary max-w-xs">
-          Generate a GST tax invoice {inv.number} with CGST and SGST split, automatically.
+          {t('demo.gst.prompt', { number: inv.number })}
         </p>
         <button className={BTN} onClick={actions.generateInvoice}>
-          <ReceiptText className="w-4 h-4" /> Generate invoice
+          <ReceiptText className="w-4 h-4" /> {t('demo.gst.generate')}
         </button>
       </div>
     )
   }
   const rows = [
-    { label: 'Taxable value', value: inv.taxable },
+    { label: t('demo.gst.taxableValue'), value: inv.taxable },
     { label: 'CGST (9%)', value: inv.cgst },
     { label: 'SGST (9%)', value: inv.sgst },
   ]
@@ -405,21 +427,21 @@ export function GstInvoiceView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div>
-          <p className="text-xs text-foreground-muted uppercase tracking-wider">Tax invoice</p>
+          <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.gst.taxInvoice')}</p>
           <p className="text-sm font-semibold text-foreground mt-0.5">{inv.number}</p>
         </div>
         <ReceiptText className="w-5 h-5 ecom-accent-text" />
       </div>
       <div className="grid grid-cols-2 gap-3 mt-3 text-xs shrink-0">
         <div>
-          <p className="text-foreground-muted">Buyer</p>
+          <p className="text-foreground-muted">{t('demo.gst.buyer')}</p>
           <p className="text-foreground font-medium mt-0.5">{inv.buyer}</p>
           <p className="text-foreground-muted">GSTIN {inv.buyerGstin}</p>
         </div>
         <div>
-          <p className="text-foreground-muted">HSN / date</p>
+          <p className="text-foreground-muted">{t('demo.gst.hsnDate')}</p>
           <p className="text-foreground font-medium mt-0.5">{inv.hsn}</p>
-          <p className="text-foreground-muted">{inv.date}</p>
+          <p className="text-foreground-muted">{demoDate(inv.date, locale)}</p>
         </div>
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden space-y-1.5 text-sm">
@@ -431,7 +453,7 @@ export function GstInvoiceView() {
         ))}
       </div>
       <div className="mt-2 flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-2 shrink-0">
-        <span>Invoice total</span>
+        <span>{t('demo.gst.total')}</span>
         <span className="tabular-nums">{rupees(inv.total)}</span>
       </div>
     </div>
@@ -439,12 +461,13 @@ export function GstInvoiceView() {
 }
 
 export function ReportsView() {
+  const t = useTranslations('controller.ecom')
   const b2b = RECEIVABLES.filter(r => r.customer !== INVOICE.buyer)
   const b2bTotal = b2b.reduce((s, r) => s + r.amount, 0)
   const b2cTotal = RECEIVABLES.filter(r => r.customer === INVOICE.buyer).reduce((s, r) => s + r.amount, 0)
   return (
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
-      <Head icon={<LineChart className="w-4 h-4" />} title="Receivables & GSTR-1" />
+      <Head icon={<LineChart className="w-4 h-4" />} title={t('demo.reports.title')} />
       <div className="mt-3 flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
           keyOf={r => r.id as string}
@@ -452,19 +475,20 @@ export function ReportsView() {
           rows={RECEIVABLES as unknown as Record<string, unknown>[]}
           cols={[
             {
-              head: 'Invoice',
+              head: t('demo.cols.invoice'),
               cell: r => <span className="font-mono text-xs text-foreground-secondary">{r.invoice as string}</span>,
             },
-            { head: 'Customer', cell: r => <span className="text-foreground">{r.customer as string}</span> },
+            { head: t('demo.cols.customer'), cell: r => <span className="text-foreground">{r.customer as string}</span> },
             {
-              head: 'Amount',
+              head: t('demo.cols.amount'),
               align: 'right',
               cell: r => <span className="text-foreground tabular-nums">{rupees(r.amount as number)}</span>,
             },
             {
-              head: 'Ageing',
+              head: t('demo.cols.ageing'),
               align: 'right',
-              cell: r => <Chip label={r.badge as string} tone={AGE_TONE[r.badge as string] ?? AGE_TONE.partial} />,
+              // i18n-keys: controller.ecom.demo.ageing.*
+              cell: r => <Chip label={t(`demo.ageing.${r.badge as string}`)} tone={AGE_TONE[r.badge as string] ?? AGE_TONE.partial} />,
             },
           ]}
         />
@@ -478,6 +502,7 @@ export function ReportsView() {
 }
 
 export function ReturnView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const rr = RETURN_REQUEST
   const stage = world.returnStage
@@ -488,31 +513,34 @@ export function ReturnView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<RotateCcw className="w-4 h-4" />}
-        title={`Return · Order #${rr.order}`}
-        right={<Chip label={stage.replace('_', ' ')} tone={STAGE_TONE[stage]} />}
+        title={t('demo.returns.title', { number: rr.order })}
+        right={<Chip label={t(`demo.state.${stage}`)} tone={STAGE_TONE[stage]} />}
       />
       <div className="grid grid-cols-2 gap-3 mt-3 shrink-0">
-        <Kv label="Customer" value={rr.customer} strong />
-        <Kv label="Type" value={rr.type} />
-        <Kv label="Item" value={rr.item} />
-        <Kv label="Refund" value={rupees(rr.amount)} />
+        <Kv label={t('demo.cols.customer')} value={rr.customer} strong />
+        {/* i18n-keys: controller.ecom.demo.returnType.* */}
+        <Kv label={t('demo.cols.type')} value={t(`demo.returnType.${rr.type}`)} />
+        <Kv label={t('demo.cols.item')} value={rr.item} />
+        <Kv label={t('demo.returns.refund')} value={rupees(rr.amount)} />
       </div>
       <div className="mt-3 flex-1 min-h-0 overflow-hidden">
-        <p className="text-xs text-foreground-muted mb-2">Reason: {rr.reason}</p>
+        {/* i18n-keys: controller.ecom.demo.returns.reason.* */}
+        <p className="text-xs text-foreground-muted mb-2">{t(`demo.returns.reason.${rr.reason}`)}</p>
         <Steps steps={steps} idx={idx} />
       </div>
       {!done ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.advanceReturn}>
-          <RotateCcw className="w-4 h-4" /> Advance return
+          <RotateCcw className="w-4 h-4" /> {t('demo.returns.advance')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">Return completed and refunded.</p>
+        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.returns.completed')}</p>
       )}
     </div>
   )
 }
 
 export function QuoteView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const q = QUOTE
   const final = world.quoteFinalized
@@ -522,8 +550,8 @@ export function QuoteView() {
     <div className={clsx(PANEL, 'h-full min-h-0 p-3 sm:p-4 flex flex-col')}>
       <Head
         icon={<FileSpreadsheet className="w-4 h-4" />}
-        title={`Quotation ${q.number}`}
-        right={<Chip label={final ? 'final' : 'draft'} tone={final ? STAGE_TONE.final : STAGE_TONE.draft} />}
+        title={t('demo.quote.title', { number: q.number })}
+        right={<Chip label={final ? t('demo.state.final') : t('demo.state.draft')} tone={final ? STAGE_TONE.final : STAGE_TONE.draft} />}
       />
       <p className="text-xs text-foreground-muted mt-1 shrink-0 break-words">
         {q.buyer} · GSTIN {q.buyerGstin}
@@ -533,23 +561,23 @@ export function QuoteView() {
           keyOf={r => r.desc as string}
           rows={q.lines as unknown as Record<string, unknown>[]}
           cols={[
-            { head: 'Item', cell: r => <span className="text-foreground">{r.desc as string}</span> },
+            { head: t('demo.cols.item'), cell: r => <span className="text-foreground">{r.desc as string}</span> },
             {
               head: 'HSN',
               cell: r => <span className="font-mono text-xs text-foreground-secondary">{r.hsn as string}</span>,
             },
             {
-              head: 'Qty',
+              head: t('demo.cols.qty'),
               align: 'center',
               cell: r => <span className="text-foreground-secondary tabular-nums">{r.qty as number}</span>,
             },
             {
-              head: 'Rate',
+              head: t('demo.cols.rate'),
               align: 'right',
               cell: r => <span className="text-foreground-secondary tabular-nums">{rupees(r.rate as number)}</span>,
             },
             {
-              head: 'Disc',
+              head: t('demo.cols.disc'),
               align: 'right',
               cell: r => <span className="text-foreground-secondary tabular-nums">{r.discount as number}%</span>,
             },
@@ -558,7 +586,7 @@ export function QuoteView() {
       </div>
       <div className="mt-2 space-y-1 text-sm shrink-0">
         <div className="flex justify-between text-foreground-secondary">
-          <span>Net</span>
+          <span>{t('demo.quote.net')}</span>
           <span className="tabular-nums">{rupees(net)}</span>
         </div>
         <div className="flex justify-between text-foreground-secondary">
@@ -566,13 +594,13 @@ export function QuoteView() {
           <span className="tabular-nums">{rupees(gst)}</span>
         </div>
         <div className="flex justify-between font-bold text-foreground border-t border-border-default pt-1.5">
-          <span>Total</span>
+          <span>{t('demo.store.total')}</span>
           <span className="tabular-nums">{rupees(net + gst)}</span>
         </div>
       </div>
       {!final ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.finalizeQuote}>
-          <FileSpreadsheet className="w-4 h-4" /> Finalize & send
+          <FileSpreadsheet className="w-4 h-4" /> {t('demo.quote.finalize')}
         </button>
       ) : (
         <Note />
@@ -582,6 +610,7 @@ export function QuoteView() {
 }
 
 export function RfqView() {
+  const t = useTranslations('controller.ecom')
   const { world, actions } = useDemo()
   const r = RFQ
   const stage = world.rfqStage
@@ -593,7 +622,7 @@ export function RfqView() {
       <Head
         icon={<Handshake className="w-4 h-4" />}
         title={`RFQ ${r.number}`}
-        right={<Chip label={stage.replace('_', ' ')} tone={STAGE_TONE[stage]} />}
+        right={<Chip label={t(`demo.state.${stage}`)} tone={STAGE_TONE[stage]} />}
       />
       <p className="text-xs text-foreground-muted mt-1 shrink-0 break-words">
         {r.company} · GSTIN {r.gstin}
@@ -603,21 +632,21 @@ export function RfqView() {
           keyOf={row => row.line as string}
           rows={r.offers as unknown as Record<string, unknown>[]}
           cols={[
-            { head: 'Item', cell: o => <span className="text-foreground">{o.line as string}</span> },
+            { head: t('demo.cols.item'), cell: o => <span className="text-foreground">{o.line as string}</span> },
             {
-              head: 'Qty',
+              head: t('demo.cols.qty'),
               align: 'center',
               cell: o => <span className="text-foreground-secondary tabular-nums">{o.qty as number}</span>,
             },
             {
-              head: 'Requested',
+              head: t('demo.cols.requested'),
               align: 'right',
               cell: o => (
                 <span className="text-foreground-secondary tabular-nums">{rupees(o.requested as number)}</span>
               ),
             },
             {
-              head: 'Offered',
+              head: t('demo.cols.offered'),
               align: 'right',
               cell: o => <span className="text-foreground tabular-nums">{rupees(o.offered as number)}</span>,
             },
@@ -629,10 +658,10 @@ export function RfqView() {
       </div>
       {!done ? (
         <button className={clsx(BTN, 'self-stretch sm:self-start mt-3 shrink-0')} onClick={actions.advanceRfq}>
-          <Handshake className="w-4 h-4" /> Advance deal
+          <Handshake className="w-4 h-4" /> {t('demo.rfq.advance')}
         </button>
       ) : (
-        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">RFQ converted to a B2B order.</p>
+        <p className="text-sm org-sage-text font-medium mt-3 shrink-0">{t('demo.rfq.converted')}</p>
       )}
     </div>
   )

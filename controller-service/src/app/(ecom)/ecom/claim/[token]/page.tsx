@@ -2,11 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
-import { CLAIM_ERRORS, peekClaim, redeemClaim, type ClaimPeek } from '@controller/lib/outreach/claim'
+import { peekClaim, redeemClaim, type ClaimPeek } from '@controller/lib/outreach/claim'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'Claim your site', robots: { index: false, follow: false }, referrer: 'no-referrer' }
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('claim.title'), robots: { index: false, follow: false }, referrer: 'no-referrer' }
+}
 
 // The claim link sent with an outreach Showcase. Signed out: the site's name and a way into the email sign-in, which
 // comes back here. Signed in: the site becomes the owner's and they go to it on the dashboard. The owner cookie is
@@ -26,6 +30,7 @@ const button = 'ecom-accent-bg inline-flex w-full items-center justify-center ro
 
 export default async function ClaimPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+  const t = await getTranslations('controller.ecom')
   const h = await headers()
   const owner = await resolveOwnerSession((await cookies()).get(OWNER_COOKIE)?.value, {
     userAgent: h.get('user-agent'),
@@ -37,10 +42,11 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     const r = await redeemClaim(token, owner.id).catch(() => null)
     if (r?.ok) redirect(`/dashboard/showcase/${r.siteId}`)
     return (
-      <Card title="We couldn't claim this site">
-        <p>{r ? r.error : 'Something went wrong. Please try again in a moment.'}</p>
+      <Card title={t('claim.failedTitle')}>
+        {/* i18n-keys: controller.ecom.claim.errors.* */}
+        <p>{r ? t(`claim.errors.${r.code}`) : t('claim.tryAgain')}</p>
         <Link href="/dashboard" className="inline-block font-semibold text-foreground underline underline-offset-2">
-          Go to your dashboard
+          {t('claim.toDashboard')}
         </Link>
       </Card>
     )
@@ -49,28 +55,30 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
   const peek: ClaimPeek = await peekClaim(token).catch(() => ({ state: 'invalid' as const }))
   if (peek.state === 'valid')
     return (
-      <Card title="Claim your site">
+      <Card title={t('claim.title')}>
         <p>
-          <span className="font-semibold text-foreground">{peek.siteName || 'Your site'}</span> is ready for you. Sign in, or create your
-          account with your email, to make it yours: you can edit it, see its visitors and keep it online.
+          {t.rich('claim.ready', {
+            site: peek.siteName || t('claim.yourSite'),
+            strong: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
         <Link href={signInHref(token)} className={button}>
-          Sign in or create your account
+          {t('claim.signInOrCreate')}
         </Link>
       </Card>
     )
   if (peek.state === 'claimed')
     return (
-      <Card title="This site has been claimed">
-        <p>{CLAIM_ERRORS.used} If it is yours, sign in to see it on your dashboard.</p>
+      <Card title={t('claim.claimedTitle')}>
+        <p>{t('claim.claimedBody', { reason: t('claim.errors.used') })}</p>
         <Link href={signInHref(token)} className={button}>
-          Sign in
+          {t('claim.signIn')}
         </Link>
       </Card>
     )
   return (
-    <Card title={peek.state === 'expired' ? 'This claim link has expired' : 'This claim link is not valid'}>
-      <p>{peek.state === 'expired' ? CLAIM_ERRORS.expired : CLAIM_ERRORS.invalid}</p>
+    <Card title={peek.state === 'expired' ? t('claim.expiredTitle') : t('claim.invalidTitle')}>
+      <p>{peek.state === 'expired' ? t('claim.errors.expired') : t('claim.errors.invalid')}</p>
     </Card>
   )
 }

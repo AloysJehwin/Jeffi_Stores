@@ -2,15 +2,19 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { AdFreeState } from '@controller/lib/ecom/ad-free-state'
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const fmtDate = (iso: string, locale: string) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 // Remove-ads add-on: stores show Google ads by default; ad-free is a line on the workspace's subscription.
 export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeState; tenantSlug: string }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const { showToast } = useToast()
   const [s, setS] = useState(initial)
   const [confirming, setConfirming] = useState(false)
@@ -27,20 +31,20 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Could not update ads', 'error')
+        showToast(data.error || t('billing.adFree.updateFailed'), 'error')
         return
       }
       if (data.checkoutUrl) {
         leaving = true
-        showToast('Opening Razorpay to approve the payment…', 'info')
+        showToast(t('billing.toast.openingApprove'), 'info')
         window.location.href = data.checkoutUrl
         return
       }
       setS(data)
-      if (action === 'add') showToast('Ad-free added to your subscription', 'success')
-      if (action === 'remove') showToast(data.endsAt ? `Ad-free ends on ${fmtDate(data.endsAt)}` : 'Ad-free removed', 'success')
+      if (action === 'add') showToast(t('billing.adFree.added'), 'success')
+      if (action === 'remove') showToast(data.endsAt ? t('billing.adFree.endsOn', { date: fmtDate(data.endsAt, locale) }) : t('billing.adFree.removed'), 'success')
     } catch {
-      showToast('Network error', 'error')
+      showToast(t('billing.toast.network'), 'error')
     } finally {
       if (!leaving) setBusy(false)
       setConfirming(false)
@@ -50,21 +54,21 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
   const btn = 'inline-block px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
   const primary = `${btn} bg-accent-600 hover:bg-accent-700 text-white`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
-  const price = `${inr(s.priceInr)}/month`
+  const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
 
   const removeControl = confirming ? (
     <div className="ml-auto flex flex-wrap items-center gap-3">
-      <span className="text-sm text-foreground">Remove ad-free? It stays on until the paid cycle ends.</span>
+      <span className="text-sm text-foreground">{t('billing.adFree.confirmRemove')}</span>
       <button onClick={() => act('remove')} disabled={busy} className={primary}>
-        {busy ? 'Removing…' : 'Remove'}
+        {busy ? t('billing.removing') : t('billing.remove')}
       </button>
       <button onClick={() => setConfirming(false)} disabled={busy} className={ghost}>
-        Keep it
+        {t('billing.keepIt')}
       </button>
     </div>
   ) : (
     <button onClick={() => setConfirming(true)} disabled={busy} className={`${ghost} ml-auto`}>
-      Remove
+      {t('billing.remove')}
     </button>
   )
 
@@ -73,14 +77,14 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     body = (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-bold text-foreground">Waiting for your approval</div>
+          <div className="text-lg font-bold text-foreground">{t('billing.waiting')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">
-            Ad-free ({price}) is on your subscription. {s.checkoutUrl ? 'Approve the payment to switch it on.' : 'It switches on once the payment goes through.'}
+            {s.checkoutUrl ? t('billing.adFree.pendingApprove', { price }) : t('billing.adFree.pendingWait', { price })}
           </div>
         </div>
         {s.checkoutUrl && (
           <a href={s.checkoutUrl} className={primary}>
-            Approve payment
+            {t('billing.approvePayment')}
           </a>
         )}
         {removeControl}
@@ -90,11 +94,11 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     body = (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-bold text-foreground">{s.endsAt ? `Ad-free until ${fmtDate(s.endsAt)}` : 'Ad-free is ending'}</div>
-          <div className="text-sm text-foreground-muted mt-0.5">Removed from your subscription. Ads come back when the paid cycle ends.</div>
+          <div className="text-lg font-bold text-foreground">{s.endsAt ? t('billing.adFree.until', { date: fmtDate(s.endsAt, locale) }) : t('billing.adFree.ending')}</div>
+          <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.endingText')}</div>
         </div>
         <button onClick={() => act('add')} disabled={busy} className={`${primary} ml-auto`}>
-          Keep ad-free · {price}
+          {t('billing.adFree.keep', { price })}
         </button>
       </div>
     )
@@ -102,11 +106,11 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     body = (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-bold text-foreground">{s.until ? `Ad-free until ${fmtDate(s.until)}` : 'Ad-free'}</div>
-          <div className="text-sm text-foreground-muted mt-0.5">Paid from your wallet. Move it to your subscription to keep ads off.</div>
+          <div className="text-lg font-bold text-foreground">{s.until ? t('billing.adFree.until', { date: fmtDate(s.until, locale) }) : t('billing.adFree.title')}</div>
+          <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.walletText')}</div>
         </div>
         <Link href={`/dashboard/billing/subscribe?tenant=${encodeURIComponent(tenantSlug)}`} className={`${primary} ml-auto`}>
-          Set up subscription
+          {t('billing.setUp')}
         </Link>
       </div>
     )
@@ -114,30 +118,34 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     body = (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-bold text-foreground">Ad-free</div>
-          <div className="text-sm text-foreground-muted mt-0.5">On your subscription · {price}.</div>
+          <div className="text-lg font-bold text-foreground">{t('billing.adFree.title')}</div>
+          <div className="text-sm text-foreground-muted mt-0.5">{t('billing.onSubscriptionPrice', { price })}</div>
         </div>
         {removeControl}
       </div>
     )
   } else {
+    const offerKey = !s.active ? 'billing.adFree.offer' : s.until ? 'billing.adFree.offerUntil' : 'billing.adFree.offerKeep'
     body = (
       <div className="space-y-4">
         {s.requested && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-secondary px-4 py-3">
-            <p className="min-w-0 flex-1 text-sm text-foreground">You chose this during signup — add it to your subscription below to switch it on.</p>
+            <p className="min-w-0 flex-1 text-sm text-foreground">{t('billing.chosenAtSignup')}</p>
             <button onClick={() => act('decline_request')} disabled={busy} className="text-sm font-medium text-foreground-muted hover:text-foreground disabled:opacity-50">
-              Not now
+              {t('billing.notNow')}
             </button>
           </div>
         )}
         <p className="text-sm text-foreground-secondary">
-          {s.active && s.until ? `Ad-free until ${fmtDate(s.until)}. ` : 'Your store shows Google ads. '}
-          {s.active ? 'Add it to your subscription to keep ads off' : 'Remove them'} for <span className="font-semibold text-foreground">{inr(s.priceInr)} a month</span> on
-          your subscription.
+          {/* i18n-keys: controller.ecom.billing.adFree.* */}
+          {t.rich(offerKey, {
+            date: s.until ? fmtDate(s.until, locale) : '',
+            amount: inr(s.priceInr),
+            b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
         <button onClick={() => act('add')} disabled={busy} className={primary}>
-          {busy ? 'Adding…' : `Add to subscription · ${price}`}
+          {busy ? t('billing.adding') : t('billing.addToSubscription', { price })}
         </button>
       </div>
     )
@@ -145,7 +153,7 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
 
   return (
     <div className="rounded-2xl border border-border-default bg-surface-elevated p-6">
-      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">Ads on your store</h2>
+      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-4">{t('billing.adFree.heading')}</h2>
       {body}
     </div>
   )

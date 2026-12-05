@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Menu, Rocket } from 'lucide-react'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ConsoleBrand } from '../dashboard/_components/ConsoleFrame'
 import { WIZARD_STEPS } from './steps'
 
 /** OnboardShell's frame while the page loads: real step labels when known (`done` of them ticked), else shimmering ones. */
-export default function ShellLoading({ heading, steps, done = 0, groupTitle = 'Store setup', children }: { heading?: string; steps?: readonly { label: string }[]; done?: number; groupTitle?: string; children: ReactNode }) {
+export default function ShellLoading({ heading, steps, done = 0, groupTitle, children }: { heading?: string; steps?: readonly { label: string }[]; done?: number; groupTitle?: string; children: ReactNode }) {
+  const t = useTranslations('controller.ecom')
   return (
-    <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]" aria-busy="true" aria-label="Loading">
+    <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]" aria-busy="true" aria-label={t('onboard.shell.loading')}>
       <aside className="hidden lg:block sticky top-0 h-screen border-r border-border-default bg-surface p-5">
         <div className="flex flex-col h-full">
           <ConsoleBrand />
@@ -20,7 +22,7 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle = 'S
               <Sk className="h-2.5 w-32" />
             </span>
           </div>
-          <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle}</div>
+          <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted">{groupTitle ?? t('onboard.shell.storeSetup')}</div>
           <ol className="space-y-0.5">
             {steps
               ? steps.map((s, i) => (

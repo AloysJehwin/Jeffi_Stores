@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, BarChart3 } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { getOwnedShowcase, listShowcaseLeads } from '@/lib/showcase/store'
 import { showcaseHost } from '@/lib/showcase/host'
@@ -8,7 +9,10 @@ import PageHeader from '../../../_components/PageHeader'
 import LeadsClient from './LeadsClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Enquiries' }
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('showcase.actions.enquiries') }
+}
 
 const PAGE = 50
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -21,20 +25,21 @@ export default async function ShowcaseLeadsPage({ params, searchParams }: { para
   const site = UUID_RE.test(siteId) ? await getOwnedShowcase(siteId, owner.id) : null
   if (!site) notFound()
   const first = await listShowcaseLeads(site.id, { limit: PAGE })
-  const t = `?tenant=${encodeURIComponent(tenant.slug)}`
+  const query = `?tenant=${encodeURIComponent(tenant.slug)}`
+  const t = await getTranslations('controller.ecom')
   return (
     <>
       <PageHeader
-        eyebrow="Showcase"
-        title="Enquiries"
-        description={`Messages from the contact form on ${showcaseHost(site.slug)}. Each one is also emailed to you; mark it handled once you have answered.`}
+        eyebrow={t('shared.serviceName.showcase')}
+        title={t('showcase.actions.enquiries')}
+        description={t('showcase.leads.description', { host: showcaseHost(site.slug) })}
         actions={
           <>
-            <Link href={`/dashboard/showcase/${site.id}${t}`} className={secondary}>
-              <ArrowLeft className="h-4 w-4" /> Site
+            <Link href={`/dashboard/showcase/${site.id}${query}`} className={secondary}>
+              <ArrowLeft className="h-4 w-4" /> {t('showcase.actions.site')}
             </Link>
-            <Link href={`/dashboard/showcase/${site.id}/analytics${t}&tab=leads`} className={secondary}>
-              <BarChart3 className="h-4 w-4" /> Where they come from
+            <Link href={`/dashboard/showcase/${site.id}/analytics${query}&tab=leads`} className={secondary}>
+              <BarChart3 className="h-4 w-4" /> {t('showcase.leads.whereFrom')}
             </Link>
           </>
         }

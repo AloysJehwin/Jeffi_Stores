@@ -1,4 +1,5 @@
 import { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 export function BrowserFrame({
   src,
@@ -13,6 +14,7 @@ export function BrowserFrame({
   className?: string
   children?: ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   return (
     <figure className={`rounded-[1.25rem] sm:rounded-[2rem] overflow-hidden org-chrome border border-border-secondary shadow-xl shadow-black/[0.08] ${className}`}>
       <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 h-10 sm:h-14">
@@ -31,7 +33,7 @@ export function BrowserFrame({
       ) : (
         <div className="aspect-[16/10] flex flex-col items-center justify-center org-frame text-foreground-muted gap-3">
           <span className="text-xs font-medium">{alt}</span>
-          <span className="text-[10px] uppercase tracking-widest opacity-60">Screenshot coming</span>
+          <span className="text-[10px] uppercase tracking-widest opacity-60">{t('site.screenshotComing')}</span>
         </div>
       )}
     </figure>

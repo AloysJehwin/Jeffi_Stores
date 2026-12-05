@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
 import { specSummary as summary } from '../../_compute/labels'
@@ -17,13 +18,7 @@ type Interval = 'monthly' | 'yearly'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
-const STATUS: Record<string, string> = {
-  pending: 'Waiting to start',
-  applying: 'Being applied',
-  failed: 'Could not be applied',
-  paused: 'Paused',
-  scheduled: 'At your next renewal',
-}
+const STATUSES = ['pending', 'applying', 'failed', 'paused', 'scheduled']
 
 /** Features gained/lost moving from one plan to another, from the comparison rows + feature matrix. */
 function planDelta(from: string, to: string, matrix: Record<string, string[]>, rows: ComparisonRow[]): { gained: string[]; lost: string[] } {
@@ -70,6 +65,7 @@ export default function ComputeClient({
   comparisonRows: ComparisonRow[]
 }) {
   const router = useRouter()
+  const t = useTranslations('controller.ecom')
   const [choice, setChoice] = useState<ComputeChoice | null>(null)
   const [nextPlan, setNextPlan] = useState<string>(planSlug)
   const [interval, setInterval] = useState<Interval>(billingInterval)
@@ -85,6 +81,12 @@ export default function ComputeClient({
   const what = next && specChanged ? describeChange(current, next, applyMode) : null
   const delta = planChanged ? planDelta(planSlug, nextPlan, featureMatrix, comparisonRows) : { gained: [], lost: [] }
   const planName = (slug: string) => plans.find(p => p.slug === slug)?.name ?? slug
+  // i18n-keys: controller.ecom.compute.status.*
+  const statusLabel = (s: string) => (STATUSES.includes(s) ? t(`compute.status.${s}`) : s)
+  // i18n-keys: controller.ecom.compute.interval.*
+  const intervalWord = (i: Interval) => t(`compute.interval.${i}`)
+  const bold = (chunks: ReactNode) => <span className="font-medium text-foreground">{chunks}</span>
+  const boldCap = (chunks: ReactNode) => <span className="font-medium capitalize text-foreground">{chunks}</span>
 
   // A plan or billing change goes through the subscription (/api/ecom/plan); a resize on the same plan is a compute change.
   async function apply() {
@@ -99,30 +101,34 @@ export default function ComputeClient({
     }).catch(() => null)
     const d = await r?.json().catch(() => null)
     setSaving(false)
-    if (!r?.ok) return setError(d?.error || 'Could not save the change. Try again.')
+    if (!r?.ok) return setError(d?.error || t('compute.saveFailed'))
     if (d?.checkoutUrl) return void (window.location.href = d.checkoutUrl)
     router.refresh()
   }
 
   return (
     <div className="space-y-6">
-      <Card title="Running now">
+      <Card title={t('compute.running')}>
         <div className="space-y-2">
-          <Row label="Plan" value={planName(planSlug)} />
-          <Row label="Servers" value={summary(current)} />
-          <Row label="Billing" value={<span className="capitalize">{billingInterval}</span>} />
+          <Row label={t('compute.row.plan')} value={planName(planSlug)} />
+          <Row label={t('compute.row.servers')} value={summary(t, current)} />
+          <Row label={t('compute.row.billing')} value={<span className="capitalize">{intervalWord(billingInterval)}</span>} />
           {priceInrMonth != null && (
             <Row
-              label="Cost"
-              value={`${inr(priceInrMonth)}/month incl. GST${billingInterval === 'yearly' ? ` (${inr(priceInrMonth * 10)}/year)` : ''}`}
+              label={t('compute.row.cost')}
+              value={
+                billingInterval === 'yearly'
+                  ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * 10) })
+                  : t('compute.cost.monthly', { price: inr(priceInrMonth) })
+              }
             />
           )}
           {change && (
             <Row
-              label="Change"
+              label={t('compute.row.change')}
               value={
                 <span className={change.status === 'failed' ? 'text-red-600 dark:text-red-400' : undefined}>
-                  {STATUS[change.status] ?? change.status}: {summary(change.desired)}
+                  {statusLabel(change.status)}: {summary(t, change.desired)}
                   {change.error ? ` (${change.error})` : ''}
                 </span>
               }
@@ -131,11 +137,11 @@ export default function ComputeClient({
         </div>
       </Card>
 
-      <Card title="Change plan or servers">
+      <Card title={t('compute.changeTitle')}>
         {paused ? (
-          <p className="text-sm text-foreground-secondary">Your store is paused. You can change it once it runs again.</p>
+          <p className="text-sm text-foreground-secondary">{t('compute.paused')}</p>
         ) : busy ? (
-          <p className="text-sm text-foreground-secondary">A change is being applied. You can make another once it has finished.</p>
+          <p className="text-sm text-foreground-secondary">{t('compute.busy')}</p>
         ) : (
           <div className="space-y-6">
             <ComputeConfigurator
@@ -146,32 +152,32 @@ export default function ComputeClient({
               current={current}
             />
             <div>
-              <div className="mb-1 text-sm font-medium text-foreground">Billing</div>
+              <div className="mb-1 text-sm font-medium text-foreground">{t('compute.row.billing')}</div>
               <Segmented<Interval>
-                ariaLabel="Billing interval"
+                ariaLabel={t('compute.billing.label')}
                 size="sm"
                 value={interval}
                 onChange={setInterval}
-                options={[{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly', count: 'Save 2 months' }]}
+                options={[{ value: 'monthly', label: t('compute.billing.monthly') }, { value: 'yearly', label: t('compute.billing.yearly'), count: t('compute.billing.save') }]}
               />
             </div>
 
             {changed && (
               <div className="space-y-3 rounded-xl border border-border-default p-4">
-                <p className="text-sm font-medium text-foreground">What changes</p>
+                <p className="text-sm font-medium text-foreground">{t('compute.diff.title')}</p>
                 {planChanged && (
                   <div className="text-sm text-foreground-secondary">
-                    Plan: <span className="font-medium text-foreground">{planName(planSlug)}</span> → <span className="font-medium text-foreground">{planName(nextPlan)}</span>
+                    {t.rich('compute.diff.plan', { from: planName(planSlug), to: planName(nextPlan), b: bold })}
                   </div>
                 )}
                 {intervalChanged && (
                   <div className="text-sm text-foreground-secondary">
-                    Billing: <span className="font-medium capitalize text-foreground">{billingInterval}</span> → <span className="font-medium capitalize text-foreground">{interval}</span>
+                    {t.rich('compute.diff.billing', { from: intervalWord(billingInterval), to: intervalWord(interval), b: boldCap })}
                   </div>
                 )}
                 {delta.gained.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">Gained</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
@@ -179,7 +185,7 @@ export default function ComputeClient({
                 )}
                 {delta.lost.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">Lost</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>
@@ -192,18 +198,19 @@ export default function ComputeClient({
                 ) : null}
                 {what?.classChange && (
                   <Segmented
-                    ariaLabel="When to change the database size"
+                    ariaLabel={t('compute.when.label')}
                     wrap="fill"
                     options={[
-                      { value: 'window', label: 'In the maintenance window' },
-                      { value: 'now', label: 'Now' },
+                      { value: 'window', label: t('compute.when.window') },
+                      { value: 'now', label: t('compute.when.now') },
                     ]}
                     value={applyMode}
                     onChange={setApplyMode}
                   />
                 )}
                 <p className="text-xs text-foreground-muted">
-                  {paymentRequired ? 'Plan changes are billed on your subscription (upgrade now, downgrade at renewal).' : 'Plan changes apply now.'} Server changes {what?.classChange ? (applyMode === 'now' ? 'apply right away.' : 'apply in the maintenance window.') : 'apply right away.'}
+                  {paymentRequired ? t('compute.note.billed') : t('compute.note.applied')}{' '}
+                  {what?.classChange && applyMode !== 'now' ? t('compute.note.serverWindow') : t('compute.note.serverNow')}
                 </p>
               </div>
             )}
@@ -215,7 +222,7 @@ export default function ComputeClient({
               onClick={apply}
               className={primaryBtn}
             >
-              {saving ? 'Saving…' : 'Apply change'}
+              {saving ? t('compute.saving') : t('compute.apply')}
             </button>
           </div>
         )}

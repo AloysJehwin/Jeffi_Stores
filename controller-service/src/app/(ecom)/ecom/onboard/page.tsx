@@ -1,5 +1,7 @@
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { listPlans, getOwnerTenants, getDraft, hasService, reopenDraft, restartDraft, getOwnerBankAccount, controlPlanePool } from '@/lib/tenant-registry'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import OnboardEntry from './OnboardEntry'
@@ -11,7 +13,7 @@ import { Card, Row } from '../dashboard/_components/Card'
 import SetupProgress from '../dashboard/_components/SetupProgress'
 import StoreClosed, { outcomeHeading } from '../dashboard/_components/StoreClosed'
 import { loadSetupOutcome } from '@/lib/tenant-registry/provisioning'
-import { statusSteps, REVIEW_STEP, FINAL_STEP } from './steps'
+import { localizeSteps, statusSteps, REVIEW_STEP, FINAL_STEP } from './steps'
 import { Badge, primaryBtn, secondaryBtn } from './ui'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
 import { computeSpecEnabled } from '@controller/lib/compute/catalog'
@@ -24,7 +26,11 @@ import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/
 import type { KybUpload } from './kyb'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Launch your store' }
+
+export async function generateMetadata() {
+  const t = await getTranslations('controller.ecom')
+  return { title: t('onboard.page.metaTitle') }
+}
 
 /** A plan + interval carried from the pricing page, kept only when it names an active store plan. */
 function pickedPlan(
@@ -52,12 +58,13 @@ function StatusLayout({
   payment?: boolean
   children: React.ReactNode
 }) {
+  const t = useTranslations('controller.ecom')
   return (
     <OnboardShell
       owner={owner}
       heading={tenant.display_name}
       subheading={`${tenant.slug}.jeffistores.in`}
-      steps={statusSteps(payment)}
+      steps={localizeSteps(statusSteps(payment), t)}
       current={currentStep}
     >
       <div className="w-full">{children}</div>
@@ -80,38 +87,39 @@ export default async function OnboardPage({
   const owner = await resolveOwnerSession(sid, signals as any).catch(() => null)
   if (!owner) redirect('/signup')
   const who = { email: owner.email, name: owner.name }
+  const t = await getTranslations('controller.ecom')
 
   // A terminated (deprovisioned) store does not hold its owner here: they may apply again, and the
   // wizard offers what the deprovision kept for them.
   const all = await getOwnerTenants(owner.id)
-  const existing = all.filter(t => t.status !== 'terminated')
+  const existing = all.filter(x => x.status !== 'terminated')
   if (existing.length > 0) {
-    const t = existing[0]
-    if (!hasService(t, 'store') && !t.store_request) {
+    const tenant = existing[0]
+    if (!hasService(tenant, 'store') && !tenant.store_request) {
       const q = await searchParams
       if (q.mode !== 'add-store') redirect('/dashboard')
-      return <UpgradeWizard ownerId={owner.id} owner={who} tenant={t} query={q} />
+      return <UpgradeWizard ownerId={owner.id} owner={who} tenant={tenant} query={q} />
     }
-    if (t.status === 'active') redirect('/dashboard')
+    if (tenant.status === 'active') redirect('/dashboard')
 
     // Subscription just went active (first charge landed via webhook before the engine kicked off).
-    if (t.status === 'awaiting_payment' && t.subscription_status === 'active') {
-      if (await startStoreIfReady(t.id)) redirect('/onboard')
+    if (tenant.status === 'awaiting_payment' && tenant.subscription_status === 'active') {
+      if (await startStoreIfReady(tenant.id)) redirect('/onboard')
     }
 
     // Approved + awaiting payment → show the payment link (owner completes the subscription here).
-    if (t.status === 'awaiting_payment' && t.razorpay_subscription_id) {
+    if (tenant.status === 'awaiting_payment' && tenant.razorpay_subscription_id) {
       return (
-        <StatusLayout owner={who} tenant={t} currentStep={FINAL_STEP}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP}>
           <PaymentTrigger
-            subscriptionId={t.razorpay_subscription_id}
-            checkoutUrl={t.razorpay_checkout_url}
-            slug={t.slug}
-            displayName={t.display_name}
+            subscriptionId={tenant.razorpay_subscription_id}
+            checkoutUrl={tenant.razorpay_checkout_url}
+            slug={tenant.slug}
+            displayName={tenant.display_name}
             ownerEmail={owner.email}
             ownerName={owner.name}
-            planName={t.plan ?? 'Basic'}
-            plan={{ slug: t.plan ?? 'basic', monthlyPrice: t.monthly_price_inr, interval: t.billing_interval }}
+            planName={tenant.plan ?? 'Basic'}
+            plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
             upiAutopay={await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
           />
@@ -120,18 +128,16 @@ export default async function OnboardPage({
     }
 
     // Approved but the Razorpay subscription/checkout link isn't ready yet.
-    if (t.status === 'awaiting_payment') {
+    if (tenant.status === 'awaiting_payment') {
       return (
-        <StatusLayout owner={who} tenant={t} currentStep={FINAL_STEP} payment={paymentRequired(t)}>
-          <PageHeader eyebrow="Store application" title="Approved" actions={<Badge tone="sage">Approved</Badge>} />
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.approved')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
-              {paymentRequired(t)
-                ? 'Payment link is being generated — please refresh in a moment.'
-                : 'Approved — your store setup is starting. Please refresh in a moment.'}
+              {paymentRequired(tenant) ? t('onboard.page.linkGenerating') : t('onboard.page.setupStarting')}
             </p>
             <a href="/onboard" className={`${secondaryBtn} mt-4 w-full sm:w-auto`}>
-              Refresh
+              {t('onboard.page.refresh')}
             </a>
           </Card>
         </StatusLayout>
@@ -139,40 +145,41 @@ export default async function OnboardPage({
     }
 
     // Paid (Mandatory) or approved (Optional) → the engine is building infra. Show a setting-up state (no payment link).
-    if (t.status === 'provisioning') {
+    if (tenant.status === 'provisioning') {
       return (
-        <StatusLayout owner={who} tenant={t} currentStep={FINAL_STEP} payment={paymentRequired(t)}>
-          <PageHeader eyebrow="Store application" title="Setting up your store" actions={<Badge tone="peach">Setting up</Badge>} />
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="peach">{t('onboard.page.settingUpBadge')}</Badge>} />
           <Card>
             <div className="flex items-start gap-3 text-sm text-foreground-secondary">
               <span className="mt-0.5 w-4 h-4 shrink-0 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full animate-spin" />
               <p className="min-w-0 break-words">
-                {paymentRequired(t) ? 'Payment confirmed' : 'Approved'} — we&apos;re setting up{' '}
-                <span className="font-semibold text-foreground">{t.slug}.jeffistores.in</span>. This takes a few minutes;
-                you&apos;ll be emailed when it&apos;s live.
+                {t.rich(paymentRequired(tenant) ? 'onboard.page.settingUpPaid' : 'onboard.page.settingUpApproved', {
+                  host: `${tenant.slug}.jeffistores.in`,
+                  b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
+                })}
               </p>
             </div>
             <div className="mt-5 border-t border-border-default pt-4">
-              <SetupProgress tenantId={t.id} slug={t.slug} />
+              <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
             </div>
             <a href="/dashboard" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
-              Go to dashboard →
+              {t('onboard.goToDashboard')}
             </a>
           </Card>
         </StatusLayout>
       )
     }
 
-    if (t.status === 'rejected') {
+    if (tenant.status === 'rejected') {
       return (
-        <StatusLayout owner={who} tenant={t} currentStep={REVIEW_STEP}>
-          <PageHeader eyebrow="Store application" title="Application rejected" actions={<Badge tone="red">Rejected</Badge>} />
+        <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.rejectedTitle')} actions={<Badge tone="red">{t('onboard.page.rejected')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
-              Your licences, certificates or business details could not be verified. Please contact support.
+              {t('onboard.page.rejectedBody')}
             </p>
             <a href="mailto:support@jeffistores.in" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
-              Contact support
+              {t('onboard.page.contactSupport')}
             </a>
           </Card>
         </StatusLayout>
@@ -183,48 +190,52 @@ export default async function OnboardPage({
     const [allPlans, priceRow, requested, prices] = await Promise.all([
       listPlans('any', { cached: true }),
       controlPlanePool()
-        .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [t.id])
+        .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [tenant.id])
         .catch(() => ({ rows: [] as { price: string | null }[] })),
-      getRequestedAddons(t.id).catch(() => [] as AddonId[]),
+      getRequestedAddons(tenant.id).catch(() => [] as AddonId[]),
       addonPrices().catch(() => []),
     ])
-    const planName = allPlans.find(p => p.slug === t.plan)?.name ?? t.plan
+    const planName = allPlans.find(p => p.slug === tenant.plan)?.name ?? tenant.plan
     const priceMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
-    const yearly = t.billing_interval === 'yearly'
+    const yearly = tenant.billing_interval === 'yearly'
     return (
-      <StatusLayout owner={who} tenant={t} currentStep={REVIEW_STEP}>
+      <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
         <PageHeader
-          eyebrow="Store application"
-          title="Under review"
-          description="This usually takes 1–2 business days. You’ll receive an email once approved."
-          actions={<Badge tone="peach">Under review</Badge>}
+          eyebrow={t('onboard.page.eyebrow')}
+          title={t('onboard.page.underReview')}
+          description={t('onboard.page.reviewDescription', { time: t('shared.reviewTime') })}
+          actions={<Badge tone="peach">{t('onboard.page.underReview')}</Badge>}
         />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card title="Application">
+          <Card title={t('onboard.page.applicationCard')}>
             <div className="space-y-2.5">
-              <Row label="Store" value={t.display_name} />
-              <Row label="Subdomain" mono value={`${t.slug}.jeffistores.in`} />
-              {planName && <Row label="Plan" value={planName} />}
+              <Row label={t('onboard.page.store')} value={tenant.display_name} />
+              <Row label={t('onboard.page.subdomain')} mono value={`${tenant.slug}.jeffistores.in`} />
+              {planName && <Row label={t('onboard.page.plan')} value={planName} />}
               {planName && priceMonth != null && (
-                <Row label="Price" value={`${yearly ? `${inr(priceMonth * 10)}/yr` : `${inr(priceMonth)}/mo`} incl. GST`} />
+                <Row
+                  label={t('onboard.page.price')}
+                  value={yearly ? t('onboard.price.perYearInclGst', { amount: inr(priceMonth * 10) }) : t('onboard.price.perMonthInclGst', { amount: inr(priceMonth) })}
+                />
               )}
               {requested.length > 0 && (
                 <Row
-                  label="Add-ons"
-                  value={`${requested
-                    .map(id => {
-                      const p = prices.find(x => x.id === id)
-                      return p ? `${ADDON_INFO[id].name} (${inr(p.priceInr)}/mo)` : ADDON_INFO[id].name
-                    })
-                    .join(', ')} — from your wallet once the store is live`}
+                  label={t('onboard.page.addons')}
+                  value={t('onboard.page.addonsFromWallet', {
+                    list: requested
+                      .map(id => {
+                        const p = prices.find(x => x.id === id)
+                        return p ? t('onboard.price.addonPerMonth', { name: ADDON_INFO[id].name, amount: inr(p.priceInr) }) : ADDON_INFO[id].name
+                      })
+                      .join(', '),
+                  })}
                 />
               )}
             </div>
           </Card>
-          <Card title="What happens next">
+          <Card title={t('onboard.page.nextCard')}>
             <p className="text-sm text-foreground-secondary break-words">
-              We&apos;re verifying your licences and certificates for <span className="font-semibold text-foreground">{t.display_name}</span>.{' '}
-              Once approved, you&apos;ll complete payment and your store goes live.
+              {t.rich('onboard.page.nextBody', { name: tenant.display_name, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
             </p>
           </Card>
         </div>
@@ -239,10 +250,10 @@ export default async function OnboardPage({
   if (last && draft?.status === 'submitted' && query.again !== '1') {
     const outcome = await loadSetupOutcome(last, owner.id, all).catch(() => null)
     if (outcome) {
-      const h = outcomeHeading(outcome)
+      const h = outcomeHeading(t, outcome)
       return (
         <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)}>
-          <PageHeader eyebrow="Store application" title={h.title} actions={<Badge tone={h.tone}>{h.badge}</Badge>} />
+          <PageHeader eyebrow={t('onboard.page.eyebrow')} title={h.title} actions={<Badge tone={h.tone}>{h.badge}</Badge>} />
           <Card>
             <StoreClosed outcome={outcome} slug={last.slug} heading={false} />
           </Card>

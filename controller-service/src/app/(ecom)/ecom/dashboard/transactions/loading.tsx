@@ -1,9 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { ConsoleLoading, FinanceTableLoading } from '../_components/Skeleton'
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
+  // i18n-keys: controller.ecom.transactions.col.*
+  const columns = ['orderRef', 'date', 'gross', 'share', 'commission', 'gatewayFee', 'method', 'status', 'paidOut']
   return (
-    <ConsoleLoading eyebrow="Finance" title="Transactions" description="Every captured order, with your share and platform fees.">
-      <FinanceTableLoading columns={['Order ref', 'Date', 'Gross', 'Your share', 'Commission', 'Gateway fee', 'Method', 'Status', 'Paid out']} />
+    <ConsoleLoading eyebrow={t('transactions.eyebrow')} title={t('transactions.title')} description={t('transactions.description')}>
+      <FinanceTableLoading columns={columns.map(c => t(`transactions.col.${c}`))} />
     </ConsoleLoading>
   )
 }

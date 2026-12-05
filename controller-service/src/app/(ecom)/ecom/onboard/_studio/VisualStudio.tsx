@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
 import type { Block, CodeNode, PageDoc } from '@jeffi/site-blocks'
 import SiteEditor from '@/components/site-editor/SiteEditor'
 import type { SaveResult, SiteEditorHost } from '@/components/site-editor/host'
@@ -15,17 +17,21 @@ import { previewSrc, studioUrl, type SessionView, type StudioView } from './api'
 
 type Allowance = StudioView['allowance']
 
+// i18n-keys: controller.ecom.studio.visual.*
 /** What an AI change costs now: the day's free ones, then the correction price from the AI wallet. */
-export const aiNoteOf = (a: Allowance) =>
-  a.correctionsLeft > 0 ? `${a.correctionsLeft} free AI change${a.correctionsLeft === 1 ? '' : 's'} left today` : `₹${a.correctionPriceInr} from your AI wallet (no free changes left today)`
+export const aiNoteOf = (a: Allowance, t: (key: any, values?: any) => string) => {
+  const price = formatMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
+  return a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price })
+}
 
 export default function VisualStudio({ session, allowance: initial, onClose }: { session: SessionView; allowance: Allowance; onClose: () => void }) {
+  const t = useTranslations('controller.ecom')
   const site = session.site_id
   const [allowance, setAllowance] = useState(initial)
   const host = useMemo<SiteEditorHost>(() => {
     const url = (path = 'design') => studioUrl(path, site ? { site } : {})
     return {
-      title: 'Your page',
+      title: t('studio.visual.title'),
       previewUrl: previewSrc(session.id, SHOWCASE_PAGE_KEY, 'desktop', 0, { editor: '1' }),
       canWrite: true,
       theme: session.theme,
@@ -37,9 +43,9 @@ export default function VisualStudio({ session, allowance: initial, onClose }: {
       async save(doc): Promise<SaveResult> {
         const res = await fetch(url(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ doc }) })
         const data = (await res.json().catch(() => ({}))) as { doc?: PageDoc; error?: string }
-        return res.ok && data.doc ? { ok: true, doc: data.doc } : { ok: false, error: data.error || 'Your page could not be saved' }
+        return res.ok && data.doc ? { ok: true, doc: data.doc } : { ok: false, error: data.error || t('studio.visual.saveFailed') }
       },
-      aiNote: aiNoteOf(allowance),
+      aiNote: aiNoteOf(allowance, t),
       // One AI correction: free within the day's allowance, else at the price shown here.
       async changeWithAi({ block, ids, instruction }) {
         const res = await fetch(url('design/ai'), {
@@ -50,26 +56,26 @@ export default function VisualStudio({ session, allowance: initial, onClose }: {
         const data = (await res.json().catch(() => ({}))) as { tree?: CodeNode; changed?: string[]; allowance?: Allowance; priceInr?: number; error?: string }
         if (data.allowance) setAllowance(data.allowance)
         else if (typeof data.priceInr === 'number') setAllowance(a => ({ ...a, correctionsLeft: 0, correctionPriceInr: data.priceInr! }))
-        return res.ok && data.tree ? { ok: true as const, tree: data.tree, changed: data.changed ?? [] } : { ok: false as const, error: data.error || 'The AI could not make that change' }
+        return res.ok && data.tree ? { ok: true as const, tree: data.tree, changed: data.changed ?? [] } : { ok: false as const, error: data.error || t('studio.visual.changeFailed') }
       },
       // The day's free AI help (a picture is a stock photo first).
       async elementAi(p) {
         const res = await fetch(url('design/element'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })
         const data = (await res.json().catch(() => ({}))) as { text?: string; url?: string; alt?: string | null; credit?: unknown; error?: string }
-        return res.ok ? { ok: true as const, ...data } : { ok: false as const, error: data.error || 'The AI could not do that' }
+        return res.ok ? { ok: true as const, ...data } : { ok: false as const, error: data.error || t('studio.visual.elementFailed') }
       },
       // The block as last saved (the editor saves before a conversion runs).
       async convertBlock(block) {
         const res = await fetch(url('design/convert'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ blockId: block.id }) })
         const data = (await res.json().catch(() => ({}))) as { block?: Block; error?: string }
-        return res.ok && data.block ? { ok: true as const, block: data.block } : { ok: false as const, error: data.error || 'This section could not be converted' }
+        return res.ok && data.block ? { ok: true as const, block: data.block } : { ok: false as const, error: data.error || t('studio.visual.convertFailed') }
       },
       renderImagePicker: ({ value, disabled, onPick }) =>
-        disabled ? null : <ImageField value={value || null} onChange={u => u && onPick(u)} kind="work" label="Upload a picture" siteId={site} className="h-24 w-24" />,
+        disabled ? null : <ImageField value={value || null} onChange={u => u && onPick(u)} kind="work" label={t('studio.visual.upload')} siteId={site} className="h-24 w-24" />,
       onClose,
-      closeLabel: 'Done',
+      closeLabel: t('studio.visual.done'),
     }
-  }, [session.id, session.theme, site, onClose, allowance])
+  }, [session.id, session.theme, site, onClose, allowance, t])
 
   return <SiteEditor host={host} />
 }

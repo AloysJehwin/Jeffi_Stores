@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Gift, X } from 'lucide-react'
 import { studioGet } from './api'
@@ -26,6 +27,7 @@ function seenLocally(): boolean {
 }
 
 export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () => void }) {
+  const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   const [open, setOpen] = useState(false)
 
@@ -59,7 +61,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
         <motion.aside
           role="status"
           aria-live="polite"
-          aria-label="A gift for you"
+          aria-label={t('studio.gift.heading')}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 48, scale: 0.86, rotate: -4 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
@@ -70,7 +72,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Dismiss"
+              aria-label={t('studio.gift.dismiss')}
               className="ecom-focus absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground-muted ecom-hover hover:text-foreground"
             >
               <X className="h-4 w-4" />
@@ -98,13 +100,13 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                   ))}
               </div>
               <div className="min-w-0">
-                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">A gift for you</div>
-                <p className="mt-1 font-display text-lg font-black leading-snug text-foreground">You&apos;ve earned a free AI site generation</p>
+                <div className="org-brown text-[11px] font-bold uppercase tracking-[0.18em]">{t('studio.gift.heading')}</div>
+                <p className="mt-1 font-display text-lg font-black leading-snug text-foreground">{t('studio.gift.title')}</p>
                 <p className="mt-1.5 text-sm text-foreground-secondary">
-                  At the <span className="font-semibold text-foreground">Your site</span> step, describe your store and watch the AI design every page, on desktop and phone.
+                  {t.rich('studio.gift.body', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                 </p>
                 <button type="button" onClick={() => setOpen(false)} className="ecom-focus mt-3 text-sm font-semibold org-brown hover:underline">
-                  Got it
+                  {t('studio.gift.gotIt')}
                 </button>
               </div>
             </div>
@@ -117,8 +119,9 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
 
 /** The step's standing reminder: still free, being used, or already used. */
 export function FreeChip({ free }: { free: 'available' | 'resume' | 'used' | null }) {
+  const t = useTranslations('controller.ecom')
   if (!free) return null
-  const label = free === 'available' ? 'Free generation' : free === 'resume' ? 'Free generation in progress' : 'Free generation used'
+  const label = free === 'available' ? t('studio.gift.freeAvailable') : free === 'resume' ? t('studio.gift.freeInProgress') : t('studio.gift.freeUsed')
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${free === 'used' ? 'bg-surface-secondary text-foreground-muted' : 'org-peach org-brown'}`}>
       <Gift className="h-3.5 w-3.5" />

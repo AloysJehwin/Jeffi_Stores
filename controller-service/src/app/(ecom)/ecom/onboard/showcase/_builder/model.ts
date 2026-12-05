@@ -101,14 +101,15 @@ export function hasContact(f: BusinessForm): boolean {
   return digits(f.phone).length >= 10 || digits(whatsapp).length >= 10 || EMAIL.test(f.email.trim())
 }
 
-/** What stops the Details step, or null: a name, a free address and one way to reach the business. */
+/** What stops the Details step, or null: a name, a free address and one way to reach the business. A 'controller.ecom' key. */
+// i18n-keys: controller.ecom.showcase.problem.*
 export function detailsProblem(form: DetailsForm, slugOk: boolean): string | null {
-  if (form.business.name.trim().length < 2) return 'Give your business a name.'
-  if (!SHOWCASE_SLUG_RE.test(form.slug)) return 'Choose your site address.'
-  if (!slugOk) return 'Choose an address nobody has taken.'
-  if (!hasContact(form.business)) return 'Add a phone number, a WhatsApp number or an email, so people can reach you.'
-  if (form.business.email.trim() && !EMAIL.test(form.business.email.trim())) return 'Check your email address.'
-  if (form.business.pincode && form.business.pincode.length !== 6) return 'A PIN code has 6 digits.'
+  if (form.business.name.trim().length < 2) return 'showcase.problem.name'
+  if (!SHOWCASE_SLUG_RE.test(form.slug)) return 'showcase.problem.address'
+  if (!slugOk) return 'showcase.problem.taken'
+  if (!hasContact(form.business)) return 'showcase.problem.contact'
+  if (form.business.email.trim() && !EMAIL.test(form.business.email.trim())) return 'showcase.problem.email'
+  if (form.business.pincode && form.business.pincode.length !== 6) return 'showcase.problem.pin'
   return null
 }
 

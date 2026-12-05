@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { SHOWCASE_SLUG_RE } from '@/lib/showcase/host'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 import { businessFromForm, canSave, formFromSite, type DetailsForm } from './model'
@@ -32,12 +33,14 @@ export async function uploadShowcaseImage(file: File, kind: 'logo' | 'service' |
   if (siteId) fd.append('siteId', siteId)
   const res = await fetch(`${BASE}/upload`, { method: 'POST', body: fd })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || typeof data.url !== 'string') throw new Error(data.error || 'That picture could not be uploaded.')
+  // No message when the server gave none: the caller words it.
+  if (!res.ok || typeof data.url !== 'string') throw new Error(data.error || '')
   return data.url
 }
 
 /** `onCreated` runs as soon as the first save creates a new site's draft, before anything renders with it. */
 export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = '', onCreated?: (site: ClientSite) => void) {
+  const t = useTranslations('controller.ecom')
   const [form, setFormState] = useState<DetailsForm>(() => formFromSite(initialSite, ownerEmail))
   const [site, setSite] = useState<ClientSite | null>(initialSite)
   const [saving, setSaving] = useState(false)
@@ -100,8 +103,8 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
       const res = await fetch(BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: req.body })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setSaveError({ error: data.error || 'Your changes could not be saved.', field: data.field })
-        if (data.field === 'slug') setSlug({ state: 'taken', error: data.error || 'That address is taken.' })
+        setSaveError({ error: data.error || t('showcase.save.failed'), field: data.field })
+        if (data.field === 'slug') setSlug({ state: 'taken', error: data.error || t('showcase.save.taken') })
         return false
       }
       // A save that follows at once (saveNow's loop) must name the site this one created.
@@ -114,12 +117,12 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
       if (latest.current === f) setDirty(false)
       return true
     } catch {
-      setSaveError({ error: 'Your changes could not be saved: check your connection.' })
+      setSaveError({ error: t('showcase.save.offline') })
       return false
     } finally {
       setSaving(false)
     }
-  }, [])
+  }, [t])
 
   /** Saves now (a save in flight saves once more when it ends); true when the form as it stands is saved. */
   const saveNow = useCallback(async (): Promise<boolean> => {
@@ -146,8 +149,8 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
   // The address being checked holds a new site's first save back; its answer lets it go.
   useEffect(() => {
     if (!dirty) return
-    const t = setTimeout(() => void saveNow(), DELAY_MS)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => void saveNow(), DELAY_MS)
+    return () => clearTimeout(timer)
   }, [form, dirty, slug.state, saveNow])
 
   // The address: free, or the owner's own.
@@ -155,22 +158,22 @@ export function useShowcaseDetails(initialSite: ClientSite | null, ownerEmail = 
     const s = form.slug
     if (!s) return setSlug({ state: 'idle' })
     if (s === ownSlug) return setSlug({ state: 'ok' })
-    if (!SHOWCASE_SLUG_RE.test(s)) return setSlug({ state: 'taken', error: 'Use 3–58 lowercase letters, numbers or hyphens, not starting or ending with a hyphen.' })
+    if (!SHOWCASE_SLUG_RE.test(s)) return setSlug({ state: 'taken', error: t('showcase.save.slugShape') })
     setSlug({ state: 'checking' })
     let stop = false
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const id = current.current.site?.id
       const data = await fetch(`${BASE}/slug?${new URLSearchParams({ slug: s, ...(id ? { site: id } : {}) })}`, { cache: 'no-store' })
         .then(r => r.json())
         .catch(() => null)
       if (stop) return
-      setSlug(data?.ok ? { state: 'ok' } : { state: 'taken', error: data?.error || 'That address could not be checked. Try again.' })
+      setSlug(data?.ok ? { state: 'ok' } : { state: 'taken', error: data?.error || t('showcase.save.slugUnchecked') })
     }, 400)
     return () => {
       stop = true
-      clearTimeout(t)
+      clearTimeout(timer)
     }
-  }, [form.slug, ownSlug])
+  }, [form.slug, ownSlug, t])
 
   // Closing the tab before the autosave runs: the last edit goes out with the page (keepalive), with no "Leave site?"
   // prompt. Not while the first save is still creating the site, which would race it.
