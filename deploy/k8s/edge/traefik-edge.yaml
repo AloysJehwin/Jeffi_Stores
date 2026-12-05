@@ -7,6 +7,9 @@
 # already admits (a host-network pod's traffic leaves from the node address over flannel and is refused). ServiceLB
 # runs only on the core (svccontroller.k3s.cattle.io/enablelb, deploy/azure/cloud-init/core.sh), so 80/443 are free.
 # The edge never writes Ingress status (no ingressEndpoint), leaving that to the core's Traefik.
+# No proxy or CDN sits in front of it and hostPort keeps the client's address, so no X-Forwarded-* header is
+# believed: rate limits and the apps see the address that connected. Middlewares, the ServersTransport and the
+# TLS options come from platform/30-edge.yaml, which must be applied before routes that name them.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: traefik-edge, namespace: kube-system }
@@ -55,12 +58,13 @@ spec:
           image: traefik:v3.3.6
           args:
             - --entryPoints.web.address=:8000/tcp
-            - --entryPoints.web.forwardedHeaders.insecure=true
+            - --entryPoints.web.transport.lifeCycle.graceTimeOut=20s
             - --entryPoints.websecure.address=:8443/tcp
             - --entryPoints.websecure.http.tls=true
             - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=300s
             - --entryPoints.websecure.transport.respondingTimeouts.writeTimeout=0s
             - --entryPoints.websecure.transport.respondingTimeouts.idleTimeout=180s
+            - --entryPoints.websecure.transport.lifeCycle.graceTimeOut=20s
             - --entryPoints.traefik.address=:9000/tcp
             - --ping=true
             - --providers.kubernetescrd

@@ -10,7 +10,7 @@ import {
 } from './baseline'
 import type { K8sObject } from './client'
 import { DB_READY_LABEL } from './node-user-data'
-import { EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes, type HostGroup } from './traefik-routes'
+import { balanced, classMiddleware, EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes, type HostGroup, type RouteClass } from './traefik-routes'
 import { customHostApp } from '@/lib/tenancy/admin-host'
 
 // Renders one tenant's namespace: its storefront, admin and business services (or, in the old layout, one
@@ -503,28 +503,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   // Node mode: the store's Postgres on its own server, on the database disk.
   if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword, input.nodeDbBaseline))
 
-  objs.push({
-    apiVersion: 'networking.k8s.io/v1',
-    kind: 'NetworkPolicy',
-    metadata: { name: 'isolate', namespace: ns },
-    spec: {
-      podSelector: {},
-      policyTypes: ['Ingress'],
-      ingress: [
-        {
-          from: [
-            { podSelector: {} },
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } } },
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'observability' } } },
-            // The platform's cron fan-out calls the store's admin service.
-            { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'jeffi' } } },
-            { ipBlock: { cidr: '172.31.0.0/16' } },
-            ...(link.nodeCidrs ?? []).map(cidr => ({ ipBlock: { cidr } })),
-          ],
-        },
-      ],
-    },
-  })
+  objs.push(...networkPolicies(slug, ns, nodeDb, link.nodeCidrs ?? []))
 
   const strip = { name: 'strip-client-cert', namespace: EDGE_NS }
   const ingress = (name: string, routes: unknown[], tls: Record<string, unknown> = {}, labels?: Record<string, string>): K8sObject => ({
@@ -539,14 +518,16 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
 
   if (routeTo === 'controller') {
     // The all-in-one app takes every host whole.
-    const app = [{ name: tenantAppName(slug), port: 3000 }]
-    const whole = (hosts: string[], middlewares = [strip]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares, services: app }]
+    const app = [balanced({ name: tenantAppName(slug), port: 3000 })]
+    const whole = (hosts: string[], middlewares = [strip], cls: RouteClass = 'api') => [
+      { match: hostMatch(hosts), kind: 'Rule', middlewares: [...middlewares, classMiddleware(cls)], services: app },
+    ]
     objs.push(ingress('controller', whole(publicHosts)))
-    if (adminHosts.length) objs.push(ingress('admin', whole(adminHosts, adminMiddlewares), adminTls))
+    if (adminHosts.length) objs.push(ingress('admin', whole(adminHosts, adminMiddlewares, 'admin'), adminTls))
     for (const domain of [...customDomains, ...customBusinessDomains])
       objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain]), { secretName: customDomainSecret(domain) }, CUSTOM_DOMAIN_LABEL))
     for (const domain of customAdminDomains)
-      objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain], adminMiddlewares), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL))
+      objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), whole([domain], adminMiddlewares, 'admin'), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL))
   } else {
     // Each path goes to the service service-routing.ts names for it. A store without the B2B portal
     // sends its business paths to its storefront, which answers them 404.
@@ -568,8 +549,8 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
           match: `Host(\`${ROOT_DOMAIN}\`) && (Path(\`/api/webhooks/razorpay/${slug}\`) || Path(\`/api/webhooks/upi/${slug}\`))`,
           kind: 'Rule',
           priority: PRIORITY_BAND.override,
-          middlewares: [strip],
-          services: [backends.storefront],
+          middlewares: [strip, classMiddleware('webhook')],
+          services: [balanced(backends.storefront)],
         },
       ])
     )
@@ -585,11 +566,37 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
         ingress(customDomainName(domain), routes([{ classes: ['admin'], match: hostMatch([domain]) }], adminMiddlewares), { secretName: customDomainSecret(domain), ...adminTls }, CUSTOM_DOMAIN_LABEL)
       )
   }
-  const docRoute = (hosts: string[]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares: [strip], services: [{ name: tenantServiceName(slug, 'documents'), port: SERVICES.documents.port }] }]
+  const documents = balanced({ name: tenantServiceName(slug, 'documents'), port: SERVICES.documents.port })
+  const docRoute = (hosts: string[]) => [{ match: hostMatch(hosts), kind: 'Rule', middlewares: [strip, classMiddleware('service')], services: [documents] }]
   if (docHosts.length) objs.push(ingress('documents', docRoute(docHosts)))
   for (const domain of customDocDomains)
     objs.push(customDomainCert(ns, domain), ingress(customDomainName(domain), docRoute([domain]), { secretName: customDomainSecret(domain) }, CUSTOM_DOMAIN_LABEL))
   return objs
+}
+
+// Ingress is denied unless a policy here allows it. Traefik (kube-system, with cert-manager's HTTP-01 solver
+// pods) and the platform (jeffi: cron, public API, messaging) reach the app ports only; the platform also the
+// store's own Postgres. Redis takes the store's own pods only. The allows come first: tenant-compute applies in
+// order, so `isolate` narrows only once they are in place.
+function networkPolicies(slug: string, ns: string, nodeDb: boolean, nodeCidrs: string[]): K8sObject[] {
+  const from = (name: string) => ({ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': name } } })
+  const apps = { matchExpressions: [{ key: 'app', operator: 'NotIn', values: ['redis', postgresName(slug)] }] }
+  const ports = (...list: number[]) => list.map(port => ({ protocol: 'TCP', port }))
+  const appPorts = [3000, SERVICES.messaging.port, SERVICES.documents.port]
+  const policy = (name: string, podSelector: Record<string, unknown>, ingress: unknown[]): K8sObject => ({
+    apiVersion: 'networking.k8s.io/v1',
+    kind: 'NetworkPolicy',
+    metadata: { name, namespace: ns },
+    spec: { podSelector, policyTypes: ['Ingress'], ingress },
+  })
+  return [
+    policy('allow-traefik', apps, [{ from: [from('kube-system')], ports: ports(...appPorts, 8089) }]),
+    policy('allow-platform', apps, [{ from: [from('jeffi')], ports: ports(...appPorts) }]),
+    ...(nodeDb ? [policy('allow-platform-db', { matchLabels: { app: postgresName(slug) } }, [{ from: [from('jeffi')], ports: ports(5432) }])] : []),
+    policy('isolate', {}, [
+      { from: [{ podSelector: {} }, from('observability'), { ipBlock: { cidr: '172.31.0.0/16' } }, ...nodeCidrs.map(cidr => ({ ipBlock: { cidr } }))] },
+    ]),
+  ]
 }
 
 // The store's Postgres (pgvector image, uid 999): one pod on the server holding its database disk

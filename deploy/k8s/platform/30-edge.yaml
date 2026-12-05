@@ -2,17 +2,33 @@
 # tenant CA in client-ca-bundle and the app verifies the chain per tenant (tenant-mtls.ts).
 # Secrets platform-ca (ca.crt) and client-ca-bundle (ca.crt) are created by bootstrap/secrets.sh
 # and client-ca-bundle is patched by the app (mtls-fleet) when a tenant CA is issued.
+# TLS 1.2 or newer, forward-secret AEAD suites only; HTTP/2 is Traefik's default. Route classes, budgets and
+# thresholds: docs/plans/infra/EDGE_AND_NETWORK.md.
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata: { name: default, namespace: jeffi-edge }
 spec:
   minVersion: VersionTLS12
+  cipherSuites:
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
 ---
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata: { name: platform-mtls, namespace: jeffi-edge }
 spec:
   minVersion: VersionTLS12
+  cipherSuites:
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
   clientAuth:
     secretNames: [platform-ca]
     clientAuthType: RequireAndVerifyClientCert
@@ -22,6 +38,13 @@ kind: TLSOption
 metadata: { name: tenant-mtls, namespace: jeffi-edge }
 spec:
   minVersion: VersionTLS12
+  cipherSuites:
+    - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+    - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
   clientAuth:
     secretNames: [client-ca-bundle]
     clientAuthType: RequestClientCert
@@ -58,6 +81,306 @@ metadata: { name: strip-asset-prefix, namespace: jeffi-edge }
 spec:
   stripPrefix:
     prefixes: [/_controller, /_admin, /_business]
+---
+# Every route's backend: IdleConnTimeout stays under Node's 5s keep-alive, so a request never goes out on a
+# connection the pod is closing. responseHeaderTimeout bounds only the wait for the first byte; streams run on.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: { name: backend, namespace: jeffi-edge }
+spec:
+  maxIdleConnsPerHost: 64
+  forwardingTimeouts: { dialTimeout: 5s, responseHeaderTimeout: 300s, idleConnTimeout: 4s }
+---
+# Per client address and per route: rate = requests a second (average, burst), inflight = at once.
+# -cf variants are for the CloudFront origin routes: the viewer address is the last X-Forwarded-For entry.
+# The others use the connection's address.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-static, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 500, burst: 1000, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-static, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 800, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-static-cf, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 500, burst: 1000, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-static-cf, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 800, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-page, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 100, burst: 300, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-page, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 200, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-page-cf, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 100, burst: 300, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-page-cf, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 200, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-admin, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 100, burst: 300, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-admin, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 500, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-admin-cf, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 100, burst: 300, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-admin-cf, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 500, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-auth, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 10, burst: 40, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-auth, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 50, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-auth-cf, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 10, burst: 40, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-auth-cf, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 50, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-webhook, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 250, burst: 1000, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-webhook, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 200, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-webhook-cf, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 250, burst: 1000, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-webhook-cf, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 200, sourceCriterion: { ipStrategy: { depth: 1 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: rate-public-api, namespace: jeffi-edge }
+spec:
+  rateLimit: { average: 100, burst: 300, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: inflight-public-api, namespace: jeffi-edge }
+spec:
+  inFlightReq: { amount: 100, sourceCriterion: { ipStrategy: { depth: 0 } } }
+---
+# Opens only when most requests fail to reach a pod, or most are 5xx and slow: it has no minimum volume, so
+# a stricter ratio would trip a quiet route on one error. Answers 503 while open.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: circuit-breaker, namespace: jeffi-edge }
+spec:
+  circuitBreaker:
+    expression: NetworkErrorRatio() > 0.50 || (ResponseCodeRatio(500, 600, 0, 600) > 0.50 && LatencyAtQuantileMS(50.0) > 8000)
+    checkPeriod: 10s
+    fallbackDuration: 5s
+    recoveryDuration: 10s
+---
+# One more try, only while no pod has received the request. Never on auth, webhooks or POST routes.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: retry, namespace: jeffi-edge }
+spec:
+  retry: { attempts: 2, initialInterval: 100ms }
+---
+# Largest request body. Buffering also holds the whole response: never attach these to a streaming route.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: body-auth, namespace: jeffi-edge }
+spec:
+  buffering: { maxRequestBodyBytes: 1048576 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: body-webhook, namespace: jeffi-edge }
+spec:
+  buffering: { maxRequestBodyBytes: 10485760 }
+---
+# 25 MB: over messaging's /media limit. For the public API's write methods only.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: body-public-api, namespace: jeffi-edge }
+spec:
+  buffering: { maxRequestBodyBytes: 26214400 }
+---
+# For what sends none of its own: Next build output and the document service. HSTS as the apps send it.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: security-headers, namespace: jeffi-edge }
+spec:
+  headers:
+    contentTypeNosniff: true
+    referrerPolicy: strict-origin-when-cross-origin
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+---
+# JSON APIs that no page may frame.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: security-headers-api, namespace: jeffi-edge }
+spec:
+  headers:
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: strict-origin-when-cross-origin
+    permissionsPolicy: camera=(), microphone=(), geolocation=()
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+---
+# The route classes. An IngressRoute names one of these; change a class here and every route follows.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-static, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-static }, { name: inflight-static }, { name: retry }, { name: compress }, { name: security-headers }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-static-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-static-cf }, { name: inflight-static-cf }, { name: retry }, { name: compress }, { name: security-headers }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-page, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-page }, { name: inflight-page }, { name: circuit-breaker }, { name: compress }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-page-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: compress }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-page-get, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-page }, { name: inflight-page }, { name: circuit-breaker }, { name: retry }, { name: compress }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-page-get-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-page-cf }, { name: inflight-page-cf }, { name: circuit-breaker }, { name: retry }, { name: compress }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-admin, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-admin }, { name: inflight-admin }, { name: circuit-breaker }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-admin-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-admin-cf }, { name: inflight-admin-cf }, { name: circuit-breaker }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-auth, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-auth }, { name: inflight-auth }, { name: body-auth }, { name: circuit-breaker }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-auth-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-auth-cf }, { name: inflight-auth-cf }, { name: body-auth }, { name: circuit-breaker }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-webhook, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-webhook }, { name: inflight-webhook }, { name: body-webhook }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-webhook-cf, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-webhook-cf }, { name: inflight-webhook-cf }, { name: body-webhook }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-service, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-page }, { name: inflight-page }, { name: circuit-breaker }, { name: compress }, { name: security-headers }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-public-api, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-public-api }, { name: inflight-public-api }, { name: circuit-breaker }, { name: compress }, { name: security-headers-api }] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: class-public-api-write, namespace: jeffi-edge }
+spec:
+  chain: { middlewares: [{ name: rate-public-api }, { name: inflight-public-api }, { name: body-public-api }, { name: circuit-breaker }, { name: compress }, { name: security-headers-api }] }
 ---
 # gzip/brotli for text responses (API JSON is ~6x smaller); media is already compressed and SSE must stream.
 apiVersion: traefik.io/v1alpha1

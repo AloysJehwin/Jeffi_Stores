@@ -1,4 +1,149 @@
-# Only Traefik (kube-system), Coroot and pods in this namespace (crons, redis clients) may connect in.
+# Ingress in the jeffi namespace is denied unless a policy allows it; each caller below is one that exists (the
+# matrix: docs/plans/infra/EDGE_AND_NETWORK.md). k3s enforces these with its built-in kube-router controller.
+# Egress is open: DNS, the internet and calls out are unrestricted. Elsewhere: ai-gateway-from-stores
+# (48-ai-gateway-service.yaml) and, on Azure, flagship-postgres-from-stores (Postgres from this namespace and stores).
+# A new in-cluster caller needs a line here. The allow-* names sort before the policies that narrow, so an apply
+# opens the new paths first.
+#
+# Traefik (kube-system) reaches the app ports, and cert-manager's HTTP-01 solver pods (8089); never a datastore.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-traefik, namespace: jeffi }
+spec:
+  podSelector:
+    matchExpressions: [{ key: app, operator: NotIn, values: [redis, redis-edge, ai-redis, flagship-postgres] }]
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 3000 }, { port: 3100 }, { port: 3101 }, { port: 3102 }, { port: 3103 }, { port: 8080 }, { port: 8089 }]
+---
+# The controller runs the cron fan-out and watches every service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-controller, namespace: jeffi }
+spec:
+  podSelector:
+    matchExpressions: [{ key: app, operator: NotIn, values: [redis, redis-edge, ai-redis, flagship-postgres] }]
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: controller-service } } }]
+      ports: [{ port: 3000 }, { port: 3100 }, { port: 3101 }, { port: 3102 }, { port: 3103 }, { port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-controller, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: controller-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchExpressions: [{ key: app, operator: In, values: [admin-service, public-api-service, public-api-edge, voice-service] }] }
+        - podSelector: { matchLabels: { app.kubernetes.io/part-of: jeffi-cron } }
+        - podSelector: { matchExpressions: [{ key: jeffi.io/release-job, operator: Exists }] }
+      ports: [{ port: 3000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-admin, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: admin-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchExpressions: [{ key: app, operator: In, values: [public-api-service, public-api-edge] }] }
+        - podSelector: { matchExpressions: [{ key: jeffi.io/release-job, operator: Exists }] }
+      ports: [{ port: 3000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-storefront, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: storefront-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [admin-service, mobile-service, mobile-edge] }] } }]
+      ports: [{ port: 3000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-messaging, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: messaging-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [storefront-service, admin-service, business-service, document-service, showcase-service, public-api-service, public-api-edge]
+      ports: [{ port: 3101 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-documents, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: document-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [storefront-service, admin-service, business-service, public-api-service, public-api-edge] }
+      ports: [{ port: 3102 }]
+---
+# Any platform service may call the AI gateway (stores: ai-gateway-from-stores).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-ai-gateway, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: ai-gateway-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { jeffi.io/tenant: jeffi-stores } } }]
+      ports: [{ port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-redis, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: redis } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { jeffi.io/tenant: jeffi-stores } }
+        - podSelector: { matchExpressions: [{ key: jeffi.io/release-job, operator: Exists }] }
+      ports: [{ port: 6379 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-redis-edge, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: redis-edge } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [public-api-edge, mobile-edge] }] } }]
+      ports: [{ port: 6379 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-to-ai-redis, namespace: jeffi }
+spec:
+  podSelector: { matchLabels: { app: ai-redis } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: ai-gateway-service } } }]
+      ports: [{ port: 6379 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress, namespace: jeffi }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Every port from Coroot and from node addresses (kubelet probes, host traffic). overlays/azure appends its
+# node CIDRs to this list, by this name.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: ingress-from-edge, namespace: jeffi }
@@ -7,8 +152,6 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: {}
-        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } }
         # Kubelet probes originate from node IPs (default VPC).
         - ipBlock: { cidr: 172.31.0.0/16 }
