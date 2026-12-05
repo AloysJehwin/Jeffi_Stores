@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { businessOffersConfig, configIds } from '@/lib/catalog/homepage-sections'
 import {
   Grid,
@@ -14,17 +15,8 @@ import {
 } from './fields'
 import ProductPickerField from './ProductPickerField'
 
-const SOURCES = [
-  { value: 'auto', label: 'Automatic' },
-  { value: 'picked', label: 'Chosen products' },
-]
-
-const SOURCE_HINTS: Record<string, string> = {
-  auto: 'Products in the categories each business has a discount on, biggest discount first.',
-  picked: "The products you pick below, at each business's own price.",
-}
-
 export default function BusinessOffersEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const picked = configIds(section, 'productIds')
@@ -33,27 +25,31 @@ export default function BusinessOffersEditor(props: EditorProps) {
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Business prices." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.businessOffers.eyebrowHint')} />
       <Select
-        label="Products"
+        label={t('homepage.editors.shared.products')}
         value={source}
-        options={SOURCES}
+        options={[
+          { value: 'auto', label: t('homepage.editors.businessOffers.sources.auto') },
+          { value: 'picked', label: t('homepage.editors.businessOffers.sources.picked') },
+        ]}
         disabled={!canWrite}
-        hint={SOURCE_HINTS[source]}
+        // i18n-keys: admin.core.homepage.editors.businessOffers.sourceHints.*
+        hint={t(`homepage.editors.businessOffers.sourceHints.${source}`)}
         onChange={v => b.saveConfig({ source: v })}
       />
       <NumberField
-        label="How many products"
+        label={t('homepage.editors.shared.howManyProducts')}
         value={businessOffersConfig(section).limit}
         disabled={!canWrite}
-        hint="Up to 24."
+        hint={t('homepage.editors.businessOffers.limitHint')}
         onCommit={v => b.saveConfig({ limit: Math.min(v, 24) })}
       />
       <LayoutField props={props} />
       <VisitorField props={props} />
       {source === 'picked' && (
         <ProductPickerField
-          label="Products to show"
+          label={t('homepage.editors.businessOffers.productsToShow')}
           ids={picked}
           multiple
           max={24}
@@ -62,7 +58,7 @@ export default function BusinessOffersEditor(props: EditorProps) {
         />
       )}
       {source === 'picked' && picked.length === 0 && (
-        <Note>Pick at least one product. Until then the section picks products automatically.</Note>
+        <Note>{t('homepage.editors.businessOffers.pickOne')}</Note>
       )}
     </Grid>
   )

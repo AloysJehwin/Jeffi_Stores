@@ -751,6 +751,936 @@
       }
     }
   },
+  "homepage": {
+    "devices": {
+      "web": "Desktop web",
+      "web_mobile": "Mobile web",
+      "app": "App"
+    },
+    "colors": {
+      "default": "Default",
+      "primary": "Primary",
+      "accent": "Accent",
+      "secondary": "Secondary",
+      "red": "Red",
+      "blue": "Blue",
+      "emerald": "Emerald",
+      "orange": "Orange",
+      "purple": "Purple",
+      "rose": "Rose",
+      "teal": "Teal",
+      "yellow": "Yellow",
+      "nearBlack": "Near black",
+      "white": "White"
+    },
+    "sections": {
+      "hero": {
+        "label": "Hero slides",
+        "description": "Full-width rotating banner at the top of the page."
+      },
+      "offer_slider": {
+        "label": "Offer slider",
+        "description": "Centered offer cards with left and right peek, each linking to its filtered products."
+      },
+      "trust_strip": {
+        "label": "Trust strip",
+        "description": "Row of delivery, returns and payment reassurances."
+      },
+      "category_grid": {
+        "label": "Shop by category",
+        "description": "Grid or carousel of top-level categories."
+      },
+      "brand_carousel": {
+        "label": "Shop by brand",
+        "description": "Grid or carousel of brands you stock."
+      },
+      "product_row": {
+        "label": "Product row",
+        "description": "Featured, new arrivals, best sellers, on sale, or one category."
+      },
+      "category_showcase": {
+        "label": "Category showcase",
+        "description": "Large category cards with product thumbnails."
+      },
+      "deal_of_the_day": {
+        "label": "Deal of the day",
+        "description": "A small set of highlighted offers."
+      },
+      "promo_banner": {
+        "label": "Promo banner",
+        "description": "Seasonal or sale banner. Supports a start and end date."
+      },
+      "featured_for_you": {
+        "label": "Featured for you",
+        "description": "Personalised picks. Hidden for signed-out visitors."
+      },
+      "benefits": {
+        "label": "Benefits",
+        "description": "Why-shop-with-us tiles."
+      },
+      "why_us": {
+        "label": "Why us",
+        "description": "Three larger cards explaining what sets the store apart."
+      },
+      "about": {
+        "label": "About",
+        "description": "Store story with stats."
+      },
+      "business_cta": {
+        "label": "Business CTA",
+        "description": "Banner promoting the B2B/bulk experience."
+      },
+      "countdown_deal": {
+        "label": "Countdown deal",
+        "description": "One product in a full-width banner with a live countdown. Hides itself when the timer ends."
+      },
+      "testimonials": {
+        "label": "Testimonials",
+        "description": "Approved customer reviews, highest rated first."
+      },
+      "recently_viewed": {
+        "label": "Recently viewed",
+        "description": "Each visitor's own recently viewed products. Hidden until they have viewed enough."
+      },
+      "category_tabs": {
+        "label": "Category tabs",
+        "description": "Tabs for your top categories, each showing its best sellers."
+      },
+      "bundle_spotlight": {
+        "label": "Bundle spotlight",
+        "description": "Products sold as bundles, or ones you pick, with their saving."
+      },
+      "back_in_stock": {
+        "label": "Back in stock",
+        "description": "Products that sold out and have just been restocked."
+      },
+      "blog_teaser": {
+        "label": "Guides and articles",
+        "description": "Cards linking to your guides, articles or blog posts."
+      },
+      "social_strip": {
+        "label": "Social strip",
+        "description": "A row of photos linking to your social posts."
+      },
+      "value_stats": {
+        "label": "Store stats",
+        "description": "Animated live numbers: orders shipped, products, cities served, customers."
+      },
+      "motion_hero": {
+        "label": "Animated hero",
+        "description": "Layered slides with a foreground image that drifts over the background and a headline that reveals itself."
+      },
+      "stories": {
+        "label": "Stories",
+        "description": "A row of tappable rings that open full-screen image stories with a Shop button."
+      },
+      "product_spotlight": {
+        "label": "Product spotlight",
+        "description": "One product, large, with callouts that appear as the visitor scrolls past."
+      },
+      "rewards_game": {
+        "label": "Rewards game",
+        "description": "A spin-the-wheel or scratch card that gives signed-in customers a coupon."
+      },
+      "slides": {
+        "label": "Slides",
+        "description": "A slider of offers, categories, products or your own animated slides."
+      },
+      "business_reorder": {
+        "label": "Reorder",
+        "description": "The business's most-ordered products, with quick add. Signed-in businesses only."
+      },
+      "business_quotes": {
+        "label": "Quotes",
+        "description": "Request a quote, and the business's open quotes with their status."
+      },
+      "business_offers": {
+        "label": "Business offers",
+        "description": "Products on a business discount: picked automatically for each business, or chosen by you."
+      },
+      "business_account": {
+        "label": "Account snapshot",
+        "description": "Company, recent orders, payments due, open quotes and a sales contact. Signed-in businesses only."
+      }
+    },
+    "fields": {
+      "liveDefault": "Live default. Edit to change it; clear it to restore the default.",
+      "imageLink": "{label} link",
+      "imageLinkPlaceholder": "Or paste an image link: https://… or /images/…",
+      "eyebrow": "Eyebrow",
+      "heading": "Heading",
+      "buttonLabel": "Button label",
+      "buttonLabelPlaceholder": "Shop all",
+      "buttonLink": "Button link",
+      "layout": "Layout",
+      "layoutGrid": "Grid",
+      "layoutCarousel": "Carousel (scrolls sideways)",
+      "howManyToShow": "How many to show",
+      "visitorLabel": "Signed-out visitors see",
+      "visitorNothing": "Nothing",
+      "visitorSignIn": "A sign-in prompt",
+      "visitorHint": "The section needs a business account. A sign-in prompt asks visitors to sign in to their business account.",
+      "aspect": {
+        "default": "Default",
+        "ultraWide": "21:9 (ultra wide)",
+        "wide": "16:9 (wide)",
+        "strip": "3:1 (strip)",
+        "square": "1:1 (square)",
+        "portrait": "4:5 (portrait)",
+        "tall": "3:4 (tall)"
+      },
+      "aspectHint": "Default keeps the built-in look. Set it per layout, so desktop, phone browsers and the app can differ.",
+      "shape": {
+        "offerCards": "Offer cards shape",
+        "categoryTiles": "Category tiles shape",
+        "productImages": "Product images shape",
+        "productThumbnails": "Product thumbnails shape",
+        "banner": "Banner shape",
+        "productImage": "Product image shape",
+        "articleImages": "Article images shape"
+      },
+      "sidesLabel": "Left and right of the banner",
+      "sides": {
+        "plain": "Plain",
+        "shadow": "Soft shadow",
+        "glow": "Image glow",
+        "peek": "Previous and next slides"
+      },
+      "sidesHint": "A tall shape narrows the banner on wide screens. Fill the space beside it with a soft shadow, a blurred glow of its picture.",
+      "sidesHintPeek": "A tall shape narrows the banner on wide screens. Fill the space beside it with a soft shadow, a blurred glow of its picture, or the previous and next slides, faded.",
+      "rightHalfNote": "This section is the right half of a two-column row, so it follows the left half's position between the products. Drag it out of the row to place it on its own.",
+      "placementAfter": "Show after this many products",
+      "placementAfterHint": "0 puts it above the first product. It moves to the end of that row so the grid has no gaps.",
+      "placementEvery": "Repeat every",
+      "placementEveryHint": "0 shows it once. Otherwise at least {min} products apart, up to 12 times."
+    },
+    "tiles": {
+      "tile": "Tile",
+      "restoreQuestion": "Replace your tiles with the built-in ones?",
+      "restore": "Restore",
+      "restoreBuiltIn": "Restore built-in tiles",
+      "add": "Add tile",
+      "builtInNotice": "These are the built-in tiles shown on the homepage. Edit, reorder or remove any of them to make the list your own.",
+      "empty": "No tiles yet. Add one to show it on the homepage.",
+      "up": "Up",
+      "down": "Down",
+      "icon": "Icon",
+      "chooseIcon": "Choose an icon",
+      "removeTitle": "Remove {item} {number}?",
+      "removeMessage": "Its content is removed from this section."
+    },
+    "icons": {
+      "Truck": "Truck (delivery)",
+      "Package": "Package (box)",
+      "Boxes": "Boxes (stock)",
+      "PackageCheck": "Package check (dispatched)",
+      "ShieldCheck": "Shield check (warranty)",
+      "BadgeCheck": "Badge check (verified)",
+      "Award": "Award (quality)",
+      "Star": "Star (rating)",
+      "ThumbsUp": "Thumbs up (trusted)",
+      "Heart": "Heart (loved)",
+      "Clock": "Clock (24/7)",
+      "Zap": "Zap (fast)",
+      "Rocket": "Rocket (quick dispatch)",
+      "Headphones": "Headphones (support)",
+      "MessageCircle": "Message (chat support)",
+      "Phone": "Phone (call us)",
+      "Users": "Users (account manager)",
+      "Receipt": "Receipt (GST invoice)",
+      "FileText": "File text (documents)",
+      "Wallet": "Wallet (payments)",
+      "CreditCard": "Credit card (card payment)",
+      "Banknote": "Banknote (cash on delivery)",
+      "TrendingDown": "Trending down (bulk discount)",
+      "Percent": "Percent (savings)",
+      "Tag": "Tag (pricing)",
+      "RotateCcw": "Rotate (easy returns)",
+      "Wrench": "Wrench (tools)",
+      "Factory": "Factory (industrial)",
+      "Warehouse": "Warehouse (inventory)",
+      "MapPin": "Map pin (pan-India)",
+      "Globe": "Globe (nationwide)",
+      "Lock": "Lock (secure)"
+    },
+    "picker": {
+      "remove": "Remove {name}",
+      "search": "Search products by name or SKU",
+      "replace": "Search to replace this product",
+      "bundle": "Bundle"
+    },
+    "editors": {
+      "shared": {
+        "howManyProducts": "How many products",
+        "howManyCategories": "How many categories",
+        "optionalHideButton": "Optional. Leave the link empty to hide the button.",
+        "usually": "Usually {path}.",
+        "pickProductHidden": "Pick a product. The section stays hidden until one is chosen.",
+        "countdownEnds": "Countdown ends",
+        "noCountdown": "No countdown",
+        "opensProduct": "The button opens the product.",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "description": "Description",
+        "link": "Link",
+        "linkPlaceholder": "https://… or /products",
+        "image": "Image",
+        "headline": "Headline",
+        "category": "Category",
+        "chooseCategory": "Choose a category",
+        "products": "Products",
+        "product": "Product",
+        "slide": "Slide",
+        "slides": "Slides",
+        "label": "Label",
+        "secondsPerSlide": "Seconds per slide",
+        "shopNow": "Shop now",
+        "newSeason": "New season",
+        "builtToLast": "Built to last",
+        "badSlideLinks": "Links and images must start with https:// or /. {count, plural, one {One slide has} other {{count} slides have}} a link that will be ignored."
+      },
+      "about": {
+        "story": "Story",
+        "storyHint": "The store story beside the photo.",
+        "secondParagraph": "Second paragraph",
+        "photo": "Photo",
+        "photoHint": "Image or video shown beside the story.",
+        "photoPreview": "Photo preview",
+        "photoAlt": "About photo",
+        "stats": "Stats",
+        "statsHint": "Shown over the photo.",
+        "statValue": "Value",
+        "statLabelPlaceholder": "Years in Business",
+        "stat": "Stat",
+        "ctaHint": "The main button. A second button always opens all products."
+      },
+      "backInStock": {
+        "eyebrowHint": "Small line above the heading, e.g. Restocked.",
+        "days": "Restocked within (days)",
+        "daysHint": "Up to 90 days. A product counts when its stock went from zero to available, or its stock status went from Out of Stock to In Stock, in this window. Ones shoppers were waiting for come first."
+      },
+      "benefits": {
+        "eyebrowHint": "Optional — leave both empty to show the tiles with no heading.",
+        "tiles": "Tiles",
+        "titlePlaceholder": "Bulk order discounts"
+      },
+      "blogTeaser": {
+        "eyebrowHint": "Small line above the heading, e.g. Guides.",
+        "articles": "Articles",
+        "articlesHint": "Each card links to a guide, article or blog post. Cards without a title or link are not shown.",
+        "titlePlaceholder": "How to choose the right drill bit",
+        "summary": "Summary",
+        "linkPlaceholder": "https://… or /page",
+        "article": "Article",
+        "ctaHint": "Optional link to all your articles.",
+        "badLinks": "Links and images must start with https:// or /. {count, plural, one {One card has} other {{count} cards have}} a link that will be ignored."
+      },
+      "brandCarousel": {
+        "eyebrowHint": "Small line above the heading, e.g. Trusted Names.",
+        "howMany": "How many brands",
+        "howManyHint": "Brands with the most products come first."
+      },
+      "bundleSpotlight": {
+        "eyebrowHint": "Small line above the heading, e.g. Better together.",
+        "savingHint": "Each card shows its saving against MRP.",
+        "pick": "Pick products (optional)",
+        "pickHint": "Leave empty to show every product marked as a bundle.",
+        "pickHintCount": "Leave empty to show every product marked as a bundle ({count} live).",
+        "none": "No live products are marked as bundles yet. Mark some in the product editor, or pick products above."
+      },
+      "businessAccount": {
+        "eyebrowHint": "Small line above the heading, e.g. Your account.",
+        "tiles": {
+          "orders": "Recent orders",
+          "payments": "Payments due",
+          "quotes": "Open quotes"
+        },
+        "show": "Show",
+        "companyAlways": "The company name is always shown.",
+        "salesContact": "Sales contact",
+        "salesContactHint": "Who businesses can call or email. Leave empty to hide it.",
+        "name": "Name",
+        "namePlaceholder": "Your account manager",
+        "phone": "Phone",
+        "email": "Email"
+      },
+      "businessCta": {
+        "subtitleHint": "Pitch the bulk or B2B experience in a line or two.",
+        "urlPlaceholder": "Business signup page",
+        "ctaHint": "Leave empty to use your business signup page."
+      },
+      "businessOffers": {
+        "eyebrowHint": "Small line above the heading, e.g. Business prices.",
+        "sources": {
+          "auto": "Automatic",
+          "picked": "Chosen products"
+        },
+        "sourceHints": {
+          "auto": "Products in the categories each business has a discount on, biggest discount first.",
+          "picked": "The products you pick below, at each business's own price."
+        },
+        "limitHint": "Up to 24.",
+        "productsToShow": "Products to show",
+        "pickOne": "Pick at least one product. Until then the section picks products automatically."
+      },
+      "businessQuotes": {
+        "eyebrowHint": "Small line above the heading, e.g. Quotes.",
+        "buttonPlaceholder": "Request a quote",
+        "buttonHint": "Opens the quote request form.",
+        "listed": "Open quotes listed",
+        "listedHint": "Up to 10, newest first. A business with none, and signed-out visitors, see only the request button."
+      },
+      "businessReorder": {
+        "eyebrowHint": "Small line above the heading, e.g. Buy again.",
+        "limitHint": "4 to 12. Each business sees the products it orders most, with quick add."
+      },
+      "categoryGrid": {
+        "eyebrowHint": "Small line above the heading, e.g. Browse.",
+        "limitHint": "Top-level categories, ordered by the catalogue."
+      },
+      "categoryShowcase": {
+        "eyebrowHint": "Small line above the heading, e.g. Explore.",
+        "limitHint": "Large cards — four or fewer reads best."
+      },
+      "categoryTabs": {
+        "eyebrowHint": "Small line above the heading, e.g. Best sellers.",
+        "tabs": "Number of tabs",
+        "tabsHint": "Up to {max}. Used when no categories are ticked below.",
+        "perTab": "Products per tab",
+        "perTabHint": "Each category's best sellers first.",
+        "categories": "Categories",
+        "showing": "{count, plural, one {Showing {count} picked category, in the order you ticked them.} other {Showing {count} picked categories, in the order you ticked them.}}",
+        "noneTicked": "None ticked: the section shows your categories with the most products."
+      },
+      "countdownDeal": {
+        "dealProduct": "Deal product",
+        "dealHint": "The banner shows this product's photo, price and discount from the catalogue.",
+        "timerHint": "Shows a live timer; the banner hides itself when it runs out.",
+        "eyebrowHint": "Small line above the heading, e.g. Limited time.",
+        "ended": "The countdown has ended, so this banner is hidden on the storefront. Set a new end time to show it again."
+      },
+      "dealOfTheDay": {
+        "eyebrowHint": "Small line above the heading, e.g. Today only.",
+        "howMany": "How many deals",
+        "howManyHint": "Discounted products, biggest saving first.",
+        "countdownHint": "Shows a ticking timer on the storefront. Leave empty for no countdown.",
+        "past": "The countdown end is in the past — the timer will read as expired."
+      },
+      "featuredForYou": {
+        "note": "These picks are personalised per shopper from their browsing and order history, so there is nothing to configure. The section is hidden entirely for signed-out visitors."
+      },
+      "motionHero": {
+        "slidesHint": "Each slide needs a background image and a headline. A background video plays over its image. The foreground image drifts over the background as the slide plays.",
+        "background": "Background",
+        "foreground": "Foreground image (optional)",
+        "foregroundStyle": "Foreground style",
+        "frames": {
+          "rounded": "Rounded card",
+          "fade": "Faded edges",
+          "none": "No frame (transparent PNG cutout)"
+        },
+        "secondsHint": "3 to {max} seconds before the next slide plays.",
+        "needOne": "Add at least one slide with a background image and a headline; the hero stays hidden until then.",
+        "replaces": "This replaces the Hero slides section on this layout — the two can't be combined."
+      },
+      "productRow": {
+        "sources": {
+          "featured": "Featured products",
+          "new_arrivals": "New arrivals",
+          "best_sellers": "Best sellers",
+          "on_sale": "On sale",
+          "category": "One category"
+        },
+        "sourceHints": {
+          "featured": "Products you have flagged as featured in the catalogue.",
+          "new_arrivals": "Newest products first.",
+          "best_sellers": "Ranked by units sold.",
+          "on_sale": "Products with an active discount.",
+          "category": "Every product in the category below."
+        },
+        "available": "{count} available.",
+        "justLanded": "Just Landed badge",
+        "justLandedHint": "Marks recently launched products with a New badge. Uses the launch date, else the date added.",
+        "newDays": "Counts as new for (days)",
+        "eyebrowHint": "Small line above the heading, e.g. Handpicked.",
+        "noCategory": "Pick a category slug — without one this row falls back to featured products."
+      },
+      "productSpotlight": {
+        "product": "Spotlight product",
+        "productHint": "Shown large with its photo and price from the catalogue.",
+        "eyebrowHint": "e.g. Spotlight",
+        "headlineHint": "Shown instead of the product name. Keep it short.",
+        "callouts": "Callouts",
+        "calloutsHint": "Short lines that appear one by one as the visitor scrolls past, e.g. Free delivery.",
+        "callout": "Callout",
+        "calloutPlaceholder": "2-year warranty"
+      },
+      "promoBanner": {
+        "bannerDesktop": "Banner (desktop)",
+        "bannerHint": "An MP4 or GIF works too; the image is the video's poster.",
+        "imageMobile": "Image (mobile)",
+        "imageMobileHint": "Optional — falls back to the desktop image.",
+        "desktopPreview": "Desktop preview",
+        "mobilePreview": "Mobile preview",
+        "noDesktopImage": "No desktop image",
+        "noImage": "No image",
+        "eyebrowHint": "Small line above the heading, e.g. Limited offer.",
+        "background": "Background colour",
+        "backgroundHint": "Shows behind or beside the image.",
+        "textColor": "Text colour",
+        "addImage": "Add a desktop image — without one the banner renders as a plain colour block."
+      },
+      "recentlyViewed": {
+        "minViews": "Show after this many views",
+        "minViewsHint": "Hidden until a visitor has viewed at least this many products on their device."
+      },
+      "rewardsGame": {
+        "modes": {
+          "wheel": "Spin the wheel",
+          "scratch": "Scratch card"
+        },
+        "limits": {
+          "once": "Once per customer",
+          "daily": "Once a day",
+          "weekly": "Once a week"
+        },
+        "kinds": {
+          "percent": "Percent off",
+          "fixed": "Rupees off",
+          "none": "No win (better luck next time)"
+        },
+        "oddsItem": "{label} 1 in {count}",
+        "odds": "Odds: {list}",
+        "eyebrowHint": "e.g. Your reward",
+        "gameType": "Game type",
+        "playLimit": "Play limit",
+        "playLimitHint": "Days roll over at midnight IST, weeks on Monday.",
+        "buttonHint": "Opens the game.",
+        "prizes": "Prizes",
+        "prizesHint": "Up to 12. Percent prizes need a value from 1 to 90, rupee prizes a value above 0; a no-win segment needs only a label.",
+        "labelPlaceholder": "e.g. 10% off",
+        "prizeType": "Prize type",
+        "value": "Value",
+        "valuePlaceholder": "10 or 100",
+        "minOrder": "Minimum order (₹)",
+        "minOrderPlaceholder": "0 for none",
+        "maxDiscount": "Maximum discount (₹)",
+        "maxDiscountPlaceholder": "Cap for percent prizes",
+        "validDays": "Coupon valid for (days)",
+        "weight": "Chance weight",
+        "prize": "Prize",
+        "gameId": "Game id {id} · keeps play limits across publishes",
+        "gameIdPending": "The game id is set the first time someone with write access opens this section.",
+        "needTwo": "Add at least two prizes (one can be a no-win) — the game stays hidden until then.",
+        "unused": "{count, plural, one {One prize is} other {{count} prizes are}} not used yet — each needs a label; percent prizes a value from 1 to 90, rupee prizes a value above 0.",
+        "couponNote": "Each win becomes a single-use personal coupon, shown to the customer at checkout.",
+        "planNote": "This section only appears on plans with customer programs (loyalty or referral) enabled."
+      },
+      "slides": {
+        "layouts": {
+          "cards": "Cards (centred, neighbours fade out)",
+          "banner": "Banner (one wide slide)",
+          "rail": "Rail (scrolls sideways)",
+          "fade": "Fade (one slide at a time)"
+        },
+        "aspects": {
+          "portrait": "Portrait 4:5",
+          "square": "Square 1:1",
+          "wide": "Wide 16:9"
+        },
+        "kinds": {
+          "offer": "Offer",
+          "category": "Category",
+          "product": "Product",
+          "custom": "Custom slide"
+        },
+        "motions": {
+          "none": "None",
+          "kenburns": "Slow zoom",
+          "parallax": "Parallax drift",
+          "reveal": "Headline reveal"
+        },
+        "shows": "Shows",
+        "productState": {
+          "live": "{count, plural, one {{count} product} other {{count} products}}",
+          "hidden": "{count, plural, one {{count} product · hidden} other {{count} products · hidden}}",
+          "ended": "{count, plural, one {{count} product · ended} other {{count} products · ended}}",
+          "notStarted": "{count, plural, one {{count} product · not started} other {{count} products · not started}}"
+        },
+        "loadingOffers": "Loading offers…",
+        "offersFailed": "Could not load offers",
+        "chooseOffer": "Choose an offer",
+        "loadingCategories": "Loading categories…",
+        "categoriesFailed": "Could not load categories",
+        "categoryHint": "Shows its own image or its lead product’s photo, and its product count.",
+        "productHint": "Shown with its photo and price, and a button to add it to the cart.",
+        "motion": "Motion",
+        "motionHint": "Off for visitors who ask for reduced motion.",
+        "imageHint": "Wide, about 1600×900. Used by every layout without a card image. A video plays over it.",
+        "cardImage": "Card image (optional)",
+        "cardImageHint": "Portrait 4:5, about 1080×1350, for the Cards layout.",
+        "writeWithAi": "Write with AI",
+        "offerHint": "Uses the offer’s card image, badge and button, and links to its products.",
+        "eyebrowHint": "Optional line above the slides.",
+        "shape": "Slide shape",
+        "autoplay": "Play automatically",
+        "autoplayHint": "Pauses on hover, and stays still for visitors who prefer reduced motion.",
+        "secondsHint": "3 to {max} seconds before the next slide.",
+        "slidesHint": "Up to {max}. Each slide shows an offer, a category, a product, or a picture and text of your own.",
+        "needOne": "Add at least one slide; the section stays hidden until then.",
+        "unused": "{count, plural, one {One slide is} other {{count} slides are}} not shown yet — offer, category and product slides need one picked, and custom slides need an image and a title.",
+        "skipped": "Hidden or ended offers, empty categories and inactive products are skipped on the storefront."
+      },
+      "socialStrip": {
+        "eyebrowHint": "Small line above the heading, e.g. Follow along.",
+        "posts": "Posts",
+        "postsHint": "Each photo links to a post. Posts without an image or link are not shown.",
+        "postLink": "Post link",
+        "caption": "Caption",
+        "captionPlaceholder": "Shown on hover",
+        "post": "Post",
+        "ctaHint": "Your profile, e.g. https://instagram.com/yourstore. Leave empty to hide the button.",
+        "badLinks": "Links and images must start with https:// or /. {count, plural, one {One post has} other {{count} posts have}} a link that will be ignored."
+      },
+      "stories": {
+        "removeTitle": "Remove story {number}?",
+        "removeMessage": "The story and all its slides are removed.",
+        "eyebrowHint": "Small line above the ring row, e.g. Fresh today.",
+        "stories": "Stories",
+        "add": "Add story",
+        "help": "Each story is a ring on the homepage that opens its slides full-screen. Up to {stories} stories with {slides} slides each.",
+        "empty": "No stories yet. Add one to show the ring row on the homepage.",
+        "story": "Story {number}",
+        "storyTitled": "Story {number} · {title}",
+        "titlePlaceholder": "New this week",
+        "cover": "Cover image",
+        "coverHint": "Shown inside the ring; square crops work best.",
+        "captionsAi": "Write captions with AI",
+        "imageOrVideo": "Image or video",
+        "caption": "Caption",
+        "seconds": "Seconds (2–15)",
+        "notShown": "{count, plural, one {One story is} other {{count} stories are}} not shown on the storefront yet — each needs a title, a cover image and at least one slide with an image.",
+        "badLinks": "Links and images must start with https:// or /. {count, plural, one {One story has} other {{count} stories have}} a link that will be ignored."
+      },
+      "testimonials": {
+        "ratings": {
+          "five": "5 stars only",
+          "four": "4 stars and up",
+          "three": "3 stars and up",
+          "any": "Any rating"
+        },
+        "eyebrowHint": "Small line above the heading, e.g. Customer reviews.",
+        "howMany": "How many reviews",
+        "howManyHint": "Approved reviews with written feedback, highest rated first.",
+        "minRating": "Minimum rating",
+        "noneApproved": "There are no approved reviews yet, so this section stays hidden. Approve reviews under Reviews to fill it."
+      },
+      "trustStrip": {
+        "items": "Strip items",
+        "hint": "Write '{amount}' in a label to insert the free-delivery threshold.",
+        "placeholder": "Free delivery above '{amount}'"
+      },
+      "valueStats": {
+        "metrics": {
+          "orders_shipped": "Orders shipped",
+          "products": "Products to choose from",
+          "cities": "Cities served",
+          "customers": "Happy customers"
+        },
+        "eyebrowHint": "Small line above the heading, e.g. By the numbers.",
+        "numbers": "Numbers to show",
+        "note": "Counted live from your orders and catalogue. A number that is still zero is not shown; large numbers are rounded down, e.g. 1,234 shows as 1,200+."
+      },
+      "whyUs": {
+        "eyebrowHint": "Small line above the heading, e.g. Why us.",
+        "cards": "Cards",
+        "titlePlaceholder": "Fast Delivery",
+        "accentColour": "Accent colour"
+      }
+    },
+    "heroBySurface": "These slides show on {device} only. Each device has its own set.",
+    "footer": {
+      "discardTitle": "Discard this draft?",
+      "discardMessage": "Its unpublished homepage changes will be thrown away. The live homepage and other drafts stay as they are.",
+      "discard": "Discard",
+      "discardFailed": "Failed to discard the draft",
+      "published": "Published - the homepage is live",
+      "publishTitle": "Publish this draft?",
+      "publishMessage": "Its changes go live at once. Changes others published meanwhile are kept.",
+      "publish": "Publish",
+      "publishFailed": "Publish failed",
+      "draftSaved": "Draft saved - Cancel will revert to this point",
+      "saveDraftFailed": "Failed to save draft",
+      "cancelFailed": "Failed to cancel",
+      "draftPending": "Draft pending",
+      "saveAsDraft": "Save as Draft",
+      "publishing": "Publishing..."
+    },
+    "lock": {
+      "taken": "Someone else is editing the homepage"
+    },
+    "preview": {
+      "devices": {
+        "desktop": "Desktop",
+        "laptop": "Laptop",
+        "tablet": "Tablet",
+        "phone": "Phone",
+        "app": "App"
+      },
+      "button": "Preview",
+      "title": "Homepage preview",
+      "approximate": "Approximate: the app's sections drawn by the web renderer",
+      "businessHomepage": "Business homepage",
+      "rotate": "Rotate",
+      "actualSize": "Actual size",
+      "zoomToFit": "Zoom to fit",
+      "reload": "Reload",
+      "openNewTab": "Open in a new tab",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "loading": "Loading preview…"
+    },
+    "manager": {
+      "comesWith": "Comes with {plan}",
+      "notInPlan": "Not in your plan",
+      "alreadyOnPage": "Already on the page",
+      "cantCombine": "Can't be combined with {section}",
+      "replaceTitle": "Replace the {device} layout?",
+      "replaceMessage": {
+        "homeStore": "Its sections and hero slides are replaced with a copy of the store homepage ({device}). Other devices are not changed, and nothing goes live until you publish.",
+        "homeLayout": "Its sections and hero slides are replaced with a copy of the {device} layout. Other devices are not changed, and nothing goes live until you publish.",
+        "pageStore": "Its sections are replaced with a copy of the store homepage ({device}). Other devices are not changed, and nothing goes live until you publish.",
+        "pageLayout": "Its sections are replaced with a copy of the {device} layout. Other devices are not changed, and nothing goes live until you publish."
+      },
+      "replace": "Replace",
+      "copyFailed": "Failed to copy the layout",
+      "copied": {
+        "store": "Copied the store homepage ({device}) to the draft",
+        "layout": "Copied the {device} layout to the draft"
+      },
+      "savedToDraft": "Saved to draft",
+      "saveFailed": "Failed to save",
+      "addFailed": "Failed to add section",
+      "added": "Section added to draft",
+      "removeTitle": "Remove section?",
+      "removeMessage": "\"{name}\" will be removed from the draft. It stays live until you publish.",
+      "removeFailed": "Failed to remove",
+      "removed": "Section removed from draft",
+      "layoutFailed": "Failed to save the layout",
+      "leftHalf": "Left half",
+      "rightHalf": "Right half",
+      "emptyListing": "No sections on {device} here yet. Add one and choose after how many products it appears; it shows between the products on every page of this kind.",
+      "emptyHome": "No sections on {device} yet, so it shows the built-in default layout. Start from another device's layout, or add sections below.",
+      "startFrom": "Start from {device}",
+      "businessEmptyTitle": "Business accounts see the store homepage",
+      "businessEmptyBody": "Give business accounts a homepage of their own by starting from a copy of the store homepage, or add sections below. The store homepage stays as it is.",
+      "copying": "Copying…",
+      "startFromStore": "Start from the store homepage",
+      "layoutNote": "This is the {device} layout: every device has its own, so changes here (order, shapes, text) don't touch the others. Drag a section between rows, or onto the left or right half of another to put the two side by side on wide screens. The switch on the right hides a section.",
+      "replaceWithCopy": "Replace with a copy of:",
+      "storeHomepage": "Store homepage",
+      "addSection": "Add section",
+      "withLeftHalf": "With the left half",
+      "after": "After {after}",
+      "afterEvery": "After {after} · every {every}",
+      "hiddenByPlan": "Not in your plan — hidden on the storefront",
+      "hidden": "Hidden",
+      "move": "Move {section}",
+      "swap": "Swap left and right",
+      "makeFull": "Make both full width",
+      "notInPlanNote": "{section} isn't in your plan, so it's hidden on the storefront. You can still remove it.",
+      "notInPlanNeeds": "{section} isn't in your plan, so it's hidden on the storefront; it comes with {plan}. You can still remove it.",
+      "removeSection": "Remove section"
+    },
+    "config": {
+      "positionShape": "Position and shape",
+      "scheduling": "Scheduling",
+      "showFrom": "Show from",
+      "showImmediately": "Show immediately",
+      "showHint": "Leave empty to show immediately.",
+      "hideAfter": "Hide after",
+      "neverHide": "Never hide",
+      "hideHint": "Use this for seasonal or sale sections."
+    },
+    "sectionPreview": {
+      "count": {
+        "products": "Live preview · {count, plural, one {{count} product} other {{count} products}}",
+        "categories": "Live preview · {count, plural, one {{count} category} other {{count} categories}}",
+        "brands": "Live preview · {count, plural, one {{count} brand} other {{count} brands}}",
+        "hero": "Live preview · {count, plural, one {{count} slide} other {{count} slides}}",
+        "offers": "Live preview · {count, plural, one {{count} offer} other {{count} offers}}",
+        "about": "Live preview · {count, plural, one {{count} item} other {{count} items}}",
+        "reviews": "Live preview · {count, plural, one {{count} review} other {{count} reviews}}",
+        "links": "Live preview · {count, plural, one {{count} item} other {{count} items}}",
+        "stats": "Live preview · {count, plural, one {{count} number} other {{count} numbers}}",
+        "stories": "Live preview · {count, plural, one {{count} story} other {{count} stories}}",
+        "slides": "Live preview · {count, plural, one {{count} slide} other {{count} slides}}"
+      },
+      "empty": {
+        "products": "Nothing to show yet — no matching products are live.",
+        "categories": "Nothing to show yet — no matching categories are live.",
+        "brands": "Nothing to show yet — no matching brands are live.",
+        "hero": "Nothing to show yet — no matching slides are live.",
+        "offers": "Nothing to show yet — no matching offers are live.",
+        "about": "Nothing to show yet — no matching items are live.",
+        "reviews": "Nothing to show yet — no matching reviews are live.",
+        "links": "Nothing to show yet — no matching items are live.",
+        "stats": "Nothing to show yet — no matching numbers are live.",
+        "stories": "Nothing to show yet — no matching stories are live.",
+        "slides": "Nothing to show yet — no matching slides are live."
+      },
+      "business": {
+        "reorder": "Shows each signed-in business its own most-ordered products.",
+        "quotes": "Shows a quote request button and each signed-in business its own open quotes.",
+        "offersPicked": "Shows the products you picked, each at the signed-in business's own price.",
+        "offersDiscount": "Shows each signed-in business the products on its own discount, biggest discount first.",
+        "account": "Shows each signed-in business its own company, orders, payments and quotes."
+      },
+      "loading": "Loading live preview…",
+      "unavailable": "Preview unavailable right now.",
+      "nothing": "This section has no product or media content to preview."
+    },
+    "offerDisplay": {
+      "media": {
+        "card": "Card media",
+        "wide": "Wide media"
+      },
+      "hint": {
+        "card": "4:5, e.g. 1080×1350. The offer cards. An MP4 or GIF works too.",
+        "wide": "2.4:1, e.g. 1536×640. Listing banners and a lone offer."
+      },
+      "saveFailed": "Failed to save",
+      "uploadFailed": "Upload failed",
+      "title": "Card display",
+      "saving": "Saving…",
+      "noCardNote": "Without a card image, the cards show a centre crop of the wide one.",
+      "cardCopy": "Card copy",
+      "subtitlePlaceholder": "Short line shown under the title",
+      "badgeText": "Badge text",
+      "badgePlaceholder": "Diwali",
+      "badgeColor": "Badge color",
+      "ctaLabel": "CTA label",
+      "ctaPlaceholder": "Shop the offer"
+    },
+    "offerControl": {
+      "loadFailed": "Could not load offers",
+      "intro": "Pick which offers appear as slides, set their order, and style each card here. Checked offers show first, in the order below. <link>Edit offer data and products in the Offers page</link>.",
+      "loading": "Loading offers…",
+      "empty": "No offers yet. <link>Create one in the Offers page</link>.",
+      "include": "Include {title} in the slider",
+      "products": "{count, plural, one {{count} product} other {{count} products}}",
+      "productsHidden": "{count, plural, one {{count} product · hidden} other {{count} products · hidden}}",
+      "editDisplay": "Edit {title} card display",
+      "done": "Done",
+      "editCard": "Edit card",
+      "moveUp": "Move {title} up",
+      "moveDown": "Move {title} down"
+    },
+    "hero": {
+      "saveFailed": "Failed to save",
+      "uploadFailed": "Upload failed",
+      "imageGenerated": "Image generated and saved to draft",
+      "imageFailed": "Image generation failed",
+      "textGenerated": "Text generated — creating image…",
+      "textFailed": "Text generation failed",
+      "noImage": "No image",
+      "untitled": "Untitled slide",
+      "hidden": "Hidden",
+      "saving": "Saving…",
+      "activeTitle": "Active — showing on homepage",
+      "hiddenTitle": "Hidden — not shown on homepage",
+      "bannerDesktop": "Banner — desktop",
+      "bannerDesktopHint": "2.4:1, e.g. 1536×640. An MP4 or GIF works too; the image is the video's poster.",
+      "bannerMobile": "Banner — mobile",
+      "bannerMobileHint": "4:5 or 9:16.",
+      "bannerMobileFallbackHint": "4:5 or 9:16. Falls back to the desktop image.",
+      "generateWithAi": "Generate with AI",
+      "aiIntro": "Describe the slide — AI writes the copy AND creates the image",
+      "aiPlaceholder": "e.g. 'Fasteners range — bolts, nuts and screws, precision engineered, dramatic industrial lighting'",
+      "writingCopy": "Writing copy…",
+      "creatingImage": "Creating image…",
+      "generateAll": "Generate everything",
+      "generationSlow": "Image generation can take up to a minute.",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "badgeText": "Badge text",
+      "badgePlaceholder": "New Arrivals",
+      "badgeColor": "Badge color",
+      "linkTitle": "Where does this slide link to?",
+      "linkHelp": "Assign product filters below, or type a manual URL. Filters build a <code>/products?…</code> link automatically.",
+      "category": "Category",
+      "brand": "Brand",
+      "grade": "Grade",
+      "material": "Material",
+      "any": "Any",
+      "minPrice": "Min price ₹",
+      "maxPrice": "Max price ₹",
+      "inStockOnly": "In stock only",
+      "onSale": "On sale",
+      "manualUrl": "Manual URL (overrides filters)",
+      "manualUrlPlaceholder": "/categories/fasteners or https://…",
+      "linksTo": "Links to: <path>{href}</path>",
+      "deleteSlide": "Delete slide",
+      "deleteTitle": "Delete slide?",
+      "deleteMessage": "The slide will be removed from the draft. It stays live until you publish.",
+      "added": "Slide added to draft",
+      "addFailed": "Failed to add slide",
+      "removed": "Slide removed from draft",
+      "deleteFailed": "Failed to delete",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "empty": "No hero slides yet. Add one to get started.",
+      "adding": "Adding…",
+      "addSlide": "+ Add hero slide"
+    },
+    "page": {
+      "pages": {
+        "home": {
+          "tab": "Home",
+          "description": "Everything on the homepage, row by row: a row is one full-width section or two side by side. Desktop web, mobile web and the app each have a layout of their own, so a change on one never touches the others. Drag to reorder or pair sections, and expand a section to edit it. Hero slides are edited inside the Hero section; offer slides inside the Offer Slider section. Changes are saved as a draft and go live only when you publish."
+        },
+        "products": {
+          "tab": "All products",
+          "description": "Sections shown between the products on the all-products page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish."
+        },
+        "category": {
+          "tab": "Category pages",
+          "description": "Sections shown between the products on every category page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish."
+        },
+        "brand": {
+          "tab": "Brand pages",
+          "description": "Sections shown between the products on every brand page. Each one appears after the number of products you set, and can repeat further down. Changes are saved as a draft and go live only when you publish."
+        }
+      },
+      "businessDescription": "The homepage business accounts see at /business and on the business store in the app. Each device has a layout of its own. Drag to reorder or pair sections, and expand a section to edit it. Until a device has sections of its own it shows the store homepage there. Changes are saved as a draft and go live only when you publish.",
+      "audiences": {
+        "store": "Store",
+        "business": "Business"
+      },
+      "deviceLabel": "Device",
+      "homepage": "Homepage",
+      "businessComesWith": "The business homepage comes with {plan}",
+      "notInPlan": "Not in your plan",
+      "comesWith": "· Comes with {plan}",
+      "draftHeading": "Homepage · {name}",
+      "draft": "Draft",
+      "draftPending": "Draft pending",
+      "draftNoChanges": "Draft · no changes yet",
+      "openDrafts": "{count, plural, one {{count} open draft} other {{count} open drafts}}",
+      "editor": "Editor",
+      "liveHomepage": "Live homepage",
+      "drafts": "Drafts",
+      "draftGone": "That draft was published or discarded. You are looking at the live homepage.",
+      "liveTitle": "You are looking at the live homepage",
+      "liveHelp": "Edits go into a draft and reach the store only when you publish. Several admins can each work on their own draft.",
+      "draftName": "Draft name (optional)",
+      "newDraft": "New draft",
+      "continueDraft": "Continue my draft",
+      "siteBuilderLive": "The site builder is live, so customers see the pages built there, not these layouts. Edit the site in <link>Site builder</link>, or make the Block builder live again.",
+      "siteBuilder": "Site builder",
+      "blockBuilder": "Block builder"
+    }
+  },
   "settings": {
     "tabs": {
       "account": "Account",

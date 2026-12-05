@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   DndContext,
   DragOverlay,
@@ -64,8 +65,6 @@ interface Props {
   hasApp?: boolean
 }
 
-const SURFACE_NAME: Record<HomepageSurface, string> = { web: 'Desktop web', web_mobile: 'Mobile web', app: 'App' }
-
 const withSide = (s: HomepageSection, side: SectionSide): HomepageSection => {
   const { layout: _l, ...rest } = s.config ?? {}
   return { ...s, config: side === 'full' ? rest : { ...rest, layout: { side } } }
@@ -114,6 +113,7 @@ export default function HomepageSectionManager({
   surface = 'web',
   hasApp = true,
 }: Props) {
+  const t = useTranslations('admin.core')
   const { showToast, showConfirm } = useToast()
   const homepage = useHomepageLock()
   // Read-only while another admin holds the homepage draft.
@@ -131,18 +131,22 @@ export default function HomepageSectionManager({
   const business = audience === 'business'
   const rows = groupRows(sections)
   const inPlan = (type: SectionType) => !planTypes || planTypes.includes(type)
-  const planHint = (type: SectionType) => (upgrade?.[type] ? `Comes with ${upgrade[type]}` : 'Not in your plan')
+  const planHint = (type: SectionType) => {
+    const plan = upgrade?.[type]
+    return plan ? t('homepage.manager.comesWith', { plan }) : t('homepage.manager.notInPlan')
+  }
+  // i18n-keys: admin.core.homepage.sections.*
+  const sectionLabel = (type: SectionType) => t(`homepage.sections.${type}.label`)
+  // i18n-keys: admin.core.homepage.devices.*
+  const deviceName = (device: HomepageSurface) => t(`homepage.devices.${device}`)
   // Why a type can't be added right now, or null when it can.
   const blockedReason = (type: SectionType): string | null => {
     if (!inPlan(type)) return planHint(type)
     const meta = SECTION_META[type]
-    if (meta.singleton && usedTypes.has(type)) return 'Already on the page'
+    if (meta.singleton && usedTypes.has(type)) return t('homepage.manager.alreadyOnPage')
     const clash = meta.excludes?.find(e => usedTypes.has(e))
-    return clash ? `Can't be combined with ${SECTION_META[clash].label}` : null
+    return clash ? t('homepage.manager.cantCombine', { section: sectionLabel(clash) }) : null
   }
-
-  const sourceName = (from: HomepageSurface, fromAudience: HomepageAudience) =>
-    fromAudience !== audience ? `the store homepage (${SURFACE_NAME[from]})` : `the ${SURFACE_NAME[from]} layout`
 
   // Copies another layout's sections (and, on the homepage, its hero slides) onto this device's layout
   // with new ids, then reloads so the managers and the hero editor pick up the rows. A 409 means this
@@ -163,25 +167,28 @@ export default function HomepageSectionManager({
       const data = await res.json().catch(() => ({}))
       if (res.status === 409 && !replace) {
         setCopying(false)
+        const source = fromAudience !== audience ? 'Store' : 'Layout'
         const ok = await showConfirm({
-          title: `Replace the ${SURFACE_NAME[surface]} layout?`,
-          message: `Its sections${page === 'home' ? ' and hero slides' : ''} are replaced with a copy of ${sourceName(from, fromAudience)}. Other devices are not changed, and nothing goes live until you publish.`,
-          confirmText: 'Replace',
+          title: t('homepage.manager.replaceTitle', { device: deviceName(surface) }),
+          // i18n-keys: admin.core.homepage.manager.replaceMessage.*
+          message: t(`homepage.manager.replaceMessage.${page === 'home' ? 'home' : 'page'}${source}`, { device: deviceName(from) }),
+          confirmText: t('homepage.manager.replace'),
           type: 'danger',
         })
         if (ok) await copyFrom(from, fromAudience, true)
         return
       }
       if (!res.ok) {
-        showToast(data.error || 'Failed to copy the layout', 'error')
+        showToast(data.error || t('homepage.manager.copyFailed'), 'error')
         setCopying(false)
         return
       }
-      showToast(`Copied ${sourceName(from, fromAudience)} to the draft`, 'success')
+      // i18n-keys: admin.core.homepage.manager.copied.*
+      showToast(t(`homepage.manager.copied.${fromAudience !== audience ? 'store' : 'layout'}`, { device: deviceName(from) }), 'success')
       notifyHomepageDraftChanged()
       window.location.reload()
     } catch {
-      showToast('Failed to copy the layout', 'error')
+      showToast(t('homepage.manager.copyFailed'), 'error')
       setCopying(false)
     }
   }
@@ -195,7 +202,7 @@ export default function HomepageSectionManager({
       body: JSON.stringify(body),
     })
     if (await homepage.locked(res)) return
-    showToast(res.ok ? 'Saved to draft' : 'Failed to save', res.ok ? 'success' : 'error')
+    showToast(res.ok ? t('homepage.manager.savedToDraft') : t('homepage.manager.saveFailed'), res.ok ? 'success' : 'error')
     if (res.ok) notifyHomepageDraftChanged()
   }
 
@@ -220,26 +227,26 @@ export default function HomepageSectionManager({
     if (!res.ok) {
       if (!(await homepage.locked(res))) {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to add section', 'error')
+        showToast(data.error || t('homepage.manager.addFailed'), 'error')
       }
       return
     }
     const { section } = await res.json()
     setAddedId(section.id)
     setSections(prev => [...prev, section])
-    showToast('Section added to draft', 'success')
+    showToast(t('homepage.manager.added'), 'success')
     notifyHomepageDraftChanged()
   }
 
   async function removeSection(section: HomepageSection) {
     const ok = await showConfirm({
-      title: 'Remove section?',
-      message: `"${section.title || SECTION_META[section.type].label}" will be removed from the draft. It stays live until you publish.`,
+      title: t('homepage.manager.removeTitle'),
+      message: t('homepage.manager.removeMessage', { name: section.title || sectionLabel(section.type) }),
     })
     if (!ok) return
     const res = await fetch(`/api/admin/homepage-sections/${section.id}`, { method: 'DELETE', credentials: 'include', headers: homepage.headers() })
     if (!res.ok) {
-      if (!(await homepage.locked(res))) showToast('Failed to remove', 'error')
+      if (!(await homepage.locked(res))) showToast(t('homepage.manager.removeFailed'), 'error')
       return
     }
     // The other half of its row goes full width.
@@ -247,7 +254,7 @@ export default function HomepageSectionManager({
     const next = sections.filter(s => s.id !== section.id).map(s => (partner && s.id === partner.id ? withSide(s, 'full') : s))
     setSections(next)
     if (partner) await saveLayout(next, sections)
-    showToast('Section removed from draft', 'success')
+    showToast(t('homepage.manager.removed'), 'success')
     notifyHomepageDraftChanged()
   }
 
@@ -264,7 +271,7 @@ export default function HomepageSectionManager({
     })
     if (!res.ok) {
       setSections(previous)
-      if (!(await homepage.locked(res))) showToast('Failed to save the layout', 'error')
+      if (!(await homepage.locked(res))) showToast(t('homepage.manager.layoutFailed'), 'error')
       return
     }
     notifyHomepageDraftChanged()
@@ -346,8 +353,8 @@ export default function HomepageSectionManager({
                   <SectionRow position={String(ri + 1)} {...rowProps(row[0])} />
                   {dragging && dragging.id !== row[0].id && (
                     <div className="absolute inset-0 grid grid-cols-2 gap-2 p-1 pointer-events-none">
-                      <Slot id={`slot:${row[0].id}:left`} label="Left half" />
-                      <Slot id={`slot:${row[0].id}:right`} label="Right half" />
+                      <Slot id={`slot:${row[0].id}:left`} label={t('homepage.manager.leftHalf')} />
+                      <Slot id={`slot:${row[0].id}:right`} label={t('homepage.manager.rightHalf')} />
                     </div>
                   )}
                 </div>
@@ -359,7 +366,7 @@ export default function HomepageSectionManager({
         <DragOverlay dropAnimation={null}>
           {dragging ? (
             <div className="rounded-lg border border-accent-400 bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg">
-              {dragging.title || SECTION_META[dragging.type].label}
+              {dragging.title || sectionLabel(dragging.type)}
             </div>
           ) : null}
         </DragOverlay>
@@ -369,8 +376,8 @@ export default function HomepageSectionManager({
         <div className="rounded-lg border border-dashed border-border-secondary p-4 space-y-3">
           <p className="text-xs text-foreground-muted">
             {listing
-              ? `No sections on ${SURFACE_NAME[surface]} here yet. Add one and choose after how many products it appears; it shows between the products on every page of this kind.`
-              : `No sections on ${SURFACE_NAME[surface]} yet, so it shows the built-in default layout. Start from another device's layout, or add sections below.`}
+              ? t('homepage.manager.emptyListing', { device: deviceName(surface) })
+              : t('homepage.manager.emptyHome', { device: deviceName(surface) })}
           </p>
           {canWrite && (
             <div className="flex flex-wrap gap-2">
@@ -382,7 +389,7 @@ export default function HomepageSectionManager({
                   onClick={() => copyFrom(s)}
                   className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-secondary text-foreground hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  <Copy className="w-4 h-4" /> Start from {SURFACE_NAME[s]}
+                  <Copy className="w-4 h-4" /> {t('homepage.manager.startFrom', { device: deviceName(s) })}
                 </button>
               ))}
             </div>
@@ -394,9 +401,9 @@ export default function HomepageSectionManager({
       {business && sections.length === 0 && (
         <div className="rounded-lg border border-dashed border-border-secondary p-4 space-y-3">
           <div>
-            <p className="text-sm font-medium text-foreground">Business accounts see the store homepage</p>
+            <p className="text-sm font-medium text-foreground">{t('homepage.manager.businessEmptyTitle')}</p>
             <p className="text-xs text-foreground-muted mt-0.5">
-              Give business accounts a homepage of their own by starting from a copy of the store homepage, or add sections below. The store homepage stays as it is.
+              {t('homepage.manager.businessEmptyBody')}
             </p>
           </div>
           {canWrite && (
@@ -406,7 +413,7 @@ export default function HomepageSectionManager({
               onClick={() => copyFrom(surface, 'store')}
               className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white hover:bg-accent-600 disabled:opacity-50"
             >
-              <Copy className="w-4 h-4" /> {copying ? 'Copying…' : 'Start from the store homepage'}
+              <Copy className="w-4 h-4" /> {copying ? t('homepage.manager.copying') : t('homepage.manager.startFromStore')}
             </button>
           )}
         </div>
@@ -415,13 +422,11 @@ export default function HomepageSectionManager({
       {sections.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs text-foreground-muted">
-            This is the {SURFACE_NAME[surface]} layout: every device has its own, so changes here (order, shapes, text) don&apos;t
-            touch the others. Drag a section between rows, or onto the left or right half of another to put the two side by
-            side on wide screens. The switch on the right hides a section.
+            {t('homepage.manager.layoutNote', { device: deviceName(surface) })}
           </p>
           {canWrite && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-              <span>Replace with a copy of:</span>
+              <span>{t('homepage.manager.replaceWithCopy')}</span>
               {otherSurfaces.map(s => (
                 <button
                   key={s}
@@ -430,7 +435,7 @@ export default function HomepageSectionManager({
                   onClick={() => copyFrom(s, audience, false)}
                   className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  <Copy className="w-3.5 h-3.5" /> {SURFACE_NAME[s]}
+                  <Copy className="w-3.5 h-3.5" /> {deviceName(s)}
                 </button>
               ))}
               {business && (
@@ -440,7 +445,7 @@ export default function HomepageSectionManager({
                   onClick={() => copyFrom(surface, 'store', false)}
                   className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
-                  <Copy className="w-3.5 h-3.5" /> Store homepage
+                  <Copy className="w-3.5 h-3.5" /> {t('homepage.manager.storeHomepage')}
                 </button>
               )}
             </div>
@@ -455,13 +460,12 @@ export default function HomepageSectionManager({
             onClick={() => setPicking(p => !p)}
             className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-secondary text-foreground hover:bg-surface-secondary"
           >
-            <Plus className="w-4 h-4" /> Add section
+            <Plus className="w-4 h-4" /> {t('homepage.manager.addSection')}
           </button>
 
           {picking && (
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {pickable.map(type => {
-                const meta = SECTION_META[type]
                 const blocked = blockedReason(type)
                 return (
                   <button
@@ -472,10 +476,11 @@ export default function HomepageSectionManager({
                     className="text-left p-3 rounded-lg border border-border-default hover:border-accent-400 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                      {meta.label}
+                      {sectionLabel(type)}
                       {!inPlan(type) && <Lock className="w-3 h-3 text-foreground-muted" aria-hidden="true" />}
                     </span>
-                    <span className="block text-xs text-foreground-muted mt-0.5">{blocked ?? meta.description}</span>
+                    {/* i18n-keys: admin.core.homepage.sections.* */}
+                    <span className="block text-xs text-foreground-muted mt-0.5">{blocked ?? t(`homepage.sections.${type}.description`)}</span>
                   </button>
                 )
               })}
@@ -554,30 +559,38 @@ function SectionRow({
   alwaysExpanded = false,
   defaultOpen = false,
 }: RowProps) {
+  const t = useTranslations('admin.core')
   const placement = listing ? sectionPlacement(section) : null
   // A right half follows the left one's placement.
-  const where = !placement ? null : half === 'right' ? 'With the left half' : `After ${placement.after}${placement.every ? ` · every ${placement.every}` : ''}`
+  const where = !placement
+    ? null
+    : half === 'right'
+      ? t('homepage.manager.withLeftHalf')
+      : placement.every
+        ? t('homepage.manager.afterEvery', { after: placement.after, every: placement.every })
+        : t('homepage.manager.after', { after: placement.after })
   const [expanded, setExpanded] = useState(alwaysExpanded || defaultOpen)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: section.id, disabled: !canWrite })
-  const meta = SECTION_META[section.type]
+  // i18n-keys: admin.core.homepage.sections.*
+  const label = t(`homepage.sections.${section.type}.label`)
   const open = alwaysExpanded || expanded
   const editable = canWrite && inPlan
   const planBadge = inPlan ? null : (
     <span
-      title={planNeeds ? `Comes with ${planNeeds}` : 'Not in your plan'}
+      title={planNeeds ? t('homepage.manager.comesWith', { plan: planNeeds }) : t('homepage.manager.notInPlan')}
       className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 truncate"
     >
-      Not in your plan — hidden on the storefront
+      {t('homepage.manager.hiddenByPlan')}
     </span>
   )
   const badges = (
     <>
-      <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">{meta.label}</span>
+      <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">{label}</span>
       {where && (
         <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-accent-500/10 text-accent-600 dark:text-accent-400 shrink-0">{where}</span>
       )}
       {!section.is_active && (
-        <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted shrink-0">Hidden</span>
+        <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted shrink-0">{t('homepage.manager.hidden')}</span>
       )}
       {planBadge}
     </>
@@ -593,7 +606,7 @@ function SectionRow({
           type="button"
           className="relative hit-44 shrink-0 cursor-grab active:cursor-grabbing text-foreground-muted disabled:opacity-40 touch-none"
           disabled={!canWrite}
-          aria-label={`Move ${meta.label}`}
+          aria-label={t('homepage.manager.move', { section: label })}
           {...attributes}
           {...listeners}
         >
@@ -604,12 +617,12 @@ function SectionRow({
 
         {alwaysExpanded ? (
           <div className="flex-1 flex items-center gap-2 min-w-0 max-sm:flex-wrap max-sm:gap-y-1">
-            <span className="text-sm font-medium text-foreground truncate" title={section.title || meta.label}>{section.title || meta.label}</span>
+            <span className="text-sm font-medium text-foreground truncate" title={section.title || label}>{section.title || label}</span>
             {badges}
           </div>
         ) : (
           <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-left min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
-            <span className="text-sm font-medium text-foreground truncate" title={section.title || meta.label}>{section.title || meta.label}</span>
+            <span className="text-sm font-medium text-foreground truncate" title={section.title || label}>{section.title || label}</span>
             {badges}
             <ChevronDown className={`w-4 h-4 ml-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
@@ -618,12 +631,12 @@ function SectionRow({
         {half && (
           <div className="flex items-center gap-0.5 shrink-0">
             {onSwap && (
-              <button type="button" onClick={onSwap} title="Swap left and right" className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onSwap} title={t('homepage.manager.swap')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
             )}
             {onFull && (
-              <button type="button" onClick={onFull} title="Make both full width" className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onFull} title={t('homepage.manager.makeFull')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             )}
@@ -643,8 +656,7 @@ function SectionRow({
       <div className={open ? 'px-3 pb-3 pt-1 space-y-3 border-t border-border-default' : 'hidden'}>
         {!inPlan && (
           <p className="text-xs text-foreground-muted rounded-lg border border-border-default bg-surface-secondary/40 px-3 py-2">
-            {meta.label} isn&apos;t in your plan, so it&apos;s hidden on the storefront
-            {planNeeds ? `; it comes with ${planNeeds}` : ''}. You can still remove it.
+            {planNeeds ? t('homepage.manager.notInPlanNeeds', { section: label, plan: planNeeds }) : t('homepage.manager.notInPlanNote', { section: label })}
           </p>
         )}
         {open && <SectionPreview section={section} />}
@@ -654,7 +666,7 @@ function SectionRow({
         </LockedFieldset>
         {canWrite && (
           <button type="button" onClick={() => onRemove(section)} className="inline-flex items-center gap-1.5 max-md:min-h-11 text-xs text-red-600 hover:text-red-700">
-            <Trash2 className="w-3.5 h-3.5" /> Remove section
+            <Trash2 className="w-3.5 h-3.5" /> {t('homepage.manager.removeSection')}
           </button>
         )}
       </div>

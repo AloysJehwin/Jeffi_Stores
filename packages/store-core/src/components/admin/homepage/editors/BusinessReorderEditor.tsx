@@ -1,19 +1,21 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Grid, HeadingFields, LayoutField, NumberField, VisitorField, useSectionBinding, type EditorProps } from './fields'
 
 export default function BusinessReorderEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const b = useSectionBinding(props)
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Buy again." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.businessReorder.eyebrowHint')} />
       <NumberField
-        label="How many products"
+        label={t('homepage.editors.shared.howManyProducts')}
         value={Math.min(Math.max(b.limit, 4), 12)}
         min={4}
         disabled={!props.canWrite}
-        hint="4 to 12. Each business sees the products it orders most, with quick add."
+        hint={t('homepage.editors.businessReorder.limitHint')}
         onCommit={v => b.saveConfig({ limit: Math.min(v, 12) })}
       />
       <LayoutField props={props} />

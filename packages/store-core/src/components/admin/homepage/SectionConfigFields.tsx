@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { SECTION_META, rowAudience, rowPage, type SectionType } from '@/lib/catalog/homepage-sections'
 import {
   AiCopyScope,
@@ -77,6 +78,7 @@ const EDITORS: Partial<Record<SectionType, (props: EditorProps) => React.ReactEl
 }
 
 export default function SectionConfigFields(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section } = props
   const Editor = EDITORS[section.type]
   const meta = SECTION_META[section.type]
@@ -95,7 +97,7 @@ export default function SectionConfigFields(props: EditorProps) {
       )}
       {(page !== 'home' || meta.aspect) && (
         <div className="pt-3 border-t border-border-default space-y-3">
-          <p className="text-xs font-semibold text-foreground">Position and shape</p>
+          <p className="text-xs font-semibold text-foreground">{t('homepage.config.positionShape')}</p>
           {page !== 'home' && <PlacementFields props={props} />}
           {meta.aspect && (
             <Grid>
@@ -113,27 +115,28 @@ export default function SectionConfigFields(props: EditorProps) {
 const PAGE_NAMES = { products: 'all-products page', category: 'category pages', brand: 'brand pages' } as const
 
 function Scheduling(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
 
   return (
     <div className="pt-3 border-t border-border-default">
-      <p className="text-xs font-semibold text-foreground mb-2">Scheduling</p>
+      <p className="text-xs font-semibold text-foreground mb-2">{t('homepage.config.scheduling')}</p>
       <Grid>
         <DateTimeField
-          label="Show from"
+          label={t('homepage.config.showFrom')}
           value={section.starts_at}
           disabled={!canWrite}
-          placeholder="Show immediately"
-          hint="Leave empty to show immediately."
+          placeholder={t('homepage.config.showImmediately')}
+          hint={t('homepage.config.showHint')}
           onCommit={v => b.saveColumn({ starts_at: v }, { startsAt: v })}
         />
         <DateTimeField
-          label="Hide after"
+          label={t('homepage.config.hideAfter')}
           value={section.ends_at}
           disabled={!canWrite}
-          placeholder="Never hide"
-          hint="Use this for seasonal or sale sections."
+          placeholder={t('homepage.config.neverHide')}
+          hint={t('homepage.config.hideHint')}
           onCommit={v => b.saveColumn({ ends_at: v }, { endsAt: v })}
         />
       </Grid>

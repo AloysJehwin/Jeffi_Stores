@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -27,8 +28,6 @@ export interface OfferSlide {
 
 interface Slot {
   key: 'card' | 'wide'
-  label: string
-  hint: string
   size: MediaSize[]
   image: 'image_url' | 'image_url_card'
   hash: 'blurhash' | 'blurhash_card'
@@ -41,8 +40,6 @@ interface Slot {
 const SLOTS: Slot[] = [
   {
     key: 'card',
-    label: 'Card',
-    hint: '4:5, e.g. 1080×1350. The offer cards. An MP4 or GIF works too.',
     size: ['portrait', 'square'],
     image: 'image_url_card',
     hash: 'blurhash_card',
@@ -52,8 +49,6 @@ const SLOTS: Slot[] = [
   },
   {
     key: 'wide',
-    label: 'Wide',
-    hint: '2.4:1, e.g. 1536×640. Listing banners and a lone offer.',
     size: ['hero', 'wide'],
     image: 'image_url',
     hash: 'blurhash',
@@ -73,14 +68,14 @@ const INPUT_CLASS =
   'w-full pl-3 pr-9 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60'
 
 const BADGE_COLORS = [
-  { value: 'bg-primary-500', label: 'Primary', swatch: '#7c3aed' },
-  { value: 'bg-accent-500', label: 'Accent', swatch: '#84cc16' },
-  { value: 'bg-red-500', label: 'Red', swatch: '#ef4444' },
-  { value: 'bg-blue-600', label: 'Blue', swatch: '#2563eb' },
-  { value: 'bg-emerald-600', label: 'Emerald', swatch: '#059669' },
-  { value: 'bg-orange-600', label: 'Orange', swatch: '#ea580c' },
-  { value: 'bg-purple-600', label: 'Purple', swatch: '#9333ea' },
-  { value: 'bg-rose-600', label: 'Rose', swatch: '#e11d48' },
+  { value: 'bg-primary-500', color: 'primary', swatch: '#7c3aed' },
+  { value: 'bg-accent-500', color: 'accent', swatch: '#84cc16' },
+  { value: 'bg-red-500', color: 'red', swatch: '#ef4444' },
+  { value: 'bg-blue-600', color: 'blue', swatch: '#2563eb' },
+  { value: 'bg-emerald-600', color: 'emerald', swatch: '#059669' },
+  { value: 'bg-orange-600', color: 'orange', swatch: '#ea580c' },
+  { value: 'bg-purple-600', color: 'purple', swatch: '#9333ea' },
+  { value: 'bg-rose-600', color: 'rose', swatch: '#e11d48' },
 ]
 
 export default function OfferSlideDisplayEditor({
@@ -90,6 +85,7 @@ export default function OfferSlideDisplayEditor({
   offer: OfferSlide
   onChange: (patch: Partial<OfferSlide>) => void
 }) {
+  const t = useTranslations('admin.core')
   const { showToast } = useToast()
   const canWrite = useCanWrite('coupons:write')
   const storeName = useStoreConfig().identity.name || 'an online store'
@@ -106,14 +102,14 @@ export default function OfferSlideDisplayEditor({
           credentials: 'include',
           body: JSON.stringify(patch),
         })
-        if (!res.ok) showToast('Failed to save', 'error')
+        if (!res.ok) showToast(t('homepage.offerDisplay.saveFailed'), 'error')
       } catch {
-        showToast('Failed to save', 'error')
+        showToast(t('homepage.offerDisplay.saveFailed'), 'error')
       } finally {
         setSaving(false)
       }
     },
-    [offer.id, showToast]
+    [offer.id, showToast, t]
   )
 
   // The image route saves as it uploads (and keeps GIFs); gallery, AI and video picks save through PATCH.
@@ -123,7 +119,7 @@ export default function OfferSlideDisplayEditor({
     form.append('field', field)
     const res = await fetch(`/api/admin/product-offers/${offer.id}/image`, { method: 'POST', body: form, credentials: 'include' })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed')
+    if (!res.ok || !data.url) throw new Error(data.error || t('homepage.offerDisplay.uploadFailed'))
     return { url: data.url as string, blurhash: (data.blurhash as string | null) ?? null }
   }
 
@@ -145,16 +141,18 @@ export default function OfferSlideDisplayEditor({
   return (
     <div className="mt-2 rounded-lg border border-border-default bg-surface-secondary/30 p-3 space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">Card display</span>
-        {saving && <span className="text-[10px] text-foreground-muted">Saving…</span>}
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{t('homepage.offerDisplay.title')}</span>
+        {saving && <span className="text-[10px] text-foreground-muted">{t('homepage.offerDisplay.saving')}</span>}
       </div>
 
       <div className="space-y-4">
         {SLOTS.map(slot => (
           <MediaField
             key={slot.key}
-            label={`${slot.label} media`}
-            hint={slot.hint}
+            // i18n-keys: admin.core.homepage.offerDisplay.media.*
+            label={t(`homepage.offerDisplay.media.${slot.key}`)}
+            // i18n-keys: admin.core.homepage.offerDisplay.hint.*
+            hint={t(`homepage.offerDisplay.hint.${slot.key}`)}
             value={{ image: offer[slot.image] ?? null, blurhash: offer[slot.hash] ?? null, video: offer[slot.video] ?? null }}
             onChange={next => setMedia(slot, next)}
             size={slot.size}
@@ -168,7 +166,7 @@ export default function OfferSlideDisplayEditor({
           />
         ))}
         {!offer.image_url_card && offer.image_url && (
-          <p className="text-[11px] text-foreground-muted">Without a card image, the cards show a centre crop of the wide one.</p>
+          <p className="text-[11px] text-foreground-muted">{t('homepage.offerDisplay.noCardNote')}</p>
         )}
       </div>
 
@@ -181,7 +179,7 @@ export default function OfferSlideDisplayEditor({
       />
 
       <div>
-        <label className="block text-xs font-medium text-foreground-secondary mb-1">Card copy</label>
+        <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.offerDisplay.cardCopy')}</label>
         <AIEnrichButton
           fieldLabel="Offer card subtitle"
           value={offer.subtitle ?? ''}
@@ -199,7 +197,7 @@ export default function OfferSlideDisplayEditor({
             value={offer.subtitle ?? ''}
             onChange={e => onChange({ subtitle: e.target.value })}
             onBlur={e => save({ subtitle: e.target.value || null })}
-            placeholder="Short line shown under the title"
+            placeholder={t('homepage.offerDisplay.subtitlePlaceholder')}
             disabled={!canWrite}
             className={INPUT_CLASS}
           />
@@ -208,7 +206,7 @@ export default function OfferSlideDisplayEditor({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium text-foreground-secondary mb-1">Badge text</label>
+          <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.offerDisplay.badgeText')}</label>
           <AIEnrichButton
             fieldLabel="Offer card badge"
             value={offer.badge_text ?? ''}
@@ -226,20 +224,21 @@ export default function OfferSlideDisplayEditor({
               value={offer.badge_text ?? ''}
               onChange={e => onChange({ badge_text: e.target.value })}
               onBlur={e => save({ badgeText: e.target.value || null })}
-              placeholder="Diwali"
+              placeholder={t('homepage.offerDisplay.badgePlaceholder')}
               disabled={!canWrite}
               className={INPUT_CLASS}
             />
           </AIEnrichButton>
         </div>
         <div>
-          <label className="block text-xs font-medium text-foreground-secondary mb-1">Badge color</label>
+          <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.offerDisplay.badgeColor')}</label>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {BADGE_COLORS.map(c => (
               <button
                 key={c.value}
                 type="button"
-                title={c.label}
+                // i18n-keys: admin.core.homepage.colors.*
+                title={t(`homepage.colors.${c.color}`)}
                 onClick={() => {
                   onChange({ badge_color: c.value })
                   save({ badgeColor: c.value })
@@ -254,7 +253,7 @@ export default function OfferSlideDisplayEditor({
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-foreground-secondary mb-1">CTA label</label>
+        <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.offerDisplay.ctaLabel')}</label>
         <AIEnrichButton
           fieldLabel="Offer card button label"
           value={offer.cta_label ?? ''}
@@ -273,7 +272,7 @@ export default function OfferSlideDisplayEditor({
             value={offer.cta_label ?? ''}
             onChange={e => onChange({ cta_label: e.target.value })}
             onBlur={e => save({ ctaLabel: e.target.value || null })}
-            placeholder="Shop the offer"
+            placeholder={t('homepage.offerDisplay.ctaPlaceholder')}
             disabled={!canWrite}
             className={INPUT_CLASS}
           />

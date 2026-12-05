@@ -1,24 +1,25 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import AdminImage from '@/components/admin/AdminImage'
 import { CtaFields, Grid, HeadingFields, Image, Note, Select, Text, useSectionBinding, type EditorProps } from './fields'
 
 const BACKGROUNDS = [
-  { value: '', label: 'Default' },
-  { value: 'bg-primary-500', label: 'Primary' },
-  { value: 'bg-accent-500', label: 'Accent' },
-  { value: 'bg-red-500', label: 'Red' },
-  { value: 'bg-blue-600', label: 'Blue' },
-  { value: 'bg-emerald-600', label: 'Emerald' },
-  { value: 'bg-orange-600', label: 'Orange' },
-  { value: 'bg-purple-600', label: 'Purple' },
-  { value: 'bg-slate-900', label: 'Near black' },
+  { value: '', color: 'default' },
+  { value: 'bg-primary-500', color: 'primary' },
+  { value: 'bg-accent-500', color: 'accent' },
+  { value: 'bg-red-500', color: 'red' },
+  { value: 'bg-blue-600', color: 'blue' },
+  { value: 'bg-emerald-600', color: 'emerald' },
+  { value: 'bg-orange-600', color: 'orange' },
+  { value: 'bg-purple-600', color: 'purple' },
+  { value: 'bg-slate-900', color: 'nearBlack' },
 ]
 
 const TEXT_COLORS = [
-  { value: '', label: 'Default' },
-  { value: 'text-white', label: 'White' },
-  { value: 'text-slate-900', label: 'Near black' },
+  { value: '', color: 'default' },
+  { value: 'text-white', color: 'white' },
+  { value: 'text-slate-900', color: 'nearBlack' },
 ]
 
 function Preview({ label, src, hint }: { label: string; src: string; hint: string }) {
@@ -40,60 +41,77 @@ function Preview({ label, src, hint }: { label: string; src: string; hint: strin
 }
 
 export default function PromoBannerEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const imageUrl = b.str('imageUrl')
   const imageUrlMobile = b.str('imageUrlMobile')
   const video = b.str('video')
+  // i18n-keys: admin.core.homepage.colors.*
+  const colors = (list: typeof BACKGROUNDS) => list.map(o => ({ value: o.value, label: t(`homepage.colors.${o.color}`) }))
 
   return (
     <Grid>
       <Image
-        label="Banner (desktop)"
+        label={t('homepage.editors.promoBanner.bannerDesktop')}
         value={imageUrl}
         video={video}
         allowVideo
         size={['wide', 'hero']}
         defaultPrompt={section.title ?? ''}
         disabled={!canWrite}
-        hint="An MP4 or GIF works too; the image is the video's poster."
+        hint={t('homepage.editors.promoBanner.bannerHint')}
         onCommit={(img, vid) => b.saveConfig({ imageUrl: img || null, video: vid || null })}
       />
       <Image
-        label="Image (mobile)"
+        label={t('homepage.editors.promoBanner.imageMobile')}
         value={imageUrlMobile}
         size={['portrait', 'square']}
         defaultPrompt={section.title ?? ''}
         disabled={!canWrite}
-        hint="Optional — falls back to the desktop image."
+        hint={t('homepage.editors.promoBanner.imageMobileHint')}
         onCommit={v => b.saveConfig({ imageUrlMobile: v || null })}
       />
 
-      <Preview label="Desktop preview" src={imageUrl} hint="No desktop image" />
-      <Preview label="Mobile preview" src={imageUrlMobile || imageUrl} hint="No image" />
+      <Preview
+        label={t('homepage.editors.promoBanner.desktopPreview')}
+        src={imageUrl}
+        hint={t('homepage.editors.promoBanner.noDesktopImage')}
+      />
+      <Preview
+        label={t('homepage.editors.promoBanner.mobilePreview')}
+        src={imageUrlMobile || imageUrl}
+        hint={t('homepage.editors.promoBanner.noImage')}
+      />
 
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Limited offer." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.promoBanner.eyebrowHint')} />
 
-      <Text label="Subtitle" value={section.subtitle ?? ''} disabled={!canWrite} onCommit={b.subtitle} />
-      <Select
-        label="Background colour"
-        value={b.str('background')}
-        options={BACKGROUNDS}
+      <Text
+        label={t('homepage.editors.shared.subtitle')}
+        aiLabel="Subtitle"
+        value={section.subtitle ?? ''}
         disabled={!canWrite}
-        hint="Shows behind or beside the image."
+        onCommit={b.subtitle}
+      />
+      <Select
+        label={t('homepage.editors.promoBanner.background')}
+        value={b.str('background')}
+        options={colors(BACKGROUNDS)}
+        disabled={!canWrite}
+        hint={t('homepage.editors.promoBanner.backgroundHint')}
         onChange={v => b.saveConfig({ background: v || null })}
       />
       <Select
-        label="Text colour"
+        label={t('homepage.editors.promoBanner.textColor')}
         value={b.str('textColor')}
-        options={TEXT_COLORS}
+        options={colors(TEXT_COLORS)}
         disabled={!canWrite}
         onChange={v => b.saveConfig({ textColor: v || null })}
       />
 
       <CtaFields props={props} />
 
-      {!imageUrl && <Note>Add a desktop image — without one the banner renders as a plain colour block.</Note>}
+      {!imageUrl && <Note>{t('homepage.editors.promoBanner.addImage')}</Note>}
     </Grid>
   )
 }

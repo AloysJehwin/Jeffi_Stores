@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminImage from '@/components/admin/AdminImage'
@@ -59,16 +60,16 @@ interface Props {
 }
 
 const BADGE_COLORS = [
-  { value: 'bg-primary-500', label: 'Primary', swatch: '#7c3aed' },
-  { value: 'bg-accent-500', label: 'Accent', swatch: '#84cc16' },
-  { value: 'bg-red-500', label: 'Red', swatch: '#ef4444' },
-  { value: 'bg-blue-600', label: 'Blue', swatch: '#2563eb' },
-  { value: 'bg-emerald-600', label: 'Emerald', swatch: '#059669' },
-  { value: 'bg-orange-600', label: 'Orange', swatch: '#ea580c' },
-  { value: 'bg-purple-600', label: 'Purple', swatch: '#9333ea' },
-  { value: 'bg-rose-600', label: 'Rose', swatch: '#e11d48' },
-  { value: 'bg-teal-600', label: 'Teal', swatch: '#0d9488' },
-  { value: 'bg-yellow-600', label: 'Yellow', swatch: '#ca8a04' },
+  { value: 'bg-primary-500', color: 'primary', swatch: '#7c3aed' },
+  { value: 'bg-accent-500', color: 'accent', swatch: '#84cc16' },
+  { value: 'bg-red-500', color: 'red', swatch: '#ef4444' },
+  { value: 'bg-blue-600', color: 'blue', swatch: '#2563eb' },
+  { value: 'bg-emerald-600', color: 'emerald', swatch: '#059669' },
+  { value: 'bg-orange-600', color: 'orange', swatch: '#ea580c' },
+  { value: 'bg-purple-600', color: 'purple', swatch: '#9333ea' },
+  { value: 'bg-rose-600', color: 'rose', swatch: '#e11d48' },
+  { value: 'bg-teal-600', color: 'teal', swatch: '#0d9488' },
+  { value: 'bg-yellow-600', color: 'yellow', swatch: '#ca8a04' },
 ]
 
 function buildPreviewHref(s: Partial<HeroSlideRow>): string {
@@ -105,6 +106,7 @@ function SlideCard({
   onChange: (patch: Partial<HeroSlideRow>) => void
   onDelete: () => void
 }) {
+  const t = useTranslations('admin.core')
   const { showToast } = useToast()
   const homepage = useHomepageLock()
   const [saving, setSaving] = useState(false)
@@ -126,17 +128,17 @@ function SlideCard({
           body: JSON.stringify(patch),
         })
         if (!res.ok) {
-          if (!(await homepage.locked(res))) showToast('Failed to save', 'error')
+          if (!(await homepage.locked(res))) showToast(t('homepage.hero.saveFailed'), 'error')
           return
         }
         notifyHomepageDraftChanged()
       } catch {
-        showToast('Failed to save', 'error')
+        showToast(t('homepage.hero.saveFailed'), 'error')
       } finally {
         setSaving(false)
       }
     },
-    [slide.id, showToast, homepage]
+    [slide.id, showToast, homepage, t]
   )
 
   // The image route saves to the draft as it uploads (and keeps GIFs); gallery, AI and video picks save through PATCH.
@@ -145,9 +147,9 @@ function SlideCard({
     form.append('file', file)
     form.append('field', target)
     const res = await fetch(`/api/admin/hero-slides/${slide.id}/image`, { method: 'POST', body: form, credentials: 'include', headers: homepage.headers() })
-    if (await homepage.locked(res)) throw new Error('Someone else is editing the homepage')
+    if (await homepage.locked(res)) throw new Error(t('homepage.lock.taken'))
     const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed')
+    if (!res.ok || !data.url) throw new Error(data.error || t('homepage.hero.uploadFailed'))
     notifyHomepageDraftChanged()
     return { url: data.url as string, blurhash: (data.blurhash as string | null) ?? null }
   }
@@ -167,11 +169,11 @@ function SlideCard({
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.url) {
         onChange({ image_url: data.url, blurhash: data.blurhash ?? null })
-        showToast('Image generated and saved to draft', 'success')
+        showToast(t('homepage.hero.imageGenerated'), 'success')
         notifyHomepageDraftChanged()
-      } else showToast(data.error || 'Image generation failed', 'error')
+      } else showToast(data.error || t('homepage.hero.imageFailed'), 'error')
     } catch {
-      showToast('Image generation failed', 'error')
+      showToast(t('homepage.hero.imageFailed'), 'error')
     } finally {
       setGenerating(false)
     }
@@ -219,12 +221,12 @@ function SlideCard({
           onChange(patch)
           await save(savePatch)
         }
-        showToast('Text generated — creating image…', 'success')
+        showToast(t('homepage.hero.textGenerated'), 'success')
       } else {
-        showToast(data.error || 'Text generation failed', 'error')
+        showToast(data.error || t('homepage.hero.textFailed'), 'error')
       }
     } catch {
-      showToast('Text generation failed', 'error')
+      showToast(t('homepage.hero.textFailed'), 'error')
     } finally {
       setGeneratingAll(false)
     }
@@ -253,26 +255,26 @@ function SlideCard({
             <AdminImage src={slide.image_url} alt="" blurhash={slide.blurhash} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-foreground-muted/40 text-[10px]">
-              No image
+              {t('homepage.hero.noImage')}
             </div>
           )}
         </div>
         <div className={`flex-1 min-w-0 ${slide.is_active ? '' : 'opacity-60'}`}>
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-foreground truncate" title={slide.title || 'Untitled slide'}>{slide.title || 'Untitled slide'}</p>
+            <p className="text-sm font-semibold text-foreground truncate" title={slide.title || t('homepage.hero.untitled')}>{slide.title || t('homepage.hero.untitled')}</p>
             {!slide.is_active && (
               <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border-default">
-                Hidden
+                {t('homepage.hero.hidden')}
               </span>
             )}
           </div>
           <p className="text-[11px] text-foreground-muted truncate" title={href}>{href}</p>
         </div>
-        {saving && <span className="text-[10px] text-foreground-muted">Saving…</span>}
+        {saving && <span className="text-[10px] text-foreground-muted">{t('homepage.hero.saving')}</span>}
         {/* Active toggle — shared admin Toggle component */}
         <div
           className="shrink-0"
-          title={slide.is_active ? 'Active — showing on homepage' : 'Hidden — not shown on homepage'}
+          title={slide.is_active ? t('homepage.hero.activeTitle') : t('homepage.hero.hiddenTitle')}
         >
           <Toggle
             checked={slide.is_active}
@@ -302,8 +304,8 @@ function SlideCard({
           {/* Media: desktop banner (image or video) and the optional mobile image */}
           <div className="space-y-4">
             <MediaField
-              label="Banner — desktop"
-              hint="2.4:1, e.g. 1536×640. An MP4 or GIF works too; the image is the video's poster."
+              label={t('homepage.hero.bannerDesktop')}
+              hint={t('homepage.hero.bannerDesktopHint')}
               value={{ image: slide.image_url, blurhash: slide.blurhash ?? null, video: slide.video_url ?? null }}
               onChange={next =>
                 field(
@@ -324,8 +326,8 @@ function SlideCard({
             {/* The storefront swaps to this below 1024px. Optional: it falls back to the desktop
                 image, which crops badly on a narrow screen. */}
             <MediaField
-              label="Banner — mobile"
-              hint={slide.image_url_mobile ? '4:5 or 9:16.' : '4:5 or 9:16. Falls back to the desktop image.'}
+              label={t('homepage.hero.bannerMobile')}
+              hint={slide.image_url_mobile ? t('homepage.hero.bannerMobileHint') : t('homepage.hero.bannerMobileFallbackHint')}
               value={{ image: slide.image_url_mobile, blurhash: slide.blurhash_mobile ?? null }}
               onChange={next =>
                 field(
@@ -358,16 +360,16 @@ function SlideCard({
                       d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
                     />
                   </svg>
-                  <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">Generate with AI</span>
+                  <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">{t('homepage.hero.generateWithAi')}</span>
                   <span className="text-[11px] text-violet-500 dark:text-violet-400">
-                    Describe the slide — AI writes the copy AND creates the image
+                    {t('homepage.hero.aiIntro')}
                   </span>
                 </div>
                 <textarea
                   value={aiPrompt}
                   onChange={e => setAiPrompt(e.target.value)}
                   rows={2}
-                  placeholder="e.g. 'Fasteners range — bolts, nuts and screws, precision engineered, dramatic industrial lighting'"
+                  placeholder={t('homepage.hero.aiPlaceholder')}
                   className="w-full px-3 py-2 rounded-lg border border-violet-200 dark:border-violet-700 bg-surface text-sm resize-none focus:outline-none focus:ring-2 focus:ring-violet-400"
                 />
                 <button
@@ -379,14 +381,14 @@ function SlideCard({
                   {generatingAll || generating ? (
                     <>
                       <span className="animate-spin w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full" />{' '}
-                      {generatingAll ? 'Writing copy…' : 'Creating image…'}
+                      {generatingAll ? t('homepage.hero.writingCopy') : t('homepage.hero.creatingImage')}
                     </>
                   ) : (
-                    'Generate everything'
+                    t('homepage.hero.generateAll')
                   )}
                 </button>
                 <p className="mt-1.5 text-[11px] text-violet-500/80 dark:text-violet-400/80">
-                  Image generation can take up to a minute.
+                  {t('homepage.hero.generationSlow')}
                 </p>
               </div>
             </RequireAi>
@@ -395,7 +397,7 @@ function SlideCard({
           {/* Title + Subtitle */}
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1">Title</label>
+              <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.hero.title')}</label>
               <AIEnrichButton
                 fieldLabel="Hero slide title"
                 value={slide.title}
@@ -416,7 +418,7 @@ function SlideCard({
               </AIEnrichButton>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1">Subtitle</label>
+              <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.hero.subtitle')}</label>
               <AIEnrichButton
                 fieldLabel="Hero slide subtitle"
                 value={slide.subtitle ?? ''}
@@ -441,7 +443,7 @@ function SlideCard({
           {/* Badge */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1">Badge text</label>
+              <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.hero.badgeText')}</label>
               <AIEnrichButton
                 fieldLabel="Hero slide badge"
                 value={slide.badge_text ?? ''}
@@ -456,20 +458,21 @@ function SlideCard({
                   value={slide.badge_text ?? ''}
                   onChange={e => onChange({ badge_text: e.target.value })}
                   onBlur={e => save({ badgeText: e.target.value })}
-                  placeholder="New Arrivals"
+                  placeholder={t('homepage.hero.badgePlaceholder')}
                   disabled={!canWrite}
                   className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground-secondary mb-1">Badge color</label>
+              <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('homepage.hero.badgeColor')}</label>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {BADGE_COLORS.map(c => (
                   <button
                     key={c.value}
                     type="button"
-                    title={c.label}
+                    // i18n-keys: admin.core.homepage.colors.*
+                    title={t(`homepage.colors.${c.color}`)}
                     onClick={() => field({ badge_color: c.value }, { badgeColor: c.value })}
                     disabled={!canWrite}
                     className={`w-6 h-6 max-md:w-9 max-md:h-9 rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
@@ -482,55 +485,54 @@ function SlideCard({
 
           {/* CTA target — filters OR manual URL */}
           <div className="rounded-lg border border-border-default p-3 space-y-3">
-            <p className="text-xs font-semibold text-foreground">Where does this slide link to?</p>
+            <p className="text-xs font-semibold text-foreground">{t('homepage.hero.linkTitle')}</p>
             <p className="text-[11px] text-foreground-muted -mt-2">
-              Assign product filters below, or type a manual URL. Filters build a <code>/products?…</code> link
-              automatically.
+              {t.rich('homepage.hero.linkHelp', { code: chunks => <code>{chunks}</code> })}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Category</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.category')}</label>
                 <AdminSelect
                   value={slide.filter_category ?? ''}
-                  placeholder="Any"
-                  options={[{ value: '', label: 'Any' }, ...categoryOptions]}
+                  placeholder={t('homepage.hero.any')}
+                  options={[{ value: '', label: t('homepage.hero.any') }, ...categoryOptions]}
                   disabled={!canWrite}
                   onChange={v => field({ filter_category: v || null }, { filterCategory: v || null })}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Brand</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.brand')}</label>
                 <AdminSelect
                   value={slide.filter_brand ?? ''}
-                  placeholder="Any"
-                  options={[{ value: '', label: 'Any' }, ...brandOptions]}
+                  placeholder={t('homepage.hero.any')}
+                  options={[{ value: '', label: t('homepage.hero.any') }, ...brandOptions]}
                   disabled={!canWrite}
                   onChange={v => field({ filter_brand: v || null }, { filterBrand: v || null })}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Grade</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.grade')}</label>
                 <AdminSelect
                   value={slide.filter_grade ?? ''}
-                  placeholder="Any"
-                  options={[{ value: '', label: 'Any' }, ...gradeOptions]}
+                  placeholder={t('homepage.hero.any')}
+                  options={[{ value: '', label: t('homepage.hero.any') }, ...gradeOptions]}
                   disabled={!canWrite}
                   onChange={v => field({ filter_grade: v || null }, { filterGrade: v || null })}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Material</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.material')}</label>
                 <AdminSelect
                   value={slide.filter_material ?? ''}
-                  placeholder="Any"
-                  options={[{ value: '', label: 'Any' }, ...materialOptions]}
+                  placeholder={t('homepage.hero.any')}
+                  options={[{ value: '', label: t('homepage.hero.any') }, ...materialOptions]}
                   disabled={!canWrite}
                   onChange={v => field({ filter_material: v || null }, { filterMaterial: v || null })}
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Min price ₹</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.minPrice')}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_min_price ?? ''}
@@ -545,7 +547,7 @@ function SlideCard({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">Max price ₹</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.maxPrice')}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_max_price ?? ''}
@@ -570,7 +572,7 @@ function SlideCard({
                   disabled={!canWrite}
                   className="rounded border-border-strong text-accent-500 focus:ring-accent-400"
                 />
-                In stock only
+                {t('homepage.hero.inStockOnly')}
               </label>
               <label className="flex items-center gap-2 max-md:min-h-11 text-xs text-foreground-secondary cursor-pointer">
                 <input
@@ -580,16 +582,16 @@ function SlideCard({
                   disabled={!canWrite}
                   className="rounded border-border-strong text-accent-500 focus:ring-accent-400"
                 />
-                On sale
+                {t('homepage.hero.onSale')}
               </label>
             </div>
 
             <div>
-              <label className="block text-[11px] text-foreground-muted mb-1">Manual URL (overrides filters)</label>
+              <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.manualUrl')}</label>
               <input
                 type="text"
                 defaultValue={slide.cta_url ?? ''}
-                placeholder="/categories/fasteners or https://…"
+                placeholder={t('homepage.hero.manualUrlPlaceholder')}
                 onBlur={e => field({ cta_url: e.target.value || null }, { ctaUrl: e.target.value || null })}
                 disabled={!canWrite}
                 className="w-full px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
@@ -597,7 +599,10 @@ function SlideCard({
             </div>
 
             <p className="text-[11px] text-foreground-muted">
-              Links to: <span className="font-mono text-accent-600 dark:text-accent-400 [overflow-wrap:anywhere]">{href}</span>
+              {t.rich('homepage.hero.linksTo', {
+                href,
+                path: chunks => <span className="font-mono text-accent-600 dark:text-accent-400 [overflow-wrap:anywhere]">{chunks}</span>,
+              })}
             </p>
           </div>
 
@@ -609,7 +614,7 @@ function SlideCard({
                 onClick={onDelete}
                 className="px-3 h-control-sm whitespace-nowrap rounded-lg text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
               >
-                Delete slide
+                {t('homepage.hero.deleteSlide')}
               </button>
             </div>
           </RequireWrite>
@@ -628,6 +633,8 @@ export default function HeroSlideManager({
   gradeOptions,
   materialOptions,
 }: Props) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const { showToast, showConfirm } = useToast()
   const homepage = useHomepageLock()
   // Read-only while another admin holds the homepage draft.
@@ -648,11 +655,11 @@ export default function HeroSlideManager({
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.slide) {
         setSlides(prev => [...prev, data.slide])
-        showToast('Slide added to draft', 'success')
+        showToast(t('homepage.hero.added'), 'success')
         notifyHomepageDraftChanged()
-      } else showToast(data.error || 'Failed to add slide', 'error')
+      } else showToast(data.error || t('homepage.hero.addFailed'), 'error')
     } catch {
-      showToast('Failed to add slide', 'error')
+      showToast(t('homepage.hero.addFailed'), 'error')
     } finally {
       setCreating(false)
     }
@@ -664,18 +671,18 @@ export default function HeroSlideManager({
 
   function deleteSlide(id: string) {
     showConfirm({
-      title: 'Delete slide?',
-      message: 'The slide will be removed from the draft. It stays live until you publish.',
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
+      title: t('homepage.hero.deleteTitle'),
+      message: t('homepage.hero.deleteMessage'),
+      confirmText: tc('actions.delete'),
+      cancelText: tc('actions.cancel'),
       type: 'danger',
       onConfirm: async () => {
         const res = await fetch(`/api/admin/hero-slides/${id}`, { method: 'DELETE', credentials: 'include', headers: homepage.headers() })
         if (res.ok) {
           setSlides(prev => prev.filter(s => s.id !== id))
-          showToast('Slide removed from draft', 'success')
+          showToast(t('homepage.hero.removed'), 'success')
           notifyHomepageDraftChanged()
-        } else if (!(await homepage.locked(res))) showToast('Failed to delete', 'error')
+        } else if (!(await homepage.locked(res))) showToast(t('homepage.hero.deleteFailed'), 'error')
       },
     })
   }
@@ -700,7 +707,7 @@ export default function HeroSlideManager({
   return (
     <div className="space-y-3">
       {slides.length === 0 && (
-        <p className="text-sm text-foreground-muted py-4 text-center">No hero slides yet. Add one to get started.</p>
+        <p className="text-sm text-foreground-muted py-4 text-center">{t('homepage.hero.empty')}</p>
       )}
       {slides.map((slide, i) => (
         <div key={slide.id} className="flex items-start gap-2">
@@ -712,7 +719,7 @@ export default function HeroSlideManager({
                 onClick={() => move(slide.id, -1)}
                 disabled={i === 0}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
-                title="Move up"
+                title={t('homepage.hero.moveUp')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 10l4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
@@ -723,7 +730,7 @@ export default function HeroSlideManager({
                 onClick={() => move(slide.id, 1)}
                 disabled={i === slides.length - 1}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
-                title="Move down"
+                title={t('homepage.hero.moveDown')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
@@ -752,7 +759,7 @@ export default function HeroSlideManager({
           disabled={creating || !canWrite}
           className="w-full py-2.5 rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
         >
-          {creating ? 'Adding…' : '+ Add hero slide'}
+          {creating ? t('homepage.hero.adding') : t('homepage.hero.addSlide')}
         </button>
       </RequireWrite>
     </div>

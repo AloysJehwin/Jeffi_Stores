@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configNumber } from '@/lib/catalog/homepage-sections'
 import {
   CtaFields,
@@ -13,22 +14,23 @@ import {
 } from './fields'
 
 export default function BackInStockEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Restocked." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.backInStock.eyebrowHint')} />
       <NumberField
-        label="Restocked within (days)"
+        label={t('homepage.editors.backInStock.days')}
         value={configNumber(section, 'days', 14, 90)}
         disabled={!canWrite}
-        hint="Up to 90 days. A product counts when its stock went from zero to available, or its stock status went from Out of Stock to In Stock, in this window. Ones shoppers were waiting for come first."
+        hint={t('homepage.editors.backInStock.daysHint')}
         onCommit={v => b.saveConfig({ days: Math.min(v, 90) })}
       />
-      <LimitField props={props} label="How many products" />
+      <LimitField props={props} label={t('homepage.editors.shared.howManyProducts')} />
       <LayoutField props={props} />
-      <CtaFields props={props} hint="Optional. Leave the link empty to hide the button." />
+      <CtaFields props={props} hint={t('homepage.editors.shared.optionalHideButton')} />
     </Grid>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import type { SelectOption } from '@/components/admin/AdminSelect'
@@ -25,6 +26,8 @@ export interface TileField {
   videoKey?: string
   /** For `image`: the AI prompt to start from. */
   defaultPrompt?: string
+  /** The field's English name for the AI, where `label` is translated. */
+  aiLabel?: string
   /** For `custom`: draws the control for this key (e.g. a product picker); `patch` sets several keys at once. */
   render?: (value: string, onCommit: (v: string) => void, patch: (p: Tile) => void) => React.ReactNode
 }
@@ -65,20 +68,24 @@ export default function TileListEditor({
   max = 8,
   aiContext,
   showIcon = true,
-  itemLabel = 'Tile',
+  itemLabel,
   onCommit,
 }: TileListEditorProps) {
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const itemName = itemLabel ?? t('homepage.tiles.tile')
   const [confirmingRestore, setConfirmingRestore] = useState(false)
   const confirm = useConfirm()
   const usingDefaults = tiles.length === 0 && !!defaults?.length
   const shown = usingDefaults && defaults ? defaults : tiles
 
   function replace(index: number, patch: Tile) {
-    onCommit(shown.map((t, i) => (i === index ? { ...t, ...patch } : t)))
+    onCommit(shown.map((row, i) => (i === index ? { ...row, ...patch } : row)))
   }
 
   async function remove(index: number) {
-    if (!(await confirm({ title: `Remove ${itemLabel.toLowerCase()} ${index + 1}?`, message: 'Its content is removed from this section.', confirmLabel: 'Remove', variant: 'danger' }))) return
+    const title = t('homepage.tiles.removeTitle', { item: itemName.toLowerCase(), number: index + 1 })
+    if (!(await confirm({ title, message: t('homepage.tiles.removeMessage'), confirmLabel: tc('actions.remove'), variant: 'danger' }))) return
     onCommit(shown.filter((_, j) => j !== index))
   }
 
@@ -93,7 +100,7 @@ export default function TileListEditor({
 
   function tileContext(index: number, tile: Tile) {
     const lead = tile.headline || tile.title || tile.label || tile.text
-    const where = `${label}${hint ? ` (${hint})` : ''}: ${itemLabel.toLowerCase()} ${index + 1} of ${shown.length}`
+    const where = `${label}${hint ? ` (${hint})` : ''}: ${itemName.toLowerCase()} ${index + 1} of ${shown.length}`
     return `${aiContext ? `${aiContext} ` : ''}${where}${lead ? `, "${lead}"` : ''}.`
   }
 
@@ -107,7 +114,7 @@ export default function TileListEditor({
             !!defaults?.length &&
             (confirmingRestore ? (
               <>
-                <span className="text-[11px] text-foreground-muted">Replace your tiles with the built-in ones?</span>
+                <span className="text-[11px] text-foreground-muted">{t('homepage.tiles.restoreQuestion')}</span>
                 <button
                   type="button"
                   disabled={disabled}
@@ -117,10 +124,10 @@ export default function TileListEditor({
                   }}
                   className={`${BTN_CLASS} text-red-600 dark:text-red-400`}
                 >
-                  Restore
+                  {t('homepage.tiles.restore')}
                 </button>
                 <button type="button" onClick={() => setConfirmingRestore(false)} className={BTN_CLASS}>
-                  Cancel
+                  {tc('actions.cancel')}
                 </button>
               </>
             ) : (
@@ -130,7 +137,7 @@ export default function TileListEditor({
                 onClick={() => setConfirmingRestore(true)}
                 className={BTN_CLASS}
               >
-                Restore built-in tiles
+                {t('homepage.tiles.restoreBuiltIn')}
               </button>
             ))}
           <button
@@ -139,7 +146,7 @@ export default function TileListEditor({
             onClick={() => onCommit([...shown, { ...blank }])}
             className={BTN_CLASS}
           >
-            Add tile
+            {t('homepage.tiles.add')}
           </button>
         </div>
       </div>
@@ -147,14 +154,13 @@ export default function TileListEditor({
 
       {usingDefaults && (
         <p className="text-xs text-foreground-muted rounded-lg border border-border-default bg-surface-secondary/40 px-3 py-2 mb-3">
-          These are the built-in tiles shown on the homepage. Edit, reorder or remove any of them to make the list your
-          own.
+          {t('homepage.tiles.builtInNotice')}
         </p>
       )}
 
       {shown.length === 0 && (
         <p className="text-xs text-foreground-muted rounded-lg border border-border-default bg-surface-secondary/40 px-3 py-2">
-          No tiles yet. Add one to show it on the homepage.
+          {t('homepage.tiles.empty')}
         </p>
       )}
 
@@ -169,24 +175,25 @@ export default function TileListEditor({
                   </span>
                 )}
                 <span className="text-xs font-semibold text-foreground truncate">
-                  {itemLabel} {i + 1}
+                  {itemName} {i + 1}
                 </span>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <IconButton icon={ChevronUp} label="Up" size="sm" disabled={disabled || i === 0} onClick={() => move(i, -1)} />
-                <IconButton icon={ChevronDown} label="Down" size="sm" disabled={disabled || i === shown.length - 1} onClick={() => move(i, 1)} />
-                <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={disabled} onClick={() => remove(i)} />
+                <IconButton icon={ChevronUp} label={t('homepage.tiles.up')} size="sm" disabled={disabled || i === 0} onClick={() => move(i, -1)} />
+                <IconButton icon={ChevronDown} label={t('homepage.tiles.down')} size="sm" disabled={disabled || i === shown.length - 1} onClick={() => move(i, 1)} />
+                <IconButton icon={Trash2} label={tc('actions.remove')} variant="danger" size="sm" disabled={disabled} onClick={() => remove(i)} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {showIcon && (
                 <Select
-                  label="Icon"
+                  label={t('homepage.tiles.icon')}
                   value={tile.icon ?? ''}
-                  options={ICON_OPTIONS}
+                  // i18n-keys: admin.core.homepage.icons.*
+                  options={ICON_OPTIONS.map(o => ({ value: o.value, label: t(`homepage.icons.${o.value}`) }))}
                   disabled={disabled}
-                  placeholder="Choose an icon"
+                  placeholder={t('homepage.tiles.chooseIcon')}
                   onChange={v => replace(i, { icon: v })}
                 />
               )}
@@ -203,6 +210,7 @@ export default function TileListEditor({
                   <TextArea
                     key={`${i}-${f.key}`}
                     label={f.label}
+                    aiLabel={f.aiLabel}
                     value={tile[f.key] ?? ''}
                     disabled={disabled}
                     hint={f.hint}
@@ -242,6 +250,7 @@ export default function TileListEditor({
                   <Text
                     key={`${i}-${f.key}`}
                     label={f.label}
+                    aiLabel={f.aiLabel}
                     value={tile[f.key] ?? ''}
                     disabled={disabled}
                     hint={f.hint}

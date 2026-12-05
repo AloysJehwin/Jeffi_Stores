@@ -1,12 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { PageLoading, Sk } from '@/components/admin/kit/skeleton'
 
 // Segmented control (Desktop web / Mobile web / App, Store / Business) with the first option on.
 function Segments({ items }: { items: string[] }) {
   return (
     <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
-      {items.map((t, i) => (
-        <span key={t} className={`flex items-center rounded-md px-3 text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-          {t}
+      {items.map((item, i) => (
+        <span key={item} className={`flex items-center rounded-md px-3 text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
+          {item}
         </span>
       ))}
     </div>
@@ -19,9 +20,10 @@ const tab = (on: boolean) =>
 const titles = ['w-32', 'w-24', 'w-20', 'w-28', 'w-36', 'w-40', 'w-44', 'w-36', 'w-32', 'w-28', 'w-36', 'w-32']
 
 export default function Loading() {
+  const t = useTranslations('admin.core')
   return (
     <PageLoading
-      title="Homepage"
+      title={t('homepage.page.homepage')}
       description={
         <>
           <Sk className="mt-1 h-3.5 w-full max-w-5xl" />
@@ -31,8 +33,8 @@ export default function Loading() {
     >
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border-default">
         <div className="flex gap-1">
-          <span className={tab(false)}>Site builder</span>
-          <span className={tab(true)}>Block builder</span>
+          <span className={tab(false)}>{t('homepage.page.siteBuilder')}</span>
+          <span className={tab(true)}>{t('homepage.page.blockBuilder')}</span>
         </div>
         <Sk className="mb-1 h-9 w-48 rounded-lg" />
       </div>
@@ -40,25 +42,25 @@ export default function Loading() {
       {/* One tab line: Live homepage / Drafts, the page tabs, then the device and audience switches. */}
       <div className="flex items-end gap-2 border-b border-border-default">
         <div className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
-          <span className={tab(true)}>Live homepage</span>
-          <span className={tab(false)}>Drafts</span>
+          <span className={tab(true)}>{t('homepage.page.liveHomepage')}</span>
+          <span className={tab(false)}>{t('homepage.page.drafts')}</span>
           <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 self-center bg-border-default" />
-          <span className={tab(true)}>Home</span>
-          <span className={tab(false)}>All products</span>
-          <span className={tab(false)}>Category pages</span>
-          <span className={tab(false)}>Brand pages</span>
+          <span className={tab(true)}>{t('homepage.page.pages.home.tab')}</span>
+          <span className={tab(false)}>{t('homepage.page.pages.products.tab')}</span>
+          <span className={tab(false)}>{t('homepage.page.pages.category.tab')}</span>
+          <span className={tab(false)}>{t('homepage.page.pages.brand.tab')}</span>
         </div>
         <div className="hidden shrink-0 items-center gap-1 pb-1 md:flex">
-          <Segments items={['Desktop web', 'Mobile web', 'App']} />
-          <Segments items={['Store', 'Business']} />
+          <Segments items={[t('homepage.devices.web'), t('homepage.devices.web_mobile'), t('homepage.devices.app')]} />
+          <Segments items={[t('homepage.page.audiences.store'), t('homepage.page.audiences.business')]} />
         </div>
       </div>
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">You are looking at the live homepage</p>
+          <p className="text-sm font-semibold text-foreground">{t('homepage.page.liveTitle')}</p>
           <p className="text-xs text-foreground-muted">
-            Edits go into a draft and reach the store only when you publish. Several admins can each work on their own draft.
+            {t('homepage.page.liveHelp')}
           </p>
         </div>
         <div className="flex items-center gap-2">

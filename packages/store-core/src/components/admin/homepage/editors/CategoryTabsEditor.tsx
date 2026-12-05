@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configIds, configNumber } from '@/lib/catalog/homepage-sections'
 import {
   Grid,
@@ -14,6 +15,7 @@ import {
 const MAX_TABS = 8
 
 export default function CategoryTabsEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const picked = configIds(section, 'categoryIds')
@@ -26,22 +28,26 @@ export default function CategoryTabsEditor(props: EditorProps) {
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Best sellers." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.categoryTabs.eyebrowHint')} />
       <NumberField
-        label="Number of tabs"
+        label={t('homepage.editors.categoryTabs.tabs')}
         value={configNumber(section, 'tabs', 4, MAX_TABS)}
         disabled={!canWrite}
-        hint={`Up to ${MAX_TABS}. Used when no categories are ticked below.`}
+        hint={t('homepage.editors.categoryTabs.tabsHint', { max: MAX_TABS })}
         onCommit={v => b.saveConfig({ tabs: Math.min(v, MAX_TABS) })}
       />
-      <LimitField props={props} label="Products per tab" hint="Each category's best sellers first." />
+      <LimitField
+        props={props}
+        label={t('homepage.editors.categoryTabs.perTab')}
+        hint={t('homepage.editors.categoryTabs.perTabHint')}
+      />
 
       <div className="sm:col-span-2">
-        <span className={LABEL_CLASS}>Categories</span>
+        <span className={LABEL_CLASS}>{t('homepage.editors.categoryTabs.categories')}</span>
         <p className="text-[11px] text-foreground-muted mb-2">
           {picked.length > 0
-            ? `Showing ${picked.length} picked ${picked.length === 1 ? 'category' : 'categories'}, in the order you ticked them.`
-            : 'None ticked: the section shows your categories with the most products.'}
+            ? t('homepage.editors.categoryTabs.showing', { count: picked.length })
+            : t('homepage.editors.categoryTabs.noneTicked')}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
           {categories.map(c => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { configIds } from '@/lib/catalog/homepage-sections'
 import {
   CtaFields,
@@ -14,6 +15,7 @@ import {
 import ProductPickerField from './ProductPickerField'
 
 export default function BundleSpotlightEditor(props: EditorProps) {
+  const t = useTranslations('admin.core')
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const picked = configIds(section, 'productIds')
@@ -21,23 +23,29 @@ export default function BundleSpotlightEditor(props: EditorProps) {
 
   return (
     <Grid>
-      <HeadingFields props={props} eyebrowHint="Small line above the heading, e.g. Better together." />
-      <LimitField props={props} label="How many products" hint="Each card shows its saving against MRP." />
+      <HeadingFields props={props} eyebrowHint={t('homepage.editors.bundleSpotlight.eyebrowHint')} />
+      <LimitField
+        props={props}
+        label={t('homepage.editors.shared.howManyProducts')}
+        hint={t('homepage.editors.bundleSpotlight.savingHint')}
+      />
       <LayoutField props={props} />
       <div />
       <ProductPickerField
-        label="Pick products (optional)"
+        label={t('homepage.editors.bundleSpotlight.pick')}
         ids={picked}
         multiple
         disabled={!canWrite}
-        hint={`Leave empty to show every product marked as a bundle${bundles === undefined ? '' : ` (${bundles} live)`}.`}
+        hint={
+          bundles === undefined
+            ? t('homepage.editors.bundleSpotlight.pickHint')
+            : t('homepage.editors.bundleSpotlight.pickHintCount', { count: bundles })
+        }
         onCommit={ids => b.saveConfig({ productIds: ids })}
       />
-      <CtaFields props={props} hint="Optional. Leave the link empty to hide the button." />
+      <CtaFields props={props} hint={t('homepage.editors.shared.optionalHideButton')} />
       {picked.length === 0 && bundles === 0 && (
-        <Note>
-          No live products are marked as bundles yet. Mark some in the product editor, or pick products above.
-        </Note>
+        <Note>{t('homepage.editors.bundleSpotlight.none')}</Note>
       )}
     </Grid>
   )
