@@ -32,7 +32,8 @@ import { onClose, onStop, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
 import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
-export const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+export const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, keepAliveTimeout: 95_000 })
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {

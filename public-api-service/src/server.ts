@@ -24,7 +24,8 @@ const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').rep
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : null
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID() })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), keepAliveTimeout: 95_000 })
 addCacheHeaders(app)
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
