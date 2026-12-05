@@ -5,6 +5,8 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import CrmMailerPanel from './CrmMailerPanel'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -16,11 +18,9 @@ interface AtRiskEntry {
   ltv: number
 }
 
-function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 function Row({ c, large }: { c: AtRiskEntry; large?: boolean }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   return (
     <Link
       href={ap(`/admin/customers/${c.id}/view`)}
@@ -30,17 +30,18 @@ function Row({ c, large }: { c: AtRiskEntry; large?: boolean }) {
         <p className="text-sm font-medium text-foreground truncate" title={c.name}>{c.name}</p>
         <p className="text-[11px] text-foreground-muted break-words">
           <span className="hover:underline">{c.email}</span>
-          {' · '}Last order {fmtDate(c.lastOrderAt)} · LTV ₹{Math.round(c.ltv).toLocaleString('en-IN')}
+          {' · '}{t('crm.atRisk.rowMeta', { date: formatDate(c.lastOrderAt, locale), amount: formatNumber(Math.round(c.ltv)) })}
         </p>
       </div>
       <span className="text-xs text-orange-600 dark:text-orange-400 font-semibold whitespace-nowrap shrink-0">
-        Win back →
+        {t('crm.atRisk.winBack')}
       </span>
     </Link>
   )
 }
 
 export default function AtRiskCard({ items }: { items: AtRiskEntry[] }) {
+  const t = useTranslations('admin.customers')
   const canMail = useHasScope('mailer:write')
   const [open, setOpen] = useState(false)
   const preview = items.slice(0, 3)
@@ -50,20 +51,20 @@ export default function AtRiskCard({ items }: { items: AtRiskEntry[] }) {
     <>
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Just Crossed Into At-Risk</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.atRisk.title')}</h2>
           <div className="flex items-center gap-3">
             {items.length > 0 && (
               <button
                 onClick={() => setOpen(true)}
                 className="text-xs text-accent-500 hover:text-accent-600 font-medium"
               >
-                {hasMore ? `View all (${items.length}) →` : 'View all →'}
+                {hasMore ? t('crm.common.viewAllCount', { n: items.length }) : t('crm.common.viewAll')}
               </button>
             )}
           </div>
         </div>
         {items.length === 0 ? (
-          <p className="text-sm text-foreground-muted">No customers crossed into at-risk this week.</p>
+          <p className="text-sm text-foreground-muted">{t('crm.atRisk.empty')}</p>
         ) : (
           <div className="divide-y divide-border-default">
             {preview.map(c => (
@@ -74,18 +75,18 @@ export default function AtRiskCard({ items }: { items: AtRiskEntry[] }) {
                 onClick={() => setOpen(true)}
                 className="w-full text-center text-xs text-foreground-muted hover:text-foreground pt-2.5 pb-0.5 transition-colors"
               >
-                +{items.length - 3} more
+                {t('crm.common.more', { n: items.length - 3 })}
               </button>
             )}
           </div>
         )}
       </div>
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Just Crossed Into At-Risk" description={<>{items.length} customers · last order 90–97 days ago</>} size="full" zIndex="z-[300]">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('crm.atRisk.title')} description={t('crm.atRisk.description', { n: items.length })} size="full" zIndex="z-[300]">
               <div className="flex flex-1 min-h-0 flex-col overflow-y-auto divide-y divide-border-default md:flex-row md:overflow-hidden md:divide-y-0 md:divide-x">
                 <div className={`flex flex-col bg-surface-secondary/30 ${canMail ? 'shrink-0 md:w-2/5' : 'flex-1'}`}>
                   <div className="px-6 pt-4 pb-2 shrink-0 border-b border-border-default">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customers</h3>
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.common.customers')}</h3>
                   </div>
                   <div className="overflow-y-auto flex-1 px-6 py-4 divide-y divide-border-default">
                     {items.map(c => (
@@ -96,19 +97,21 @@ export default function AtRiskCard({ items }: { items: AtRiskEntry[] }) {
                 {canMail && (
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center justify-between px-6 pt-4 pb-2 shrink-0">
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Send message</h3>
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('crm.common.sendMessage')}</h3>
                       <Link
                         href={ap('/admin/customers?segment=at_risk')}
                         className="text-xs text-accent-500 hover:text-accent-600 font-medium"
                         onClick={() => setOpen(false)}
                       >
-                        View all in Customers →
+                        {t('crm.common.viewAllInCustomers')}
                       </Link>
                     </div>
                     <div className="overflow-y-auto flex-1 px-6 pb-6">
                       <CrmMailerPanel
                         segmentKey="at_risk"
+                        // i18n-ignore saved as the message title
                         segmentLabel="At Risk"
+                        segmentName={t('crm.audience.atRisk')}
                         recipientCount={items.length}
                         onClose={() => setOpen(false)}
                       />

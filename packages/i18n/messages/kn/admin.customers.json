@@ -1,0 +1,457 @@
+{
+  "crm": {
+    "title": "CRM",
+    "loadFailed": "CRM ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+    "common": {
+      "customers": "ಗ್ರಾಹಕರು",
+      "sendMessage": "ಸಂದೇಶ ಕಳುಹಿಸಿ",
+      "viewAllInCustomers": "ಗ್ರಾಹಕರಲ್ಲಿ ಎಲ್ಲವನ್ನೂ ನೋಡಿ →",
+      "viewAllCount": "ಎಲ್ಲಾ ನೋಡಿ ({n}) →",
+      "viewAll": "ಎಲ್ಲಾ ನೋಡಿ →",
+      "more": "+{n} ಇನ್ನಷ್ಟು",
+      "na": "n/a",
+      "customerCount": "{n} ಗ್ರಾಹಕರು",
+      "customersNoun": "ಗ್ರಾಹಕರು",
+      "ofCount": "{total} ರಲ್ಲಿ {n}"
+    },
+    "ago": {
+      "seconds": "{n} ಸೆ. ಹಿಂದೆ",
+      "minutes": "{n} ನಿಮಿ. ಹಿಂದೆ",
+      "hours": "{n} ಗಂ. ಹಿಂದೆ",
+      "days": "{n} ದಿನ ಹಿಂದೆ"
+    },
+    "period": {
+      "7d": "7 ದಿನಗಳು",
+      "30d": "30 ದಿನಗಳು",
+      "this_month": "ಈ ತಿಂಗಳು",
+      "last_month": "ಕಳೆದ ತಿಂಗಳು",
+      "90d": "90 ದಿನಗಳು",
+      "fy": "ಈ FY",
+      "from": "ಪ್ರಾರಂಭ ದಿನಾಂಕ",
+      "to": "ಅಂತಿಮ ದಿನಾಂಕ",
+      "toWord": "ರಿಂದ",
+      "range": "{from} ರಿಂದ {to}",
+      "comparedWith": "{period} · ಹೋಲಿಕೆ: {previous}"
+    },
+    "page": {
+      "myTasks": "ನನ್ನ ಕಾರ್ಯಗಳು",
+      "overdue": "ಅವಧಿ ಮೀರಿದವು",
+      "openAll": "ತೆರೆದವು (ಎಲ್ಲಾ)",
+      "segmentsSummary": "{total} ಗ್ರಾಹಕರು · ಈ ವಾರ ಆರ್ಡರ್ ಇಲ್ಲದ ಹೊಸಬರು: {leads}",
+      "topTags": "ಟಾಪ್ ಟ್ಯಾಗ್‌ಗಳು",
+      "noTags": "ಇನ್ನೂ ಟ್ಯಾಗ್‌ಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ."
+    },
+    "overview": {
+      "series": {
+        "returningRevenue": "ಮರಳಿದವರ ಆದಾಯ",
+        "newRevenue": "ಹೊಸ ಗ್ರಾಹಕರ ಆದಾಯ",
+        "newBuyers": "ಹೊಸ ಖರೀದಿದಾರರು",
+        "returningBuyers": "ಮರಳುವ ಖರೀದಿದಾರರು"
+      },
+      "noAttention": "ಸದ್ಯ ಯಾವ ಗ್ರಾಹಕ ಟ್ರೆಂಡ್‌ಗೂ ಕ್ರಮ ಬೇಕಿಲ್ಲ.",
+      "firstOrder": "ಮೊದಲ ಆರ್ಡರ್",
+      "noCohorts": "ಕಳೆದ 12 ತಿಂಗಳಲ್ಲಿ ಮೊದಲ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ",
+      "notScored": "ಸ್ಕೋರ್ ಇಲ್ಲ",
+      "col": {
+        "customer": "ಗ್ರಾಹಕ",
+        "orders": "ಆರ್ಡರ್‌ಗಳು",
+        "revenue": "ಆದಾಯ",
+        "lifetime": "ಜೀವಮಾನ",
+        "lastOrder": "ಕೊನೆಯ ಆರ್ಡರ್",
+        "health": "ಹೆಲ್ತ್"
+      },
+      "networkError": "ನೆಟ್‌ವರ್ಕ್ ದೋಷ",
+      "failedToLoad": "ಲೋಡ್ ಆಗಲಿಲ್ಲ",
+      "kpi": {
+        "totalCustomers": "ಒಟ್ಟು ಗ್ರಾಹಕರು",
+        "totalSub": "ನೋಂದಾಯಿತ ಖಾತೆಗಳು",
+        "newCustomers": "ಹೊಸ ಗ್ರಾಹಕರು",
+        "newSub": "{n} ಮಂದಿ ಮೊದಲ ಆರ್ಡರ್ ಮಾಡಿದ್ದಾರೆ",
+        "activeCustomers": "ಸಕ್ರಿಯ ಗ್ರಾಹಕರು",
+        "activeSub": "ಅವಧಿಯಲ್ಲಿ {n} ಆರ್ಡರ್‌ಗಳು",
+        "repeatRate": "ಮರು ಖರೀದಿ ದರ",
+        "repeatSub": "ಇದುವರೆಗೆ 2+ ಆರ್ಡರ್ ಇರುವ ಸಕ್ರಿಯ ಗ್ರಾಹಕರು",
+        "aov": "ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ",
+        "revenuePerCustomer": "ಪ್ರತಿ ಗ್ರಾಹಕರ ಆದಾಯ",
+        "revenueSub": "ಗ್ರಾಹಕರಿಂದ {amount}",
+        "clv": "ಸರಾಸರಿ ಜೀವಮಾನ ಮೌಲ್ಯ",
+        "clvSub": "ಖರೀದಿಸಿದ {n} ಗ್ರಾಹಕರು",
+        "atRisk": "ಅಪಾಯದಲ್ಲಿ + ತೊರೆದವರು",
+        "atRiskSub": "{atRisk} ಅಪಾಯದಲ್ಲಿ (90-180 ದಿನ), {churned} ತೊರೆದಿದ್ದಾರೆ (180+ ದಿನ)"
+      },
+      "revenueNote": "ನೋಂದಾಯಿತ ಗ್ರಾಹಕರ ಪಾವತಿಯಾದ ಅಥವಾ COD ಸಂಗ್ರಹವಾದ ಆರ್ಡರ್‌ಗಳನ್ನು ಮಾತ್ರ ಆದಾಯದಲ್ಲಿ ಲೆಕ್ಕಿಸಲಾಗುತ್ತದೆ; ರದ್ದಾದ ಮತ್ತು ಹಿಂತಿರುಗಿಸಿದ ಆರ್ಡರ್‌ಗಳು ಸೇರುವುದಿಲ್ಲ.",
+      "needsAttention": "ಗಮನ ಬೇಕು",
+      "customerTrends": "ಗ್ರಾಹಕ ಟ್ರೆಂಡ್‌ಗಳು",
+      "customersAndRevenue": "ಗ್ರಾಹಕರು ಮತ್ತು ಆದಾಯ",
+      "newVsReturning": "ಹೊಸ vs ಮರಳುವ ಗ್ರಾಹಕರು",
+      "chartLabel": "ಹೊಸ ಮತ್ತು ಮರಳುವ ಗ್ರಾಹಕರ ಆದಾಯ",
+      "topCustomers": "ಆದಾಯದ ಪ್ರಕಾರ ಟಾಪ್ ಗ್ರಾಹಕರು",
+      "noCustomerOrders": "ಈ ಅವಧಿಯಲ್ಲಿ ಗ್ರಾಹಕ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ",
+      "retention": "ಮೊದಲ ಆರ್ಡರ್ ತಿಂಗಳ ಪ್ರಕಾರ ಉಳಿಕೆ",
+      "retentionHelp": "ಪ್ರತಿ ಗುಂಪಿನಲ್ಲಿ 1 ರಿಂದ 6 ತಿಂಗಳ ನಂತರ ಮತ್ತೆ ಆರ್ಡರ್ ಮಾಡಿದವರ ಪಾಲು.",
+      "health": "ಗ್ರಾಹಕ ಹೆಲ್ತ್",
+      "current": "ಪ್ರಸ್ತುತ",
+      "segments": "ವಿಭಾಗಗಳು",
+      "activity": "ಚಟುವಟಿಕೆ",
+      "deepDive": "ಆಳವಾದ ವಿಶ್ಲೇಷಣೆ",
+      "hintSynced": "ಮೇಲಿನ ಅವಧಿಯನ್ನು ಅನುಸರಿಸುತ್ತದೆ; ವಿಭಾಗದಿಂದ ಫಿಲ್ಟರ್ ಮಾಡಿ",
+      "hintOwn": "ಇಲ್ಲಿ ಅವಧಿ ಆರಿಸಿ; ಕಸ್ಟಮ್ ಅವಧಿಗಳು ಅನ್ವಯಿಸುವುದಿಲ್ಲ"
+    },
+    "attention": {
+      "title": "ಗಮನ ಬೇಕು",
+      "empty": "ಸದ್ಯ ಗಮನಿಸಬೇಕಾದದ್ದು ಏನೂ ಇಲ್ಲ."
+    },
+    "insights": {
+      "dateRange": "ದಿನಾಂಕ ವ್ಯಾಪ್ತಿ",
+      "segment": "ಗ್ರಾಹಕ ವಿಭಾಗ",
+      "allCustomers": "ಎಲ್ಲಾ ಗ್ರಾಹಕರು"
+    },
+    "range": {
+      "today": "ಇಂದು",
+      "7d": "7 ದಿ.",
+      "30d": "30 ದಿ.",
+      "90d": "90 ದಿ.",
+      "month": "ತಿಂಗಳು",
+      "year": "ವರ್ಷ"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "ನಿಷ್ಠ",
+      "repeat": "ಮರು ಖರೀದಿದಾರ",
+      "one_time": "ಒಂದು ಬಾರಿ",
+      "new": "ಹೊಸ",
+      "at_risk": "ಅಪಾಯದಲ್ಲಿ",
+      "dormant": "ನಿಷ್ಕ್ರಿಯ",
+      "b2b": "B2B",
+      "lead": "ಲೀಡ್"
+    },
+    "segmentTile": {
+      "vip": "VIP",
+      "loyal": "ನಿಷ್ಠ",
+      "b2b": "B2B",
+      "repeat": "ಮರು ಖರೀದಿದಾರ",
+      "new": "ಹೊಸ (<30 ದಿ.)",
+      "at_risk": "ಅಪಾಯದಲ್ಲಿ",
+      "dormant": "ನಿಷ್ಕ್ರಿಯ",
+      "one_time": "ಒಂದು ಬಾರಿ",
+      "lead": "ಲೀಡ್"
+    },
+    "audience": {
+      "churnRisk": "ತೊರೆಯುವ ಅಪಾಯ",
+      "biggestDrops": "ಅತಿ ದೊಡ್ಡ ಕುಸಿತ",
+      "atRisk": "ಅಪಾಯದಲ್ಲಿ",
+      "dormant": "ನಿಷ್ಕ್ರಿಯ"
+    },
+    "growth": {
+      "title": "ಬೆಳವಣಿಗೆ ಮತ್ತು ಉಳಿಕೆ",
+      "cohort": "ಗುಂಪು",
+      "size": "ಗಾತ್ರ",
+      "newCustomers": "ಹೊಸ ಗ್ರಾಹಕರು",
+      "returningBuyers": "ಮರಳುವ ಖರೀದಿದಾರರು",
+      "repeatRate": "ಮರು ಖರೀದಿ ದರ",
+      "repeatSub": "{total} ಖರೀದಿದಾರರಲ್ಲಿ {repeat}",
+      "medianSecond": "2ನೇ ಆರ್ಡರ್‌ಗೆ ಮಧ್ಯಮ ಸಮಯ",
+      "buyersInRange": "ವ್ಯಾಪ್ತಿಯ ಖರೀದಿದಾರರು",
+      "churned": "ತೊರೆದವರು",
+      "monthlyRetention": "ಗುಂಪುವಾರು ಮಾಸಿಕ ಉಳಿಕೆ"
+    },
+    "economics": {
+      "title": "ಮೌಲ್ಯ ಮತ್ತು ಲೆಕ್ಕಾಚಾರ",
+      "aov": "ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ",
+      "paidSub": "{n} ಪಾವತಿಯಾದ ಆರ್ಡರ್‌ಗಳು",
+      "lifetimeValue": "ಜೀವಮಾನ ಮೌಲ್ಯ",
+      "topDecile": "ಟಾಪ್ 10% ಪಾಲು",
+      "avgDays": "ಆರ್ಡರ್‌ಗಳ ನಡುವೆ ಸರಾಸರಿ ದಿನ",
+      "newRevenue": "ಹೊಸ ಆದಾಯ",
+      "returningRevenue": "ಮರಳಿದವರ ಆದಾಯ",
+      "bands": "ಜೀವಮಾನ ಮೌಲ್ಯದ ಶ್ರೇಣಿಗಳು",
+      "bySegment": "ವಿಭಾಗವಾರು AOV ಮತ್ತು ರಿಟರ್ನ್‌ಗಳು",
+      "returnChip": "{pct} ರಿಟರ್ನ್"
+    },
+    "healthFactors": {
+      "title": "ಹೆಲ್ತ್ ಅಂಶಗಳು",
+      "recency": "ಇತ್ತೀಚಿನತನ",
+      "frequency": "ಆವರ್ತನ",
+      "monetary": "ಖರ್ಚು",
+      "engagement": "ತೊಡಗಿಸಿಕೊಳ್ಳುವಿಕೆ",
+      "satisfaction": "ತೃಪ್ತಿ",
+      "scored": "ಸ್ಕೋರ್ ಇರುವ ಗ್ರಾಹಕರು",
+      "healthyToHigh": "{n} ಆರೋಗ್ಯಕರದಿಂದ ಹೆಚ್ಚು ಅಪಾಯ",
+      "healthyToRising": "{n} ಆರೋಗ್ಯಕರದಿಂದ ಹೆಚ್ಚುತ್ತಿರುವ ಆತಂಕ",
+      "risingToHigh": "{n} ಹೆಚ್ಚುತ್ತಿರುವ ಆತಂಕದಿಂದ ಅಧಿಕ",
+      "recovered": "{n} ಚೇತರಿಸಿಕೊಂಡರು",
+      "gains": "ಹೆಲ್ತ್‌ನಲ್ಲಿ ಅತಿ ಹೆಚ್ಚು ಸುಧಾರಣೆ",
+      "score": "ಸ್ಕೋರ್ {score}"
+    },
+    "service": {
+      "title": "ಸೇವೆ ಮತ್ತು ಬೆಂಬಲ",
+      "chatsOpened": "ತೆರೆದ ಚಾಟ್‌ಗಳು",
+      "chatsClosed": "ಮುಚ್ಚಿದ ಚಾಟ್‌ಗಳು",
+      "firstReply": "ಮೊದಲ ಪ್ರತ್ಯುತ್ತರ (ಮಧ್ಯಮ)",
+      "resolution": "ಪರಿಹಾರ (ಮಧ್ಯಮ)",
+      "unansweredChats": "ಉತ್ತರಿಸದ ಚಾಟ್‌ಗಳು",
+      "unansweredInbound": "ಉತ್ತರಿಸದ ಒಳಬರುವ ಸಂದೇಶಗಳು",
+      "reviews": "ವಿಮರ್ಶೆಗಳು",
+      "avg": "ಸರಾಸರಿ {rating}",
+      "paidOrders": "ಪಾವತಿಯಾದ ಆರ್ಡರ್‌ಗಳು",
+      "lowReviews": "ಇತ್ತೀಚಿನ ಕಡಿಮೆ ರೇಟಿಂಗ್ ವಿಮರ್ಶೆಗಳು",
+      "aProduct": "ಒಂದು ಉತ್ಪನ್ನ",
+      "stars": "{rating} ಸ್ಟಾರ್",
+      "today": "ಇಂದು",
+      "daysAgo": "{count, plural, one {{n} ದಿನದ ಹಿಂದೆ} other {{n} ದಿನಗಳ ಹಿಂದೆ}}"
+    },
+    "reach": {
+      "title": "ತಲುಪುವಿಕೆ ಮತ್ತು ಡೆಲಿವರಿ",
+      "email": "ಇಮೇಲ್",
+      "campaigns": "ಅಭಿಯಾನಗಳು",
+      "failedSub": "{n} ವಿಫಲ ({pct})",
+      "noFailures": "ಯಾವುದೇ ವೈಫಲ್ಯವಿಲ್ಲ",
+      "contactability": "ಸಂಪರ್ಕ ಸಾಧ್ಯತೆ",
+      "hasEmail": "ಇಮೇಲ್ ಇದೆ",
+      "hasPhone": "ಫೋನ್ ಇದೆ",
+      "optIn": "ಮಾರ್ಕೆಟಿಂಗ್ ಒಪ್ಪಿಗೆ"
+    },
+    "intent": {
+      "title": "ಖರೀದಿ ಉದ್ದೇಶ",
+      "abandonedCarts": "ಕೈಬಿಟ್ಟ ಕಾರ್ಟ್‌ಗಳು",
+      "savedForLater": "ನಂತರಕ್ಕೆ ಉಳಿಸಿದವು",
+      "wishlistItems": "ವಿಶ್‌ಲಿಸ್ಟ್ ಐಟಂಗಳು",
+      "wishlistInStock": "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ವಿಶ್‌ಲಿಸ್ಟ್",
+      "topSearches": "ಹೆಚ್ಚು ಹುಡುಕಾಟಗಳು"
+    },
+    "workload": {
+      "title": "ತಂಡದ ಕೆಲಸದ ಹೊರೆ",
+      "weekNotes": "{week}: {n} ಟಿಪ್ಪಣಿಗಳು",
+      "openTasks": "ತೆರೆದ ಕಾರ್ಯಗಳು",
+      "overdue": "ಅವಧಿ ಮೀರಿದವು",
+      "autoCreated": "ಸ್ವಯಂ ರಚಿತ",
+      "medianClose": "ಮುಕ್ತಾಯ ಸಮಯ (ಮಧ್ಯಮ)",
+      "overdueCount": "{n} ಅವಧಿ ಮೀರಿದವು",
+      "byAssignee": "ಹೊಣೆಗಾರರ ಪ್ರಕಾರ ತೆರೆದ ಕಾರ್ಯಗಳು",
+      "notesPerWeek": "ವಾರಕ್ಕೆ ಟಿಪ್ಪಣಿಗಳು"
+    },
+    "b2b": {
+      "title": "B2B ಪೈಪ್‌ಲೈನ್",
+      "pendingApprovals": "ಬಾಕಿ ಅನುಮೋದನೆಗಳು",
+      "openRfqs": "ತೆರೆದ RFQಗಳು",
+      "rfqConversion": "RFQ ಪರಿವರ್ತನೆ",
+      "openQuotes": "ತೆರೆದ ಕೊಟೇಶನ್‌ಗಳು",
+      "creditCustomers": "ಕ್ರೆಡಿಟ್ ಗ್ರಾಹಕರು",
+      "creditLimit": "ಕ್ರೆಡಿಟ್ ಮಿತಿ",
+      "creditUsed": "ಬಳಸಿದ ಕ್ರೆಡಿಟ್"
+    },
+    "geography": {
+      "title": "ಭೌಗೋಳಿಕ",
+      "topStates": "ಪ್ರಮುಖ ರಾಜ್ಯಗಳು",
+      "topCities": "ಪ್ರಮುಖ ನಗರಗಳು"
+    },
+    "distribution": {
+      "title": "ಹೆಲ್ತ್ ವಿತರಣೆ",
+      "expand": "ಹೆಲ್ತ್ ವಿತರಣೆ ವಿಸ್ತರಿಸಿ",
+      "unscored": "{n} ಗ್ರಾಹಕರಿಗೆ ಇನ್ನೂ ಸ್ಕೋರ್ ಇಲ್ಲ"
+    },
+    "churn": {
+      "title": "ತೊರೆಯುವ ಅತಿ ಹೆಚ್ಚು ಅಪಾಯ",
+      "lifetime": "₹{amount} ಒಟ್ಟು",
+      "quiet": "{n} ದಿನ ಮೌನ",
+      "empty": "40ಕ್ಕಿಂತ ಕಡಿಮೆ ಹೆಲ್ತ್ ಇರುವ ಗ್ರಾಹಕರಿಲ್ಲ.",
+      "description": "{n} ಗ್ರಾಹಕರು · ಹೆಲ್ತ್ ಸ್ಕೋರ್ 40ಕ್ಕಿಂತ ಕಡಿಮೆ"
+    },
+    "drops": {
+      "title": "ಅತಿ ದೊಡ್ಡ ಕುಸಿತಗಳು (7 ದಿ.)",
+      "nowAt": "ಈಗ {score}/100",
+      "empty": "ಈ ವಾರ ತೀವ್ರ ಕುಸಿತಗಳಿಲ್ಲ.",
+      "description": "ಹೆಲ್ತ್ ತೀವ್ರವಾಗಿ ಕುಸಿದ {n} ಗ್ರಾಹಕರು"
+    },
+    "atRisk": {
+      "title": "ಈಗಷ್ಟೇ ಅಪಾಯಕ್ಕೆ ಬಂದವರು",
+      "rowMeta": "ಕೊನೆಯ ಆರ್ಡರ್ {date} · LTV ₹{amount}",
+      "winBack": "ಮರಳಿ ಕರೆತನ್ನಿ →",
+      "empty": "ಈ ವಾರ ಯಾವ ಗ್ರಾಹಕರೂ ಅಪಾಯಕ್ಕೆ ಬಂದಿಲ್ಲ.",
+      "description": "{n} ಗ್ರಾಹಕರು · ಕೊನೆಯ ಆರ್ಡರ್ 90–97 ದಿನಗಳ ಹಿಂದೆ"
+    },
+    "dormant": {
+      "title": "ನಿಷ್ಕ್ರಿಯರು — LTV ಟಾಪ್",
+      "highValue": "ಹೆಚ್ಚಿನ ಮೌಲ್ಯ",
+      "empty": "ನಿಷ್ಕ್ರಿಯ ಗ್ರಾಹಕರಿಲ್ಲ.",
+      "description": "{n} ಹೆಚ್ಚಿನ ಮೌಲ್ಯದ ನಿಷ್ಕ್ರಿಯ ಗ್ರಾಹಕರು"
+    },
+    "notes": {
+      "title": "ಇತ್ತೀಚಿನ ಆಂತರಿಕ ಟಿಪ್ಪಣಿಗಳು",
+      "empty": "ಇನ್ನೂ ಟಿಪ್ಪಣಿಗಳಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ಗಮನಿಸಲು ಯಾವುದೇ ಗ್ರಾಹಕ ಪುಟದಿಂದ ಸೇರಿಸಿ.",
+      "description": "{n} ಟಿಪ್ಪಣಿಗಳು"
+    },
+    "tags": {
+      "title": "ಇತ್ತೀಚೆಗೆ ಟ್ಯಾಗ್ ಮಾಡಿದವರು",
+      "empty": "ಇತ್ತೀಚಿನ ಟ್ಯಾಗ್ ಚಟುವಟಿಕೆ ಇಲ್ಲ.",
+      "description": "{n} ಟ್ಯಾಗ್ ಘಟನೆಗಳು"
+    },
+    "signups": {
+      "title": "ಇತ್ತೀಚಿನ ಸೈನ್‌ಅಪ್‌ಗಳು",
+      "viewLeads": "ಲೀಡ್‌ಗಳನ್ನು ನೋಡಿ →",
+      "empty": "ಇನ್ನೂ ಹೊಸ ಸೈನ್‌ಅಪ್‌ಗಳಿಲ್ಲ.",
+      "description": "{n} ಹೊಸ ಗ್ರಾಹಕರು",
+      "viewAllLeads": "ಗ್ರಾಹಕರಲ್ಲಿ ಎಲ್ಲಾ ಲೀಡ್‌ಗಳನ್ನು ನೋಡಿ →"
+    },
+    "segments": {
+      "title": "ವಿಭಾಗಗಳು",
+      "ltv": "₹{amount} LTV",
+      "orders": "{count, plural, one {{n} ಆರ್ಡರ್} other {{n} ಆರ್ಡರ್‌ಗಳು}}",
+      "last": "ಕೊನೆಯದು {date}",
+      "loadFailed": "ಗ್ರಾಹಕರನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+      "description": "ವಿಭಾಗದಲ್ಲಿ {n} ಗ್ರಾಹಕರು",
+      "noneFound": "ಯಾವ ಗ್ರಾಹಕರೂ ಸಿಗಲಿಲ್ಲ."
+    },
+    "mailer": {
+      "quick": {
+        "winBack": "ಮರಳಿ ಕರೆತನ್ನಿ",
+        "exclusiveDeal": "ವಿಶೇಷ ಡೀಲ್",
+        "weMissYou": "ನಿಮ್ಮನ್ನು ಮಿಸ್ ಮಾಡ್ತಿದ್ದೇವೆ",
+        "comeBack": "ಮತ್ತೆ ಬನ್ನಿ",
+        "vipExclusive": "VIP ವಿಶೇಷ",
+        "thankYou": "ಧನ್ಯವಾದಗಳು",
+        "loyaltyReward": "ನಿಷ್ಠೆ ಬಹುಮಾನ",
+        "newArrivals": "ಹೊಸ ಆಗಮನಗಳು",
+        "welcome": "ಸ್ವಾಗತ",
+        "firstOrder": "ಮೊದಲ ಆರ್ಡರ್",
+        "firstPurchase": "ಮೊದಲ ಖರೀದಿ",
+        "b2bOffer": "B2B ಕೊಡುಗೆ",
+        "promotion": "ಪ್ರಚಾರ",
+        "announcement": "ಪ್ರಕಟಣೆ"
+      },
+      "needSubject": "ಕರಡು ಉಳಿಸಲು ವಿಷಯ ಸೇರಿಸಿ.",
+      "draftFailed": "ಕರಡು ಉಳಿಸಲಾಗಲಿಲ್ಲ.",
+      "required": "ವಿಷಯ ಮತ್ತು ಶೀರ್ಷಿಕೆ ಅಗತ್ಯ.",
+      "confirmMessage": "{segment} ವಿಭಾಗದ {n} ಗ್ರಾಹಕರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸುವುದೇ?",
+      "send": "ಕಳುಹಿಸಿ",
+      "createFailed": "ಸಂದೇಶ ರಚಿಸಲಾಗಲಿಲ್ಲ.",
+      "sendFailed": "ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮೆಸೇಜಿಂಗ್ ಪುಟ ಪರಿಶೀಲಿಸಿ.",
+      "draftSaved": "ಕರಡು ಉಳಿಸಲಾಗಿದೆ",
+      "draftSavedHelp": "ಏನನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ. ಮೆಸೇಜಿಂಗ್ → ಕರಡುಗಳಿಂದ ಯಾವಾಗ ಬೇಕಾದರೂ ಮುಗಿಸಿ.",
+      "continueInMessaging": "ಮೆಸೇಜಿಂಗ್‌ನಲ್ಲಿ ಮುಂದುವರಿಸಿ",
+      "sent": "ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ!",
+      "sentSummary": "{sent} ಕಳುಹಿಸಲಾಗಿದೆ · {failed} ವಿಫಲ",
+      "close": "ಮುಚ್ಚಿ",
+      "compose": "ಬರೆಯಿರಿ",
+      "preview": "ಮುನ್ನೋಟ",
+      "quickTemplates": "ತ್ವರಿತ ಟೆಂಪ್ಲೇಟ್‌ಗಳು",
+      "subject": "ವಿಷಯ *",
+      "subjectPlaceholder": "ಉದಾ. {segment} — ಒಳಗೆ ವಿಶೇಷ ಕೊಡುಗೆ",
+      "headline": "ಶೀರ್ಷಿಕೆ *",
+      "headlinePlaceholder": "ಉದಾ. ನಿಮ್ಮನ್ನು ಮಿಸ್ ಮಾಡ್ತಿದ್ದೇವೆ! ನಿಮಗಾಗಿ ವಿಶೇಷವೊಂದು",
+      "message": "ಸಂದೇಶ",
+      "bodyPlaceholder": "ಸಂದೇಶದ ವಿವರ (ಐಚ್ಛಿಕ)…",
+      "tokensHelp": "<code>{token}</code> ನಂತಹ ಟೋಕನ್‌ಗಳು ಕಳುಹಿಸುವಾಗ ಪ್ರತಿ ಸ್ವೀಕೃತರಿಗೆ ತಕ್ಕಂತೆ ಬದಲಾಗುತ್ತವೆ.",
+      "attach": "ಲಗತ್ತಿಸಿ (ಐಚ್ಛಿಕ)",
+      "none": "ಯಾವುದೂ ಇಲ್ಲ",
+      "coupon": "ಕೂಪನ್",
+      "product": "ಉತ್ಪನ್ನ",
+      "loadingCoupons": "ಕೂಪನ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
+      "noCoupons": "ಸಕ್ರಿಯ ಕೂಪನ್‌ಗಳು ಸಿಗಲಿಲ್ಲ.",
+      "selectCoupon": "ಕೂಪನ್ ಆಯ್ಕೆಮಾಡಿ…",
+      "couponOption": "{code} — {discount} ರಿಯಾಯಿತಿ",
+      "searchProducts": "ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕಿ…",
+      "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+      "noProducts": "ಯಾವುದೇ ಉತ್ಪನ್ನ ಸಿಗಲಿಲ್ಲ.",
+      "subjectPrefix": "ವಿಷಯ:",
+      "noSubject": "(ವಿಷಯವಿಲ್ಲ)",
+      "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+      "saveDraft": "ಕರಡಾಗಿ ಉಳಿಸಿ",
+      "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+      "sendTo": "{segment}: {n} ಮಂದಿಗೆ ಕಳುಹಿಸಿ",
+      "requiredHint": "ಕಳುಹಿಸಲು ವಿಷಯ ಮತ್ತು ಶೀರ್ಷಿಕೆ ಬೇಕು."
+    }
+  },
+  "tasks": {
+    "title": "ಕಾರ್ಯಗಳು",
+    "description": "ನಿಮಗೆ ಮತ್ತು ತಂಡಕ್ಕೆ ವಹಿಸಿದ ಗ್ರಾಹಕ ಫಾಲೋ-ಅಪ್‌ಗಳು",
+    "noun": "ಕಾರ್ಯಗಳು",
+    "nounLower": "ಕಾರ್ಯಗಳು",
+    "tabs": {
+      "overview": "ಅವಲೋಕನ",
+      "tasks": "ಕಾರ್ಯಗಳು"
+    },
+    "overview": {
+      "byAssignee": "ಹೊಣೆಗಾರರ ಪ್ರಕಾರ",
+      "empty": "ಕಾರ್ಯಗಳಿಲ್ಲ"
+    },
+    "col": {
+      "assignee": "ಹೊಣೆಗಾರ",
+      "open": "ತೆರೆದವು",
+      "overdue": "ಅವಧಿ ಮೀರಿದವು",
+      "done": "ಮುಗಿದವು",
+      "avgTime": "ಸರಾಸರಿ ಸಮಯ"
+    },
+    "kpi": {
+      "open": "ತೆರೆದವು",
+      "overdue": "ಅವಧಿ ಮೀರಿದವು",
+      "created": "ರಚಿಸಿದವು",
+      "completed": "ಪೂರ್ಣಗೊಂಡವು",
+      "avgTime": "ಪೂರ್ಣಗೊಳಿಸುವ ಸರಾಸರಿ ಸಮಯ",
+      "unassigned": "ನಿಯೋಜಿಸದವು"
+    },
+    "insights": {
+      "title": "ಕಾರ್ಯ ಹರಿವು",
+      "subject": "ರಚಿಸಿದ ಮತ್ತು ಪೂರ್ಣಗೊಂಡ ಕಾರ್ಯಗಳು",
+      "unit": "ಕಾರ್ಯಗಳು",
+      "noun": "ರಚಿಸಿದ ಮತ್ತು ಪೂರ್ಣಗೊಂಡ ಕಾರ್ಯಗಳು",
+      "empty": "ಈ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಯಾವ ಕಾರ್ಯವೂ ರಚನೆಯಾಗಿಲ್ಲ ಅಥವಾ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ.",
+      "priority": "ಆದ್ಯತೆ",
+      "allPriorities": "ಎಲ್ಲಾ ಆದ್ಯತೆಗಳು",
+      "priorities": {
+        "urgent": "ತುರ್ತು",
+        "high": "ಹೆಚ್ಚು",
+        "medium": "ಮಧ್ಯಮ",
+        "low": "ಕಡಿಮೆ"
+      },
+      "completionRatio": "ಪೂರ್ಣಗೊಳಿಸುವ ಅನುಪಾತ",
+      "weekday": "ವಾರದ ದಿನವಾರು ಚಟುವಟಿಕೆ",
+      "weekly": "ರಚಿಸಿದವು vs ಪೂರ್ಣಗೊಂಡವು · ವಾರವಾರು"
+    },
+    "priority": {
+      "urgent": "ತುರ್ತು",
+      "high": "ಹೆಚ್ಚು",
+      "medium": "ಮಧ್ಯಮ",
+      "low": "ಕಡಿಮೆ"
+    },
+    "segment": {
+      "orders": "ಆರ್ಡರ್‌ಗಳು",
+      "support": "ಬೆಂಬಲ",
+      "customers": "ಗ್ರಾಹಕರು",
+      "security": "ಭದ್ರತೆ"
+    },
+    "auto": "ಸ್ವಯಂ",
+    "unassigned": "ನಿಯೋಜಿಸದವು",
+    "unknown": "ಅಪರಿಚಿತ",
+    "toast": {
+      "reassigned": "ಕಾರ್ಯ ಮರುನಿಯೋಜಿಸಲಾಗಿದೆ",
+      "reassignFailed": "ಕಾರ್ಯವನ್ನು ಮರುನಿಯೋಜಿಸಲಾಗಲಿಲ್ಲ",
+      "reopened": "ಕಾರ್ಯ ಮತ್ತೆ ತೆರೆಯಲಾಗಿದೆ",
+      "completed": "ಕಾರ್ಯ ಪೂರ್ಣಗೊಂಡಿದೆ",
+      "updateFailed": "ಕಾರ್ಯ ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+    },
+    "bucket": {
+      "overdue": "ಅವಧಿ ಮೀರಿದವು",
+      "today": "ಇಂದು",
+      "thisWeek": "ಈ ವಾರ",
+      "later": "ನಂತರ",
+      "noDueDate": "ಗಡುವು ದಿನಾಂಕವಿಲ್ಲ",
+      "completed": "ಪೂರ್ಣಗೊಂಡವು"
+    },
+    "due": {
+      "overdue": "{n} ದಿನ ತಡ",
+      "today": "ಇಂದು ಗಡುವು",
+      "tomorrow": "ನಾಳೆ ಗಡುವು",
+      "inDays": "{n} ದಿನಗಳಲ್ಲಿ ಗಡುವು"
+    },
+    "count": "{count, plural, one {{n} ಕಾರ್ಯ} other {{n} ಕಾರ್ಯಗಳು}}",
+    "empty": {
+      "search": "\"{search}\"ಗೆ ಹೊಂದುವ ಕಾರ್ಯಗಳಿಲ್ಲ",
+      "completed": "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ಯಾವ ಕಾರ್ಯವೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ.",
+      "none": "ಇಲ್ಲಿ ಯಾವ ಕಾರ್ಯವೂ ಇಲ್ಲ. ಎಲ್ಲವೂ ಸ್ವಚ್ಛ."
+    },
+    "clearSearch": "ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ",
+    "markIncomplete": "ಅಪೂರ್ಣವೆಂದು ಗುರುತಿಸಿ",
+    "markComplete": "ಪೂರ್ಣವೆಂದು ಗುರುತಿಸಿ"
+  }
+}

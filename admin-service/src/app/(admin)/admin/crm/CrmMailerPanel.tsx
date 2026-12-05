@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Mail, Tag, Package, X, Wand2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
@@ -32,13 +34,17 @@ type AttachMode = 'none' | 'coupon' | 'product'
 
 interface Props {
   segmentKey: string
+  /** English: it goes into the saved message title and the AI context. */
   segmentLabel: string
+  /** The segment as shown on screen. */
+  segmentName?: string
   recipientCount: number
   onClose: () => void
 }
 
 interface QuickTemplate {
-  label: string
+  /** Under crm.mailer.quick; the rest is what the customer is sent. */
+  labelKey: string
   subject: string
   headline: string
   body: string
@@ -47,13 +53,13 @@ interface QuickTemplate {
 const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   at_risk: [
     {
-      label: 'Win Back',
+      labelKey: 'winBack',
       subject: "We miss you — here's something special",
       headline: "It's been a while!",
       body: "We noticed you haven't shopped with us recently. We'd love to have you back — here's an exclusive offer just for you.",
     },
     {
-      label: 'Exclusive Deal',
+      labelKey: 'exclusiveDeal',
       subject: 'An exclusive offer, just for you',
       headline: 'Your exclusive deal is waiting',
       body: "As a valued customer, we've put together a special offer we think you'll love.",
@@ -61,13 +67,13 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   dormant: [
     {
-      label: 'We Miss You',
+      labelKey: 'weMissYou',
       subject: 'We miss you — come back!',
       headline: "It's been too long!",
       body: "We haven't seen you in a while and we miss you. Here's a little something to welcome you back.",
     },
     {
-      label: 'Come Back',
+      labelKey: 'comeBack',
       subject: 'Your store is waiting for you',
       headline: "Come back and see what's new",
       body: 'A lot has changed since your last visit. New arrivals, better prices, and an exclusive offer waiting just for you.',
@@ -75,13 +81,13 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   vip: [
     {
-      label: 'VIP Exclusive',
+      labelKey: 'vipExclusive',
       subject: 'An exclusive VIP offer for you',
       headline: "You're one of our best customers",
       body: 'We truly appreciate your loyalty. As a VIP customer, you get first access to our exclusive offers and new arrivals.',
     },
     {
-      label: 'Thank You',
+      labelKey: 'thankYou',
       subject: 'Thank you for being amazing',
       headline: 'A special thank you from us',
       body: "Your continued support means everything to us. Here's a small token of our appreciation.",
@@ -89,13 +95,13 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   loyal: [
     {
-      label: 'Loyalty Reward',
+      labelKey: 'loyaltyReward',
       subject: 'Your loyalty reward is here',
       headline: 'Thanks for being a loyal customer!',
       body: "Your consistent support means the world to us. We've put together a special reward just for you.",
     },
     {
-      label: 'New Arrivals',
+      labelKey: 'newArrivals',
       subject: 'New arrivals — first look for loyal customers',
       headline: 'You get first access!',
       body: 'As one of our most loyal customers, you get early access to our latest collection before anyone else.',
@@ -103,13 +109,13 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   new: [
     {
-      label: 'Welcome',
+      labelKey: 'welcome',
       subject: 'Welcome to {store_name}!',
       headline: 'Welcome to the family!',
       body: "We're thrilled to have you with us. Here's everything you need to know to get started, plus a special first-order offer.",
     },
     {
-      label: 'First Order',
+      labelKey: 'firstOrder',
       subject: 'Your first order discount is waiting',
       headline: 'Special offer for new customers',
       body: "As a new member of our community, we'd like to offer you a special discount on your first purchase.",
@@ -117,7 +123,7 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   lead: [
     {
-      label: 'First Purchase',
+      labelKey: 'firstPurchase',
       subject: 'Ready to make your first purchase?',
       headline: 'Your first order awaits',
       body: "We noticed you haven't placed an order yet. Let us make it easy with a special welcome offer.",
@@ -125,7 +131,7 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   b2b: [
     {
-      label: 'B2B Offer',
+      labelKey: 'b2bOffer',
       subject: 'Exclusive B2B pricing for your business',
       headline: 'Special business pricing inside',
       body: 'As a business customer, you have access to our exclusive B2B pricing and bulk order discounts.',
@@ -133,7 +139,7 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   repeat: [
     {
-      label: 'Thank You',
+      labelKey: 'thankYou',
       subject: 'Thanks for coming back!',
       headline: 'We love having you back',
       body: "Your repeat business means so much to us. Here's a little extra to say thank you.",
@@ -141,7 +147,7 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
   ],
   one_time: [
     {
-      label: 'Come Back',
+      labelKey: 'comeBack',
       subject: 'Your next purchase deserves a discount',
       headline: 'Ready for round two?',
       body: "We loved having you shop with us. Here's an exclusive offer to bring you back for more.",
@@ -151,13 +157,13 @@ const QUICK_TEMPLATES: Record<string, QuickTemplate[]> = {
 
 const DEFAULT_TEMPLATES: QuickTemplate[] = [
   {
-    label: 'Promotion',
+    labelKey: 'promotion',
     subject: 'A special offer just for you',
     headline: "Don't miss this offer!",
     body: "We have something special lined up just for you. Check it out before it's gone.",
   },
   {
-    label: 'Announcement',
+    labelKey: 'announcement',
     subject: 'Important update from {store_name}',
     headline: 'Exciting news!',
     body: 'We have some great news to share with you. Read on to find out more.',
@@ -166,15 +172,13 @@ const DEFAULT_TEMPLATES: QuickTemplate[] = [
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
 
-const EMAIL_TEMPLATES = [
-  { value: 'promotion', label: 'Promotion' },
-  { value: 'announcement', label: 'Announcement' },
-]
+const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
   'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 
-export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCount, onClose }: Props) {
+export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName = segmentLabel, recipientCount, onClose }: Props) {
+  const t = useTranslations('admin.customers')
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
   const [subject, setSubject] = useState('')
   const [headline, setHeadline] = useState('')
@@ -265,6 +269,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
       const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
       data.body = [
         body,
+        // i18n-ignore sent to the customer
         `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
       ]
         .filter(Boolean)
@@ -307,7 +312,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
   // An unsent message: a Messaging draft, finished later in the composer.
   async function handleSaveDraft() {
     if (!subject.trim()) {
-      setSendError('Add a subject to save a draft.')
+      setSendError(t('crm.mailer.needSubject'))
       return
     }
     setSendError(null)
@@ -320,7 +325,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         body: JSON.stringify(messageBody()),
       })
       const j = await res.json().catch(() => ({}))
-      if (!res.ok || !j.id) return showToast(j.error || 'Could not save the draft.', 'error')
+      if (!res.ok || !j.id) return showToast(j.error || t('crm.mailer.draftFailed'), 'error')
       setSavedDraftId(j.id)
     } finally {
       setSavingDraft(false)
@@ -329,14 +334,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
 
   async function handleSend() {
     if (!subject.trim() || !headline.trim()) {
-      setSendError('Subject and headline are required.')
+      setSendError(t('crm.mailer.required'))
       return
     }
     setSendError(null)
     const ok = await confirm({
-      title: 'Send message',
-      message: `Send a message to ${recipientCount} ${segmentLabel} customers?`,
-      confirmLabel: 'Send',
+      title: t('crm.common.sendMessage'),
+      message: t('crm.mailer.confirmMessage', { n: recipientCount, segment: segmentName }),
+      confirmLabel: t('crm.mailer.send'),
     })
     if (!ok) return
     setSending(true)
@@ -348,7 +353,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         body: JSON.stringify(messageBody()),
       })
       if (!createRes.ok) {
-        showToast('Failed to create message.', 'error')
+        showToast(t('crm.mailer.createFailed'), 'error')
         return
       }
       const { id } = await createRes.json()
@@ -360,7 +365,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         const result = await sendRes.json()
         setSendResult(result)
       } else {
-        showToast('Failed to send. Check the Messaging page.', 'error')
+        showToast(t('crm.mailer.sendFailed'), 'error')
       }
     } finally {
       setSending(false)
@@ -375,13 +380,13 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         <div className="w-10 h-10 rounded-full bg-accent-500/10 flex items-center justify-center">
           <Mail className="w-5 h-5 text-accent-500" />
         </div>
-        <p className="text-sm font-semibold text-foreground">Draft saved</p>
-        <p className="text-xs text-foreground-muted">Nothing was sent. Finish it any time from Messaging → Drafts.</p>
+        <p className="text-sm font-semibold text-foreground">{t('crm.mailer.draftSaved')}</p>
+        <p className="text-xs text-foreground-muted">{t('crm.mailer.draftSavedHelp')}</p>
         <Link
           href={ap(`/admin/marketing/messaging/new?draftId=${savedDraftId}`)}
           className="mt-1 px-3 h-control-sm whitespace-nowrap inline-flex items-center rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
         >
-          Continue in Messaging
+          {t('crm.mailer.continueInMessaging')}
         </Link>
       </div>
     )
@@ -393,16 +398,16 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
           <Mail className="w-6 h-6 text-green-600 dark:text-green-400" />
         </div>
-        <p className="text-sm font-semibold text-foreground">Message sent!</p>
+        <p className="text-sm font-semibold text-foreground">{t('crm.mailer.sent')}</p>
         <p className="text-xs text-foreground-muted">
-          {sendResult.sent} sent · {sendResult.failed} failed
+          {t('crm.mailer.sentSummary', { sent: sendResult.sent, failed: sendResult.failed })}
         </p>
         <button
           type="button"
           onClick={onClose}
           className="mt-2 px-4 h-control whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
         >
-          Close
+          {t('crm.mailer.close')}
         </button>
       </div>
     )
@@ -412,16 +417,16 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
     <div className="flex flex-col gap-4">
       {/* Compose / Preview tabs */}
       <div className="flex items-center gap-1 bg-surface-secondary rounded-lg p-0.5 self-start">
-        {(['compose', 'preview'] as const).map(t => (
+        {(['compose', 'preview'] as const).map(id => (
           <button
-            key={t}
+            key={id}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(id)}
             className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-              tab === t ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
+              tab === id ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
-            {t === 'compose' ? 'Compose' : 'Preview'}
+            {t(id === 'compose' ? 'crm.mailer.compose' : 'crm.mailer.preview')}
           </button>
         ))}
       </div>
@@ -431,17 +436,18 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
           {/* Quick templates */}
           <div>
             <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
-              <Wand2 className="w-3 h-3" /> Quick Templates
+              <Wand2 className="w-3 h-3" /> {t('crm.mailer.quickTemplates')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {quickTemplates.map(tpl => (
                 <button
-                  key={tpl.label}
+                  key={tpl.labelKey}
                   type="button"
                   onClick={() => applyQuickTemplate(tpl)}
                   className="px-3 h-control-sm rounded-lg text-xs font-semibold border border-border-secondary bg-surface text-foreground-muted hover:text-foreground hover:border-accent-500 hover:bg-accent-500/5 transition-colors"
                 >
-                  {tpl.label}
+                  {/* i18n-keys: admin.customers.crm.mailer.quick.* */}
+                  {t(`crm.mailer.quick.${tpl.labelKey}`)}
                 </button>
               ))}
             </div>
@@ -449,18 +455,18 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
 
           {/* Email template type */}
           <div className="flex gap-2">
-            {EMAIL_TEMPLATES.map(t => (
+            {EMAIL_TEMPLATES.map(value => (
               <button
-                key={t.value}
+                key={value}
                 type="button"
-                onClick={() => setTemplateKey(t.value as 'promotion' | 'announcement')}
+                onClick={() => setTemplateKey(value)}
                 className={`px-3 h-control-sm rounded-lg text-xs font-semibold border transition-colors ${
-                  templateKey === t.value
+                  templateKey === value
                     ? 'bg-accent-500 border-accent-500 text-white'
                     : 'bg-surface border-border-secondary text-foreground-muted hover:text-foreground'
                 }`}
               >
-                {t.label}
+                {t(`crm.mailer.quick.${value}`)}
               </button>
             ))}
           </div>
@@ -468,7 +474,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
           {/* Subject */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Subject *
+              {t('crm.mailer.subject')}
             </label>
             <AIEnrichButton
               fieldLabel="Email Subject"
@@ -481,7 +487,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
                 type="text"
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
-                placeholder={`e.g. ${segmentLabel} — exclusive offer inside`}
+                placeholder={t('crm.mailer.subjectPlaceholder', { segment: segmentName })}
                 className={`${inputCls} pr-16`}
               />
             </AIEnrichButton>
@@ -490,7 +496,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
           {/* Headline */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Headline *
+              {t('crm.mailer.headline')}
             </label>
             <AIEnrichButton
               fieldLabel="Email Headline"
@@ -503,7 +509,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
                 type="text"
                 value={headline}
                 onChange={e => setHeadline(e.target.value)}
-                placeholder="e.g. We miss you! Here's something special"
+                placeholder={t('crm.mailer.headlinePlaceholder')}
                 className={`${inputCls} pr-16`}
               />
             </AIEnrichButton>
@@ -512,10 +518,10 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
           {/* Body */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Message
+              {t('crm.mailer.message')}
             </label>
             <div className="relative">
-              <EmailComposer value={body} onChange={setBody} placeholder="Optional message body…" minHeight={180} />
+              <EmailComposer value={body} onChange={setBody} placeholder={t('crm.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
                 anchorClassName="absolute right-3 bottom-3 z-10"
@@ -530,21 +536,23 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
               />
             </div>
             <p className="text-[11px] text-foreground-muted mt-1.5">
-              Tokens like <code className="font-mono bg-surface-secondary px-1 rounded">{'{customer_first_name}'}</code>{' '}
-              are replaced per recipient at send time.
+              {t.rich('crm.mailer.tokensHelp', {
+                token: '{customer_first_name}',
+                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+              })}
             </p>
           </div>
 
           {/* Attachment mode */}
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">
-              Attach (optional)
+              {t('crm.mailer.attach')}
             </label>
             <div className="flex gap-2 flex-wrap">
               {[
-                { mode: 'none' as AttachMode, icon: <X className="w-3.5 h-3.5" />, label: 'None' },
-                { mode: 'coupon' as AttachMode, icon: <Tag className="w-3.5 h-3.5" />, label: 'Coupon' },
-                { mode: 'product' as AttachMode, icon: <Package className="w-3.5 h-3.5" />, label: 'Product' },
+                { mode: 'none' as AttachMode, icon: <X className="w-3.5 h-3.5" />, label: t('crm.mailer.none') },
+                { mode: 'coupon' as AttachMode, icon: <Tag className="w-3.5 h-3.5" />, label: t('crm.mailer.coupon') },
+                { mode: 'product' as AttachMode, icon: <Package className="w-3.5 h-3.5" />, label: t('crm.mailer.product') },
               ].map(({ mode, icon, label }) => (
                 <button
                   key={mode}
@@ -574,10 +582,10 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
               value={selectedCoupon?.id ?? ''}
               onChange={v => setSelectedCoupon(coupons.find(c => c.id === v) ?? null)}
               disabled={couponsLoading || coupons.length === 0}
-              placeholder={couponsLoading ? 'Loading coupons…' : coupons.length === 0 ? 'No active coupons found.' : 'Select a coupon…'}
+              placeholder={t(couponsLoading ? 'crm.mailer.loadingCoupons' : coupons.length === 0 ? 'crm.mailer.noCoupons' : 'crm.mailer.selectCoupon')}
               options={coupons.map(c => ({
                 value: c.id,
-                label: `${c.code} — ${c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`} off${c.description ? ` · ${c.description}` : ''}`,
+                label: `${t('crm.mailer.couponOption', { code: c.code, discount: c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}` })}${c.description ? ` · ${c.description}` : ''}`,
               }))}
             />
           )}
@@ -592,7 +600,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
                   setSelectedProduct(null)
                   setProductQuery(e.target.value)
                 }}
-                placeholder="Search products…"
+                placeholder={t('crm.mailer.searchProducts')}
                 className={inputCls}
               />
               {selectedProduct ? (
@@ -612,9 +620,9 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
               ) : (
                 <div className="mt-1 border border-border-default rounded-lg overflow-hidden bg-surface-elevated">
                   {productsLoading ? (
-                    <p className="text-xs text-foreground-muted px-3 py-2">Loading…</p>
+                    <p className="text-xs text-foreground-muted px-3 py-2">{t('crm.mailer.loading')}</p>
                   ) : products.length === 0 ? (
-                    <p className="text-xs text-foreground-muted px-3 py-2">No products found.</p>
+                    <p className="text-xs text-foreground-muted px-3 py-2">{t('crm.mailer.noProducts')}</p>
                   ) : (
                     products.map(p => (
                       <button
@@ -625,7 +633,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
                         <span className="ml-2 text-foreground-muted">
-                          ₹{Math.round(p.base_price).toLocaleString('en-IN')}
+                          ₹{formatNumber(Math.round(p.base_price))}
                         </span>
                       </button>
                     ))
@@ -647,8 +655,8 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
           ) : (
             <>
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
-                <span className="text-foreground-muted">Subject:</span>{' '}
-                <span className="font-semibold text-foreground">{subject || '(no subject)'}</span>
+                <span className="text-foreground-muted">{t('crm.mailer.subjectPrefix')}</span>{' '}
+                <span className="font-semibold text-foreground">{subject || t('crm.mailer.noSubject')}</span>
               </div>
               <div
                 className="p-4 bg-white text-zinc-900 text-xs max-h-64 overflow-y-auto"
@@ -669,7 +677,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
               disabled={savingDraft || sending || !subject.trim()}
               className="px-4 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary bg-surface text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-60"
             >
-              {savingDraft ? 'Saving…' : 'Save as Draft'}
+              {t(savingDraft ? 'crm.mailer.saving' : 'crm.mailer.saveDraft')}
             </button>
             <button
               type="button"
@@ -682,9 +690,9 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
               ) : (
                 <Mail className="w-3.5 h-3.5" />
               )}
-              {sending ? 'Sending…' : `Send to ${recipientCount} ${segmentLabel}`}
+              {sending ? t('crm.mailer.sending') : t('crm.mailer.sendTo', { n: recipientCount, segment: segmentName })}
             </button>
-            <p className="text-[10px] text-foreground-muted">Subject and headline required to send.</p>
+            <p className="text-[10px] text-foreground-muted">{t('crm.mailer.requiredHint')}</p>
           </div>
           {sendError && <p className="text-xs text-red-500">{sendError}</p>}
         </div>

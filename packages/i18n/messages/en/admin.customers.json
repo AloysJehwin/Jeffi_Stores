@@ -1,1 +1,457 @@
-{}
+{
+  "crm": {
+    "title": "CRM",
+    "loadFailed": "Failed to load CRM dashboard.",
+    "common": {
+      "customers": "Customers",
+      "sendMessage": "Send message",
+      "viewAllInCustomers": "View all in Customers →",
+      "viewAllCount": "View all ({n}) →",
+      "viewAll": "View all →",
+      "more": "+{n} more",
+      "na": "n/a",
+      "customerCount": "{n} customers",
+      "customersNoun": "customers",
+      "ofCount": "{n} of {total}"
+    },
+    "ago": {
+      "seconds": "{n}s ago",
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    },
+    "period": {
+      "7d": "7 days",
+      "30d": "30 days",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "90d": "90 days",
+      "fy": "This FY",
+      "from": "From",
+      "to": "To",
+      "toWord": "to",
+      "range": "{from} to {to}",
+      "comparedWith": "{period} compared with {previous}"
+    },
+    "page": {
+      "myTasks": "My Tasks",
+      "overdue": "Overdue",
+      "openAll": "Open (all)",
+      "segmentsSummary": "{total} customers · {leads} new this week without an order",
+      "topTags": "Top Tags",
+      "noTags": "No tags applied yet."
+    },
+    "overview": {
+      "series": {
+        "returningRevenue": "Returning revenue",
+        "newRevenue": "New customer revenue",
+        "newBuyers": "New buyers",
+        "returningBuyers": "Returning buyers"
+      },
+      "noAttention": "No customer trends need action right now.",
+      "firstOrder": "First order",
+      "noCohorts": "No first orders in the last 12 months",
+      "notScored": "Not scored",
+      "col": {
+        "customer": "Customer",
+        "orders": "Orders",
+        "revenue": "Revenue",
+        "lifetime": "Lifetime",
+        "lastOrder": "Last order",
+        "health": "Health"
+      },
+      "networkError": "Network error",
+      "failedToLoad": "Failed to load",
+      "kpi": {
+        "totalCustomers": "Total customers",
+        "totalSub": "Registered accounts",
+        "newCustomers": "New customers",
+        "newSub": "{n} placed a first order",
+        "activeCustomers": "Active customers",
+        "activeSub": "{n} orders in period",
+        "repeatRate": "Repeat purchase rate",
+        "repeatSub": "Active customers with 2+ orders to date",
+        "aov": "Avg order value",
+        "revenuePerCustomer": "Revenue per customer",
+        "revenueSub": "{amount} from customers",
+        "clv": "Avg lifetime value",
+        "clvSub": "{n} customers who have bought",
+        "atRisk": "At risk + churned",
+        "atRiskSub": "{atRisk} at risk (90-180d), {churned} churned (180d+)"
+      },
+      "revenueNote": "Revenue counts paid or COD-collected orders by registered customers, excluding cancelled and returned orders.",
+      "needsAttention": "Needs attention",
+      "customerTrends": "Customer trends",
+      "customersAndRevenue": "Customers and revenue",
+      "newVsReturning": "New vs returning customers",
+      "chartLabel": "Revenue from new and returning customers",
+      "topCustomers": "Top customers by revenue",
+      "noCustomerOrders": "No customer orders in this period",
+      "retention": "Retention by first-order month",
+      "retentionHelp": "Share of each cohort ordering again 1 to 6 months later.",
+      "health": "Health",
+      "current": "current",
+      "segments": "Segments",
+      "activity": "Activity",
+      "deepDive": "Deep dive",
+      "hintSynced": "follows the period above; filter by segment",
+      "hintOwn": "pick a range here; custom periods do not apply"
+    },
+    "attention": {
+      "title": "Needs Attention",
+      "empty": "Nothing needs attention right now."
+    },
+    "insights": {
+      "dateRange": "Date range",
+      "segment": "Customer segment",
+      "allCustomers": "All customers"
+    },
+    "range": {
+      "today": "Today",
+      "7d": "7d",
+      "30d": "30d",
+      "90d": "90d",
+      "month": "Month",
+      "year": "Year"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "Loyal",
+      "repeat": "Repeat",
+      "one_time": "One time",
+      "new": "New",
+      "at_risk": "At risk",
+      "dormant": "Dormant",
+      "b2b": "B2B",
+      "lead": "Lead"
+    },
+    "segmentTile": {
+      "vip": "VIP",
+      "loyal": "Loyal",
+      "b2b": "B2B",
+      "repeat": "Repeat",
+      "new": "New (<30d)",
+      "at_risk": "At Risk",
+      "dormant": "Dormant",
+      "one_time": "One-Time",
+      "lead": "Lead"
+    },
+    "audience": {
+      "churnRisk": "Churn Risk",
+      "biggestDrops": "Biggest Drops",
+      "atRisk": "At Risk",
+      "dormant": "Dormant"
+    },
+    "growth": {
+      "title": "Growth and Retention",
+      "cohort": "Cohort",
+      "size": "Size",
+      "newCustomers": "New customers",
+      "returningBuyers": "Returning buyers",
+      "repeatRate": "Repeat rate",
+      "repeatSub": "{repeat} of {total} buyers",
+      "medianSecond": "Median to 2nd order",
+      "buyersInRange": "Buyers in range",
+      "churned": "Churned",
+      "monthlyRetention": "Monthly retention by cohort"
+    },
+    "economics": {
+      "title": "Value and Economics",
+      "aov": "Avg order value",
+      "paidSub": "{n} paid orders",
+      "lifetimeValue": "Lifetime value",
+      "topDecile": "Top decile share",
+      "avgDays": "Avg days between",
+      "newRevenue": "New revenue",
+      "returningRevenue": "Returning revenue",
+      "bands": "Lifetime value bands",
+      "bySegment": "AOV and returns by segment",
+      "returnChip": "{pct} ret"
+    },
+    "healthFactors": {
+      "title": "Health Factors",
+      "recency": "Recency",
+      "frequency": "Frequency",
+      "monetary": "Monetary",
+      "engagement": "Engagement",
+      "satisfaction": "Satisfaction",
+      "scored": "Scored customers",
+      "healthyToHigh": "{n} healthy to high risk",
+      "healthyToRising": "{n} healthy to rising",
+      "risingToHigh": "{n} rising to high",
+      "recovered": "{n} recovered",
+      "gains": "Biggest health gains",
+      "score": "Score {score}"
+    },
+    "service": {
+      "title": "Service and Support",
+      "chatsOpened": "Chats opened",
+      "chatsClosed": "Chats closed",
+      "firstReply": "Median first reply",
+      "resolution": "Median resolution",
+      "unansweredChats": "Unanswered chats",
+      "unansweredInbound": "Unanswered inbound",
+      "reviews": "Reviews",
+      "avg": "avg {rating}",
+      "paidOrders": "Paid orders",
+      "lowReviews": "Recent low reviews",
+      "aProduct": "A product",
+      "stars": "{rating} star",
+      "today": "today",
+      "daysAgo": "{count, plural, one {{n} day ago} other {{n} days ago}}"
+    },
+    "reach": {
+      "title": "Reach and Deliverability",
+      "email": "Email",
+      "campaigns": "Campaigns",
+      "failedSub": "{n} failed ({pct})",
+      "noFailures": "no failures",
+      "contactability": "Contactability",
+      "hasEmail": "Has email",
+      "hasPhone": "Has phone",
+      "optIn": "Marketing opt-in"
+    },
+    "intent": {
+      "title": "Purchase Intent",
+      "abandonedCarts": "Abandoned carts",
+      "savedForLater": "Saved for later",
+      "wishlistItems": "Wishlist items",
+      "wishlistInStock": "Wishlist in stock",
+      "topSearches": "Top searches"
+    },
+    "workload": {
+      "title": "Team Workload",
+      "weekNotes": "{week}: {n} notes",
+      "openTasks": "Open tasks",
+      "overdue": "Overdue",
+      "autoCreated": "Auto created",
+      "medianClose": "Median close time",
+      "overdueCount": "{n} overdue",
+      "byAssignee": "Open tasks by assignee",
+      "notesPerWeek": "Notes per week"
+    },
+    "b2b": {
+      "title": "B2B Pipeline",
+      "pendingApprovals": "Pending approvals",
+      "openRfqs": "Open RFQs",
+      "rfqConversion": "RFQ conversion",
+      "openQuotes": "Open quotes",
+      "creditCustomers": "Credit customers",
+      "creditLimit": "Credit limit",
+      "creditUsed": "Credit used"
+    },
+    "geography": {
+      "title": "Geography",
+      "topStates": "Top states",
+      "topCities": "Top cities"
+    },
+    "distribution": {
+      "title": "Health Distribution",
+      "expand": "Expand health distribution",
+      "unscored": "{n} customer(s) not yet scored"
+    },
+    "churn": {
+      "title": "Top Churn Risks",
+      "lifetime": "₹{amount} lifetime",
+      "quiet": "{n}d quiet",
+      "empty": "No customers below health 40.",
+      "description": "{n} customers · health score below 40"
+    },
+    "drops": {
+      "title": "Biggest Drops (7d)",
+      "nowAt": "Now at {score}/100",
+      "empty": "No sharp declines this week.",
+      "description": "{n} customers with sharp health decline"
+    },
+    "atRisk": {
+      "title": "Just Crossed Into At-Risk",
+      "rowMeta": "Last order {date} · LTV ₹{amount}",
+      "winBack": "Win back →",
+      "empty": "No customers crossed into at-risk this week.",
+      "description": "{n} customers · last order 90–97 days ago"
+    },
+    "dormant": {
+      "title": "Dormant — Top by LTV",
+      "highValue": "High value",
+      "empty": "No dormant customers.",
+      "description": "{n} high-value dormant customers"
+    },
+    "notes": {
+      "title": "Recent Internal Notes",
+      "empty": "No notes yet. Add one from any customer page to track conversations.",
+      "description": "{n} notes"
+    },
+    "tags": {
+      "title": "Recently Tagged",
+      "empty": "No recent tag activity.",
+      "description": "{n} tag events"
+    },
+    "signups": {
+      "title": "Recent Signups",
+      "viewLeads": "View leads →",
+      "empty": "No new signups yet.",
+      "description": "{n} new customers",
+      "viewAllLeads": "View all leads in Customers →"
+    },
+    "segments": {
+      "title": "Segments",
+      "ltv": "₹{amount} LTV",
+      "orders": "{count, plural, one {{n} order} other {{n} orders}}",
+      "last": "Last {date}",
+      "loadFailed": "Failed to load customers",
+      "description": "{n} customers in segment",
+      "noneFound": "No customers found."
+    },
+    "mailer": {
+      "quick": {
+        "winBack": "Win Back",
+        "exclusiveDeal": "Exclusive Deal",
+        "weMissYou": "We Miss You",
+        "comeBack": "Come Back",
+        "vipExclusive": "VIP Exclusive",
+        "thankYou": "Thank You",
+        "loyaltyReward": "Loyalty Reward",
+        "newArrivals": "New Arrivals",
+        "welcome": "Welcome",
+        "firstOrder": "First Order",
+        "firstPurchase": "First Purchase",
+        "b2bOffer": "B2B Offer",
+        "promotion": "Promotion",
+        "announcement": "Announcement"
+      },
+      "needSubject": "Add a subject to save a draft.",
+      "draftFailed": "Could not save the draft.",
+      "required": "Subject and headline are required.",
+      "confirmMessage": "Send a message to {n} {segment} customers?",
+      "send": "Send",
+      "createFailed": "Failed to create message.",
+      "sendFailed": "Failed to send. Check the Messaging page.",
+      "draftSaved": "Draft saved",
+      "draftSavedHelp": "Nothing was sent. Finish it any time from Messaging → Drafts.",
+      "continueInMessaging": "Continue in Messaging",
+      "sent": "Message sent!",
+      "sentSummary": "{sent} sent · {failed} failed",
+      "close": "Close",
+      "compose": "Compose",
+      "preview": "Preview",
+      "quickTemplates": "Quick Templates",
+      "subject": "Subject *",
+      "subjectPlaceholder": "e.g. {segment} — exclusive offer inside",
+      "headline": "Headline *",
+      "headlinePlaceholder": "e.g. We miss you! Here's something special",
+      "message": "Message",
+      "bodyPlaceholder": "Optional message body…",
+      "tokensHelp": "Tokens like <code>{token}</code> are replaced per recipient at send time.",
+      "attach": "Attach (optional)",
+      "none": "None",
+      "coupon": "Coupon",
+      "product": "Product",
+      "loadingCoupons": "Loading coupons…",
+      "noCoupons": "No active coupons found.",
+      "selectCoupon": "Select a coupon…",
+      "couponOption": "{code} — {discount} off",
+      "searchProducts": "Search products…",
+      "loading": "Loading…",
+      "noProducts": "No products found.",
+      "subjectPrefix": "Subject:",
+      "noSubject": "(no subject)",
+      "saving": "Saving…",
+      "saveDraft": "Save as Draft",
+      "sending": "Sending…",
+      "sendTo": "Send to {n} {segment}",
+      "requiredHint": "Subject and headline required to send."
+    }
+  },
+  "tasks": {
+    "title": "Tasks",
+    "description": "Customer follow-ups assigned to you and the team",
+    "noun": "Tasks",
+    "nounLower": "tasks",
+    "tabs": {
+      "overview": "Overview",
+      "tasks": "Tasks"
+    },
+    "overview": {
+      "byAssignee": "By assignee",
+      "empty": "No tasks"
+    },
+    "col": {
+      "assignee": "Assignee",
+      "open": "Open",
+      "overdue": "Overdue",
+      "done": "Done",
+      "avgTime": "Avg time"
+    },
+    "kpi": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "created": "Created",
+      "completed": "Completed",
+      "avgTime": "Avg time to complete",
+      "unassigned": "Unassigned"
+    },
+    "insights": {
+      "title": "Task flow",
+      "subject": "Tasks created and completed",
+      "unit": "tasks",
+      "noun": "tasks created and completed",
+      "empty": "No tasks created or completed in this range.",
+      "priority": "Priority",
+      "allPriorities": "All priorities",
+      "priorities": {
+        "urgent": "Urgent",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "completionRatio": "Completion ratio",
+      "weekday": "Activity by weekday",
+      "weekly": "Created vs completed · weekly"
+    },
+    "priority": {
+      "urgent": "urgent",
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "segment": {
+      "orders": "orders",
+      "support": "support",
+      "customers": "customers",
+      "security": "security"
+    },
+    "auto": "auto",
+    "unassigned": "Unassigned",
+    "unknown": "Unknown",
+    "toast": {
+      "reassigned": "Task reassigned",
+      "reassignFailed": "Could not reassign the task",
+      "reopened": "Task reopened",
+      "completed": "Task completed",
+      "updateFailed": "Could not update the task"
+    },
+    "bucket": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "thisWeek": "This week",
+      "later": "Later",
+      "noDueDate": "No due date",
+      "completed": "Completed"
+    },
+    "due": {
+      "overdue": "{n}d overdue",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays": "Due in {n}d"
+    },
+    "count": "{count, plural, one {{n} task} other {{n} tasks}}",
+    "empty": {
+      "search": "No tasks matching \"{search}\"",
+      "completed": "No tasks completed in the last 30 days.",
+      "none": "No tasks here. Nice and clean."
+    },
+    "clearSearch": "Clear search",
+    "markIncomplete": "Mark incomplete",
+    "markComplete": "Mark complete"
+  }
+}

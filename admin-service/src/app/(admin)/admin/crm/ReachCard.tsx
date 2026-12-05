@@ -1,20 +1,23 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CompactStat, numStr, pctStr } from '@/components/admin/dashboard/Primitives'
 import type { Reach } from '@/lib/shared/crm-insights-shared'
 
 function Channel({ label, sent, failed }: { label: string; sent: number; failed: number }) {
+  const t = useTranslations('admin.customers')
   const failRate = sent > 0 ? (failed / sent) * 100 : null
   return (
     <CompactStat
       label={label}
       value={numStr(sent)}
-      sub={failed > 0 ? `${numStr(failed)} failed (${pctStr(failRate, 0)})` : 'no failures'}
+      sub={failed > 0 ? t('crm.reach.failedSub', { n: numStr(failed), pct: pctStr(failRate, 0) }) : t('crm.reach.noFailures')}
     />
   )
 }
 
 export default function ReachCard({ reach }: { reach: Reach }) {
+  const t = useTranslations('admin.customers')
   const empty =
     reach.emailSent === 0 &&
     reach.whatsappSent === 0 &&
@@ -29,24 +32,26 @@ export default function ReachCard({ reach }: { reach: Reach }) {
 
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Reach and Deliverability</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('crm.reach.title')}</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-        <Channel label="Email" sent={reach.emailSent} failed={reach.emailFailed} />
+        <Channel label={t('crm.reach.email')} sent={reach.emailSent} failed={reach.emailFailed} />
+        {/* i18n-ignore */}
         <Channel label="WhatsApp" sent={reach.whatsappSent} failed={reach.whatsappFailed} />
+        {/* i18n-ignore */}
         <Channel label="SMS" sent={reach.smsSent} failed={reach.smsFailed} />
-        <Channel label="Campaigns" sent={reach.campaignSent} failed={reach.campaignFailed} />
+        <Channel label={t('crm.reach.campaigns')} sent={reach.campaignSent} failed={reach.campaignFailed} />
       </div>
 
-      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">Contactability</p>
+      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">{t('crm.reach.contactability')}</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
         <CompactStat
-          label="Has email"
+          label={t('crm.reach.hasEmail')}
           value={pctStr(emailPct, 0)}
-          sub={`${numStr(reach.hasEmail)} of ${numStr(reach.customers)}`}
+          sub={t('crm.common.ofCount', { n: numStr(reach.hasEmail), total: numStr(reach.customers) })}
         />
-        <CompactStat label="Has phone" value={pctStr(phonePct, 0)} sub={numStr(reach.hasPhone)} />
-        <CompactStat label="Marketing opt-in" value={pctStr(optInPct, 0)} sub={numStr(reach.marketingOptIn)} />
+        <CompactStat label={t('crm.reach.hasPhone')} value={pctStr(phonePct, 0)} sub={numStr(reach.hasPhone)} />
+        <CompactStat label={t('crm.reach.optIn')} value={pctStr(optInPct, 0)} sub={numStr(reach.marketingOptIn)} />
       </div>
     </div>
   )

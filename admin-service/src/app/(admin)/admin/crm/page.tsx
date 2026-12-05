@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { verifyToken } from '@/lib/auth/jwt'
 import { getCrmDashboardData } from '@/lib/shared/admin-crm'
 import { getCrmInsights } from '@/lib/shared/crm-insights'
@@ -29,6 +31,7 @@ export default async function CrmDashboardPage({
   searchParams: Promise<{ from?: string; to?: string }>
 }) {
   const host = await getHost()
+  const t = await getTranslations('admin.customers')
   const sp = await searchParams
   const today = istToday()
   const period = parsePeriod(sp.from, sp.to, today)
@@ -57,7 +60,7 @@ export default async function CrmDashboardPage({
     console.error('CRM dashboard failed', err)
     return (
       <PageBody>
-        <ErrorState title="Failed to load CRM dashboard." />
+        <ErrorState title={t('crm.loadFailed')} />
       </PageBody>
     )
   }
@@ -70,7 +73,7 @@ export default async function CrmDashboardPage({
           href={ap('/admin/tasks?scope=mine&status=open', host)}
           className="bg-surface-elevated rounded-xl border border-border-default p-4 hover:border-accent-500/50 transition-colors"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">My Tasks</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('crm.page.myTasks')}</p>
           <p className="text-2xl font-bold text-foreground mt-1">{data.tasks.mine}</p>
         </Link>
         <Link
@@ -84,7 +87,7 @@ export default async function CrmDashboardPage({
               data.tasks.overdue > 0 ? 'text-red-700 dark:text-red-400' : 'text-foreground-muted'
             }`}
           >
-            Overdue
+            {t('crm.page.overdue')}
           </p>
           <p
             className={`text-2xl font-bold mt-1 ${
@@ -98,7 +101,7 @@ export default async function CrmDashboardPage({
           href={ap('/admin/tasks?status=open', host)}
           className="bg-surface-elevated rounded-xl border border-border-default p-4 hover:border-accent-500/50 transition-colors"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Open (all)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('crm.page.openAll')}</p>
           <p className="text-2xl font-bold text-foreground mt-1">{data.tasks.open}</p>
         </Link>
       </div>
@@ -123,23 +126,23 @@ export default async function CrmDashboardPage({
   const segments = (
     <div className="space-y-5">
       <p className="text-sm text-foreground-secondary -mt-3">
-        {s.total.toLocaleString('en-IN')} customers · {data.leadsThisWeek} new this week without an order
+        {t('crm.page.segmentsSummary', { total: formatNumber(s.total), leads: data.leadsThisWeek })}
       </p>
       <SegmentsCard segments={s} />
       <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Top Tags</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('crm.page.topTags')}</h2>
         {data.topTags.length === 0 ? (
-          <p className="text-sm text-foreground-muted">No tags applied yet.</p>
+          <p className="text-sm text-foreground-muted">{t('crm.page.noTags')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {data.topTags.map((t: any) => (
+            {data.topTags.map((entry: any) => (
               <Link
-                key={t.tag}
-                href={ap(`/admin/customers?tag=${encodeURIComponent(t.tag)}`, host)}
+                key={entry.tag}
+                href={ap(`/admin/customers?tag=${encodeURIComponent(entry.tag)}`, host)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent-500/10 text-accent-500 rounded-full text-xs font-medium hover:bg-accent-500/20 transition-colors"
               >
-                {t.tag}
-                <span className="text-[10px] opacity-70 tabular-nums">{t.count}</span>
+                {entry.tag}
+                <span className="text-[10px] opacity-70 tabular-nums">{entry.count}</span>
               </Link>
             ))}
           </div>

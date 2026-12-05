@@ -1,0 +1,457 @@
+{
+  "crm": {
+    "title": "CRM",
+    "loadFailed": "CRM डैशबोर्ड लोड नहीं हो सका।",
+    "common": {
+      "customers": "ग्राहक",
+      "sendMessage": "संदेश भेजें",
+      "viewAllInCustomers": "ग्राहक पेज में सभी देखें →",
+      "viewAllCount": "सभी देखें ({n}) →",
+      "viewAll": "सभी देखें →",
+      "more": "+{n} और",
+      "na": "n/a",
+      "customerCount": "{n} ग्राहक",
+      "customersNoun": "ग्राहक",
+      "ofCount": "{total} में से {n}"
+    },
+    "ago": {
+      "seconds": "{n} सेकंड पहले",
+      "minutes": "{n} मिनट पहले",
+      "hours": "{n} घंटे पहले",
+      "days": "{n} दिन पहले"
+    },
+    "period": {
+      "7d": "7 दिन",
+      "30d": "30 दिन",
+      "this_month": "इस महीने",
+      "last_month": "पिछले महीने",
+      "90d": "90 दिन",
+      "fy": "इस वित्त वर्ष",
+      "from": "आरंभ तारीख",
+      "to": "अंतिम तारीख",
+      "toWord": "से",
+      "range": "{from} से {to}",
+      "comparedWith": "{period}, तुलना: {previous}"
+    },
+    "page": {
+      "myTasks": "मेरे कार्य",
+      "overdue": "समय-सीमा पार",
+      "openAll": "खुले (सभी)",
+      "segmentsSummary": "{total} ग्राहक · इस हफ़्ते {leads} नए, जिनका कोई ऑर्डर नहीं",
+      "topTags": "प्रमुख टैग",
+      "noTags": "अभी कोई टैग नहीं लगाया गया।"
+    },
+    "overview": {
+      "series": {
+        "returningRevenue": "दोबारा ग्राहकों से आय",
+        "newRevenue": "नए ग्राहकों से आय",
+        "newBuyers": "नए खरीदार",
+        "returningBuyers": "दोबारा खरीदार"
+      },
+      "noAttention": "अभी किसी ग्राहक रुझान पर कार्रवाई ज़रूरी नहीं।",
+      "firstOrder": "पहला ऑर्डर",
+      "noCohorts": "पिछले 12 महीनों में कोई पहला ऑर्डर नहीं",
+      "notScored": "स्कोर नहीं",
+      "col": {
+        "customer": "ग्राहक",
+        "orders": "ऑर्डर",
+        "revenue": "आय",
+        "lifetime": "कुल अब तक",
+        "lastOrder": "पिछला ऑर्डर",
+        "health": "हेल्थ"
+      },
+      "networkError": "नेटवर्क त्रुटि",
+      "failedToLoad": "लोड नहीं हो सका",
+      "kpi": {
+        "totalCustomers": "कुल ग्राहक",
+        "totalSub": "रजिस्टर्ड खाते",
+        "newCustomers": "नए ग्राहक",
+        "newSub": "{n} ने पहला ऑर्डर दिया",
+        "activeCustomers": "सक्रिय ग्राहक",
+        "activeSub": "इस अवधि में {n} ऑर्डर",
+        "repeatRate": "दोबारा खरीद दर",
+        "repeatSub": "अब तक 2+ ऑर्डर वाले सक्रिय ग्राहक",
+        "aov": "औसत ऑर्डर मूल्य",
+        "revenuePerCustomer": "प्रति ग्राहक आय",
+        "revenueSub": "ग्राहकों से {amount}",
+        "clv": "औसत आजीवन मूल्य",
+        "clvSub": "खरीद चुके {n} ग्राहक",
+        "atRisk": "जोखिम में + छूटे हुए",
+        "atRiskSub": "{atRisk} जोखिम में (90-180 दिन), {churned} छूट गए (180+ दिन)"
+      },
+      "revenueNote": "आय में रजिस्टर्ड ग्राहकों के भुगतान किए गए या COD से वसूले गए ऑर्डर गिने जाते हैं; रद्द और लौटाए गए ऑर्डर शामिल नहीं।",
+      "needsAttention": "ध्यान देने योग्य",
+      "customerTrends": "ग्राहक रुझान",
+      "customersAndRevenue": "ग्राहक और आय",
+      "newVsReturning": "नए बनाम दोबारा आने वाले ग्राहक",
+      "chartLabel": "नए और दोबारा आने वाले ग्राहकों से आय",
+      "topCustomers": "आय के हिसाब से शीर्ष ग्राहक",
+      "noCustomerOrders": "इस अवधि में कोई ग्राहक ऑर्डर नहीं",
+      "retention": "पहले ऑर्डर के महीने के हिसाब से रिटेंशन",
+      "retentionHelp": "हर समूह में से कितनों ने 1 से 6 महीने बाद दोबारा ऑर्डर किया।",
+      "health": "ग्राहक हेल्थ",
+      "current": "वर्तमान",
+      "segments": "सेगमेंट",
+      "activity": "गतिविधि",
+      "deepDive": "विस्तृत विश्लेषण",
+      "hintSynced": "ऊपर की अवधि के अनुसार; सेगमेंट से फ़िल्टर करें",
+      "hintOwn": "यहाँ अवधि चुनें; कस्टम अवधि लागू नहीं होती"
+    },
+    "attention": {
+      "title": "ध्यान देने योग्य",
+      "empty": "अभी किसी चीज़ पर ध्यान देने की ज़रूरत नहीं।"
+    },
+    "insights": {
+      "dateRange": "तारीख सीमा",
+      "segment": "ग्राहक सेगमेंट",
+      "allCustomers": "सभी ग्राहक"
+    },
+    "range": {
+      "today": "आज",
+      "7d": "7 दिन",
+      "30d": "30 दिन",
+      "90d": "90 दिन",
+      "month": "महीना",
+      "year": "साल"
+    },
+    "segment": {
+      "vip": "VIP",
+      "loyal": "वफ़ादार",
+      "repeat": "दोबारा",
+      "one_time": "एक बार",
+      "new": "नए",
+      "at_risk": "जोखिम में",
+      "dormant": "निष्क्रिय",
+      "b2b": "B2B",
+      "lead": "लीड"
+    },
+    "segmentTile": {
+      "vip": "VIP",
+      "loyal": "वफ़ादार",
+      "b2b": "B2B",
+      "repeat": "दोबारा",
+      "new": "नए (<30 दिन)",
+      "at_risk": "जोखिम में",
+      "dormant": "निष्क्रिय",
+      "one_time": "एक बार",
+      "lead": "लीड"
+    },
+    "audience": {
+      "churnRisk": "छोड़ने का जोखिम",
+      "biggestDrops": "सबसे बड़ी गिरावट",
+      "atRisk": "जोखिम में",
+      "dormant": "निष्क्रिय"
+    },
+    "growth": {
+      "title": "बढ़ोतरी और रिटेंशन",
+      "cohort": "समूह",
+      "size": "संख्या",
+      "newCustomers": "नए ग्राहक",
+      "returningBuyers": "दोबारा खरीदार",
+      "repeatRate": "दोबारा खरीद दर",
+      "repeatSub": "{total} खरीदारों में से {repeat}",
+      "medianSecond": "दूसरे ऑर्डर तक का माध्य समय",
+      "buyersInRange": "अवधि के खरीदार",
+      "churned": "छूट गए",
+      "monthlyRetention": "समूह के हिसाब से मासिक रिटेंशन"
+    },
+    "economics": {
+      "title": "मूल्य और अर्थशास्त्र",
+      "aov": "औसत ऑर्डर मूल्य",
+      "paidSub": "{n} भुगतान वाले ऑर्डर",
+      "lifetimeValue": "आजीवन मूल्य",
+      "topDecile": "शीर्ष 10% का हिस्सा",
+      "avgDays": "ऑर्डर के बीच औसत दिन",
+      "newRevenue": "नई आय",
+      "returningRevenue": "दोबारा ग्राहकों से आय",
+      "bands": "आजीवन मूल्य के दायरे",
+      "bySegment": "सेगमेंट के हिसाब से AOV और रिटर्न",
+      "returnChip": "{pct} रिटर्न"
+    },
+    "healthFactors": {
+      "title": "हेल्थ के कारक",
+      "recency": "हाल की खरीद",
+      "frequency": "बारंबारता",
+      "monetary": "खर्च",
+      "engagement": "जुड़ाव",
+      "satisfaction": "संतुष्टि",
+      "scored": "स्कोर वाले ग्राहक",
+      "healthyToHigh": "{n} स्वस्थ से उच्च जोखिम",
+      "healthyToRising": "{n} स्वस्थ से बढ़ती चिंता",
+      "risingToHigh": "{n} बढ़ती चिंता से उच्च जोखिम",
+      "recovered": "{n} सुधरे",
+      "gains": "हेल्थ में सबसे ज़्यादा सुधार",
+      "score": "स्कोर {score}"
+    },
+    "service": {
+      "title": "सेवा और सहायता",
+      "chatsOpened": "शुरू हुई चैट",
+      "chatsClosed": "बंद हुई चैट",
+      "firstReply": "पहले जवाब का माध्य समय",
+      "resolution": "समाधान का माध्य समय",
+      "unansweredChats": "बिना जवाब की चैट",
+      "unansweredInbound": "बिना जवाब के आए संदेश",
+      "reviews": "रिव्यू",
+      "avg": "औसत {rating}",
+      "paidOrders": "भुगतान वाले ऑर्डर",
+      "lowReviews": "हाल के कम रेटिंग वाले रिव्यू",
+      "aProduct": "कोई प्रोडक्ट",
+      "stars": "{rating} स्टार",
+      "today": "आज",
+      "daysAgo": "{count, plural, one {{n} दिन पहले} other {{n} दिन पहले}}"
+    },
+    "reach": {
+      "title": "पहुँच और डिलीवरी",
+      "email": "ईमेल",
+      "campaigns": "कैंपेन",
+      "failedSub": "{n} विफल ({pct})",
+      "noFailures": "कोई विफलता नहीं",
+      "contactability": "संपर्क की सुविधा",
+      "hasEmail": "ईमेल है",
+      "hasPhone": "फ़ोन है",
+      "optIn": "मार्केटिंग सहमति"
+    },
+    "intent": {
+      "title": "खरीद का इरादा",
+      "abandonedCarts": "छोड़े गए कार्ट",
+      "savedForLater": "बाद के लिए सहेजे",
+      "wishlistItems": "विशलिस्ट आइटम",
+      "wishlistInStock": "स्टॉक में विशलिस्ट",
+      "topSearches": "सबसे ज़्यादा खोज"
+    },
+    "workload": {
+      "title": "टीम का काम",
+      "weekNotes": "{week}: {n} नोट",
+      "openTasks": "खुले कार्य",
+      "overdue": "समय-सीमा पार",
+      "autoCreated": "अपने-आप बने",
+      "medianClose": "बंद करने का माध्य समय",
+      "overdueCount": "{n} समय-सीमा पार",
+      "byAssignee": "असाइनी के हिसाब से खुले कार्य",
+      "notesPerWeek": "प्रति सप्ताह नोट"
+    },
+    "b2b": {
+      "title": "B2B पाइपलाइन",
+      "pendingApprovals": "लंबित मंज़ूरियाँ",
+      "openRfqs": "खुले RFQ",
+      "rfqConversion": "RFQ कन्वर्ज़न",
+      "openQuotes": "खुले कोटेशन",
+      "creditCustomers": "क्रेडिट ग्राहक",
+      "creditLimit": "क्रेडिट सीमा",
+      "creditUsed": "इस्तेमाल क्रेडिट"
+    },
+    "geography": {
+      "title": "भौगोलिक",
+      "topStates": "प्रमुख राज्य",
+      "topCities": "प्रमुख शहर"
+    },
+    "distribution": {
+      "title": "हेल्थ वितरण",
+      "expand": "हेल्थ वितरण बड़ा करें",
+      "unscored": "{n} ग्राहकों का स्कोर अभी बाकी"
+    },
+    "churn": {
+      "title": "छूटने के सबसे बड़े जोखिम",
+      "lifetime": "₹{amount} अब तक",
+      "quiet": "{n} दिन से शांत",
+      "empty": "40 से कम हेल्थ वाला कोई ग्राहक नहीं।",
+      "description": "{n} ग्राहक · हेल्थ स्कोर 40 से कम"
+    },
+    "drops": {
+      "title": "सबसे बड़ी गिरावट (7 दिन)",
+      "nowAt": "अभी {score}/100 पर",
+      "empty": "इस हफ़्ते कोई तेज़ गिरावट नहीं।",
+      "description": "हेल्थ में तेज़ गिरावट वाले {n} ग्राहक"
+    },
+    "atRisk": {
+      "title": "अभी जोखिम में पहुँचे",
+      "rowMeta": "पिछला ऑर्डर {date} · LTV ₹{amount}",
+      "winBack": "वापस बुलाएँ →",
+      "empty": "इस हफ़्ते कोई ग्राहक जोखिम में नहीं पहुँचा।",
+      "description": "{n} ग्राहक · पिछला ऑर्डर 90–97 दिन पहले"
+    },
+    "dormant": {
+      "title": "निष्क्रिय — LTV में शीर्ष",
+      "highValue": "उच्च मूल्य",
+      "empty": "कोई निष्क्रिय ग्राहक नहीं।",
+      "description": "{n} उच्च-मूल्य निष्क्रिय ग्राहक"
+    },
+    "notes": {
+      "title": "हाल के आंतरिक नोट",
+      "empty": "अभी कोई नोट नहीं। बातचीत का रिकॉर्ड रखने के लिए किसी भी ग्राहक पेज से नोट जोड़ें।",
+      "description": "{n} नोट"
+    },
+    "tags": {
+      "title": "हाल में टैग किए गए",
+      "empty": "हाल में टैग से जुड़ी कोई गतिविधि नहीं।",
+      "description": "{n} टैग गतिविधियाँ"
+    },
+    "signups": {
+      "title": "हाल के साइनअप",
+      "viewLeads": "लीड देखें →",
+      "empty": "अभी कोई नया साइनअप नहीं।",
+      "description": "{n} नए ग्राहक",
+      "viewAllLeads": "ग्राहक पेज में सभी लीड देखें →"
+    },
+    "segments": {
+      "title": "सेगमेंट",
+      "ltv": "₹{amount} LTV",
+      "orders": "{count, plural, one {{n} ऑर्डर} other {{n} ऑर्डर}}",
+      "last": "पिछला {date}",
+      "loadFailed": "ग्राहक लोड नहीं हो सके",
+      "description": "इस सेगमेंट में {n} ग्राहक",
+      "noneFound": "कोई ग्राहक नहीं मिला।"
+    },
+    "mailer": {
+      "quick": {
+        "winBack": "वापस बुलाएँ",
+        "exclusiveDeal": "खास डील",
+        "weMissYou": "आपकी याद आती है",
+        "comeBack": "वापस आएँ",
+        "vipExclusive": "VIP खास",
+        "thankYou": "धन्यवाद",
+        "loyaltyReward": "लॉयल्टी इनाम",
+        "newArrivals": "नया स्टॉक",
+        "welcome": "स्वागत",
+        "firstOrder": "पहला ऑर्डर",
+        "firstPurchase": "पहली खरीद",
+        "b2bOffer": "B2B ऑफ़र",
+        "promotion": "प्रमोशन",
+        "announcement": "घोषणा"
+      },
+      "needSubject": "ड्राफ़्ट सहेजने के लिए विषय जोड़ें।",
+      "draftFailed": "ड्राफ़्ट सहेजा नहीं जा सका।",
+      "required": "विषय और हेडलाइन ज़रूरी हैं।",
+      "confirmMessage": "{segment} सेगमेंट के {n} ग्राहकों को संदेश भेजें?",
+      "send": "भेजें",
+      "createFailed": "संदेश नहीं बन सका।",
+      "sendFailed": "भेजा नहीं जा सका। मैसेजिंग पेज देखें।",
+      "draftSaved": "ड्राफ़्ट सहेजा गया",
+      "draftSavedHelp": "कुछ भी भेजा नहीं गया। इसे कभी भी मैसेजिंग → ड्राफ़्ट से पूरा करें।",
+      "continueInMessaging": "मैसेजिंग में जारी रखें",
+      "sent": "संदेश भेज दिया गया!",
+      "sentSummary": "{sent} भेजे · {failed} विफल",
+      "close": "बंद करें",
+      "compose": "लिखें",
+      "preview": "प्रीव्यू",
+      "quickTemplates": "त्वरित टेम्पलेट",
+      "subject": "विषय *",
+      "subjectPlaceholder": "जैसे {segment} — आपके लिए खास ऑफ़र",
+      "headline": "हेडलाइन *",
+      "headlinePlaceholder": "जैसे हम आपको याद करते हैं! आपके लिए कुछ खास",
+      "message": "संदेश",
+      "bodyPlaceholder": "संदेश का मुख्य भाग (वैकल्पिक)…",
+      "tokensHelp": "<code>{token}</code> जैसे टोकन भेजते समय हर प्राप्तकर्ता के हिसाब से बदल जाते हैं।",
+      "attach": "जोड़ें (वैकल्पिक)",
+      "none": "कोई नहीं",
+      "coupon": "कूपन",
+      "product": "प्रोडक्ट",
+      "loadingCoupons": "कूपन लोड हो रहे हैं…",
+      "noCoupons": "कोई सक्रिय कूपन नहीं मिला।",
+      "selectCoupon": "कूपन चुनें…",
+      "couponOption": "{code} — {discount} छूट",
+      "searchProducts": "प्रोडक्ट खोजें…",
+      "loading": "लोड हो रहा है…",
+      "noProducts": "कोई प्रोडक्ट नहीं मिला।",
+      "subjectPrefix": "विषय:",
+      "noSubject": "(कोई विषय नहीं)",
+      "saving": "सहेजा जा रहा है…",
+      "saveDraft": "ड्राफ़्ट सहेजें",
+      "sending": "भेजा जा रहा है…",
+      "sendTo": "{segment}: {n} को भेजें",
+      "requiredHint": "भेजने के लिए विषय और हेडलाइन ज़रूरी हैं।"
+    }
+  },
+  "tasks": {
+    "title": "कार्य",
+    "description": "आपको और टीम को सौंपे गए ग्राहक फ़ॉलो-अप",
+    "noun": "कार्य",
+    "nounLower": "कार्य",
+    "tabs": {
+      "overview": "सारांश",
+      "tasks": "कार्य"
+    },
+    "overview": {
+      "byAssignee": "असाइनी के हिसाब से",
+      "empty": "कोई कार्य नहीं"
+    },
+    "col": {
+      "assignee": "असाइनी",
+      "open": "खुले",
+      "overdue": "समय-सीमा पार",
+      "done": "पूरे",
+      "avgTime": "औसत समय"
+    },
+    "kpi": {
+      "open": "खुले",
+      "overdue": "समय-सीमा पार",
+      "created": "बनाए गए",
+      "completed": "पूरे हुए",
+      "avgTime": "पूरा करने का औसत समय",
+      "unassigned": "असाइन नहीं"
+    },
+    "insights": {
+      "title": "कार्य प्रवाह",
+      "subject": "बनाए गए और पूरे हुए कार्य",
+      "unit": "कार्य",
+      "noun": "बनाए गए और पूरे हुए कार्य",
+      "empty": "इस अवधि में कोई कार्य न बना, न पूरा हुआ।",
+      "priority": "प्राथमिकता",
+      "allPriorities": "सभी प्राथमिकताएँ",
+      "priorities": {
+        "urgent": "अत्यावश्यक",
+        "high": "उच्च",
+        "medium": "मध्यम",
+        "low": "कम"
+      },
+      "completionRatio": "पूरा होने का अनुपात",
+      "weekday": "हफ़्ते के दिन के हिसाब से गतिविधि",
+      "weekly": "बनाए बनाम पूरे · साप्ताहिक"
+    },
+    "priority": {
+      "urgent": "अत्यावश्यक",
+      "high": "उच्च",
+      "medium": "मध्यम",
+      "low": "कम"
+    },
+    "segment": {
+      "orders": "ऑर्डर",
+      "support": "सहायता",
+      "customers": "ग्राहक",
+      "security": "सुरक्षा"
+    },
+    "auto": "ऑटो",
+    "unassigned": "असाइन नहीं",
+    "unknown": "अज्ञात",
+    "toast": {
+      "reassigned": "कार्य दूसरे को सौंपा गया",
+      "reassignFailed": "कार्य दोबारा सौंपा नहीं जा सका",
+      "reopened": "कार्य फिर खोला गया",
+      "completed": "कार्य पूरा हुआ",
+      "updateFailed": "कार्य अपडेट नहीं हो सका"
+    },
+    "bucket": {
+      "overdue": "समय-सीमा पार",
+      "today": "आज",
+      "thisWeek": "इस हफ़्ते",
+      "later": "बाद में",
+      "noDueDate": "कोई अंतिम तारीख नहीं",
+      "completed": "पूरे हुए"
+    },
+    "due": {
+      "overdue": "{n} दिन देर",
+      "today": "आज देय",
+      "tomorrow": "कल देय",
+      "inDays": "{n} दिन में देय"
+    },
+    "count": "{count, plural, one {{n} कार्य} other {{n} कार्य}}",
+    "empty": {
+      "search": "\"{search}\" से मेल खाता कोई कार्य नहीं",
+      "completed": "पिछले 30 दिनों में कोई कार्य पूरा नहीं हुआ।",
+      "none": "यहाँ कोई कार्य नहीं। सब साफ़ है।"
+    },
+    "clearSearch": "खोज हटाएँ",
+    "markIncomplete": "अधूरा करें",
+    "markComplete": "पूरा करें"
+  }
+}

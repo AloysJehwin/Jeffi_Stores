@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import type { AnalyticsRange } from '@/lib/queries'
-import type { CrmInsights as CrmInsightsData, CrmSegment, CrmSegmentKey } from '@/lib/shared/crm-insights-shared'
+import type { CrmInsights as CrmInsightsData, CrmSegment } from '@/lib/shared/crm-insights-shared'
 import { CRM_SEGMENT_KEYS } from '@/lib/shared/crm-insights-shared'
 import Select from '@/components/ui/Select'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
@@ -16,26 +17,7 @@ import WorkloadCard from './WorkloadCard'
 import B2bCard from './B2bCard'
 import GeographyCard from './GeographyCard'
 
-const RANGES: { key: AnalyticsRange; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: '7d', label: '7d' },
-  { key: '30d', label: '30d' },
-  { key: '90d', label: '90d' },
-  { key: 'month', label: 'Month' },
-  { key: 'year', label: 'Year' },
-]
-
-const SEGMENT_LABEL: Record<CrmSegmentKey, string> = {
-  vip: 'VIP',
-  loyal: 'Loyal',
-  repeat: 'Repeat',
-  one_time: 'One time',
-  new: 'New',
-  at_risk: 'At risk',
-  dormant: 'Dormant',
-  b2b: 'B2B',
-  lead: 'Lead',
-}
+const RANGES: AnalyticsRange[] = ['today', '7d', '30d', '90d', 'month', 'year']
 
 export default function CrmInsights({
   initial,
@@ -45,6 +27,7 @@ export default function CrmInsights({
   /** Follows the overview period when it maps onto a range. */
   syncRange?: AnalyticsRange | null
 }) {
+  const t = useTranslations('admin.customers')
   const [data, setData] = useState<CrmInsightsData>(initial)
   const [range, setRange] = useState<AnalyticsRange>(initial.range)
   const [segment, setSegment] = useState<CrmSegment>(initial.segment)
@@ -91,8 +74,9 @@ export default function CrmInsights({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SegmentedControl
-          ariaLabel="Date range"
-          options={RANGES.map(r => ({ value: r.key, label: r.label }))}
+          ariaLabel={t('crm.insights.dateRange')}
+          // i18n-keys: admin.customers.crm.range.*
+          options={RANGES.map(r => ({ value: r, label: t(`crm.range.${r}`) }))}
           value={range}
           onChange={changeRange}
           className={`self-start ${loading ? 'pointer-events-none opacity-50' : ''}`}
@@ -103,10 +87,11 @@ export default function CrmInsights({
           disabled={loading}
           size="sm"
           className="self-start"
-          aria-label="Customer segment"
+          aria-label={t('crm.insights.segment')}
+          // i18n-keys: admin.customers.crm.segment.*
           options={[
-            { value: 'all', label: 'All customers' },
-            ...CRM_SEGMENT_KEYS.map(k => ({ value: k as CrmSegment, label: SEGMENT_LABEL[k] })),
+            { value: 'all', label: t('crm.insights.allCustomers') },
+            ...CRM_SEGMENT_KEYS.map(k => ({ value: k as CrmSegment, label: t(`crm.segment.${k}`) })),
           ]}
         />
       </div>
