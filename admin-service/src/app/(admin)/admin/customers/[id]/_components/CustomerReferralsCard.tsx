@@ -1,14 +1,10 @@
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { ap } from '@/lib/shared/admin-path'
 
-const STATUS_LABEL: Record<string, string> = {
-  joined: 'Joined',
-  rewarded: 'Rewarded',
-  reversed: 'Taken back',
-  capped: 'Yearly limit',
-  rejected: 'Rejected',
-}
+// i18n-keys: admin.customers.customers.referrals.status.*
 
 // Server-rendered: shows this customer's referral code, who referred them, and the friends they
 // referred. Renders nothing for a customer with no referral activity.
@@ -48,30 +44,43 @@ export default async function CustomerReferralsCard({
   const count = total?.n ?? 0
   if (!code && !referredBy && count === 0) return null
 
+  const t = await getTranslations('admin.customers')
+  const statusLabel = (status: string) => {
+    const key = `customers.referrals.status.${status}`
+    return t.has(key) ? t(key) : status
+  }
+
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Referrals</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.referrals.title')}</h3>
       {code && (
         <p className="text-sm text-foreground-secondary">
-          Code <span className="font-mono font-semibold text-foreground">{code.referral_code}</span>
+          {t.rich('customers.referrals.code', {
+            code: code.referral_code,
+            b: chunks => <span className="font-mono font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
       )}
       {referredBy && (
         <p className="text-sm text-foreground-secondary break-words">
-          Referred by{' '}
-          <Link
-            href={ap(`/admin/customers/${referredBy.id}/view`, host)}
-            className="font-medium text-foreground hover:text-accent-600"
-          >
-            {referredBy.name}
-          </Link>{' '}
-          ({STATUS_LABEL[referredBy.status] ?? referredBy.status})
+          {t.rich('customers.referrals.referredBy', {
+            name: referredBy.name,
+            status: statusLabel(referredBy.status),
+            link: chunks => (
+              <Link
+                href={ap(`/admin/customers/${referredBy.id}/view`, host)}
+                className="font-medium text-foreground hover:text-accent-600"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       )}
       {count > 0 && (
         <div>
           <p className="text-sm text-foreground-secondary">
-            Referred {count.toLocaleString('en-IN')} {count === 1 ? 'friend' : 'friends'}
+            {t('customers.referrals.friends', { count, n: formatNumber(count) })}
           </p>
           <ul className="mt-2 divide-y divide-border-default">
             {friends.map(friend => (
@@ -83,7 +92,7 @@ export default async function CustomerReferralsCard({
                   {friend.name}
                 </Link>
                 <span className="shrink-0 text-xs text-foreground-muted">
-                  {STATUS_LABEL[friend.status] ?? friend.status}
+                  {statusLabel(friend.status)}
                   {friend.points ? ` · +${friend.points}` : ''}
                 </span>
               </li>
@@ -94,7 +103,7 @@ export default async function CustomerReferralsCard({
               href={`${ap('/admin/customer-programs', host)}?tab=referrals&search=${encodeURIComponent(email)}`}
               className="mt-2 inline-block text-xs text-accent-600 hover:text-accent-700"
             >
-              See all in Referrals
+              {t('customers.referrals.seeAll')}
             </Link>
           )}
         </div>

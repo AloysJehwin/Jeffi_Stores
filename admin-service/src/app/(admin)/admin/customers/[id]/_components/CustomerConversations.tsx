@@ -15,6 +15,8 @@ import {
   Send,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedList } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -27,53 +29,60 @@ import {
   type ConversationSummary,
 } from '@/lib/shared/customer-conversations-shared'
 
-const CHANNEL_META: Record<ConversationChannel, { Icon: LucideIcon; label: string }> = {
-  chat: { Icon: MessageSquare, label: 'Chat' },
-  email: { Icon: Mail, label: 'Email' },
-  whatsapp: { Icon: MessageCircle, label: 'WhatsApp' },
-  sms: { Icon: Smartphone, label: 'SMS' },
-  note: { Icon: StickyNote, label: 'Notes' },
-  rfq: { Icon: FileText, label: 'RFQ' },
+// i18n-keys: admin.customers.customers.conversations.channel.*
+// i18n-keys: admin.customers.customers.conversations.failedStatus.*
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+const CHANNEL_ICON: Record<ConversationChannel, LucideIcon> = {
+  chat: MessageSquare,
+  email: Mail,
+  whatsapp: MessageCircle,
+  sms: Smartphone,
+  note: StickyNote,
+  rfq: FileText,
 }
+
+const channelLabel = (channel: ConversationChannel, t: T) => t(`customers.conversations.channel.${channel}`)
 
 function filtersFor(
   isBusiness: boolean,
-  on: { sms: boolean; whatsapp: boolean }
+  on: { sms: boolean; whatsapp: boolean },
+  t: T
 ): { key: 'all' | ConversationChannel; label: string }[] {
   const channels = CONVERSATION_CHANNELS.filter(
     c => (c !== 'rfq' || isBusiness) && (c !== 'sms' || on.sms) && (c !== 'whatsapp' || on.whatsapp)
   )
-  return [{ key: 'all', label: 'All' }, ...channels.map(c => ({ key: c, label: CHANNEL_META[c].label }))]
+  return [{ key: 'all', label: t('customers.conversations.all') }, ...channels.map(c => ({ key: c, label: channelLabel(c, t) }))]
 }
 
 const FAILED_STATUSES = new Set(['failed', 'bounced', 'undelivered', 'error', 'rejected'])
 
-const DIRECTION_BADGE: Record<ConversationItem['direction'], { label: string; className: string }> = {
-  inbound: { label: 'In', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400' },
-  outbound: { label: 'Out', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
-  internal: { label: 'Internal', className: 'bg-surface-secondary text-foreground-muted' },
+const DIRECTION_BADGE: Record<ConversationItem['direction'], string> = {
+  inbound: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  outbound: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  internal: 'bg-surface-secondary text-foreground-muted',
 }
 
 const PAGE_LIMIT = 10
 
-function relTime(iso: string): string {
+function relTime(iso: string, t: T, locale: string): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
-  if (sec < 60) return 'just now'
-  if (sec < 3600) return `${Math.round(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`
-  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  if (sec < 60) return t('customers.rel.justNow')
+  if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
+  if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
+  return formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' })
 }
 
-function dayGroup(iso: string): string {
+function dayGroup(iso: string, t: T, locale: string): string {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  if (diff < 7) return d.toLocaleDateString('en-IN', { weekday: 'long' })
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff === 0) return t('customers.rel.today')
+  if (diff === 1) return t('customers.rel.yesterday')
+  if (diff < 7) return formatDate(iso, locale, { weekday: 'long' })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function toNoteAttachments(list: ConversationItem['attachments']): NoteAttachment[] {
@@ -91,11 +100,11 @@ function toNoteAttachments(list: ConversationItem['attachments']): NoteAttachmen
   }))
 }
 
-function median(minutes: number | null): string {
+function median(minutes: number | null, t: T): string {
   if (minutes == null) return '—'
-  if (minutes < 60) return `${Math.round(minutes)}m`
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h`
-  return `${Math.round(minutes / 1440)}d`
+  if (minutes < 60) return t('customers.rel.minutes', { n: String(Math.round(minutes)) })
+  if (minutes < 1440) return t('customers.rel.hours', { n: String(Math.round(minutes / 60)) })
+  return t('customers.rel.days', { n: String(Math.round(minutes / 1440)) })
 }
 
 function scrollToId(id: string) {
@@ -124,29 +133,31 @@ function Chip({ label, value, tone }: { label: string; value: string; tone?: 'am
 }
 
 function SummaryStrip({ summary }: { summary: ConversationSummary }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const counts = Object.entries(summary.counts30d).filter(([, n]) => n > 0)
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-      <Chip label="Last inbound" value={summary.lastInboundAt ? relTime(summary.lastInboundAt) : 'none'} />
-      <Chip label="Last outbound" value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt) : 'none'} />
+      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, locale) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, locale) : t('customers.conversations.never')} />
       {summary.awaitingReply && summary.awaitingReplySince ? (
-        <Chip label="Awaiting reply since" value={relTime(summary.awaitingReplySince)} tone="amber" />
+        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, locale)} tone="amber" />
       ) : (
-        <Chip label="Open chats" value={String(summary.openChats)} />
+        <Chip label={t('customers.conversations.openChats')} value={String(summary.openChats)} />
       )}
-      <Chip label="Median first response" value={median(summary.medianFirstResponseMinutes)} />
+      <Chip label={t('customers.conversations.medianResponse')} value={median(summary.medianFirstResponseMinutes, t)} />
       <div className="col-span-2 sm:col-span-3 rounded-lg border border-border-default bg-surface px-3 py-2">
-        <p className="text-[10px] uppercase tracking-widest font-medium text-foreground-muted">Last 30 days</p>
+        <p className="text-[10px] uppercase tracking-widest font-medium text-foreground-muted">{t('customers.conversations.last30')}</p>
         {counts.length ? (
           <div className="flex flex-wrap gap-2 mt-1">
             {counts.map(([c, n]) => (
               <span key={c} className="text-xs text-foreground-secondary">
-                {CHANNEL_META[c as ConversationChannel].label} {n}
+                {channelLabel(c as ConversationChannel, t)} {n}
               </span>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-foreground-muted mt-0.5">No messages</p>
+          <p className="text-sm text-foreground-muted mt-0.5">{t('customers.conversations.noMessages')}</p>
         )}
       </div>
     </div>
@@ -154,6 +165,7 @@ function SummaryStrip({ summary }: { summary: ConversationSummary }) {
 }
 
 function ItemBody({ body }: { body: string }) {
+  const t = useTranslations('admin.customers')
   const [expanded, setExpanded] = useState(false)
   const [clamped, setClamped] = useState(false)
   const ref = useRef<HTMLParagraphElement>(null)
@@ -185,11 +197,11 @@ function ItemBody({ body }: { body: string }) {
         >
           {expanded ? (
             <>
-              <ChevronUp className="w-3 h-3" /> Show less
+              <ChevronUp className="w-3 h-3" /> {t('customers.conversations.showLess')}
             </>
           ) : (
             <>
-              <ChevronDown className="w-3 h-3" /> Show more
+              <ChevronDown className="w-3 h-3" /> {t('customers.conversations.showMore')}
             </>
           )}
         </button>
@@ -199,8 +211,17 @@ function ItemBody({ body }: { body: string }) {
 }
 
 function FeedItem({ item, phone }: { item: ConversationItem; phone: string | null }) {
-  const { Icon, label } = CHANNEL_META[item.channel]
-  const dir = DIRECTION_BADGE[item.direction]
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
+  const Icon = CHANNEL_ICON[item.channel]
+  const label = channelLabel(item.channel, t)
+  const direction =
+    item.direction === 'inbound'
+      ? t('customers.conversations.in')
+      : item.direction === 'outbound'
+        ? t('customers.conversations.out')
+        : t('customers.conversations.internal')
+  const statusKey = `customers.conversations.failedStatus.${item.status}`
   const failed = item.status ? FAILED_STATUSES.has(item.status.toLowerCase()) : false
   return (
     <div className="flex gap-3 py-3 hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors">
@@ -210,16 +231,16 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground">{label}</span>
-          <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${dir.className}`}>{dir.label}</span>
+          <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${DIRECTION_BADGE[item.direction]}`}>{direction}</span>
           {item.actor && <span className="text-[11px] text-foreground-muted">{item.actor}</span>}
-          <span className="text-[11px] text-foreground-muted">· {relTime(item.at)}</span>
+          <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, locale)}</span>
           {failed && (
             <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">
-              {item.status}
+              {t.has(statusKey) ? t(statusKey) : item.status}
             </span>
           )}
           {item.href && (
-            <a href={item.href} className="text-foreground-muted hover:text-accent-500" title="Open linked record">
+            <a href={item.href} className="text-foreground-muted hover:text-accent-500" title={t('customers.conversations.openRecord')}>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
@@ -238,7 +259,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
             onClick={() => scrollToId('mailer')}
             className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
           >
-            <Reply className="w-3 h-3" /> Reply by email
+            <Reply className="w-3 h-3" /> {t('customers.conversations.replyEmail')}
           </button>
           {phone && (
             <button
@@ -246,6 +267,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
               onClick={() => scrollToId('engagement')}
               className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
             >
+              {/* i18n-ignore */}
               <Send className="w-3 h-3" /> WhatsApp
             </button>
           )}
@@ -276,6 +298,8 @@ export default function CustomerConversations({
   canWrite: boolean
   isBusiness?: boolean
 }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const [summary, setSummary] = useState<ConversationSummary | null>(null)
   const [filter, setFilter] = useState<'all' | ConversationChannel>('all')
   const [search, setSearch] = useState('')
@@ -287,8 +311,8 @@ export default function CustomerConversations({
   const waPhone = waOn ? phone : null
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search.trim()), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setDebounced(search.trim()), 300)
+    return () => clearTimeout(timer)
   }, [search])
 
   useEffect(() => {
@@ -318,7 +342,7 @@ export default function CustomerConversations({
         credentials: 'include',
         signal,
       })
-      if (!res.ok) throw new Error('Could not load conversations')
+      if (!res.ok) throw new Error(t('customers.conversations.loadFailed'))
       const data = await res.json()
       cursors.current[page + 1] = data.nextBefore ?? null
       return { rows: data.items || [], hasMore: !!data.nextBefore }
@@ -329,18 +353,18 @@ export default function CustomerConversations({
   const groups = useMemo(() => {
     const byDay = new Map<string, ConversationItem[]>()
     for (const item of items) {
-      const g = dayGroup(item.at)
+      const g = dayGroup(item.at, t, locale)
       if (!byDay.has(g)) byDay.set(g, [])
       byDay.get(g)!.push(item)
     }
     return [...byDay.entries()]
-  }, [items])
+  }, [items, t, locale])
 
-  const filters = useMemo(() => filtersFor(isBusiness, { sms: smsOn, whatsapp: waOn }), [isBusiness, smsOn, waOn])
+  const filters = useMemo(() => filtersFor(isBusiness, { sms: smsOn, whatsapp: waOn }, t), [isBusiness, smsOn, waOn, t])
 
   return (
     <div>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Conversation history</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('customers.conversations.title')}</h2>
 
       {summary && <SummaryStrip summary={summary} />}
 
@@ -368,7 +392,7 @@ export default function CustomerConversations({
         type="search"
         value={search}
         onChange={e => setSearch(e.target.value)}
-        placeholder="Search messages"
+        placeholder={t('customers.conversations.search')}
         className="w-full mb-4 rounded-lg border border-border-default bg-surface px-3 h-control text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
       />
 
@@ -387,7 +411,7 @@ export default function CustomerConversations({
       ) : list.error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{list.error}</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-foreground-muted">No messages found.</p>
+        <p className="text-sm text-foreground-muted">{t('customers.conversations.noneFound')}</p>
       ) : (
         <>
         <div className="space-y-5 max-h-[700px] overflow-y-auto pr-1">
@@ -401,7 +425,11 @@ export default function CustomerConversations({
                   thread.length > 1 ? (
                     <div key={`${group}-${ti}`} className="py-1">
                       <p className="text-[11px] font-medium text-foreground-secondary py-1">
-                        {thread[0].threadLabel || CHANNEL_META[thread[0].channel].label} · {thread.length} messages
+                        {t('customers.conversations.thread', {
+                          label: thread[0].threadLabel || channelLabel(thread[0].channel, t),
+                          count: thread.length,
+                          n: String(thread.length),
+                        })}
                       </p>
                       <div className="pl-3 border-l-2 border-border-default">
                         {thread.map(item => (
@@ -417,7 +445,7 @@ export default function CustomerConversations({
             </div>
           ))}
         </div>
-        <Pager control={list.pager} noun="messages" />
+        <Pager control={list.pager} noun={t('customers.conversations.noun')} />
         </>
       )}
     </div>

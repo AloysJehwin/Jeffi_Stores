@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { Phone } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import AdminSupportChat from '@/components/admin/AdminSupportChat'
 import WhatsAppEngagement from '@/components/admin/WhatsAppEngagement'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -24,6 +25,7 @@ function Modal({
   title: string
   children: React.ReactNode
 }) {
+  const t = useTranslations('admin.customers')
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -48,7 +50,7 @@ function Modal({
             type="button"
             onClick={onClose}
             className="max-md:relative max-md:hit-44 text-foreground-muted hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-surface-secondary"
-            aria-label="Close"
+            aria-label={t('customers.engagement.close')}
           >
             {/* X */}
             <svg viewBox="0 0 20 20" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -84,6 +86,7 @@ function HeadsetIcon({ className }: { className?: string }) {
 }
 
 function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpen?: boolean }) {
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(!!autoOpen)
   const [hasActive, setHasActive] = useState(false)
 
@@ -117,7 +120,7 @@ function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpe
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
             <HeadsetIcon className="w-4 h-4 text-foreground-secondary group-hover:text-foreground transition-colors" />
-            <span className="text-xs font-semibold text-foreground">Support Chat</span>
+            <span className="text-xs font-semibold text-foreground">{t('customers.engagement.supportChat')}</span>
           </div>
           <svg
             viewBox="0 0 16 16"
@@ -134,12 +137,12 @@ function SupportChatChip({ customerId, autoOpen }: { customerId: string; autoOpe
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasActive ? 'bg-green-500' : 'bg-foreground-muted/30'}`}
           />
           <span className="text-[10px] text-foreground-muted">
-            {hasActive ? 'Active session' : 'No active session'}
+            {hasActive ? t('customers.engagement.activeSession') : t('customers.engagement.noSession')}
           </span>
         </div>
       </button>
 
-      <Modal open={open} onClose={handleClose} title="Support Chat">
+      <Modal open={open} onClose={handleClose} title={t('customers.engagement.supportChat')}>
         <AdminSupportChat customerId={customerId} />
       </Modal>
     </>
@@ -155,6 +158,7 @@ function WhatsAppChip({
   phone: string | null
   marketingOptOut?: boolean
 }) {
+  const t = useTranslations('admin.customers')
   const [open, setOpen] = useState(false)
   const hasPhone = !!phone
   const handleClose = useCallback(() => setOpen(false), [])
@@ -169,6 +173,7 @@ function WhatsAppChip({
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
             <Phone className="w-4 h-4 text-green-600 dark:text-green-400 group-hover:text-green-700 dark:group-hover:text-green-300 transition-colors" />
+            {/* i18n-ignore */}
             <span className="text-xs font-semibold text-foreground">WhatsApp</span>
           </div>
           <svg
@@ -186,12 +191,12 @@ function WhatsAppChip({
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasPhone ? 'bg-green-500' : 'bg-foreground-muted/30'}`}
           />
           <span className="text-[10px] text-foreground-muted truncate max-w-[90px]" title={phone ?? undefined}>
-            {hasPhone ? phone : 'No number on file'}
+            {hasPhone ? phone : t('customers.engagement.noNumber')}
           </span>
         </div>
       </button>
 
-      <Modal open={open} onClose={handleClose} title="WhatsApp Engagement">
+      <Modal open={open} onClose={handleClose} title={t('customers.engagement.whatsappTitle')}>
         <WhatsAppEngagement customerId={customerId} phone={phone} marketingOptOut={marketingOptOut} forceOpen />
       </Modal>
     </>

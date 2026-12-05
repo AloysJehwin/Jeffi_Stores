@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 
@@ -24,29 +26,32 @@ interface LoyaltyView {
 const inputClass =
   'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
-function entryLabel(entry: LedgerEntry): string {
-  const order = entry.orderNumber ? `Order ${entry.orderNumber}` : 'Order'
+type T = ReturnType<typeof useTranslations<'admin.customers'>>
+
+function entryLabel(entry: LedgerEntry, t: T): string {
+  const order = entry.orderNumber
+  const code = entry.couponCode
   switch (entry.reason) {
     case 'order_earn':
-      return order
+      return order ? t('customers.loyalty.order', { order }) : t('customers.loyalty.orderPlain')
     case 'order_reversal':
-      return `${order} returned or cancelled`
+      return order ? t('customers.loyalty.orderReturned', { order }) : t('customers.loyalty.orderReturnedPlain')
     case 'redeem':
-      return `Redeemed ${entry.couponCode ?? 'for a coupon'}`
+      return code != null ? t('customers.loyalty.redeemed', { code }) : t('customers.loyalty.redeemedPlain')
     case 'redeem_refund':
-      return `Points returned for ${entry.couponCode ?? 'a coupon'}`
+      return code != null ? t('customers.loyalty.refunded', { code }) : t('customers.loyalty.refundedPlain')
     case 'referral':
-      return entry.orderNumber ? `Referral reward (friend's order ${entry.orderNumber})` : 'Referral reward'
+      return order ? t('customers.loyalty.referral', { order }) : t('customers.loyalty.referralPlain')
     case 'referral_reversal':
-      return entry.orderNumber
-        ? `Referral reward taken back (friend's order ${entry.orderNumber} returned)`
-        : 'Referral reward taken back'
+      return order ? t('customers.loyalty.referralBack', { order }) : t('customers.loyalty.referralBackPlain')
     default:
-      return entry.note || 'Adjustment'
+      return entry.note || t('customers.loyalty.adjustment')
   }
 }
 
 export default function CustomerLoyaltyCard({ customerId }: { customerId: string }) {
+  const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const canWrite = useCanWrite('customers')
   const { showToast } = useToast()
   const [view, setView] = useState<LoyaltyView | null>(null)
@@ -84,15 +89,15 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) {
-        showToast(body?.error || 'Could not adjust points', 'error')
+        showToast(body?.error || t('customers.loyalty.failed'), 'error')
         return
       }
       setView(body)
       setDelta('')
       setNote('')
-      showToast('Points adjusted', 'success')
+      showToast(t('customers.loyalty.adjusted'), 'success')
     } catch {
-      showToast('Could not adjust points', 'error')
+      showToast(t('customers.loyalty.failed'), 'error')
     } finally {
       setSaving(false)
     }
@@ -100,13 +105,13 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
 
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Loyalty</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('customers.loyalty.title')}</h2>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-2xl font-bold text-foreground">{view.account.points.toLocaleString('en-IN')}</p>
+        <p className="text-2xl font-bold text-foreground">{formatNumber(view.account.points)}</p>
         <span className="text-sm font-medium text-foreground-secondary">{view.account.tierName}</span>
       </div>
       <p className="text-xs text-foreground-muted">
-        points, {view.account.lifetimePoints.toLocaleString('en-IN')} ever earned
+        {t('customers.loyalty.everEarned', { n: formatNumber(view.account.lifetimePoints) })}
       </p>
 
       {view.ledger.length > 0 && (
@@ -114,14 +119,14 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
           {view.ledger.slice(0, 6).map(entry => (
             <li key={entry.id} className="flex items-start justify-between gap-3 text-xs">
               <span className="text-foreground-secondary">
-                {entryLabel(entry)}
+                {entryLabel(entry, t)}
                 <span className="block text-foreground-muted">
-                  {new Date(entry.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                  {formatDate(entry.createdAt, locale, { day: 'numeric', month: 'short' })}
                 </span>
               </span>
               <span className={`shrink-0 tabular-nums ${entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}`}>
                 {entry.delta > 0 ? '+' : ''}
-                {entry.delta.toLocaleString('en-IN')}
+                {formatNumber(entry.delta)}
               </span>
             </li>
           ))}
@@ -131,21 +136,21 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
       {canWrite && view.eligible && (
         <form onSubmit={adjust} className="mt-4 pt-4 border-t border-border-default space-y-2">
           <label htmlFor="loyalty-delta" className="block text-xs font-medium text-foreground-secondary">
-            Adjust points
+            {t('customers.loyalty.adjust')}
           </label>
           <input
             id="loyalty-delta"
             inputMode="numeric"
             value={delta}
             onChange={e => setDelta(e.target.value.replace(/[^\d-]/g, '').slice(0, 8))}
-            placeholder="50 or -50"
+            placeholder={t('customers.loyalty.deltaPlaceholder')}
             className={inputClass}
           />
           <input
             value={note}
             onChange={e => setNote(e.target.value.slice(0, 500))}
-            placeholder="Reason (kept in the history)"
-            aria-label="Reason for the adjustment"
+            placeholder={t('customers.loyalty.reasonPlaceholder')}
+            aria-label={t('customers.loyalty.reasonLabel')}
             className={inputClass}
           />
           <button
@@ -153,7 +158,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
             disabled={!valid || saving}
             className="w-full px-3 h-control-sm text-sm font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
           >
-            {saving ? 'Applying' : 'Apply'}
+            {saving ? t('customers.loyalty.applying') : t('customers.loyalty.apply')}
           </button>
         </form>
       )}
