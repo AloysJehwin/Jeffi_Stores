@@ -3,7 +3,7 @@ import { resolveRecipientLocale } from '@jeffi/i18n'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { getProgramState } from '../program-state'
-import { mayReach } from '../reach'
+import { isTestNumber, mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
 import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
@@ -438,7 +438,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?
   if (!voiceServiceUrl()) return { reschedule: new Date(now.getTime() + 30 * 60_000), reason: 'voice_not_configured' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!state || !mayReach(state, contact.phone)) return { fail: 'program_disabled' }
-  if (!inCallingWindow(now, state)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
+  if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
   if (contact.dnd_status === 'dnd') return { fail: 'dnd' }
   if (contact.status === 'suppressed' || (await isSuppressed(contact.phone))) return { fail: 'suppressed' }
   const { provider, settings } = await readVoiceSettings()
@@ -638,7 +638,7 @@ async function startJob(job: JobRow, now: Date, sum: JobsRun): Promise<void> {
   if (await stopped(contact)) return cancel('opted_out')
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!state || !mayReach(state, contact.phone)) return deferJob(job, new Date(now.getTime() + 3600_000), now, sum)
-  if (!inCallingWindow(now, state)) return deferJob(job, nextWindowTime(now, state), now, sum)
+  if (!inCallingWindow(now, state) && !isTestNumber(state, contact.phone)) return deferJob(job, nextWindowTime(now, state), now, sum)
   const voiceFirst = meta.flow !== 'whatsapp_only' && meta.channels.includes('voice')
   if (meta.purpose === 'promotional') {
     if (contact.dnd_status === 'dnd') return cancel('dnd')

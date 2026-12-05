@@ -545,6 +545,12 @@ describe('dialAgentCall', () => {
     expect(h.place).not.toHaveBeenCalled()
   })
 
+  it('rings a test number outside calling hours', async () => {
+    h.getProgramState.mockResolvedValueOnce(state({ test_numbers: ['+919876543210'] }))
+    expect(await dial({}, new Date('2026-11-27T16:30:00Z'))).toEqual({ callId: expect.any(String) })
+    expect(h.place).toHaveBeenCalled()
+  })
+
   it('refuses DND and suppressed numbers', async () => {
     expect(await dial({ dnd_status: 'dnd' })).toEqual({ fail: 'dnd' })
     h.isSuppressed.mockResolvedValue(true)

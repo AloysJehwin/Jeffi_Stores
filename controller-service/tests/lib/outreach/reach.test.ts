@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mayReach } from '@controller/lib/outreach/reach'
+import { isTestNumber, mayReach } from '@controller/lib/outreach/reach'
 
 describe('mayReach', () => {
   const tests = ['+919876543210']
@@ -14,5 +14,13 @@ describe('mayReach', () => {
   it('a missing state reaches no one', () => {
     expect(mayReach(null, '+919876543210')).toBe(false)
     expect(mayReach(undefined, '+919876543210')).toBe(false)
+  })
+})
+
+describe('isTestNumber', () => {
+  it('is one of the program test numbers; a missing state has none', () => {
+    expect(isTestNumber({ test_numbers: ['+919876543210'] }, '+919876543210')).toBe(true)
+    expect(isTestNumber({ test_numbers: ['+919876543210'] }, '+919000000000')).toBe(false)
+    expect(isTestNumber(null, '+919876543210')).toBe(false)
   })
 })
