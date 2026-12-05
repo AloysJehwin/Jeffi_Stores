@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Showcase · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav">
+<a href="../index.html">Overview</a>
+<a href="../platform/infrastructure.html">Infrastructure</a>
+<a href="../platform/request-flows.html">Request flows</a>
+<a href="../services/storefront.html">Storefront</a>
+<a href="../services/admin.html">Admin</a>
+<a href="../services/business.html">Business</a>
+<a href="../services/showcase.html" aria-current="page">Showcase</a>
+<a href="../services/store-core.html">Store core</a>
+<a href="../services/mobile.html">Mobile</a>
+<a href="../services/controller.html">Controller</a>
+<a href="../services/messaging.html">Messaging</a>
+<a href="../services/document.html">Documents</a>
+<a href="../services/public-api.html">Public API</a>
+<a href="../services/voice.html">Voice</a>
+<a href="../services/ai-platform.html">AI platform</a>
+<a href="../services/packages.html">Shared packages</a>
+</nav>
+</header>
+<main class="page">
+<h1>Showcase service</h1>
+<p class="lede">One-page business websites. A business that does not need a full store gets a single page with its details, sections and a contact form, on its own address. One shared deployment serves every Showcase site.</p>
+
+<section id="what">
+<h2>What it does and who uses it</h2>
+<p><code>showcase-service</code> is a small Next.js app built on <a href="store-core.html">store core</a>. Unlike the other store apps it is not per store: the platform runs one deployment, and the request's host decides which site it renders.</p>
+<p><span class="tag">Next.js 15</span> <span class="tag">React</span> <span class="tag">TypeScript</span> <span class="tag">PostgreSQL</span> <span class="tag">Redis</span> <span class="tag">One deployment for all sites</span></p>
+<div class="grid">
+<div class="card"><h3>Visitors</h3><p>See the published page, send the contact form and are counted by a small tracker (sessions and events).</p></div>
+<div class="card"><h3>Site owners</h3><p>Build and edit the site in the console at <code>ecom.jeffistores.in</code> (the <a href="controller.html">controller</a>): details, design studio, publishing, domain, leads and analytics.</p></div>
+<div class="card"><h3>Outreach</h3><p>The controller's outreach flow can start a draft site and apply a ready-made theme to it, so a prospect sees a preview while the call goes on.</p></div>
+</div>
+<h3>How a site is reached</h3>
+<table>
+<thead><tr><th>Address</th><th>How it routes</th></tr></thead>
+<tbody>
+<tr><td><code>site-{slug}.jeffistores.in</code></td><td>One Traefik IngressRoute matches every <code>site-*</code> host (priority 100, above the store catch-all) and sends it to the showcase service. The wildcard certificate covers it. No store slug may start with <code>site</code>, so no store claims these hosts.</td></tr>
+<tr><td>The owner's own domain, and its <code>www.</code></td><td>Connected or bought in the console. Once its DNS checks pass (status <code>cert-pending</code> or <code>verified</code>), the controller renders a cert-manager Certificate (HTTP-01) and an IngressRoute for it in the <code>jeffi</code> namespace, pointing at the showcase service (<code>controller-service/src/lib/domains/showcase-routes.ts</code>).</td></tr>
+<tr><td><code>/preview?t=…</code> on the site's own host</td><td>A no-login preview link for a draft. The token must belong to the site this host serves.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="runs">
+<h2>Where it runs</h2>
+<dl class="kv">
+<dt>Deployment</dt><dd><code>jeffi-stores-showcase-service</code> in namespace <code>jeffi</code>, port 3000</dd>
+<dt>Copies</dt><dd>HorizontalPodAutoscaler from 1 to 2 (targets 700m CPU and 430Mi); PodDisruptionBudget allows 1 unavailable</dd>
+<dt>Resources</dt><dd>Requests 25m CPU and 256Mi; limits 1000m and 512Mi; <code>NODE_OPTIONS=--max-old-space-size=384</code></dd>
+<dt>Probes</dt><dd><code>/api/health</code> and <code>/api/ready</code>, with <code>Host: localhost</code></dd>
+<dt>Edge middlewares</dt><dd><code>strip-client-cert</code> and <code>compress</code></dd>
+<dt>Per store</dt><dd>None. Store tenants never run a showcase pod.</dd>
+<dt>Locally</dt><dd><code>npm run dev:app:showcase</code> on port 3014; sites answer on <code>site-{slug}.localhost</code></dd>
+</dl>
+<p>Every path on a Showcase host belongs to this app, so it serves <code>/_next/</code> itself and has no asset prefix (<code>next.config.js</code> deletes it). Cluster details are on the <a href="../platform/infrastructure.html">Infrastructure</a> page.</p>
+</section>
+
+<section id="inside">
+<h2>Inside the service</h2>
+<h3>Pages and routes</h3>
+<table>
+<thead><tr><th>Path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>/</code> (<code>page.tsx</code>)</td><td>The site for this host. A draft or unknown host gets 404. A paused site, or one whose workspace is suspended, shows the <code>Paused</code> page. A live site renders its published page and sections.</td></tr>
+<tr><td><code>/preview</code>, <code>/preview/state</code>, <code>/preview/og.png</code></td><td>The token preview. It reads the site row fresh (not the host cache), so a draft shows. Served with <code>no-referrer</code>, <code>noindex</code> and <code>no-store</code>.</td></tr>
+<tr><td><code>/api/leads</code></td><td>The contact form. Accepts JSON or a plain form post, keeps at most 16 KB, has a honeypot field, and limits each visitor to 5 leads per site per 10 minutes and 20 per day. Only live sites take leads.</td></tr>
+<tr><td><code>/api/track</code></td><td>The tracker's beacon: one event per call, live sites only, no bots or prefetches, 4 KB body cap; each visitor may send 240 events to a site per 10 minutes and 3000 in a day.</td></tr>
+<tr><td><code>/og.png</code>, <code>robots.ts</code>, <code>sitemap.ts</code></td><td>Share image, robots and sitemap for the site.</td></tr>
+<tr><td><code>/api/health</code>, <code>/api/ready</code></td><td>Probes.</td></tr>
+</tbody>
+</table>
+<h3>Library</h3>
+<ul>
+<li><code>lib/site.ts</code>: finds the site for a host and caches it per host for one minute (up to 5000 hosts), so a publish, pause or edit shows within a minute.</li>
+<li><code>lib/preview.ts</code>: checks preview tokens and that the host serves the token's site.</li>
+<li><code>lib/notify.ts</code>: emails each lead to the site's owner, with a link to the leads page in the console.</li>
+<li><code>lib/rate-limit.ts</code>: fixed-window counters in Redis, shared by every pod, or in the process when Redis does not answer.</li>
+<li><code>lib/track.ts</code>, <code>lib/geo.ts</code>, <code>lib/seo.ts</code>, <code>lib/links.ts</code>, <code>lib/share-image.tsx</code>.</li>
+</ul>
+<h3>Lifecycle and billing</h3>
+<p>The site's lifecycle lives in <code>packages/store-core/src/lib/showcase/store.ts</code> and the controller. A site is a <code>draft</code> until its first publish, then <code>live</code>, and can be <code>paused</code> by the owner or for non-payment. Hosting is free for <code>SHOWCASE_TRIAL_DAYS</code> from the first publish, then it is a <code>showcase_site</code> line on the workspace's subscription. The controller's billing sweep pauses a site whose trial ended unpaid, and a later charge brings it back (<code>controller-service/src/lib/showcase/billing.ts</code>).</p>
+<h3>Background work</h3>
+<p>The app runs no crons (<code>IN_PROCESS_CRON=false</code>). Owner emails are sent after the response, with Next.js <code>after()</code>, so a slow mail never holds up the visitor. The outbox relay starts at boot, as in every store-core app, and does work only when <code>EVENT_OUTBOX=1</code>.</p>
+<p>Admin scopes do not apply here: the service has no signed-in users. Owners manage their sites in the console.</p>
+</section>
+
+<section id="data">
+<h2>Data it owns</h2>
+<p>All 5 tables are in <code>showcase-service/database/platform-only/</code>: they exist only in the flagship database, never in a store's own database. The service reads and writes them through the control-plane pool (<code>controlPlanePool()</code>).</p>
+<table>
+<thead><tr><th>File</th><th>Tables</th><th>Set</th></tr></thead>
+<tbody>
+<tr><td><code>platform-only/tables/showcase.sql</code></td><td><code>showcase_sites</code> (slug, owner, workspace, status, business details, content, published page, custom domain), <code>showcase_leads</code> (contact form messages)</td><td>platform-only</td></tr>
+<tr><td><code>platform-only/tables/analytics.sql</code></td><td><code>showcase_sessions</code>, <code>showcase_events</code> (the tracker's visits and events)</td><td>platform-only</td></tr>
+<tr><td><code>platform-only/tables/preview-tokens.sql</code></td><td><code>showcase_preview_tokens</code></td><td>platform-only</td></tr>
+</tbody>
+</table>
+<p>A site's own domain is a row in the controller's <code>tenant_custom_domains</code> with <code>showcase_site_id</code> set; bought domains go through <code>tenant_domain_orders</code>.</p>
+</section>
+
+<section id="talks">
+<h2>How it talks to others</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  V["Visitor"] --> T["Traefik: site-slug host or own domain"]
+  T --> S["jeffi-stores-showcase-service"]
+  S -->|"controlPlanePool"| DB[("Flagship DB: showcase_* tables")]
+  S --> R[("Redis: rate limits")]
+  S -->|"lead email"| SES["Amazon SES"]
+  O["Owner in the console"] --> C["Controller"]
+  C -->|"publish, pause, domains"| DB
+  C -->|"Certificate and IngressRoute for own domains"| K["Kubernetes API"]
+</pre>
+<figcaption>The showcase pod only reads and writes its rows; the controller does publishing, billing and domains.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Peer</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Flagship database</td><td>Site rows, leads, analytics and preview tokens, through the control-plane pool.</td></tr>
+<tr><td>Controller</td><td>Owns the builder and studio, publishing (it copies the studio's page onto the site row), billing and custom domains. The showcase service never calls it.</td></tr>
+<tr><td>Redis</td><td>Shared rate-limit counters.</td></tr>
+<tr><td>Amazon SES</td><td>Lead emails to the owner, through store core's audited mail sender.</td></tr>
+<tr><td>messaging-service</td><td>The deployment sets <code>MESSAGING_URL</code>, like the other store-core apps.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sequence">
+<h2>One request end to end: a visitor sends the contact form</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant V as Visitor's browser
+  participant T as Traefik
+  participant S as Showcase pod
+  participant R as Redis
+  participant DB as Flagship DB
+  participant M as Amazon SES
+  V->>T: POST /api/leads on site-slug host
+  T->>S: site-* rule
+  S->>DB: site for this host (cached for a minute)
+  S->>S: live? body under 16 KB? honeypot empty? fields valid?
+  S->>R: count this visitor for the site and for the day
+  S->>DB: link the visit, INSERT showcase_leads
+  S-->>V: 200, or 303 back to the page for a plain form post
+  S->>M: after the response, email the lead to the owner
+</pre>
+<figcaption>A lead is saved first, then mailed to the owner.</figcaption>
+</figure>
+</section>
+
+<section id="config">
+<h2>Configuration</h2>
+<p>Names only.</p>
+<dl class="kv">
+<dt>Secrets</dt><dd><code>SM_SECRET_ID</code> (<code>jeffi/store</code>), <code>SM_SECRET_FALLBACK_ID</code></dd>
+<dt>Database</dt><dd><code>DATABASE_URL</code>, <code>CONTROL_PLANE_DATABASE_URL</code> (read through store core)</dd>
+<dt>Cache</dt><dd><code>REDIS_URL</code>, <code>REDIS_PASSWORD</code></dd>
+<dt>Mail</dt><dd><code>SES_SMTP_USER</code>, <code>SES_SMTP_PASSWORD</code></dd>
+<dt>Peers</dt><dd><code>MESSAGING_URL</code></dd>
+<dt>Crons</dt><dd><code>IN_PROCESS_CRON</code> (false)</dd>
+<dt>Runtime</dt><dd><code>WEB_CONCURRENCY</code>, <code>NODE_OPTIONS</code>, <code>OTEL_*</code></dd>
+</dl>
+</section>
+
+<section id="scaling">
+<h2>Scaling and failure behaviour</h2>
+<ul>
+<li><strong>One pod for every site.</strong> It scales from 1 to 2 copies on CPU and memory. Pages are rendered per request (<code>force-dynamic</code>), with the per-host site lookup cached in memory for a minute.</li>
+<li><strong>Abuse limits.</strong> The contact form and the tracker cap body size and count per visitor. If Redis is down, each pod counts on its own, so limits get looser rather than blocking visitors.</li>
+<li><strong>If the flagship database is down</strong>, no site can be resolved and pages fail. Store tenants are not affected: their storefronts use their own databases.</li>
+<li><strong>If mail fails</strong>, the lead is already saved and shows in the console; the error is logged.</li>
+<li><strong>Unpaid or suspended</strong> sites show the paused page and take no leads or tracking.</li>
+</ul>
+</section>
+
+<section id="source">
+<h2>Source map</h2>
+<ul>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/showcase-service/src">showcase-service/src</a>: pages, API routes and library</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/showcase-service/database/platform-only">showcase-service/database/platform-only</a>: the showcase tables</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/showcase/store.ts">packages/store-core/src/lib/showcase/store.ts</a>: site rows, lifecycle and leads</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/showcase/domain.ts">packages/store-core/src/lib/showcase/domain.ts</a>: own domains</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/showcase-builder/publish.ts">controller-service/src/lib/showcase-builder/publish.ts</a>: publishing</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/showcase/billing.ts">controller-service/src/lib/showcase/billing.ts</a>: trial and hosting billing</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/controller-service/src/lib/domains/showcase-routes.ts">controller-service/src/lib/domains/showcase-routes.ts</a>: routes and certificates for own domains</li>
+<li><a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/deploy/k8s/platform/48-showcase-service.yaml">deploy/k8s/platform/48-showcase-service.yaml</a>: deployment and the <code>site-*</code> route</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>
