@@ -43,7 +43,7 @@ describe('KybBadge (states)', () => {
 describe('KybBlocked (render + actions)', () => {
   const block: KybBlock = {
     error: 'KYB incomplete for this store',
-    missing: { store: [{ item: 'pan', label: 'PAN card', problem: 'not uploaded' }], messaging: [{ item: 'use', label: 'Use case' }] },
+    missing: { store: [{ item: 'pan', label: 'PAN', problem: 'not uploaded' }], messaging: [{ item: 'use', label: 'Use case' }] },
   }
 
   it('lists each missing item under its mapped service label', () => {
@@ -51,7 +51,7 @@ describe('KybBlocked (render + actions)', () => {
     expect(screen.getByText('The KYB isn’t complete for Online store and Messaging API.')).toBeInTheDocument()
     expect(screen.getByText('Online store')).toBeInTheDocument()
     expect(screen.getByText('Messaging API')).toBeInTheDocument()
-    expect(screen.getByText('PAN card: not uploaded')).toBeInTheDocument()
+    expect(screen.getByText('PAN: not uploaded')).toBeInTheDocument()
     expect(screen.getByText('Use case')).toBeInTheDocument()
   })
 

@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 const uploadKyc = vi.fn<(...a: any[]) => any>()
 vi.mock('@controller/app/(ecom)/ecom/onboard/CompliancePanel', () => ({
   uploadKyc: (...a: any[]) => uploadKyc(...a),
+  uploadErrorText: (message: string) => message,
   FileField: ({ id, label, fileName, onFile, onRemove }: any) => (
     <div>
       <label htmlFor={id}>{label}</label>
