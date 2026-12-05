@@ -3,6 +3,7 @@
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
 import { btnGhost, Tabs } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -10,7 +11,7 @@ import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
-import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
+import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { formatCid } from '@/lib/google-ads/format'
 import type { AdsConnectionStatus } from '@/lib/google-ads/connection'
@@ -24,7 +25,7 @@ import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
 import ConversionsView from './_components/ConversionsView'
 import ExperimentsView from './_components/ExperimentsView'
 import AudiencesView from './_components/AudiencesView'
-import { GoogleAdsTabLoading } from './_components/skeletons'
+import { GoogleAdsTabLoading, statusText } from './_components/skeletons'
 import {
   OverviewView,
   CampaignsView,
@@ -39,30 +40,9 @@ import {
 
 type PageTab = AdsTab | 'drafts'
 
-const TABS: { id: PageTab; label: ReactNode }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'adgroups', label: 'Ad groups & ads' },
-  { id: 'keywords', label: 'Keywords & search terms' },
-  { id: 'products', label: 'Products' },
-  { id: 'locations', label: 'Locations' },
-  { id: 'recommendations', label: 'Recommendations' },
-  { id: 'changes', label: 'Change history' },
-  { id: 'conversions', label: 'Conversions' },
-  { id: 'experiments', label: 'Experiments' },
-  { id: 'audiences', label: 'Audiences' },
-  { id: 'sync', label: 'Sync status' },
-  { id: 'drafts', label: <DraftsTabLabel type="google_ads_campaign" /> },
-]
+const TAB_IDS: PageTab[] = ['overview', 'campaigns', 'adgroups', 'keywords', 'products', 'locations', 'recommendations', 'changes', 'conversions', 'experiments', 'audiences', 'sync', 'drafts']
 
 const PRESETS = [7, 14, 30, 90]
-
-const VIA_LABEL: Record<string, string> = {
-  oauth: 'Google sign-in',
-  manual: 'entered manually',
-  manager: 'managed by the platform',
-  platform: 'platform service account',
-}
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 function lastDays(n: number) {
@@ -73,11 +53,11 @@ function lastDays(n: number) {
 }
 
 const ERRORS: Record<string, string> = {
-  not_configured: 'Google Ads sign-in is not configured on this platform.',
-  bad_state: 'The sign-in link expired or was tampered with. Try again.',
-  scope_not_granted: 'Google Ads access was not granted. Allow it on the Google consent screen.',
-  access_denied: 'Sign-in was cancelled.',
-  missing_params: 'Google returned without a code. Try again.',
+  not_configured: 'notConfigured',
+  bad_state: 'badState',
+  scope_not_granted: 'scopeNotGranted',
+  access_denied: 'accessDenied',
+  missing_params: 'missingParams',
 }
 
 export default function GoogleAdsClient({
@@ -89,11 +69,13 @@ export default function GoogleAdsClient({
   currency: string
   hasData: boolean
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as PageTab | null
   const resumeDraft = searchParams.get('draft')
-  const [tab, setTabState] = useState<PageTab>(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'overview')
+  const [tab, setTabState] = useState<PageTab>(tabParam && TAB_IDS.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState(initialStatus)
   const [range, setRange] = useState(() => lastDays(30))
   const [data, setData] = useState<any>(null)
@@ -119,15 +101,21 @@ export default function GoogleAdsClient({
     if (!connected) return
     if (connected === '0') {
       const name = oauthNetworkName(searchParams.get('provider'), 'Google Ads')
-      setBanner({ ok: false, text: oauthFailureText(name, searchParams.get('error') || 'exchange_failed', ERRORS) })
+      const error = searchParams.get('error') || 'exchange_failed'
+      let detail = error
+      try {
+        detail = decodeURIComponent(error)
+      } catch {}
+      const reason = ERRORS[error]
+      setBanner({ ok: false, text: reason ? t('googleAds.page.connectFailedReason', { name, reason: t(`googleAds.page.errors.${reason}`) }) : t('googleAds.page.connectFailedDetail', { name, detail }) })
     } else if (searchParams.get('pick')) {
-      setBanner({ ok: true, text: 'Signed in with Google. Now choose the account in the gear (top right).' })
+      setBanner({ ok: true, text: t('googleAds.page.signedInPick') })
     }
     if (connected === '0' || searchParams.get('pick')) setGearOpen(true)
     const url = new URL(window.location.href)
     ;['connected', 'provider', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
-  }, [searchParams])
+  }, [searchParams, t])
 
   const refreshStatus = useCallback(async () => {
     const r = await fetch('/api/admin/google-ads/connection', { credentials: 'include' })
@@ -143,12 +131,12 @@ export default function GoogleAdsClient({
     fetch(`/api/admin/google-ads/report?${qs}`, { credentials: 'include' })
       .then(async r => {
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.error || 'Failed to load')
+        if (!r.ok) throw new Error(d.error || t('googleAds.page.loadFailed'))
         setData(d.data)
       })
       .catch(e => setLoadError(e.message))
       .finally(() => setLoading(false))
-  }, [tab, range, connected, reloadKey])
+  }, [tab, range, connected, reloadKey, t])
 
   function setTab(next: PageTab) {
     setData(null)
@@ -164,26 +152,26 @@ export default function GoogleAdsClient({
       if (kind === 'test') {
         const r = await fetch('/api/admin/google-ads/test', { credentials: 'include' })
         const d = await r.json().catch(() => ({}))
-        setBanner({ ok: !!d.ok, text: d.message || d.error || 'Test failed' })
+        setBanner({ ok: !!d.ok, text: d.message || d.error || t('googleAds.page.testFailed') })
       } else if (kind === 'sync') {
         const r = await fetch('/api/admin/google-ads/sync', { method: 'POST', credentials: 'include' })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) setBanner({ ok: false, text: d.error || 'Sync failed' })
+        if (!r.ok) setBanner({ ok: false, text: d.error || t('googleAds.page.syncFailed') })
         else
           setBanner({
             ok: d.status !== 'error',
             warn: d.status !== 'success',
             text:
               d.status === 'success'
-                ? 'Synced the last 30 days from Google Ads.'
-                : `Sync ${d.status}: ${(d.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ')}`,
+                ? t('googleAds.page.synced')
+                : t('googleAds.page.syncStatus', { status: statusText(t, d.status, 'statusInline'), errors: (d.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ') }),
           })
       } else {
         const r = await fetch('/api/admin/google-ads/connection', { method: 'DELETE', credentials: 'include' })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) setBanner({ ok: false, text: d.error || 'Could not disconnect' })
+        if (!r.ok) setBanner({ ok: false, text: d.error || t('googleAds.page.disconnectFailed') })
         else {
-          setBanner({ ok: true, text: 'Google Ads disconnected. Synced reports are kept.' })
+          setBanner({ ok: true, text: t('googleAds.page.disconnected') })
           await refreshStatus()
         }
         setConfirmDisconnect(false)
@@ -198,17 +186,24 @@ export default function GoogleAdsClient({
   const canWrite = useCanWrite('google_ads')
 
   const state: ConnectionState = connected ? 'connected' : status.pendingAccount ? 'pending' : 'none'
-  const accountLine = connected
-    ? `${status.accountName || 'Account'} ${formatCid(status.customerId)}${
-        status.loginCustomerId ? ` · via manager ${formatCid(status.loginCustomerId)}` : ''
-      } · ${VIA_LABEL[status.connectedVia ?? 'oauth']}`
-    : 'Reporting and campaigns for your Google Ads account'
+  const accountName = status.accountName || t('googleAds.page.accountFallback')
+  const via = connected ? t(`googleAds.page.via.${status.connectedVia ?? 'oauth'}`) : ''
+  const accountLine = !connected
+    ? t('googleAds.page.subtitle')
+    : status.loginCustomerId
+      ? t('googleAds.page.accountLineManager', { name: accountName, id: formatCid(status.customerId), manager: formatCid(status.loginCustomerId), via })
+      : t('googleAds.page.accountLine', { name: accountName, id: formatCid(status.customerId), via })
+  const tabs: { id: PageTab; label: ReactNode }[] = TAB_IDS.map(id => ({
+    id,
+    label: id === 'drafts' ? <DraftsTabLabel type="google_ads_campaign" label={t('googleAds.tabs.drafts')} /> : t(`googleAds.tabs.${id}`),
+  }))
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <CurrentPageIcon />
           <div className="min-w-0">
+          {/* i18n-ignore: brand name */}
           <h1 className="text-2xl font-bold text-foreground">Google Ads</h1>
           <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2" title={accountLine}>
             {accountLine}
@@ -217,7 +212,7 @@ export default function GoogleAdsClient({
         </div>
         <div className="flex items-center gap-1">
           <ConnectionsGear
-            title="Google Ads connection"
+            title={t('googleAds.page.connectionTitle')}
             scope="google_ads"
             state={state}
             open={gearOpen}
@@ -227,19 +222,18 @@ export default function GoogleAdsClient({
             {connected && (
               <div className="rounded-xl border border-border-default p-4 space-y-2">
                 <p className="text-sm font-medium text-foreground">
-                  {status.accountName || 'Account'} <span className="text-foreground-muted">{formatCid(status.customerId)}</span>
+                  {accountName} <span className="text-foreground-muted">{formatCid(status.customerId)}</span>
                 </p>
                 <p className="text-xs text-foreground-muted">
-                  {status.loginCustomerId ? `Via manager ${formatCid(status.loginCustomerId)} · ` : ''}
-                  {VIA_LABEL[status.connectedVia ?? 'oauth']}
+                  {status.loginCustomerId ? t('googleAds.page.managerVia', { manager: formatCid(status.loginCustomerId), via }) : via}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button type="button" className={btnGhost} disabled={busy === 'test'} onClick={() => action('test')}>
-                    <PlugZap className="w-4 h-4" /> Test connection
+                    <PlugZap className="w-4 h-4" /> {t('googleAds.page.testConnection')}
                   </button>
                   {canWrite && (
                     <button type="button" className={btnGhost} onClick={() => setShowConnect(s => !s)}>
-                      <ArrowLeftRight className="w-4 h-4" /> Change account
+                      <ArrowLeftRight className="w-4 h-4" /> {t('googleAds.page.changeAccount')}
                     </button>
                   )}
                   {canWrite && status.connectedVia !== 'platform' && (
@@ -249,18 +243,18 @@ export default function GoogleAdsClient({
                       disabled={busy === 'disconnect'}
                       onClick={() => setConfirmDisconnect(true)}
                     >
-                      <Unplug className="w-4 h-4" /> Disconnect
+                      <Unplug className="w-4 h-4" /> {t('googleAds.page.disconnect')}
                     </button>
                   )}
                 </div>
                 {confirmDisconnect && (
                   <div className="rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm flex flex-wrap items-center gap-3">
-                    <span>Disconnect Google Ads? Syncing stops; reports already synced stay.</span>
+                    <span>{t('googleAds.page.disconnectConfirm')}</span>
                     <button type="button" onClick={() => action('disconnect')} className="control-sm bg-red-600 text-white hover:bg-red-700">
-                      Disconnect
+                      {t('googleAds.page.disconnect')}
                     </button>
                     <button type="button" onClick={() => setConfirmDisconnect(false)} className="text-xs text-foreground-muted">
-                      Cancel
+                      {tc('actions.cancel')}
                     </button>
                   </div>
                 )}
@@ -273,14 +267,12 @@ export default function GoogleAdsClient({
                   if (s) setStatus(s)
                   else refreshStatus()
                   setShowConnect(false)
-                  setBanner({ ok: true, text: 'Google Ads connected. Run Sync now to pull the last 30 days.' })
+                  setBanner({ ok: true, text: t('googleAds.page.connectedToast') })
                 }}
               />
             )}
             {!canWrite && !connected && (
-              <p className="text-sm text-foreground-muted">
-                Google Ads is not connected yet. An admin with Google Ads write access can connect it.
-              </p>
+              <p className="text-sm text-foreground-muted">{t('googleAds.page.notConnectedNoWrite')}</p>
             )}
             <OwnAppPanel family="google" onChange={refreshStatus} />
           </ConnectionsGear>
@@ -293,7 +285,7 @@ export default function GoogleAdsClient({
       {connected && (
         <>
           <Tabs
-            tabs={TABS}
+            tabs={tabs}
             value={tab}
             onChange={setTab}
             actions={
@@ -309,7 +301,7 @@ export default function GoogleAdsClient({
                   }}
                 />
                 {canWrite && (
-                  <IconButton icon={RefreshCw} label="Sync now (last 30 days)" busy={busy === 'sync'} onClick={() => action('sync')} />
+                  <IconButton icon={RefreshCw} label={t('googleAds.page.syncNow')} busy={busy === 'sync'} onClick={() => action('sync')} />
                 )}
               </>
             }
@@ -320,17 +312,17 @@ export default function GoogleAdsClient({
               <WizardDrafts
                 key={reloadKey}
                 endpoint="/api/admin/google-ads/campaign-drafts"
-                heading="Campaigns in progress"
+                heading={t('googleAds.drafts.heading')}
                 icon={<Megaphone className="h-4 w-4" />}
                 writeScope="google_ads_campaigns"
-                label={d => d.title || 'Untitled campaign'}
+                label={d => d.title || t('googleAds.drafts.untitled')}
                 detail={d => (d.campaign_type ? String(d.campaign_type).replace(/_/g, ' ').toLowerCase() : null)}
                 onResume={id => {
                   const params = new URLSearchParams(searchParams.toString())
                   params.set('draft', id)
                   router.replace(`${ap('/admin/google-ads')}?${params.toString()}`, { scroll: false })
                 }}
-                discardMessage="Nothing has been created in Google Ads."
+                discardMessage={t('googleAds.drafts.discardMessage')}
               />
             </PageDrafts>
           ) : (
@@ -347,20 +339,20 @@ export default function GoogleAdsClient({
                       onClick={() => setRange(r)}
                       className={`flex items-center px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
                     >
-                      {n}d
+                      {t('googleAds.page.days', { days: n })}
                     </button>
                   )
                 })}
               </div>
               <div className="flex items-center gap-2 text-xs text-foreground-muted">
                 <DatePicker value={range.from} max={range.to} onChange={v => v && setRange(r => ({ ...r, from: v }))} />
-                to
+                {t('googleAds.page.rangeTo')}
                 <DatePicker value={range.to} min={range.from} onChange={v => v && setRange(r => ({ ...r, to: v }))} />
               </div>
             </div>
 
             {!hasData && !data && (
-              <p className="text-sm text-foreground-muted">No data synced yet. Use Sync now (next to the tabs) to pull the last 30 days.</p>
+              <p className="text-sm text-foreground-muted">{t('googleAds.page.noData')}</p>
             )}
 
             {loadError ? (

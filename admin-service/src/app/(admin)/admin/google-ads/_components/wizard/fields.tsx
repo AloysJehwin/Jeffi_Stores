@@ -1,6 +1,7 @@
 'use client'
 
 import { type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { adTextLength } from '@/lib/google-ads/limits'
@@ -21,9 +22,10 @@ export function Field({ label, hint, children, className = '' }: { label: string
 }
 
 export function CharCount({ value, max }: { value: string; max: number }) {
+  const t = useTranslations('admin.marketing')
   const n = adTextLength(value)
   return (
-    <span className={`text-[11px] tabular-nums ${n > max ? 'text-red-500 font-medium' : 'text-foreground-muted'}`} aria-label={`${n} of ${max} characters`}>
+    <span className={`text-[11px] tabular-nums ${n > max ? 'text-red-500 font-medium' : 'text-foreground-muted'}`} aria-label={t('googleAds.wizard.fields.charCount', { count: n, max })}>
       {n}/{max}
     </span>
   )
@@ -79,6 +81,7 @@ export function TextList({
   placeholder?: string
   action?: ReactNode
 }) {
+  const t = useTranslations('admin.marketing')
   const filledCount = items.filter(s => s.trim()).length
   return (
     <div className="space-y-2">
@@ -86,7 +89,7 @@ export function TextList({
         <span className="min-w-0 text-xs font-medium text-foreground-secondary">
           {label}{' '}
           <span className={filledCount < min ? 'text-red-500' : 'text-foreground-muted'}>
-            ({filledCount}/{maxItems}, at least {min}, up to {max} characters each)
+            {t('googleAds.wizard.fields.listLimits', { filled: filledCount, maxItems, min, max })}
           </span>
         </span>
         {action}
@@ -94,37 +97,39 @@ export function TextList({
       {items.map((v, i) => (
         <div key={i} className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <LimitedInput value={v} max={max} placeholder={placeholder} ariaLabel={`${label} ${i + 1}`} onChange={nv => onChange(items.map((x, j) => (j === i ? nv : x)))} />
+            <LimitedInput value={v} max={max} placeholder={placeholder} ariaLabel={t('googleAds.wizard.fields.itemAria', { label, number: i + 1 })} onChange={nv => onChange(items.map((x, j) => (j === i ? nv : x)))} />
           </div>
-          <button type="button" aria-label={`Remove ${label} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+          <button type="button" aria-label={t('googleAds.wizard.fields.removeItemAria', { label, number: i + 1 })} onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
       ))}
       {items.length < maxItems && (
         <button type="button" className="text-xs text-accent-600 inline-flex items-center gap-1" onClick={() => onChange([...items, ''])}>
-          <Plus className="w-3.5 h-3.5" /> Add {label.toLowerCase()}
+          <Plus className="w-3.5 h-3.5" /> {t('googleAds.wizard.fields.addItem', { label: label.toLowerCase() })}
         </button>
       )}
     </div>
   )
 }
 
-export function AiButton({ busy, onClick, label = 'Write with AI' }: { busy: boolean; onClick: () => void; label?: string }) {
+export function AiButton({ busy, onClick, label }: { busy: boolean; onClick: () => void; label?: string }) {
+  const t = useTranslations('admin.marketing')
   return (
     <button type="button" disabled={busy} onClick={onClick} className="inline-flex items-center gap-1 text-xs text-accent-600 hover:text-accent-700 disabled:opacity-50">
       {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-      {label}
+      {label ?? t('googleAds.wizard.fields.writeWithAi')}
     </button>
   )
 }
 
 export function Chip({ label, onRemove }: { label: string; onRemove?: () => void }) {
+  const t = useTranslations('admin.marketing')
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs">
       {label}
       {onRemove && (
-        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="text-foreground-muted hover:text-red-500">
+        <button type="button" aria-label={t('googleAds.wizard.fields.removeChipAria', { label })} onClick={onRemove} className="text-foreground-muted hover:text-red-500">
           <X className="w-3 h-3" />
         </button>
       )}

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { AlertTriangle } from 'lucide-react'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/kit/charts'
 import { Section, Kpi, Badge, Empty as KitEmpty, type Col } from '@/components/admin/kit/core'
@@ -10,6 +12,7 @@ import type { OverviewData, Kpis, ProductRow } from '@/lib/google-ads/report'
 import { useAdsManage } from './ManageContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import AlertsPanel from './AlertsPanel'
+import { DATE_TIME, statusText } from './skeletons'
 import { MarginBasis, MarginCell, StockBadge } from './RecommendationImpact'
 import {
   actionsCol,
@@ -26,8 +29,11 @@ import {
 
 export { Section, Table }
 
-export function Empty({ msg = 'No data in this range' }: { msg?: string }) {
-  return <KitEmpty msg={msg} />
+type Tr = ReturnType<typeof useTranslations>
+
+export function Empty({ msg }: { msg?: string }) {
+  const t = useTranslations('admin.marketing')
+  return <KitEmpty msg={msg ?? t('googleAds.reports.noData')} />
 }
 
 const statusTone = (s: string | null | undefined): 'green' | 'amber' | 'red' | 'muted' =>
@@ -35,142 +41,138 @@ const statusTone = (s: string | null | undefined): 'green' | 'amber' | 'red' | '
 
 
 /** Standard metric columns for any row carrying Kpis. */
-function metricCols<T extends Kpis>(currency: string, opts: { value?: boolean } = {}): Col<T>[] {
+function metricCols<T extends Kpis>(t: Tr, currency: string, opts: { value?: boolean } = {}): Col<T>[] {
   const cols: Col<T>[] = [
-    { key: 'cost', label: 'Cost', num: true, render: r => money(r.cost, currency), sort: r => r.cost },
-    { key: 'impr', label: 'Impr.', num: true, render: r => count(r.impressions), sort: r => r.impressions },
-    { key: 'clicks', label: 'Clicks', num: true, render: r => count(r.clicks), sort: r => r.clicks },
-    { key: 'ctr', label: 'CTR', num: true, render: r => pct(r.ctr), sort: r => r.ctr ?? 0 },
-    { key: 'cpc', label: 'Avg CPC', num: true, render: r => money(r.avgCpc, currency, 2), sort: r => r.avgCpc ?? 0 },
-    { key: 'conv', label: 'Conv.', num: true, render: r => decimal(r.conversions), sort: r => r.conversions },
+    { key: 'cost', label: t('googleAds.columns.cost'), num: true, render: r => money(r.cost, currency), sort: r => r.cost },
+    { key: 'impr', label: t('googleAds.columns.impr'), num: true, render: r => count(r.impressions), sort: r => r.impressions },
+    { key: 'clicks', label: t('googleAds.columns.clicks'), num: true, render: r => count(r.clicks), sort: r => r.clicks },
+    { key: 'ctr', label: t('googleAds.columns.ctr'), num: true, render: r => pct(r.ctr), sort: r => r.ctr ?? 0 },
+    { key: 'cpc', label: t('googleAds.columns.avgCpc'), num: true, render: r => money(r.avgCpc, currency, 2), sort: r => r.avgCpc ?? 0 },
+    { key: 'conv', label: t('googleAds.columns.conv'), num: true, render: r => decimal(r.conversions), sort: r => r.conversions },
   ]
   if (opts.value !== false) {
     cols.push(
-      { key: 'value', label: 'Conv. value', num: true, render: r => money(r.conversionsValue, currency), sort: r => r.conversionsValue },
-      { key: 'roas', label: 'ROAS', num: true, render: r => ratio(r.roas), sort: r => r.roas ?? 0 }
+      { key: 'value', label: t('googleAds.columns.convValue'), num: true, render: r => money(r.conversionsValue, currency), sort: r => r.conversionsValue },
+      { key: 'roas', label: t('googleAds.columns.roas'), num: true, render: r => ratio(r.roas), sort: r => r.roas ?? 0 }
     )
   }
   return cols
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'cost', label: 'Cost', color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
-  { key: 'conversionsValue', label: 'Conv. value', color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
-  { key: 'clicks', label: 'Clicks', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'conversions', label: 'Conversions', color: 'rgb(168 85 247)', kind: 'line', axis: 'count', on: false },
-  { key: 'impressions', label: 'Impressions', color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: false },
+const trendSeries = (t: Tr): SeriesDef[] => [
+  { key: 'cost', label: t('googleAds.columns.cost'), color: 'rgb(239 68 68)', kind: 'line', axis: 'money', on: true },
+  { key: 'conversionsValue', label: t('googleAds.columns.convValue'), color: 'rgb(16 185 129)', kind: 'line', axis: 'money', on: true },
+  { key: 'clicks', label: t('googleAds.kpi.clicks'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+  { key: 'conversions', label: t('googleAds.kpi.conversions'), color: 'rgb(168 85 247)', kind: 'line', axis: 'count', on: false },
+  { key: 'impressions', label: t('googleAds.kpi.impressions'), color: 'rgb(234 179 8)', kind: 'line', axis: 'count', on: false },
 ]
 
 const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6']
 
 export function OverviewView({ d, currency }: { d: OverviewData; currency: string }) {
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
   const k = d.kpis
   const p = d.previousKpis
   const score = d.account?.optimization_score == null ? null : Number(d.account.optimization_score)
-  const points = d.trend.map(t => ({
-    label: t.label,
-    cost: t.cost,
-    conversionsValue: t.conversionsValue,
-    clicks: t.clicks,
-    conversions: t.conversions,
-    impressions: t.impressions,
+  const points = d.trend.map(pt => ({
+    label: pt.label,
+    cost: pt.cost,
+    conversionsValue: pt.conversionsValue,
+    clicks: pt.clicks,
+    conversions: pt.conversions,
+    impressions: pt.impressions,
   }))
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <Kpi label="Spend" value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
-        <Kpi label="Impressions" value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
-        <Kpi label="Clicks" value={count(k.clicks)} delta={change(k.clicks, p.clicks)} />
-        <Kpi label="CTR" value={pct(k.ctr)} delta={change(k.ctr, p.ctr)} />
-        <Kpi label="Avg CPC" value={money(k.avgCpc, currency, 2)} delta={change(k.avgCpc, p.avgCpc)} invert />
-        <Kpi label="Conversions" value={decimal(k.conversions)} delta={change(k.conversions, p.conversions)} />
-        <Kpi label="Conv. value" value={money(k.conversionsValue, currency)} delta={change(k.conversionsValue, p.conversionsValue)} />
-        <Kpi label="ROAS (Google)" value={ratio(k.roas)} delta={change(k.roas, p.roas)} />
-        <Kpi label="Cost / conv." value={money(k.costPerConversion, currency)} delta={change(k.costPerConversion, p.costPerConversion)} invert />
+        <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
+        <Kpi label={t('googleAds.kpi.impressions')} value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
+        <Kpi label={t('googleAds.kpi.clicks')} value={count(k.clicks)} delta={change(k.clicks, p.clicks)} />
+        <Kpi label={t('googleAds.kpi.ctr')} value={pct(k.ctr)} delta={change(k.ctr, p.ctr)} />
+        <Kpi label={t('googleAds.kpi.avgCpc')} value={money(k.avgCpc, currency, 2)} delta={change(k.avgCpc, p.avgCpc)} invert />
+        <Kpi label={t('googleAds.kpi.conversions')} value={decimal(k.conversions)} delta={change(k.conversions, p.conversions)} />
+        <Kpi label={t('googleAds.kpi.convValue')} value={money(k.conversionsValue, currency)} delta={change(k.conversionsValue, p.conversionsValue)} />
+        <Kpi label={t('googleAds.kpi.roasGoogle')} value={ratio(k.roas)} delta={change(k.roas, p.roas)} />
+        <Kpi label={t('googleAds.kpi.costPerConv')} value={money(k.costPerConversion, currency)} delta={change(k.costPerConversion, p.costPerConversion)} invert />
         <Kpi
-          label="Optimization score"
+          label={t('googleAds.kpi.optimizationScore')}
           value={score == null ? '-' : `${Math.round(score * 100)}%`}
-          sub={d.policyIssues ? `${d.policyIssues} ad(s) with policy issues` : 'No policy issues'}
+          sub={d.policyIssues ? t('googleAds.reports.policyAds', { count: d.policyIssues }) : t('googleAds.reports.noPolicy')}
         />
       </div>
 
       <AlertsPanel />
 
-      <Section title="Our orders from Google Ads">
+      <Section title={t('googleAds.sections.ordersFromAds')}>
         {!d.orders.available ? (
-          <p className="text-sm text-foreground-muted">
-            Click tracking on orders is not available on this store yet, so revenue from your own orders cannot be shown.
-          </p>
+          <p className="text-sm text-foreground-muted">{t('googleAds.reports.noClickTracking')}</p>
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              <Kpi label="Orders" value={count(d.orders.orders)} />
-              <Kpi label="Net revenue" value={money(d.returns.netRevenue, currency)} sub={d.orders.refunds ? `after ${money(d.orders.refunds, currency)} refunds` : undefined} />
-              <Kpi label="True ROAS" value={ratio(d.returns.trueRoas)} highlight sub="net revenue / spend" />
-              <Kpi label="Gross profit" value={money(d.returns.grossProfit, currency)} sub="ex tax, less cost price" />
-              <Kpi label="POAS" value={ratio(d.returns.poas)} highlight sub="gross profit / spend" />
-              <Kpi label="Profit after ads" value={money(d.returns.profitAfterAds, currency)} />
+              <Kpi label={t('googleAds.kpi.orders')} value={count(d.orders.orders)} />
+              <Kpi label={t('googleAds.kpi.netRevenue')} value={money(d.returns.netRevenue, currency)} sub={d.orders.refunds ? t('googleAds.reports.afterRefunds', { amount: money(d.orders.refunds, currency) }) : undefined} />
+              <Kpi label={t('googleAds.kpi.trueRoas')} value={ratio(d.returns.trueRoas)} highlight sub={t('googleAds.reports.subTrueRoas')} />
+              <Kpi label={t('googleAds.kpi.grossProfit')} value={money(d.returns.grossProfit, currency)} sub={t('googleAds.reports.subGrossProfit')} />
+              <Kpi label={t('googleAds.kpi.poas')} value={ratio(d.returns.poas)} highlight sub={t('googleAds.reports.subPoas')} />
+              <Kpi label={t('googleAds.kpi.profitAfterAds')} value={money(d.returns.profitAfterAds, currency)} />
             </div>
-            <p className="text-xs text-foreground-muted">
-              Paid, non-cancelled orders placed in this range that carried a Google click id (gclid, gbraid or wbraid), less
-              completed return refunds. Google&apos;s own conversion value above may count differently (attribution window,
-              view-throughs).
-            </p>
+            <p className="text-xs text-foreground-muted">{t('googleAds.reports.ordersNote')}</p>
           </div>
         )}
       </Section>
 
-      <Section title="Trend">
-        <TrendChart points={points} series={SERIES} ariaLabel="Ad spend, value and clicks over time" />
+      <Section title={t('googleAds.sections.trend')}>
+        <TrendChart points={points} series={trendSeries(t)} ariaLabel={t('googleAds.reports.trendAria')} />
       </Section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <Section title="By network">
+        <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
-            centerLabel="Spend"
+            centerLabel={t('googleAds.kpi.spend')}
             centerValue={money(k.cost, currency)}
           />
         </Section>
-        <Section title="By device">
+        <Section title={t('googleAds.sections.byDevice')}>
           <DonutSplit
             segments={d.byDevice.map((r, i) => ({ label: humanize(r.device), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
-            centerLabel="Spend"
+            centerLabel={t('googleAds.kpi.spend')}
             centerValue={money(k.cost, currency)}
           />
         </Section>
-        <Section title="Account health">
+        <Section title={t('googleAds.sections.accountHealth')}>
           <ul className="text-sm space-y-2">
             <li className="flex justify-between gap-2">
-              <span className="text-foreground-muted">Optimization score</span>
+              <span className="text-foreground-muted">{t('googleAds.kpi.optimizationScore')}</span>
               <span>{score == null ? '-' : `${Math.round(score * 100)}%`}</span>
             </li>
             <li className="flex justify-between gap-2">
-              <span className="text-foreground-muted">Disapproved ads</span>
+              <span className="text-foreground-muted">{t('googleAds.kpi.disapprovedAds')}</span>
               <span className={d.disapproved ? 'text-red-500 font-medium' : ''}>{d.disapproved}</span>
             </li>
             <li className="flex justify-between gap-2">
-              <span className="text-foreground-muted">Ads with policy issues</span>
+              <span className="text-foreground-muted">{t('googleAds.kpi.adsWithPolicyIssues')}</span>
               <span>{d.policyIssues}</span>
             </li>
             {d.account?.budget_status && (
               <li className="flex justify-between gap-2">
-                <span className="text-foreground-muted">Account budget</span>
+                <span className="text-foreground-muted">{t('googleAds.reports.accountBudget')}</span>
                 <span className="text-right">
                   {humanize(d.account.budget_status)}
                   {d.account.budget_limit_micros
-                    ? ` · ${money(Number(d.account.budget_served_micros ?? 0) / 1e6, currency)} of ${money(Number(d.account.budget_limit_micros) / 1e6, currency)}`
+                    ? ` · ${t('googleAds.reports.budgetUsed', { served: money(Number(d.account.budget_served_micros ?? 0) / 1e6, currency), limit: money(Number(d.account.budget_limit_micros) / 1e6, currency) })}`
                     : ''}
                 </span>
               </li>
             )}
             {d.account?.billing_status && (
               <li className="flex justify-between gap-2">
-                <span className="text-foreground-muted">Billing</span>
+                <span className="text-foreground-muted">{t('googleAds.reports.billing')}</span>
                 <span className="text-right">
                   {d.account.billing_status === 'NONE' ? (
                     <a href="https://ads.google.com/aw/billing/summary" target="_blank" rel="noreferrer" className="text-accent-600 hover:underline">
-                      Check in Google Ads
+                      {t('googleAds.reports.checkInAds')}
                     </a>
                   ) : (
                     <span className={d.account.billing_status === 'APPROVED' ? '' : 'text-amber-600'}>
@@ -182,9 +184,9 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
               </li>
             )}
             <li className="flex justify-between gap-2">
-              <span className="text-foreground-muted">Last sync</span>
+              <span className="text-foreground-muted">{t('googleAds.kpi.lastSync')}</span>
               <span className="text-right">
-                {d.lastSync ? `${new Date(d.lastSync.finished_at ?? d.lastSync.started_at).toLocaleString('en-IN')} (${d.lastSync.status})` : 'Never'}
+                {d.lastSync ? `${formatDate(d.lastSync.finished_at ?? d.lastSync.started_at, locale, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
               </span>
             </li>
           </ul>
@@ -195,19 +197,20 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
 }
 
 export function CampaignsView({ rows, currency, range }: { rows: any[]; currency: string; range?: { from: string; to: string } }) {
+  const t = useTranslations('admin.marketing')
   const manage = !!useAdsManage()
   return (
-    <Section title={`Campaigns (${rows.length})`} action={<ExportButton exportKey="google-ads.campaigns" range={range} />}>
+    <Section title={t('googleAds.reports.campaignsCount', { count: rows.length })} action={<ExportButton exportKey="google-ads.campaigns" range={range} />}>
       <Table
         rows={rows}
         rowKey={r => r.campaignId}
         cols={[
-          { key: 'name', label: 'Campaign', render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
-          { key: 'status', label: 'Status', render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
-          { key: 'type', label: 'Type', render: r => humanize(r.channelType) },
-          { key: 'budget', label: 'Budget', num: true, render: r => (r.budget == null ? '-' : `${money(r.budget, currency)}/${r.budgetPeriod === 'DAILY' ? 'day' : humanize(r.budgetPeriod)}`), sort: r => r.budget ?? 0 },
-          { key: 'bid', label: 'Bid strategy', render: r => humanize(r.biddingStrategy) },
-          ...metricCols<any>(currency),
+          { key: 'name', label: t('googleAds.columns.campaign'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
+          { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
+          { key: 'type', label: t('googleAds.columns.type'), render: r => humanize(r.channelType) },
+          { key: 'budget', label: t('googleAds.columns.budget'), num: true, render: r => (r.budget == null ? '-' : r.budgetPeriod === 'DAILY' ? t('googleAds.reports.perDay', { amount: money(r.budget, currency) }) : `${money(r.budget, currency)}/${humanize(r.budgetPeriod)}`), sort: r => r.budget ?? 0 },
+          { key: 'bid', label: t('googleAds.columns.bidStrategy'), render: r => humanize(r.biddingStrategy) },
+          ...metricCols<any>(t, currency),
           ...actionsCol<any>(manage, r => <CampaignRowActions row={r} />),
         ]}
       />
@@ -216,6 +219,7 @@ export function CampaignsView({ rows, currency, range }: { rows: any[]; currency
 }
 
 export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[] }; currency: string }) {
+  const t = useTranslations('admin.marketing')
   const disapproved = d.ads.filter(a => a.approvalStatus === 'DISAPPROVED')
   const manage = !!useAdsManage()
   return (
@@ -223,31 +227,31 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
       {disapproved.length > 0 && (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4 text-sm flex gap-2">
           <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
-          {disapproved.length} ad(s) are disapproved and not running. They are listed first below.
+          {t('googleAds.reports.disapprovedBanner', { count: disapproved.length })}
         </div>
       )}
-      <Section title={`Ad groups (${d.adGroups.length})`}>
+      <Section title={t('googleAds.reports.adGroupsCount', { count: d.adGroups.length })}>
         <Table
           rows={d.adGroups}
           rowKey={r => r.adGroupId}
           cols={[
-            { key: 'name', label: 'Ad group', render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
-            { key: 'campaign', label: 'Campaign', render: r => r.campaignName || '-' },
-            { key: 'status', label: 'Status', render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
-            { key: 'bid', label: 'Max CPC', num: true, render: r => money(r.cpcBid, currency, 2) },
-            ...metricCols<any>(currency),
+            { key: 'name', label: t('googleAds.columns.adGroup'), render: r => <span className="font-medium">{r.name}</span>, sort: r => r.name },
+            { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaignName || '-' },
+            { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
+            { key: 'bid', label: t('googleAds.columns.maxCpc'), num: true, render: r => money(r.cpcBid, currency, 2) },
+            ...metricCols<any>(t, currency),
             ...actionsCol<any>(manage, r => <AdGroupRowActions row={r} />),
           ]}
         />
       </Section>
-      <Section title={`Ads (${d.ads.length})`}>
+      <Section title={t('googleAds.reports.adsCount', { count: d.ads.length })}>
         <Table
           rows={d.ads}
           rowKey={r => `${r.adId}`}
           cols={[
             {
               key: 'ad',
-              label: 'Ad',
+              label: t('googleAds.columns.ad'),
               render: r => (
                 <div className="max-w-xs">
                   <p className="font-medium truncate" title={r.name || humanize(r.type)}>{r.name || humanize(r.type)}</p>
@@ -255,43 +259,44 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
                 </div>
               ),
             },
-            { key: 'status', label: 'Status', render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
+            { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge> },
             {
               key: 'policy',
-              label: 'Policy',
+              label: t('googleAds.columns.policy'),
               render: r => (
                 <div className="space-y-1">
                   <Badge tone={statusTone(r.approvalStatus)}>{humanize(r.approvalStatus)}</Badge>
                   {r.policyTopics?.length > 0 && (
-                    <p className="text-xs text-foreground-muted">{r.policyTopics.map((t: any) => humanize(t.topic)).join(', ')}</p>
+                    <p className="text-xs text-foreground-muted">{r.policyTopics.map((x: any) => humanize(x.topic)).join(', ')}</p>
                   )}
                 </div>
               ),
             },
-            ...metricCols<any>(currency, { value: false }),
+            ...metricCols<any>(t, currency, { value: false }),
             ...actionsCol<any>(manage, r => <AdRowActions row={r} />),
           ]}
         />
-        <p className="text-xs text-foreground-muted mt-2">Ad metrics cover the last 30 days as of the last full sync.</p>
+        <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.adMetricsNote')}</p>
       </Section>
     </div>
   )
 }
 
 export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; searchTerms: any[] }; currency: string; range?: { from: string; to: string } }) {
+  const t = useTranslations('admin.marketing')
   const [onlyMissing, setOnlyMissing] = useState(false)
-  const terms = onlyMissing ? d.searchTerms.filter(t => !t.inCatalogue) : d.searchTerms
-  const missingSpend = d.searchTerms.filter(t => !t.inCatalogue).reduce((s, t) => s + t.cost, 0)
+  const terms = onlyMissing ? d.searchTerms.filter(x => !x.inCatalogue) : d.searchTerms
+  const missingSpend = d.searchTerms.filter(x => !x.inCatalogue).reduce((s, x) => s + x.cost, 0)
   const manage = !!useAdsManage()
   return (
     <div className="space-y-5">
       <Section
-        title={`Search terms (${d.searchTerms.length})`}
+        title={t('googleAds.reports.searchTermsCount', { count: d.searchTerms.length })}
         action={
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-xs flex items-center gap-2 text-foreground-muted">
               <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
-              Only terms we don&apos;t sell ({money(missingSpend, currency)})
+              {t('googleAds.reports.onlyMissing', { amount: money(missingSpend, currency) })}
             </label>
             <ExportButton exportKey="google-ads.search-terms" range={range} filters={onlyMissing ? { catalogue: ['out'] } : undefined} />
           </div>
@@ -303,68 +308,66 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
           cols={[
             {
               key: 'term',
-              label: 'Search term',
+              label: t('googleAds.columns.searchTerm'),
               render: r => (
                 <div>
                   <span className="font-medium">{r.term}</span>{' '}
-                  {!r.inCatalogue && <Badge tone="amber">Not in catalogue</Badge>}
+                  {!r.inCatalogue && <Badge tone="amber">{t('googleAds.reports.notInCatalogue')}</Badge>}
                 </div>
               ),
               sort: r => r.term,
             },
-            { key: 'kw', label: 'Matched keyword', render: r => r.keyword || '-' },
-            ...metricCols<any>(currency),
+            { key: 'kw', label: t('googleAds.columns.matchedKeyword'), render: r => r.keyword || '-' },
+            ...metricCols<any>(t, currency),
             ...actionsCol<any>(manage, r => <SearchTermRowActions row={r} />),
           ]}
         />
-        <p className="text-xs text-foreground-muted mt-2">
-          &quot;Not in catalogue&quot; means no product or category name matches the term and shoppers searching it on the store
-          found nothing. Candidates for negative keywords.
-        </p>
+        <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.catalogueNote')}</p>
       </Section>
-      <Section title={`Keywords (${d.keywords.length})`}>
+      <Section title={t('googleAds.reports.keywordsCount', { count: d.keywords.length })}>
         <Table
           rows={d.keywords}
           rowKey={r => r.criterionId + r.adGroupName}
           cols={[
-            { key: 'text', label: 'Keyword', render: r => <span className="font-medium">{r.negative ? `-${r.text}` : r.text}</span>, sort: r => r.text },
-            { key: 'match', label: 'Match', render: r => humanize(r.matchType) },
-            { key: 'group', label: 'Ad group', render: r => r.adGroupName || '-' },
-            { key: 'qs', label: 'QS', num: true, render: r => r.qualityScore ?? '-', sort: r => r.qualityScore ?? 0 },
-            ...metricCols<any>(currency),
+            { key: 'text', label: t('googleAds.columns.keyword'), render: r => <span className="font-medium">{r.negative ? `-${r.text}` : r.text}</span>, sort: r => r.text },
+            { key: 'match', label: t('googleAds.columns.match'), render: r => humanize(r.matchType) },
+            { key: 'group', label: t('googleAds.columns.adGroup'), render: r => r.adGroupName || '-' },
+            { key: 'qs', label: t('googleAds.columns.qs'), num: true, render: r => r.qualityScore ?? '-', sort: r => r.qualityScore ?? 0 },
+            ...metricCols<any>(t, currency),
             ...actionsCol<any>(manage, r => <KeywordRowActions row={r} />),
           ]}
         />
-        <p className="text-xs text-foreground-muted mt-2">Keyword metrics cover the last 30 days as of the last full sync.</p>
+        <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.keywordMetricsNote')}</p>
       </Section>
     </div>
   )
 }
 
 const FLAG_LABEL: Record<ProductRow['flags'][number], [string, 'red' | 'amber' | 'muted']> = {
-  out_of_stock: ['Out of stock', 'red'],
-  negative_margin: ['Sells at a loss', 'red'],
-  unprofitable: ['Ad cost > margin', 'amber'],
-  unmatched: ['No SKU match', 'muted'],
+  out_of_stock: ['outOfStock', 'red'],
+  negative_margin: ['negativeMargin', 'red'],
+  unprofitable: ['unprofitable', 'amber'],
+  unmatched: ['unmatched', 'muted'],
 }
 
 export function ProductsView({ d, currency, range }: { d: { items: ProductRow[]; bestsellersWithoutImpressions: any[] }; currency: string; range?: { from: string; to: string } }) {
+  const t = useTranslations('admin.marketing')
   const flagged = d.items.filter(i => i.flags.some(f => f !== 'unmatched'))
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Kpi label="Spend on out-of-stock items" value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
-        <Kpi label="Spend on loss-making items" value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
-        <Kpi label="Flagged items" value={count(flagged.length)} />
+        <Kpi label={t('googleAds.kpi.outOfStockSpend')} value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
+        <Kpi label={t('googleAds.kpi.lossSpend')} value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
+        <Kpi label={t('googleAds.kpi.flaggedItems')} value={count(flagged.length)} />
       </div>
-      <Section title={`Shopping items (${d.items.length})`} action={<ExportButton exportKey="google-ads.products" range={range} />}>
+      <Section title={t('googleAds.reports.itemsCount', { count: d.items.length })} action={<ExportButton exportKey="google-ads.products" range={range} />}>
         <Table
           rows={d.items}
           rowKey={r => r.itemId}
           cols={[
             {
               key: 'item',
-              label: 'Item',
+              label: t('googleAds.columns.item'),
               render: r => (
                 <div className="max-w-xs">
                   <p className="font-medium truncate" title={r.productName || r.title || r.itemId}>{r.productName || r.title || r.itemId}</p>
@@ -372,7 +375,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
                   <div className="flex flex-wrap gap-1 mt-1">
                     {r.flags.map(f => (
                       <Badge key={f} tone={FLAG_LABEL[f][1]}>
-                        {FLAG_LABEL[f][0]}
+                        {t(`googleAds.reports.flags.${FLAG_LABEL[f][0]}`)}
                       </Badge>
                     ))}
                   </div>
@@ -380,21 +383,21 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
               ),
               sort: r => r.productName || r.title || '',
             },
-            { key: 'stock', label: 'Stock', num: true, render: r => (r.stock == null ? '-' : decimal(r.stock, 0)), sort: r => r.stock ?? 0 },
-            { key: 'price', label: 'Price', num: true, render: r => money(r.price, currency) },
-            { key: 'margin', label: 'Unit margin', num: true, render: r => money(r.unitMargin, currency), sort: r => r.unitMargin ?? 0 },
-            ...metricCols<ProductRow>(currency),
+            { key: 'stock', label: t('googleAds.columns.stock'), num: true, render: r => (r.stock == null ? '-' : decimal(r.stock, 0)), sort: r => r.stock ?? 0 },
+            { key: 'price', label: t('googleAds.columns.price'), num: true, render: r => money(r.price, currency) },
+            { key: 'margin', label: t('googleAds.columns.unitMargin'), num: true, render: r => money(r.unitMargin, currency), sort: r => r.unitMargin ?? 0 },
+            ...metricCols<ProductRow>(t, currency),
           ]}
         />
-        <p className="text-xs text-foreground-muted mt-2">Price and margin are ex-GST (selling price less cost price).</p>
+        <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.priceNote')}</p>
       </Section>
-      <Section title="Best sellers Google isn't showing">
+      <Section title={t('googleAds.sections.bestSellersMissing')}>
         {d.bestsellersWithoutImpressions.length === 0 ? (
-          <Empty msg="Every best seller in this range got impressions." />
+          <Empty msg={t('googleAds.reports.allGotImpressions')} />
         ) : (
           <RankedBars
             items={d.bestsellersWithoutImpressions.map(b => ({ name: `${b.name} (${b.sku})`, value: b.units, sub: money(b.revenue, currency) }))}
-            unit="sold"
+            unit={t('googleAds.reports.sold')}
           />
         )}
       </Section>
@@ -403,35 +406,37 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
 }
 
 export function LocationsView({ rows, currency }: { rows: any[]; currency: string }) {
+  const t = useTranslations('admin.marketing')
   return (
-    <Section title={`Locations (${rows.length})`}>
-      <Table rows={rows} rowKey={r => r.location} cols={[{ key: 'loc', label: 'Location', render: r => r.location, sort: r => r.location }, ...metricCols<any>(currency)]} />
-      <p className="text-xs text-foreground-muted mt-2">Where people were physically located when they saw or clicked an ad.</p>
+    <Section title={t('googleAds.reports.locationsCount', { count: rows.length })}>
+      <Table rows={rows} rowKey={r => r.location} cols={[{ key: 'loc', label: t('googleAds.columns.location'), render: r => r.location, sort: r => r.location }, ...metricCols<any>(t, currency)]} />
+      <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.locationsNote')}</p>
     </Section>
   )
 }
 
 export function RecommendationsView({ rows, currency }: { rows: any[]; currency: string }) {
+  const t = useTranslations('admin.marketing')
   const manage = !!useAdsManage()
   return (
-    <Section title={`Recommendations (${rows.length})`}>
+    <Section title={t('googleAds.reports.recommendationsCount', { count: rows.length })}>
       <Table
         rows={rows}
         rowKey={r => r.id}
-        empty="No open recommendations."
+        empty={t('googleAds.reports.noRecommendations')}
         cols={[
-          { key: 'type', label: 'Recommendation', render: r => <span className="font-medium">{humanize(r.type)}</span>, sort: r => r.type },
-          { key: 'campaign', label: 'Campaign', render: r => r.campaignName || 'Account' },
-          { key: 'clicks', label: 'Extra clicks', num: true, render: r => (r.extraClicks == null ? '-' : count(r.extraClicks)) },
-          { key: 'conv', label: 'Extra conv.', num: true, render: r => (r.extraConversions == null ? '-' : decimal(r.extraConversions)) },
-          { key: 'cost', label: 'Extra cost', num: true, render: r => (r.extraCost == null ? '-' : money(r.extraCost, currency)) },
-          { key: 'profit', label: 'Profit effect (ours)', num: true, render: r => <MarginCell m={r.margin} currency={currency} />, sort: r => r.margin?.profitImpact ?? 0 },
-          { key: 'stock', label: 'Stock', render: r => <StockBadge m={r.margin} /> },
+          { key: 'type', label: t('googleAds.columns.recommendation'), render: r => <span className="font-medium">{humanize(r.type)}</span>, sort: r => r.type },
+          { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaignName || t('googleAds.reports.account') },
+          { key: 'clicks', label: t('googleAds.columns.extraClicks'), num: true, render: r => (r.extraClicks == null ? '-' : count(r.extraClicks)) },
+          { key: 'conv', label: t('googleAds.columns.extraConv'), num: true, render: r => (r.extraConversions == null ? '-' : decimal(r.extraConversions)) },
+          { key: 'cost', label: t('googleAds.columns.extraCost'), num: true, render: r => (r.extraCost == null ? '-' : money(r.extraCost, currency)) },
+          { key: 'profit', label: t('googleAds.columns.profitEffect'), num: true, render: r => <MarginCell m={r.margin} currency={currency} />, sort: r => r.margin?.profitImpact ?? 0 },
+          { key: 'stock', label: t('googleAds.columns.stock'), render: r => <StockBadge m={r.margin} /> },
           ...actionsCol<any>(manage, r => <RecommendationRowActions row={r} />),
         ]}
       />
       <p className="text-xs text-foreground-muted mt-2">
-        {manage ? 'Apply or dismiss with the buttons on each row.' : 'Read-only. Apply or dismiss them in Google Ads.'}
+        {manage ? t('googleAds.reports.recManage') : t('googleAds.reports.recReadOnly')}
       </p>
       <MarginBasis rows={rows} />
     </Section>
@@ -439,20 +444,21 @@ export function RecommendationsView({ rows, currency }: { rows: any[]; currency:
 }
 
 export function ChangesView({ rows }: { rows: any[] }) {
+  const t = useTranslations('admin.marketing')
   return (
     <div className="space-y-5">
       <ChangeLogPanel />
-      <Section title="Change history (last 14 days)">
+      <Section title={t('googleAds.sections.changeHistory')}>
         <Table
           rows={rows}
           rowKey={r => `${r.change_date_time}${r.resource_type}${r.changed_fields}`}
-          empty="No changes recorded."
+          empty={t('googleAds.reports.noChanges')}
           cols={[
-            { key: 'when', label: 'When', render: r => r.change_date_time || '-' },
-            { key: 'what', label: 'What', render: r => `${humanize(r.operation)} ${humanize(r.resource_type).toLowerCase()}` },
-            { key: 'campaign', label: 'Campaign', render: r => r.campaign_name || '-' },
-            { key: 'fields', label: 'Fields', render: r => <span className="text-xs text-foreground-muted break-all">{r.changed_fields || '-'}</span> },
-            { key: 'who', label: 'By', render: r => r.user_email || humanize(r.client_type) },
+            { key: 'when', label: t('googleAds.columns.when'), render: r => r.change_date_time || '-' },
+            { key: 'what', label: t('googleAds.columns.what'), render: r => `${humanize(r.operation)} ${humanize(r.resource_type).toLowerCase()}` },
+            { key: 'campaign', label: t('googleAds.columns.campaign'), render: r => r.campaign_name || '-' },
+            { key: 'fields', label: t('googleAds.columns.fields'), render: r => <span className="text-xs text-foreground-muted break-all">{r.changed_fields || '-'}</span> },
+            { key: 'who', label: t('googleAds.columns.by'), render: r => r.user_email || humanize(r.client_type) },
           ]}
         />
       </Section>
@@ -461,20 +467,22 @@ export function ChangesView({ rows }: { rows: any[] }) {
 }
 
 export function SyncView({ rows }: { rows: any[] }) {
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
   return (
-    <Section title="Sync history">
+    <Section title={t('googleAds.sections.syncHistory')}>
       <Table
         rows={rows}
         rowKey={r => String(r.id)}
-        empty="No syncs yet."
+        empty={t('googleAds.reports.noSyncs')}
         cols={[
-          { key: 'started', label: 'Started', render: r => new Date(r.started_at).toLocaleString('en-IN') },
-          { key: 'mode', label: 'Mode', render: r => (r.mode === 'today' ? 'Today' : 'Full (30 days)') },
-          { key: 'status', label: 'Status', render: r => <Badge tone={r.status === 'success' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>{humanize(r.status)}</Badge> },
-          { key: 'range', label: 'Dates', render: r => (r.date_from ? `${r.date_from} to ${r.date_to}` : '-') },
+          { key: 'started', label: t('googleAds.columns.started'), render: r => formatDate(r.started_at, locale, DATE_TIME) },
+          { key: 'mode', label: t('googleAds.columns.mode'), render: r => (r.mode === 'today' ? t('googleAds.reports.modeToday') : t('googleAds.reports.modeFull')) },
+          { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={r.status === 'success' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>{statusText(t, r.status)}</Badge> },
+          { key: 'range', label: t('googleAds.columns.dates'), render: r => (r.date_from ? t('googleAds.reports.dateRange', { from: r.date_from, to: r.date_to }) : '-') },
           {
             key: 'rows',
-            label: 'Rows',
+            label: t('googleAds.columns.rows'),
             render: r => (
               <span className="text-xs text-foreground-muted">
                 {Object.entries(r.rows ?? {})
@@ -485,7 +493,7 @@ export function SyncView({ rows }: { rows: any[] }) {
           },
           {
             key: 'errors',
-            label: 'Errors',
+            label: t('googleAds.columns.errors'),
             render: r =>
               (r.errors ?? []).length ? (
                 <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 min-w-[14rem] max-w-md whitespace-normal">
