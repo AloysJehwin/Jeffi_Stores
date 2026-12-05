@@ -251,6 +251,11 @@ describe('scheduleCallback', () => {
     expect(callbackTime('2026-11-25T06:01:00Z', NOW)!.toISOString()).toBe('2026-11-25T06:15:00.000Z')
     expect(callbackTime('2027-02-01T10:00:00+05:30', NOW)).toBeNull()
   })
+
+  it('callbackTime: inside the calling window, unless any hour is allowed', () => {
+    expect(callbackTime('2026-11-25T22:30:00+05:30', NOW)!.toISOString()).toBe('2026-11-26T04:00:00.000Z')
+    expect(callbackTime('2026-11-25T22:30:00+05:30', NOW, true)!.toISOString()).toBe('2026-11-25T17:00:00.000Z')
+  })
 })
 
 describe('markOutcome / optOut / switchLanguage', () => {
