@@ -54,7 +54,7 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
       url = (await createClaimToken(contact.id))?.url ?? null
     }
     if (!url) return refusal('no_site', ctx)
-    const sent = await sendOutreachTemplate(contact.id, { template, url, actor, callId: call?.id ?? null }, now)
+    const sent = await sendOutreachTemplate(contact.id, { template, url, language, actor, callId: call?.id ?? null }, now)
     if (!sent.ok) return { ...refusal(sent.reason, ctx, L.failedSoft), detail: { whatsapp: sent.reason } }
     if (a.kind === 'preview') await advance(contact.id, 'preview_sent', call?.id ?? null, undefined, actor)
     return { ok: true, data: { sent: true, kind: a.kind, mode: sent.mode }, detail: { messageId: sent.messageId } }
@@ -113,7 +113,7 @@ export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
     }
     if (!url) return { ...refusal('no_site', ctx), ...(draftError ? { detail: { draft: draftError } } : {}) }
     const missing = a.template === 'details_needed' ? (a.missing?.length ? a.missing : (missingOf(readBrief(contact.extra)) as string[])) : undefined
-    const sent = await sendOutreachTemplate(contact.id, { template: a.template, url, missing, callbackAt, trialEndsAt, actor, callId: call?.id ?? null }, now)
+    const sent = await sendOutreachTemplate(contact.id, { template: a.template, url, missing, callbackAt, trialEndsAt, language, actor, callId: call?.id ?? null }, now)
     if (!sent.ok) return { ...refusal(sent.reason, ctx, LINES[language].failedSoft), detail: { whatsapp: sent.reason } }
     return { ok: true, data: { sent: true, template: a.template, mode: sent.mode }, detail: { messageId: sent.messageId } }
   },
