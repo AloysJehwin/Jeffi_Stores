@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server'
+import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
+import lazyRedis from '@/lib/shared/redis'
 
 export const dynamic = 'force-dynamic'
 
 // Ready when the control plane, where the sites live, answers. Redis only rate-limits the lead form.
+const db = probe('db', () => pingPool(controlPlanePool()))
+const redis = probe('redis', () => pingRedis(lazyRedis))
+
 export async function GET() {
-  try {
-    await Promise.race([
-      controlPlanePool().query('SELECT 1'),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('db timeout after 3000ms')), 3000)),
-    ])
-    return NextResponse.json({ status: 'ready', checks: { db: 'ok' } })
-  } catch (e: any) {
-    return NextResponse.json({ status: 'not_ready', checks: { db: `fail: ${e?.message || 'error'}` } }, { status: 503 })
-  }
+  const r = await readiness({ db, redis })
+  return NextResponse.json(r.body, { status: r.status })
 }

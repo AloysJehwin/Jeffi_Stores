@@ -16,9 +16,12 @@ import { renderDocument, resolveDesign, DESIGNS, DEFAULT_DESIGN, designList, fon
 import { sampleRequest } from './designs/sample.js'
 import { getSettings, saveSettings, saveLogo, loadLogo, resolveBranding } from './designs/settings.js'
 import { putPdf, getPdf, pdfUrl } from './storage.js'
-import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope } from '@jeffi/tenancy'
+import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCachedPools } from '@jeffi/tenancy'
 import { publicRoutes } from './tenant/public.js'
 import { adminRoutes } from './admin/index.js'
+import { onClose, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
+import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 const url = process.env.DOCUMENTS_DATABASE_URL
 if (!url) throw new Error('DOCUMENTS_DATABASE_URL is not set')
@@ -59,7 +62,7 @@ await app.register(rateLimit, {
 })
 
 app.addHook('onRequest', async (req, reply) => {
-  if (req.url.startsWith('/view/') || req.url.startsWith('/t/') || req.url === '/healthz' || /^\/designs\/[a-z0-9-]+\/thumbnail\.png$/.test(req.url)) return
+  if (req.url.startsWith('/view/') || req.url.startsWith('/t/') || req.url === '/healthz' || req.url === '/readyz' || /^\/designs\/[a-z0-9-]+\/thumbnail\.png$/.test(req.url)) return
   if (isPublicDocHost(req)) {
     if (!/^\/[^/]+(\/(pdf|json))?$/.test(req.url.split('?')[0])) return reply.code(404).send({ error: 'not_found' })
     return
@@ -77,6 +80,11 @@ app.setErrorHandler((err: any, _req, reply) => {
   return reply.code(500).send({ error: 'internal_error', message: 'Something went wrong' })
 })
 app.get('/healthz', async () => ({ ok: true, service: 'documents' }))
+const dbReady = probe('db', () => pingPool(db))
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady })
+  return reply.code(r.status).send(r.body)
+})
 await app.register(publicRoutes)
 await app.register(adminRoutes)
 
@@ -326,7 +334,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const port = Number(process.env.PORT || 3102)
 await app.listen({ port, host: '0.0.0.0' })
 
-startWorker(db, 'documents', async (item, job) => {
+const stopWorker = startWorker(db, 'documents', async (item, job) => {
   const { type, body } = item.input as { type: DocumentType; body: RenderDocumentRequest }
   try {
     const d = await createDocument({ tenantId: job.tenant_id, apiKeyId: job.api_key_id }, type, body)
@@ -337,3 +345,10 @@ startWorker(db, 'documents', async (item, job) => {
     throw e
   }
 }, { concurrency: Number(process.env.DOCUMENT_BULK_CONCURRENCY || 4), sequential: true, log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
+
+if (!process.env.VITEST) {
+  onStopAndWait(stopWorker)
+  onClose(() => db.end())
+  onClose(endCachedPools)
+  shutdownOnSignals(app)
+}

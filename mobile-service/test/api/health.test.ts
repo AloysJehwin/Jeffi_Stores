@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { boot, resetFakes } from './harness'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
+import { boot, dbQuery, resetFakes } from './harness'
 
 vi.mock('fastify', async orig => (await import('./harness')).fastifyCapture(orig as any))
 vi.mock('undici', async () => { const h = await import('./harness'); return { request: (...a: any[]) => h.undiciMock(...a) } })
@@ -17,6 +18,22 @@ describe('GET /healthz and /api/health', () => {
     }
     const { undiciMock } = await import('./harness')
     expect(undiciMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /readyz', () => {
+  it('is open, pings the database and names only the failure code', async () => {
+    const app = await boot()
+    resetProbes()
+    const ready = await app.inject({ method: 'GET', url: '/readyz' })
+    expect(ready.statusCode).toBe(200)
+    expect(ready.json()).toEqual({ status: 'ready', checks: { db: 'ok' } })
+    expect(dbQuery).toHaveBeenCalledWith('SELECT 1')
+    dbQuery.mockRejectedValue(Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:5432'), { code: 'ECONNREFUSED' }))
+    resetProbes()
+    const down = await app.inject({ method: 'GET', url: '/readyz' })
+    expect(down.statusCode).toBe(503)
+    expect(down.json()).toEqual({ status: 'not_ready', checks: { db: 'fail: ECONNREFUSED' } })
   })
 })
 

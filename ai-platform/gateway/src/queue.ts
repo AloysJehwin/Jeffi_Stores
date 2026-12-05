@@ -80,3 +80,9 @@ export async function queueHealth(timeoutMs = 1_000): Promise<boolean> {
     clearTimeout(timer)
   }
 }
+
+/** For shutdown, once the worker has closed. */
+export async function closeQueue(): Promise<void> {
+  await Promise.allSettled([events.close(), queue.close()])
+  await connection.quit().catch(() => undefined)
+}

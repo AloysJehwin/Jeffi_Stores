@@ -1,6 +1,7 @@
 import type pg from 'pg'
 import { formatMetaTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta, type WaBlocks } from '@jeffi/api-contracts'
 import { inScope, type ServiceScope } from '@jeffi/tenancy'
+import { trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { db } from './db.js'
 import { poolsForTenant } from './pools.js'
 import * as tpl from './templates-v2.js'
@@ -210,20 +211,24 @@ export async function inboxTemplates(tenantId: string): Promise<{ provider: stri
   return { provider, templates }
 }
 
-/** Every 10 minutes: refresh the template status of each store with a Meta number (best effort; the webhook also reports changes). */
+/** Every 10 minutes: refresh the template status of each store with a Meta number (best effort; the webhook also reports changes). Returns its stop. */
 export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceScope) {
   const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
   if (!every) return
-  const run = async () => {
+  let stopped = false
+  const run = trackWork(async () => {
     try {
       const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active'`)).rows
         .map(r => r.tenant_id).filter(id => inScope(scope, id))
       for (const id of ids) {
+        if (stopped) return
         try { await syncStoreTemplates(id) } catch (e: any) { log(`meta template sync ${id}: ${e?.message}`) }
       }
       if (ids.length) log(`meta template sync: ${ids.length} store(s)`)
     } catch (e: any) { log(`meta template sync failed: ${e?.message}`) }
-  }
-  setTimeout(run, 20_000)
-  setInterval(run, every).unref()
+  })
+  const first = setTimeout(run, 20_000)
+  const timer = setInterval(run, every)
+  timer.unref()
+  return () => { stopped = true; clearTimeout(first); clearInterval(timer) }
 }

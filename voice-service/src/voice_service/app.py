@@ -4,7 +4,10 @@ controller -> here (service token):  POST /calls, POST /calls/{callId}/hangup
 provider -> here (per-call token):   POST /telephony/{provider}/status/{callId}?t=..
 media streams:                       WS /ws/exotel?k=..   (Exotel Voicebot applet)
                                      WS /ws/twilio/{callId}/{token}   (Twilio <Connect><Stream>, test calls only)
-health:                              GET /healthz (liveness), GET /readyz (503 until the models are preloaded)
+health:                              GET /healthz (liveness), GET /readyz (503 until the models are preloaded,
+                                     and while draining)
+
+SIGTERM (DrainingServer, VOICE_DRAIN_S or SHUTDOWN_GRACE_MS): no new calls, the live ones run on, then uvicorn stops.
 """
 
 from __future__ import annotations
@@ -12,11 +15,15 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from collections.abc import Callable
+import signal
+import time
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
+from types import FrameType
 from typing import Any
 from urllib.parse import parse_qsl
 
+import uvicorn
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
@@ -33,6 +40,39 @@ log = get_logger("voice.app")
 
 def _unauthorized() -> JSONResponse:
     return JSONResponse({"error": "unauthorized"}, status_code=401)
+
+
+class DrainingServer(uvicorn.Server):
+    """uvicorn, except that the first SIGTERM/SIGINT drains (`drain`, up to `drain_s`) before uvicorn stops listening
+    and drops every socket (close 1012); a second signal stops at once. `drain_s` 0 = plain uvicorn."""
+
+    def __init__(self, config: uvicorn.Config, drain: Callable[[float], Awaitable[bool]], drain_s: float) -> None:
+        super().__init__(config)
+        self.drain, self.drain_s = drain, drain_s
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._draining = False
+        self._drain_task: asyncio.Future[None] | None = None
+
+    async def serve(self, sockets: Any = None) -> None:
+        self._loop = asyncio.get_running_loop()
+        await super().serve(sockets)
+
+    def handle_exit(self, sig: int, frame: FrameType | None) -> None:
+        if self._draining or self.drain_s <= 0 or self._loop is None or self.should_exit:
+            super().handle_exit(sig, frame)
+            return
+        self._draining = True
+        self._loop.call_soon_threadsafe(self._start_drain, sig, frame)
+
+    def _start_drain(self, sig: int, frame: FrameType | None) -> None:
+        self._drain_task = asyncio.ensure_future(self._drain_then_exit(sig, frame))
+
+    async def _drain_then_exit(self, sig: int, frame: FrameType | None) -> None:
+        try:
+            await self.drain(self.drain_s)
+        except Exception:  # noqa: BLE001
+            log.exception("drain failed")
+        super().handle_exit(sig, frame)
 
 
 def build_service(settings: Settings) -> CallService:
@@ -64,7 +104,8 @@ def create_app(
         except Exception:  # noqa: BLE001
             log.exception("preload failed: staying not ready")
             return
-        app.state.ready = True
+        if not svc.draining:
+            app.state.ready = True
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
@@ -83,6 +124,22 @@ def create_app(
     app.state.service = svc
     app.state.ready = preload is None
 
+    async def drain(timeout_s: float, poll_s: float = 0.5) -> bool:
+        """Stops taking calls, then waits for the live ones to end. True when they all did within `timeout_s`;
+        the lifespan's stop() then ends whatever is left."""
+        app.state.ready = False
+        await svc.begin_drain()
+        end = time.monotonic() + timeout_s
+        while (calls := svc.registry.active_count()) > 0:
+            if time.monotonic() >= end:
+                log.warning("drain timed out", activeCalls=calls)
+                return False
+            await asyncio.sleep(poll_s)
+        log.info("drained")
+        return True
+
+    app.state.drain = drain
+
     def authed(request: Request) -> bool:
         return verify_service_token(bearer(request.headers.get("authorization")), settings.service_secret) is not None
 
@@ -91,13 +148,15 @@ def create_app(
         return {
             "ok": True,
             "ready": app.state.ready,
+            "draining": svc.draining,
             "activeCalls": svc.registry.active_count(),
             "maxConcurrentCalls": settings.max_concurrent_calls,
         }
 
     @app.get("/readyz")
     async def readyz() -> Response:
-        return JSONResponse({"ready": app.state.ready}, status_code=200 if app.state.ready else 503)
+        body = {"ready": app.state.ready, **({"draining": True} if svc.draining else {})}
+        return JSONResponse(body, status_code=200 if app.state.ready else 503)
 
     @app.post("/calls")
     async def place_call(request: Request) -> Response:
@@ -191,12 +250,15 @@ def create_app(
 
 
 def main() -> None:
-    import uvicorn
-
     bootstrap_env()
     settings = load_settings()
     setup_logging(settings.log_level)
-    uvicorn.run(create_app(settings), host="0.0.0.0", port=int(os.environ.get("PORT") or 8080), log_config=None, access_log=False, ws_ping_interval=20)
+    app = create_app(settings)
+    port = int(os.environ.get("PORT") or 8080)
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_config=None, access_log=False, ws_ping_interval=20)
+    # uvicorn re-raises the signal once it has stopped; ignored, so a drained process exits 0.
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    DrainingServer(config, app.state.drain, settings.drain_s).run()
 
 
 if __name__ == "__main__":

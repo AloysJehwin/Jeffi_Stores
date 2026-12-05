@@ -10,7 +10,7 @@ import { followsProviderPrice, mediaPriceInr, usdToInr } from '@jeffi/pricing'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { sendPush } from '@jeffi/push'
-import { resolveServiceScope, scopeSql, inScope, verifyLink } from '@jeffi/tenancy'
+import { resolveServiceScope, scopeSql, inScope, verifyLink, endCachedPools } from '@jeffi/tenancy'
 import { db, one } from './db.js'
 import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, toApi as msgToApi, SendError, type MessageRow } from './send.js'
 import { listTemplates, upsertTemplate, archiveTemplate, toApi as tplToApi } from './templates.js'
@@ -27,6 +27,9 @@ import { wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
 import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, startWorker, BulkItemError } from '@jeffi/bulk'
+import { onClose, onStop, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
+import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 export const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } })
 
@@ -60,7 +63,7 @@ const platformSendFor = (c: ServiceClaims) => (c.internal && c.tenantId === tpl.
 
 // Every non-webhook route needs a gateway-issued service token.
 app.addHook('onRequest', async (req, reply) => {
-  if (req.url.startsWith('/webhooks') || req.url.startsWith('/s/') || req.url === '/healthz') return
+  if (req.url.startsWith('/webhooks') || req.url.startsWith('/s/') || req.url === '/healthz' || req.url === '/readyz') return
   const claims = verifyServiceToken(bearer(req as FastifyRequest))
   if (!claims) return reply.code(401).send({ error: 'unauthorized', message: 'Missing or invalid service token' })
   // A store's pod also takes the platform's send of that store's staff code, which its admin pod sends here.
@@ -78,6 +81,11 @@ app.setErrorHandler((err: any, _req, reply) => {
 })
 
 app.get('/healthz', async () => ({ ok: true, service: 'messaging' }))
+const dbReady = probe('db', () => pingPool(db))
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady })
+  return reply.code(r.status).send(r.body)
+})
 
 // ── messages ──
 app.post('/messages', async req => {
@@ -567,13 +575,18 @@ if (!process.env.VITEST) {
   await app.listen({ port, host: '0.0.0.0' })
   // MESSAGING_API_ONLY=1 (local runs on a copy of real data): the API only, no approval sync, delivery sync or bulk sends.
   if (process.env.MESSAGING_API_ONLY !== '1') startBackground()
+  onClose(() => db.end())
+  onClose(endCachedPools)
+  shutdownOnSignals(app)
 }
 
 function startBackground() {
-  wa.startApprovalSync(m => app.log.info(m), scope)
-  import('./wa-meta.js').then(m => m.startMetaTemplateSync(msg => app.log.info(msg), scope)).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
-  startDeliverySync(m => app.log.warn(m), scope)
-  startWorker(db, 'messages', async (item, job) => {
+  // The sync loops and the queue take no new work once a drain starts.
+  const stopOnDrain = (stop?: () => unknown) => { if (stop) onStop(stop) }
+  stopOnDrain(wa.startApprovalSync(m => app.log.info(m), scope))
+  import('./wa-meta.js').then(m => stopOnDrain(m.startMetaTemplateSync(msg => app.log.info(msg), scope))).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
+  stopOnDrain(startDeliverySync(m => app.log.warn(m), scope))
+  onStopAndWait(startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }
     try {
       const m = await sendMessage({ tenantId: job.tenant_id, tenantSlug: o.tenantSlug, apiKeyId: job.api_key_id ?? undefined, batchId: job.id, space: o.space },
@@ -584,5 +597,5 @@ function startBackground() {
       if (e instanceof SendError) throw new BulkItemError(e.message, { stop: e.code === 'insufficient_balance' })
       throw e
     }
-  }, { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
+  }, { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) }))
 }

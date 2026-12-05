@@ -126,4 +126,18 @@ describe('startDeliverySync', () => {
     expect(vi.mocked(fetchStatus).mock.calls).toEqual([['SM1'], ['SM2']])
     timer.mockRestore()
   })
+
+  it('stops: no further polls, and the running one ends after the current send', async () => {
+    vi.mocked(callbacksEnabled).mockReturnValue(false)
+    vi.mocked(db.query).mockImplementation((async (sql: string) =>
+      sql.includes("status='sent'") ? { rows: [{ id: 'm1', provider_ref: 'SM1' }, { id: 'm2', provider_ref: 'SM2' }] } : { rows: [], rowCount: 1 }) as any)
+    let stop: (() => void) | undefined
+    vi.mocked(fetchStatus).mockImplementation(async () => { stop!(); return { status: 'sent' } })
+    const clear = vi.spyOn(global, 'clearInterval')
+    stop = startDeliverySync(() => {}, { tenantId: null, skipStoreTenants: false })
+    await new Promise(r => setTimeout(r, 0))
+    expect(vi.mocked(fetchStatus).mock.calls).toEqual([['SM1']])
+    expect(clear).toHaveBeenCalled()
+    clear.mockRestore()
+  })
 })
