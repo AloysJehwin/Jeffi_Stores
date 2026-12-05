@@ -1,21 +1,23 @@
 'use client'
 
 import { useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import StaffVoiceMemo from './StaffVoiceMemo'
 import { MAX_FILES, type StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
 export default function StaffAttachmentsPicker({ d, layout }: { d: StaffNoteDraft; layout: 'mobile' | 'desktop' }) {
+  const t = useTranslations('portal.staffNotes')
   const galleryRef = useRef<HTMLInputElement>(null)
   const tile =
     'flex items-center justify-center py-4 rounded-xl border-2 border-dashed border-border-secondary text-sm font-medium cursor-pointer hover:bg-surface-secondary'
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm font-medium mb-1.5">Photos</label>
+        <label className="block text-sm font-medium mb-1.5">{t('photos')}</label>
         <div className={`grid gap-2 ${layout === 'mobile' ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {layout === 'mobile' && (
             <label className={tile}>
-              Take photo
+              {t('takePhoto')}
               <input
                 type="file"
                 accept="image/*"
@@ -29,7 +31,7 @@ export default function StaffAttachmentsPicker({ d, layout }: { d: StaffNoteDraf
             </label>
           )}
           <label className={tile}>
-            {layout === 'mobile' ? 'Choose from gallery' : 'Choose or drop photos'}
+            {layout === 'mobile' ? t('chooseGallery') : t('chooseDrop')}
             <input
               ref={galleryRef}
               type="file"
@@ -60,7 +62,7 @@ export default function StaffAttachmentsPicker({ d, layout }: { d: StaffNoteDraf
           </div>
         )}
         <p className="text-[11px] text-foreground-muted mt-1">
-          Up to {MAX_FILES} attachments. Handwritten notes, sketches, measurements.
+          {t('attachmentsHint', { count: MAX_FILES })}
         </p>
       </div>
       <StaffVoiceMemo

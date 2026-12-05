@@ -1,1 +1,171 @@
-{}
+{
+  "forms": {
+    "rating": "{star} star",
+    "preview": "Preview",
+    "removeFile": "Remove file",
+    "tapToUpload": "Tap to upload",
+    "fileHint": "JPEG, PNG · max 5MB",
+    "loading": "Loading form",
+    "closed": {
+      "title": "Form Closed",
+      "body": "This form is no longer accepting submissions."
+    },
+    "errors": {
+      "screenshotRequired": "Please upload a screenshot of your Google review",
+      "failed": "Something went wrong, please try again"
+    },
+    "success": {
+      "title": "Thank You!",
+      "received": "Your review screenshot has been received. Here's your reward:",
+      "percentOff": "{value}% off on your next order",
+      "amountOff": "₹{value} off on your next order",
+      "validUntil": "Valid until {date}",
+      "emailed": "We've also sent the coupon to your email",
+      "noCoupon": "Your submission has been received! We'll be in touch.",
+      "shopNow": "Shop Now at {name}"
+    },
+    "google": {
+      "title": "Leave us a Google review",
+      "hint": "It takes less than a minute!",
+      "open": "Open Google Review Page",
+      "submitTitle": "Submit your review screenshot",
+      "screenshotLabel": "Screenshot of your review *",
+      "tapToUpload": "Tap to upload screenshot"
+    },
+    "feedback": {
+      "title": "Rate your experience",
+      "hint": "How was your recent purchase?"
+    },
+    "testimonial": {
+      "title": "Share your story",
+      "hint": "Tell us about your experience with {name}",
+      "placeholder": "Write your testimonial here…"
+    },
+    "submit": {
+      "detailsTitle": "Submit your details",
+      "couponHint": "Get your discount coupon instantly",
+      "verifyHint": "We'll verify your submission",
+      "emailLabel": "Email Address *",
+      "photoLabel": "Photo (optional)",
+      "tapToAttach": "Tap to attach a photo",
+      "submitting": "Submitting…",
+      "withCoupon": "Submit & Get Coupon"
+    }
+  },
+  "staffApp": {
+    "name": "Staff Notes",
+    "description": "Capture customer notes and photos on the go"
+  },
+  "staffSignIn": {
+    "description": "Sign in with your admin account to add photos and notes to a customer. No certificate needed.",
+    "emailHint": "Your admin email for this store"
+  },
+  "staffBrand": {
+    "heading": "Capture what the customer told you, right where it happened.",
+    "photos": "Photograph handwritten notes, sketches and measurements",
+    "voice": "Record a quick voice memo",
+    "link": "Link the note to an order or return",
+    "profile": "Everything lands on the customer profile for the whole team",
+    "footnote": "Notes stay internal unless you choose to share one with the customer.",
+    "mobileIntro": "Add photos, voice memos and notes to a customer profile."
+  },
+  "staffNotes": {
+    "loading": "Loading",
+    "signOut": "Sign out",
+    "title": "Customer note",
+    "signedInAs": "Signed in as {name}",
+    "signedInAsPending": "Signed in as <name></name>",
+    "customer": "Customer",
+    "searchPlaceholder": "Name, phone, email or order number",
+    "scan": "Scan",
+    "photos": "Photos",
+    "takePhoto": "Take photo",
+    "chooseGallery": "Choose from gallery",
+    "chooseDrop": "Choose or drop photos",
+    "attachmentsHint": "Up to {count, plural, one {{count} attachment} other {{count} attachments}}. Handwritten notes, sketches, measurements.",
+    "voice": {
+      "title": "Voice memo",
+      "optional": "Optional. Saved as an audio attachment.",
+      "record": "Record",
+      "recording": "Recording… {seconds}s",
+      "transcribing": "Recorded {seconds}s. Transcribing…",
+      "transcribed": "Recorded {seconds}s. Transcript added to the note.",
+      "recorded": "Recorded {seconds}s",
+      "language": "Spoken language",
+      "languages": {
+        "auto": "Auto",
+        "en": "English",
+        "hi": "Hindi",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+        "mr": "Marathi",
+        "bn": "Bengali",
+        "gu": "Gujarati",
+        "pa": "Punjabi"
+      },
+      "stop": "Stop",
+      "retry": "Retry transcript",
+      "discard": "Discard",
+      "micDenied": "Microphone access was denied or is unavailable.",
+      "transcribeFailed": "The recording could not be transcribed.",
+      "networkKept": "Network error. The recording was kept; you can try the transcript again."
+    },
+    "titlePlaceholder": "Title (optional)",
+    "bodyPlaceholder": "Typed note (optional)",
+    "tags": {
+      "measurement": "measurement",
+      "customOrder": "custom-order",
+      "complaint": "complaint",
+      "followUp": "follow-up",
+      "delivery": "delivery",
+      "payment": "payment",
+      "other": "other"
+    },
+    "share": "Share with the customer",
+    "shareHint": "Shows on their order page. Leave off for internal notes.",
+    "save": "Save note",
+    "saving": "Saving…",
+    "linkOrder": "Link to an order (optional)",
+    "noOrder": "No specific order",
+    "orderOption": "{number} · {status} · Rs. {total}",
+    "orderOptionReturn": "{number} · {status} · Rs. {total} · has return",
+    "errors": {
+      "pickCustomer": "Pick a customer first",
+      "addContent": "Add a photo, a recording, or a note",
+      "saveFailed": "Failed to save",
+      "network": "Network error. Please try again."
+    },
+    "recent": "Recent notes for {name}",
+    "noNotes": "No notes yet.",
+    "orderStatus": {
+      "pending": "pending",
+      "confirmed": "confirmed",
+      "processing": "processing",
+      "shipped": "shipped",
+      "outForDelivery": "out for delivery",
+      "delivered": "delivered",
+      "granted": "granted",
+      "cancelRequested": "cancel requested",
+      "cancelRejected": "cancel rejected",
+      "cancelled": "cancelled",
+      "returnRequested": "return requested",
+      "returnApproved": "return approved",
+      "returnReceived": "return received",
+      "returnRejected": "return rejected",
+      "returned": "returned"
+    },
+    "scanner": {
+      "title": "Scan order QR / barcode",
+      "cameraError": "Camera is unavailable or permission was denied."
+    },
+    "change": "Change",
+    "searching": "Searching…",
+    "lastOrder": "Last order {number}",
+    "savedProfile": "The note is now on {name}'s profile.",
+    "savedProfileShared": "The note is now on {name}'s profile and shared with them.",
+    "addAnother": "Add another for {name}",
+    "newCustomer": "New customer"
+  }
+}

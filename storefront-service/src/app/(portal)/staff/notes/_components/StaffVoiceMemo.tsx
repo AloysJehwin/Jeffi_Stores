@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 interface Props {
   onRecorded: (blob: Blob | null, durationSeconds: number) => void
@@ -9,22 +10,24 @@ interface Props {
 }
 
 // Optional spoken-language hints for Indian languages; Auto lets the provider detect.
+// Each is [code sent, label key].
 const LANGUAGES: [string, string][] = [
-  ['', 'Auto'],
-  ['en-IN', 'English'],
-  ['hi-IN', 'Hindi'],
-  ['ta-IN', 'Tamil'],
-  ['te-IN', 'Telugu'],
-  ['kn-IN', 'Kannada'],
-  ['ml-IN', 'Malayalam'],
-  ['mr-IN', 'Marathi'],
-  ['bn-IN', 'Bengali'],
-  ['gu-IN', 'Gujarati'],
-  ['pa-IN', 'Punjabi'],
+  ['', 'auto'],
+  ['en-IN', 'en'],
+  ['hi-IN', 'hi'],
+  ['ta-IN', 'ta'],
+  ['te-IN', 'te'],
+  ['kn-IN', 'kn'],
+  ['ml-IN', 'ml'],
+  ['mr-IN', 'mr'],
+  ['bn-IN', 'bn'],
+  ['gu-IN', 'gu'],
+  ['pa-IN', 'pa'],
 ]
 
 // MediaRecorder -> Blob, attached as an audio note and transcribed through /api/staff/notes/transcribe.
 export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
+  const t = useTranslations('portal.staffNotes.voice')
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -74,7 +77,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
       setRecording(true)
       timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000)
     } catch {
-      setError('Microphone access was denied or is unavailable.')
+      setError(t('micDenied'))
     }
   }
 
@@ -93,13 +96,13 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
       const res = await fetch('/api/staff/notes/transcribe', { method: 'POST', body: fd, credentials: 'include' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.text) {
-        setError(data.error || 'The recording could not be transcribed.')
+        setError(data.error || t('transcribeFailed'))
         return
       }
       onTranscript(String(data.text))
       setTranscribed(true)
     } catch {
-      setError('Network error. The recording was kept; you can try the transcript again.')
+      setError(t('networkKept'))
     } finally {
       setTranscribing(false)
     }
@@ -129,30 +132,31 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
     <div className="rounded-xl border border-border-default p-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium">Voice memo</p>
+          <p className="text-sm font-medium">{t('title')}</p>
           <p className="text-[11px] text-foreground-muted">
             {recording
-              ? `Recording… ${seconds}s`
+              ? t('recording', { seconds })
               : previewUrl
                 ? transcribing
-                  ? `Recorded ${seconds}s. Transcribing…`
+                  ? t('transcribing', { seconds })
                   : transcribed
-                    ? `Recorded ${seconds}s. Transcript added to the note.`
-                    : `Recorded ${seconds}s`
-                : 'Optional. Saved as an audio attachment.'}
+                    ? t('transcribed', { seconds })
+                    : t('recorded', { seconds })
+                : t('optional')}
           </p>
         </div>
         {!previewUrl && onTranscript && (
           <select
-            aria-label="Spoken language"
+            aria-label={t('language')}
             value={language}
             onChange={e => setLanguage(e.target.value)}
             disabled={recording}
             className="text-xs rounded-lg border border-border-secondary bg-surface-secondary px-2 py-1.5"
           >
-            {LANGUAGES.map(([code, label]) => (
+            {/* i18n-keys: portal.staffNotes.voice.languages.* */}
+            {LANGUAGES.map(([code, key]) => (
               <option key={code} value={code}>
-                {label}
+                {t(`languages.${key}`)}
               </option>
             ))}
           </select>
@@ -163,7 +167,7 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
             onClick={recording ? stop : start}
             className={`px-4 py-2 rounded-xl text-sm font-semibold ${recording ? 'bg-red-600 text-white' : 'bg-surface-secondary text-foreground border border-border-secondary'}`}
           >
-            {recording ? 'Stop' : 'Record'}
+            {recording ? t('stop') : t('record')}
           </button>
         )}
       </div>
@@ -172,11 +176,11 @@ export default function StaffVoiceMemo({ onRecorded, onTranscript }: Props) {
           <audio controls src={previewUrl} className="h-9 flex-1" />
           {onTranscript && !transcribing && !transcribed && error && (
             <button type="button" onClick={() => void transcribe()} className="text-xs text-foreground hover:underline">
-              Retry transcript
+              {t('retry')}
             </button>
           )}
           <button type="button" onClick={discard} className="text-xs text-red-600 hover:underline">
-            Discard
+            {t('discard')}
           </button>
         </div>
       )}
