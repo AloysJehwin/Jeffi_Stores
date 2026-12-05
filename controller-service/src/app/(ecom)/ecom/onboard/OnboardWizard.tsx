@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
 import { ChoiceCards, Segmented } from '../_ui'
 import { useToast } from '@/contexts/ToastContext'
@@ -152,6 +153,7 @@ export default function OnboardWizard({
   /** Opening a second store: the owner's own details were carried over, the previous store's were not. */
   reusingPreviousDetails?: boolean
 }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
   const { showToast } = useToast()
   const init = initialDraft?.data ?? {}
@@ -568,7 +570,7 @@ export default function OnboardWizard({
   async function submit() {
     const domainIssue = domainPick ? contactProblem(domainContact) : null
     if (domainIssue) {
-      showToast(`Domain contact: ${domainIssue}`, 'error')
+      showToast(`Domain contact: ${t(domainIssue)}`, 'error')
       return
     }
     setBusy(true)

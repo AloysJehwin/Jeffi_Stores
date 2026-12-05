@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import { BadgeCheck, ExternalLink } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { ChoiceChips } from '../../_ui'
@@ -41,16 +43,12 @@ export interface LicenceDoc {
 }
 
 type Tone = 'sage' | 'peach' | 'red' | 'muted'
-const STATUS: Record<DocStatus, { label: string; tone: Tone }> = {
-  pending: { label: 'In review', tone: 'peach' },
-  approved: { label: 'Approved', tone: 'sage' },
-  rejected: { label: 'Not accepted', tone: 'red' },
-  expired: { label: 'Expired', tone: 'red' },
-}
+// i18n-keys: controller.ecom.licences.status.*
+const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'peach', approved: 'sage', rejected: 'red', expired: 'red' }
 const SOON = EXPIRY_REMINDER_DAYS[0]
 const errCls = 'text-xs text-[#8a2e1f]'
-const dateOf = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const dayOf = (ts: string) => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const dateOf = (ymd: string, locale: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const dayOf = (ts: string, locale: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const nameOf = (type: string) => DOCS[type]?.name ?? type
 
 type Save = (docType: string, category: string, u: ComplianceUpload) => Promise<boolean>
@@ -64,6 +62,7 @@ function standing(d: LicenceDoc, today: string) {
 }
 
 function DocForm({ docType, today, number, onSave, onCancel }: { docType: string; today: string; number?: string | null; onSave: (u: ComplianceUpload) => Promise<boolean>; onCancel: () => void }) {
+  const t = useTranslations('controller.ecom')
   const doc = DOCS[docType]
   // A renewal usually keeps its number.
   const [u, setU] = useState<ComplianceUpload>({ s3Key: '', number: number ?? '' })
@@ -77,8 +76,8 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <FileField
           id={`${id}-file`}
-          label="Document"
-          fileName={u.s3Key ? u.fileName || 'Uploaded' : null}
+          label={t('licences.documentLabel')}
+          fileName={u.s3Key ? u.fileName || t('licences.uploaded') : null}
           onRemove={() => setU(v => ({ ...v, s3Key: '', fileName: '' }))}
           onFile={async f => {
             setErr(null)
@@ -121,10 +120,10 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
             setBusy(false)
           }}
         >
-          {busy ? 'Sending…' : 'Send for review'}
+          {busy ? t('licences.sending') : t('licences.sendForReview')}
         </button>
         <button type="button" className={ghostBtn} disabled={busy} onClick={onCancel}>
-          Cancel
+          {t('licences.cancel')}
         </button>
       </div>
     </div>
@@ -132,46 +131,50 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
 }
 
 function OnFileRow({ d, today, open, onOpen, onClose, onSave }: { d: LicenceDoc; today: string; open: boolean; onOpen: () => void; onClose: () => void; onSave: Save }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const doc = DOCS[d.docType]
   const { status, left, soon } = standing(d, today)
-  const st = STATUS[status]
   const urgent = status === 'rejected' || status === 'expired' || soon
-  const action = status === 'rejected' ? 'Upload a new copy' : status === 'expired' || soon ? 'Upload the renewed one' : 'Replace'
-  const decided = d.reviewedAt && (status === 'approved' || status === 'rejected') ? ` · ${status === 'rejected' ? 'not accepted' : 'approved'} ${dayOf(d.reviewedAt)}` : ''
+  const action = status === 'rejected' ? t('licences.uploadNewCopy') : status === 'expired' || soon ? t('licences.uploadRenewed') : t('licences.replace')
+  const decided =
+    d.reviewedAt && (status === 'approved' || status === 'rejected')
+      ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale) })}`
+      : ''
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-foreground break-words">{nameOf(d.docType)}</span>
-            <Badge tone={st.tone}>{st.label}</Badge>
-            {soon && <Badge tone="peach">{left === 0 ? 'Expires today' : `Expires in ${left} day${left === 1 ? '' : 's'}`}</Badge>}
+            <Badge tone={STATUS_TONE[status]}>{t(`licences.status.${status}`)}</Badge>
+            {soon && <Badge tone="peach">{left === 0 ? t('licences.expiresToday') : t('licences.expiresIn', { count: left ?? 0 })}</Badge>}
           </div>
           <p className="mt-1 text-xs text-foreground-muted break-words">
             {d.category}
             {d.number && (
               <>
                 {' · '}
-                {doc?.numberLabel ?? 'Number'} <span className="font-mono text-foreground-secondary">{d.number}</span>
+                {doc?.numberLabel ?? t('licences.number')} <span className="font-mono text-foreground-secondary">{d.number}</span>
               </>
             )}
             {d.expiresOn && (
               <>
                 {' · '}
-                {status === 'expired' ? 'Expired' : 'Valid until'} {dateOf(d.expiresOn)}
+                {t(status === 'expired' ? 'licences.expiredOn' : 'licences.validUntil', { date: dateOf(d.expiresOn, locale) })}
               </>
             )}
           </p>
           {d.sentAt && (
             <p className="mt-0.5 text-xs text-foreground-muted">
-              Sent {dayOf(d.sentAt)}
+              {t('licences.sentOn', { date: dayOf(d.sentAt, locale) })}
               {decided}
             </p>
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <a href={`/api/ecom/compliance/${d.id}`} target="_blank" rel="noopener noreferrer" className={ghostBtn}>
-            View <ExternalLink className="h-3.5 w-3.5" />
+            {t('licences.view')} <ExternalLink className="h-3.5 w-3.5" />
           </a>
           {!open && (
             <button type="button" onClick={onOpen} className={urgent ? primaryBtn : secondaryBtn}>
@@ -182,18 +185,18 @@ function OnFileRow({ d, today, open, onOpen, onClose, onSave }: { d: LicenceDoc;
       </div>
       {status === 'rejected' && (
         <div className={`${noteCls} mt-3 bg-[#f2d4cd] text-[#8a2e1f]`}>
-          <span className="font-semibold">Why it was not accepted: </span>
-          {d.note || 'Upload a clear, complete and current copy.'}
+          <span className="font-semibold">{t('licences.whyRejected')} </span>
+          {d.note || t('licences.uploadClear')}
         </div>
       )}
       {status !== 'rejected' && d.note && (
         <div className={`${noteCls} mt-3 bg-surface-secondary text-foreground-secondary`}>
-          <span className="font-semibold">Note from our review: </span>
+          <span className="font-semibold">{t('licences.reviewNote')} </span>
           {d.note}
         </div>
       )}
       {status === 'expired' && !open && (
-        <p className="mt-2 text-xs text-[#8a2e1f]">It shows as expired on your store&apos;s record until you send the renewed one.</p>
+        <p className="mt-2 text-xs text-[#8a2e1f]">{t('licences.showsExpired')}</p>
       )}
       {open && <DocForm docType={d.docType} today={today} number={d.number} onSave={u => onSave(d.docType, d.category, u)} onCancel={onClose} />}
     </li>
@@ -201,40 +204,41 @@ function OnFileRow({ d, today, open, onOpen, onClose, onSave }: { d: LicenceDoc;
 }
 
 function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onFile: Map<string, LicenceDoc>; today: string; onSave: Save }) {
+  const t = useTranslations('controller.ecom')
   const [category, setCategory] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const options = [...SELLING_CATEGORIES.filter(c => categoryDocs(c).length > 0), GENERAL]
   const items = category ? categoryDocs(category) : []
   return (
-    <Card title="Selling something new?">
+    <Card title={t('licences.sellingNew')}>
       <p className="text-sm text-foreground-secondary">
-        Pick what you are starting to sell to see the licences it needs, then upload the ones that apply. Each one goes to our review.
-        {selling.length > 0 && ` You applied to sell ${selling.join(', ')}.`}
+        {t('licences.pickCategory')}
+        {selling.length > 0 && ` ${t('licences.applied', { categories: selling.join(', ') })}`}
       </p>
       <ChoiceChips
-        ariaLabel="What you are starting to sell"
+        ariaLabel={t('licences.categoryAria')}
         className="mt-4"
         value={category}
         onChange={c => {
           setCategory(c)
           setOpen(null)
         }}
-        options={options.map(c => ({ value: c, label: c === GENERAL ? 'Every store' : c }))}
+        options={options.map(c => ({ value: c, label: c === GENERAL ? t('licences.everyStore') : c }))}
       />
       {category && (
         <ul className="mt-5 divide-y divide-border-default/60">
           {items.map(item => {
             const doc = DOCS[item.doc]
             const have = onFile.get(item.doc)
-            const haveSt = have ? STATUS[docStanding({ status: have.status, expires_on: have.expiresOn }, today)] : null
+            const haveStatus = have ? docStanding({ status: have.status, expires_on: have.expiresOn }, today) : null
             return (
               <li key={item.doc} className="py-3 first:pt-0">
-                {item.ask && <p className="mb-1 text-xs font-medium text-foreground-secondary">{item.ask} Then you need:</p>}
+                {item.ask && <p className="mb-1 text-xs font-medium text-foreground-secondary">{item.ask} {t('licences.thenNeed')}</p>}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-sm font-semibold text-foreground">{doc.name}</span>
-                      {item.required && <span className="text-xs font-medium org-brown">Required</span>}
+                      {item.required && <span className="text-xs font-medium org-brown">{t('licences.required')}</span>}
                     </div>
                     <p className="mt-0.5 text-xs text-foreground-muted">
                       {doc.authority} · {doc.who}
@@ -242,18 +246,18 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
                         <>
                           {' · '}
                           <a href={doc.link} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-                            Official site
+                            {t('licences.officialSite')}
                           </a>
                         </>
                       )}
                     </p>
                   </div>
-                  {haveSt ? (
-                    <Badge tone={haveSt.tone}>On file · {haveSt.label}</Badge>
+                  {haveStatus ? (
+                    <Badge tone={STATUS_TONE[haveStatus]}>{t('licences.onFileStatus', { status: t(`licences.status.${haveStatus}`) })}</Badge>
                   ) : (
                     open !== item.doc && (
                       <button type="button" className={secondaryBtn} onClick={() => setOpen(item.doc)}>
-                        Upload
+                        {t('licences.upload')}
                       </button>
                     )
                   )}
@@ -273,7 +277,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
               </li>
             )
           })}
-          {items.length === 0 && <li className="py-3 text-sm text-foreground-secondary">Nothing more is needed for {category}.</li>}
+          {items.length === 0 && <li className="py-3 text-sm text-foreground-secondary">{t('licences.nothingMore', { category })}</li>}
         </ul>
       )}
       {category &&
@@ -287,6 +291,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
 }
 
 export default function LicencesClient({ tenantId, today, selling, documents }: { tenantId: string; today: string; selling: string[]; documents: LicenceDoc[] }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
   const { showToast } = useToast()
   const [open, setOpen] = useState<string | null>(null)
@@ -299,10 +304,10 @@ export default function LicencesClient({ tenantId, today, selling, documents }: 
     }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
     if (!res?.ok) {
-      showToast(data?.error || 'Could not send the document. Try again.', 'error')
+      showToast(data?.error || t('licences.sendError'), 'error')
       return false
     }
-    showToast(`${nameOf(docType)} sent for review. We email you if anything is wrong.`, 'success')
+    showToast(t('licences.sent', { name: nameOf(docType) }), 'success')
     setOpen(null)
     router.refresh()
     return true
@@ -311,10 +316,10 @@ export default function LicencesClient({ tenantId, today, selling, documents }: 
   const sorted = [...documents].sort((a, b) => standing(a, today).rank - standing(b, today).rank || nameOf(a.docType).localeCompare(nameOf(b.docType)))
   return (
     <div className="space-y-6">
-      <Card title="On file">
+      <Card title={t('licences.onFile')}>
         {sorted.length === 0 ? (
-          <EmptyState bare icon={BadgeCheck} title="No licences on file" action={{ href: '#add-licence', label: 'Add a licence' }}>
-            What you sell did not need any. When you start selling something that does, add it below.
+          <EmptyState bare icon={BadgeCheck} title={t('licences.emptyTitle')} action={{ href: '#add-licence', label: t('licences.addLicence') }}>
+            {t('licences.emptyBody')}
           </EmptyState>
         ) : (
           <ul className="divide-y divide-border-default/60">

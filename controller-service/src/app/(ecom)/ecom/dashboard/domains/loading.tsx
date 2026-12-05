@@ -1,32 +1,35 @@
+import { useTranslations } from 'next-intl'
 import { CardLoading, ConsoleLoading, SkeletonRows, Sk } from '../_components/Skeleton'
 
-const SUBDOMAINS = ['Storefront', 'Admin panel', 'GST invoices', 'Purchase orders', 'Quotations', 'Review forms', 'B2B portal']
+// i18n-keys: controller.ecom.domains.subdomains.*
+const SUBDOMAINS = ['storefront', 'adminPanel', 'invoices', 'purchaseOrders', 'quotations', 'reviewForms', 'b2b']
 
 export default function Loading() {
+  const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading
-      eyebrow="Store"
-      title="Domains"
-      description="Where your store, admin and service portals live. Buy a new domain for them, or connect one you already have."
+      eyebrow={t('domains.eyebrow')}
+      title={t('domains.title')}
+      description={t('domains.description')}
     >
       <div className="space-y-6">
-        <CardLoading title="Your subdomains">
+        <CardLoading title={t('domains.subdomainsTitle')}>
           <div className="space-y-2">
             {SUBDOMAINS.map((l, i) => (
               <div key={l} className="flex items-start gap-3 px-4 py-2.5 rounded-xl border border-border-default bg-surface text-sm sm:items-center">
                 <span className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0 bg-foreground-muted/50 sm:mt-0" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{l}</span>
+                  <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{t(`domains.subdomains.${l}`)}</span>
                   <Sk className={`h-3 ${i % 2 ? 'w-40' : 'w-52'} max-w-full`} />
                 </div>
               </div>
             ))}
           </div>
         </CardLoading>
-        <CardLoading title="Buy a domain">
+        <CardLoading title={t('domains.buy.title')}>
           <SkeletonRows rows={2} cols={3} />
         </CardLoading>
-        <CardLoading title="Connect a domain you own">
+        <CardLoading title={t('domains.connect.title')}>
           <SkeletonRows rows={2} cols={3} />
         </CardLoading>
       </div>

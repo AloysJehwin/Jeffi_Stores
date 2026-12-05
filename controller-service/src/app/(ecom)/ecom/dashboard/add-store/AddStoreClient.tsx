@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { Card } from '../_components/Card'
@@ -10,14 +11,14 @@ export default function AddStoreClient({
 }: {
   tenant: Pick<TenantRow, 'slug' | 'store_request' | 'razorpay_checkout_url' | 'payment_required'>
 }) {
+  const t = useTranslations('controller.ecom')
   const r = tenant.store_request
   const payments = paymentRequired(tenant)
   if (r === 'pending_approval') {
     return (
-      <Card title="Store under review">
+      <Card title={t('addStore.review.title')}>
         <p className="text-sm text-foreground-secondary">
-          We are reviewing your store application (usually 1–2 business days). We email you when it is approved and ready for payment.{' '}
-          Messaging and documents keep working meanwhile.
+          {t('addStore.review.body', { reviewTime: t('shared.reviewTime') })}
         </p>
       </Card>
     )
@@ -25,39 +26,39 @@ export default function AddStoreClient({
   if (r === 'awaiting_payment') {
     if (!payments) {
       return (
-        <Card title="Approved — setting up your store">
-          <p className="text-sm text-foreground-secondary">Your store is approved and its setup is starting. Billing starts later.</p>
+        <Card title={t('addStore.approvedSetup.title')}>
+          <p className="text-sm text-foreground-secondary">{t('addStore.approvedSetup.body')}</p>
         </Card>
       )
     }
     return (
-      <Card title="Approved — complete payment">
-        <p className="text-sm text-foreground-secondary">Your store is approved. Pay the first subscription charge and we start setting it up.</p>
+      <Card title={t('addStore.approvedPay.title')}>
+        <p className="text-sm text-foreground-secondary">{t('addStore.approvedPay.body')}</p>
         {tenant.razorpay_checkout_url
-          ? <a href={tenant.razorpay_checkout_url} className={`${primaryBtn} mt-4`}>Complete payment →</a>
-          : <p className="mt-3 text-sm text-foreground-muted">The payment link is being generated — refresh in a moment.</p>}
+          ? <a href={tenant.razorpay_checkout_url} className={`${primaryBtn} mt-4`}>{t('addStore.completePayment')}</a>
+          : <p className="mt-3 text-sm text-foreground-muted">{t('addStore.approvedPay.linkPending')}</p>}
       </Card>
     )
   }
   if (r === 'provisioning') {
     return (
-      <Card title="Setting up your store">
+      <Card title={t('addStore.provisioning.title')}>
         <div className="flex items-center gap-2 text-sm text-foreground-secondary">
           <span className="w-4 h-4 border-2 border-[var(--console-terracotta)] border-t-transparent rounded-full animate-spin" />
-          {payments ? 'Payment confirmed' : 'Approved'} — we are setting up {tenant.slug}.jeffistores.in. We email you when it is live.
+          {t(payments ? 'addStore.provisioning.paid' : 'addStore.provisioning.approved', { host: `${tenant.slug}.jeffistores.in` })}
         </div>
       </Card>
     )
   }
   return (
-    <Card title="Set up your store">
+    <Card title={t('addStore.setup.title')}>
       <ol className="list-decimal ml-5 text-sm text-foreground-secondary space-y-1">
-        <li>Choose a plan, and give us your store, business, GST, warehouse, bank and branding details — what we already have is filled in.</li>
-        <li>We review your application (usually 1–2 business days).</li>
-        <li>Pay the first subscription charge; provisioning takes a few minutes.</li>
-        <li>Your store goes live on <strong>this workspace</strong> — same wallet, same keys.</li>
+        <li>{t('addStore.setup.details')}</li>
+        <li>{t('addStore.setup.review', { reviewTime: t('shared.reviewTime') })}</li>
+        <li>{t('addStore.setup.pay')}</li>
+        <li>{t.rich('addStore.setup.live', { b: chunks => <strong>{chunks}</strong> })}</li>
       </ol>
-      <Link href="/onboard?mode=add-store" className={`${primaryBtn} mt-5`}>Set up my store →</Link>
+      <Link href="/onboard?mode=add-store" className={`${primaryBtn} mt-5`}>{t('addStore.setup.button')}</Link>
     </Card>
   )
 }
