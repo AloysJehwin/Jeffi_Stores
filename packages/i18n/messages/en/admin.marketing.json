@@ -1760,5 +1760,400 @@
       "post": "Post",
       "saveDraft": "Save as draft"
     }
+  },
+  "messaging": {
+    "title": "Messaging",
+    "newMessage": "New message",
+    "noun": "Messages",
+    "searchPlaceholder": "Search by title or subject...",
+    "description": "Send {channels} messages to your customers",
+    "emailWord": "email",
+    "tabs": {
+      "overview": "Overview",
+      "messages": "Messages",
+      "drafts": "Drafts"
+    },
+    "channels": {
+      "email": "Email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "push": "App push"
+    },
+    "channelSummary": {
+      "push": "App push: {title}",
+      "item": "{channel}: {template}",
+      "writtenHere": "written here",
+      "none": "No channels"
+    },
+    "template": {
+      "review_form_share": "Review Form Share",
+      "promotion": "Promotion",
+      "event": "Event",
+      "announcement": "Announcement",
+      "custom": "Custom"
+    },
+    "columns": {
+      "title": "Title",
+      "template": "Template",
+      "audience": "Audience",
+      "recipients": "Recipients",
+      "status": "Status",
+      "date": "Date",
+      "actions": "Actions",
+      "channel": "Channel",
+      "channels": "Channels",
+      "total": "Total",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "spend": "Spend",
+      "messages": "Messages",
+      "created": "Created",
+      "recipient": "Recipient",
+      "sentAt": "Sent At",
+      "detail": "Detail"
+    },
+    "migration": {
+      "title": "Database migration required",
+      "body": "The <code>email_campaigns</code> table does not exist yet. It is defined in the schema file below and is created by the schema pipeline:"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed"
+    },
+    "audienceCode": {
+      "all": "all",
+      "order_history": "order history",
+      "segment": "segment",
+      "tag": "tag",
+      "specific_user": "specific user",
+      "app_users": "app users",
+      "app_installs": "app installs",
+      "customer_type": "customer type"
+    },
+    "table": {
+      "scheduledAt": "Scheduled {date}",
+      "empty": "No campaigns yet.",
+      "createFirst": "Create your first one."
+    },
+    "mobile": {
+      "sendError": "Could not send this message",
+      "deleteError": "Could not delete this message",
+      "deleteTitle": "Delete Campaign",
+      "deleteMessage": "Delete campaign \"{title}\"? This action cannot be undone.",
+      "resumeDraft": "Resume draft",
+      "viewCampaign": "View campaign",
+      "dispatchNow": "Dispatch now",
+      "deleteCampaign": "Delete campaign",
+      "open": "Open {title}",
+      "recipients": "{count} recipients"
+    },
+    "insights": {
+      "title": "Messages sent",
+      "subject": "Messages sent",
+      "unit": "messages",
+      "noun": "messages",
+      "empty": "No messages in this range.",
+      "emailBroadcasts": "Email broadcasts",
+      "failureRate": "Failure rate",
+      "byWeekday": "Messages by weekday",
+      "vsFailures": "Messages vs failures · weekly"
+    },
+    "overview": {
+      "filtered": "Filtered: only the matching broadcasts count; automated WhatsApp and SMS are left out.",
+      "broadcasts": "{shown} broadcasts",
+      "smsCount": "SMS {shown}",
+      "ofMessages": "{rate} of messages",
+      "marketingCap": "Marketing cap (63049)",
+      "heldByMeta": "held back by Meta",
+      "pricedSends": "{shown} priced sends",
+      "noPrices": "no provider prices yet",
+      "byChannel": "Messages by channel",
+      "byChannelAria": "Messages by channel over time",
+      "failureReasons": "Failure reasons",
+      "noFailures": "No failed messages in this period.",
+      "byChannelStatus": "By channel and status",
+      "noMessages": "No messages in this period.",
+      "broadcastsSent": "Broadcasts sent",
+      "allMessages": "All messages",
+      "noBroadcasts": "No broadcasts sent in this period.",
+      "capped": "({count} cap)",
+      "templatesUsed": "Templates used (WhatsApp and SMS)",
+      "noTemplates": "No WhatsApp or SMS sent in this period.",
+      "scheduled": "{shown} scheduled",
+      "scheduledNext": "{shown} scheduled (next {when})",
+      "drafts": "{shown} drafts"
+    },
+    "view": {
+      "deliveries": "deliveries",
+      "skipReason": {
+        "frequency_cap": "Daily push limit reached",
+        "quiet_hours": "Waiting for quiet hours to end",
+        "opted_out": "Turned off offers",
+        "push_disabled": "Marketing push is off in Site Controls",
+        "device_disabled": "App uninstalled",
+        "device_removed": "Device removed",
+        "device_signed_out": "Signed out of the app",
+        "device_signed_in": "Signed in since"
+      },
+      "logStatus": {
+        "sent": "sent",
+        "delivered": "delivered",
+        "failed": "failed",
+        "skipped": "skipped",
+        "deferred": "deferred",
+        "queued": "queued",
+        "sending": "sending"
+      },
+      "pushHint": "Sent, failed and skipped count app installs. Opens and orders count signed-in customers (a tap on the push or the inbox, and an order within 24 hours of it); taps on signed-out installs can't be tied to anyone.",
+      "pushNotReady": "App push isn't set up on this server, so every push fails. Add the Firebase service account JSON (project of the app's google-services.json) as FCM_SERVICE_ACCOUNT_JSON in the production secrets, then roll out.",
+      "signedOutInstalls": "{shown} signed-out installs",
+      "skipped": "Skipped",
+      "overLimit": "{shown} over the daily limit",
+      "waiting": "Waiting",
+      "waitingSub": "Quiet hours or queued",
+      "opened": "Opened",
+      "converted": "Converted",
+      "convertedSub": "Order within 24h of opening",
+      "templateData": "Template data",
+      "deliveryLog": "Delivery log",
+      "sentCount": "{count} sent",
+      "failedCount": "{count} failed",
+      "skippedCount": "{count} skipped",
+      "signedOutInstall": "Signed-out install",
+      "quietHoursSends": "Quiet hours — sends {when}"
+    },
+    "new": {
+      "loadingAria": "Loading new message",
+      "stepOf": "Step {step} of 3 · {name}",
+      "stepName": {
+        "channels": "Channels & templates",
+        "content": "Content",
+        "audience": "Audience & schedule"
+      },
+      "stepAria": "Step {step}",
+      "intro": "Pick one or more channels and a template for each from your <link>Templates</link> library — or write the email right here.",
+      "channelNote": {
+        "email": "Customers with an email address",
+        "sms": "Customers with a phone number",
+        "whatsapp": "Meta-approved templates only",
+        "push": "Android app installs that allow offers. Quiet hours (00:00–09:00 on the phone) delay it; at most 2 a day per person."
+      },
+      "pushNextStep": "Write the title, text and link in the next step.",
+      "emailContentAria": "Email content",
+      "useTemplate": "Use a template",
+      "useTemplateHint": "One from your library, with its own layout setting",
+      "writeHere": "Write it here",
+      "writeHereHint": "Design this email now — text or blocks, products, coupon, files",
+      "writeNextStep": "You'll write it in the next step.",
+      "writeNextStepAi": "You'll write it in the next step — or have AI draft it for you.",
+      "ai": {
+        "title": "Draft this email with AI",
+        "placeholder": "e.g. 'Diwali sale 20% off power tools, CTA to /products' — written into the email below for you to edit",
+        "writing": "Writing…",
+        "write": "Write email",
+        "written": "Written into the email below — edit it as you like.",
+        "failed": "Generation failed"
+      },
+      "networkError": "Network error",
+      "internalTitle": "Title (internal)",
+      "internalTitlePlaceholder": "e.g. May review push",
+      "emailSubject": "Email subject",
+      "templateSubject": "Template: {subject}",
+      "subjectPlaceholder": "Subject line customers will see",
+      "previewText": "Preview text (optional)",
+      "previewTextPlaceholder": "The line inboxes show after the subject",
+      "blocks": "Blocks",
+      "richText": "Rich text",
+      "saveAsTemplate": "Save as template",
+      "templateSaveFailed": "Saving the template failed",
+      "templateSaved": "Saved to your email templates.",
+      "nameHint": "Use {nameToken} for the customer's name. Store details fill in automatically.",
+      "nameCouponHint": "Use {nameToken} for the customer's name, {codeToken} and {discountToken} for the coupon. Store details fill in automatically.",
+      "layout": {
+        "label": "Email layout",
+        "templateNone": "Template's own setting (no layout)",
+        "templateStore": "Template's own setting (store layout)",
+        "none": "No layout — just the design",
+        "store": "Store layout · {name}",
+        "noneHelp": "Sent exactly as designed — pick this when the email already has its own header and footer.",
+        "storeHelp": "Your logo header and footer are added around the email."
+      },
+      "layoutName": {
+        "classic": "Classic",
+        "bold": "Bold",
+        "minimal": "Minimal",
+        "promo": "Promo / Sale",
+        "festive": "Festive",
+        "fresh": "Fresh"
+      },
+      "coupon": {
+        "label": "Coupon (optional)",
+        "none": "No coupon",
+        "percentOff": "{code} · {value}% off",
+        "amountOff": "{code} · ₹{value} off",
+        "help": "Every recipient can use it. Place it with {codeToken} / {discountToken} — in SMS too.",
+        "helpBlocks": "Every recipient can use it. Place it with {codeToken} / {discountToken} or the Coupon block — in SMS too."
+      },
+      "reviewForm": {
+        "label": "Review form",
+        "none": "No active forms found",
+        "select": "Select a form…"
+      },
+      "whereValue": "{channel}: “{context}”",
+      "sharedVars": "Shared by email and SMS. The customer's name and your store details fill in automatically.",
+      "waNotApproved": "This WhatsApp template is not approved by Meta yet — it will not be sent.",
+      "waFillSlots": "Fill every WhatsApp slot — otherwise WhatsApp is skipped.",
+      "attachments": {
+        "label": "Attachments",
+        "attach": "Attach files",
+        "remove": "Remove {name}",
+        "help": "PDF, image or office files, 5 MB in total. Large files slow delivery — a link is often better.",
+        "tooBig": "{name} would take the attachments over 5 MB",
+        "failed": "Could not attach {name}"
+      },
+      "replyTo": "Reply-to address (optional)",
+      "replyToPlaceholder": "Where customers' replies go, e.g. sales@yourstore.com",
+      "sendTest": "Send a test to me",
+      "testFailed": "Test send failed",
+      "testSent": "Test sent to {to}",
+      "editEmailTemplate": "Edit email template",
+      "editSmsTemplate": "Edit SMS template",
+      "preview": {
+        "rendering": "Rendering…",
+        "frame": "Email preview",
+        "writeFirst": "Write the email to preview it",
+        "pickFirst": "Pick an email template to preview"
+      },
+      "audience": {
+        "orderedWithin": "Ordered within the last N days",
+        "segment": "Segment",
+        "tags": "CRM tags",
+        "tagsSelected": "CRM tags ({count} selected)",
+        "noTags": "No customer tags defined yet — add them in Customers → settings.",
+        "tagsHint": "Customers carrying any selected tag are included.",
+        "findCustomer": "Find a customer",
+        "change": "Change",
+        "findPlaceholder": "Name, email or phone",
+        "selectedCustomer": "Selected customer"
+      },
+      "audienceOption": {
+        "all": "All customers",
+        "order_history": "By recent order history",
+        "segment": "By customer segment",
+        "tag": "By CRM tag",
+        "specific_user": "A specific customer",
+        "app_users": "All signed-in app users",
+        "app_installs": "All app installs, including signed out"
+      },
+      "segmentOption": {
+        "vip": "VIP (₹50k+ lifetime)",
+        "loyal": "Loyal (5+ paid, ₹25k+)",
+        "repeat": "Repeat buyers (3+ orders)",
+        "one_time": "One-time buyers",
+        "new": "New (joined in last 30 days)",
+        "at_risk": "At risk (90–180 days quiet)",
+        "dormant": "Dormant (180+ days quiet)",
+        "b2b": "B2B / business",
+        "lead": "Leads (no orders yet)"
+      },
+      "schedule": {
+        "label": "Schedule (optional — leave blank to send now or save as draft)",
+        "placeholder": "Leave blank to send now",
+        "sendingAt": "Sending at {date}"
+      },
+      "optOutNote": "Customers who opted out of marketing are never messaged.",
+      "pushNote": "App pushes go to installs that allow offers. A phone in quiet hours (00:00–09:00 its time) gets it when they end, and nobody gets more than 2 offer pushes a day across messages and campaigns.",
+      "rateSeconds": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {seconds} seconds.",
+      "rateMinutes": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {minutes} minutes.",
+      "reach": {
+        "email": "{shown} email",
+        "phone": "{shown} with a phone",
+        "devices": "{shown} app devices",
+        "devicesSignedOut": "{shown} app devices ({signedOut} signed out)",
+        "optedOut": "{shown} opted out (not sent)"
+      },
+      "recipients": {
+        "noMatch": "No customers match this filter",
+        "noContact": "No email or phone",
+        "noPhone": "no phone",
+        "noun": "recipients"
+      },
+      "badge": {
+        "cooldownLabel": "Push cooldown",
+        "cooldownTitle": "Already had today’s offer pushes; the push is skipped, other channels still go",
+        "optedOutLabel": "Opted out",
+        "optedOutTitle": "Opted out of marketing; not messaged on any channel"
+      },
+      "footer": {
+        "unsaved": "You have an unsaved message from before.",
+        "dismiss": "Dismiss",
+        "saving": "Saving…",
+        "saveDraft": "Save as Draft",
+        "schedule": "Schedule",
+        "queuing": "Queuing…",
+        "sendNow": "Send now"
+      },
+      "discard": {
+        "title": "Discard this draft?",
+        "message": "{name} is editing it. It is deleted for everyone.",
+        "anotherAdmin": "Another admin",
+        "confirm": "Discard",
+        "failed": "Failed to discard the draft"
+      },
+      "errors": {
+        "update": "Failed to update message",
+        "create": "Failed to create message",
+        "send": "Failed to send message"
+      },
+      "retry": "Retry"
+    }
+  },
+  "messagingTemplates": {
+    "title": "Templates",
+    "description": "Standard {channels} bodies ship with every store and stay up to date. To change one, make your own copy, or add a template of your own.",
+    "emailWord": "email",
+    "counts": "{yours} yours · {standard} standard",
+    "newTemplate": "New template",
+    "filterPlaceholder": "Filter by name, slug, or category",
+    "noMatch": "No templates match",
+    "tryFilter": "Try a different filter.",
+    "createOne": "Create one with “New template”.",
+    "uncategorised": "uncategorised",
+    "standard": "Standard",
+    "yours": "Yours",
+    "noun": "templates",
+    "selectTitle": "Select a template",
+    "selectHint": "Standard templates are managed by the platform and update automatically. Make your own copy to change one.",
+    "slug": "Slug",
+    "slugPlaceholder": "e.g. order/confirmed",
+    "slugHint": "Stable key the store code sends by. Lowercase, use / to group.",
+    "apiNote": "API sends use the Messaging-API copy of this template (ecom console → Messaging), so edits to the store copy here do not change them.",
+    "standardBanner": "Standard template · managed by the platform. It updates automatically.",
+    "makeCopy": "Make my own copy",
+    "toast": {
+      "published": "Template published.",
+      "draftSaved": "Draft saved.",
+      "standardRefused": "Standard templates are managed by the platform. Make your own copy to change it.",
+      "saveFailed": "Save failed: {reason}"
+    },
+    "page": {
+      "order": "Order page",
+      "customer": "Customer page"
+    },
+    "scenario": {
+      "delay_processing": "Processing delay",
+      "quality_check": "Quality-check hold",
+      "out_of_stock": "Item unavailable",
+      "address_confirm": "Confirm the address",
+      "payment_reminder": "Payment reminder",
+      "delay_shipping": "Shipping delay",
+      "delivery_attempt_failed": "Delivery attempt failed",
+      "delivered_checkin": "Delivered check-in",
+      "refund_update": "Refund update"
+    }
   }
 }

@@ -1760,5 +1760,400 @@
       "post": "पोस्ट करें",
       "saveDraft": "ड्राफ़्ट के रूप में सहेजें"
     }
+  },
+  "messaging": {
+    "title": "मैसेजिंग",
+    "newMessage": "नया मैसेज",
+    "noun": "मैसेज",
+    "searchPlaceholder": "शीर्षक या विषय से खोजें...",
+    "description": "अपने ग्राहकों को {channels} मैसेज भेजें",
+    "emailWord": "ईमेल",
+    "tabs": {
+      "overview": "ओवरव्यू",
+      "messages": "मैसेज",
+      "drafts": "ड्राफ़्ट"
+    },
+    "channels": {
+      "email": "ईमेल",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "push": "ऐप पुश"
+    },
+    "channelSummary": {
+      "push": "ऐप पुश: {title}",
+      "item": "{channel}: {template}",
+      "writtenHere": "यहीं लिखा गया",
+      "none": "कोई चैनल नहीं"
+    },
+    "template": {
+      "review_form_share": "रिव्यू फ़ॉर्म शेयर",
+      "promotion": "प्रमोशन",
+      "event": "इवेंट",
+      "announcement": "घोषणा",
+      "custom": "कस्टम"
+    },
+    "columns": {
+      "title": "शीर्षक",
+      "template": "टेम्पलेट",
+      "audience": "ऑडियंस",
+      "recipients": "प्राप्तकर्ता",
+      "status": "स्थिति",
+      "date": "तारीख",
+      "actions": "कार्रवाइयां",
+      "channel": "चैनल",
+      "channels": "चैनल",
+      "total": "कुल",
+      "sent": "भेजे गए",
+      "delivered": "डिलीवर हुए",
+      "failed": "विफल",
+      "spend": "खर्च",
+      "messages": "मैसेज",
+      "created": "बनाया गया",
+      "recipient": "प्राप्तकर्ता",
+      "sentAt": "भेजने का समय",
+      "detail": "विवरण"
+    },
+    "migration": {
+      "title": "डेटाबेस माइग्रेशन ज़रूरी है",
+      "body": "<code>email_campaigns</code> टेबल अभी मौजूद नहीं है। यह नीचे दी गई स्कीमा फ़ाइल में परिभाषित है और स्कीमा पाइपलाइन इसे बनाती है:"
+    },
+    "status": {
+      "draft": "ड्राफ़्ट",
+      "scheduled": "शेड्यूल",
+      "sending": "भेजा जा रहा है",
+      "sent": "भेजा गया",
+      "failed": "विफल"
+    },
+    "audienceCode": {
+      "all": "सभी",
+      "order_history": "ऑर्डर इतिहास",
+      "segment": "सेगमेंट",
+      "tag": "टैग",
+      "specific_user": "खास ग्राहक",
+      "app_users": "ऐप यूज़र",
+      "app_installs": "ऐप इंस्टॉल",
+      "customer_type": "ग्राहक प्रकार"
+    },
+    "table": {
+      "scheduledAt": "{date} के लिए शेड्यूल",
+      "empty": "अभी तक कोई कैंपेन नहीं।",
+      "createFirst": "अपना पहला कैंपेन बनाएं।"
+    },
+    "mobile": {
+      "sendError": "यह मैसेज नहीं भेजा जा सका",
+      "deleteError": "यह मैसेज नहीं हटाया जा सका",
+      "deleteTitle": "कैंपेन हटाएं",
+      "deleteMessage": "कैंपेन \"{title}\" हटाएं? इसे पहले जैसा नहीं किया जा सकता।",
+      "resumeDraft": "ड्राफ़्ट जारी रखें",
+      "viewCampaign": "कैंपेन देखें",
+      "dispatchNow": "अभी भेजें",
+      "deleteCampaign": "कैंपेन हटाएं",
+      "open": "{title} खोलें",
+      "recipients": "{count} प्राप्तकर्ता"
+    },
+    "insights": {
+      "title": "भेजे गए मैसेज",
+      "subject": "भेजे गए मैसेज",
+      "unit": "मैसेज",
+      "noun": "मैसेज",
+      "empty": "इस अवधि में कोई मैसेज नहीं।",
+      "emailBroadcasts": "ईमेल ब्रॉडकास्ट",
+      "failureRate": "विफलता दर",
+      "byWeekday": "सप्ताह के दिन के हिसाब से मैसेज",
+      "vsFailures": "मैसेज बनाम विफलताएं · साप्ताहिक"
+    },
+    "overview": {
+      "filtered": "फ़िल्टर लगा है: सिर्फ़ मेल खाते ब्रॉडकास्ट गिने जाते हैं; ऑटोमेटेड WhatsApp और SMS शामिल नहीं हैं।",
+      "broadcasts": "{shown} ब्रॉडकास्ट",
+      "smsCount": "SMS {shown}",
+      "ofMessages": "मैसेज का {rate}",
+      "marketingCap": "मार्केटिंग सीमा (63049)",
+      "heldByMeta": "Meta ने रोक दिए",
+      "pricedSends": "{shown} कीमत वाले सेंड",
+      "noPrices": "अभी प्रोवाइडर की कीमतें नहीं",
+      "byChannel": "चैनल के हिसाब से मैसेज",
+      "byChannelAria": "समय के साथ चैनल के हिसाब से मैसेज",
+      "failureReasons": "विफलता के कारण",
+      "noFailures": "इस अवधि में कोई विफल मैसेज नहीं।",
+      "byChannelStatus": "चैनल और स्थिति के हिसाब से",
+      "noMessages": "इस अवधि में कोई मैसेज नहीं।",
+      "broadcastsSent": "भेजे गए ब्रॉडकास्ट",
+      "allMessages": "सभी मैसेज",
+      "noBroadcasts": "इस अवधि में कोई ब्रॉडकास्ट नहीं भेजा गया।",
+      "capped": "({count} सीमा)",
+      "templatesUsed": "इस्तेमाल हुए टेम्पलेट (WhatsApp और SMS)",
+      "noTemplates": "इस अवधि में कोई WhatsApp या SMS नहीं भेजा गया।",
+      "scheduled": "{shown} शेड्यूल",
+      "scheduledNext": "{shown} शेड्यूल (अगला {when})",
+      "drafts": "{shown} ड्राफ़्ट"
+    },
+    "view": {
+      "deliveries": "डिलीवरी",
+      "skipReason": {
+        "frequency_cap": "रोज़ की पुश सीमा पूरी हो गई",
+        "quiet_hours": "शांत घंटे खत्म होने का इंतज़ार",
+        "opted_out": "ऑफ़र बंद कर दिए हैं",
+        "push_disabled": "Site Controls में मार्केटिंग पुश बंद है",
+        "device_disabled": "ऐप अनइंस्टॉल हो गया",
+        "device_removed": "डिवाइस हटाया गया",
+        "device_signed_out": "ऐप से साइन आउट किया",
+        "device_signed_in": "उसके बाद साइन इन किया"
+      },
+      "logStatus": {
+        "sent": "भेजा गया",
+        "delivered": "डिलीवर हुआ",
+        "failed": "विफल",
+        "skipped": "छोड़ा गया",
+        "deferred": "टाला गया",
+        "queued": "कतार में",
+        "sending": "भेजा जा रहा है"
+      },
+      "pushHint": "भेजे गए, विफल और छोड़े गए की गिनती ऐप इंस्टॉल की है। ओपन और ऑर्डर की गिनती साइन-इन ग्राहकों की है (पुश या इनबॉक्स पर टैप, और उसके 24 घंटे के भीतर ऑर्डर); साइन-आउट इंस्टॉल पर हुए टैप किसी से जोड़े नहीं जा सकते।",
+      "pushNotReady": "इस सर्वर पर ऐप पुश सेट अप नहीं है, इसलिए हर पुश विफल होता है। Firebase सर्विस अकाउंट JSON (ऐप की google-services.json वाले प्रोजेक्ट का) प्रोडक्शन सीक्रेट्स में FCM_SERVICE_ACCOUNT_JSON के रूप में जोड़ें, फिर रोल आउट करें।",
+      "signedOutInstalls": "{shown} साइन-आउट इंस्टॉल",
+      "skipped": "छोड़े गए",
+      "overLimit": "{shown} रोज़ की सीमा से ऊपर",
+      "waiting": "इंतज़ार में",
+      "waitingSub": "शांत घंटे या कतार में",
+      "opened": "खोले गए",
+      "converted": "कन्वर्ट हुए",
+      "convertedSub": "खोलने के 24 घंटे के भीतर ऑर्डर",
+      "templateData": "टेम्पलेट डेटा",
+      "deliveryLog": "डिलीवरी लॉग",
+      "sentCount": "{count} भेजे गए",
+      "failedCount": "{count} विफल",
+      "skippedCount": "{count} छोड़े गए",
+      "signedOutInstall": "साइन-आउट इंस्टॉल",
+      "quietHoursSends": "शांत घंटे — {when} को भेजा जाएगा"
+    },
+    "new": {
+      "loadingAria": "नया मैसेज लोड हो रहा है",
+      "stepOf": "चरण {step}/3 · {name}",
+      "stepName": {
+        "channels": "चैनल और टेम्पलेट",
+        "content": "सामग्री",
+        "audience": "ऑडियंस और शेड्यूल"
+      },
+      "stepAria": "चरण {step}",
+      "intro": "एक या ज़्यादा चैनल चुनें और हर एक के लिए अपनी <link>टेम्पलेट</link> लाइब्रेरी से टेम्पलेट लें — या ईमेल यहीं लिखें।",
+      "channelNote": {
+        "email": "ईमेल पते वाले ग्राहक",
+        "sms": "फ़ोन नंबर वाले ग्राहक",
+        "whatsapp": "सिर्फ़ Meta से मंज़ूर टेम्पलेट",
+        "push": "ऑफ़र की अनुमति देने वाले Android ऐप इंस्टॉल। शांत घंटों (फ़ोन पर 00:00–09:00) में यह देर से पहुँचता है; हर व्यक्ति को दिन में ज़्यादा से ज़्यादा 2।"
+      },
+      "pushNextStep": "अगले चरण में शीर्षक, टेक्स्ट और लिंक लिखें।",
+      "emailContentAria": "ईमेल सामग्री",
+      "useTemplate": "टेम्पलेट इस्तेमाल करें",
+      "useTemplateHint": "आपकी लाइब्रेरी से एक, अपनी लेआउट सेटिंग के साथ",
+      "writeHere": "यहीं लिखें",
+      "writeHereHint": "यह ईमेल अभी डिज़ाइन करें — टेक्स्ट या ब्लॉक, प्रोडक्ट, कूपन, फ़ाइलें",
+      "writeNextStep": "आप इसे अगले चरण में लिखेंगे।",
+      "writeNextStepAi": "आप इसे अगले चरण में लिखेंगे — या AI से ड्राफ़्ट बनवाएं।",
+      "ai": {
+        "title": "AI से यह ईमेल ड्राफ़्ट करें",
+        "placeholder": "जैसे 'पावर टूल्स पर 20% छूट वाली दिवाली सेल, CTA /products पर' — नीचे के ईमेल में लिखा जाएगा ताकि आप बदल सकें",
+        "writing": "लिख रहे हैं…",
+        "write": "ईमेल लिखें",
+        "written": "नीचे के ईमेल में लिख दिया गया — जैसे चाहें बदलें।",
+        "failed": "जनरेट नहीं हो सका"
+      },
+      "networkError": "नेटवर्क त्रुटि",
+      "internalTitle": "शीर्षक (आंतरिक)",
+      "internalTitlePlaceholder": "जैसे मई रिव्यू अभियान",
+      "emailSubject": "ईमेल का विषय",
+      "templateSubject": "टेम्पलेट: {subject}",
+      "subjectPlaceholder": "ग्राहकों को दिखने वाला विषय",
+      "previewText": "प्रीव्यू टेक्स्ट (वैकल्पिक)",
+      "previewTextPlaceholder": "इनबॉक्स में विषय के बाद दिखने वाली पंक्ति",
+      "blocks": "ब्लॉक",
+      "richText": "रिच टेक्स्ट",
+      "saveAsTemplate": "टेम्पलेट के रूप में सेव करें",
+      "templateSaveFailed": "टेम्पलेट सेव नहीं हो सका",
+      "templateSaved": "आपके ईमेल टेम्पलेट में सेव हो गया।",
+      "nameHint": "ग्राहक के नाम के लिए {nameToken} लिखें। स्टोर की जानकारी अपने-आप भर जाती है।",
+      "nameCouponHint": "ग्राहक के नाम के लिए {nameToken}, कूपन के लिए {codeToken} और {discountToken} लिखें। स्टोर की जानकारी अपने-आप भर जाती है।",
+      "layout": {
+        "label": "ईमेल लेआउट",
+        "templateNone": "टेम्पलेट की अपनी सेटिंग (कोई लेआउट नहीं)",
+        "templateStore": "टेम्पलेट की अपनी सेटिंग (स्टोर लेआउट)",
+        "none": "कोई लेआउट नहीं — सिर्फ़ डिज़ाइन",
+        "store": "स्टोर लेआउट · {name}",
+        "noneHelp": "जैसा डिज़ाइन किया वैसा ही भेजा जाएगा — जब ईमेल में पहले से अपना हेडर और फ़ुटर हो तो इसे चुनें।",
+        "storeHelp": "ईमेल के साथ आपका लोगो हेडर और फ़ुटर जोड़े जाते हैं।"
+      },
+      "layoutName": {
+        "classic": "क्लासिक",
+        "bold": "बोल्ड",
+        "minimal": "मिनिमल",
+        "promo": "प्रोमो / सेल",
+        "festive": "त्योहारी",
+        "fresh": "फ़्रेश"
+      },
+      "coupon": {
+        "label": "कूपन (वैकल्पिक)",
+        "none": "कोई कूपन नहीं",
+        "percentOff": "{code} · {value}% छूट",
+        "amountOff": "{code} · ₹{value} छूट",
+        "help": "हर प्राप्तकर्ता इसे इस्तेमाल कर सकता है। इसे {codeToken} / {discountToken} से जोड़ें — SMS में भी।",
+        "helpBlocks": "हर प्राप्तकर्ता इसे इस्तेमाल कर सकता है। इसे {codeToken} / {discountToken} या कूपन ब्लॉक से जोड़ें — SMS में भी।"
+      },
+      "reviewForm": {
+        "label": "रिव्यू फ़ॉर्म",
+        "none": "कोई सक्रिय फ़ॉर्म नहीं मिला",
+        "select": "फ़ॉर्म चुनें…"
+      },
+      "whereValue": "{channel}: “{context}”",
+      "sharedVars": "ईमेल और SMS दोनों में इस्तेमाल होता है। ग्राहक का नाम और आपके स्टोर की जानकारी अपने-आप भर जाती है।",
+      "waNotApproved": "यह WhatsApp टेम्पलेट अभी Meta से मंज़ूर नहीं है — यह नहीं भेजा जाएगा।",
+      "waFillSlots": "हर WhatsApp स्लॉट भरें — वरना WhatsApp छोड़ दिया जाएगा।",
+      "attachments": {
+        "label": "अटैचमेंट",
+        "attach": "फ़ाइलें जोड़ें",
+        "remove": "{name} हटाएं",
+        "help": "PDF, इमेज या ऑफ़िस फ़ाइलें, कुल 5 MB तक। बड़ी फ़ाइलें डिलीवरी धीमी करती हैं — लिंक अक्सर बेहतर होता है।",
+        "tooBig": "{name} जोड़ने पर अटैचमेंट 5 MB से ज़्यादा हो जाएंगे",
+        "failed": "{name} नहीं जोड़ा जा सका"
+      },
+      "replyTo": "जवाब पाने का पता (वैकल्पिक)",
+      "replyToPlaceholder": "ग्राहकों के जवाब कहाँ जाएं, जैसे sales@yourstore.com",
+      "sendTest": "मुझे टेस्ट भेजें",
+      "testFailed": "टेस्ट भेजना विफल रहा",
+      "testSent": "टेस्ट {to} को भेजा गया",
+      "editEmailTemplate": "ईमेल टेम्पलेट बदलें",
+      "editSmsTemplate": "SMS टेम्पलेट बदलें",
+      "preview": {
+        "rendering": "रेंडर हो रहा है…",
+        "frame": "ईमेल प्रीव्यू",
+        "writeFirst": "प्रीव्यू के लिए ईमेल लिखें",
+        "pickFirst": "प्रीव्यू के लिए ईमेल टेम्पलेट चुनें"
+      },
+      "audience": {
+        "orderedWithin": "पिछले N दिनों में ऑर्डर किया",
+        "segment": "सेगमेंट",
+        "tags": "CRM टैग",
+        "tagsSelected": "CRM टैग ({count} चुने गए)",
+        "noTags": "अभी कोई ग्राहक टैग नहीं है — Customers → settings में जोड़ें।",
+        "tagsHint": "चुने गए किसी भी टैग वाले ग्राहक शामिल होंगे।",
+        "findCustomer": "ग्राहक खोजें",
+        "change": "बदलें",
+        "findPlaceholder": "नाम, ईमेल या फ़ोन",
+        "selectedCustomer": "चुना गया ग्राहक"
+      },
+      "audienceOption": {
+        "all": "सभी ग्राहक",
+        "order_history": "हाल के ऑर्डर इतिहास के हिसाब से",
+        "segment": "ग्राहक सेगमेंट के हिसाब से",
+        "tag": "CRM टैग के हिसाब से",
+        "specific_user": "एक खास ग्राहक",
+        "app_users": "ऐप में साइन-इन सभी यूज़र",
+        "app_installs": "सभी ऐप इंस्टॉल, साइन-आउट वाले भी"
+      },
+      "segmentOption": {
+        "vip": "VIP (कुल ₹50k+ खरीद)",
+        "loyal": "वफ़ादार (5+ पेड, ₹25k+)",
+        "repeat": "बार-बार खरीदने वाले (3+ ऑर्डर)",
+        "one_time": "एक बार खरीदने वाले",
+        "new": "नए (पिछले 30 दिनों में जुड़े)",
+        "at_risk": "खोने का खतरा (90–180 दिन से निष्क्रिय)",
+        "dormant": "निष्क्रिय (180+ दिन से)",
+        "b2b": "B2B / बिज़नेस",
+        "lead": "लीड (अभी कोई ऑर्डर नहीं)"
+      },
+      "schedule": {
+        "label": "शेड्यूल (वैकल्पिक — अभी भेजने या ड्राफ़्ट सेव करने के लिए खाली छोड़ें)",
+        "placeholder": "अभी भेजने के लिए खाली छोड़ें",
+        "sendingAt": "{date} को भेजा जाएगा"
+      },
+      "optOutNote": "जिन ग्राहकों ने मार्केटिंग बंद की है उन्हें कभी मैसेज नहीं भेजा जाता।",
+      "pushNote": "ऐप पुश ऑफ़र की अनुमति देने वाले इंस्टॉल पर जाते हैं। शांत घंटों (अपने समय के 00:00–09:00) वाले फ़ोन को यह घंटे खत्म होने पर मिलता है, और मैसेज व कैंपेन मिलाकर किसी को दिन में 2 से ज़्यादा ऑफ़र पुश नहीं मिलते।",
+      "rateSeconds": "आपकी Amazon SES सीमा के भीतर रहने के लिए ईमेल लगभग {rate} प्रति सेकंड भेजे जाते हैं — {shown} ईमेल में लगभग {seconds} सेकंड लगेंगे।",
+      "rateMinutes": "आपकी Amazon SES सीमा के भीतर रहने के लिए ईमेल लगभग {rate} प्रति सेकंड भेजे जाते हैं — {shown} ईमेल में लगभग {minutes} मिनट लगेंगे।",
+      "reach": {
+        "email": "{shown} ईमेल",
+        "phone": "{shown} फ़ोन वाले",
+        "devices": "{shown} ऐप डिवाइस",
+        "devicesSignedOut": "{shown} ऐप डिवाइस ({signedOut} साइन-आउट)",
+        "optedOut": "{shown} ऑप्ट-आउट (नहीं भेजा गया)"
+      },
+      "recipients": {
+        "noMatch": "इस फ़िल्टर से कोई ग्राहक नहीं मिलता",
+        "noContact": "ईमेल या फ़ोन नहीं",
+        "noPhone": "फ़ोन नहीं",
+        "noun": "प्राप्तकर्ता"
+      },
+      "badge": {
+        "cooldownLabel": "पुश कूलडाउन",
+        "cooldownTitle": "आज के ऑफ़र पुश पहले ही मिल चुके हैं; पुश छोड़ा जाएगा, बाकी चैनल भेजे जाएंगे",
+        "optedOutLabel": "ऑप्ट-आउट",
+        "optedOutTitle": "मार्केटिंग से ऑप्ट-आउट किया है; किसी भी चैनल पर मैसेज नहीं जाएगा"
+      },
+      "footer": {
+        "unsaved": "आपका पहले का एक बिना सेव किया मैसेज है।",
+        "dismiss": "हटाएं",
+        "saving": "सेव हो रहा है…",
+        "saveDraft": "ड्राफ़्ट के रूप में सेव करें",
+        "schedule": "शेड्यूल करें",
+        "queuing": "कतार में लग रहा है…",
+        "sendNow": "अभी भेजें"
+      },
+      "discard": {
+        "title": "यह ड्राफ़्ट हटाएं?",
+        "message": "{name} इसे बदल रहे हैं। यह सबके लिए हट जाएगा।",
+        "anotherAdmin": "कोई दूसरा एडमिन",
+        "confirm": "हटाएं",
+        "failed": "ड्राफ़्ट हटाया नहीं जा सका"
+      },
+      "errors": {
+        "update": "मैसेज अपडेट नहीं हो सका",
+        "create": "मैसेज बनाया नहीं जा सका",
+        "send": "मैसेज भेजा नहीं जा सका"
+      },
+      "retry": "फिर कोशिश करें"
+    }
+  },
+  "messagingTemplates": {
+    "title": "टेम्पलेट",
+    "description": "मानक {channels} संदेश हर स्टोर के साथ आते हैं और अप-टू-डेट रहते हैं। किसी को बदलने के लिए अपनी कॉपी बनाएं, या अपना खुद का टेम्पलेट जोड़ें।",
+    "emailWord": "ईमेल",
+    "counts": "{yours} आपके · {standard} मानक",
+    "newTemplate": "नया टेम्पलेट",
+    "filterPlaceholder": "नाम, slug या श्रेणी से फ़िल्टर करें",
+    "noMatch": "कोई टेम्पलेट नहीं मिला",
+    "tryFilter": "कोई दूसरा फ़िल्टर आज़माएं।",
+    "createOne": "“नया टेम्पलेट” से एक बनाएं।",
+    "uncategorised": "बिना श्रेणी",
+    "standard": "मानक",
+    "yours": "आपका",
+    "noun": "टेम्पलेट",
+    "selectTitle": "एक टेम्पलेट चुनें",
+    "selectHint": "मानक टेम्पलेट प्लेटफ़ॉर्म संभालता है और वे अपने-आप अपडेट होते हैं। किसी को बदलने के लिए अपनी कॉपी बनाएं।",
+    "slug": "Slug",
+    "slugPlaceholder": "जैसे order/confirmed",
+    "slugHint": "स्थायी कुंजी जिससे स्टोर का कोड भेजता है। छोटे अक्षर लिखें, समूह के लिए / इस्तेमाल करें।",
+    "apiNote": "API से भेजे जाने वाले संदेश इस टेम्पलेट की Messaging-API कॉपी (ecom console → Messaging) इस्तेमाल करते हैं, इसलिए यहाँ स्टोर कॉपी में बदलाव से वे नहीं बदलते।",
+    "standardBanner": "मानक टेम्पलेट · प्लेटफ़ॉर्म संभालता है। यह अपने-आप अपडेट होता है।",
+    "makeCopy": "मेरी अपनी कॉपी बनाएं",
+    "toast": {
+      "published": "टेम्पलेट पब्लिश हो गया।",
+      "draftSaved": "ड्राफ़्ट सेव हो गया।",
+      "standardRefused": "मानक टेम्पलेट प्लेटफ़ॉर्म संभालता है। इसे बदलने के लिए अपनी कॉपी बनाएं।",
+      "saveFailed": "सेव नहीं हो सका: {reason}"
+    },
+    "page": {
+      "order": "ऑर्डर पेज",
+      "customer": "ग्राहक पेज"
+    },
+    "scenario": {
+      "delay_processing": "प्रोसेसिंग में देरी",
+      "quality_check": "क्वालिटी जाँच के लिए रुका",
+      "out_of_stock": "आइटम उपलब्ध नहीं",
+      "address_confirm": "पता पक्का करें",
+      "payment_reminder": "भुगतान रिमाइंडर",
+      "delay_shipping": "शिपिंग में देरी",
+      "delivery_attempt_failed": "डिलीवरी की कोशिश नाकाम",
+      "delivered_checkin": "डिलीवरी के बाद हालचाल",
+      "refund_update": "रिफ़ंड अपडेट"
+    }
   }
 }

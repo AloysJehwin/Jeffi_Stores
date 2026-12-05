@@ -1760,5 +1760,400 @@
       "post": "પોસ્ટ કરો",
       "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો"
     }
+  },
+  "messaging": {
+    "title": "મેસેજિંગ",
+    "newMessage": "નવો મેસેજ",
+    "noun": "મેસેજ",
+    "searchPlaceholder": "શીર્ષક અથવા વિષયથી શોધો...",
+    "description": "તમારા ગ્રાહકોને {channels} મેસેજ મોકલો",
+    "emailWord": "ઈમેલ",
+    "tabs": {
+      "overview": "ઝાંખી",
+      "messages": "મેસેજ",
+      "drafts": "ડ્રાફ્ટ"
+    },
+    "channels": {
+      "email": "ઈમેલ",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "push": "ઍપ પુશ"
+    },
+    "channelSummary": {
+      "push": "ઍપ પુશ: {title}",
+      "item": "{channel}: {template}",
+      "writtenHere": "અહીં લખેલું",
+      "none": "કોઈ ચેનલ નથી"
+    },
+    "template": {
+      "review_form_share": "રિવ્યૂ ફોર્મ શેર",
+      "promotion": "પ્રમોશન",
+      "event": "ઇવેન્ટ",
+      "announcement": "જાહેરાત",
+      "custom": "કસ્ટમ"
+    },
+    "columns": {
+      "title": "શીર્ષક",
+      "template": "ટેમ્પ્લેટ",
+      "audience": "ઑડિયન્સ",
+      "recipients": "મેળવનારા",
+      "status": "સ્થિતિ",
+      "date": "તારીખ",
+      "actions": "ક્રિયાઓ",
+      "channel": "ચેનલ",
+      "channels": "ચેનલ્સ",
+      "total": "કુલ",
+      "sent": "મોકલેલા",
+      "delivered": "પહોંચેલા",
+      "failed": "નિષ્ફળ",
+      "spend": "ખર્ચ",
+      "messages": "મેસેજ",
+      "created": "બનાવેલ",
+      "recipient": "મેળવનાર",
+      "sentAt": "મોકલ્યાનો સમય",
+      "detail": "વિગત"
+    },
+    "migration": {
+      "title": "ડેટાબેઝ માઇગ્રેશન જરૂરી છે",
+      "body": "<code>email_campaigns</code> ટેબલ હજી અસ્તિત્વમાં નથી. તે નીચેની સ્કીમા ફાઇલમાં વ્યાખ્યાયિત છે અને સ્કીમા પાઇપલાઇન તેને બનાવે છે:"
+    },
+    "status": {
+      "draft": "ડ્રાફ્ટ",
+      "scheduled": "શેડ્યૂલ કરેલ",
+      "sending": "મોકલાઈ રહ્યું છે",
+      "sent": "મોકલાયું",
+      "failed": "નિષ્ફળ"
+    },
+    "audienceCode": {
+      "all": "બધા",
+      "order_history": "ઓર્ડર ઇતિહાસ",
+      "segment": "સેગમેન્ટ",
+      "tag": "ટૅગ",
+      "specific_user": "ચોક્કસ યુઝર",
+      "app_users": "ઍપ યુઝર્સ",
+      "app_installs": "ઍપ ઇન્સ્ટોલ",
+      "customer_type": "ગ્રાહક પ્રકાર"
+    },
+    "table": {
+      "scheduledAt": "{date} માટે શેડ્યૂલ કરેલ",
+      "empty": "હજી કોઈ કેમ્પેઇન નથી.",
+      "createFirst": "તમારું પહેલું કેમ્પેઇન બનાવો."
+    },
+    "mobile": {
+      "sendError": "આ મેસેજ મોકલી શકાયો નહીં",
+      "deleteError": "આ મેસેજ કાઢી શકાયો નહીં",
+      "deleteTitle": "કેમ્પેઇન કાઢી નાખો",
+      "deleteMessage": "\"{title}\" કેમ્પેઇન કાઢી નાખવું? આ ક્રિયા પાછી લઈ શકાશે નહીં.",
+      "resumeDraft": "ડ્રાફ્ટ ચાલુ રાખો",
+      "viewCampaign": "કેમ્પેઇન જુઓ",
+      "dispatchNow": "હમણાં મોકલો",
+      "deleteCampaign": "કેમ્પેઇન કાઢી નાખો",
+      "open": "{title} ખોલો",
+      "recipients": "{count} મેળવનારા"
+    },
+    "insights": {
+      "title": "મોકલેલા મેસેજ",
+      "subject": "મોકલેલા મેસેજ",
+      "unit": "મેસેજ",
+      "noun": "મેસેજ",
+      "empty": "આ ગાળામાં કોઈ મેસેજ નથી.",
+      "emailBroadcasts": "ઈમેલ બ્રોડકાસ્ટ",
+      "failureRate": "નિષ્ફળતા દર",
+      "byWeekday": "અઠવાડિયાના દિવસ પ્રમાણે મેસેજ",
+      "vsFailures": "મેસેજ વિ. નિષ્ફળતા · સાપ્તાહિક"
+    },
+    "overview": {
+      "filtered": "ફિલ્ટર કરેલું: ફક્ત મેળ ખાતા બ્રોડકાસ્ટ ગણાય છે; ઑટોમેટેડ WhatsApp અને SMS બાકાત છે.",
+      "broadcasts": "{shown} બ્રોડકાસ્ટ",
+      "smsCount": "SMS {shown}",
+      "ofMessages": "મેસેજના {rate}",
+      "marketingCap": "માર્કેટિંગ મર્યાદા (63049)",
+      "heldByMeta": "Meta એ રોકેલા",
+      "pricedSends": "કિંમત ધરાવતા {shown} સેન્ડ",
+      "noPrices": "હજી પ્રોવાઇડરના ભાવ નથી",
+      "byChannel": "ચેનલ પ્રમાણે મેસેજ",
+      "byChannelAria": "સમય સાથે ચેનલ પ્રમાણે મેસેજ",
+      "failureReasons": "નિષ્ફળતાના કારણો",
+      "noFailures": "આ સમયગાળામાં કોઈ નિષ્ફળ મેસેજ નથી.",
+      "byChannelStatus": "ચેનલ અને સ્થિતિ પ્રમાણે",
+      "noMessages": "આ સમયગાળામાં કોઈ મેસેજ નથી.",
+      "broadcastsSent": "મોકલેલા બ્રોડકાસ્ટ",
+      "allMessages": "બધા મેસેજ",
+      "noBroadcasts": "આ સમયગાળામાં કોઈ બ્રોડકાસ્ટ મોકલાયા નથી.",
+      "capped": "({count} મર્યાદા)",
+      "templatesUsed": "વપરાયેલા ટેમ્પ્લેટ (WhatsApp અને SMS)",
+      "noTemplates": "આ સમયગાળામાં કોઈ WhatsApp કે SMS મોકલાયા નથી.",
+      "scheduled": "{shown} શેડ્યૂલ કરેલ",
+      "scheduledNext": "{shown} શેડ્યૂલ કરેલ (આગળનું {when})",
+      "drafts": "{shown} ડ્રાફ્ટ"
+    },
+    "view": {
+      "deliveries": "ડિલિવરી",
+      "skipReason": {
+        "frequency_cap": "દૈનિક પુશ મર્યાદા પૂરી થઈ",
+        "quiet_hours": "શાંત કલાકો પૂરા થવાની રાહ",
+        "opted_out": "ઑફર બંધ કરી છે",
+        "push_disabled": "Site Controls માં માર્કેટિંગ પુશ બંધ છે",
+        "device_disabled": "ઍપ અનઇન્સ્ટૉલ થઈ",
+        "device_removed": "ડિવાઇસ દૂર કરાયું",
+        "device_signed_out": "ઍપમાંથી સાઇન આઉટ કર્યું",
+        "device_signed_in": "ત્યારબાદ સાઇન ઇન કર્યું"
+      },
+      "logStatus": {
+        "sent": "મોકલાયું",
+        "delivered": "પહોંચ્યું",
+        "failed": "નિષ્ફળ",
+        "skipped": "છોડી દેવાયું",
+        "deferred": "મુલતવી રખાયું",
+        "queued": "કતારમાં",
+        "sending": "મોકલાઈ રહ્યું છે"
+      },
+      "pushHint": "મોકલેલા, નિષ્ફળ અને છોડેલામાં ઍપ ઇન્સ્ટૉલ ગણાય છે. ઓપન અને ઑર્ડરમાં સાઇન-ઇન ગ્રાહકો ગણાય છે (પુશ કે ઇનબૉક્સ પર ટૅપ, અને તેના 24 કલાકમાં ઑર્ડર); સાઇન-આઉટ ઇન્સ્ટૉલ પરના ટૅપ કોઈ સાથે જોડી શકાતા નથી.",
+      "pushNotReady": "આ સર્વર પર ઍપ પુશ સેટ અપ નથી, તેથી દરેક પુશ નિષ્ફળ જાય છે. Firebase સર્વિસ અકાઉન્ટ JSON (ઍપના google-services.json વાળા પ્રોજેક્ટનું) પ્રોડક્શન સિક્રેટ્સમાં FCM_SERVICE_ACCOUNT_JSON તરીકે ઉમેરો, પછી રોલ આઉટ કરો.",
+      "signedOutInstalls": "{shown} સાઇન-આઉટ ઇન્સ્ટૉલ",
+      "skipped": "છોડેલા",
+      "overLimit": "{shown} દૈનિક મર્યાદાથી વધુ",
+      "waiting": "રાહ જોવાતા",
+      "waitingSub": "શાંત કલાક અથવા કતારમાં",
+      "opened": "ખોલેલા",
+      "converted": "કન્વર્ટ થયેલા",
+      "convertedSub": "ખોલ્યાના 24 કલાકમાં ઑર્ડર",
+      "templateData": "ટેમ્પ્લેટ ડેટા",
+      "deliveryLog": "ડિલિવરી લૉગ",
+      "sentCount": "{count} મોકલાયા",
+      "failedCount": "{count} નિષ્ફળ",
+      "skippedCount": "{count} છોડ્યા",
+      "signedOutInstall": "સાઇન-આઉટ ઇન્સ્ટૉલ",
+      "quietHoursSends": "શાંત કલાક — {when} એ મોકલાશે"
+    },
+    "new": {
+      "loadingAria": "નવો મેસેજ લોડ થઈ રહ્યો છે",
+      "stepOf": "પગલું {step}/3 · {name}",
+      "stepName": {
+        "channels": "ચેનલ અને ટેમ્પ્લેટ",
+        "content": "સામગ્રી",
+        "audience": "ઑડિયન્સ અને શેડ્યૂલ"
+      },
+      "stepAria": "પગલું {step}",
+      "intro": "એક કે વધુ ચેનલ પસંદ કરો અને દરેક માટે તમારી <link>ટેમ્પ્લેટ</link> લાઇબ્રેરીમાંથી ટેમ્પ્લેટ લો — અથવા ઈમેલ અહીં જ લખો.",
+      "channelNote": {
+        "email": "ઈમેલ સરનામું ધરાવતા ગ્રાહકો",
+        "sms": "ફોન નંબર ધરાવતા ગ્રાહકો",
+        "whatsapp": "ફક્ત Meta-માન્ય ટેમ્પ્લેટ",
+        "push": "ઑફરની મંજૂરી આપતા Android ઍપ ઇન્સ્ટૉલ. શાંત કલાકો (ફોન પર 00:00–09:00) તેને મોડું કરે છે; વ્યક્તિ દીઠ દિવસમાં વધુમાં વધુ 2."
+      },
+      "pushNextStep": "આગળના પગલામાં શીર્ષક, ટેક્સ્ટ અને લિંક લખો.",
+      "emailContentAria": "ઈમેલ સામગ્રી",
+      "useTemplate": "ટેમ્પ્લેટ વાપરો",
+      "useTemplateHint": "તમારી લાઇબ્રેરીમાંથી એક, તેની પોતાની લેઆઉટ સેટિંગ સાથે",
+      "writeHere": "અહીં લખો",
+      "writeHereHint": "આ ઈમેલ હમણાં ડિઝાઇન કરો — ટેક્સ્ટ કે બ્લૉક, પ્રોડક્ટ, કૂપન, ફાઇલો",
+      "writeNextStep": "તમે તેને આગળના પગલામાં લખશો.",
+      "writeNextStepAi": "તમે તેને આગળના પગલામાં લખશો — અથવા AI પાસે ડ્રાફ્ટ કરાવો.",
+      "ai": {
+        "title": "AI વડે આ ઈમેલ ડ્રાફ્ટ કરો",
+        "placeholder": "દા.ત. 'પાવર ટૂલ્સ પર 20% છૂટવાળો દિવાળી સેલ, CTA /products પર' — તમે બદલી શકો તે માટે નીચેના ઈમેલમાં લખાશે",
+        "writing": "લખાઈ રહ્યું છે…",
+        "write": "ઈમેલ લખો",
+        "written": "નીચેના ઈમેલમાં લખાયું — મરજી મુજબ બદલો.",
+        "failed": "જનરેશન નિષ્ફળ"
+      },
+      "networkError": "નેટવર્ક ભૂલ",
+      "internalTitle": "શીર્ષક (આંતરિક)",
+      "internalTitlePlaceholder": "દા.ત. મે રિવ્યૂ ઝુંબેશ",
+      "emailSubject": "ઈમેલનો વિષય",
+      "templateSubject": "ટેમ્પ્લેટ: {subject}",
+      "subjectPlaceholder": "ગ્રાહકોને દેખાતી વિષય લાઇન",
+      "previewText": "પ્રીવ્યૂ ટેક્સ્ટ (વૈકલ્પિક)",
+      "previewTextPlaceholder": "ઇનબૉક્સમાં વિષય પછી દેખાતી લીટી",
+      "blocks": "બ્લૉક",
+      "richText": "રિચ ટેક્સ્ટ",
+      "saveAsTemplate": "ટેમ્પ્લેટ તરીકે સાચવો",
+      "templateSaveFailed": "ટેમ્પ્લેટ સાચવી શકાયું નહીં",
+      "templateSaved": "તમારા ઈમેલ ટેમ્પ્લેટમાં સચવાયું.",
+      "nameHint": "ગ્રાહકના નામ માટે {nameToken} વાપરો. સ્ટોરની વિગતો આપમેળે ભરાય છે.",
+      "nameCouponHint": "ગ્રાહકના નામ માટે {nameToken}, કૂપન માટે {codeToken} અને {discountToken} વાપરો. સ્ટોરની વિગતો આપમેળે ભરાય છે.",
+      "layout": {
+        "label": "ઈમેલ લેઆઉટ",
+        "templateNone": "ટેમ્પ્લેટની પોતાની સેટિંગ (લેઆઉટ નહીં)",
+        "templateStore": "ટેમ્પ્લેટની પોતાની સેટિંગ (સ્ટોર લેઆઉટ)",
+        "none": "લેઆઉટ નહીં — ફક્ત ડિઝાઇન",
+        "store": "સ્ટોર લેઆઉટ · {name}",
+        "noneHelp": "ડિઝાઇન મુજબ જ મોકલાશે — ઈમેલમાં પહેલેથી પોતાનું હેડર અને ફૂટર હોય ત્યારે આ પસંદ કરો.",
+        "storeHelp": "ઈમેલની આસપાસ તમારું લોગો હેડર અને ફૂટર ઉમેરાય છે."
+      },
+      "layoutName": {
+        "classic": "ક્લાસિક",
+        "bold": "બોલ્ડ",
+        "minimal": "મિનિમલ",
+        "promo": "પ્રોમો / સેલ",
+        "festive": "તહેવારી",
+        "fresh": "ફ્રેશ"
+      },
+      "coupon": {
+        "label": "કૂપન (વૈકલ્પિક)",
+        "none": "કોઈ કૂપન નહીં",
+        "percentOff": "{code} · {value}% છૂટ",
+        "amountOff": "{code} · ₹{value} છૂટ",
+        "help": "દરેક મેળવનાર તે વાપરી શકે છે. {codeToken} / {discountToken} વડે મૂકો — SMS માં પણ.",
+        "helpBlocks": "દરેક મેળવનાર તે વાપરી શકે છે. {codeToken} / {discountToken} અથવા કૂપન બ્લૉક વડે મૂકો — SMS માં પણ."
+      },
+      "reviewForm": {
+        "label": "રિવ્યૂ ફોર્મ",
+        "none": "કોઈ સક્રિય ફોર્મ મળ્યાં નથી",
+        "select": "ફોર્મ પસંદ કરો…"
+      },
+      "whereValue": "{channel}: “{context}”",
+      "sharedVars": "ઈમેલ અને SMS બંનેમાં વપરાય છે. ગ્રાહકનું નામ અને તમારા સ્ટોરની વિગતો આપમેળે ભરાય છે.",
+      "waNotApproved": "આ WhatsApp ટેમ્પ્લેટ હજી Meta દ્વારા માન્ય નથી — તે મોકલાશે નહીં.",
+      "waFillSlots": "દરેક WhatsApp સ્લૉટ ભરો — નહીંતર WhatsApp છોડી દેવાશે.",
+      "attachments": {
+        "label": "જોડાણો",
+        "attach": "ફાઇલો જોડો",
+        "remove": "{name} દૂર કરો",
+        "help": "PDF, ઇમેજ કે ઑફિસ ફાઇલો, કુલ 5 MB. મોટી ફાઇલો ડિલિવરી ધીમી કરે છે — ઘણી વાર લિંક વધુ સારી.",
+        "tooBig": "{name} ઉમેરવાથી જોડાણો 5 MB થી વધી જશે",
+        "failed": "{name} જોડી શકાયું નહીં"
+      },
+      "replyTo": "જવાબ માટેનું સરનામું (વૈકલ્પિક)",
+      "replyToPlaceholder": "ગ્રાહકોના જવાબ ક્યાં જાય, દા.ત. sales@yourstore.com",
+      "sendTest": "મને ટેસ્ટ મોકલો",
+      "testFailed": "ટેસ્ટ મોકલવું નિષ્ફળ",
+      "testSent": "ટેસ્ટ {to} પર મોકલાઈ",
+      "editEmailTemplate": "ઈમેલ ટેમ્પ્લેટ સંપાદિત કરો",
+      "editSmsTemplate": "SMS ટેમ્પ્લેટ સંપાદિત કરો",
+      "preview": {
+        "rendering": "રેન્ડર થઈ રહ્યું છે…",
+        "frame": "ઈમેલ પ્રીવ્યૂ",
+        "writeFirst": "પ્રીવ્યૂ જોવા ઈમેલ લખો",
+        "pickFirst": "પ્રીવ્યૂ જોવા ઈમેલ ટેમ્પ્લેટ પસંદ કરો"
+      },
+      "audience": {
+        "orderedWithin": "છેલ્લા N દિવસમાં ઑર્ડર કરેલ",
+        "segment": "સેગમેન્ટ",
+        "tags": "CRM ટૅગ",
+        "tagsSelected": "CRM ટૅગ ({count} પસંદ)",
+        "noTags": "હજી કોઈ ગ્રાહક ટૅગ નથી — Customers → settings માં ઉમેરો.",
+        "tagsHint": "પસંદ કરેલો કોઈ પણ ટૅગ ધરાવતા ગ્રાહકો સામેલ થશે.",
+        "findCustomer": "ગ્રાહક શોધો",
+        "change": "બદલો",
+        "findPlaceholder": "નામ, ઈમેલ કે ફોન",
+        "selectedCustomer": "પસંદ કરેલ ગ્રાહક"
+      },
+      "audienceOption": {
+        "all": "બધા ગ્રાહકો",
+        "order_history": "તાજેતરના ઑર્ડર ઇતિહાસ પ્રમાણે",
+        "segment": "ગ્રાહક સેગમેન્ટ પ્રમાણે",
+        "tag": "CRM ટૅગ પ્રમાણે",
+        "specific_user": "એક ચોક્કસ ગ્રાહક",
+        "app_users": "સાઇન-ઇન થયેલા બધા ઍપ યુઝર",
+        "app_installs": "સાઇન-આઉટ સહિત બધા ઍપ ઇન્સ્ટૉલ"
+      },
+      "segmentOption": {
+        "vip": "VIP (કુલ ₹50k+ ખરીદી)",
+        "loyal": "વફાદાર (5+ પેઇડ, ₹25k+)",
+        "repeat": "વારંવાર ખરીદનાર (3+ ઑર્ડર)",
+        "one_time": "એક વાર ખરીદનાર",
+        "new": "નવા (છેલ્લા 30 દિવસમાં જોડાયેલા)",
+        "at_risk": "ગુમાવવાનું જોખમ (90–180 દિવસ નિષ્ક્રિય)",
+        "dormant": "સુષુપ્ત (180+ દિવસ નિષ્ક્રિય)",
+        "b2b": "B2B / બિઝનેસ",
+        "lead": "લીડ (હજી કોઈ ઑર્ડર નથી)"
+      },
+      "schedule": {
+        "label": "શેડ્યૂલ (વૈકલ્પિક — હમણાં મોકલવા કે ડ્રાફ્ટ સાચવવા ખાલી રાખો)",
+        "placeholder": "હમણાં મોકલવા ખાલી રાખો",
+        "sendingAt": "{date} એ મોકલાશે"
+      },
+      "optOutNote": "માર્કેટિંગમાંથી નીકળી ગયેલા ગ્રાહકોને ક્યારેય મેસેજ મોકલાતો નથી.",
+      "pushNote": "ઍપ પુશ ઑફરની મંજૂરી આપતા ઇન્સ્ટૉલ પર જાય છે. શાંત કલાકોમાં (તેના સમય મુજબ 00:00–09:00) રહેલા ફોનને તે પૂરા થાય ત્યારે મળે છે, અને મેસેજ તથા કેમ્પેઇન મળીને કોઈને દિવસમાં 2 થી વધુ ઑફર પુશ મળતા નથી.",
+      "rateSeconds": "તમારી Amazon SES મર્યાદામાં રહેવા દર સેકન્ડે આશરે {rate} ઈમેલ જાય છે — {shown} ઈમેલમાં આશરે {seconds} સેકન્ડ લાગશે.",
+      "rateMinutes": "તમારી Amazon SES મર્યાદામાં રહેવા દર સેકન્ડે આશરે {rate} ઈમેલ જાય છે — {shown} ઈમેલમાં આશરે {minutes} મિનિટ લાગશે.",
+      "reach": {
+        "email": "{shown} ઈમેલ",
+        "phone": "{shown} ફોન ધરાવતા",
+        "devices": "{shown} ઍપ ડિવાઇસ",
+        "devicesSignedOut": "{shown} ઍપ ડિવાઇસ ({signedOut} સાઇન-આઉટ)",
+        "optedOut": "{shown} ઑપ્ટ-આઉટ (મોકલાયું નહીં)"
+      },
+      "recipients": {
+        "noMatch": "આ ફિલ્ટર સાથે કોઈ ગ્રાહક મેળ ખાતો નથી",
+        "noContact": "ઈમેલ કે ફોન નથી",
+        "noPhone": "ફોન નથી",
+        "noun": "મેળવનારા"
+      },
+      "badge": {
+        "cooldownLabel": "પુશ કૂલડાઉન",
+        "cooldownTitle": "આજના ઑફર પુશ પહેલેથી મળી ગયા છે; પુશ છોડાશે, બીજી ચેનલ જશે",
+        "optedOutLabel": "ઑપ્ટ-આઉટ",
+        "optedOutTitle": "માર્કેટિંગમાંથી ઑપ્ટ-આઉટ કર્યું છે; કોઈ ચેનલ પર મેસેજ નહીં જાય"
+      },
+      "footer": {
+        "unsaved": "તમારો અગાઉનો એક સાચવ્યા વગરનો મેસેજ છે.",
+        "dismiss": "કાઢી મૂકો",
+        "saving": "સાચવી રહ્યું છે…",
+        "saveDraft": "ડ્રાફ્ટ તરીકે સાચવો",
+        "schedule": "શેડ્યૂલ કરો",
+        "queuing": "કતારમાં મૂકી રહ્યું છે…",
+        "sendNow": "હમણાં મોકલો"
+      },
+      "discard": {
+        "title": "આ ડ્રાફ્ટ કાઢી નાખવો?",
+        "message": "{name} તેમાં ફેરફાર કરી રહ્યા છે. તે બધા માટે કાઢી નખાશે.",
+        "anotherAdmin": "બીજા એડમિન",
+        "confirm": "કાઢી નાખો",
+        "failed": "ડ્રાફ્ટ કાઢી શકાયો નહીં"
+      },
+      "errors": {
+        "update": "મેસેજ અપડેટ કરી શકાયો નહીં",
+        "create": "મેસેજ બનાવી શકાયો નહીં",
+        "send": "મેસેજ મોકલી શકાયો નહીં"
+      },
+      "retry": "ફરી પ્રયાસ કરો"
+    }
+  },
+  "messagingTemplates": {
+    "title": "ટેમ્પ્લેટ",
+    "description": "સ્ટાન્ડર્ડ {channels} સંદેશ લખાણ દરેક સ્ટોર સાથે આવે છે અને અપ-ટુ-ડેટ રહે છે. કોઈ એક બદલવા તમારી પોતાની નકલ બનાવો, અથવા તમારો પોતાનો ટેમ્પ્લેટ ઉમેરો.",
+    "emailWord": "ઈમેલ",
+    "counts": "{yours} તમારા · {standard} સ્ટાન્ડર્ડ",
+    "newTemplate": "નવો ટેમ્પ્લેટ",
+    "filterPlaceholder": "નામ, slug કે કેટેગરી વડે ફિલ્ટર કરો",
+    "noMatch": "કોઈ ટેમ્પ્લેટ મેળ ખાતા નથી",
+    "tryFilter": "બીજું ફિલ્ટર અજમાવો.",
+    "createOne": "“નવો ટેમ્પ્લેટ” વડે એક બનાવો.",
+    "uncategorised": "વર્ગીકૃત નહીં",
+    "standard": "સ્ટાન્ડર્ડ",
+    "yours": "તમારો",
+    "noun": "ટેમ્પ્લેટ",
+    "selectTitle": "એક ટેમ્પ્લેટ પસંદ કરો",
+    "selectHint": "સ્ટાન્ડર્ડ ટેમ્પ્લેટ પ્લૅટફૉર્મ સંભાળે છે અને તે આપમેળે અપડેટ થાય છે. કોઈ એક બદલવા તમારી પોતાની નકલ બનાવો.",
+    "slug": "Slug",
+    "slugPlaceholder": "દા.ત. order/confirmed",
+    "slugHint": "સ્ટોર કોડ જે સ્થિર કી વડે મોકલે છે. નાના અક્ષર; જૂથ માટે / વાપરો.",
+    "apiNote": "API થી મોકલાતા સંદેશ આ ટેમ્પ્લેટની Messaging-API નકલ (ecom console → Messaging) વાપરે છે, તેથી અહીં સ્ટોર નકલમાં કરેલા ફેરફાર તેને બદલતા નથી.",
+    "standardBanner": "સ્ટાન્ડર્ડ ટેમ્પ્લેટ · પ્લૅટફૉર્મ સંભાળે છે. તે આપમેળે અપડેટ થાય છે.",
+    "makeCopy": "મારી પોતાની નકલ બનાવો",
+    "toast": {
+      "published": "ટેમ્પ્લેટ પ્રકાશિત થયો.",
+      "draftSaved": "ડ્રાફ્ટ સચવાયો.",
+      "standardRefused": "સ્ટાન્ડર્ડ ટેમ્પ્લેટ પ્લૅટફૉર્મ સંભાળે છે. તે બદલવા તમારી પોતાની નકલ બનાવો.",
+      "saveFailed": "સાચવવામાં નિષ્ફળ: {reason}"
+    },
+    "page": {
+      "order": "ઑર્ડર પેજ",
+      "customer": "ગ્રાહક પેજ"
+    },
+    "scenario": {
+      "delay_processing": "પ્રોસેસિંગમાં વિલંબ",
+      "quality_check": "ક્વૉલિટી ચેક માટે રોકાયેલ",
+      "out_of_stock": "આઇટમ ઉપલબ્ધ નથી",
+      "address_confirm": "સરનામાની પુષ્ટિ કરો",
+      "payment_reminder": "ચુકવણી રિમાઇન્ડર",
+      "delay_shipping": "શિપિંગમાં વિલંબ",
+      "delivery_attempt_failed": "ડિલિવરીનો પ્રયાસ નિષ્ફળ",
+      "delivered_checkin": "ડિલિવરી પછી ખબરઅંતર",
+      "refund_update": "રિફંડ અપડેટ"
+    }
   }
 }

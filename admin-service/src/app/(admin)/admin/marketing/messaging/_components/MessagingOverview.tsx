@@ -1,7 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
-import { MESSAGING_INSIGHTS } from './messaging-insights'
+import { messagingInsights } from './messaging-insights'
 import Link from 'next/link'
 import {
   AttentionList,
@@ -42,17 +43,21 @@ interface Data {
   attention: AttentionItem[]
 }
 
-const SERIES: SeriesDef[] = [
-  { key: 'email', label: 'Email', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
-  { key: 'whatsapp', label: 'WhatsApp', color: 'rgb(34 197 94)', kind: 'bar', axis: 'count', on: true },
-  { key: 'sms', label: 'SMS', color: 'rgb(168 85 247)', kind: 'bar', axis: 'count', on: false },
-  { key: 'push', label: 'App push', color: 'rgb(249 115 22)', kind: 'bar', axis: 'count', on: false },
-  { key: 'failed', label: 'Failed', color: 'rgb(239 68 68)', kind: 'line', axis: 'count', on: true },
+type T = ReturnType<typeof useTranslations>
+
+const seriesDefs = (t: T): SeriesDef[] => [
+  { key: 'email', label: t('messaging.channels.email'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
+  { key: 'whatsapp', label: t('messaging.channels.whatsapp'), color: 'rgb(34 197 94)', kind: 'bar', axis: 'count', on: true },
+  { key: 'sms', label: t('messaging.channels.sms'), color: 'rgb(168 85 247)', kind: 'bar', axis: 'count', on: false },
+  { key: 'push', label: t('messaging.channels.push'), color: 'rgb(249 115 22)', kind: 'bar', axis: 'count', on: false },
+  { key: 'failed', label: t('messaging.columns.failed'), color: 'rgb(239 68 68)', kind: 'line', axis: 'count', on: true },
 ]
-const CHANNEL: Record<string, string> = { email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS', push: 'App push' }
+// i18n-keys: admin.marketing.messaging.channels.*
+const channelName = (t: T, ch: string) => (t.has(`messaging.channels.${ch}`) ? t(`messaging.channels.${ch}`) : ch)
 const human = (s: string) => s.replace(/_/g, ' ')
 
 export default function MessagingOverview() {
+  const t = useTranslations('admin.marketing')
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the broadcast list's filters (then only broadcasts count); the
   // PeriodBar owns from / to.
@@ -65,9 +70,9 @@ export default function MessagingOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={MESSAGING_INSIGHTS} />} />
-      <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={MESSAGING_SEARCH} period noun="Messages" tab="overview" exportable />
-      {filters && <p className="text-xs text-foreground-muted">Filtered: only the matching broadcasts count; automated WhatsApp and SMS are left out.</p>}
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={messagingInsights(t)} />} />
+      <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} period noun={t('messaging.noun')} tab="overview" exportable />
+      {filters && <p className="text-xs text-foreground-muted">{t('messaging.overview.filtered')}</p>}
       {error && <Banner ok={false}>{error}</Banner>}
       {loading || !data || !c || !p ? (
         !error && <MessagingOverviewLoading />
@@ -75,38 +80,38 @@ export default function MessagingOverview() {
         <>
           <KpiGrid>
             <Kpi
-              label="Messages"
+              label={t('messaging.columns.messages')}
               value={count(c.messages)}
               delta={delta(c.messages, p.messages)}
-              sub={`${count(c.broadcasts)} broadcasts`}
+              sub={t('messaging.overview.broadcasts', { shown: count(c.broadcasts) })}
             />
-            <Kpi label="Email" value={count(c.emails)} delta={delta(c.emails, p.emails)} />
+            <Kpi label={t('messaging.channels.email')} value={count(c.emails)} delta={delta(c.emails, p.emails)} />
             <Kpi
-              label="WhatsApp"
+              label={t('messaging.channels.whatsapp')}
               value={count(c.whatsapp)}
               delta={delta(c.whatsapp, p.whatsapp)}
-              sub={`SMS ${count(c.sms)}`}
+              sub={t('messaging.overview.smsCount', { shown: count(c.sms) })}
             />
             <Kpi
-              label="Failed"
+              label={t('messaging.columns.failed')}
               value={count(c.failed)}
               delta={delta(c.failed, p.failed)}
               invert
-              sub={`${pct(c.failure_rate)} of messages`}
+              sub={t('messaging.overview.ofMessages', { rate: pct(c.failure_rate) })}
             />
             <Kpi
-              label="Marketing cap (63049)"
+              label={t('messaging.overview.marketingCap')}
               value={count(c.wa_cap)}
               delta={delta(c.wa_cap, p.wa_cap)}
               invert
-              sub="held back by Meta"
+              sub={t('messaging.overview.heldByMeta')}
             />
             <Kpi
-              label="Spend"
+              label={t('messaging.columns.spend')}
               value={money(c.spend, 2)}
               delta={delta(c.spend, p.spend)}
               invert
-              sub={c.priced ? `${count(c.priced)} priced sends` : 'no provider prices yet'}
+              sub={c.priced ? t('messaging.overview.pricedSends', { shown: count(c.priced) }) : t('messaging.overview.noPrices')}
               highlight
             />
           </KpiGrid>
@@ -116,18 +121,18 @@ export default function MessagingOverview() {
           <SplitRow
             scroll="narrow"
             wide={
-              <Section title="Messages by channel">
+              <Section title={t('messaging.overview.byChannel')}>
                 <TrendChart
                   points={data.series}
-                  series={SERIES}
+                  series={seriesDefs(t)}
                   bucket={data.bucket}
                   height={220}
-                  ariaLabel="Messages by channel over time"
+                  ariaLabel={t('messaging.overview.byChannelAria')}
                 />
               </Section>
             }
             narrow={
-              <Section title="Failure reasons">
+              <Section title={t('messaging.overview.failureReasons')}>
                 {data.failures.length ? (
                   <ul className="space-y-2 text-sm">
                     {data.failures.map(f => (
@@ -139,7 +144,7 @@ export default function MessagingOverview() {
                         >
                           {f.label}
                           <span className="block text-xs text-foreground-muted">
-                            {f.channels.map(ch => CHANNEL[ch] ?? ch).join(', ')}
+                            {f.channels.map(ch => channelName(t, ch)).join(', ')}
                           </span>
                         </span>
                         <span className="shrink-0 tabular-nums text-foreground-muted">{count(f.count)}</span>
@@ -147,54 +152,54 @@ export default function MessagingOverview() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-foreground-muted">No failed messages in this period.</p>
+                  <p className="text-sm text-foreground-muted">{t('messaging.overview.noFailures')}</p>
                 )}
               </Section>
             }
           />
 
-          <Section title="By channel and status">
+          <Section title={t('messaging.overview.byChannelStatus')}>
             <Table
               rows={data.channels}
               rowKey={r => r.channel}
-              empty="No messages in this period."
+              empty={t('messaging.overview.noMessages')}
               cols={[
-                { key: 'ch', label: 'Channel', render: r => CHANNEL[r.channel] ?? r.channel },
-                { key: 'total', label: 'Total', num: true, render: r => count(r.total), sort: r => r.total },
-                { key: 'sent', label: 'Sent', num: true, render: r => count(r.sent), sort: r => r.sent },
+                { key: 'ch', label: t('messaging.columns.channel'), render: r => channelName(t, r.channel) },
+                { key: 'total', label: t('messaging.columns.total'), num: true, render: r => count(r.total), sort: r => r.total },
+                { key: 'sent', label: t('messaging.columns.sent'), num: true, render: r => count(r.sent), sort: r => r.sent },
                 {
                   key: 'deliv',
-                  label: 'Delivered',
+                  label: t('messaging.columns.delivered'),
                   num: true,
                   render: r => count(r.delivered),
                   sort: r => r.delivered,
                 },
-                { key: 'failed', label: 'Failed', num: true, render: r => count(r.failed), sort: r => r.failed },
-                { key: 'spend', label: 'Spend', num: true, render: r => money(r.spend, 2), sort: r => r.spend },
+                { key: 'failed', label: t('messaging.columns.failed'), num: true, render: r => count(r.failed), sort: r => r.failed },
+                { key: 'spend', label: t('messaging.columns.spend'), num: true, render: r => money(r.spend, 2), sort: r => r.spend },
               ]}
             />
           </Section>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section
-              title="Broadcasts sent"
+              title={t('messaging.overview.broadcastsSent')}
               action={
                 <Link
                   href={ap('/admin/marketing/messaging?tab=list')}
                   className="text-xs text-accent-500 hover:underline"
                 >
-                  All messages
+                  {t('messaging.overview.allMessages')}
                 </Link>
               }
             >
               <Table
                 rows={data.broadcasts}
                 rowKey={r => r.id}
-                empty="No broadcasts sent in this period."
+                empty={t('messaging.overview.noBroadcasts')}
                 cols={[
                   {
                     key: 'title',
-                    label: 'Title',
+                    label: t('messaging.columns.title'),
                     render: r => (
                       <Link
                         href={ap(`/admin/marketing/messaging/${r.id}/view`)}
@@ -205,18 +210,18 @@ export default function MessagingOverview() {
                       </Link>
                     ),
                   },
-                  { key: 'tpl', label: 'Template', render: r => <span className="text-xs">{human(r.template)}</span> },
-                  { key: 'sent', label: 'Sent', render: r => when(r.sent_at) },
-                  { key: 'msgs', label: 'Messages', num: true, render: r => count(r.messages), sort: r => r.messages },
+                  { key: 'tpl', label: t('messaging.columns.template'), render: r => <span className="text-xs">{human(r.template)}</span> },
+                  { key: 'sent', label: t('messaging.columns.sent'), render: r => when(r.sent_at) },
+                  { key: 'msgs', label: t('messaging.columns.messages'), num: true, render: r => count(r.messages), sort: r => r.messages },
                   {
                     key: 'failed',
-                    label: 'Failed',
+                    label: t('messaging.columns.failed'),
                     num: true,
                     render: r =>
                       r.failed ? (
                         <span className="text-red-500">
                           {count(r.failed)}
-                          {r.wa_cap ? ` (${r.wa_cap} cap)` : ''}
+                          {r.wa_cap ? ` ${t('messaging.overview.capped', { count: r.wa_cap })}` : ''}
                         </span>
                       ) : (
                         '-'
@@ -226,26 +231,27 @@ export default function MessagingOverview() {
                 ]}
               />
             </Section>
-            <Section title="Templates used (WhatsApp and SMS)">
+            <Section title={t('messaging.overview.templatesUsed')}>
               <Table
                 rows={data.templates}
                 rowKey={r => `${r.kind}:${r.channel}`}
-                empty="No WhatsApp or SMS sent in this period."
+                empty={t('messaging.overview.noTemplates')}
                 cols={[
-                  { key: 'kind', label: 'Template', render: r => human(r.kind) },
-                  { key: 'ch', label: 'Channel', render: r => CHANNEL[r.channel] ?? r.channel },
-                  { key: 'n', label: 'Sent', num: true, render: r => count(r.count), sort: r => r.count },
-                  { key: 'failed', label: 'Failed', num: true, render: r => count(r.failed), sort: r => r.failed },
-                  { key: 'spend', label: 'Spend', num: true, render: r => money(r.spend, 2), sort: r => r.spend },
+                  { key: 'kind', label: t('messaging.columns.template'), render: r => human(r.kind) },
+                  { key: 'ch', label: t('messaging.columns.channel'), render: r => channelName(t, r.channel) },
+                  { key: 'n', label: t('messaging.columns.sent'), num: true, render: r => count(r.count), sort: r => r.count },
+                  { key: 'failed', label: t('messaging.columns.failed'), num: true, render: r => count(r.failed), sort: r => r.failed },
+                  { key: 'spend', label: t('messaging.columns.spend'), num: true, render: r => money(r.spend, 2), sort: r => r.spend },
                 ]}
               />
             </Section>
           </div>
           {(data.state.scheduled > 0 || data.state.drafts > 0) && (
             <p className="text-xs text-foreground-muted">
-              {count(data.state.scheduled)} scheduled
-              {data.state.next_scheduled ? ` (next ${when(String(data.state.next_scheduled))})` : ''} ·{' '}
-              {count(data.state.drafts)} drafts
+              {data.state.next_scheduled
+                ? t('messaging.overview.scheduledNext', { shown: count(data.state.scheduled), when: when(String(data.state.next_scheduled)) })
+                : t('messaging.overview.scheduled', { shown: count(data.state.scheduled) })}{' '}
+              · {t('messaging.overview.drafts', { shown: count(data.state.drafts) })}
             </p>
           )}
         </>
