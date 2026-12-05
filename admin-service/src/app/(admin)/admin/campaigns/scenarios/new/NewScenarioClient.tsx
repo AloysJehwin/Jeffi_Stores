@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Check, X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -33,6 +35,9 @@ interface DryRun {
   elapsedMs: number | null
 }
 
+// i18n-keys: admin.customers.scenarios.steps.*
+const STEP_KEYS = ['describe', 'reviewSql', 'dryRun', 'save'] as const
+
 const DRAFTS = '/api/admin/campaigns/scenarios/drafts'
 const LIST = '/admin/campaigns/scenarios'
 
@@ -45,6 +50,7 @@ function slugify(s: string): string {
 }
 
 export default function NewScenarioClient({ initialDraftId }: { initialDraftId?: string | null }) {
+  const t = useTranslations('admin.customers')
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -113,7 +119,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
         signal,
         body: JSON.stringify(body),
       })
-      await assertDraftResponse(res, 'Could not save the scenario draft')
+      await assertDraftResponse(res, t('scenarios.new.draftSaveFailed'))
     },
     enabled: () => !!draftIdRef.current && !doneRef.current && !lock.readOnly,
     onLocked: (_err, unsaved) => lock.markLocked(unsaved),
@@ -130,7 +136,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       })
       const j = await res.json().catch(() => ({}))
       if (!res.ok || !j.id) {
-        showToast(j.error || 'Could not save the scenario draft', 'error')
+        showToast(j.error || t('scenarios.new.draftSaveFailed'), 'error')
         return null
       }
       skipSaveRef.current = true
@@ -154,7 +160,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       const j = await res.json().catch(() => ({}))
       if (cancelled) return
       if (!res.ok || !j.draft) {
-        showToast(j.error || 'Could not open the scenario draft', 'error')
+        showToast(j.error || t('scenarios.new.draftOpenFailed'), 'error')
         router.replace(ap('/admin/campaigns?tab=drafts'))
         return
       }
@@ -207,10 +213,10 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       if (draftIdRef.current) await autosave.flush(draftBody())
       else if (!(await ensureDraft())) return
     } catch {
-      return showToast('Could not save the scenario draft', 'error')
+      return showToast(t('scenarios.new.draftSaveFailed'), 'error')
     }
     doneRef.current = true
-    showToast('Draft saved', 'success')
+    showToast(t('scenarios.new.draftSaved'), 'success')
     router.push(ap('/admin/campaigns?tab=drafts'))
   }
 
@@ -218,18 +224,18 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
     const id = draftIdRef.current
     if (!id) return
     const ok = await confirm({
-      title: 'Discard scenario draft',
-      message: 'Throw away this unfinished scenario? The generated SQL and dry run are lost.',
-      confirmLabel: 'Discard',
-      cancelLabel: 'Keep',
+      title: t('scenarios.new.discardTitle'),
+      message: t('scenarios.new.discardMessage'),
+      confirmLabel: t('scenarios.new.discard'),
+      cancelLabel: t('scenarios.new.keep'),
       variant: 'danger',
     })
     if (!ok) return
     const res = await fetch(`${DRAFTS}/${id}`, { method: 'DELETE', credentials: 'include' })
     const j = await res.json().catch(() => ({}))
-    if (!res.ok) return showToast(j.error || 'Could not discard the draft', 'error')
+    if (!res.ok) return showToast(j.error || t('scenarios.new.discardFailed'), 'error')
     doneRef.current = true
-    showToast('Scenario draft discarded', 'success')
+    showToast(t('scenarios.new.discarded'), 'success')
     router.push(ap(LIST))
   }
 
@@ -246,7 +252,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       })
       const data = await res.json()
       if (!res.ok) {
-        setGenerateError(data.error || 'Generation failed')
+        setGenerateError(data.error || t('scenarios.new.generationFailed'))
         return
       }
       setSql(data.sql || '')
@@ -261,7 +267,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       setDryRunSample([])
       setStep('review_sql')
     } catch {
-      setGenerateError('Generation failed — please try again')
+      setGenerateError(t('scenarios.new.generationRetry'))
     } finally {
       setGenerating(false)
     }
@@ -278,7 +284,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       })
       const data = await res.json()
       if (!res.ok) {
-        showToast(data.error || 'Dry run failed', 'error')
+        showToast(data.error || t('scenarios.new.dryRunFailed'), 'error')
         return
       }
       setDryRunCount(data.count)
@@ -294,11 +300,11 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
   async function save() {
     if (!name.trim()) {
-      showToast('Name is required', 'error')
+      showToast(t('scenarios.new.nameRequired'), 'error')
       return
     }
     if (dryRunCount === null) {
-      showToast('Run a dry run first', 'error')
+      showToast(t('scenarios.new.runDryRunFirst'), 'error')
       return
     }
     setSaving(true)
@@ -323,10 +329,10 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       const data = await res.json()
       if (!res.ok) {
         doneRef.current = false
-        showToast(data.error || 'Failed to save', 'error')
+        showToast(data.error || t('scenarios.new.saveFailed'), 'error')
         return
       }
-      showToast(`Scenario "${data.kind}" created (paused). Enable it from the list to activate.`, 'success')
+      showToast(t('scenarios.new.created', { kind: String(data.kind) }), 'success')
       router.push(ap(LIST))
     } finally {
       setSaving(false)
@@ -345,10 +351,10 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           href={ap(LIST)}
           className="text-foreground-muted hover:text-foreground transition-colors"
         >
-          Scenarios
+          {t('scenarios.crumb')}
         </Link>
         <span className="text-foreground-muted">/</span>
-        <span className="text-foreground font-medium">{draftId ? `New scenario${name.trim() ? ` · ${name.trim()}` : ''} (draft)` : 'New scenario'}</span>
+        <span className="text-foreground font-medium">{draftId ? (name.trim() ? t('scenarios.new.crumbDraftNamed', { name: name.trim() }) : t('scenarios.new.crumbDraft')) : t('scenarios.newScenario')}</span>
       </div>
       {draftId && <DraftLockBanner lock={lock} scope="campaigns:write" />}
 
@@ -357,7 +363,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
       <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          {(['Describe', 'Review SQL', 'Dry run', 'Save'] as const).map((label, idx) => {
+          {STEP_KEYS.map((label, idx) => {
             const active = idx === stepIndex[step]
             const done = idx < stepIndex[step]
             return (
@@ -374,7 +380,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                   {done ? <Check className="w-3.5 h-3.5" /> : idx + 1}
                 </span>
                 <span className={`text-xs font-medium ${active ? 'text-foreground' : 'text-foreground-muted'}`}>
-                  {label}
+                  {t(`scenarios.steps.${label}`)}
                 </span>
                 {idx < 3 && <span className="w-6 h-px bg-border-default" />}
               </div>
@@ -386,26 +392,25 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       {step === 'describe' && (
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-foreground">Describe the audience</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('scenarios.describe.title')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
-              In plain English, describe which customers should receive this campaign and when. AI will translate it
-              into a safe SQL query you can review before saving.
+              {t('scenarios.describe.intro')}
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Audience description
+              {t('scenarios.describe.label')}
             </label>
             <textarea
               value={aiPrompt}
               onChange={e => setAiPrompt(e.target.value)}
               rows={5}
-              placeholder="e.g. Customers who placed exactly one paid order more than 14 days ago and never came back. Skip anyone we already messaged this month."
+              placeholder={t('scenarios.describe.placeholder')}
               className="w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
             <p className="text-[10px] text-foreground-muted mt-1">
-              Be specific. Mention which behaviors define the audience and any cooldown windows.
+              {t('scenarios.describe.hint')}
             </p>
           </div>
 
@@ -416,22 +421,22 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       {(step === 'review_sql' || step === 'dry_run' || step === 'save') && (
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-foreground">Review the generated SQL</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('scenarios.new.reviewTitle')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
-              Make sure it does what you expect before running a dry-run.
+              {t('scenarios.new.reviewHint')}
             </p>
           </div>
 
           <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
             <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">
-              Plain English (AI explanation)
+              {t('scenarios.new.explanation')}
             </p>
             <p className="text-sm text-foreground-secondary">{explanation || aiPrompt}</p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-              Generated SQL (read-only)
+              {t('scenarios.new.sqlLabel')}
             </label>
             <textarea
               value={sql}
@@ -440,7 +445,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
               className="w-full px-3 py-2 text-xs font-mono border border-border-secondary rounded-lg bg-surface-secondary text-foreground"
             />
             <p className="text-[10px] text-foreground-muted mt-1">
-              $1 = campaign kind, $2 = cooldown days, $3 = max recipients. The runner injects these at execution time.
+              {t('scenarios.new.sqlHint')}
             </p>
           </div>
 
@@ -455,22 +460,25 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
               <p className="font-semibold mb-1 inline-flex items-center gap-1">
                 {validationOk ? (
                   <>
-                    <Check className="w-3.5 h-3.5" /> Safety filter passed
+                    <Check className="w-3.5 h-3.5" /> {t('scenarios.new.safetyPassed')}
                   </>
                 ) : (
                   <>
-                    <X className="w-3.5 h-3.5" /> Rejected by safety filter
+                    <X className="w-3.5 h-3.5" /> {t('scenarios.new.safetyRejected')}
                   </>
                 )}
               </p>
               {validationOk && validation.tablesReferenced && (
                 <p>
-                  Tables referenced: <code className="font-mono">{validation.tablesReferenced.join(', ')}</code>
+                  {t.rich('scenarios.new.tables', {
+                    tables: validation.tablesReferenced.join(', '),
+                    code: c => <code className="font-mono">{c}</code>,
+                  })}
                 </p>
               )}
               {!validationOk && (
                 <p>
-                  Reason: {validation.reason} {validation.matched && <code>({validation.matched})</code>}
+                  {t('scenarios.new.reason', { reason: validation.reason ?? '' })} {validation.matched && <code>({validation.matched})</code>}
                 </p>
               )}
             </div>
@@ -480,10 +488,10 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
             <div className="pt-3 border-t border-border-default">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                  Product query (read-only)
+                  {t('scenarios.new.productQueryReadOnly')}
                 </label>
                 <span className="text-[10px] text-foreground-muted">
-                  Renders as <code className="font-mono">{'{itemsHtml}'}</code> in the email body
+                  {t.rich('scenarios.new.rendersAs', { token: '{itemsHtml}', code: c => <code className="font-mono">{c}</code> })}
                 </span>
               </div>
               <textarea
@@ -502,7 +510,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                 >
                   {productValidation.ok ? (
                     <span className="inline-flex items-center gap-1">
-                      <Check className="w-3 h-3" /> Product query passed safety check
+                      <Check className="w-3 h-3" /> {t('scenarios.new.productPassed')}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1">
@@ -519,18 +527,21 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
           {dryRunCount !== null && (
             <div className="mt-2 p-4 bg-surface-secondary rounded-lg border border-border-default">
               <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">
-                Dry run result{' '}
+                {t('scenarios.new.dryRunResult')}{' '}
                 {dryRunElapsedMs !== null && (
                   <span className="text-foreground-muted normal-case">({dryRunElapsedMs}ms)</span>
                 )}
               </p>
               <p className="text-3xl font-bold text-foreground tabular-nums">
-                {dryRunCount.toLocaleString('en-IN')}{' '}
-                <span className="text-sm font-normal text-foreground-muted">user(s) match</span>
+                {t.rich('scenarios.new.usersMatch', {
+                  count: dryRunCount,
+                  n: formatNumber(dryRunCount),
+                  small: c => <span className="text-sm font-normal text-foreground-muted">{c}</span>,
+                })}
               </p>
               {dryRunSample.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[10px] text-foreground-muted mb-1">Sample IDs (first 5)</p>
+                  <p className="text-[10px] text-foreground-muted mb-1">{t('scenarios.new.sampleIds')}</p>
                   <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
                     {dryRunSample.map(id => (
                       <span
@@ -546,12 +557,13 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
               {productSql && dryRunProductCount !== null && (
                 <div className="mt-4 pt-4 border-t border-border-default">
-                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">Product query</p>
+                  <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">{t('scenarios.new.productQuery')}</p>
                   <p className="text-2xl font-bold text-foreground tabular-nums">
-                    {dryRunProductCount.toLocaleString('en-IN')}{' '}
-                    <span className="text-sm font-normal text-foreground-muted">
-                      product(s) will appear in the email
-                    </span>
+                    {t.rich('scenarios.new.productsMatch', {
+                      count: dryRunProductCount,
+                      n: formatNumber(dryRunProductCount),
+                      small: c => <span className="text-sm font-normal text-foreground-muted">{c}</span>,
+                    })}
                   </p>
                   {dryRunProductSample.length > 0 && (
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -573,7 +585,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                             <p className="text-xs font-semibold text-foreground truncate" title={p.name}>{p.name}</p>
                             {p.price != null && (
                               <p className="text-[10px] text-foreground-muted">
-                                ₹{Math.round(p.price).toLocaleString('en-IN')}
+                                ₹{formatNumber(Math.round(p.price))}
                               </p>
                             )}
                           </div>
@@ -587,8 +599,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
               {!productSql && (
                 <div className="mt-4 pt-4 border-t border-border-default">
                   <p className="text-[11px] text-foreground-muted italic">
-                    No product query — this scenario only targets customers. The email body will not include a product
-                    list.
+                    {t('scenarios.new.noProductQuery')}
                   </p>
                 </div>
               )}
@@ -597,39 +608,39 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
           {step === 'save' && dryRunCount !== null && (
             <div className="mt-2 pt-4 border-t border-border-default space-y-3">
-              <h3 className="text-sm font-bold text-foreground">Name and save</h3>
+              <h3 className="text-sm font-bold text-foreground">{t('scenarios.new.nameAndSave')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                    Scenario name
+                    {t('scenarios.new.nameLabel')}
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    placeholder="e.g. One-time buyers"
+                    placeholder={t('scenarios.new.namePlaceholder')}
                     className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                    Kind (slug)
+                    {t('scenarios.new.kindLabel')}
                   </label>
                   <input
                     type="text"
                     value={kind}
                     onChange={e => setKind(e.target.value.toLowerCase().replace(/[^a-z0-9_]+/g, '_'))}
-                    placeholder={name ? slugify(name) : 'auto from name'}
+                    placeholder={name ? slugify(name) : t('scenarios.new.kindPlaceholder')}
                     className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                   <p className="text-[10px] text-foreground-muted mt-1">
-                    Lowercase letters, numbers, underscores. Auto-generated from name if blank.
+                    {t('scenarios.new.kindHint')}
                   </p>
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
-                  Description (optional)
+                  {t('scenarios.new.descriptionLabel')}
                 </label>
                 <input
                   type="text"
@@ -640,7 +651,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
               </div>
 
               <p className="text-[10px] text-foreground-muted">
-                Saved scenarios are paused until you enable them on the list page.
+                {t('scenarios.new.pausedHint')}
               </p>
             </div>
           )}
@@ -657,43 +668,43 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       >
         {backStep && (
           <FormButton type="button" variant="secondary" onClick={() => setStep(backStep)}>
-            Back
+            {t('scenarios.new.back')}
           </FormButton>
         )}
         <RequireWrite scope="campaigns:write">
           {step !== 'describe' && (
             <RequireAi scope="campaigns:write">
-              <FormButton type="button" variant="secondary" onClick={generate} pending={generating} pendingLabel="Regenerating…">
-                Regenerate SQL
+              <FormButton type="button" variant="secondary" onClick={generate} pending={generating} pendingLabel={t('scenarios.new.regenerating')}>
+                {t('scenarios.new.regenerate')}
               </FormButton>
             </RequireAi>
           )}
           {(aiPrompt.trim() || draftId) && (
             <FormButton type="button" variant="secondary" onClick={saveAsDraft} disabled={saving}>
-              Save as Draft
+              {t('scenarios.new.saveAsDraft')}
             </FormButton>
           )}
           {step === 'describe' ? (
             <RequireAi
               scope="campaigns:write"
-              fallback={<span className="text-xs text-foreground-muted">AI tools are not available for your plan or role.</span>}
+              fallback={<span className="text-xs text-foreground-muted">{t('scenarios.new.aiUnavailable')}</span>}
             >
-              <FormButton type="button" onClick={generate} disabled={!aiPrompt.trim()} pending={generating} pendingLabel="Generating…">
-                Generate SQL with AI
+              <FormButton type="button" onClick={generate} disabled={!aiPrompt.trim()} pending={generating} pendingLabel={t('scenarios.new.generating')}>
+                {t('scenarios.new.generate')}
               </FormButton>
             </RequireAi>
           ) : step === 'save' && dryRunCount !== null ? (
             <>
-              <FormButton type="button" variant="secondary" onClick={dryRun} pending={dryRunning} pendingLabel="Running…">
-                Re-run dry run
+              <FormButton type="button" variant="secondary" onClick={dryRun} pending={dryRunning} pendingLabel={t('scenarios.new.running')}>
+                {t('scenarios.new.rerun')}
               </FormButton>
-              <FormButton type="button" onClick={save} disabled={!name.trim()} pending={saving} pendingLabel="Saving…">
-                Save scenario (paused)
+              <FormButton type="button" onClick={save} disabled={!name.trim()} pending={saving} pendingLabel={t('scenarios.new.saving')}>
+                {t('scenarios.new.saveScenario')}
               </FormButton>
             </>
           ) : (
-            <FormButton type="button" onClick={dryRun} disabled={!validationOk} pending={dryRunning} pendingLabel="Running…">
-              {dryRunCount !== null ? 'Re-run dry run' : 'Run dry run'}
+            <FormButton type="button" onClick={dryRun} disabled={!validationOk} pending={dryRunning} pendingLabel={t('scenarios.new.running')}>
+              {dryRunCount !== null ? t('scenarios.new.rerun') : t('scenarios.new.run')}
             </FormButton>
           )}
         </RequireWrite>

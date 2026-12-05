@@ -1,6 +1,7 @@
 // Shimmer placeholders shaped like the campaign pages, shared by route loading.tsx and the clients.
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 const bar = 'bg-surface-secondary rounded'
 const card = 'bg-surface-elevated rounded-xl border border-border-default animate-pulse'
@@ -20,8 +21,9 @@ function Rows({ n, h = 'h-10' }: { n: number; h?: string }) {
 }
 
 export function CampaignDetailSkeleton() {
+  const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label="Loading campaign">
+    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.campaign')}>
       <div className={`${card} p-5 space-y-3`}>
         <div className={`h-3 w-48 ${bar}`} />
         <div className="flex gap-2">
@@ -93,8 +95,9 @@ export function CampaignCardListSkeleton({ count = 4 }: { count?: number }) {
 }
 
 export function ScenarioDetailSkeleton() {
+  const t = useTranslations('admin.customers')
   return (
-    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label="Loading scenario">
+    <div className="space-y-5 animate-fade-in" aria-busy="true" aria-label={t('campaignEditors.skeleton.scenario')}>
       <div className={`h-4 w-48 ${bar} animate-pulse`} />
       <div className={`${card} p-5 space-y-3`}>
         <div className={`h-7 w-56 ${bar}`} />

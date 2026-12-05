@@ -3,6 +3,8 @@
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { ScenarioDetailLoading } from '../_components/ScenarioLoading'
 import { useToast } from '@/contexts/ToastContext'
@@ -57,6 +59,7 @@ function rate(num: number, den: number) {
 }
 
 export default function ScenarioDetailClient({ kind }: { kind: string }) {
+  const t = useTranslations('admin.customers')
   const { showToast } = useToast()
   const [scenario, setScenario] = useState<Scenario | null>(null)
   const [campaigns, setCampaigns] = useState<CampaignDetail[]>([])
@@ -85,7 +88,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
         }
         setOverrides(init)
       } else {
-        showToast('Scenario not found', 'error')
+        showToast(t('scenarios.detail.notFoundToast'), 'error')
       }
     } finally {
       setLoading(false)
@@ -114,11 +117,11 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
         body: JSON.stringify({ parameters: overrides[campaignKind] || {} }),
       })
       if (res.ok) {
-        showToast('Parameters saved', 'success')
+        showToast(t('scenarios.detail.saved'), 'success')
         await load()
       } else {
         const data = await res.json().catch(() => ({}))
-        showToast(data.error || 'Failed to save', 'error')
+        showToast(data.error || t('scenarios.detail.saveFailed'), 'error')
       }
     } finally {
       setSavingKey(null)
@@ -126,7 +129,10 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
   }
 
   if (!scenario && loading) return <ScenarioDetailLoading />
-  if (!scenario) return <p className="text-sm text-foreground-muted">Scenario not found.</p>
+  if (!scenario) return <p className="text-sm text-foreground-muted">{t('scenarios.detail.notFound')}</p>
+
+  const boolLabel = (v: unknown) =>
+    String(v) === 'true' ? t('scenarios.detail.boolTrue') : String(v) === 'false' ? t('scenarios.detail.boolFalse') : String(v)
 
   return (
     <div className="space-y-5">
@@ -135,7 +141,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
           href={ap('/admin/campaigns/scenarios')}
           className="text-foreground-muted hover:text-foreground transition-colors"
         >
-          Scenarios
+          {t('scenarios.crumb')}
         </Link>
         <span className="text-foreground-muted">/</span>
         <span className="text-foreground font-medium">{scenario.name}</span>
@@ -158,18 +164,18 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
               href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
               className="hidden md:inline-flex control-md shrink-0 bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
             >
-              + New campaign
+              {t('scenarios.detail.newCampaign')}
             </Link>
           </RequireWrite>
         </div>
 
         <div className="mt-4 p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
-          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">When this fires</p>
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('scenarios.whenFires')}</p>
           <p className="text-sm text-foreground-secondary leading-relaxed">{scenario.trigger}</p>
         </div>
 
         <div className="mt-4">
-          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">Scenario default parameters</p>
+          <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">{t('scenarios.defaultParams')}</p>
           <div className="p-3 bg-surface-secondary rounded-lg font-mono text-xs space-y-0.5 break-words">
             {Object.entries(scenario.default_parameters).filter(([k]) => !channelParamOff(k, msg)).map(([k, v]) => {
               const def = scenario.param_schema[k]
@@ -188,17 +194,17 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
 
       <div>
         <h2 className="text-lg font-semibold text-foreground mb-3">
-          Campaigns using this scenario ({campaigns.length})
+          {t('scenarios.detail.campaignsCount', { count: campaigns.length })}
         </h2>
         {campaigns.length === 0 ? (
           <div className="bg-surface-elevated rounded-xl border border-border-default p-8 text-center">
-            <p className="text-sm text-foreground-muted mb-4">No campaigns are using this scenario yet.</p>
+            <p className="text-sm text-foreground-muted mb-4">{t('scenarios.detail.noCampaigns')}</p>
             <RequireWrite scope="campaigns:write">
               <Link
                 href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
                 className="hidden md:inline-flex control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
               >
-                Create the first one
+                {t('scenarios.detail.createFirst')}
               </Link>
             </RequireWrite>
           </div>
@@ -213,40 +219,40 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                       <div className="flex items-center gap-3 flex-wrap">
                         <h3 className="font-semibold text-foreground">{c.name}</h3>
                         <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
-                          {c.enabled ? 'Active' : 'Paused'}
+                          {c.enabled ? t('scenarios.active') : t('scenarios.paused')}
                         </span>
                         {c.discount_percent > 0 && (
                           <span className={badgeCls('amber')}>
-                            {c.discount_percent}% off
+                            {t('scenarios.detail.percentOff', { percent: c.discount_percent })}
                           </span>
                         )}
                       </div>
                       {c.description && <p className="text-xs text-foreground-muted mt-1">{c.description}</p>}
                     </div>
-                    <IconButton icon={Pencil} label="Edit template" href={ap(`/admin/campaigns/${c.kind}`)} />
+                    <IconButton icon={Pencil} label={t('scenarios.detail.editTemplate')} href={ap(`/admin/campaigns/${c.kind}`)} />
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <span className="text-foreground-muted">Sent: </span>
+                      <span className="text-foreground-muted">{t('scenarios.statLabel.sent')} </span>
                       <span className="font-medium text-foreground tabular-nums">
-                        {c.total_sent.toLocaleString('en-IN')}
+                        {formatNumber(c.total_sent)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-foreground-muted">Opened: </span>
+                      <span className="text-foreground-muted">{t('scenarios.statLabel.opened')} </span>
                       <span className="font-medium text-foreground tabular-nums">
                         {rate(c.total_opened, c.total_sent)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-foreground-muted">Clicked: </span>
+                      <span className="text-foreground-muted">{t('scenarios.statLabel.clicked')} </span>
                       <span className="font-medium text-foreground tabular-nums">
                         {rate(c.total_clicked, c.total_sent)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-foreground-muted">Converted: </span>
+                      <span className="text-foreground-muted">{t('scenarios.statLabel.converted')} </span>
                       <span className="font-medium text-green-600 dark:text-green-400 tabular-nums">
                         {rate(c.total_converted, c.total_sent)}
                       </span>
@@ -255,11 +261,10 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
 
                   <div className="mt-4 pt-3 border-t border-border-default">
                     <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-2">
-                      Parameter overrides for this campaign
+                      {t('scenarios.detail.overridesTitle')}
                     </p>
                     <p className="text-[10px] text-foreground-muted mb-3">
-                      Leave a field blank to use the scenario default. Only set values that should differ from the
-                      default.
+                      {t('scenarios.detail.overridesHint')}
                     </p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -273,7 +278,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                               {def.label}
                               {isOverridden && (
                                 <span className="ml-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
-                                  OVERRIDDEN
+                                  {t('scenarios.detail.overridden')}
                                 </span>
                               )}
                             </label>
@@ -285,9 +290,9 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                                   else setOverrideValue(c.kind, key, v === 'true')
                                 }}
                                 options={[
-                                  { value: '', label: `Default (${String(defaultVal)})` },
-                                  { value: 'true', label: 'true' },
-                                  { value: 'false', label: 'false' },
+                                  { value: '', label: t('scenarios.detail.defaultOption', { value: boolLabel(defaultVal) }) },
+                                  { value: 'true', label: t('scenarios.detail.boolTrue') },
+                                  { value: 'false', label: t('scenarios.detail.boolFalse') },
                                 ]}
                               />
                             ) : def.type === 'duration' ? (
@@ -304,7 +309,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                               <input
                                 type="number"
                                 value={isOverridden ? String(overrideVal) : ''}
-                                placeholder={`Default: ${String(defaultVal)}`}
+                                placeholder={t('scenarios.detail.defaultValue', { value: String(defaultVal) })}
                                 min={def.min}
                                 max={def.max}
                                 onChange={e => {
@@ -325,7 +330,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                             )}
                             {def.type !== 'duration' && (def.min !== undefined || def.max !== undefined) && (
                               <p className="text-[10px] text-foreground-muted mt-0.5">
-                                Range: {def.min ?? '-∞'} to {def.max ?? '∞'}
+                                {t('scenarios.detail.range', { min: String(def.min ?? '-∞'), max: String(def.max ?? '∞') })}
                               </p>
                             )}
                           </div>
@@ -341,7 +346,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                           disabled={savingKey === c.kind}
                           className="px-4 h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50"
                         >
-                          {savingKey === c.kind ? 'Saving…' : 'Save overrides'}
+                          {savingKey === c.kind ? t('scenarios.detail.saving') : t('scenarios.detail.save')}
                         </button>
                         <button
                           type="button"
@@ -350,7 +355,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                           }}
                           className="control-md font-medium text-foreground-muted hover:text-foreground transition-colors"
                         >
-                          Reset to defaults
+                          {t('scenarios.detail.reset')}
                         </button>
                       </RequireWrite>
                     </div>
@@ -358,7 +363,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                 </div>
               )
             })}
-            <Pager control={paged.pager} noun="campaigns" />
+            <Pager control={paged.pager} noun={t('scenarios.detail.pagerNoun')} />
           </div>
         )}
       </div>

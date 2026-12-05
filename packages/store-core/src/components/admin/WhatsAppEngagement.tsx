@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { MessageCircle, ChevronDown, LayoutTemplate } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
@@ -56,6 +57,7 @@ interface Props {
 }
 
 export default function WhatsAppEngagement({ customerId, phone, marketingOptOut, forceOpen }: Props) {
+  const t = useTranslations('admin.customers')
   const [isOpen, setIsOpen] = useState(!!forceOpen)
   const [isLoading, setIsLoading] = useState(false)
   const [thread, setThread] = useState<ThreadMessage[]>([])
@@ -88,9 +90,9 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
   useEffect(() => {
     if (!templatesOpen) return
     const off = (e: MouseEvent) => {
-      const t = e.target as HTMLElement
+      const el = e.target as HTMLElement
       // AdminSelect's list is portalled; clicks inside it are still "in" the panel.
-      if (!tplBox.current?.contains(t) && !t.closest?.('[role=listbox]')) setTemplatesOpen(false)
+      if (!tplBox.current?.contains(el) && !el.closest?.('[role=listbox]')) setTemplatesOpen(false)
     }
     document.addEventListener('mousedown', off)
     return () => document.removeEventListener('mousedown', off)
@@ -129,11 +131,11 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
         setTemplateVars({})
         await loadThread(false)
       } else {
-        setSendError(data.error || 'Send failed')
+        setSendError(data.error || t('engagement.whatsapp.sendFailed'))
         if (payload.text) setFreeText(payload.text)
       }
     } catch {
-      setSendError('Send failed')
+      setSendError(t('engagement.whatsapp.sendFailed'))
       if (payload.text) setFreeText(payload.text)
     }
     setIsSending(false)
@@ -159,19 +161,22 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
     }
   }
 
-  function unavailableNote(key: string): string {
+  // Why a template cannot be sent; picks the whole sentence for the list and the button.
+  // i18n-keys: admin.customers.engagement.whatsapp.option.*
+  // i18n-keys: admin.customers.engagement.whatsapp.unavailable.*
+  function unavailableReason(key: string): string {
     switch (key) {
       case 'abandoned_cart':
-        return ' — no cart items'
+        return 'noCart'
       case 'back_in_stock':
-        return ' — no back-in-stock request'
+        return 'noRequest'
       case 'reorder_reminder':
       case 'return_initiated':
       case 'refund_processed':
       case 'feedback_request':
-        return ' — no orders yet'
+        return 'noOrders'
       default:
-        return ' — unavailable'
+        return 'other'
     }
   }
 
@@ -222,12 +227,12 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
       <AdminSelect
         value={selectedTemplate}
         onChange={handleTemplateSelect}
-        placeholder="Select a template…"
+        placeholder={t('engagement.whatsapp.selectTemplate')}
         options={Object.entries(groupedTemplates).flatMap(([cat, entries]) =>
           entries.map(([key, tpl]) => ({
             value: key,
-            label: availability[key] === false ? `${tpl.label}${unavailableNote(key)}` : tpl.label,
-            group: cat === 'marketing' ? 'Marketing' : 'Support',
+            label: availability[key] === false ? t(`engagement.whatsapp.option.${unavailableReason(key)}`, { label: tpl.label }) : tpl.label,
+            group: cat === 'marketing' ? t('engagement.whatsapp.marketing') : t('engagement.whatsapp.support'),
           }))
         )}
       />
@@ -244,7 +249,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
         ))}
       {showOptOutWarning && (
         <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 rounded-xl border border-amber-400/40 leading-snug">
-          This customer opted out of marketing. Sending anyway will override their preference.
+          {t('engagement.whatsapp.optOutWarning')}
         </p>
       )}
       {activeTemplate && (
@@ -257,7 +262,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
           disabled={isSending || isSelectedUnavailable}
           className="w-full px-4 h-control bg-accent-500 hover:bg-accent-600 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isSending ? 'Sending…' : isSelectedUnavailable ? `Unavailable${unavailableNote(selectedTemplate)}` : 'Send template'}
+          {isSending ? t('engagement.whatsapp.sending') : isSelectedUnavailable ? t(`engagement.whatsapp.unavailable.${unavailableReason(selectedTemplate)}`) : t('engagement.whatsapp.sendTemplate')}
         </button>
       )}
     </div>
@@ -273,17 +278,17 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
           <Composer
             text={freeText}
             setText={setFreeText}
-            onSend={(t, a) => send({ text: t, attachmentIds: a.map(x => x.id) })}
-            onPickFromDrive={canDrive ? async () => (await drive.pick({ title: 'Send from Drive', kinds: ['image', 'video', 'audio', 'pdf', 'doc'] }))?.map(driveToAttachment) ?? null : undefined}
+            onSend={(text, a) => send({ text, attachmentIds: a.map(x => x.id) })}
+            onPickFromDrive={canDrive ? async () => (await drive.pick({ title: t('engagement.whatsapp.sendFromDrive'), kinds: ['image', 'video', 'audio', 'pdf', 'doc'] }))?.map(driveToAttachment) ?? null : undefined}
             disabled={isSending}
-            placeholder="Message (delivers within 24h of their last message; use a template otherwise)"
+            placeholder={t('engagement.whatsapp.messagePlaceholder')}
             accessory={
               <div ref={tplBox} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setTemplatesOpen(v => !v)}
-                  title="Send a template"
-                  aria-label="Send a template"
+                  title={t('engagement.whatsapp.sendATemplate')}
+                  aria-label={t('engagement.whatsapp.sendATemplate')}
                   className={`h-10 w-10 rounded-full flex items-center justify-center hover:bg-surface-secondary ${templatesOpen ? 'text-accent-600 bg-surface-secondary' : 'text-foreground-secondary'}`}
                 >
                   <LayoutTemplate className="w-5 h-5" />
@@ -312,7 +317,7 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
         isMine={isMine}
         labelFor={labelFor}
         showTicks={isMine}
-        empty={<p className="text-center text-xs text-foreground-muted pt-8">{isLoading ? 'Loading conversation…' : 'No WhatsApp messages yet.'}</p>}
+        empty={<p className="text-center text-xs text-foreground-muted pt-8">{isLoading ? t('engagement.whatsapp.loading') : t('engagement.whatsapp.empty')}</p>}
       />
       {drive.node}
     </ChatShell>
@@ -323,9 +328,9 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
       <div className={forceOpen ? 'p-5' : 'bg-surface-elevated rounded-xl border border-border-default p-5'}>
         <div className="flex items-center gap-2 mb-2">
           <MessageCircle className="w-4 h-4 text-foreground-muted" />
-          <h2 className="font-semibold text-foreground">WhatsApp Engagement</h2>
+          <h2 className="font-semibold text-foreground">{t('engagement.whatsapp.title')}</h2>
         </div>
-        <p className="text-sm text-foreground-muted">No phone number on file for this customer.</p>
+        <p className="text-sm text-foreground-muted">{t('engagement.whatsapp.noPhone')}</p>
       </div>
     )
   }
@@ -343,10 +348,10 @@ export default function WhatsAppEngagement({ customerId, phone, marketingOptOut,
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
           <MessageCircle className="w-4 h-4 text-foreground-secondary" />
-          <span className="font-semibold text-foreground">WhatsApp Engagement</span>
+          <span className="font-semibold text-foreground">{t('engagement.whatsapp.title')}</span>
           {marketingOptOut && (
             <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 px-2 py-0.5 rounded-full border border-amber-400/40">
-              Opted out
+              {t('engagement.whatsapp.optedOut')}
             </span>
           )}
         </div>

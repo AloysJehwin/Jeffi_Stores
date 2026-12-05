@@ -4237,5 +4237,317 @@
       "truncated": "ફક્ત પહેલા {n} તપાસ્યા.",
       "noun": "પ્રોડક્ટ"
     }
+  },
+  "scenarios": {
+    "crumb": "સિનારિયો",
+    "newScenario": "નવો સિનારિયો",
+    "whenFires": "આ ક્યારે ચાલે છે",
+    "defaultParams": "સિનારિયોના ડિફોલ્ટ પેરામીટર",
+    "usingScenario": "આ સિનારિયો વાપરતી ઝુંબેશો",
+    "active": "સક્રિય",
+    "paused": "થોભાવેલ",
+    "loading": {
+      "page": "લોડ થાય છે",
+      "scenario": "સિનારિયો લોડ થાય છે",
+      "newScenario": "નવો સિનારિયો લોડ થાય છે"
+    },
+    "stat": {
+      "sent": "મોકલેલા",
+      "opened": "ખોલેલા",
+      "clicked": "ક્લિક થયેલા",
+      "converted": "કન્વર્ટ થયેલા"
+    },
+    "statLabel": {
+      "sent": "મોકલેલા:",
+      "opened": "ખોલેલા:",
+      "clicked": "ક્લિક થયેલા:",
+      "converted": "કન્વર્ટ થયેલા:"
+    },
+    "steps": {
+      "describe": "વર્ણન",
+      "reviewSql": "SQL તપાસો",
+      "dryRun": "ટ્રાયલ રન",
+      "save": "સાચવો"
+    },
+    "describe": {
+      "title": "ઓડિયન્સનું વર્ણન કરો",
+      "intro": "આ ઝુંબેશ કયા ગ્રાહકોને અને ક્યારે મળવી જોઈએ તે સાદા શબ્દોમાં લખો. AI તેને સલામત SQL ક્વેરીમાં ફેરવશે, જે સાચવતા પહેલાં તમે તપાસી શકો છો.",
+      "label": "ઓડિયન્સનું વર્ણન",
+      "placeholder": "દા.ત. જે ગ્રાહકોએ 14 દિવસથી વધુ પહેલાં ફક્ત એક જ પેઇડ ઑર્ડર કર્યો અને ફરી ન આવ્યા. આ મહિને જેમને પહેલેથી સંદેશ મોકલ્યો છે તેમને છોડી દો.",
+      "hint": "સ્પષ્ટ લખો. કયા વર્તનથી ઓડિયન્સ નક્કી થાય છે અને કોઈ કૂલડાઉન સમયગાળો હોય તો તે પણ જણાવો."
+    },
+    "list": {
+      "custom": "કસ્ટમ",
+      "builtIn": "બિલ્ટ-ઇન",
+      "customScenario": "કસ્ટમ સિનારિયો",
+      "builtInScenario": "બિલ્ટ-ઇન સિનારિયો",
+      "campaignCount": "{count, plural, one {{n} ઝુંબેશ} other {{n} ઝુંબેશો}}",
+      "pause": "થોભાવો",
+      "activate": "ચાલુ કરો",
+      "newCampaign": "નવી ઝુંબેશ",
+      "configure": "ગોઠવો",
+      "lastRun": "છેલ્લી રન",
+      "never": "ક્યારેય નહીં",
+      "defaultParamsCount": "ડિફોલ્ટ પેરામીટર ({count})",
+      "pausedToast": "સિનારિયો થોભાવ્યો",
+      "activatedToast": "સિનારિયો ચાલુ કર્યો",
+      "failed": "નિષ્ફળ",
+      "deleteFirst": "પહેલાં આ સિનારિયો વાપરતી ઝુંબેશો ડિલીટ કરો",
+      "deleteTitle": "સિનારિયો ડિલીટ કરવો?",
+      "deleteMessage": "\"{name}\" કાયમ માટે ડિલીટ થશે. આ પાછું લાવી શકાશે નહીં.",
+      "delete": "ડિલીટ કરો",
+      "deleted": "સિનારિયો ડિલીટ થયો",
+      "deleteScenario": "સિનારિયો ડિલીટ કરો",
+      "open": "{name} ખોલો",
+      "actions": "ક્રિયાઓ"
+    },
+    "detail": {
+      "notFoundToast": "સિનારિયો મળ્યો નથી",
+      "notFound": "સિનારિયો મળ્યો નથી.",
+      "saved": "પેરામીટર સાચવ્યા",
+      "saveFailed": "સાચવી શકાયું નહીં",
+      "newCampaign": "+ નવી ઝુંબેશ",
+      "campaignsCount": "આ સિનારિયો વાપરતી ઝુંબેશો ({count})",
+      "noCampaigns": "હજી કોઈ ઝુંબેશ આ સિનારિયો વાપરતી નથી.",
+      "createFirst": "પહેલી બનાવો",
+      "percentOff": "{percent}% ડિસ્કાઉન્ટ",
+      "editTemplate": "ટેમ્પલેટ એડિટ કરો",
+      "overridesTitle": "આ ઝુંબેશ માટે પેરામીટર ફેરફાર",
+      "overridesHint": "સિનારિયોનું ડિફોલ્ટ વાપરવા ખાનું ખાલી રાખો. ડિફોલ્ટથી અલગ હોવી જોઈએ તેવી કિંમતો જ ભરો.",
+      "overridden": "બદલેલું",
+      "defaultOption": "ડિફોલ્ટ ({value})",
+      "defaultValue": "ડિફોલ્ટ: {value}",
+      "boolTrue": "હા",
+      "boolFalse": "ના",
+      "range": "શ્રેણી: {min} થી {max}",
+      "saving": "સચવાય છે…",
+      "save": "ફેરફાર સાચવો",
+      "reset": "ડિફોલ્ટ પર રીસેટ કરો",
+      "pagerNoun": "ઝુંબેશો"
+    },
+    "new": {
+      "crumbDraft": "નવો સિનારિયો (ડ્રાફ્ટ)",
+      "crumbDraftNamed": "નવો સિનારિયો · {name} (ડ્રાફ્ટ)",
+      "reviewTitle": "બનેલું SQL તપાસો",
+      "reviewHint": "ટ્રાયલ રન ચલાવતા પહેલાં ખાતરી કરો કે તે તમે ધારો છો તે જ કરે છે.",
+      "explanation": "સાદી ભાષામાં (AI ની સમજૂતી)",
+      "sqlLabel": "બનેલું SQL (ફક્ત વાંચવા માટે)",
+      "sqlHint": "$1 = ઝુંબેશનો પ્રકાર, $2 = કૂલડાઉનના દિવસો, $3 = મહત્તમ પ્રાપ્તકર્તા. રનર આ ચલાવતી વખતે ભરે છે.",
+      "safetyPassed": "સલામતી તપાસ પાસ થઈ",
+      "safetyRejected": "સલામતી તપાસે નકાર્યું",
+      "tables": "વપરાયેલાં ટેબલ: <code>{tables}</code>",
+      "reason": "કારણ: {reason}",
+      "productQueryReadOnly": "પ્રોડક્ટ ક્વેરી (ફક્ત વાંચવા માટે)",
+      "rendersAs": "ઇમેઇલમાં <code>{token}</code> તરીકે દેખાય છે",
+      "productPassed": "પ્રોડક્ટ ક્વેરી સલામતી તપાસમાં પાસ થઈ",
+      "dryRunResult": "ટ્રાયલ રનનું પરિણામ",
+      "usersMatch": "{count, plural, one {{n} <small>યુઝર મેળ ખાય છે</small>} other {{n} <small>યુઝર મેળ ખાય છે</small>}}",
+      "sampleIds": "નમૂના ID (પહેલા 5)",
+      "productQuery": "પ્રોડક્ટ ક્વેરી",
+      "productsMatch": "{count, plural, one {{n} <small>પ્રોડક્ટ ઇમેઇલમાં દેખાશે</small>} other {{n} <small>પ્રોડક્ટ ઇમેઇલમાં દેખાશે</small>}}",
+      "noProductQuery": "કોઈ પ્રોડક્ટ ક્વેરી નથી — આ સિનારિયો ફક્ત ગ્રાહકો પસંદ કરે છે. ઇમેઇલમાં પ્રોડક્ટની યાદી નહીં હોય.",
+      "nameAndSave": "નામ આપો અને સાચવો",
+      "nameLabel": "સિનારિયોનું નામ",
+      "namePlaceholder": "દા.ત. એક વાર ખરીદનારા",
+      "kindLabel": "પ્રકાર (સ્લગ)",
+      "kindPlaceholder": "નામ પરથી આપમેળે",
+      "kindHint": "અંગ્રેજી નાના અક્ષર, અંક, અંડરસ્કોર. ખાલી રાખો તો નામ પરથી આપમેળે બને છે.",
+      "descriptionLabel": "વર્ણન (વૈકલ્પિક)",
+      "pausedHint": "યાદીના પેજ પરથી ચાલુ ન કરો ત્યાં સુધી સાચવેલા સિનારિયો થોભેલા રહે છે.",
+      "back": "પાછળ",
+      "regenerate": "SQL ફરી બનાવો",
+      "regenerating": "ફરી બને છે…",
+      "saveAsDraft": "ડ્રાફ્ટ તરીકે સાચવો",
+      "aiUnavailable": "તમારા પ્લાન કે ભૂમિકામાં AI ટૂલ ઉપલબ્ધ નથી.",
+      "generate": "AI થી SQL બનાવો",
+      "generating": "બને છે…",
+      "rerun": "ટ્રાયલ રન ફરી ચલાવો",
+      "run": "ટ્રાયલ રન ચલાવો",
+      "running": "ચાલે છે…",
+      "saveScenario": "સિનારિયો સાચવો (થોભાવેલ)",
+      "saving": "સચવાય છે…",
+      "draftSaveFailed": "સિનારિયો ડ્રાફ્ટ સાચવી શકાયો નહીં",
+      "draftOpenFailed": "સિનારિયો ડ્રાફ્ટ ખોલી શકાયો નહીં",
+      "draftSaved": "ડ્રાફ્ટ સાચવ્યો",
+      "discardTitle": "સિનારિયો ડ્રાફ્ટ કાઢી નાખો",
+      "discardMessage": "આ અધૂરો સિનારિયો ફેંકી દેવો? બનાવેલું SQL અને ટ્રાયલ રન ખોવાઈ જશે.",
+      "discard": "કાઢી નાખો",
+      "keep": "રાખો",
+      "discardFailed": "ડ્રાફ્ટ કાઢી શકાયો નહીં",
+      "discarded": "સિનારિયો ડ્રાફ્ટ કાઢી નાખ્યો",
+      "generationFailed": "બનાવી શકાયું નહીં",
+      "generationRetry": "બનાવી શકાયું નહીં — ફરી પ્રયાસ કરો",
+      "dryRunFailed": "ટ્રાયલ રન નિષ્ફળ",
+      "nameRequired": "નામ જરૂરી છે",
+      "runDryRunFirst": "પહેલાં ટ્રાયલ રન ચલાવો",
+      "saveFailed": "સાચવી શકાયું નહીં",
+      "created": "\"{kind}\" સિનારિયો બન્યો (થોભાવેલ). સક્રિય કરવા યાદીમાંથી ચાલુ કરો."
+    }
+  },
+  "campaignEditors": {
+    "skeleton": {
+      "campaign": "ઝુંબેશ લોડ થાય છે",
+      "scenario": "સિનારિયો લોડ થાય છે"
+    },
+    "variables": {
+      "title": "આ ઝુંબેશ ભરે છે <hint>— કૉપિ કરવા ક્લિક કરો; જરૂરી હોય તે સંદેશમાં હોવા જ જોઈએ</hint>",
+      "copied": "{token} કૉપિ થયું",
+      "required": "જરૂરી"
+    },
+    "duration": {
+      "unit": {
+        "minutes": "મિનિટ",
+        "hours": "કલાક",
+        "days": "દિવસ",
+        "weeks": "અઠવાડિયાં",
+        "months": "મહિના",
+        "years": "વર્ષ"
+      },
+      "default": "ડિફોલ્ટ",
+      "defaultValue": "ડિફોલ્ટ: {value} {unit}",
+      "recommended": "સૂચવેલ: {unit}",
+      "recommendedRange": "સૂચવેલ: {unit} · મર્યાદા: {min} થી {max} {rangeUnit}"
+    },
+    "push": {
+      "title": "ઍપ પુશ",
+      "preview": {
+        "title": "નોટિફિકેશનનું શીર્ષક",
+        "body": "સંદેશનું લખાણ અહીં દેખાશે.",
+        "now": "· હમણાં",
+        "collapsed": "Android · નાનું રૂપ",
+        "expanded": "મોટું રૂપ",
+        "yourStore": "તમારો સ્ટોર"
+      },
+      "quick": {
+        "home": "હોમ",
+        "products": "બધી પ્રોડક્ટ",
+        "offers": "ઑફર્સ",
+        "cart": "કાર્ટ",
+        "wishlist": "વિશલિસ્ટ",
+        "rewards": "રિવૉર્ડ"
+      },
+      "kind": {
+        "product": "પ્રોડક્ટ",
+        "category": "કેટેગરી",
+        "offer": "ઑફર"
+      },
+      "defaultLink": "ડિફોલ્ટ: {value}",
+      "badLink": "એક જ / થી શરૂ થતો સ્ટોર પાથ વાપરો, દા.ત. /products/drill.",
+      "search": "પ્રોડક્ટ, કેટેગરી અથવા ઑફર શોધો",
+      "titleLabel": "શીર્ષક",
+      "titlePlaceholder": "દા.ત. દિવાળી સેલ શરૂ થયો",
+      "textLabel": "લખાણ",
+      "textPlaceholder": "એક-બે ટૂંકી લીટીઓ. નાના રૂપમાં પહેલી લીટી દેખાય છે.",
+      "image": "ઇમેજ (વૈકલ્પિક)",
+      "imagePlaceholder": "https://… અથવા અપલોડ કરો",
+      "httpsOnly": "Android ફક્ત https:// ઇમેજ બતાવે છે.",
+      "wideHint": "નોટિફિકેશન મોટું થાય ત્યારે પહોળી ઇમેજ (2:1) સૌથી સારી દેખાય છે.",
+      "opens": "શું ખૂલશે"
+    },
+    "wa": {
+      "insertVariable": "વેરિએબલ ઉમેરો",
+      "group": {
+        "customer": "ગ્રાહક",
+        "offer": "ઑફર",
+        "store": "સ્ટોર",
+        "date": "તારીખ",
+        "order": "ઑર્ડર",
+        "custom": "કસ્ટમ"
+      },
+      "var": {
+        "firstName": "પ્રથમ નામ",
+        "couponCode": "કૂપન કોડ",
+        "discountPercent": "ડિસ્કાઉન્ટ %",
+        "customer_last_name": "અટક",
+        "customer_name": "પૂરું નામ",
+        "customer_email": "ઇમેઇલ",
+        "store_name": "સ્ટોરનું નામ",
+        "store_email": "સ્ટોરનો ઇમેઇલ",
+        "store_phone": "સ્ટોરનો ફોન",
+        "store_web": "સ્ટોર URL",
+        "current_year": "વર્ષ",
+        "date": "આજે",
+        "order_number": "ઑર્ડર નંબર"
+      },
+      "button": "બટન",
+      "fillTitle": "WhatsApp — ટેમ્પલેટ ભરો",
+      "textSlot": "લખાણ {n}",
+      "goesHere": "અહીં આવશે: “{context}”",
+      "example": "દા.ત. {sample}",
+      "fixedOrInsert": "નક્કી લખાણ, અથવા વેરિએબલ ઉમેરો",
+      "headerImage": "હેડર ઇમેજ",
+      "imageHint": "ઇમેજ અપલોડ કરો, અથવા <code>{prefix}</code> થી શરૂ થતો URL પેસ્ટ કરો (તમારા સ્ટોરની કોઈ પણ પ્રોડક્ટ કે બૅનર ઇમેજ). સ્ટોરનો લોગો વાપરવા ખાલી રાખો.",
+      "imageOnly": "આ ટેમ્પલેટ માટે WhatsApp ફક્ત {prefix} હેઠળની ઇમેજ સ્વીકારે છે.",
+      "buttonLink": "“{label}” બટનની લિંક",
+      "buttonHint": "બટન શું ખોલશે — તમારા સ્ટોરનું કોઈ પણ પેજ. ટૂંકી {prefix}… લિંક તરીકે મોકલાય છે. હોમપેજ માટે ખાલી રાખો."
+    },
+    "waTemplate": {
+      "opening": "શરૂઆત",
+      "builtIn": "આ ઝુંબેશનો બિલ્ટ-ઇન WhatsApp સંદેશ",
+      "review": "આ વેલ્યૂ જૂના ટેમ્પલેટ લેઆઉટ માટે સેટ થઈ હતી. નીચેનો દરેક સ્લૉટ મંજૂર લખાણ સાથે મળે છે કે નહીં તે તપાસો, પછી પુષ્ટિ કરો.",
+      "looksRight": "બરાબર છે",
+      "variableOrFixed": "વેરિએબલ અથવા નક્કી લખાણ",
+      "meantFor": "આ સ્લૉટ <code>{token}</code> માટે છે — તે વાપરો",
+      "fills": "આ ઝુંબેશ ભરે છે:",
+      "tracked": "લિંક પરની ક્લિક આપમેળે ટ્રૅક થાય છે.",
+      "fillEvery": "દરેક સ્લૉટ ભરો — ત્યાં સુધી ઝુંબેશનો બિલ્ટ-ઇન WhatsApp સંદેશ જ મોકલાશે.",
+      "selectToPreview": "સંદેશનો પ્રીવ્યૂ જોવા WhatsApp ટેમ્પલેટ પસંદ કરો."
+    },
+    "mailer": {
+      "locked": "બીજું કોઈ આ સંદેશ એડિટ કરી રહ્યું છે",
+      "view": "ઝુંબેશ જુઓ",
+      "deleteTitle": "ઝુંબેશ કાઢી નાખો",
+      "deleteMessage": "\"{title}\" ઝુંબેશ કાઢી નાખવી છે? આ પાછું લાવી શકાશે નહીં.",
+      "delete": "કાઢી નાખો"
+    }
+  },
+  "engagement": {
+    "chart": {
+      "title": "ગ્રાહક સંલગ્નતા",
+      "empty": "કોઈ ડેટા નથી",
+      "view": {
+        "segments": "સંલગ્નતા",
+        "channel": "ચેનલ"
+      },
+      "slice": {
+        "loyal": "વફાદાર",
+        "repeat": "ફરી ખરીદનાર",
+        "oneTime": "એક વાર",
+        "new": "નવા",
+        "atRisk": "જોખમમાં",
+        "dormant": "નિષ્ક્રિય",
+        "lead": "લીડ",
+        "email": "ઇમેઇલ"
+      }
+    },
+    "whatsapp": {
+      "title": "WhatsApp સંલગ્નતા",
+      "noPhone": "આ ગ્રાહકનો કોઈ ફોન નંબર નોંધાયેલો નથી.",
+      "optedOut": "ઑપ્ટ આઉટ કર્યું",
+      "optOutWarning": "આ ગ્રાહકે માર્કેટિંગ સંદેશ બંધ કર્યા છે. છતાં મોકલશો તો તેમની પસંદગી અવગણાશે.",
+      "loading": "વાતચીત લોડ થઈ રહી છે…",
+      "empty": "હજી કોઈ WhatsApp સંદેશ નથી.",
+      "messagePlaceholder": "સંદેશ (તેમના છેલ્લા સંદેશના 24 કલાકમાં પહોંચે છે; નહીં તો ટેમ્પલેટ વાપરો)",
+      "sendFromDrive": "Drive માંથી મોકલો",
+      "sendATemplate": "ટેમ્પલેટ મોકલો",
+      "selectTemplate": "ટેમ્પલેટ પસંદ કરો…",
+      "sendTemplate": "ટેમ્પલેટ મોકલો",
+      "sending": "મોકલાય છે…",
+      "sendFailed": "મોકલવું નિષ્ફળ",
+      "marketing": "માર્કેટિંગ",
+      "support": "સહાય",
+      "option": {
+        "noCart": "{label} — કાર્ટ ખાલી છે",
+        "noRequest": "{label} — સ્ટોકમાં આવવાની કોઈ વિનંતી નથી",
+        "noOrders": "{label} — હજી કોઈ ઑર્ડર નથી",
+        "other": "{label} — ઉપલબ્ધ નથી"
+      },
+      "unavailable": {
+        "noCart": "ઉપલબ્ધ નથી — કાર્ટ ખાલી છે",
+        "noRequest": "ઉપલબ્ધ નથી — સ્ટોકમાં આવવાની કોઈ વિનંતી નથી",
+        "noOrders": "ઉપલબ્ધ નથી — હજી કોઈ ઑર્ડર નથી",
+        "other": "ઉપલબ્ધ નથી"
+      }
+    }
   }
 }

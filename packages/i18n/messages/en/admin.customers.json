@@ -4237,5 +4237,317 @@
       "truncated": "Only the first {n} were checked.",
       "noun": "products"
     }
+  },
+  "scenarios": {
+    "crumb": "Scenarios",
+    "newScenario": "New scenario",
+    "whenFires": "When this fires",
+    "defaultParams": "Scenario default parameters",
+    "usingScenario": "Campaigns using this scenario",
+    "active": "Active",
+    "paused": "Paused",
+    "loading": {
+      "page": "Loading",
+      "scenario": "Loading scenario",
+      "newScenario": "Loading new scenario"
+    },
+    "stat": {
+      "sent": "Sent",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "converted": "Converted"
+    },
+    "statLabel": {
+      "sent": "Sent:",
+      "opened": "Opened:",
+      "clicked": "Clicked:",
+      "converted": "Converted:"
+    },
+    "steps": {
+      "describe": "Describe",
+      "reviewSql": "Review SQL",
+      "dryRun": "Dry run",
+      "save": "Save"
+    },
+    "describe": {
+      "title": "Describe the audience",
+      "intro": "In plain English, describe which customers should receive this campaign and when. AI will translate it into a safe SQL query you can review before saving.",
+      "label": "Audience description",
+      "placeholder": "e.g. Customers who placed exactly one paid order more than 14 days ago and never came back. Skip anyone we already messaged this month.",
+      "hint": "Be specific. Mention which behaviors define the audience and any cooldown windows."
+    },
+    "list": {
+      "custom": "Custom",
+      "builtIn": "Built-in",
+      "customScenario": "Custom scenario",
+      "builtInScenario": "Built-in scenario",
+      "campaignCount": "{count, plural, one {{n} campaign} other {{n} campaigns}}",
+      "pause": "Pause",
+      "activate": "Activate",
+      "newCampaign": "New campaign",
+      "configure": "Configure",
+      "lastRun": "Last run",
+      "never": "Never",
+      "defaultParamsCount": "Default parameters ({count})",
+      "pausedToast": "Scenario paused",
+      "activatedToast": "Scenario activated",
+      "failed": "Failed",
+      "deleteFirst": "Delete the campaigns using this scenario first",
+      "deleteTitle": "Delete scenario?",
+      "deleteMessage": "\"{name}\" will be permanently deleted. This cannot be undone.",
+      "delete": "Delete",
+      "deleted": "Scenario deleted",
+      "deleteScenario": "Delete scenario",
+      "open": "Open {name}",
+      "actions": "Actions"
+    },
+    "detail": {
+      "notFoundToast": "Scenario not found",
+      "notFound": "Scenario not found.",
+      "saved": "Parameters saved",
+      "saveFailed": "Failed to save",
+      "newCampaign": "+ New campaign",
+      "campaignsCount": "Campaigns using this scenario ({count})",
+      "noCampaigns": "No campaigns are using this scenario yet.",
+      "createFirst": "Create the first one",
+      "percentOff": "{percent}% off",
+      "editTemplate": "Edit template",
+      "overridesTitle": "Parameter overrides for this campaign",
+      "overridesHint": "Leave a field blank to use the scenario default. Only set values that should differ from the default.",
+      "overridden": "OVERRIDDEN",
+      "defaultOption": "Default ({value})",
+      "defaultValue": "Default: {value}",
+      "boolTrue": "true",
+      "boolFalse": "false",
+      "range": "Range: {min} to {max}",
+      "saving": "Saving…",
+      "save": "Save overrides",
+      "reset": "Reset to defaults",
+      "pagerNoun": "campaigns"
+    },
+    "new": {
+      "crumbDraft": "New scenario (draft)",
+      "crumbDraftNamed": "New scenario · {name} (draft)",
+      "reviewTitle": "Review the generated SQL",
+      "reviewHint": "Make sure it does what you expect before running a dry-run.",
+      "explanation": "Plain English (AI explanation)",
+      "sqlLabel": "Generated SQL (read-only)",
+      "sqlHint": "$1 = campaign kind, $2 = cooldown days, $3 = max recipients. The runner injects these at execution time.",
+      "safetyPassed": "Safety filter passed",
+      "safetyRejected": "Rejected by safety filter",
+      "tables": "Tables referenced: <code>{tables}</code>",
+      "reason": "Reason: {reason}",
+      "productQueryReadOnly": "Product query (read-only)",
+      "rendersAs": "Renders as <code>{token}</code> in the email body",
+      "productPassed": "Product query passed safety check",
+      "dryRunResult": "Dry run result",
+      "usersMatch": "{count, plural, one {{n} <small>user(s) match</small>} other {{n} <small>user(s) match</small>}}",
+      "sampleIds": "Sample IDs (first 5)",
+      "productQuery": "Product query",
+      "productsMatch": "{count, plural, one {{n} <small>product(s) will appear in the email</small>} other {{n} <small>product(s) will appear in the email</small>}}",
+      "noProductQuery": "No product query — this scenario only targets customers. The email body will not include a product list.",
+      "nameAndSave": "Name and save",
+      "nameLabel": "Scenario name",
+      "namePlaceholder": "e.g. One-time buyers",
+      "kindLabel": "Kind (slug)",
+      "kindPlaceholder": "auto from name",
+      "kindHint": "Lowercase letters, numbers, underscores. Auto-generated from name if blank.",
+      "descriptionLabel": "Description (optional)",
+      "pausedHint": "Saved scenarios are paused until you enable them on the list page.",
+      "back": "Back",
+      "regenerate": "Regenerate SQL",
+      "regenerating": "Regenerating…",
+      "saveAsDraft": "Save as Draft",
+      "aiUnavailable": "AI tools are not available for your plan or role.",
+      "generate": "Generate SQL with AI",
+      "generating": "Generating…",
+      "rerun": "Re-run dry run",
+      "run": "Run dry run",
+      "running": "Running…",
+      "saveScenario": "Save scenario (paused)",
+      "saving": "Saving…",
+      "draftSaveFailed": "Could not save the scenario draft",
+      "draftOpenFailed": "Could not open the scenario draft",
+      "draftSaved": "Draft saved",
+      "discardTitle": "Discard scenario draft",
+      "discardMessage": "Throw away this unfinished scenario? The generated SQL and dry run are lost.",
+      "discard": "Discard",
+      "keep": "Keep",
+      "discardFailed": "Could not discard the draft",
+      "discarded": "Scenario draft discarded",
+      "generationFailed": "Generation failed",
+      "generationRetry": "Generation failed — please try again",
+      "dryRunFailed": "Dry run failed",
+      "nameRequired": "Name is required",
+      "runDryRunFirst": "Run a dry run first",
+      "saveFailed": "Failed to save",
+      "created": "Scenario \"{kind}\" created (paused). Enable it from the list to activate."
+    }
+  },
+  "campaignEditors": {
+    "skeleton": {
+      "campaign": "Loading campaign",
+      "scenario": "Loading scenario"
+    },
+    "variables": {
+      "title": "This campaign fills <hint>— click to copy; required ones must be in the message</hint>",
+      "copied": "Copied {token}",
+      "required": "required"
+    },
+    "duration": {
+      "unit": {
+        "minutes": "min",
+        "hours": "hr",
+        "days": "days",
+        "weeks": "weeks",
+        "months": "months",
+        "years": "years"
+      },
+      "default": "Default",
+      "defaultValue": "Default: {value} {unit}",
+      "recommended": "Recommended: {unit}",
+      "recommendedRange": "Recommended: {unit} · Range: {min} to {max} {rangeUnit}"
+    },
+    "push": {
+      "title": "App push",
+      "preview": {
+        "title": "Notification title",
+        "body": "The message text shows here.",
+        "now": "· now",
+        "collapsed": "Android · collapsed",
+        "expanded": "Expanded",
+        "yourStore": "Your store"
+      },
+      "quick": {
+        "home": "Home",
+        "products": "All products",
+        "offers": "Offers",
+        "cart": "Cart",
+        "wishlist": "Wishlist",
+        "rewards": "Rewards"
+      },
+      "kind": {
+        "product": "Product",
+        "category": "Category",
+        "offer": "Offer"
+      },
+      "defaultLink": "Default: {value}",
+      "badLink": "Use a store path that starts with a single /, for example /products/drill.",
+      "search": "Find a product, category or offer",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Diwali sale is live",
+      "textLabel": "Text",
+      "textPlaceholder": "One or two short lines. The first line shows when collapsed.",
+      "image": "Image (optional)",
+      "imagePlaceholder": "https://… or upload",
+      "httpsOnly": "Android shows only https:// images.",
+      "wideHint": "Wide images (2:1) look best when the notification is expanded.",
+      "opens": "Opens"
+    },
+    "wa": {
+      "insertVariable": "Insert variable",
+      "group": {
+        "customer": "Customer",
+        "offer": "Offer",
+        "store": "Store",
+        "date": "Date",
+        "order": "Order",
+        "custom": "Custom"
+      },
+      "var": {
+        "firstName": "First name",
+        "couponCode": "Coupon code",
+        "discountPercent": "Discount %",
+        "customer_last_name": "Last name",
+        "customer_name": "Full name",
+        "customer_email": "Email",
+        "store_name": "Store name",
+        "store_email": "Store email",
+        "store_phone": "Store phone",
+        "store_web": "Store URL",
+        "current_year": "Year",
+        "date": "Today",
+        "order_number": "Order number"
+      },
+      "button": "Button",
+      "fillTitle": "WhatsApp — fill in the template",
+      "textSlot": "Text {n}",
+      "goesHere": "Goes here: “{context}”",
+      "example": "e.g. {sample}",
+      "fixedOrInsert": "Fixed text, or insert a variable",
+      "headerImage": "Header image",
+      "imageHint": "Upload an image, or paste a URL starting with <code>{prefix}</code> (any product or banner image from your store). Leave empty to use your store logo.",
+      "imageOnly": "WhatsApp only accepts images under {prefix} for this template.",
+      "buttonLink": "“{label}” button link",
+      "buttonHint": "Where the button opens — any page of your store. Sent as a short {prefix}… link. Leave empty for your homepage."
+    },
+    "waTemplate": {
+      "opening": "Opening",
+      "builtIn": "Built-in WhatsApp message for this campaign",
+      "review": "These values were set for the old template layout. Check each slot below matches the approved text, then confirm.",
+      "looksRight": "Looks right",
+      "variableOrFixed": "A variable or fixed text",
+      "meantFor": "This slot is meant for <code>{token}</code> — use it",
+      "fills": "This campaign fills:",
+      "tracked": "Links are click-tracked automatically.",
+      "fillEvery": "Fill every slot — until then the campaign's built-in WhatsApp message is sent instead.",
+      "selectToPreview": "Select a WhatsApp template to preview the message."
+    },
+    "mailer": {
+      "locked": "Someone else is editing this message",
+      "view": "View campaign",
+      "deleteTitle": "Delete Campaign",
+      "deleteMessage": "Delete campaign \"{title}\"? This action cannot be undone.",
+      "delete": "Delete"
+    }
+  },
+  "engagement": {
+    "chart": {
+      "title": "Customer Engagement",
+      "empty": "No data",
+      "view": {
+        "segments": "Engagement",
+        "channel": "Channel"
+      },
+      "slice": {
+        "loyal": "Loyal",
+        "repeat": "Repeat",
+        "oneTime": "One-time",
+        "new": "New",
+        "atRisk": "At risk",
+        "dormant": "Dormant",
+        "lead": "Lead",
+        "email": "Email"
+      }
+    },
+    "whatsapp": {
+      "title": "WhatsApp Engagement",
+      "noPhone": "No phone number on file for this customer.",
+      "optedOut": "Opted out",
+      "optOutWarning": "This customer opted out of marketing. Sending anyway will override their preference.",
+      "loading": "Loading conversation…",
+      "empty": "No WhatsApp messages yet.",
+      "messagePlaceholder": "Message (delivers within 24h of their last message; use a template otherwise)",
+      "sendFromDrive": "Send from Drive",
+      "sendATemplate": "Send a template",
+      "selectTemplate": "Select a template…",
+      "sendTemplate": "Send template",
+      "sending": "Sending…",
+      "sendFailed": "Send failed",
+      "marketing": "Marketing",
+      "support": "Support",
+      "option": {
+        "noCart": "{label} — no cart items",
+        "noRequest": "{label} — no back-in-stock request",
+        "noOrders": "{label} — no orders yet",
+        "other": "{label} — unavailable"
+      },
+      "unavailable": {
+        "noCart": "Unavailable — no cart items",
+        "noRequest": "Unavailable — no back-in-stock request",
+        "noOrders": "Unavailable — no orders yet",
+        "other": "Unavailable — unavailable"
+      }
+    }
   }
 }
