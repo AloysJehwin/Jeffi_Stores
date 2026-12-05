@@ -4,9 +4,12 @@
 //   account/buy-again, account/coupons, account/delete.
 // Real customer session (resolveSession), real handlers, real SQL side-effects asserted against jeffi_test.
 // Opt-in via API_DB=1.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('account API (real DB)', () => {
   let db: typeof import('@/lib/shared/db')
