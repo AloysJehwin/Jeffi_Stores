@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('../src/db.js', () => ({ db: { query: vi.fn() } }))
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
+vi.mock('../src/leader.js', () => ({ onlyLeader: (run: () => unknown) => run }))
 vi.mock('../src/providers/policy.js', () => ({ messagingProvider: vi.fn(async () => 'twilio') }))
 vi.mock('../src/providers/senders.js', () => ({ tenantSender: vi.fn() }))
 vi.mock('../src/providers/meta.js', () => ({ createTemplate: vi.fn(), listTemplates: vi.fn(), uploadTemplateSample: vi.fn() }))

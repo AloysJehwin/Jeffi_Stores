@@ -4,6 +4,7 @@ import { processingFeeInr, type MessagingChannel } from '@jeffi/pricing'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
+import { onlyLeader } from './leader.js'
 import { poolsForTenant } from './pools.js'
 import { callbacksEnabled, fetchStatus } from './providers/twilio.js'
 
@@ -62,7 +63,7 @@ export async function applyStatus(id: string, status: string, o: { code?: string
 export function startDeliverySync(log: (m: string) => void, scope: ServiceScope) {
   if (callbacksEnabled()) return
   let stopped = false
-  const sweep = trackWork(async () => {
+  const sweep = trackWork(onlyLeader(async () => {
     const w = scopeSql(scope, 'tenant_id', 1)
     const rows = await db.query<{ id: string; provider_ref: string }>(
       `SELECT id, provider_ref FROM messages
@@ -78,7 +79,7 @@ export function startDeliverySync(log: (m: string) => void, scope: ServiceScope)
         log(`delivery sync ${r.id}: ${e?.message}`)
       }
     }
-  })
+  }))
   const timer = setInterval(() => sweep().catch(e => log(`delivery sync: ${e?.message}`)), 60_000)
   timer.unref()
   sweep().catch(e => log(`delivery sync: ${e?.message}`))

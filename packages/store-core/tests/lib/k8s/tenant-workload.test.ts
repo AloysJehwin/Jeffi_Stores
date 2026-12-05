@@ -269,18 +269,19 @@ describe('platform link (platform on Azure, stores on AWS)', () => {
   const render = (platform?: any) => renderTenantWorkload({ slug: 'acme', plan: 'basic', hosts: hosts('acme'), layout: 'services', platform }) as any[]
   const c0 = (objs: any[], name: string) => byKind(objs, 'Deployment', name)[0].spec.template.spec.containers[0]
   const envOfC = (c: any) => Object.fromEntries(c.env.map((e: any) => [e.name, e.value]))
+  const telemetry = { configMapRef: { name: 'jeffi-telemetry', optional: true } }
 
   it('renders exactly as before without a link, or with the default one', () => {
     expect(JSON.stringify(render())).toBe(JSON.stringify(render({ secrets: 'secretsmanager', dbIamAuth: true })))
-    expect(JSON.stringify(render())).not.toContain('envFrom')
+    expect(JSON.stringify(render())).not.toContain('"secretRef"')
   })
 
   it('pods take their secret from the namespace copy; set env still wins', () => {
     const objs = render(AZURE)
     const sf = c0(objs, 'acme-storefront-service')
-    expect(sf.envFrom).toEqual([{ secretRef: { name: 'env-jeffi-store' } }])
+    expect(sf.envFrom).toEqual([telemetry, { secretRef: { name: 'env-jeffi-store' } }])
     expect(envOfC(sf)).toMatchObject({ SM_SECRET_ID: 'jeffi/store', SM_SECRET_FALLBACK_ID: 'jeffi/production', SECRETS_BACKEND: 'env' })
-    expect(c0(objs, 'acme-messaging-service').envFrom).toEqual([{ secretRef: { name: 'env-jeffi-messaging-production' } }])
+    expect(c0(objs, 'acme-messaging-service').envFrom).toEqual([telemetry, { secretRef: { name: 'env-jeffi-messaging-production' } }])
     expect(c0(objs, 'acme-postgres').envFrom).toBeUndefined()
     for (const d of byKind(objs, 'Deployment').filter((d: any) => d.metadata.name !== 'redis'))
       expect((d as any).spec.template.spec.automountServiceAccountToken).toBe(false)

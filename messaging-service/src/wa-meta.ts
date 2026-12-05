@@ -9,6 +9,7 @@ import * as meta from './providers/meta.js'
 import { messagingProvider } from './providers/policy.js'
 import { tenantSender, type TenantSender } from './providers/senders.js'
 import { awsTemplate } from './wa-approval.js'
+import { onlyLeader } from './leader.js'
 import { CATALOG, type TemplateSeed } from '../seed/catalog.js'
 
 type Db = pg.Pool | pg.PoolClient
@@ -216,7 +217,7 @@ export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceSc
   const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
   if (!every) return
   let stopped = false
-  const run = trackWork(async () => {
+  const run = trackWork(onlyLeader(async () => {
     try {
       const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active'`)).rows
         .map(r => r.tenant_id).filter(id => inScope(scope, id))
@@ -226,7 +227,7 @@ export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceSc
       }
       if (ids.length) log(`meta template sync: ${ids.length} store(s)`)
     } catch (e: any) { log(`meta template sync failed: ${e?.message}`) }
-  })
+  }))
   const first = setTimeout(run, 20_000)
   const timer = setInterval(run, every)
   timer.unref()

@@ -12,14 +12,17 @@ kind: Deployment
 metadata: { name: redis-edge, namespace: jeffi, labels: { app: redis-edge } }
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
   strategy: { type: Recreate }
   selector: { matchLabels: { app: redis-edge } }
   template:
     metadata: { labels: { app: redis-edge } }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/edge: 'true' }
       tolerations: [{ key: jeffi.io/edge, operator: Exists, effect: NoSchedule }]
       automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: redis
           image: redis:7-alpine
@@ -29,9 +32,17 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
           ports: [{ containerPort: 6379 }]
+          startupProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 6 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources:
-            requests: { cpu: 10m, memory: 32Mi }
+            requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 64Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        - name: data
+          emptyDir: { sizeLimit: 64Mi }
 ---
 apiVersion: v1
 kind: Service
@@ -55,18 +66,22 @@ spec:
     metadata:
       labels: { app: public-api-edge, jeffi.io/service: public-api, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/edge: 'true' }
       tolerations: [{ key: jeffi.io/edge, operator: Exists, effect: NoSchedule }]
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-public-api-service:latest
           ports: [{ name: http, containerPort: 3100 }]
           # As platform/47-public-api-service.yaml, with the edge's Redis.
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/public-api/production }
             - { name: NODE_OPTIONS, value: --max-old-space-size=192 }
             - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
@@ -82,11 +97,12 @@ spec:
           resources:
             requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, failureThreshold: 24 }
-          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
@@ -136,18 +152,22 @@ spec:
     metadata:
       labels: { app: mobile-edge, jeffi.io/service: mobile, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/edge: 'true' }
       tolerations: [{ key: jeffi.io/edge, operator: Exists, effect: NoSchedule }]
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-mobile-service:latest
           ports: [{ name: http, containerPort: 3103 }]
           # As platform/48-mobile-service.yaml, with the edge's Redis.
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/mobile/production }
             - { name: NODE_OPTIONS, value: --max-old-space-size=192 }
             - { name: STOREFRONT_URL, value: 'http://jeffi-stores-storefront-service.jeffi.svc.cluster.local:3000' }
@@ -160,11 +180,12 @@ spec:
           resources:
             requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, failureThreshold: 24 }
-          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }

@@ -6,7 +6,7 @@ metadata:
   namespace: jeffi
   labels: { app: public-api-service, jeffi.io/service: public-api, jeffi.io/tenant: jeffi-stores }
 spec:
-  replicas: 1
+  # No replicas: the HPA owns the count.
   revisionHistoryLimit: 5
   strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector: { matchLabels: { app: public-api-service, jeffi.io/tenant: jeffi-stores } }
@@ -14,16 +14,25 @@ spec:
     metadata:
       labels: { app: public-api-service, jeffi.io/service: public-api, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
-      securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 }
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: public-api-service, jeffi.io/tenant: jeffi-stores } }
       containers:
         - name: app
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-public-api-service:latest
           ports: [{ name: http, containerPort: 3100 }]
+          envFrom:
+            - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/public-api/production }
             - { name: NODE_OPTIONS, value: --max-old-space-size=192 }
             - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
@@ -40,11 +49,12 @@ spec:
           resources:
             requests: { cpu: 25m, memory: 128Mi }
             limits: { cpu: 500m, memory: 256Mi }
-          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, failureThreshold: 24 }
-          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
@@ -60,6 +70,28 @@ metadata: { name: jeffi-stores-public-api-service, namespace: jeffi }
 spec:
   selector: { app: public-api-service, jeffi.io/tenant: jeffi-stores }
   ports: [{ name: http, port: 3100, targetPort: http }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: jeffi-stores-public-api-service, namespace: jeffi }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: jeffi-stores-public-api-service }
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 350m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 220Mi } }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: jeffi-stores-public-api-service, namespace: jeffi }
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { app: public-api-service, jeffi.io/tenant: jeffi-stores } }
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

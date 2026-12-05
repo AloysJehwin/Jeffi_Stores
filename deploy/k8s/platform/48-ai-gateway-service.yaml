@@ -30,8 +30,8 @@ metadata:
   namespace: jeffi
   labels: { app: ai-gateway-service, jeffi.io/service: ai-gateway, jeffi.io/tenant: jeffi-stores }
 spec:
-  # 2 replicas: one restarting never stops the queue draining or the cache answering.
-  replicas: 2
+  # No replicas: the HPA owns the count (never below 2: one restarting never stops the queue draining or the
+  # cache answering).
   revisionHistoryLimit: 5
   strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
   selector: { matchLabels: { app: ai-gateway-service, jeffi.io/tenant: jeffi-stores } }
@@ -39,17 +39,24 @@ spec:
     metadata:
       labels: { app: ai-gateway-service, jeffi.io/service: ai-gateway, jeffi.io/tenant: jeffi-stores }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
       serviceAccountName: ai-gateway
       imagePullSecrets: [{ name: regcred }]
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 150
-      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true }
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: ai-gateway-service, jeffi.io/tenant: jeffi-stores } }
       containers:
         - name: gateway
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-ai-gateway-service:latest
           ports: [{ name: http, containerPort: 8080 }]
           env:
+            - { name: HOME, value: /tmp }
             - { name: PORT, value: '8080' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
@@ -114,20 +121,24 @@ spec:
           # AZURE_OPENAI_IMAGE_DEPLOYMENT, AZURE_OPENAI_EMBED_DEPLOYMENT, AZURE_OPENAI_TRANSCRIBE_DEPLOYMENT,
           # AZURE_OPENAI_TTS_DEPLOYMENT, AZURE_OPENAI_VIDEO_DEPLOYMENT, AZURE_SPEECH_KEY, AZURE_SPEECH_REGION, and the
           # pickable lists AZURE_OPENAI_{CHAT,IMAGE,EMBED,TRANSCRIBE,TTS,VIDEO}_DEPLOYMENTS (comma-separated).
-          envFrom: [{ secretRef: { name: ai-gateway, optional: true } }]
+          envFrom: [{ configMapRef: { name: jeffi-telemetry, optional: true } }, { secretRef: { name: ai-gateway, optional: true } }]
           # Process-level probes on purpose: Redis and the Razer box are shared by every replica, so gating
           # readiness on them would only flip all replicas off together. /readyz is the truthful dependency check.
+          startupProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 }
           readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, timeoutSeconds: 3 }
-          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 15, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
+            - { name: tmp, mountPath: /tmp }
             - { name: anthropic-identity, mountPath: /var/run/secrets/anthropic, readOnly: true }
           resources:
             requests: { cpu: 200m, memory: 256Mi }
             limits: { cpu: '1', memory: 512Mi }
       volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
         - name: anthropic-identity
           projected:
             sources:
@@ -143,6 +154,28 @@ metadata: { name: ai-gateway, namespace: jeffi }
 spec:
   selector: { app: ai-gateway-service, jeffi.io/tenant: jeffi-stores }
   ports: [{ name: http, port: 8080, targetPort: http }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: jeffi-stores-ai-gateway-service, namespace: jeffi }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: jeffi-stores-ai-gateway-service }
+  minReplicas: 2
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: AverageValue, averageValue: 700m } }
+    - type: Resource
+      resource: { name: memory, target: { type: AverageValue, averageValue: 430Mi } }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 300, policies: [{ type: Pods, value: 1, periodSeconds: 120 }] }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: jeffi-stores-ai-gateway-service, namespace: jeffi }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: ai-gateway-service, jeffi.io/tenant: jeffi-stores } }
 ---
 # The namespace's ingress-from-edge policy admits only this namespace; the stores' pods call the gateway too.
 apiVersion: networking.k8s.io/v1
@@ -162,12 +195,16 @@ kind: Deployment
 metadata: { name: ai-redis, namespace: jeffi, labels: { app: ai-redis } }
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
   strategy: { type: Recreate }
   selector: { matchLabels: { app: ai-redis } }
   template:
     metadata: { labels: { app: ai-redis } }
     spec:
+      priorityClassName: jeffi-platform-core
       nodeSelector: { jeffi.io/role: core }
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: redis
           image: redis:7-alpine
@@ -176,9 +213,13 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
           ports: [{ containerPort: 6379 }]
-          readinessProbe: { exec: { command: [sh, -c, 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping'] }, periodSeconds: 10 }
+          startupProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 6 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources:
-            requests: { cpu: 10m, memory: 64Mi }
+            # Request = limit: the job queue is never first out when the node is short.
+            requests: { cpu: 10m, memory: 256Mi }
             limits: { memory: 256Mi }
           volumeMounts: [{ name: data, mountPath: /data }]
       volumes:
