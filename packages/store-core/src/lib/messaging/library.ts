@@ -47,20 +47,24 @@ export interface LibraryTemplate {
   media_type: string | null
   /** Email: 'none' = send the HTML as written, without the store layout. */
   layout: 'store' | 'none'
+  /** The language of the variant returned, and its India DLT template id (SMS). */
+  locale?: string | null
+  dlt_template_id?: string | null
 }
 
 const cache = new Map<string, { at: number; t: LibraryTemplate | null }>()
 const TTL = 60_000
 
 /** The tenant's copy of a template, else the standard one. Cached 60 s per tenant. */
-export async function getLibraryTemplate(channel: Channel, slug: string): Promise<LibraryTemplate | null> {
+export async function getLibraryTemplate(channel: Channel, slug: string, locale?: string): Promise<LibraryTemplate | null> {
   const { tenantId, slug: tenantSlug } = await messagingTenant()
-  const key = `${tenantId}|${channel}|${slug}`
+  const key = `${tenantId}|${channel}|${slug}|${locale ?? ''}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < TTL) return hit.t
   let t: LibraryTemplate | null = null
   try {
-    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates/${channel}/${encodeURIComponent(slug)}`, {
+    const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates/${channel}/${encodeURIComponent(slug)}${query}`, {
       headers: { authorization: `Bearer ${serviceToken(tenantId, tenantSlug)}` },
       cache: 'no-store',
     })
@@ -73,6 +77,7 @@ export async function getLibraryTemplate(channel: Channel, slug: string): Promis
         variables: v.variables ?? [], provider_ref: a.provider_ref ?? null, approval_status: a.approval_status ?? null,
         aws_ref: a.aws_ref ?? null, aws_approval_status: a.aws_approval_status ?? null,
         media_type: a.media_type ?? null, layout: v.layout === 'none' ? 'none' : 'store',
+        locale: a.locale ?? null, dlt_template_id: a.dlt_template_id ?? null,
       }
     }
   } catch { /* messaging-service down → caller falls back */ }

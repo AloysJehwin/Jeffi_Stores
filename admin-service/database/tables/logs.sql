@@ -121,7 +121,8 @@ CREATE TABLE public.message_logs (
     currency character(3) DEFAULT 'INR'::bpchar,
     delivery_status character varying(24),
     priced_at timestamp with time zone,
-    sent_at timestamp with time zone DEFAULT now()
+    sent_at timestamp with time zone DEFAULT now(),
+    locale character varying(10)
 );
 
 

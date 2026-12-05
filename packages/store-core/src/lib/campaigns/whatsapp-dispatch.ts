@@ -11,6 +11,11 @@ import { approvedOnProvider, activeWhatsAppProvider } from '@/lib/messaging/wa-p
 import { fillActionSlots, plainSlug } from '@/lib/messaging/action-slots'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { logMessage } from '@/lib/shared/message-log'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { headlineIn } from '@/lib/campaigns/headlines'
+import { smsTemplate } from '@/lib/messaging/sms-template'
+import { getTranslator } from '@jeffi/i18n/load'
+import type { Locale, Translate } from '@jeffi/i18n'
 import { CAMPAIGN_WA_KINDS, campaignSupportsWhatsApp } from '@/lib/campaigns/whatsapp-kinds'
 import {
   sendAbandonedCartWhatsApp,
@@ -95,7 +100,8 @@ async function dispatch(
 /** The values a campaign's WhatsApp/SMS text is rendered with (recipient + store + scenario, under every alias). */
 export async function campaignMessageRenderer(
   vars: CampaignWaVars,
-  user: { email: string | null; first_name: string | null; last_name: string | null }
+  user: { email: string | null; first_name: string | null; last_name: string | null },
+  fallback: { name: string; headline: string } = { name: 'there', headline: 'A special offer for you' }
 ) {
   // Product names can carry stray whitespace ("Earthing Rod ?" in the SMS).
   const clean = Object.fromEntries(
@@ -105,9 +111,9 @@ export async function campaignMessageRenderer(
     recipient: { email: user.email ?? '', first_name: user.first_name, last_name: user.last_name },
   })
   const full: Record<string, string> = Object.fromEntries(Object.entries({
-    ...clean, firstName: user.first_name || 'there', productName: clean.product, couponCode: clean.code,
+    ...clean, firstName: user.first_name || fallback.name, productName: clean.product, couponCode: clean.code,
     discountPercent: clean.discount, ctaUrl: clean.url || (await storeBaseUrlAsync()), productImageUrl: clean.imageUrl,
-    headline: clean.headline || 'A special offer for you',
+    headline: clean.headline || fallback.headline,
   }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
   const render = (t: string) => renderCampaignTemplate(t, full, registered, false).replace(/[ \t]{2,}/g, ' ').trim()
   // Variables a template needs that this campaign can't fill (blocks behind a false {#if} don't count).
@@ -132,8 +138,8 @@ export async function sendCampaignWhatsApp(
   try {
     if (!campaignSupportsWhatsApp(kind)) return { ok: false, reason: 'unsupported_kind' }
 
-    const user = await queryOne<{ phone: string | null; email: string | null; first_name: string | null; last_name: string | null }>(
-      `SELECT phone, email, first_name, last_name FROM users WHERE id = $1`, [userId])
+    const user = await queryOne<{ phone: string | null; email: string | null; first_name: string | null; last_name: string | null; preferred_locale?: string | null }>(
+      `SELECT phone, email, first_name, last_name, preferred_locale FROM users WHERE id = $1`, [userId])
     if (!user?.phone) { console.warn(`[campaign-wa] ${kind} user=${userId} no_phone`); return { ok: false, reason: 'no_phone' } }
 
     const row = await queryOne<{
@@ -151,6 +157,12 @@ export async function sendCampaignWhatsApp(
     if (!gate.ok) { console.warn(`[campaign-wa] ${kind} user=${userId} gated: ${gate.reason}`); return { ok: false, reason: gate.reason || 'opted_out' } }
 
     const { clean, render, missing } = await campaignMessageRenderer(vars, user)
+    const locale = await recipientLocale({ preferred: user.preferred_locale ?? null })
+    const t = await getTranslator(locale, 'messaging')
+    // The same values with our own words in their language, for a translated variant.
+    const translated = locale === 'en' ? null
+      : await campaignMessageRenderer({ ...vars, headline: vars.headline && (headlineIn(vars.headline.trim(), t) ?? vars.headline) },
+        user, { name: t('fallback.name'), headline: t('headline.offer') })
     const window = typeof cooldownMin === 'number' && cooldownMin > 0 ? cooldownMin : days(1)
 
     // Each channel dedups independently (wa:/sms:<kind> in email_campaigns_sent), recorded BEFORE sending
@@ -171,21 +183,28 @@ export async function sendCampaignWhatsApp(
     if (waOn) {
       const waSentId = await claim('whatsapp')
       if (waSentId === null) deduped = true
-      else { attempted = true; ok = await sendWhatsAppPart(kind, user.phone, row, clean, render, missing, waSentId) }
+      else { attempted = true; ok = await sendWhatsAppPart(kind, user.phone, row, clean, render, missing, waSentId, locale, translated?.render) }
     }
     const smsClaim = smsOn ? await claim('sms') : undefined
     if (smsClaim === null) deduped = true
     if (smsClaim != null) {
       attempted = true
       let body = ''
-      if (row?.sms_template_slug) body = (await getLibraryTemplate('sms', row.sms_template_slug))?.body ?? ''
-      if (!body && row?.sms_template?.trim()) body = row.sms_template
+      let written: Locale | null = 'en'
+      if (row?.sms_template_slug) {
+        const picked = await smsTemplate(row.sms_template_slug, locale)
+        body = picked.template?.body ?? ''
+        written = picked.locale
+      }
+      // Text the store typed goes as written, in no language we know.
+      if (!body && row?.sms_template?.trim()) { body = row.sms_template; written = null }
       const gaps = body ? missing(body) : []
       if (gaps.length) console.warn(`[campaign-sms] ${kind}: template needs ${gaps.map(g => `{${g}}`).join(', ')} which this campaign can't fill — sending the built-in SMS`)
-      body = body && !gaps.length ? render(body) : campaignSmsBody(kind, clean)
+      const own = body && !gaps.length ? (translated && written === locale ? translated.render : render)(body) : ''
+      body = own || campaignSmsBody(kind, translated?.clean ?? clean, t)
       if (body) {
         const { sendCampaignSMS } = await import('@/lib/shared/sms')
-        ok = (await sendCampaignSMS({ phone: user.phone, body, kind, userId }).catch(() => false)) || ok
+        ok = (await sendCampaignSMS({ phone: user.phone, body, kind, userId, locale: own ? written : locale }).catch(() => false)) || ok
       }
     }
     const reason = ok ? undefined : !attempted && deduped ? 'cooldown' : 'send_failed'
@@ -225,7 +244,9 @@ async function sendWhatsAppPart(
   clean: CampaignWaVars,
   render: (t: string) => string,
   missing: (t: string) => string[],
-  waSentId: string
+  waSentId: string,
+  locale: string,
+  renderTranslated?: (t: string) => string
 ): Promise<boolean> {
   if (!(await whatsappOn())) return false
   const entity = { entityType: 'campaign', entityId: kind }
@@ -240,18 +261,26 @@ async function sendWhatsAppPart(
     const gaps = [...new Set(slots.flatMap(n => (raw[n]?.trim() ? missing(raw[n]) : [])))]
     if (gaps.length) console.warn(`[campaign-wa] ${kind}: slots use ${gaps.map(g => `{${g}}`).join(', ')} which this campaign can't fill — sending the built-in WhatsApp`)
     if (t && approvedOnProvider(t, await activeWhatsAppProvider()) && slots.every(n => raw[n]?.trim()) && !gaps.length) {
-      const variables: Record<string, string> = {}
-      for (const n of slots) variables[n] = await track(render(raw[n]))
+      const fill = async (r: (t: string) => string) => {
+        const values: Record<string, string> = {}
+        for (const n of slots) values[n] = await track(r(raw[n]))
+        return values
+      }
+      const variables = await fill(render)
+      const localized = renderTranslated ? await fill(renderTranslated) : null
       // _action templates: product photo (else store banner) + tracked CTA link; none on the CDN → plain template.
       const extra = await fillActionSlots(t, { imageUrl: render('{productImageUrl}') || null, linkUrl: (await track(render('{ctaUrl}'))) || null })
       const slug = extra ? t.slug : plainSlug(t.slug)
       Object.assign(variables, extra ?? {})
-      const res = await sendByTemplate({ channel: 'whatsapp', slug, to: phone, variables, reference: `campaign:${kind}` })
+      const res = await sendByTemplate({
+        channel: 'whatsapp', slug, to: phone, variables, reference: `campaign:${kind}`,
+        locale, localize: localized ? () => localized : undefined,
+      })
       const sent = res.status !== 'failed' && res.status !== 'skipped'
       const { getStoreIdentity } = await import('@/lib/catalog/site-controls')
       const storeName = await getStoreIdentity().then(s => s.name).catch(() => '')
-      logMessage({ channel: 'whatsapp', to: phone, from: 'messaging-service', body: t.body.replace(/\{\{\s*brand_name\s*\}\}/g, storeName).replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, n) => variables[n] ?? ''),
-        kind, status: sent ? 'sent' : 'failed', error: res.error, providerSid: res.providerSid ?? res.id, provider: 'messaging-service', ...entity })
+      logMessage({ channel: 'whatsapp', to: phone, from: 'messaging-service', body: res.body || t.body.replace(/\{\{\s*brand_name\s*\}\}/g, storeName).replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, n) => variables[n] ?? ''),
+        kind, status: sent ? 'sent' : 'failed', error: res.error, providerSid: res.providerSid ?? res.id, provider: 'messaging-service', locale: res.locale, ...entity })
       return sent
     }
     // Not approved yet / slots not filled → the built-in template for this kind still goes out.
@@ -262,32 +291,33 @@ async function sendWhatsAppPart(
 }
 
 // Scenarios pass the bare percent ("10"), which read as "for 10." in the SMS.
-function smsDiscount(discount: string): string {
-  return /^\d+(\.\d+)?$/.test(discount.trim()) ? `${discount.trim()}% off` : discount
+function smsDiscount(discount: string, t: Translate): string {
+  return /^\d+(\.\d+)?$/.test(discount.trim()) ? t('campaignSms.percentOff', { percent: discount.trim() }) : discount
 }
 
 // A short SMS line per campaign kind, built from the same vars as the WhatsApp template. Returns ''
 // to skip SMS for kinds without a sensible short form.
-function campaignSmsBody(kind: string, vars: CampaignWaVars): string {
+function campaignSmsBody(kind: string, vars: CampaignWaVars, t: Translate): string {
+  const { items, product, headline, code, discount, orderNumber, url } = vars
   switch (kind) {
     case 'abandoned_cart':
     case 'abandoned_checkout':
     case 'high_value_cart':
-      return vars.items ? `You left ${vars.items} in your cart. Complete your order before it's gone.` : ''
+      return items ? t('campaignSms.cartLeft', { items }) : ''
     case 'viewed_product':
     case 'viewed_category':
     case 'wishlist_reminder':
-      return vars.items ? `Still thinking about ${vars.items}? Take another look before it's gone.` : ''
+      return items ? t('campaignSms.stillThinking', { items }) : ''
     case 'cart_price_drop':
-      return vars.items ? `Good news — ${vars.items} in your cart just dropped in price.` : ''
+      return items ? t('campaignSms.cartPriceDrop', { items }) : ''
     case 'replenishment':
     case 'subscription_renewal':
-      return vars.items ? `Running low on ${vars.items}? Reorder in a tap.` : ''
+      return items ? t('campaignSms.runningLow', { items }) : ''
     case 'restock':
     case 'back_in_stock_wishlist':
-      return vars.product ? `${vars.product} is back in stock. Grab it before it sells out.` : ''
+      return product ? t('campaignSms.backInStock', { product }) : ''
     case 'review_photo_followup':
-      return vars.product ? `Add a photo to your ${vars.product} review and help other shoppers.` : ''
+      return product ? t('campaignSms.reviewPhoto', { product }) : ''
     case 'winback_90':
     case 'winback_180':
     case 'price_drop':
@@ -297,14 +327,17 @@ function campaignSmsBody(kind: string, vars: CampaignWaVars): string {
     case 'loyalty_tier_upgrade':
     case 'loyalty_points_reminder':
     case 'referral_invite':
-    case 'birthday':
-      return vars.code
-        ? `${vars.headline || 'A special offer for you'} — use code ${vars.code}${vars.discount ? ` for ${smsDiscount(vars.discount)}` : ''}.`
-        : vars.headline || ''
+    case 'birthday': {
+      if (!code) return headline || ''
+      const offer = { headline: headline || t('headline.offer'), code }
+      return discount
+        ? t('campaignSms.offerWithDiscount', { ...offer, discount: smsDiscount(discount, t) })
+        : t('campaignSms.offer', offer)
+    }
     case 'review_request':
     case 'review_reminder':
     case 'post_purchase':
-      return vars.orderNumber && vars.url ? `How was order ${vars.orderNumber}? Share a quick review: ${vars.url}` : ''
+      return orderNumber && url ? t('campaignSms.reviewRequest', { orderNumber, url }) : ''
     default:
       return ''
   }

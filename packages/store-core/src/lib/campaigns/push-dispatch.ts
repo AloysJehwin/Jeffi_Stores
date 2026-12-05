@@ -3,6 +3,10 @@ import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { alreadySentForReference, canSendMarketing, recordSent, type CampaignKind } from '@/lib/shared/marketing'
 import { days } from '@/lib/campaigns/duration'
 import { campaignMessageRenderer, type CampaignWaVars } from '@/lib/campaigns/whatsapp-dispatch'
+import { headlineIn } from '@/lib/campaigns/headlines'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { getTranslator } from '@jeffi/i18n/load'
+import type { Locale } from '@jeffi/i18n'
 import { campaignSupportsPush, pushCategoryFor, scenarioPushCopy } from '@/lib/campaigns/push-kinds'
 import { pushAllowed, type NotificationCategory } from '@/lib/push/preferences'
 import { disableTokens } from '@/lib/push/devices'
@@ -31,6 +35,33 @@ interface Notice {
   body: string
   link: string
   image?: string
+  locale?: string | null
+}
+
+type Person = { email: string | null; first_name: string | null; last_name: string | null; preferred_locale?: string | null }
+
+// A title or body the admin wrote goes as written; the default copy is said in the recipient's language.
+// i18n-keys: messaging.push.scenario.*
+async function scenarioText(base: string, params: Record<string, unknown>, vars: CampaignWaVars, person: Person) {
+  const { render } = await campaignMessageRenderer(vars, person)
+  const copy = scenarioPushCopy(base, params)
+  const link = copy.link ? render(copy.link) : vars.url
+  const typed = ['pushTitle', 'pushBody'].some(k => typeof params[k] === 'string' && String(params[k]).trim())
+  const locale = await recipientLocale({ preferred: person.preferred_locale ?? null })
+  if (typed || locale === 'en') {
+    return { title: render(copy.title), body: render(copy.body), link, locale: typed ? null : ('en' as Locale) }
+  }
+  const t = await getTranslator(locale, 'messaging')
+  const { full } = await campaignMessageRenderer(
+    { ...vars, headline: vars.headline && (headlineIn(vars.headline.trim(), t) ?? vars.headline) },
+    person, { name: t('fallback.name'), headline: t('headline.offer') })
+  const values = {
+    firstName: '', items: '', productName: '', headline: '', couponCode: '', discountPercent: '', orderNumber: '',
+    ...full, coupon: full.couponCode ? 'yes' : 'no',
+  }
+  const key = base.replace(/_(\w)/g, (_m, c: string) => c.toUpperCase())
+  const say = (part: 'title' | 'body') => t(`push.scenario.${key}.${part}`, values).replace(/[ \t]{2,}/g, ' ').trim()
+  return { title: say('title'), body: say('body'), link, locale }
 }
 
 const markerStatus = (sentId: string | null, status: string, reason?: string) =>
@@ -38,6 +69,14 @@ const markerStatus = (sentId: string | null, status: string, reason?: string) =>
     ? query(
         `UPDATE email_campaigns_sent SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('status', $2::text, 'reason', $3::text) WHERE id = $1`,
         [sentId, status, reason ?? null]
+      ).catch(() => {})
+    : Promise.resolve()
+
+const markerLocale = (sentId: string | null, locale: string | null) =>
+  sentId && locale
+    ? query(
+        `UPDATE email_campaigns_sent SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('locale', $2::text) WHERE id = $1`,
+        [sentId, locale]
       ).catch(() => {})
     : Promise.resolve()
 
@@ -56,6 +95,7 @@ async function sendNow(n: Notice, devices: Device[]): Promise<{ status: 'sent' |
       collapseKey: `scenario-${n.kind}`.slice(0, 64),
       data: { notification_id: n.notificationId },
       reference: `campaign:${n.kind}`,
+      locale: n.locale,
     }
   )
   const dead = results.filter(r => r.invalidToken).map(r => r.token)
@@ -97,17 +137,16 @@ export async function sendCampaignPush(
     // Claimed before sending, as WhatsApp does, so a crash mid-send can't cause a resend storm.
     const sentId = await recordSent({ campaignKind: kind as CampaignKind, userId, referenceId: ref, channel: 'push', metadata: { status: 'pending' } })
 
-    const user = await queryOne<{ email: string | null; first_name: string | null; last_name: string | null }>(
-      `SELECT email, first_name, last_name FROM users WHERE id = $1`,
+    const user = await queryOne<Person>(
+      `SELECT email, first_name, last_name, preferred_locale FROM users WHERE id = $1`,
       [userId]
     )
-    const { render } = await campaignMessageRenderer(vars, user ?? { email: null, first_name: null, last_name: null })
-    const copy = scenarioPushCopy(base, params)
-    const title = render(copy.title)
-    const body = render(copy.body)
-    const link = storefrontPath(copy.link ? render(copy.link) : vars.url, await storeBaseUrlAsync().catch(() => null))
+    const text = await scenarioText(base, params, vars, user ?? { email: null, first_name: null, last_name: null })
+    const { title, body, locale } = text
+    const link = storefrontPath(text.link, await storeBaseUrlAsync().catch(() => null))
     const image = pushImage(vars.imageUrl)
-    const notificationId = await writeInbox(userId, { category, type: `scenario_${kind}`.slice(0, 50), title, body, link, image, source: 'scenario', sourceRef: kind })
+    const notificationId = await writeInbox(userId, { category, type: `scenario_${kind}`.slice(0, 50), title, body, link, image, source: 'scenario', sourceRef: kind, locale })
+    await markerLocale(sentId, locale)
     if (!notificationId) {
       await markerStatus(sentId, 'failed', 'inbox write failed')
       return { ok: false, reason: 'inbox_failed' }
@@ -135,7 +174,7 @@ export async function sendCampaignPush(
         [notificationId, h.d.id, h.until]
       )
     }
-    const n: Notice = { userId, kind, category, notificationId, title, body, link, image }
+    const n: Notice = { userId, kind, category, notificationId, title, body, link, image, locale }
     const r = now.length ? await sendNow(n, now) : { status: 'deferred' as const, reason: 'quiet_hours' }
     await markerStatus(sentId, r.status, r.reason)
     if (r.status !== 'sent' && r.status !== 'deferred') console.warn(`[campaign-push] ${kind} user=${userId} ${r.status}: ${r.reason ?? ''}`)
@@ -167,13 +206,14 @@ export async function drainScenarioPushQueue(budgetMs = 20_000): Promise<{ sent:
       image_url: string | null
       category: NotificationCategory | null
       kind: string
+      locale: string | null
       device_id: string
       token: string
       timezone: string | null
       device_user: string | null
       disabled: boolean
     }>(
-      `SELECT n.id AS notification_id, n.user_id, n.title, n.message AS body, n.link, n.image_url, n.category, n.source_ref AS kind,
+      `SELECT n.id AS notification_id, n.user_id, n.title, n.message AS body, n.link, n.image_url, n.category, n.source_ref AS kind, n.locale,
               d.id AS device_id, d.token, d.timezone, d.user_id AS device_user, d.disabled_at IS NOT NULL AS disabled
          FROM unnest($1::uuid[], $2::uuid[]) q(nid, did)
          JOIN notifications n ON n.id = q.nid
@@ -212,6 +252,7 @@ export async function drainScenarioPushQueue(budgetMs = 20_000): Promise<{ sent:
           body: first.body ?? '',
           link: first.link || '/',
           image: pushImage(first.image_url),
+          locale: first.locale,
         },
         now
       ).catch(e => ({ status: 'failed' as const, reason: String(e?.message ?? e) }))

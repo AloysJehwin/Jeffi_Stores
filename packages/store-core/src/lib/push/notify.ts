@@ -18,6 +18,8 @@ export interface PushNotice {
   /** notifications.type; defaults to the category. */
   type?: string
   collapseKey?: string
+  /** The language the title and body are written in. */
+  locale?: string | null
 }
 
 async function categoryEnabled(category: NotificationCategory): Promise<boolean> {
@@ -38,8 +40,8 @@ export async function notifyPush(userId: string | null | undefined, n: PushNotic
   let notificationId: string | undefined
   try {
     const row = await queryOne<{ id: string }>(
-      `INSERT INTO notifications (user_id, type, title, message, link, category, image_url, source, source_ref)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      `INSERT INTO notifications (user_id, type, title, message, link, category, image_url, source, source_ref, locale)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
       [
         userId,
         (n.type ?? n.category).slice(0, 50),
@@ -50,6 +52,7 @@ export async function notifyPush(userId: string | null | undefined, n: PushNotic
         n.image?.slice(0, 500) ?? null,
         n.source,
         n.sourceRef?.slice(0, 120) ?? null,
+        n.locale ?? null,
       ]
     )
     notificationId = row?.id
@@ -72,6 +75,7 @@ export async function notifyPush(userId: string | null | undefined, n: PushNotic
       collapseKey: n.collapseKey,
       data: notificationId ? { notification_id: notificationId } : undefined,
       reference: n.sourceRef,
+      locale: n.locale,
     })
     const dead = results.filter(r => r.invalidToken).map(r => r.token)
     if (dead.length) await disableTokens(dead, 'fcm_invalid')

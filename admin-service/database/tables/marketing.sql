@@ -133,7 +133,8 @@ CREATE TABLE public.email_campaign_logs (
     to_address character varying(255),
     push_device_id uuid,
     user_id uuid,
-    send_after timestamp with time zone
+    send_after timestamp with time zone,
+    locale character varying(10)
 );
 
 

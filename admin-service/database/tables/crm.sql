@@ -163,7 +163,8 @@ CREATE TABLE public.notifications (
     image_url character varying(500),
     source character varying(16),
     source_ref character varying(120),
-    opened_at timestamp with time zone
+    opened_at timestamp with time zone,
+    locale character varying(10)
 );
 
 

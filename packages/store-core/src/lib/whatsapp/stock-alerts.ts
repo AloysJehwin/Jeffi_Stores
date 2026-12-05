@@ -11,6 +11,8 @@ import { findUserByPhone } from '@/lib/support/inbox/context'
 import { InboxError } from '@/lib/support/inbox/errors'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 import { productLink } from './products'
+import { getTranslator } from '@jeffi/i18n/load'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 // "Notify when back in stock" from a chat, and the sweep that finally sends them. A row is claimed (notified = true)
 // before anything is sent, so two overlapping sweeps never message twice; rows nothing could be sent for are released.
@@ -134,7 +136,9 @@ async function sendOne(c: Claimed, p: { id: string; name: string; slug: string }
     try {
       const chat = await openChatFor(c)
       if (chat) {
-        const m = await postMessage({ session: chat, sender: 'admin', text: `Good news: ${label} is back in stock.\n${link}`, entityType: 'product', entityId: p.id })
+        const locale = await recipientLocale({ userId: chat.user_id, phone: c.phone })
+        const t = await getTranslator(locale, 'messaging')
+        const m = await postMessage({ session: chat, sender: 'admin', text: `${t('stock.backInStock', { product: label })}\n${link}`, lang: locale, entityType: 'product', entityId: p.id })
         sent = (await getMessage(m.id))?.message.status !== 'failed'
       } else {
         sent = await sendBackInStockWhatsApp({ phone: c.phone, product: label, entity: { entityType: 'product', entityId: p.id } })
