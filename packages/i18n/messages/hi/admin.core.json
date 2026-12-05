@@ -5,7 +5,7 @@
       "razorpayCentralKeys": "यह स्टोर सेंट्रल खाते में पेमेंट लेता है; इसकी Razorpay कीज़ यहाँ सेट नहीं होतीं।",
       "razorpayOwnerOnly": "Razorpay कीज़ सिर्फ़ स्टोर के मालिक ही बदल सकते हैं।",
       "delhiveryOwnerManaged": "Delhivery खाता स्टोर के मालिक ecom पोर्टल में संभालते हैं।",
-      "razorpayOwnerManaged": "Razorpay खाता स्टोर के मालिक Financial → Razorpay settlements में संभालते हैं।",
+      "razorpayOwnerManaged": "Razorpay खाता स्टोर के मालिक फ़ाइनेंशियल → Razorpay सेटलमेंट में संभालते हैं।",
       "merchantIdNumeric": "Merchant ID, Merchant Center खाते की अंकों वाली ID होनी चाहिए",
       "oauthClientIdSuffix": "OAuth क्लाइंट ID के आख़िर में .apps.googleusercontent.com होता है",
       "pasteOauthClientSecret": "OAuth क्लाइंट सीक्रेट पेस्ट करें",
