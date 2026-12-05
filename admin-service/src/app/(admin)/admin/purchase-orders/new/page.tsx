@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import Link from 'next/link'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -9,7 +11,6 @@ import DatePicker from '@/components/ui/DatePicker'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import { ap } from '@/lib/shared/admin-path'
-import { formatINR as formatINRBase } from '@/lib/shared/format'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -30,26 +31,26 @@ import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
 
 const PURCHASE_UNITS = [
-  { value: '', label: '— same as sell unit —' },
-  { value: 'Carton', label: 'Carton' },
-  { value: 'Box', label: 'Box' },
-  { value: 'Case', label: 'Case' },
-  { value: 'Bag', label: 'Bag' },
-  { value: 'Drum', label: 'Drum' },
-  { value: 'Pallet', label: 'Pallet' },
-  { value: 'Bundle', label: 'Bundle' },
-  { value: 'Roll', label: 'Roll' },
-  { value: 'Pack', label: 'Pack' },
-  { value: 'Dozen', label: 'Dozen (12)' },
-  { value: 'Gross', label: 'Gross (144)' },
-  { value: 'Sack', label: 'Sack' },
-  { value: 'Barrel', label: 'Barrel' },
-  { value: 'Tin', label: 'Tin' },
-  { value: 'Bottle', label: 'Bottle' },
-  { value: 'Tube', label: 'Tube' },
-  { value: 'Coil', label: 'Coil' },
-  { value: 'Set', label: 'Set' },
-  { value: 'Kit', label: 'Kit' },
+  { value: '', key: 'none' },
+  { value: 'Carton', key: 'carton' },
+  { value: 'Box', key: 'box' },
+  { value: 'Case', key: 'case' },
+  { value: 'Bag', key: 'bag' },
+  { value: 'Drum', key: 'drum' },
+  { value: 'Pallet', key: 'pallet' },
+  { value: 'Bundle', key: 'bundle' },
+  { value: 'Roll', key: 'roll' },
+  { value: 'Pack', key: 'pack' },
+  { value: 'Dozen', key: 'dozen' },
+  { value: 'Gross', key: 'gross' },
+  { value: 'Sack', key: 'sack' },
+  { value: 'Barrel', key: 'barrel' },
+  { value: 'Tin', key: 'tin' },
+  { value: 'Bottle', key: 'bottle' },
+  { value: 'Tube', key: 'tube' },
+  { value: 'Coil', key: 'coil' },
+  { value: 'Set', key: 'set' },
+  { value: 'Kit', key: 'kit' },
 ]
 
 const inputCls = fieldInputCls
@@ -133,18 +134,22 @@ function decodePOLineItemId(encoded: string) {
 }
 
 /** Stock is always in pc for count-dimension products; use sell_unit_label for others */
-function poLineBaseLabel(it: Pick<POLineItem, 'sell_unit_label' | 'sell_unit_dimension'>): string {
-  if (!it.sell_unit_dimension || it.sell_unit_dimension === 'count') return 'pc'
-  return it.sell_unit_label || 'units'
+function poLineBaseLabel(
+  it: Pick<POLineItem, 'sell_unit_label' | 'sell_unit_dimension'>,
+  t: ReturnType<typeof useTranslations>
+): string {
+  if (!it.sell_unit_dimension || it.sell_unit_dimension === 'count') return t('purchaseOrders.unit.pc')
+  return it.sell_unit_label || t('purchaseOrders.unit.units')
 }
-
-function fmtINR2(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-const formatINR = (n: number) => formatINRBase(n, 0)
 
 export default function NewPOPage() {
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const fmt = createFormatters(useLocale())
+  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const fmtINR2 = (n: number) => fmt.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // i18n-keys: admin.commerce.purchaseOrders.form.purchaseUnits.*
+  const purchaseUnitOptions = PURCHASE_UNITS.map(u => ({ value: u.value, label: t(`purchaseOrders.form.purchaseUnits.${u.key}`) }))
   const router = useRouter()
   const searchParams = useSearchParams()
   const { showToast } = useToast()
@@ -267,7 +272,7 @@ export default function NewPOPage() {
         const ok = await hydrate(resumeId)
         if (cancelled) return
         if (!ok) {
-          showToast('Could not load that draft', 'error')
+          showToast(t('purchaseOrders.form.loadDraftFailed'), 'error')
           router.replace(ap('/admin/purchase-orders?tab=drafts'))
           return
         }
@@ -318,15 +323,15 @@ export default function NewPOPage() {
       try {
         const res = await fetch(`/api/admin/purchase-orders/prefill?${qs}`, { credentials: 'include' })
         const j = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(j.error || 'Could not prefill the PO')
+        if (!res.ok) throw new Error(j.error || t('purchaseOrders.form.prefillFailed'))
         const seeded: POLineItem[] = (j.lines || []).map((l: Omit<POLineItem, 'id'>) => ({ ...newPOLineItem(), ...l }))
         if (!seeded.length) return
         if (lineItemsRef.current.some(it => it.product_id)) {
           const ok = await confirm({
-            title: 'Replace the PO in progress?',
-            message: 'Your open PO draft already has lines. Replace them with the prefilled ones?',
-            confirmLabel: 'Replace',
-            cancelLabel: 'Keep draft',
+            title: t('purchaseOrders.form.replaceTitle'),
+            message: t('purchaseOrders.form.replaceMessage'),
+            confirmLabel: t('purchaseOrders.form.replace'),
+            cancelLabel: t('purchaseOrders.form.keepDraft'),
           })
           if (!ok) return
         }
@@ -462,7 +467,7 @@ export default function NewPOPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || data.kind === 'not_found' || (!data.item && !data.serial)) {
-        setScanMsg({ text: `No product found for "${code}"`, kind: 'err' })
+        setScanMsg({ text: t('purchaseOrders.form.noProduct', { code }), kind: 'err' })
         return
       }
       const s = data.kind === 'serial' ? data.serial : data.item
@@ -513,7 +518,7 @@ export default function NewPOPage() {
       }
       setScanMsg({ text: `✓ ${displayName}`, kind: 'ok' })
     } catch {
-      setScanMsg({ text: 'Scan lookup failed', kind: 'err' })
+      setScanMsg({ text: t('purchaseOrders.form.scanFailed'), kind: 'err' })
     }
   }
 
@@ -536,7 +541,7 @@ export default function NewPOPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || data.kind === 'not_found' || (!data.item && !data.serial)) {
-        setScanMsg({ text: `No product found for "${trimmed}"`, kind: 'err' })
+        setScanMsg({ text: t('purchaseOrders.form.noProduct', { code: trimmed }), kind: 'err' })
         // Clear this line's scan field so the operator can immediately re-scan.
         setScanInputs(p => {
           const n = { ...p }
@@ -576,7 +581,7 @@ export default function NewPOPage() {
       prefillPurchaseUnit(itemId, s.product_id, s.variant_id || '', s.sub_variant_id || '')
       setScanMsg({ text: `✓ ${displayName}`, kind: 'ok' })
     } catch {
-      setScanMsg({ text: 'Scan lookup failed', kind: 'err' })
+      setScanMsg({ text: t('purchaseOrders.form.scanFailed'), kind: 'err' })
     }
   }
 
@@ -692,7 +697,7 @@ export default function NewPOPage() {
       await resnapshotPurchaseOrderSession(id)
       router.push(listHref)
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save draft')
+      toast.error(e?.message || t('purchaseOrders.form.draftSaveFailed'))
       setSavingDraft(false)
     }
   }
@@ -707,7 +712,7 @@ export default function NewPOPage() {
         const r = await fetch(`/api/admin/inventory/po/draft/${id}`, { method: 'DELETE', credentials: 'include' })
         if (!r.ok) {
           const j = await r.json().catch(() => ({}))
-          toast.error(j.error || 'Failed to discard draft')
+          toast.error(j.error || t('purchaseOrders.form.draftDiscardFailed'))
           autosaveBlockedRef.current = false
           setDiscarding(false)
           return
@@ -717,7 +722,7 @@ export default function NewPOPage() {
       await edit.save().catch(() => undefined)
       router.push(listHref)
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to discard draft')
+      toast.error(e?.message || t('purchaseOrders.form.draftDiscardFailed'))
       autosaveBlockedRef.current = false
       setDiscarding(false)
     }
@@ -737,7 +742,7 @@ export default function NewPOPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.supplier_id) {
-      setError('Please select a supplier')
+      setError(t('purchaseOrders.form.supplierRequired'))
       return
     }
     setError('')
@@ -775,7 +780,7 @@ export default function NewPOPage() {
       })
       const json = await res.json()
       if (!res.ok) {
-        showToast(json.error || 'Failed to create PO', 'error')
+        showToast(json.error || t('purchaseOrders.form.createFailed'), 'error')
         setSaving(false)
         return
       }
@@ -789,7 +794,7 @@ export default function NewPOPage() {
       await edit.save().catch(() => false)
       router.push(ap('/admin/purchase-orders?tab=orders'))
     } catch {
-      showToast('Failed to create purchase order', 'error')
+      showToast(t('purchaseOrders.form.createOrderFailed'), 'error')
       setSaving(false)
     }
   }
@@ -816,48 +821,48 @@ export default function NewPOPage() {
     <MobileEditBlock>
       <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
         <PageHeader
-          back={{ href: listHref, label: 'Purchase orders' }}
-          title="New Purchase Order"
-          description="Create a new PO for a supplier"
-          badges={hasDraftContent ? <Badge tone="amber">Draft pending</Badge> : undefined}
+          back={{ href: listHref, label: t('purchaseOrders.tabs.orders') }}
+          title={t('purchaseOrders.orderForm.title')}
+          description={t('purchaseOrders.orderForm.description')}
+          badges={hasDraftContent ? <Badge tone="amber">{t('purchaseOrders.form.draftPending')}</Badge> : undefined}
         />
         <DraftLockBanner lock={lock} scope="inventory:write" />
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <LockedFieldset readOnly={lock.readOnly}>
-            <FormSection title="Order Details">
+            <FormSection title={t('purchaseOrders.orderForm.details')}>
               <FormGrid cols={3}>
-                <FormField label="Supplier" required>
+                <FormField label={t('purchaseOrders.orderForm.supplier')} required>
                   <AdminSelect
                     sm
                     value={form.supplier_id}
                     onChange={v => setForm(p => ({ ...p, supplier_id: v }))}
-                    placeholder="Select supplier"
+                    placeholder={t('purchaseOrders.form.selectSupplier')}
                     options={[
-                      { value: '', label: 'Select supplier' },
+                      { value: '', label: t('purchaseOrders.form.selectSupplier') },
                       ...suppliers.map(s => ({ value: s.id, label: s.name })),
                     ]}
                   />
                 </FormField>
-                <FormField label="Order Date">
+                <FormField label={t('purchaseOrders.orderForm.orderDate')}>
                   <DatePicker value={form.order_date} onChange={v => setForm(p => ({ ...p, order_date: v }))} />
                 </FormField>
-                <FormField label="Expected Date">
+                <FormField label={t('purchaseOrders.orderForm.expectedDate')}>
                   <DatePicker value={form.expected_date} onChange={v => setForm(p => ({ ...p, expected_date: v }))} />
                 </FormField>
-                <FormField label="Status">
+                <FormField label={t('purchaseOrders.orderForm.status')}>
                   <AdminSelect
                     sm
                     value={form.status}
                     onChange={v => setForm(p => ({ ...p, status: v }))}
                     options={[
-                      { value: 'draft', label: 'Draft' },
-                      { value: 'sent', label: 'Sent to Supplier' },
+                      { value: 'draft', label: t('purchaseOrders.status.draft') },
+                      { value: 'sent', label: t('purchaseOrders.form.sentToSupplier') },
                     ]}
                   />
                 </FormField>
-                <FormField label="Notes" span={2}>
-                  <TextInput value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Optional notes..." />
+                <FormField label={t('purchaseOrders.orderForm.notes')} span={2}>
+                  <TextInput value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder={t('purchaseOrders.form.notesPlaceholder')} />
                 </FormField>
               </FormGrid>
             </FormSection>
@@ -865,14 +870,12 @@ export default function NewPOPage() {
 
           <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Line Items</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('purchaseOrders.orderForm.lineItems')}</h2>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setScanEnabled(v => !v)}
-                  title={
-                    scanEnabled ? 'Barcode scanning on — scan SKU/lot/serial to add a line' : 'Barcode scanning off'
-                  }
+                  title={scanEnabled ? t('purchaseOrders.form.scanOnHint') : t('purchaseOrders.form.scanOffHint')}
                   className={`control-sm border text-xs font-semibold transition-colors ${scanEnabled ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -883,7 +886,7 @@ export default function NewPOPage() {
                       d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"
                     />
                   </svg>
-                  {scanEnabled ? 'Scan: on' : 'Scan: off'}
+                  {scanEnabled ? t('purchaseOrders.form.scanOn') : t('purchaseOrders.form.scanOff')}
                 </button>
                 <button
                   type="button"
@@ -894,16 +897,16 @@ export default function NewPOPage() {
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  Add Item
+                  {t('purchaseOrders.form.addItem')}
                 </button>
               </div>
             </div>
 
             {!form.supplier_id ? (
               <div className="rounded-lg border border-dashed border-border-default bg-surface-secondary/50 px-4 py-8 text-center">
-                <p className="text-sm font-medium text-foreground">Select a supplier first</p>
+                <p className="text-sm font-medium text-foreground">{t('purchaseOrders.form.supplierFirst')}</p>
                 <p className="text-xs text-foreground-muted mt-1">
-                  Choose a supplier above to add products and their purchase units.
+                  {t('purchaseOrders.form.supplierFirstHint')}
                 </p>
               </div>
             ) : (
@@ -916,7 +919,7 @@ export default function NewPOPage() {
                       <div key={it.id} className="border border-border-default rounded-lg p-3 space-y-3 bg-surface">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
-                            Item {idx + 1}
+                            {t('purchaseOrders.form.itemNumber', { number: idx + 1 })}
                           </span>
                           {lineItems.length > 1 && (
                             <button
@@ -924,7 +927,7 @@ export default function NewPOPage() {
                               className="text-xs text-red-500 hover:text-red-600 font-medium"
                               onClick={() => setLineItems(items => items.filter(r => r.id !== it.id))}
                             >
-                              Remove
+                              {tc('actions.remove')}
                             </button>
                           )}
                         </div>
@@ -945,7 +948,7 @@ export default function NewPOPage() {
                               onClick={() => clearProduct(it.id)}
                               className="shrink-0 text-xs text-foreground-secondary font-semibold hover:text-secondary-600 transition-colors"
                             >
-                              Change
+                              {t('purchaseOrders.form.change')}
                             </button>
                           </div>
                         ) : (
@@ -976,12 +979,12 @@ export default function NewPOPage() {
                                   className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                                 >
                                   {m === 'name'
-                                    ? 'Name'
+                                    ? t('purchaseOrders.form.modeName')
                                     : m === 'sku'
                                       ? 'SKU'
                                       : m === 'category'
-                                        ? 'Category'
-                                        : 'Scanner'}
+                                        ? t('purchaseOrders.form.modeCategory')
+                                        : t('purchaseOrders.form.modeScanner')}
                                 </button>
                               ))}
                             </div>
@@ -1010,7 +1013,7 @@ export default function NewPOPage() {
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}
                                 inputClassName={inputCls}
-                                placeholder="Search by product name..."
+                                placeholder={t('purchaseOrders.form.namePlaceholder')}
                               />
                             )}
                             {mode === 'sku' && (
@@ -1037,7 +1040,7 @@ export default function NewPOPage() {
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}
                                 inputClassName={inputCls + ' font-mono'}
-                                placeholder="e.g. JFS-1234"
+                                placeholder={t('purchaseOrders.form.skuPlaceholder')}
                               />
                             )}
                             {mode === 'category' && (
@@ -1047,7 +1050,7 @@ export default function NewPOPage() {
                                     sm
                                     value={categoryIds[it.id] ?? ''}
                                     onChange={v => setCategoryIds(p => ({ ...p, [it.id]: v }))}
-                                    placeholder="— Select category —"
+                                    placeholder={t('purchaseOrders.form.categoryPlaceholder')}
                                     options={categories.map(c => ({ value: c.id, label: c.name }))}
                                   />
                                 </div>
@@ -1057,7 +1060,7 @@ export default function NewPOPage() {
                                   onClick={() => openPicker(it.id, categoryIds[it.id] ?? '')}
                                   className="px-3 h-control-sm bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
                                 >
-                                  Select Product
+                                  {t('purchaseOrders.form.selectProduct')}
                                 </button>
                               </div>
                             )}
@@ -1089,7 +1092,7 @@ export default function NewPOPage() {
                                     }
                                   }}
                                   className="flex-1 bg-transparent border-none outline-none text-sm text-foreground placeholder:text-foreground-muted"
-                                  placeholder="Scan a SKU / lot / serial…"
+                                  placeholder={t('purchaseOrders.form.scanPlaceholder')}
                                   autoComplete="off"
                                   spellCheck={false}
                                   autoFocus
@@ -1101,7 +1104,7 @@ export default function NewPOPage() {
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           <div>
-                            <label className={labelCls}>HSN Code</label>
+                            <label className={labelCls}>{t('purchaseOrders.form.hsnCode')}</label>
                             <input
                               type="text"
                               value={it.hsn_code}
@@ -1115,7 +1118,7 @@ export default function NewPOPage() {
                             />
                           </div>
                           <div>
-                            <label className={labelCls}>Tax %</label>
+                            <label className={labelCls}>{t('purchaseOrders.detail.taxPct')}</label>
                             <AdminSelect
                               sm
                               value={it.tax_rate}
@@ -1133,7 +1136,7 @@ export default function NewPOPage() {
                           </div>
                           <div>
                             <label className={labelCls}>
-                              Qty ({it.purchase_unit || poLineBaseLabel(it)}) <span className="text-red-500">*</span>
+                              {t('purchaseOrders.form.qtyUnit', { unit: it.purchase_unit || poLineBaseLabel(it, t) })} <span className="text-red-500">*</span>
                             </label>
                             <input
                               type="number"
@@ -1164,7 +1167,7 @@ export default function NewPOPage() {
                             <div className="bg-surface-secondary rounded-lg border border-border-default p-3 space-y-3">
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 <div>
-                                  <label className={labelCls}>Purchase Unit</label>
+                                  <label className={labelCls}>{t('purchaseOrders.form.purchaseUnit')}</label>
                                   <AdminSelect
                                     sm
                                     value={it.purchase_unit}
@@ -1173,12 +1176,15 @@ export default function NewPOPage() {
                                         items.map(r => (r.id !== it.id ? r : { ...r, purchase_unit: v }))
                                       )
                                     }
-                                    options={PURCHASE_UNITS}
+                                    options={purchaseUnitOptions}
                                   />
                                 </div>
                                 <div>
                                   <label className={labelCls}>
-                                    {poLineBaseLabel(it)} per {it.purchase_unit || 'purchase unit'}{' '}
+                                    {t('purchaseOrders.form.unitPer', {
+                                      unit: poLineBaseLabel(it, t),
+                                      purchaseUnit: it.purchase_unit || t('purchaseOrders.form.purchaseUnitFallback'),
+                                    })}{' '}
                                     <span className="text-red-500">*</span>
                                   </label>
                                   <input
@@ -1198,10 +1204,10 @@ export default function NewPOPage() {
                                   />
                                   {factor > 0 && it.purchase_unit && (
                                     <p className="mt-1 text-xs text-foreground-muted">
-                                      1 {it.purchase_unit} = {factor} {poLineBaseLabel(it)}
+                                      1 {it.purchase_unit} = {factor} {poLineBaseLabel(it, t)}
                                       {qty > 0 && (
                                         <span className="ml-1 text-foreground-secondary">
-                                          → {(qty * factor).toLocaleString('en-IN')} {poLineBaseLabel(it)} total
+                                          {t('purchaseOrders.form.totalQty', { qty: fmt.number(qty * factor), unit: poLineBaseLabel(it, t) })}
                                         </span>
                                       )}
                                     </p>
@@ -1209,9 +1215,9 @@ export default function NewPOPage() {
                                 </div>
                                 <div>
                                   <label className={labelCls}>
-                                    Line total (₹) <span className="text-red-500">*</span>
+                                    {t('purchaseOrders.form.lineTotal')} <span className="text-red-500">*</span>
                                     <span className="ml-1 text-foreground-muted normal-case font-normal">
-                                      {it.gst_inclusive ? 'incl. GST' : 'excl. GST'}
+                                      {it.gst_inclusive ? t('purchaseOrders.form.inclGst') : t('purchaseOrders.form.exclGst')}
                                     </span>
                                   </label>
                                   <input
@@ -1248,24 +1254,24 @@ export default function NewPOPage() {
                                     className={`pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow ring-0 transition-transform duration-200 ${it.gst_inclusive ? 'translate-x-3' : 'translate-x-0'}`}
                                   />
                                 </button>
-                                <span className="text-xs text-foreground-secondary">Amount includes GST</span>
+                                <span className="text-xs text-foreground-secondary">{t('purchaseOrders.form.amountInclGst')}</span>
                               </div>
 
                               {perPc > 0 && (
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-border-default text-xs tabular-nums">
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
-                                    <div className="text-foreground-muted mb-0.5">Base qty</div>
+                                    <div className="text-foreground-muted mb-0.5">{t('purchaseOrders.form.baseQty')}</div>
                                     <div className="font-semibold text-foreground">
-                                      {baseQty.toLocaleString('en-IN')} {poLineBaseLabel(it)}
+                                      {fmt.number(baseQty)} {poLineBaseLabel(it, t)}
                                     </div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
-                                    <div className="text-foreground-muted mb-0.5">Ex-GST total</div>
+                                    <div className="text-foreground-muted mb-0.5">{t('purchaseOrders.form.exGstTotal')}</div>
                                     <div className="font-semibold text-foreground">₹{fmtINR2(totalExGst)}</div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">
-                                      Per {poLineBaseLabel(it)} (ex-GST)
+                                      {t('purchaseOrders.form.perUnitExGst', { unit: poLineBaseLabel(it, t) })}
                                     </div>
                                     <div className="font-semibold text-foreground-secondary">
                                       ₹{fmtINR2(perPc)}
@@ -1294,7 +1300,7 @@ export default function NewPOPage() {
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    Add Item
+                    {t('purchaseOrders.form.addItem')}
                   </button>
                 )}
               </>
@@ -1304,27 +1310,29 @@ export default function NewPOPage() {
               <div className="border-t border-border-default pt-3 mt-3 flex justify-end">
                 <div className="text-right tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
                   <div className="flex justify-between text-xs text-foreground-secondary">
-                    <span>Taxable Value</span>
+                    <span>{t('purchaseOrders.form.taxableValue')}</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-foreground-secondary">
+                    {/* i18n-ignore */}
                     <span>CGST</span>
                     <span>₹{fmtINR2(cgst)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-foreground-secondary">
+                    {/* i18n-ignore */}
                     <span>SGST</span>
                     <span>₹{fmtINR2(sgst)}</span>
                   </div>
                   {Math.abs(roundOff) >= 0.005 && (
                     <div className="flex justify-between text-xs text-foreground-secondary">
-                      <span>Round Off</span>
+                      <span>{t('purchaseOrders.form.roundOff')}</span>
                       <span>
                         {roundOff > 0 ? '+' : ''}₹{fmtINR2(roundOff)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-1 mt-1">
-                    <span>Total</span>
+                    <span>{t('purchaseOrders.mobile.total')}</span>
                     <span>{formatINR(poTotal)}</span>
                   </div>
                 </div>
@@ -1335,7 +1343,7 @@ export default function NewPOPage() {
           <FormFooter
             lock={lock}
             autosave={<AutosaveStatusPill status={autosave.status} />}
-            draftBadge={hasDraftContent ? <Badge tone="amber">Draft pending</Badge> : undefined}
+            draftBadge={hasDraftContent ? <Badge tone="amber">{t('purchaseOrders.form.draftPending')}</Badge> : undefined}
             discard={hasDraftContent ? discardDraft : undefined}
             cancel={edit.sessionId ? cancelEdit : undefined}
             cancelHref={edit.sessionId ? undefined : listHref}
@@ -1347,23 +1355,23 @@ export default function NewPOPage() {
                 onClick={() => void saveDraft()}
                 disabled={savingDraft || saving || discarding}
                 pending={savingDraft}
-                pendingLabel="Saving..."
+                pendingLabel={tc('status.saving')}
               >
-                Save as Draft
+                {t('purchaseOrders.receive.saveAsDraft')}
               </FormButton>
               <FormButton
                 data-po-submit
                 disabled={saving || savingDraft || discarding || !form.supplier_id}
                 pending={saving}
-                pendingLabel="Creating..."
+                pendingLabel={t('purchaseOrders.form.creating')}
               >
-                Create PO
+                {t('purchaseOrders.form.createPo')}
               </FormButton>
             </RequireWrite>
           </FormFooter>
         </form>
 
-        <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title="Select Product" description={categories.find(c => c.id === pickerCatId)?.name || 'All products'} size="lg" zIndex="z-[300]">
+        <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title={t('purchaseOrders.form.selectProduct')} description={categories.find(c => c.id === pickerCatId)?.name || t('purchaseOrders.form.allProducts')} size="lg" zIndex="z-[300]">
           <div className="-m-5 flex min-h-0 flex-col">
                 <div className="px-5 py-3 border-b border-border-default shrink-0">
                   <input
@@ -1374,7 +1382,7 @@ export default function NewPOPage() {
                       loadPickerProducts(pickerCatId, e.target.value)
                     }}
                     className={inputCls}
-                    placeholder="Filter by name or SKU…"
+                    placeholder={t('purchaseOrders.form.filterPlaceholder')}
                     autoFocus
                   />
                 </div>
@@ -1385,7 +1393,7 @@ export default function NewPOPage() {
                     </div>
                   ) : pickerResults.length === 0 ? (
                     <div className="p-8 text-center text-foreground-muted text-sm">
-                      No products found in this category.
+                      {t('purchaseOrders.form.noProducts')}
                     </div>
                   ) : (
                     (() => {
@@ -1400,13 +1408,14 @@ export default function NewPOPage() {
                           <thead className="sticky top-0 bg-surface-secondary border-b border-border-default">
                             <tr>
                               <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
-                                Product / Variant
+                                {t('purchaseOrders.form.productVariant')}
                               </th>
                               <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
+                                {/* i18n-ignore */}
                                 SKU
                               </th>
                               <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary">
-                                Price
+                                {t('purchaseOrders.form.price')}
                               </th>
                             </tr>
                           </thead>

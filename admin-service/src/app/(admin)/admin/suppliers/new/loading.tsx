@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl'
 import SupplierFormSkeleton from '../_components/SupplierFormSkeleton'
 
 export default function Loading() {
-  return <SupplierFormSkeleton title="New Supplier" description="Add a new vendor or supplier" />
+  const t = useTranslations('admin.commerce')
+  return <SupplierFormSkeleton title={t('suppliers.form.newTitle')} description={t('suppliers.form.newDescription')} />
 }

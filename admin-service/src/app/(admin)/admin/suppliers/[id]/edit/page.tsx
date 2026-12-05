@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import EditSupplierClient from './EditSupplierClient'
@@ -20,6 +21,7 @@ export default async function EditSupplierPage({
   const { id } = await params
   const { draft } = await searchParams
   const host = await getHost()
+  const t = await getTranslations('admin.commerce')
 
   // Editing always goes through a draft (?draft=<id>): without one, open the admin's own draft,
   // else the view page lists the open drafts and starts a new one.
@@ -44,7 +46,7 @@ export default async function EditSupplierPage({
       draftId={draftId}
       draftTitle={draftRow.title ?? null}
       initialLock={initialLock}
-      notice={<DraftBehindBanner info={behind} siblings={siblings} noun="supplier" />}
+      notice={<DraftBehindBanner info={behind} siblings={siblings} noun={t('suppliers.drafts.entity')} />}
     />
   )
 }
