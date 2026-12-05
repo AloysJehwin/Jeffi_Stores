@@ -1,9 +1,11 @@
 'use client'
 
 import { useAuth } from '@/contexts/AuthContext'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { formatDate } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import { useInfiniteList, fetchJson, InfiniteFooter } from '@/components/admin/kit/infinite'
 import { AccountQuotesSkeleton, QuoteRowsSkeleton } from '@/components/visitor/skeletons/account'
@@ -27,7 +29,11 @@ const STATUS_STYLES: Record<string, string> = {
 
 export default function MyQuotesPage() {
   const { user, isLoading } = useAuth()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const t = useTranslations('account')
+  const locale = useLocale()
+  // i18n-keys: account.quotes.status.*
+  const statusLabel = (s: string) => (t.has(`quotes.status.${s}`) ? t(`quotes.status.${s}`) : s.charAt(0).toUpperCase() + s.slice(1))
   const PAGE_SIZE = 20
   const list = useInfiniteList<RFQ>({
     key: user?.isBusiness ? 'rfqs' : null,
@@ -59,7 +65,7 @@ export default function MyQuotesPage() {
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default">
               <div className="px-6 py-4 border-b border-border-default">
                 <p className="text-sm text-foreground-secondary">
-                  Track your RFQ submissions. Our team will review and respond.
+                  {t('quotes.intro')}
                 </p>
               </div>
 
@@ -78,16 +84,16 @@ export default function MyQuotesPage() {
                       d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
                     />
                   </svg>
-                  <p className="text-foreground-secondary font-medium">No quote requests yet</p>
+                  <p className="text-foreground-secondary font-medium">{t('quotes.emptyTitle')}</p>
                   <p className="text-sm text-foreground-muted mt-1">
-                    Use the &ldquo;Request Quote&rdquo; button on any product page or cart to get started.
+                    {t('quotes.emptyBody')}
                   </p>
-                  <Link
+                  <LocaleLink
                     href="/products"
                     className="mt-4 inline-block text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700"
                   >
-                    Browse Products
-                  </Link>
+                    {t('quotes.browse')}
+                  </LocaleLink>
                 </div>
               ) : loading ? (
                 <QuoteRowsSkeleton />
@@ -101,25 +107,22 @@ export default function MyQuotesPage() {
                           <span
                             className={`ui-badge px-2 py-0.5 text-xs font-semibold rounded-full ${STATUS_STYLES[rfq.status] || STATUS_STYLES.pending}`}
                           >
-                            {rfq.status.charAt(0).toUpperCase() + rfq.status.slice(1)}
+                            {statusLabel(rfq.status)}
                           </span>
                         </div>
                         <p className="text-sm text-foreground-secondary">
-                          {rfq.item_count} item{rfq.item_count !== 1 ? 's' : ''}
+                          {t('quotes.items', { count: Number(rfq.item_count) })}
                         </p>
                         {rfq.notes && <p className="text-sm text-foreground-muted mt-1 line-clamp-1">{rfq.notes}</p>}
                         <p className="text-xs text-foreground-muted mt-1">
-                          Submitted{' '}
-                          {new Date(rfq.created_at).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
+                          {t('quotes.submitted', {
+                            date: formatDate(rfq.created_at, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
                           })}
                         </p>
                       </div>
                       {rfq.status === 'converted' && rfq.converted_quotation_id && (
                         <span className="text-xs text-green-700 dark:text-green-400 font-medium shrink-0">
-                          Quotation sent — check your email
+                          {t('quotes.quotationSent')}
                         </span>
                       )}
                     </div>
@@ -128,7 +131,7 @@ export default function MyQuotesPage() {
               )}
 
               <div className="px-6 py-3 border-t border-border-default">
-                <InfiniteFooter shown={rfqs.length} control={list} noun="quotes" />
+                <InfiniteFooter shown={rfqs.length} control={list} noun={t('quotes.footerNoun')} />
               </div>
             </div>
           </div>

@@ -72,7 +72,7 @@ describe('AccountSidebar', () => {
 
 describe('useAccountNavItems / navItems', () => {
   it('exports the base nav and the hook returns it by default', () => {
-    expect(navItems.map(n => n.label)).toEqual(['Profile', 'My Orders', 'Transactions', 'My Addresses', 'Wishlist'])
+    expect(navItems.map(n => n.labelKey)).toEqual(['sidebar.profile', 'sidebar.orders', 'sidebar.transactions', 'sidebar.addresses', 'sidebar.wishlist'])
     const { result } = renderHook(() => useAccountNavItems())
     expect(result.current).toBe(navItems)
   })

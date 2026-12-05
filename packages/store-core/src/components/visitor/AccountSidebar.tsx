@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAccountSearch } from '@/contexts/AccountSearchContext'
 import AccountSearch from '@/components/visitor/AccountSearch'
@@ -12,7 +13,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 const navItems = [
   {
     href: '/account',
-    label: 'Profile',
+    labelKey: 'sidebar.profile',
     exact: true,
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -27,7 +28,7 @@ const navItems = [
   },
   {
     href: '/account/orders',
-    label: 'My Orders',
+    labelKey: 'sidebar.orders',
     exact: false,
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -42,7 +43,7 @@ const navItems = [
   },
   {
     href: '/account/transactions',
-    label: 'Transactions',
+    labelKey: 'sidebar.transactions',
     exact: false,
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -57,7 +58,7 @@ const navItems = [
   },
   {
     href: '/account/addresses',
-    label: 'My Addresses',
+    labelKey: 'sidebar.addresses',
     exact: false,
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -73,7 +74,7 @@ const navItems = [
   },
   {
     href: '/wishlist',
-    label: 'Wishlist',
+    labelKey: 'sidebar.wishlist',
     exact: false,
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -90,7 +91,7 @@ const navItems = [
 
 const businessNavItem = {
   href: '/account/quotes',
-  label: 'My Quotes',
+  labelKey: 'sidebar.quotes',
   exact: false,
   icon: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -106,7 +107,7 @@ const businessNavItem = {
 
 const subscriptionsNavItem = {
   href: '/account/subscriptions',
-  label: 'Subscriptions',
+  labelKey: 'sidebar.subscriptions',
   exact: false,
   icon: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -122,7 +123,7 @@ const subscriptionsNavItem = {
 
 const rewardsNavItem = {
   href: '/account/rewards',
-  label: 'Rewards',
+  labelKey: 'sidebar.rewards',
   exact: false,
   icon: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -138,7 +139,7 @@ const rewardsNavItem = {
 
 const referralsNavItem = {
   href: '/account/referrals',
-  label: 'Refer & Earn',
+  labelKey: 'sidebar.referrals',
   exact: false,
   icon: (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -164,13 +165,14 @@ export function useAccountNavItems() {
   return referralEnabled ? [...base, rewardsNavItem, referralsNavItem] : [...base, rewardsNavItem]
 }
 
-const accountBackLinkMap: Array<{ pattern: RegExp; label: string; href: string }> = [
-  { pattern: /^\/account\/orders\/.+/, label: 'My Orders', href: '/account/orders' },
-  { pattern: /^\/account\/quotes\/.+/, label: 'My Quotes', href: '/account/quotes' },
+const accountBackLinkMap: Array<{ pattern: RegExp; labelKey: string; href: string }> = [
+  { pattern: /^\/account\/orders\/.+/, labelKey: 'sidebar.orders', href: '/account/orders' },
+  { pattern: /^\/account\/quotes\/.+/, labelKey: 'sidebar.quotes', href: '/account/quotes' },
 ]
 
 export function AccountNavBar() {
-  const pathname = usePathname()
+  const t = useTranslations('account')
+  const pathname = useBarePathname()
   const { user } = useAuth()
   const { query, suggestions, placeholder, setQuery } = useAccountSearch()
   const baseItems = useAccountNavItems()
@@ -181,7 +183,8 @@ export function AccountNavBar() {
       .slice()
       .reverse()
       .find(item => (item.exact ? pathname === item.href : pathname.startsWith(item.href)))
-    return match?.label ?? 'My Account'
+    // i18n-keys: account.sidebar.*
+    return t(match?.labelKey ?? 'sidebar.account')
   })()
 
   const backLink = accountBackLinkMap.find(b => b.pattern.test(pathname))
@@ -198,7 +201,7 @@ export function AccountNavBar() {
             {items.map(item => {
               const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
               return (
-                <Link
+                <LocaleLink
                   key={item.href}
                   href={item.href}
                   className={`ui-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
@@ -208,21 +211,21 @@ export function AccountNavBar() {
                   }`}
                 >
                   {item.icon}
-                  {item.label}
-                </Link>
+                  {t(item.labelKey)}
+                </LocaleLink>
               )
             })}
           </nav>
           {backLink && (
-            <Link
+            <LocaleLink
               href={backLink.href}
               className="ui-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors whitespace-nowrap"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
-              {backLink.label}
-            </Link>
+              {t(backLink.labelKey)}
+            </LocaleLink>
           )}
           {(suggestions.length > 0 || placeholder !== 'Search…') && !backLink ? (
             <div className="hidden sm:block w-52 flex-shrink-0">
@@ -236,7 +239,8 @@ export function AccountNavBar() {
 }
 
 export default function AccountSidebar() {
-  const pathname = usePathname()
+  const t = useTranslations('account')
+  const pathname = useBarePathname()
   const { user } = useAuth()
   const baseItems = useAccountNavItems()
   const items = user?.isBusiness && user.approvalStatus === 'approved' ? [...baseItems, businessNavItem] : baseItems
@@ -248,7 +252,7 @@ export default function AccountSidebar() {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
 
           return (
-            <Link
+            <LocaleLink
               key={item.href}
               href={item.href}
               className={`ui-btn flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
@@ -258,8 +262,8 @@ export default function AccountSidebar() {
               }`}
             >
               {item.icon}
-              {item.label}
-            </Link>
+              {t(item.labelKey)}
+            </LocaleLink>
           )
         })}
       </nav>

@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { bp } from '@/lib/shared/business-path'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
-import { formatInr } from './SubscribeOption'
 import { SubscriptionCardSkeleton } from '@/components/visitor/skeletons/account'
 
 export interface SubscriptionItem {
@@ -49,14 +50,23 @@ const STATUS_TONE: Record<string, string> = {
 }
 const ENDED = new Set(['cancelled', 'completed', 'expired'])
 
-const fmtDate = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
-
 export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
+  const t = useTranslations('account')
+  const tCommon = useTranslations('common')
+  const locale = useLocale()
   const { user, isLoading } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
-  const router = useRouter()
+  const router = useLocaleRouter()
+  const fmtDate = (d: string | null) =>
+    d ? formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+  // The server sends English labels too; they show for a value with no words of its own.
+  // i18n-keys: account.subscriptions.status.*
+  const statusText = (s: SubscriptionItem) =>
+    t.has(`subscriptions.status.${s.status}`) ? t(`subscriptions.status.${s.status}`) : s.statusLabel
+  // i18n-keys: account.subscriptions.interval.*
+  const intervalText = (s: SubscriptionItem) =>
+    t.has(`subscriptions.interval.${s.interval}`) ? t(`subscriptions.interval.${s.interval}`) : s.intervalLabel
   const portalHeader: Record<string, string> = isBusiness ? { 'X-Auth-Portal': 'business' } : {}
   const p = (path: string) => (isBusiness ? bp(`/business${path}`) : path)
 
@@ -92,27 +102,36 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
         body: JSON.stringify(addressId ? { action, addressId } : { action }),
       })
       const data = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(data.error || 'Could not update the subscription')
+      if (!r.ok) throw new Error(data.error || t('subscriptions.updateFailed'))
       setSubs(prev => prev.map(s => (s.id === id ? data.subscription : s)))
       setAddressFor(null)
-      showToast('Subscription updated', 'success')
+      showToast(t('subscriptions.updated'), 'success')
     } catch (e: any) {
-      showToast(e?.message || 'Could not update the subscription', 'error')
+      showToast(e?.message || t('subscriptions.updateFailed'), 'error')
     } finally {
       setBusy(null)
     }
   }
 
   const ask = async (s: SubscriptionItem, action: Exclude<Action, 'address'>) => {
+    const date = fmtDate(s.currentEnd)
     const copy = {
       cancel: {
-        title: 'Cancel subscription?',
-        message: `It will stop renewing. You keep ${s.isDigital ? 'access' : 'deliveries'} until ${fmtDate(s.currentEnd)}.`,
-        confirmLabel: 'Cancel subscription',
+        title: t('subscriptions.cancel.title'),
+        message: s.isDigital ? t('subscriptions.cancel.access', { date }) : t('subscriptions.cancel.deliveries', { date }),
+        confirmLabel: t('subscriptions.cancel.confirm'),
         variant: 'danger' as const,
       },
-      pause: { title: 'Pause subscription?', message: 'No further charges until you resume.', confirmLabel: 'Pause' },
-      resume: { title: 'Resume subscription?', message: 'Charges restart from the next cycle.', confirmLabel: 'Resume' },
+      pause: {
+        title: t('subscriptions.pause.title'),
+        message: t('subscriptions.pause.message'),
+        confirmLabel: t('subscriptions.pause.confirm'),
+      },
+      resume: {
+        title: t('subscriptions.resume.title'),
+        message: t('subscriptions.resume.message'),
+        confirmLabel: t('subscriptions.resume.confirm'),
+      },
     }[action]
     if (await confirm(copy)) run(s.id, action)
   }
@@ -128,9 +147,9 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
 
   const changeAddress = async (id: string, addressId: string) => {
     const ok = await confirm({
-      title: 'Change delivery address?',
-      message: 'Future cycles will ship to the selected address.',
-      confirmLabel: 'Change address',
+      title: t('subscriptions.changeAddress.title'),
+      message: t('subscriptions.changeAddress.message'),
+      confirmLabel: t('subscriptions.changeAddress.confirm'),
     })
     if (ok) run(id, 'address', addressId)
   }
@@ -151,10 +170,10 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
           </>
         ) : subs.length === 0 ? (
           <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 text-center">
-            <p className="text-foreground-secondary mb-3">You have no subscriptions yet.</p>
-            <Link href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
-              Browse products
-            </Link>
+            <p className="text-foreground-secondary mb-3">{t('subscriptions.empty')}</p>
+            <LocaleLink href={isBusiness ? bp('/business') : '/'} className="text-accent-600 font-medium">
+              {t('subscriptions.browse')}
+            </LocaleLink>
           </div>
         ) : (
           subs.map(s => {
@@ -177,30 +196,34 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                   {s.imageUrl && <img src={s.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={p(`/products/${s.productSlug}`)} className="font-semibold text-foreground truncate">
+                      <LocaleLink href={p(`/products/${s.productSlug}`)} className="font-semibold text-foreground truncate">
                         {s.productName}
-                      </Link>
+                      </LocaleLink>
                       <span
                         className={`ui-badge px-2 py-0.5 rounded-full text-xs font-semibold ${
                           STATUS_TONE[s.status] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                         }`}
                       >
-                        {s.statusLabel}
+                        {statusText(s)}
                       </span>
                       {s.cancelAtCycleEnd && !ended && (
-                        <span className="text-xs text-foreground-muted">Ends {fmtDate(s.currentEnd)}</span>
+                        <span className="text-xs text-foreground-muted">{t('subscriptions.ends', { date: fmtDate(s.currentEnd) })}</span>
                       )}
                     </div>
                     <p className="text-sm text-foreground-secondary">
-                      {formatInr(s.amount)} · {s.intervalLabel}
-                      {!s.isDigital && ` · Qty ${s.quantity}`}
-                      {s.totalCycles ? ` · Cycle ${paid} of ${s.totalCycles}` : ''}
+                      {formatMoney(Number(s.amount))} · {intervalText(s)}
+                      {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.quantity })}`}
+                      {s.totalCycles ? ` · ${t('subscriptions.cycleOf', { paid, total: s.totalCycles })}` : ''}
                     </p>
                     {!ended && !s.cancelAtCycleEnd && s.nextChargeAt && (
-                      <p className="text-sm text-foreground-secondary">Next charge {fmtDate(s.nextChargeAt)}</p>
+                      <p className="text-sm text-foreground-secondary">
+                        {t('subscriptions.nextCharge', { date: fmtDate(s.nextChargeAt) })}
+                      </p>
                     )}
                     {s.isDigital && s.accessExpiresAt && (
-                      <p className="text-sm text-foreground-secondary">Access until {fmtDate(s.accessExpiresAt)}</p>
+                      <p className="text-sm text-foreground-secondary">
+                        {t('subscriptions.accessUntil', { date: fmtDate(s.accessExpiresAt) })}
+                      </p>
                     )}
                     {s.address && (
                       <p className="text-xs text-foreground-muted">
@@ -214,17 +237,17 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                   <div className="flex flex-wrap gap-2">
                     {canPause && (
                       <button className={btn} disabled={busy === s.id || locked} onClick={() => ask(s, 'pause')}>
-                        Pause
+                        {t('subscriptions.pause.confirm')}
                       </button>
                     )}
                     {canResume && (
                       <button className={btn} disabled={busy === s.id} onClick={() => ask(s, 'resume')}>
-                        {retry ? 'Retry payment' : 'Resume'}
+                        {retry ? t('subscriptions.retry') : t('subscriptions.resume.confirm')}
                       </button>
                     )}
                     {canAddress && (
                       <button className={btn} disabled={busy === s.id} onClick={() => openAddress(s.id)}>
-                        Change address
+                        {t('subscriptions.changeAddress.confirm')}
                       </button>
                     )}
                     {canCancel && (
@@ -233,13 +256,12 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                         disabled={busy === s.id || locked}
                         onClick={() => ask(s, 'cancel')}
                       >
-                        Cancel
+                        {tCommon('actions.cancel')}
                       </button>
                     )}
                     {locked && (canPause || canCancel) && (
                       <p className="basis-full text-xs text-foreground-muted" data-testid="subscription-commitment">
-                        Minimum {s.minCycles} charges: you can cancel or pause after charge {s.minCycles} ({paid} paid
-                        so far).
+                        {t('subscriptions.commitment', { min: Number(s.minCycles), paid })}
                       </p>
                     )}
                   </div>
@@ -247,13 +269,13 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
 
                 {addressFor === s.id && (
                   <div className="border border-border-default rounded-lg p-3 space-y-2">
-                    <p className="text-sm font-medium text-foreground">Deliver future cycles to</p>
+                    <p className="text-sm font-medium text-foreground">{t('subscriptions.deliverTo')}</p>
                     {addresses.length === 0 ? (
                       <p className="text-sm text-foreground-muted">
-                        No saved addresses.{' '}
-                        <Link href={p('/account/addresses')} className="text-accent-600">
-                          Add one
-                        </Link>
+                        {t('subscriptions.noAddresses')}{' '}
+                        <LocaleLink href={p('/account/addresses')} className="text-accent-600">
+                          {t('subscriptions.addOne')}
+                        </LocaleLink>
                       </p>
                     ) : (
                       addresses.map(a => (
@@ -269,7 +291,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                       ))
                     )}
                     <button type="button" className="text-sm text-foreground-muted" onClick={() => setAddressFor(null)}>
-                      Close
+                      {tCommon('actions.close')}
                     </button>
                   </div>
                 )}
@@ -277,16 +299,16 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                 {s.orders.length > 0 && (
                   <details className="text-sm">
                     <summary className="cursor-pointer text-foreground-secondary">
-                      Cycle orders ({s.orders.length})
+                      {t('subscriptions.cycleOrders', { count: s.orders.length })}
                     </summary>
                     <ul className="mt-2 space-y-1">
                       {s.orders.map(o => (
                         <li key={o.id} className="flex justify-between gap-2">
-                          <Link href={p(`/account/orders/${o.id}`)} className="text-accent-600">
-                            Cycle {o.cycle} · {o.orderNumber}
-                          </Link>
+                          <LocaleLink href={p(`/account/orders/${o.id}`)} className="text-accent-600">
+                            {t('subscriptions.cycleOrder', { cycle: o.cycle, orderNumber: o.orderNumber })}
+                          </LocaleLink>
                           <span className="text-foreground-secondary">
-                            {fmtDate(o.createdAt)} · {formatInr(o.total)}
+                            {fmtDate(o.createdAt)} · {formatMoney(Number(o.total))}
                           </span>
                         </li>
                       ))}

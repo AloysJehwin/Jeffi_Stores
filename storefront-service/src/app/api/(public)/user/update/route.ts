@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -25,10 +26,11 @@ const UpdateUserSchema = z
   )
 
 export async function PATCH(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
     }
 
     const userId = authUser.userId
@@ -42,14 +44,14 @@ export async function PATCH(request: NextRequest) {
       [userId]
     )
     if (!existing) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.user.userNotFound') }, { status: 404 })
     }
 
     const resolvedFirstName = firstName !== undefined ? firstName : existing.first_name
     const resolvedLastName = lastName !== undefined ? lastName : existing.last_name
 
     if (!resolvedFirstName) {
-      return NextResponse.json({ error: 'First name is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.user.firstNameRequired') }, { status: 400 })
     }
 
     let normalizedPhone = phone === undefined ? existing.phone : null
@@ -57,7 +59,7 @@ export async function PATCH(request: NextRequest) {
       const digits = phone.replace(/\D/g, '')
       const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
       if (cleaned.length !== 10) {
-        return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+        return NextResponse.json({ error: t('errors.user.invalidMobile') }, { status: 400 })
       }
       normalizedPhone = cleaned
     }
@@ -74,7 +76,7 @@ export async function PATCH(request: NextRequest) {
     )
 
     if (!updatedUser) {
-      return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 })
+      return NextResponse.json({ error: t('errors.user.profileUpdateFailed') }, { status: 500 })
     }
 
     logActivity({
@@ -101,6 +103,6 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ user })
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }

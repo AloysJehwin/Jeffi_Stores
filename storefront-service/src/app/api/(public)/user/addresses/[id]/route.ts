@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -17,11 +18,12 @@ const UpdateAddressSchema = z.object({
 })
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   const { id } = await params
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
     }
 
     const userId = user.userId
@@ -44,12 +46,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     } = { ...body, ...parsed.data }
 
     if (!phone) {
-      return NextResponse.json({ error: 'Phone number is required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.user.phoneRequired') }, { status: 400 })
     }
     const phoneDigits = phone.replace(/\D/g, '')
     const cleanedPhone = phoneDigits.startsWith('91') && phoneDigits.length === 12 ? phoneDigits.slice(2) : phoneDigits
     if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.user.invalidMobile') }, { status: 400 })
     }
     const normalizedPhone = `+91${cleanedPhone}`
 
@@ -86,7 +88,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     )
 
     if (!address) {
-      return NextResponse.json({ error: 'Address not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.user.addressNotFound') }, { status: 404 })
     }
 
     logActivity({
@@ -100,16 +102,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return NextResponse.json({ address })
   } catch (err) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   const { id } = await params
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
     }
 
     const userId = user.userId
@@ -121,12 +124,12 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     ])
 
     if (!address) {
-      return NextResponse.json({ error: 'Address not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.user.addressNotFound') }, { status: 404 })
     }
 
     if (address.is_default) {
       return NextResponse.json(
-        { error: 'Default address cannot be deleted. Set another address as default first.' },
+        { error: t('errors.user.defaultAddress') },
         { status: 400 }
       )
     }
@@ -145,8 +148,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       summary: 'Removed an address',
     }).catch(() => {})
 
-    return NextResponse.json({ message: 'Address deleted successfully' })
+    return NextResponse.json({ message: t('errors.user.addressDeleted') })
   } catch (err) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }

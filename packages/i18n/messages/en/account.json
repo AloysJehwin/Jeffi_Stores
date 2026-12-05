@@ -392,6 +392,374 @@
       "orderNotDelivered": "Order not found or not delivered",
       "saveFailed": "Could not save your review. Please try again.",
       "generateFailed": "Failed to generate review"
+    },
+    "account": {
+      "unauthorized": "Unauthorized",
+      "server": "Internal server error",
+      "buyAgainFailed": "Failed to load products",
+      "couponsFailed": "Failed to load coupons",
+      "confirmDelete": "Type DELETE to confirm",
+      "notFound": "Account not found",
+      "businessAccount": "Business accounts are closed through support. Email support@jeffistores.in.",
+      "deleteFailed": "Could not delete your account. Please try again or email support@jeffistores.in.",
+      "blockers": {
+        "openOrders": "{count, plural, one {{count} order is still in progress. You can delete your account once it is delivered or cancelled.} other {{count} orders are still in progress. You can delete your account once they are delivered or cancelled.}}",
+        "openReturns": "{count, plural, one {{count} return or replacement request is still open.} other {{count} return or replacement requests are still open.}}",
+        "activeSubscription": "Cancel your active subscription first."
+      }
+    },
+    "user": {
+      "phoneRequired": "Phone number is required",
+      "invalidMobile": "Enter a valid 10-digit mobile number",
+      "addressCreateFailed": "Failed to create address",
+      "addressNotFound": "Address not found",
+      "defaultAddress": "Default address cannot be deleted. Set another address as default first.",
+      "addressDeleted": "Address deleted successfully",
+      "noFile": "No file provided",
+      "fileType": "Only JPEG, PNG or WebP allowed",
+      "fileSize": "File must be under 2 MB",
+      "uploadFailed": "Upload failed",
+      "missingToken": "Missing link token",
+      "linkExpired": "This link has expired. Add your birthday from your account.",
+      "accountNotFound": "Account not found",
+      "invalidDob": "Enter a valid date of birth",
+      "userNotFound": "User not found",
+      "firstNameRequired": "First name is required",
+      "profileUpdateFailed": "Failed to update profile",
+      "stalePolicy": "Stale policy version",
+      "subscription": {
+        "notFound": "Subscription not found",
+        "notManaged": "This subscription cannot be managed here",
+        "notConnected": "Store payment account is not connected",
+        "minimum": "This subscription has a minimum of {min} charges; you can cancel after charge {min} ({paid} paid so far).",
+        "ended": "Subscription is already ended",
+        "pauseActiveOnly": "Only an active subscription can be paused",
+        "resumePausedOnly": "Only a paused subscription can be resumed",
+        "noDigitalAddress": "Digital subscriptions have no delivery address",
+        "indiaOnly": "Subscriptions are available in India only",
+        "autopayUnavailable": "UPI Autopay is not available for this store right now",
+        "mandatePaused": "The UPI mandate is paused in your UPI app. Resume it there first.",
+        "mandateInactive": "The UPI mandate is no longer active. Please start a new subscription.",
+        "updateFailed": "Could not update subscription"
+      }
+    },
+    "rewards": {
+      "birthdayUnavailable": "Birthday rewards are not available right now.",
+      "unavailable": "Rewards are not available right now",
+      "notEligible": "Rewards are not available for this account",
+      "wholePoints": "Enter a whole number of points",
+      "belowMinimum": "You need at least {points} points to redeem",
+      "notEnoughPoints": "You do not have enough points"
+    },
+    "wishlist": {
+      "fetchFailed": "Failed to fetch wishlist",
+      "alreadyAdded": "Item already in wishlist",
+      "productNotFound": "Product not found",
+      "added": "Item added to wishlist",
+      "addFailed": "Failed to add to wishlist",
+      "removed": "Item removed from wishlist",
+      "removeFailed": "Failed to remove from wishlist"
     }
+  },
+  "sidebar": {
+    "profile": "Profile",
+    "orders": "My Orders",
+    "transactions": "Transactions",
+    "addresses": "My Addresses",
+    "wishlist": "Wishlist",
+    "quotes": "My Quotes",
+    "subscriptions": "Subscriptions",
+    "rewards": "Rewards",
+    "referrals": "Refer & Earn",
+    "account": "My Account"
+  },
+  "mobileHeader": {
+    "title": "My Account"
+  },
+  "home": {
+    "changePhoto": "Change profile photo",
+    "photoAlt": "Profile",
+    "signOutTitle": "Sign out",
+    "signOut": "Sign Out",
+    "stats": {
+      "totalOrders": "Total Orders",
+      "totalSpent": "Total Spent",
+      "active": "Active",
+      "activeOrders": "Active Orders"
+    },
+    "searches": {
+      "title": "Recent Searches",
+      "clear": "Clear all"
+    },
+    "profile": {
+      "title": "Profile",
+      "dobNudge": "Add your date of birth so we can send you a birthday treat.",
+      "dismiss": "Dismiss",
+      "phone": "Phone",
+      "dob": "Date of Birth",
+      "memberSince": "Member since",
+      "firstName": "First Name *",
+      "lastName": "Last Name"
+    },
+    "address": {
+      "title": "Default Address",
+      "manage": "Manage",
+      "near": "Near {landmark}",
+      "none": "No default address saved",
+      "add": "Add an address"
+    },
+    "orders": {
+      "title": "Recent Orders",
+      "none": "No orders yet",
+      "start": "Start shopping",
+      "cancelRequested": "Cancel Requested",
+      "moreItems": "{count, plural, one {+{count} more} other {+{count} more}}"
+    },
+    "crop": {
+      "title": "Adjust Photo",
+      "saving": "Saving…",
+      "previewAlt": "Crop preview",
+      "hint": "Drag to reposition · Scroll or pinch to zoom"
+    },
+    "verifyPhoneTitle": "Verify Mobile Number",
+    "saved": "Profile updated successfully!",
+    "phoneNotVerified": "Mobile number not verified. Your name was saved.",
+    "errors": {
+      "phone": "Enter a valid 10-digit mobile number",
+      "dob": "Enter a valid date of birth",
+      "photoSize": "Photo must be under 10 MB",
+      "canvas": "Canvas export failed",
+      "upload": "Upload failed",
+      "avatar": "Failed to upload photo",
+      "update": "Failed to update profile"
+    }
+  },
+  "language": {
+    "hint": "Emails and messages follow the language you choose."
+  },
+  "quotes": {
+    "intro": "Track your RFQ submissions. Our team will review and respond.",
+    "emptyTitle": "No quote requests yet",
+    "emptyBody": "Use the “Request Quote” button on any product page or cart to get started.",
+    "browse": "Browse Products",
+    "status": {
+      "pending": "Pending",
+      "reviewed": "Reviewed",
+      "converted": "Converted",
+      "rejected": "Rejected"
+    },
+    "items": "{count, plural, one {{count} item} other {{count} items}}",
+    "submitted": "Submitted {date}",
+    "quotationSent": "Quotation sent — check your email",
+    "footerNoun": "quotes"
+  },
+  "referrals": {
+    "status": {
+      "rewarded": "Rewarded +{points}",
+      "reversed": "Order returned",
+      "capped": "Yearly limit reached",
+      "rejected": "Not eligible",
+      "orderPlaced": "Order placed",
+      "joined": "Joined"
+    },
+    "shareMessage": "I shop at {storeName}. Create your account with my link: {link}",
+    "linkCopied": "Link copied",
+    "copyFailed": "Could not copy the link",
+    "eyebrow": "Refer & Earn",
+    "title": "Invite friends, earn {points} points each",
+    "subtitle": "When a friend signs up with your link and their first order is delivered, the points are yours.",
+    "copyLink": "Copy link",
+    "copy": "Copy",
+    "share": "Share",
+    "orCode": "Or share your code <box>{code}</box>",
+    "stats": {
+      "joined": "Friends joined",
+      "rewarded": "Rewarded",
+      "points": "Points earned",
+      "left": "Left this year"
+    },
+    "friends": {
+      "title": "Your friends",
+      "empty": "No one has joined with your link yet. Share it above to get started.",
+      "joinedOn": "Joined {date}",
+      "footerNoun": "friends"
+    },
+    "how": {
+      "title": "How it works",
+      "step1": "Share your link with a friend who has not shopped with us before.",
+      "step2": "They create an account using your link.",
+      "step3": "When their first online order is delivered (within {days} days of signing up), you get {points} points.",
+      "cap": "You can earn up to {cap} referral rewards a year.",
+      "returns": "If your friend returns or cancels that order, the points are taken back.",
+      "tier": "Referral points can be spent like any other points but do not count toward your tier.",
+      "self": "Signing up yourself with your own link, phone number or device does not count."
+    },
+    "seePoints": "See your points",
+    "loadFailed": "Could not load your referrals",
+    "unavailable": "Referrals are not available for this account",
+    "back": "Back to my account"
+  },
+  "rewards": {
+    "tierBadge": "{name} tier",
+    "multiplierPoints": "{multiplier}x points",
+    "available": "points available, worth {value}",
+    "toNext": "{points} more points to reach {name}",
+    "highest": "You are at the highest tier",
+    "pending": "{points} points on the way.",
+    "pendingNext": "{points} points on the way, the next from {date}.",
+    "redeem": {
+      "title": "Redeem points",
+      "intro": "Turn points into a coupon. Each point is worth {value}, from {points} points.",
+      "label": "Points to redeem",
+      "creating": "Creating coupon",
+      "getValue": "Get {value} coupon",
+      "get": "Get coupon",
+      "tooMany": "You do not have that many points",
+      "minimum": "Enter at least {points} points",
+      "needMore": "You need {points} more points to redeem.",
+      "failed": "Could not redeem points",
+      "ready": "Coupon {code} is ready"
+    },
+    "how": {
+      "title": "How it works",
+      "earn": "Earn 1 point for every {amount} you spend on online orders.",
+      "delayed": "Points are added {days} days after your order is delivered.",
+      "onDelivery": "Points are added once your order is delivered.",
+      "returns": "Returned or cancelled orders do not earn points.",
+      "tierRule": "Your tier is based on all the points you have earned, and redeeming never lowers it.",
+      "tier": "Tier",
+      "pointsNeeded": "Points needed",
+      "rate": "Earning rate"
+    },
+    "history": {
+      "title": "Points history",
+      "empty": "No points yet. They appear here after your first delivered order.",
+      "footerNoun": "entries",
+      "earn": "Points for order {number}",
+      "earnNoOrder": "Points for an order",
+      "reversal": "Points taken back for order {number}",
+      "reversalNoOrder": "Points taken back for an order",
+      "redeem": "Redeemed for coupon {code}",
+      "redeemNoCode": "Redeemed for a coupon",
+      "refund": "Points returned for coupon {code}",
+      "refundNoCode": "Points returned",
+      "referral": "Reward for referring a friend",
+      "referralReversal": "Referral reward taken back (your friend's order was returned)",
+      "adjustment": "Adjustment by the store"
+    },
+    "loadFailed": "Could not load your rewards",
+    "unavailable": "Rewards are not available for this account",
+    "back": "Back to my account"
+  },
+  "coupons": {
+    "status": {
+      "usable": "Ready to use",
+      "used": "Used",
+      "expired": "Expired"
+    },
+    "source": {
+      "game": "Won in the rewards game",
+      "loyalty": "Redeemed points",
+      "store": "From the store"
+    },
+    "copied": "Coupon code copied",
+    "copyFailed": "Could not copy the code",
+    "title": "Your coupons",
+    "intro": "Apply one in your cart, or enter the code in the coupon box at checkout.",
+    "copyAria": "Copy coupon {code}",
+    "copy": "Copy",
+    "apply": "Apply in cart",
+    "expiredOn": "expired {date}",
+    "validTill": "valid till {date}"
+  },
+  "buyAgain": {
+    "title": "Buy again",
+    "pastOrders": "Past orders"
+  },
+  "deletion": {
+    "signedOut": "To delete your account on the website, <link>sign in</link> and come back to this page.",
+    "title": "Delete your account?",
+    "message": "This permanently deletes your profile, saved addresses, cart, wishlist, reviews, loyalty points and referrals, and signs you out everywhere. Type DELETE to confirm.",
+    "messageWithOrders": "{count, plural, one {This permanently deletes your profile, saved addresses, cart, wishlist, reviews, loyalty points and referrals, and signs you out everywhere. Your {count} order and invoices stay on record for tax law, without your email or phone. Type DELETE to confirm.} other {This permanently deletes your profile, saved addresses, cart, wishlist, reviews, loyalty points and referrals, and signs you out everywhere. Your {count} orders and invoices stay on record for tax law, without your email or phone. Type DELETE to confirm.}}",
+    "confirm": "Delete account",
+    "typeCapitals": "Type DELETE in capitals to confirm",
+    "failed": "Could not delete your account",
+    "done": "Your account has been deleted",
+    "network": "Network error",
+    "signedInAs": "Signed in as {email}.",
+    "checking": "Checking…",
+    "button": "Delete my account"
+  },
+  "subscriptions": {
+    "status": {
+      "active": "Active",
+      "created": "Awaiting payment",
+      "authenticated": "Starting",
+      "pending": "Payment retrying",
+      "halted": "Payment failed",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "expired": "Expired"
+    },
+    "interval": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly"
+    },
+    "updated": "Subscription updated",
+    "updateFailed": "Could not update the subscription",
+    "cancel": {
+      "title": "Cancel subscription?",
+      "access": "It will stop renewing. You keep access until {date}.",
+      "deliveries": "It will stop renewing. You keep deliveries until {date}.",
+      "confirm": "Cancel subscription"
+    },
+    "pause": {
+      "title": "Pause subscription?",
+      "message": "No further charges until you resume.",
+      "confirm": "Pause"
+    },
+    "resume": {
+      "title": "Resume subscription?",
+      "message": "Charges restart from the next cycle.",
+      "confirm": "Resume"
+    },
+    "retry": "Retry payment",
+    "changeAddress": {
+      "title": "Change delivery address?",
+      "message": "Future cycles will ship to the selected address.",
+      "confirm": "Change address"
+    },
+    "empty": "You have no subscriptions yet.",
+    "browse": "Browse products",
+    "ends": "Ends {date}",
+    "qty": "Qty {quantity}",
+    "cycleOf": "Cycle {paid} of {total}",
+    "nextCharge": "Next charge {date}",
+    "accessUntil": "Access until {date}",
+    "commitment": "Minimum {min} charges: you can cancel or pause after charge {min} ({paid} paid so far).",
+    "deliverTo": "Deliver future cycles to",
+    "noAddresses": "No saved addresses.",
+    "addOne": "Add one",
+    "cycleOrders": "Cycle orders ({count})",
+    "cycleOrder": "Cycle {cycle} · {orderNumber}"
+  },
+  "consent": {
+    "updatedTitle": "Our policies have been updated",
+    "firstTitle": "Please review our policies",
+    "updatedBody": "We've refreshed our Privacy Policy and Terms & Conditions. Please review and accept to continue using your account.",
+    "firstBody": "Before continuing, please review our Privacy Policy and Terms & Conditions.",
+    "collect": "<b>What we collect:</b> account, order, and support details — plus aggregated browsing analytics. Full details in the Privacy Policy.",
+    "why": "<b>Why:</b> to run your account, fulfil orders, file GST, and keep the platform secure.",
+    "sharing": "<b>Sharing:</b> only with payments/shipping/hosting partners and as required by law. We never sell your data.",
+    "agree": "I have read and agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
+    "recordFailed": "Failed to record acceptance.",
+    "networkError": "Network error. Please try again.",
+    "recording": "Recording...",
+    "accept": "Accept and continue",
+    "footerBusiness": "Business portal · Acceptance required to continue.",
+    "footerCustomer": "Customer storefront · Acceptance required to continue."
   }
 }

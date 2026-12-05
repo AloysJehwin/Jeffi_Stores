@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { listAccountCoupons } from '@/lib/rewards/account-coupons'
 
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ coupons }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (err) {
     console.error('[account/coupons]', err)
-    return NextResponse.json({ error: 'Failed to load coupons' }, { status: 500 })
+    const t = await getTranslations('account')
+    return NextResponse.json({ error: t('errors.account.couponsFailed') }, { status: 500 })
   }
 }

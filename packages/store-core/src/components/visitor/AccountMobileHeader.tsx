@@ -1,12 +1,14 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useBarePathname } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAccountNavItems } from '@/components/visitor/AccountSidebar'
 
 export function AccountMobileTabBar() {
-  const pathname = usePathname()
+  const t = useTranslations('account')
+  const pathname = useBarePathname()
   const { user } = useAuth()
   const baseItems = useAccountNavItems()
   const items =
@@ -15,7 +17,7 @@ export function AccountMobileTabBar() {
           ...baseItems,
           {
             href: '/account/quotes',
-            label: 'My Quotes',
+            labelKey: 'sidebar.quotes',
             exact: false,
             icon: (
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -30,6 +32,7 @@ export function AccountMobileTabBar() {
           },
         ]
       : baseItems
+  // i18n-keys: account.sidebar.*
   return (
     <div className="lg:hidden mx-3 mt-3 mb-4">
       <div className="ui-card bg-surface-elevated rounded-xl shadow-md border border-border-default overflow-hidden">
@@ -37,11 +40,11 @@ export function AccountMobileTabBar() {
           {items.map(item => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
             return (
-              <Link
+              <LocaleLink
                 key={item.href}
                 href={item.href}
-                aria-label={item.label}
-                title={item.label}
+                aria-label={t(item.labelKey)}
+                title={t(item.labelKey)}
                 className={`flex-1 flex items-center justify-center py-3.5 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
                   isActive
                     ? 'text-accent-600 border-accent-500 dark:text-accent-400'
@@ -49,7 +52,7 @@ export function AccountMobileTabBar() {
                 }`}
               >
                 <span className={isActive ? 'text-accent-500' : 'text-foreground-muted'}>{item.icon}</span>
-              </Link>
+              </LocaleLink>
             )
           })}
         </div>
@@ -59,8 +62,9 @@ export function AccountMobileTabBar() {
 }
 
 export default function AccountMobileHeader() {
+  const t = useTranslations('account')
   const { user } = useAuth()
-  const pathname = usePathname()
+  const pathname = useBarePathname()
   const items = useAccountNavItems()
 
   if (!user) return null
@@ -70,9 +74,9 @@ export default function AccountMobileHeader() {
   return (
     <>
       <div className="lg:hidden bg-accent-500 pt-8 pb-16 px-4">
-        <h1 className="ui-heading text-lg font-semibold text-white/80 mb-4">My Account</h1>
+        <h1 className="ui-heading text-lg font-semibold text-white/80 mb-4">{t('mobileHeader.title')}</h1>
         <div className="flex items-center gap-4">
-          <Link href="/account" className="relative w-16 h-16 rounded-full overflow-hidden flex-shrink-0 block">
+          <LocaleLink href="/account" className="relative w-16 h-16 rounded-full overflow-hidden flex-shrink-0 block">
             {user.avatarUrl ? (
               <img src={user.avatarUrl} alt={user.firstName} className="w-full h-full object-cover" />
             ) : (
@@ -80,7 +84,7 @@ export default function AccountMobileHeader() {
                 {initials}
               </div>
             )}
-          </Link>
+          </LocaleLink>
           <div>
             <p className="text-xl font-bold text-white">
               {user.firstName} {user.lastName}
@@ -96,11 +100,11 @@ export default function AccountMobileHeader() {
             {items.map(item => {
               const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
               return (
-                <Link
+                <LocaleLink
                   key={item.href}
                   href={item.href}
-                  aria-label={item.label}
-                  title={item.label}
+                  aria-label={t(item.labelKey)}
+                  title={t(item.labelKey)}
                   className={`flex-1 flex items-center justify-center py-3.5 transition-colors border-b-2 [&_svg]:w-5 [&_svg]:h-5 ${
                     isActive
                       ? 'text-accent-600 border-accent-500 dark:text-accent-400'
@@ -108,7 +112,7 @@ export default function AccountMobileHeader() {
                   }`}
                 >
                   <span className={isActive ? 'text-accent-500' : 'text-foreground-muted'}>{item.icon}</span>
-                </Link>
+                </LocaleLink>
               )
             })}
           </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { redeemPoints, type RedeemFailure } from '@/lib/loyalty/redeem'
@@ -17,8 +18,9 @@ const FAILURE_STATUS: Record<RedeemFailure, number> = {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   const authUser = await authenticateUser(request)
-  if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!authUser) return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
 
   const parsed = parseBody(RedeemSchema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
@@ -34,17 +36,17 @@ export async function POST(request: NextRequest) {
       })
     }
     const messages: Record<RedeemFailure, string> = {
-      disabled: 'Rewards are not available right now',
-      not_eligible: 'Rewards are not available for this account',
-      invalid_points: 'Enter a whole number of points',
-      below_minimum: `You need at least ${result.minimum} points to redeem`,
-      insufficient_points: 'You do not have enough points',
+      disabled: t('errors.rewards.unavailable'),
+      not_eligible: t('errors.rewards.notEligible'),
+      invalid_points: t('errors.rewards.wholePoints'),
+      below_minimum: t('errors.rewards.belowMinimum', { points: String(result.minimum) }),
+      insufficient_points: t('errors.rewards.notEnoughPoints'),
     }
     return NextResponse.json(
       { error: messages[result.reason], reason: result.reason },
       { status: FAILURE_STATUS[result.reason] }
     )
   } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
