@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Box, ChevronRight } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Card, Text } from '../../ui'
 import type { ListingCard } from '../../api/products'
 import { absUrl } from '../../lib/links'
@@ -12,12 +13,13 @@ import { PRODUCT_TABLE_COLUMNS, nextTableSort, tableSortState, type ProductTable
 // ProductGrid's table view (TableRow + StockBadge).
 
 function StockBadge({ effectiveStock, stockStatus }: { effectiveStock: number; stockStatus: string }) {
+  const tr = useTranslations('mobile.productCard')
   const [tone, label] =
     effectiveStock === 0 || stockStatus === 'Out of Stock'
-      ? (['danger', 'Out of Stock'] as const)
+      ? (['danger', tr('outOfStock')] as const)
       : stockStatus === 'Low Stock'
-        ? (['warning', 'Low Stock'] as const)
-        : (['success', 'In Stock'] as const)
+        ? (['warning', tr('lowStock')] as const)
+        : (['success', tr('inStock')] as const)
   return <Badge label={label} tone={tone} size="sm" />
 }
 
@@ -76,19 +78,22 @@ export type TableSort = { sort?: string; dir?: string }
 /** A sortable column title: natural direction → flipped → cleared (PRODUCT_TABLE_COLUMNS). */
 function ColumnHead({ col, value, onSort, className }: { col: ProductTableColumn; value: TableSort; onSort: (next: TableSort) => void; className: string }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.filters')
+  // i18n-keys: mobile.filters.columns.*
+  const title = tr.has(`columns.${col.key}`) ? tr(`columns.${col.key}`) : col.label
   const state = tableSortState(col.key, value.sort, value.dir)
   const Arrow = state === 'asc' ? ArrowUp : state === 'desc' ? ArrowDown : ArrowUpDown
   return (
     <Pressable
       onPress={() => onSort(nextTableSort(col.key, value.sort, value.dir))}
       accessibilityRole="button"
-      accessibilityLabel={`Sort by ${col.label}`}
+      accessibilityLabel={tr('sortByColumn', { column: title })}
       accessibilityState={{ selected: !!state }}
       hitSlop={6}
       className={`flex-row items-center gap-1 ${className}`}
     >
       <Text className={`text-[11px] font-semibold uppercase ${state ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`} style={{ letterSpacing: 0.5 }}>
-        {col.label}
+        {title}
       </Text>
       <Arrow size={11} color={t.foregroundMuted} style={{ opacity: state ? 1 : 0.4 }} />
     </Pressable>

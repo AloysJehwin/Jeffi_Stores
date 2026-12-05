@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigation, useRouter } from 'expo-router'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { getFeatureFlags, getMeFull, type AccountUser, type FeatureFlags } from '../../api/account'
 import { logout } from '../../api/auth'
 import type { AuthPortal } from '../../api/client'
@@ -50,9 +51,12 @@ export function useFeatureFlags(): FeatureFlags {
 
 /** "WhatsApp, SMS & email": the update channels a customer actually gets, for copy. */
 export function useUpdateChannelsLabel(): string {
+  const tr = useTranslations('mobile.accountShared')
   const { smsEnabled, whatsappEnabled } = useFeatureFlags()
-  const list = [whatsappEnabled && 'WhatsApp', smsEnabled && 'SMS', 'email'].filter(Boolean) as string[]
-  return list.length > 1 ? `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}` : list[0]
+  const list = [whatsappEnabled && 'WhatsApp', smsEnabled && 'SMS', tr('updateChannels.email')].filter(Boolean) as string[]
+  const [first, second, third] = list
+  if (third) return tr('updateChannels.three', { first, second, last: third })
+  return second ? tr('updateChannels.two', { first, last: second }) : first
 }
 
 /** The flags plus whether they have actually arrived (the fallback keeps SMS and WhatsApp off). */
@@ -143,28 +147,33 @@ export interface AccountNavItem {
   icon: IconComponent
 }
 
-const NAV: AccountNavItem[] = [
-  { href: '/account', route: '/(tabs)/account', label: 'Profile', exact: true, icon: User },
-  { href: '/account/orders', route: '/orders', label: 'My Orders', exact: false, icon: ShoppingBag },
-  { href: '/account/transactions', route: '/account/transactions', label: 'Transactions', exact: false, icon: Receipt },
-  { href: '/account/addresses', route: '/account/addresses', label: 'My Addresses', exact: false, icon: MapPin },
-  { href: '/wishlist', route: '/(tabs)/wishlist', label: 'Wishlist', exact: false, icon: Heart },
+// The label is looked up when the items are read, so it follows the app's language. i18n-keys: mobile.accountShared.nav.*
+type NavEntry = Omit<AccountNavItem, 'label'> & { key: string }
+
+const NAV: NavEntry[] = [
+  { href: '/account', route: '/(tabs)/account', key: 'profile', exact: true, icon: User },
+  { href: '/account/orders', route: '/orders', key: 'orders', exact: false, icon: ShoppingBag },
+  { href: '/account/transactions', route: '/account/transactions', key: 'transactions', exact: false, icon: Receipt },
+  { href: '/account/addresses', route: '/account/addresses', key: 'addresses', exact: false, icon: MapPin },
+  { href: '/wishlist', route: '/(tabs)/wishlist', key: 'wishlist', exact: false, icon: Heart },
 ]
-const SUBSCRIPTIONS: AccountNavItem = { href: '/account/subscriptions', route: '/account/subscriptions', label: 'Subscriptions', exact: false, icon: RefreshCw }
-const REWARDS: AccountNavItem = { href: '/account/rewards', route: '/account/rewards', label: 'Rewards', exact: false, icon: Gift }
-const REFERRALS: AccountNavItem = { href: '/account/referrals', route: '/account/referrals', label: 'Refer & Earn', exact: false, icon: UserPlus }
-const QUOTES: AccountNavItem = { href: '/account/quotes', route: '/account/quotes', label: 'My Quotes', exact: false, icon: FileText }
-const SESSIONS: AccountNavItem = { href: '/account/sessions', route: '/account/sessions', label: 'Signed-in devices', exact: false, icon: MonitorSmartphone }
+const SUBSCRIPTIONS: NavEntry = { href: '/account/subscriptions', route: '/account/subscriptions', key: 'subscriptions', exact: false, icon: RefreshCw }
+const REWARDS: NavEntry = { href: '/account/rewards', route: '/account/rewards', key: 'rewards', exact: false, icon: Gift }
+const REFERRALS: NavEntry = { href: '/account/referrals', route: '/account/referrals', key: 'referrals', exact: false, icon: UserPlus }
+const QUOTES: NavEntry = { href: '/account/quotes', route: '/account/quotes', key: 'quotes', exact: false, icon: FileText }
+const SESSIONS: NavEntry = { href: '/account/sessions', route: '/account/sessions', key: 'sessions', exact: false, icon: MonitorSmartphone }
 
 /** The web's useAccountNavItems; a business account gets the business portal's tabs instead of rewards. */
 export function useAccountNavItems(): AccountNavItem[] {
+  const tr = useTranslations('mobile.accountShared')
   const { isBusiness, approved } = useBusiness()
   const { loyaltyEnabled, referralEnabled } = useFeatureFlags()
   const subscriptionsEnabled = useStoreConfig().flags.subscriptionsEnabled
+  const labelled = (entries: NavEntry[]): AccountNavItem[] => entries.map(({ key, ...item }) => ({ ...item, label: tr(`nav.${key}`) }))
   let items = subscriptionsEnabled ? [...NAV.slice(0, 2), SUBSCRIPTIONS, ...NAV.slice(2)] : NAV
-  if (isBusiness) return approved ? [...items.slice(0, 2), QUOTES, ...items.slice(2), SESSIONS] : [NAV[0], SESSIONS]
+  if (isBusiness) return labelled(approved ? [...items.slice(0, 2), QUOTES, ...items.slice(2), SESSIONS] : [NAV[0], SESSIONS])
   if (loyaltyEnabled) items = referralEnabled ? [...items, REWARDS, REFERRALS] : [...items, REWARDS]
-  return items
+  return labelled(items)
 }
 
 /** App pathname → is this nav item the current page (account tab is "/account", orders live at "/orders"). */
@@ -180,6 +189,7 @@ export function useInfiniteList<T>(opts: {
   pageSize: number
   fetchPage: (page: number) => Promise<{ rows: T[]; total: number | null }>
 }) {
+  const tr = useTranslations('mobile.accountShared')
   const q = useInfiniteQuery({
     queryKey: opts.key,
     enabled: opts.enabled,
@@ -200,7 +210,7 @@ export function useInfiniteList<T>(opts: {
     loading: q.isLoading,
     loadingMore: q.isFetchingNextPage,
     hasMore: !!q.hasNextPage,
-    error: q.isError ? (q.error as Error)?.message || 'Could not load' : null,
+    error: q.isError ? (q.error as Error)?.message || tr('couldNotLoad') : null,
     loadMore: () => {
       if (q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage()
     },

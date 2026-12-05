@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl'
 import { Chip, ChipGroup, TextButton } from '../../ui'
 
 // Variant / sub-variant choice chips, shared by the product page and the quick-add sheet.
@@ -25,6 +26,7 @@ export function OptionChips({
   /** Kept for callers; both surfaces now use the shared Chip. */
   pill?: boolean
 }) {
+  const tr = useTranslations('mobile.product')
   const selectedIndex = options.findIndex(o => o.id === selectedId)
   const mustExpand = !showAll && selectedIndex >= VARIANT_COLLAPSE_LIMIT
   const collapsed = !showAll && !mustExpand && options.length > VARIANT_COLLAPSE_LIMIT
@@ -38,7 +40,7 @@ export function OptionChips({
             <Chip
               key={o.id}
               label={o.name}
-              meta={oos ? 'Out of stock' : undefined}
+              meta={oos ? tr('stock.outShort') : undefined}
               selected={o.id === selectedId}
               unavailable={oos}
               onPress={() => onSelect(o.id)}
@@ -47,7 +49,7 @@ export function OptionChips({
         })}
       </ChipGroup>
       {options.length > VARIANT_COLLAPSE_LIMIT ? (
-        <TextButton label={showAll ? 'Show fewer' : `Show all ${options.length} options`} onPress={onToggle} className="mt-2" />
+        <TextButton label={showAll ? tr('variant.showFewer') : tr('variant.showAll', { count: options.length })} onPress={onToggle} className="mt-2" />
       ) : null}
     </>
   )

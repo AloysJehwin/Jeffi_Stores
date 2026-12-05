@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 import { Calendar, Truck, Undo2 } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import OrderTracking from '../account/OrderTracking'
 import { useTokens } from '../../theme'
 import { Card, Caption, cn, Divider, Heading, Text, type IconComponent } from '../../ui'
@@ -33,11 +34,12 @@ export function DeliveryEstimate({ order }: { order: Order }) {
 
 /** The courier timeline for the order (or its return pickup). */
 export function TrackingCard({ orderId, reverse }: { orderId: string; reverse?: boolean }) {
+  const tr = useTranslations('mobile.tracking')
   return (
     <Card padded={false}>
       <View className="flex-row items-center gap-3 px-4 py-3">
         <IconTile icon={reverse ? Undo2 : Truck} />
-        <Heading>{reverse ? 'Return Shipment Tracking' : 'Shipment Tracking'}</Heading>
+        <Heading>{reverse ? tr('returnTitle') : tr('title')}</Heading>
       </View>
       <Divider />
       <View className="p-4">

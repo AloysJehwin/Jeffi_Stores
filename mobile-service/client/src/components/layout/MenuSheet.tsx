@@ -5,6 +5,7 @@ import { Image } from 'expo-image'
 import { usePathname, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import {
   Bell, BellRing, Briefcase, Building2, CircleUser, FilePlus2, FileText, GitCompareArrows, Heart, House, Info, LayoutGrid, LifeBuoy,
   LogIn, LogOut, Mail, MonitorSmartphone, Moon, Package, RotateCcw, ShoppingBag, ShoppingCart, Smartphone, Sun, Tag, UserPlus, X,
@@ -34,28 +35,31 @@ function AfterClose({ run }: { run: () => void }) {
   return null
 }
 
-const THEMES: { value: ThemePreference; label: string; icon: IconComponent }[] = [
-  { value: 'system', label: 'System', icon: Smartphone },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+// i18n-keys: mobile.menu.theme.*
+const THEMES: { value: ThemePreference; icon: IconComponent }[] = [
+  { value: 'system', icon: Smartphone },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
 ]
 
 function ThemePicker() {
   const t = useTokens()
+  const tr = useTranslations('mobile.menu')
+  const common = useTranslations('common')
   const shadow = useElevation('raised')
   const preference = useThemeStore(s => s.preference)
   const setPreference = useThemeStore(s => s.setPreference)
   return (
-    <View className="px-4 py-3" accessibilityRole="radiogroup" accessibilityLabel="Theme">
+    <View className="px-4 py-3" accessibilityRole="radiogroup" accessibilityLabel={common('theme.label')}>
       <View className="flex-row gap-1 rounded-2xl bg-surface-secondary p-1">
-        {THEMES.map(({ value, label, icon: Icon }) => {
+        {THEMES.map(({ value, icon: Icon }) => {
           const on = preference === value
           return (
             <Pressable
               key={value}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${label} theme`}
+              accessibilityLabel={tr(`theme.${value}Label`)}
               onPress={() => {
                 if (on) return
                 haptic.select()
@@ -65,7 +69,7 @@ function ThemePicker() {
               className={cn('min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl', on && cn('bg-surface-elevated', elevationClass('raised')))}
             >
               <Icon size={16} color={on ? t.accent600 : t.foregroundSecondary} />
-              <Text className={cn('text-sm font-semibold', on ? 'text-foreground' : 'text-foreground-secondary')}>{label}</Text>
+              <Text className={cn('text-sm font-semibold', on ? 'text-foreground' : 'text-foreground-secondary')}>{tr(`theme.${value}`)}</Text>
             </Pressable>
           )
         })}
@@ -76,6 +80,9 @@ function ThemePicker() {
 
 export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.menu')
+  const nav = useTranslations('mobile.nav')
+  const common = useTranslations('common')
   const pathname = usePathname()
   const insets = useSafeAreaInsets()
   const qc = useQueryClient()
@@ -113,16 +120,16 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   // `path` is the app route, for the active highlight.
-  const row = (title: string, icon: IconComponent, path: string, nav: () => void, extra?: { trailing?: ReactNode }) => {
+  const row = (title: string, icon: IconComponent, path: string, open: () => void, extra?: { trailing?: ReactNode }) => {
     const active = pathname === path
     return (
       <ListRow
-        key={title}
+        key={path}
         title={title}
         icon={icon}
         iconTone={active ? 'accent' : 'neutral'}
         trailing={extra?.trailing}
-        onPress={() => go(nav)}
+        onPress={() => go(open)}
       />
     )
   }
@@ -138,14 +145,14 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
           onPress={() => go(() => router.navigate('/(tabs)'))}
           className="flex-1 flex-row items-center gap-2"
           accessibilityRole="link"
-          accessibilityLabel={`${identity.name}, home`}
+          accessibilityLabel={nav('homeLink', { name: identity.name })}
         >
           <StoreLogo uri={identity.logoUrl} name={identity.name} size={40} />
           <Text className="font-display text-lg font-extrabold text-secondary-500 dark:text-primary-400 shrink" numberOfLines={1}>
             {identity.name}
           </Text>
         </Pressable>
-        <IconButton icon={X} label="Close menu" variant="tinted" size="sm" onPress={onClose} />
+        <IconButton icon={X} label={tr('close')} variant="tinted" size="sm" onPress={onClose} />
       </View>
 
       <View className="gap-5">
@@ -170,63 +177,63 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 </View>
               }
             />
-            {row('My account', CircleUser, '/account', () => router.navigate('/(tabs)/account'))}
-            {row('My orders', Package, '/orders', () => router.push('/orders'))}
-            {row('Notifications', Bell, '/notifications', () => router.push('/notifications'), {
+            {row(tr('myAccount'), CircleUser, '/account', () => router.navigate('/(tabs)/account'))}
+            {row(tr('myOrders'), Package, '/orders', () => router.push('/orders'))}
+            {row(tr('notifications'), Bell, '/notifications', () => router.push('/notifications'), {
               trailing: unread > 0 ? <Badge label={unread > 99 ? '99+' : String(unread)} tone="accent" solid size="sm" /> : null,
             })}
-            {row('Notification settings', BellRing, '/account/notifications', () => router.push('/account/notifications'))}
+            {row(tr('notificationSettings'), BellRing, '/account/notifications', () => router.push('/account/notifications'))}
           </ListGroup>
         ) : (
           <ListGroup>
-            <ListRow key="login" title="Sign in" icon={LogIn} iconTone="accent" onPress={() => go(() => router.push('/(auth)/login'))} />
-            <ListRow key="signup" title="Create account" icon={UserPlus} onPress={() => go(() => router.push('/(auth)/signup'))} />
-            <ListRow key="business" title="Business sign in" icon={Briefcase} onPress={() => go(() => router.push('/(auth)/business-login'))} />
-            {row('Notification settings', BellRing, '/account/notifications', () => router.push('/account/notifications'))}
+            <ListRow key="login" title={tr('signIn')} icon={LogIn} iconTone="accent" onPress={() => go(() => router.push('/(auth)/login'))} />
+            <ListRow key="signup" title={tr('createAccount')} icon={UserPlus} onPress={() => go(() => router.push('/(auth)/signup'))} />
+            <ListRow key="business" title={tr('businessSignIn')} icon={Briefcase} onPress={() => go(() => router.push('/(auth)/business-login'))} />
+            {row(tr('notificationSettings'), BellRing, '/account/notifications', () => router.push('/account/notifications'))}
           </ListGroup>
         )}
 
         {business.approved ? (
-          <ListGroup title="Business">
-            {row('My quotes', FileText, '/account/quotes', () => router.push('/account/quotes'))}
-            {row('New quote', FilePlus2, '/account/quotes/new', () => router.push('/account/quotes/new'))}
-            {row('Company', Building2, '/account', () => router.navigate('/(tabs)/account'))}
-            {row('Signed-in devices', MonitorSmartphone, '/account/sessions', () => router.push('/account/sessions'))}
+          <ListGroup title={tr('business')}>
+            {row(tr('myQuotes'), FileText, '/account/quotes', () => router.push('/account/quotes'))}
+            {row(tr('newQuote'), FilePlus2, '/account/quotes/new', () => router.push('/account/quotes/new'))}
+            {row(tr('company'), Building2, '/account', () => router.navigate('/(tabs)/account'))}
+            {row(tr('devices'), MonitorSmartphone, '/account/sessions', () => router.push('/account/sessions'))}
           </ListGroup>
         ) : null}
 
-        <ListGroup title="Shop">
-          {row('Home', House, '/', () => router.navigate('/(tabs)'))}
-          {row('Products', ShoppingBag, '/products', () => router.navigate('/(tabs)/products'))}
-          {row('Categories', LayoutGrid, '/categories', () => router.push('/categories'))}
-          {row('Brands', Tag, '/brands', () => router.push('/brands'))}
-          {row('Compare', GitCompareArrows, '/compare', () => router.push('/compare'))}
+        <ListGroup title={tr('shop')}>
+          {row(tr('home'), House, '/', () => router.navigate('/(tabs)'))}
+          {row(tr('products'), ShoppingBag, '/products', () => router.navigate('/(tabs)/products'))}
+          {row(tr('categories'), LayoutGrid, '/categories', () => router.push('/categories'))}
+          {row(tr('brands'), Tag, '/brands', () => router.push('/brands'))}
+          {row(tr('compare'), GitCompareArrows, '/compare', () => router.push('/compare'))}
         </ListGroup>
 
-        <ListGroup title="Cart and wishlist">
-          {row('Cart', ShoppingCart, '/cart', () => router.navigate('/(tabs)/cart'), {
+        <ListGroup title={tr('cartAndWishlist')}>
+          {row(tr('cart'), ShoppingCart, '/cart', () => router.navigate('/(tabs)/cart'), {
             trailing: cartCount > 0 ? <Badge label={String(cartCount)} tone="accent" solid size="sm" /> : null,
           })}
-          {row('Wishlist', Heart, '/wishlist', () => router.navigate('/(tabs)/wishlist'), {
+          {row(tr('wishlist'), Heart, '/wishlist', () => router.navigate('/(tabs)/wishlist'), {
             trailing: wishlistCount > 0 ? <Badge label={String(wishlistCount)} tone="danger" solid size="sm" /> : null,
           })}
         </ListGroup>
 
-        <ListGroup title="Help and info">
-          {row('About us', Info, '/info/about', () => router.push('/info/about'))}
-          {row('Contact', Mail, '/info/contact', () => router.push('/info/contact'))}
-          {row('Support', LifeBuoy, '/info/support', () => router.push('/info/support'))}
-          {row('Return policy', RotateCcw, '/info/return-policy', () => router.push('/info/return-policy'))}
-          {row('Legal', FileText, '/legal', () => router.push('/legal'))}
+        <ListGroup title={tr('help')}>
+          {row(tr('about'), Info, '/info/about', () => router.push('/info/about'))}
+          {row(tr('contact'), Mail, '/info/contact', () => router.push('/info/contact'))}
+          {row(tr('support'), LifeBuoy, '/info/support', () => router.push('/info/support'))}
+          {row(tr('returnPolicy'), RotateCcw, '/info/return-policy', () => router.push('/info/return-policy'))}
+          {row(tr('legal'), FileText, '/legal', () => router.push('/legal'))}
         </ListGroup>
 
-        <ListGroup title="Theme">
+        <ListGroup title={common('theme.label')}>
           <ThemePicker key="theme" />
         </ListGroup>
 
         {user ? (
           <ListGroup>
-            <ListRow key="logout" title="Sign out" icon={LogOut} destructive chevron={false} onPress={() => go(() => void handleLogout())} />
+            <ListRow key="logout" title={tr('signOut')} icon={LogOut} destructive chevron={false} onPress={() => go(() => void handleLogout())} />
           </ListGroup>
         ) : null}
       </View>

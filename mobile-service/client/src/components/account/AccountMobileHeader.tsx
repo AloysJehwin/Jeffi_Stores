@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native'
 import { cn, elevationClass, Text, useElevation } from '../../ui'
 import { Image } from 'expo-image'
 import { usePathname, useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { isNavActive, useAccountNavItems, useAccountUser, type AccountNavItem } from './hooks'
 import { accent, useTokens } from '../../theme'
 
@@ -38,6 +39,7 @@ function AccountTabRow({ items }: { items: AccountNavItem[] }) {
 
 /** The green account header + the overlapping icon tab bar (scrolls with the page; TopNav stays above). */
 export default function AccountMobileHeader() {
+  const tr = useTranslations('mobile.profile')
   const router = useRouter()
   const user = useAccountUser()
   const items = useAccountNavItems()
@@ -49,9 +51,9 @@ export default function AccountMobileHeader() {
   return (
     <>
       <View className="bg-accent-500 pt-8 pb-16 px-4">
-        <Text className="text-lg font-semibold text-white/80 mb-4">My Account</Text>
+        <Text className="text-lg font-semibold text-white/80 mb-4">{tr('myAccountHeading')}</Text>
         <View className="flex-row items-center gap-4">
-          <Pressable onPress={() => router.navigate('/(tabs)/account')} accessibilityRole="button" accessibilityLabel="My account" className="w-16 h-16 rounded-full overflow-hidden">
+          <Pressable onPress={() => router.navigate('/(tabs)/account')} accessibilityRole="button" accessibilityLabel={tr('myAccountA11y')} className="w-16 h-16 rounded-full overflow-hidden">
             {user.avatarUrl ? (
               <Image source={{ uri: user.avatarUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
             ) : (

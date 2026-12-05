@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { googleAuth, googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp, type OtpChannel } from '../../src/api/auth'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
 import { ChannelChips } from '../../src/components/account/ChannelChips'
@@ -16,6 +17,9 @@ type Mode = 'phone' | 'email'
 
 export default function LoginScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.auth')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   useLeaveIfSignedIn()
   const { flags, loaded } = useFeatureFlagsState()
   const signOut = useSignOut()
@@ -61,7 +65,7 @@ export default function LoginScreen() {
         setShowPhoneModal(true)
       } else done()
     } catch (err: any) {
-      setError(err?.message || 'Google sign-in failed')
+      setError(err?.message || tr('errors.googleFailed'))
     } finally {
       setGoogleLoading(false)
     }
@@ -71,8 +75,8 @@ export default function LoginScreen() {
     setError('')
     const byPhone = mode === 'phone'
     const address = email.trim()
-    if (byPhone && phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
-    if (!byPhone && !/^\S+@\S+\.\S+$/.test(address)) return setError('Enter a valid email address')
+    if (byPhone && phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (!byPhone && !/^\S+@\S+\.\S+$/.test(address)) return setError(common('validation.email'))
     setIsLoading(true)
     try {
       const res = await requestOtp(
@@ -93,7 +97,7 @@ export default function LoginScreen() {
           router.replace({ pathname: '/(auth)/signup', params: byPhone ? { from: 'login', phone } : { email: address, from: 'login' } })
           return
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || shared('errors.sendOtpFailed'))
       }
       router.push({
         pathname: '/(auth)/otp',
@@ -106,17 +110,16 @@ export default function LoginScreen() {
         },
       })
     } catch (err: any) {
-      setError(err?.message || 'Failed to send OTP')
+      setError(err?.message || shared('errors.sendOtpFailed'))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const subtitle =
-    mode === 'phone' ? 'Enter your mobile number and we’ll send you a code.' : 'Enter your email and we’ll send you a code.'
+  const subtitle = mode === 'phone' ? tr('login.subtitlePhone') : tr('login.subtitleEmail')
 
   return (
-    <AuthScreen title="Login or sign up" subtitle={mode ? subtitle : undefined}>
+    <AuthScreen title={tr('login.title')} subtitle={mode ? subtitle : undefined}>
       {mode === null ? (
         <View className="gap-4">
           <Skeleton height={56} rounded="rounded-2xl" />
@@ -129,8 +132,8 @@ export default function LoginScreen() {
               <PhoneField
                 value={phone}
                 onChange={setPhone}
-                accessibilityLabel="Mobile number"
-                placeholder="Mobile number"
+                accessibilityLabel={tr('mobileNumber')}
+                placeholder={tr('mobileNumber')}
                 keyboardType="number-pad"
                 autoFocus
                 clearable
@@ -138,34 +141,34 @@ export default function LoginScreen() {
                 onSubmitEditing={handleContinue}
               />
               {phoneChannels.length > 1 ? (
-                <ChannelChips label="Get the code on" options={phoneChannels} value={activeChannel} onChange={setChannel} />
+                <ChannelChips label={tr('getCodeOn')} options={phoneChannels} value={activeChannel} onChange={setChannel} />
               ) : (
-                <Caption className="mt-2">We’ll send the code on {activeChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'}.</Caption>
+                <Caption className="mt-2">{tr('login.codeOn', { channel: activeChannel === 'whatsapp' ? 'WhatsApp' : 'SMS' })}</Caption>
               )}
             </View>
           ) : (
             <TextField
               value={email}
               onChangeText={setEmail}
-              accessibilityLabel="Email address"
+              accessibilityLabel={tr('emailAddress')}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
               autoFocus
               autoComplete="email"
               textContentType="emailAddress"
-              placeholder="Email address"
+              placeholder={tr('emailAddress')}
               returnKeyType="done"
               onSubmitEditing={handleContinue}
             />
           )}
 
           <FieldError message={error} />
-          <Button label="Continue" loadingLabel="Sending code…" loading={isLoading} onPress={handleContinue} />
+          <Button label={common('actions.continue')} loadingLabel={tr('sendingCode')} loading={isLoading} onPress={handleContinue} />
 
           {phoneFirst ? (
             <TextButton
-              label={mode === 'phone' ? 'Use email instead' : 'Use mobile number instead'}
+              label={mode === 'phone' ? tr('login.useEmail') : tr('login.useMobile')}
               onPress={() => {
                 setError('')
                 setMode(mode === 'phone' ? 'email' : 'phone')
@@ -173,12 +176,15 @@ export default function LoginScreen() {
             />
           ) : null}
 
-          {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label="Continue with Google" loading={googleLoading} onPress={handleGoogle} />}
+          {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label={tr('continueGoogle')} loading={googleLoading} onPress={handleGoogle} />}
           <Text className="text-center text-sm text-foreground-secondary">
-            Buying for a business?{' '}
-            <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/business-login')}>
-              Business sign in
-            </Text>
+            {tr.rich('login.business', {
+              link: chunks => (
+                <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/business-login')}>
+                  {chunks}
+                </Text>
+              ),
+            })}
           </Text>
           <TermsNote />
         </View>
@@ -187,7 +193,7 @@ export default function LoginScreen() {
       {showPhoneModal && (
         <PhoneVerifyModal
           requiresPolicy={phoneRequiresPolicy}
-          title={phoneRequiresPolicy ? 'Almost there' : undefined}
+          title={phoneRequiresPolicy ? tr('almostThere') : undefined}
           onVerified={() => {
             setShowPhoneModal(false)
             done()

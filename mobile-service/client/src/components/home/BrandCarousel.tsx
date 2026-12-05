@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { Image } from 'expo-image'
 import { Card, Rail, Text } from '../../ui'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { Grid, SectionHeading } from './layout'
 import { openHref } from '../../lib/links'
 import type { SectionProps } from '../../types/home'
@@ -9,6 +10,7 @@ import type { SectionProps } from '../../types/home'
 // Mirror of controller-service components/visitor/home/BrandCarousel.tsx.
 export default function BrandCarousel({ section, data }: SectionProps) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home.brands')
   const brands = data.topBrands
   if (brands.length === 0) return null
 
@@ -16,7 +18,7 @@ export default function BrandCarousel({ section, data }: SectionProps) {
     <Card
       key={brand.id}
       onPress={() => openHref(router, `/brands/${brand.slug}`)}
-      accessibilityLabel={`${brand.name}, ${brand.product_count} items`}
+      accessibilityLabel={tr('itemLabel', { name: brand.name, count: Number(brand.product_count) })}
       padded={false}
       wrapperClassName="flex-1"
       className="flex-1 items-center gap-2 p-3"
@@ -33,7 +35,7 @@ export default function BrandCarousel({ section, data }: SectionProps) {
       <Text numberOfLines={2} className="text-center text-[11px] font-semibold text-foreground" style={{ lineHeight: 14 }}>
         {brand.name}
       </Text>
-      <Text className="text-[11px] text-foreground-muted">{brand.product_count} items</Text>
+      <Text className="text-[11px] text-foreground-muted">{tr('items', { count: Number(brand.product_count) })}</Text>
     </Card>
   ))
 

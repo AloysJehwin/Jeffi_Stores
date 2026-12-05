@@ -1,4 +1,5 @@
 import { api } from './client'
+import { getTranslations } from '../i18n'
 import type { CardProduct } from '../types/home'
 
 // Product page calls; same routes and payloads as the web PDP and its client components.
@@ -211,12 +212,16 @@ export async function startBuyNow(input: {
         buyUnit: input.buyUnit ?? null,
       }),
     })
-    if (!data.intent) return { ok: false, error: data.error || 'Failed to start checkout' }
+    if (!data.intent) {
+      const tr = getTranslations('mobile.product')
+      return { ok: false, error: data.error || tr('checkout.failed') }
+    }
     return { ok: true, intent: data.intent }
   } catch (e) {
-    if (e instanceof TypeError) return { ok: false, error: 'Could not reach the server. Please try again.' }
+    const tr = getTranslations('mobile.product')
+    if (e instanceof TypeError) return { ok: false, error: tr('checkout.unreachable') }
     const msg = e instanceof Error ? e.message : ''
-    return { ok: false, error: msg && !/^HTTP \d+$/.test(msg) ? msg : 'Failed to start checkout' }
+    return { ok: false, error: msg && !/^HTTP \d+$/.test(msg) ? msg : tr('checkout.failed') }
   }
 }
 

@@ -1,3 +1,4 @@
+import { getTranslations } from '../i18n'
 import { api } from './client'
 
 // The rows GET /api/cart returns (same shape the web's CartContext reads). Numeric columns can arrive as strings.
@@ -184,10 +185,15 @@ export async function getReviewCoupon(): Promise<{ id: string; code: string; dis
   return data?.coupon ?? null
 }
 
+function startFailed() {
+  const tr = getTranslations('mobile.checkout')
+  return tr('startFailed')
+}
+
 /** Signed checkout intent for the whole cart (the web's "Proceed to Checkout"). */
 export async function createCartIntent(): Promise<string> {
   const data = await api<{ intent?: string }>('/api/checkout/intents', { method: 'POST', body: JSON.stringify({ mode: 'cart' }) })
-  if (!data?.intent) throw new Error('Failed to start checkout')
+  if (!data?.intent) throw new Error(startFailed())
   return data.intent
 }
 
@@ -211,7 +217,7 @@ export async function createBuyNowIntent(input: {
       buyUnit: input.buyUnit ?? null,
     }),
   })
-  if (!data?.intent) throw new Error('Failed to start checkout')
+  if (!data?.intent) throw new Error(startFailed())
   return data.intent
 }
 

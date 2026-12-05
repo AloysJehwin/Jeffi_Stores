@@ -1,6 +1,7 @@
 import { memo, useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { RotateCw } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Text, cn } from '../../ui'
 import { languageLabel, type SupportMessage } from '../../types/support'
 import AttachmentView from './AttachmentView'
@@ -55,6 +56,7 @@ interface Props {
 }
 
 function MessageBubble({ m, mine, label, showTicks, maxWidth, onRetry, onDecide, onChip, onOrder }: Props) {
+  const tr = useTranslations('mobile.chat')
   const [showOriginal, setShowOriginal] = useState(false)
 
   if (m.sender === 'system') {
@@ -97,7 +99,7 @@ function MessageBubble({ m, mine, label, showTicks, maxWidth, onRetry, onDecide,
           <View className={cn('mt-0.5 flex-row items-center justify-end gap-1', onlyMedia && 'px-1.5 pb-0.5')}>
             {m.original ? (
               <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setShowOriginal(v => !v)} className="mr-auto shrink pr-2">
-                <Text className={cn('text-[10px] underline', meta)}>{showOriginal ? 'Show translation' : `Translated from ${languageLabel(m.original.lang)} · Show original`}</Text>
+                <Text className={cn('text-[10px] underline', meta)}>{showOriginal ? tr('message.showTranslation') : tr('message.translatedFrom', { language: languageLabel(m.original.lang) })}</Text>
               </Pressable>
             ) : null}
             <Text className={cn('text-[10px]', meta)}>{timeLabel(m.at)}</Text>
@@ -107,17 +109,17 @@ function MessageBubble({ m, mine, label, showTicks, maxWidth, onRetry, onDecide,
         {failed ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Not sent. Tap to retry"
+            accessibilityLabel={tr('message.notSentRetry')}
             disabled={!onRetry}
             hitSlop={8}
             onPress={() => onRetry?.(m)}
             className="mt-0.5 flex-row items-center gap-1"
           >
-            <Text className="text-[11px] text-red-600 dark:text-red-400">{m.error || 'Not sent'}</Text>
+            <Text className="text-[11px] text-red-600 dark:text-red-400">{m.error || tr('message.notSent')}</Text>
             {onRetry ? (
               <>
                 <RotateCw size={12} color="#dc2626" />
-                <Text className="text-[11px] font-semibold text-red-600 dark:text-red-400">Retry</Text>
+                <Text className="text-[11px] font-semibold text-red-600 dark:text-red-400">{tr('message.retry')}</Text>
               </>
             ) : null}
           </Pressable>

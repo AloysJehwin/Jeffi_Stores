@@ -4,12 +4,15 @@ import { useRouter } from 'expo-router'
 import { useColorScheme } from 'nativewind'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Gift } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { getAccountCoupons, getLoyalty, redeemPoints, type AccountCoupon, type RewardsData, type RewardsHistoryEntry } from '../../src/api/account'
 import Gradient from '../../src/components/account/Gradient'
 import { useInfiniteList, useRequireAuth, type InfiniteList } from '../../src/components/account/hooks'
 import { InfiniteFooter } from '../../src/components/account/ui'
 import { showToast } from '../../src/stores/toastStore'
 import { couponTerms, formatExpiry } from '../../src/lib/coupons'
+import { getTranslations } from '../../src/i18n'
+import { fmtDate } from '../../src/lib/format'
 import {
   Badge, BodySmall, Button, Caption, Card, CardSegment, cn, Divider, elevationClass, EmptyState, Heading, Overline, Screen, SectionedList, Skeleton, Text, TextField, useElevation, type Tone,
 } from '../../src/ui'
@@ -35,25 +38,27 @@ const TABULAR = { fontVariant: ['tabular-nums' as const] }
 
 const formatMoney = (amount: number) =>
   amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const formatDate = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
 function historyLabel(e: RewardsHistoryEntry): string {
-  const order = e.orderNumber ? `order ${e.orderNumber}` : 'an order'
+  const tr = getTranslations('mobile.rewards')
+  const number = e.orderNumber
+  const code = e.couponCode
   switch (e.reason) {
     case 'order_earn':
-      return `Points for ${order}`
+      return number ? tr('history.earn', { number }) : tr('history.earnUnknown')
     case 'order_reversal':
-      return `Points taken back for ${order}`
+      return number ? tr('history.reversal', { number }) : tr('history.reversalUnknown')
     case 'redeem':
-      return e.couponCode ? `Redeemed for coupon ${e.couponCode}` : 'Redeemed for a coupon'
+      return code ? tr('history.redeemCode', { code }) : tr('history.redeem')
     case 'redeem_refund':
-      return e.couponCode ? `Points returned for coupon ${e.couponCode}` : 'Points returned'
+      return code ? tr('history.refundCode', { code }) : tr('history.refund')
     case 'referral':
-      return 'Reward for referring a friend'
+      return tr('history.referral')
     case 'referral_reversal':
-      return "Referral reward taken back (your friend's order was returned)"
+      return tr('history.referralReversal')
     default:
-      return 'Adjustment by the store'
+      return tr('history.adjustment')
   }
 }
 
@@ -61,6 +66,7 @@ function TierCard({ data }: { data: RewardsData }) {
   const { colorScheme } = useColorScheme()
   const dark = colorScheme === 'dark'
   const shadow = useElevation('raised')
+  const tr = useTranslations('mobile.rewards')
   const tier = TIER_STYLES[data.tier.key] ?? TIER_STYLES.bronze
   const currentMin = data.program.tiers.find(x => x.key === data.tier.key)?.minPoints ?? 0
   const span = data.nextTier ? Math.max(1, data.nextTier.minPoints - currentMin) : 1
@@ -72,27 +78,28 @@ function TierCard({ data }: { data: RewardsData }) {
       <View className="p-5">
         <View className="flex-row items-center justify-between gap-3">
           <View className="px-3 py-1 rounded-full bg-white/60 dark:bg-black/30">
-            <Text className={`text-xs font-semibold ${tier.text}`}>{data.tier.name} tier</Text>
+            <Text className={`text-xs font-semibold ${tier.text}`}>{tr('tier.name', { name: data.tier.name })}</Text>
           </View>
-          {data.tier.multiplier > 1 && <Text className={`text-xs font-medium opacity-80 ${tier.text}`}>{data.tier.multiplier}x points</Text>}
+          {data.tier.multiplier > 1 && <Text className={`text-xs font-medium opacity-80 ${tier.text}`}>{tr('tier.multiplier', { multiplier: data.tier.multiplier })}</Text>}
         </View>
         <Text className={`mt-4 font-display text-4xl font-extrabold ${tier.text}`} style={TABULAR}>
           {Math.max(0, data.points).toLocaleString('en-IN')}
         </Text>
-        <Text className={`text-sm opacity-80 ${tier.text}`}>points available, worth {formatMoney(Math.max(0, data.points) * data.program.pointValue)}</Text>
+        <Text className={`text-sm opacity-80 ${tier.text}`}>{tr('tier.available', { amount: formatMoney(Math.max(0, data.points) * data.program.pointValue) })}</Text>
         <View className="mt-5">
           <View className="h-2 rounded-full bg-white/50 dark:bg-black/30 overflow-hidden">
             <View className={`h-full rounded-full opacity-70 ${tier.bar}`} style={{ width: `${progress}%` }} />
           </View>
           <Text className={`mt-2 text-sm opacity-80 ${tier.text}`}>
-            {data.nextTier ? `${data.nextTier.pointsToGo.toLocaleString('en-IN')} more points to reach ${data.nextTier.name}` : 'You are at the highest tier'}
+            {data.nextTier ? tr('tier.toNext', { points: data.nextTier.pointsToGo.toLocaleString('en-IN'), tier: data.nextTier.name }) : tr('tier.highest')}
           </Text>
         </View>
         {data.pending.points > 0 && (
           <View className="mt-4 border-t border-black/10 dark:border-white/20 pt-3">
             <Text className={`text-sm opacity-80 ${tier.text}`}>
-              {data.pending.points.toLocaleString('en-IN')} points on the way
-              {data.pending.nextCreditAt ? `, the next from ${formatDate(data.pending.nextCreditAt)}` : ''}.
+              {data.pending.nextCreditAt
+                ? tr('tier.pendingNext', { points: data.pending.points.toLocaleString('en-IN'), date: formatDate(data.pending.nextCreditAt) })
+                : tr('tier.pending', { points: data.pending.points.toLocaleString('en-IN') })}
             </Text>
           </View>
         )}
@@ -102,6 +109,7 @@ function TierCard({ data }: { data: RewardsData }) {
 }
 
 function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () => void }) {
+  const tr = useTranslations('mobile.rewards')
   const [input, setInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const { minRedeemPoints, pointValue } = data.program
@@ -114,12 +122,12 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
     setSubmitting(true)
     try {
       const res = await redeemPoints(points)
-      if (!res.ok) return showToast(res.data?.error || 'Could not redeem points', 'error')
-      showToast(`Coupon ${res.data.code} is ready`, 'success')
+      if (!res.ok) return showToast(res.data?.error || tr('redeem.failed'), 'error')
+      showToast(tr('redeem.ready', { code: String(res.data.code) }), 'success')
       setInput('')
       onRedeemed()
     } catch {
-      showToast('Could not redeem points', 'error')
+      showToast(tr('redeem.failed'), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -127,23 +135,23 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
 
   return (
     <Card>
-      <Heading>Redeem points</Heading>
+      <Heading>{tr('redeem.title')}</Heading>
       <BodySmall className="mt-1">
-        Turn points into a coupon. Each point is worth {formatMoney(pointValue)}, from {minRedeemPoints.toLocaleString('en-IN')} points.
+        {tr('redeem.intro', { value: formatMoney(pointValue), points: minRedeemPoints.toLocaleString('en-IN') })}
       </BodySmall>
       {canRedeem ? (
         <View className="mt-4 gap-3">
           <TextField
-            label="Points to redeem"
+            label={tr('redeem.label')}
             keyboardType="number-pad"
             value={input}
             onChangeText={v => setInput(v.replace(/\D/g, '').slice(0, 7))}
             placeholder={String(minRedeemPoints)}
-            error={input !== '' && !valid ? (points > data.points ? 'You do not have that many points' : `Enter at least ${minRedeemPoints.toLocaleString('en-IN')} points`) : null}
+            error={input !== '' && !valid ? (points > data.points ? tr('redeem.tooMany') : tr('redeem.atLeast', { points: minRedeemPoints.toLocaleString('en-IN') })) : null}
           />
           <Button
-            label={valid ? `Get ${formatMoney(points * pointValue)} coupon` : 'Get coupon'}
-            loadingLabel="Creating coupon"
+            label={valid ? tr('redeem.getAmount', { amount: formatMoney(points * pointValue) }) : tr('redeem.get')}
+            loadingLabel={tr('redeem.creating')}
             loading={submitting}
             disabled={!valid}
             icon={Gift}
@@ -152,7 +160,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
           />
         </View>
       ) : (
-        <Text className="mt-4 text-sm text-foreground-muted">You need {(minRedeemPoints - Math.max(0, data.points)).toLocaleString('en-IN')} more points to redeem.</Text>
+        <Text className="mt-4 text-sm text-foreground-muted">{tr('redeem.need', { points: (minRedeemPoints - Math.max(0, data.points)).toLocaleString('en-IN') })}</Text>
       )}
     </Card>
   )
@@ -162,38 +170,39 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
 type RewardsSection = { key: 'coupons'; data: AccountCoupon[] } | { key: 'history'; data: RewardsHistoryEntry[] }
 
 // No clipboard module in the app: the share sheet offers Copy.
-const copyCode = (code: string) => Share.share({ message: code }).catch(() => showToast('Could not copy the code', 'error'))
+const copyCode = (code: string) =>
+  Share.share({ message: code }).catch(() => {
+    const tr = getTranslations('mobile.rewards')
+    showToast(tr('coupons.copyFailed'), 'error')
+  })
 
-const COUPON_STATUS: Record<AccountCoupon['status'], { label: string; tone: Tone }> = {
-  usable: { label: 'Ready to use', tone: 'success' },
-  used: { label: 'Used', tone: 'neutral' },
-  expired: { label: 'Expired', tone: 'danger' },
-}
-const COUPON_SOURCE: Record<AccountCoupon['source'], string> = { game: 'Won in the rewards game', loyalty: 'Redeemed points', store: 'From the store' }
+// i18n-keys: mobile.rewards.coupons.status.* mobile.rewards.coupons.source.*
+const COUPON_TONE: Record<AccountCoupon['status'], Tone> = { usable: 'success', used: 'neutral', expired: 'danger' }
 
 // Mirror of controller-service components/visitor/account/AccountCoupons.tsx.
 function CouponRow({ c }: { c: AccountCoupon }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.rewards')
   const usable = c.status === 'usable'
-  const status = COUPON_STATUS[c.status]
-  const source = c.source === 'store' ? (c.label ?? COUPON_SOURCE.store) : COUPON_SOURCE[c.source]
-  const expiry = c.validUntil ? ` · ${new Date(c.validUntil) <= new Date() ? 'expired' : 'valid till'} ${formatExpiry(c.validUntil)}` : ''
+  const source = c.source === 'store' ? (c.label ?? tr('coupons.source.store')) : tr(`coupons.source.${c.source}`)
+  const dated = c.validUntil ? { source, date: formatExpiry(c.validUntil) } : null
+  const meta = !dated ? source : new Date(c.validUntil!) <= new Date() ? tr('coupons.expiredOn', dated) : tr('coupons.validTill', dated)
   return (
     <View className="rounded-field border-2 border-dashed border-border-default px-4 py-3">
       <View className="flex-row flex-wrap items-center gap-2">
         <Text className={cn('font-mono font-semibold', usable ? 'text-foreground' : 'text-foreground-muted line-through')}>{c.code}</Text>
-        <Badge label={status.label} tone={status.tone} size="sm" />
+        <Badge label={tr(`coupons.status.${c.status}`)} tone={COUPON_TONE[c.status]} size="sm" />
       </View>
       <Text className="mt-0.5 text-xs text-foreground-secondary">{couponTerms(c, { expiry: false })}</Text>
-      <Text className="text-xs text-foreground-muted">{`${source}${expiry}`}</Text>
+      <Text className="text-xs text-foreground-muted">{meta}</Text>
       {usable ? (
         <View className="mt-3 flex-row gap-2">
-          <Button label="Copy" icon={Copy} variant="secondary" size="sm" block={false} accessibilityLabel={`Copy coupon ${c.code}`} onPress={() => copyCode(c.code)} />
+          <Button label={tr('coupons.copy')} icon={Copy} variant="secondary" size="sm" block={false} accessibilityLabel={tr('coupons.copyA11y', { code: c.code })} onPress={() => copyCode(c.code)} />
           <Button
-            label="Apply in cart"
+            label={tr('coupons.apply')}
             size="sm"
             block={false}
-            accessibilityLabel={`Apply coupon ${c.code} in your cart`}
+            accessibilityLabel={tr('coupons.applyA11y', { code: c.code })}
             onPress={() => router.navigate({ pathname: '/(tabs)/cart', params: { coupon: c.code } })}
           />
         </View>
@@ -204,10 +213,11 @@ function CouponRow({ c }: { c: AccountCoupon }) {
 
 /** The coupons alone, when the points programme is off or not open to this account. */
 function CouponsCard({ coupons }: { coupons: AccountCoupon[] }) {
+  const tr = useTranslations('mobile.rewards')
   return (
     <Card>
-      <Heading>Your coupons</Heading>
-      <BodySmall className="mt-1">Apply one in your cart, or enter the code in the coupon box at checkout.</BodySmall>
+      <Heading>{tr('coupons.title')}</Heading>
+      <BodySmall className="mt-1">{tr('coupons.intro')}</BodySmall>
       <View className="mt-4 gap-3">
         {coupons.map(c => (
           <CouponRow key={c.id} c={c} />
@@ -233,45 +243,48 @@ function HistoryRow({ e }: { e: RewardsHistoryEntry }) {
 }
 
 function SectionTop({ section, history }: { section: RewardsSection; history: InfiniteList<RewardsHistoryEntry> }) {
+  const tr = useTranslations('mobile.rewards')
   if (section.key === 'coupons') {
     return (
       <CardSegment position="top" className="px-4 pb-4 pt-4">
-        <Heading>Your coupons</Heading>
-        <BodySmall className="mt-1">Apply one in your cart, or enter the code in the coupon box at checkout.</BodySmall>
+        <Heading>{tr('coupons.title')}</Heading>
+        <BodySmall className="mt-1">{tr('coupons.intro')}</BodySmall>
       </CardSegment>
     )
   }
   const empty = (history.total ?? 0) === 0 && !history.loading
   return (
     <CardSegment position="top" className={cn('px-4 pt-4', !empty && 'pb-3')}>
-      <Heading>Points history</Heading>
-      {empty ? <Text className="mt-3 text-sm text-foreground-muted">No points yet. They appear here after your first delivered order.</Text> : null}
+      <Heading>{tr('history.title')}</Heading>
+      {empty ? <Text className="mt-3 text-sm text-foreground-muted">{tr('history.empty')}</Text> : null}
     </CardSegment>
   )
 }
 
 function SectionBottom({ section, history }: { section: RewardsSection; history: InfiniteList<RewardsHistoryEntry> }) {
+  const tr = useTranslations('mobile.rewards')
   if (section.key === 'coupons') return <CardSegment position="bottom" className="mb-4 px-4 pb-4">{null}</CardSegment>
   return (
     <CardSegment position="bottom" className="px-4 pb-4">
-      <InfiniteFooter shown={history.rows.length} list={history} noun="entries" />
+      <InfiniteFooter shown={history.rows.length} list={history} noun={tr('history.noun')} />
     </CardSegment>
   )
 }
 
 function HowItWorks({ program }: { program: RewardsData['program'] }) {
+  const tr = useTranslations('mobile.rewards')
   const points = [
-    `Earn 1 point for every ${formatMoney(program.rupeesPerPoint)} you spend on online orders.`,
-    program.creditDelayDays > 0 ? `Points are added ${program.creditDelayDays} days after your order is delivered.` : 'Points are added once your order is delivered.',
-    'Returned or cancelled orders do not earn points.',
-    'Your tier is based on all the points you have earned, and redeeming never lowers it.',
+    tr('how.earn', { amount: formatMoney(program.rupeesPerPoint) }),
+    program.creditDelayDays > 0 ? tr('how.delay', { days: program.creditDelayDays }) : tr('how.onDelivery'),
+    tr('how.returns'),
+    tr('how.tier'),
   ]
   return (
     <Card>
-      <Heading>How it works</Heading>
+      <Heading>{tr('how.title')}</Heading>
       <View className="mt-3 gap-1.5">
-        {points.map(p => (
-          <View key={p} className="flex-row gap-2 pl-1">
+        {points.map((p, i) => (
+          <View key={i} className="flex-row gap-2 pl-1">
             <Text className="text-sm text-foreground-secondary">•</Text>
             <Text className="flex-1 text-sm text-foreground-secondary">{p}</Text>
           </View>
@@ -279,8 +292,8 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
       </View>
       <View className="mt-4">
         <View className="flex-row py-2">
-          {['Tier', 'Points needed', 'Earning rate'].map((h, i) => (
-            <Overline key={h} className={i === 2 ? 'w-24' : 'flex-1 pr-4'}>
+          {[tr('how.columnTier'), tr('how.columnPoints'), tr('how.columnRate')].map((h, i) => (
+            <Overline key={i} className={i === 2 ? 'w-24' : 'flex-1 pr-4'}>
               {h}
             </Overline>
           ))}
@@ -345,6 +358,7 @@ function RewardsLoading() {
 
 export default function RewardsScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.rewards')
   const qc = useQueryClient()
   const user = useRequireAuth()
   const uid = user?.id ?? null
@@ -383,7 +397,7 @@ export default function RewardsScreen() {
 
   if (loading || unavailable || !data) {
     return (
-      <Screen title="Rewards">
+      <Screen title={tr('title')}>
         {loading || couponsQ.isLoading ? (
           <RewardsLoading />
         ) : !failed && coupons.length > 0 ? (
@@ -392,8 +406,8 @@ export default function RewardsScreen() {
           <EmptyState
             fill
             icon={Gift}
-            title={failed ? 'Could not load your rewards' : 'Rewards are not available for this account'}
-            actionLabel="Back to my account"
+            title={failed ? tr('loadFailed') : tr('unavailable')}
+            actionLabel={tr('backToAccount')}
             onAction={() => router.navigate('/(tabs)/account')}
           />
         )}
@@ -402,7 +416,7 @@ export default function RewardsScreen() {
   }
 
   return (
-    <Screen title="Rewards" mode="none">
+    <Screen title={tr('title')} mode="none">
       <SectionedList<AccountCoupon | RewardsHistoryEntry, RewardsSection>
         sections={sections}
         keyboard

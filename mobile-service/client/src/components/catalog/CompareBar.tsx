@@ -2,6 +2,7 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslations } from 'use-intl'
 import { ImageIcon, Plus, X } from 'lucide-react-native'
 import { Button, Text, TextButton, elevationClass, useElevation } from '../../ui'
 import { absUrl } from '../../lib/links'
@@ -18,10 +19,11 @@ function useOpenCompare() {
 
 function Thumb({ p, size, onRemove, bordered }: { p: CompareProduct; size: number; onRemove: () => void; bordered: string }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.compare')
   const src = absUrl(p.image)
   // The badge is too small to tap on its own, so the whole thumbnail removes (hover-revealed on the web).
   return (
-    <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remove ${p.name} from compare`} className="relative shrink-0 active:opacity-70">
+    <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={tr('removeFromCompare', { name: p.name })} className="relative shrink-0 active:opacity-70">
       <View className={`overflow-hidden rounded-xl border ${bordered}`} style={{ width: size, height: size }}>
         {src ? (
           <Image recyclingKey={src} source={{ uri: src }} contentFit="contain" style={{ flex: 1, margin: size > 40 ? 4 : 2 }} />
@@ -43,6 +45,8 @@ function Thumb({ p, size, onRemove, bordered }: { p: CompareProduct; size: numbe
 
 export default function CompareBar() {
   const t = useTokens()
+  const tr = useTranslations('mobile.compare')
+  const common = useTranslations('common')
   const insets = useSafeAreaInsets()
   const shadow = useElevation('floating')
   const { compareList, removeFromCompare, clearCompare } = useCompareStore()
@@ -67,8 +71,8 @@ export default function CompareBar() {
         </ScrollView>
 
         <View className="shrink-0 flex-row items-center gap-3">
-          <TextButton label="Clear" tone="muted" onPress={clearCompare} />
-          <Button label="Compare Now" size="sm" block={false} onPress={() => open(compareList)} />
+          <TextButton label={common('actions.clear')} tone="muted" onPress={clearCompare} />
+          <Button label={tr('compareNow')} size="sm" block={false} onPress={() => open(compareList)} />
         </View>
       </View>
     </View>
@@ -76,6 +80,8 @@ export default function CompareBar() {
 }
 
 export function CompareStrip() {
+  const tr = useTranslations('mobile.compare')
+  const common = useTranslations('common')
   const { compareList, removeFromCompare, clearCompare } = useCompareStore()
   const open = useOpenCompare()
   if (compareList.length === 0) return null
@@ -101,9 +107,9 @@ export function CompareStrip() {
       </View>
 
       <View className="shrink-0 flex-row items-center gap-3">
-        <TextButton label="Clear" onPress={clearCompare} />
+        <TextButton label={common('actions.clear')} onPress={clearCompare} />
         <Button
-          label={`Compare${canCompare ? ` (${compareList.length})` : ''}`}
+          label={canCompare ? tr('compareCount', { count: compareList.length }) : tr('compare')}
           size="sm"
           block={false}
           disabled={!canCompare}

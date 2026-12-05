@@ -1,5 +1,6 @@
 import { Card, Text } from '../../ui'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import ProductCard from '../product/ProductCard'
 import { Grid } from '../home/layout'
 import { api } from '../../api/client'
@@ -7,7 +8,8 @@ import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { rowsToCards } from '../cart/cards'
 
 // Mirror of controller-service components/visitor/RecommendedProducts.tsx (newest products, boxed grid).
-export default function RecommendedProducts({ title = 'You Might Also Like', limit = 4 }: { title?: string; limit?: number }) {
+export default function RecommendedProducts({ title, limit = 4 }: { title?: string; limit?: number }) {
+  const tr = useTranslations('mobile.checkout')
   const { gstEnabled } = useStoreConfig().flags
   const { data } = useQuery({
     queryKey: ['products', 'newest', limit],
@@ -21,7 +23,7 @@ export default function RecommendedProducts({ title = 'You Might Also Like', lim
   return (
     <Card className="mt-8">
       <Text accessibilityRole="header" className="mb-4 font-display text-lg font-extrabold text-foreground">
-        {title}
+        {title ?? tr('recommended')}
       </Text>
       <Grid cols={2} gap={12} inset={17}>
         {products.map(p => (

@@ -5,6 +5,7 @@ import Animated, {
   Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming,
 } from 'react-native-reanimated'
 import Svg, { Circle, Path } from 'react-native-svg'
+import { useTranslations } from 'use-intl'
 import { status } from '../../theme'
 
 // Mirror of controller-service app/(storefront)/account/orders/confirmation/OrderCelebration.tsx.
@@ -53,6 +54,7 @@ function CheckmarkDraw({ animate }: { animate: boolean }) {
 }
 
 export default function OrderCelebration({ orderId, orderNumber }: { orderId: string; orderNumber: string }) {
+  const tr = useTranslations('mobile.confirmation')
   const reduced = useReducedMotion()
   const [animate] = useState(() => !seen.has(orderId) && !reduced)
   useEffect(() => {
@@ -71,12 +73,12 @@ export default function OrderCelebration({ orderId, orderNumber }: { orderId: st
         <View className="mb-4">
           <CheckmarkDraw animate={animate} />
         </View>
-        <Display className="mb-2 text-center">Order Confirmed!</Display>
+        <Display className="mb-2 text-center">{tr('celebration.title')}</Display>
         <Text className="mb-4 text-center text-foreground-secondary">
-          Thank you for your purchase. Your order has been successfully placed.
+          {tr('celebration.thanks')}
         </Text>
         <View className="items-center rounded-field bg-surface-elevated p-4">
-          <Text className="mb-1 text-sm text-foreground-secondary">Order Number</Text>
+          <Text className="mb-1 text-sm text-foreground-secondary">{tr('celebration.number')}</Text>
           <Text className="font-display text-2xl font-extrabold text-accent-600 dark:text-accent-400">{orderNumber}</Text>
         </View>
       </View>

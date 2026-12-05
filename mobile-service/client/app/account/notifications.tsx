@@ -3,6 +3,7 @@ import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgePercent, BellRing, Mail, MessageCircle, MessageSquare, Settings, Smartphone } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import {
   getNotificationPreferences, saveNotificationPreferences,
   type NotificationCategory, type NotificationChannel, type NotificationPreferences,
@@ -20,20 +21,22 @@ import {
 // Notification settings: the device permission, then categories × channels (signed in) or just this
 // install's offers consent (signed out).
 
-const CHANNELS: { id: NotificationChannel; label: string; icon: IconComponent }[] = [
-  { id: 'push', label: 'Push', icon: Smartphone },
-  { id: 'email', label: 'Email', icon: Mail },
+// A channel without a `label` is translated. i18n-keys: mobile.notificationSettings.channels.*
+const CHANNELS: { id: NotificationChannel; label?: string; icon: IconComponent }[] = [
+  { id: 'push', icon: Smartphone },
+  { id: 'email', icon: Mail },
   { id: 'sms', label: 'SMS', icon: MessageSquare },
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
 ]
 
 function PermissionNotice({ permission }: { permission: PushPermission | undefined }) {
+  const tr = useTranslations('mobile.notificationSettings')
   if (!permission) return null
   if (permission.granted) {
     return (
       <Notice tone="success" className="mb-6">
-        <Text className="text-sm leading-5 text-green-800 dark:text-green-300">Push notifications are on for this device.</Text>
-        <TextButton label="Manage in Android settings" onPress={() => void Linking.openSettings()} className="mt-1" />
+        <Text className="text-sm leading-5 text-green-800 dark:text-green-300">{tr('permissionOn')}</Text>
+        <TextButton label={tr('manage')} onPress={() => void Linking.openSettings()} className="mt-1" />
       </Notice>
     )
   }
@@ -41,16 +44,14 @@ function PermissionNotice({ permission }: { permission: PushPermission | undefin
   return (
     <Notice className="mb-6">
       <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-        {blocked
-          ? 'Notifications are off for this app in Android settings. Your inbox still gets every update.'
-          : 'Push notifications are off on this device. Your inbox still gets every update.'}
+        {blocked ? tr('blocked') : tr('off')}
       </Text>
       <View className="mt-3">
         <Button
           size="sm"
           block={false}
           icon={blocked ? Settings : BellRing}
-          label={blocked ? 'Open settings' : 'Turn on'}
+          label={blocked ? tr('openSettings') : tr('turnOn')}
           onPress={() => (blocked ? void Linking.openSettings() : openPushPrompt('settings'))}
         />
       </View>
@@ -59,6 +60,7 @@ function PermissionNotice({ permission }: { permission: PushPermission | undefin
 }
 
 function SignedOutSettings({ permission }: { permission: PushPermission | undefined }) {
+  const tr = useTranslations('mobile.notificationSettings')
   const router = useRouter()
   const qc = useQueryClient()
   const { data: offers = false } = useQuery({ queryKey: OFFERS_OPT_IN_KEY, queryFn: () => getDeviceOffersOptIn().then(v => v ?? false) })
@@ -70,24 +72,24 @@ function SignedOutSettings({ permission }: { permission: PushPermission | undefi
       if (on && permission && !permission.granted && !isBlocked(permission)) openPushPrompt('settings')
     } catch {
       qc.setQueryData(OFFERS_OPT_IN_KEY, !on)
-      toast.error("Couldn't save that. Try again.")
+      toast.error(tr('saveFailed'))
     }
   }
 
   return (
     <View className="gap-6">
-      <ListGroup title="This device">
+      <ListGroup title={tr('thisDevice')}>
         <ListRow
-          title="Offers on this device"
-          subtitle="Deals and price drops, even while you're signed out"
+          title={tr('offersTitle')}
+          subtitle={tr('offersSubtitle')}
           icon={BadgePercent}
-          trailing={<Switch value={offers} onChange={toggle} label="Offers on this device" />}
+          trailing={<Switch value={offers} onChange={toggle} label={tr('offersTitle')} />}
         />
       </ListGroup>
       <Notice>
-        <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">Sign in to choose how you get order updates and account alerts.</Text>
+        <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">{tr('signInNotice')}</Text>
         <View className="mt-3">
-          <Button size="sm" block={false} label="Sign in" onPress={() => router.push('/(auth)/login')} />
+          <Button size="sm" block={false} label={tr('signIn')} onPress={() => router.push('/(auth)/login')} />
         </View>
       </Notice>
     </View>
@@ -95,6 +97,7 @@ function SignedOutSettings({ permission }: { permission: PushPermission | undefi
 }
 
 export default function NotificationSettingsScreen() {
+  const tr = useTranslations('mobile.notificationSettings')
   const qc = useQueryClient()
   const userId = useAuthStore(s => s.user?.id ?? null)
   const authLoading = useAuthStore(s => s.isLoading)
@@ -120,7 +123,7 @@ export default function NotificationSettingsScreen() {
       if (inflight.current === 1) qc.setQueryData(key, next)
     } catch {
       setChannel(category, channel, !value)
-      toast.error("Couldn't save that. Try again.")
+      toast.error(tr('saveFailed'))
     } finally {
       inflight.current -= 1
     }
@@ -130,7 +133,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <Screen
-      title="Notification settings"
+      title={tr('title')}
       loading={authLoading || (!!userId && prefs.isLoading)}
       skeleton={
         <View className="gap-6">
@@ -151,18 +154,21 @@ export default function NotificationSettingsScreen() {
             <View key={c.category} className="mb-6">
               {c.category === 'offers' && data.marketing_opt_out ? (
                 <Notice className="mb-4">
-                  You unsubscribed from marketing messages, so offers and price alerts are off. Turn one on to get it again.
+                  {tr('unsubscribed')}
                 </Notice>
               ) : null}
               <ListGroup title={meta.label}>
-                {channels.map(ch => (
-                  <ListRow
-                    key={ch.id}
-                    title={ch.label}
-                    icon={ch.icon}
-                    trailing={<Switch value={c[ch.id]} onChange={v => void save(c.category, ch.id, v)} label={`${meta.label} by ${ch.label}`} />}
-                  />
-                ))}
+                {channels.map(ch => {
+                  const channel = ch.label ?? tr(`channels.${ch.id}`)
+                  return (
+                    <ListRow
+                      key={ch.id}
+                      title={channel}
+                      icon={ch.icon}
+                      trailing={<Switch value={c[ch.id]} onChange={v => void save(c.category, ch.id, v)} label={tr('switchLabel', { category: meta.label, channel })} />}
+                    />
+                  )
+                })}
               </ListGroup>
               <Text className="mt-2 px-1 text-[13px] leading-[18px] text-foreground-muted">{meta.description}</Text>
             </View>

@@ -4,7 +4,9 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Pencil, Star } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { getProductReviews, type PdpReview } from '../../api/pdp'
+import { fmtDate } from '../../lib/format'
 import { SITE_URL } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
 import { showToast } from '../../stores/toastStore'
@@ -17,11 +19,8 @@ import {
 // read-more and photo views). Writing/editing posts multipart images, so it hands off to the storefront page.
 
 type Sort = 'recent' | 'highest' | 'lowest'
-const SORTS: { value: Sort; label: string }[] = [
-  { value: 'recent', label: 'Most recent' },
-  { value: 'highest', label: 'Highest rated' },
-  { value: 'lowest', label: 'Lowest rated' },
-]
+const SORTS: Sort[] = ['recent', 'highest', 'lowest']
+// i18n-keys: mobile.reviews.sort.*
 
 export function useReviews(productId: string) {
   return useQuery({ queryKey: ['pdp-reviews', productId], queryFn: () => getProductReviews(productId) })
@@ -37,8 +36,9 @@ const STAR = primary[400]
 
 export function StarRow({ rating, size = 20 }: { rating: number; size?: number }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.reviews')
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`Rated ${rating} out of 5`} className="flex-row" style={{ gap: 2 }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={tr('rated', { rating })} className="flex-row" style={{ gap: 2 }}>
       {[1, 2, 3, 4, 5].map(star =>
         star <= rating ? (
           <Star key={star} size={size} color={STAR} fill={STAR} />
@@ -52,9 +52,9 @@ export function StarRow({ rating, size = 20 }: { rating: number; size?: number }
 
 /** pdp/ReviewSummaryLink: compact rating near the title that jumps to the reviews section. */
 export function ReviewSummaryLink({ average, total, onPress }: { average: number; total: number; onPress: () => void }) {
-  if (total <= 0) return null
-  const noun = total === 1 ? 'review' : 'reviews'
+  const tr = useTranslations('mobile.reviews')
   const t = useTokens()
+  if (total <= 0) return null
   const fill = Math.min(100, Math.max(0, (average / 5) * 100))
   const row = (colour: string) => (
     <View className="flex-row" style={{ width: 80 }}>
@@ -68,7 +68,7 @@ export function ReviewSummaryLink({ average, total, onPress }: { average: number
       <Pressable
         onPress={onPress}
         accessibilityRole="link"
-        accessibilityLabel={`Rated ${average.toFixed(1)} out of 5 from ${total} ${noun}. Go to reviews`}
+        accessibilityLabel={tr('summaryLabel', { rating: average.toFixed(1), count: total })}
         hitSlop={6}
         className="flex-row items-center gap-2 self-start"
       >
@@ -79,15 +79,14 @@ export function ReviewSummaryLink({ average, total, onPress }: { average: number
           </View>
         </View>
         <Text className="text-sm font-semibold text-foreground">{average.toFixed(1)}</Text>
-        <Text className="text-sm text-foreground-muted">
-          {total} {noun}
-        </Text>
+        <Text className="text-sm text-foreground-muted">{tr('count', { count: total })}</Text>
       </Pressable>
     </View>
   )
 }
 
 function RatingBar({ star, count, total, isActive, onPress }: { star: number; count: number; total: number; isActive: boolean; onPress: () => void }) {
+  const tr = useTranslations('mobile.reviews')
   const pct = total > 0 ? Math.round((count / total) * 100) : 0
   return (
     <Pressable
@@ -95,7 +94,7 @@ function RatingBar({ star, count, total, isActive, onPress }: { star: number; co
       disabled={count === 0}
       accessibilityRole="button"
       accessibilityState={{ selected: isActive, disabled: count === 0 }}
-      accessibilityLabel={`${star} star, ${count} ${count === 1 ? 'review' : 'reviews'}`}
+      accessibilityLabel={tr('barLabel', { star, count })}
       hitSlop={{ top: 3, bottom: 3 }}
       className={`w-full flex-row items-center gap-2 rounded-lg px-1.5 py-1 ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : ''} ${count === 0 ? 'opacity-50' : ''}`}
     >
@@ -132,6 +131,8 @@ export default function ProductReviews({
   sectionRef: RefObject<HostInstance | null>
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.reviews')
+  const common = useTranslations('common')
   const user = useAuthStore(s => s.user)
   const { data: reviews = [], isLoading } = useReviews(productId)
   const [filterStar, setFilterStar] = useState<number | null>(null)
@@ -169,7 +170,7 @@ export default function ProductReviews({
 
   const write = () => {
     if (!user) {
-      showToast('Please login to write a review', 'info')
+      showToast(tr('loginToWrite'), 'info')
       router.push('/(auth)/login')
       return
     }
@@ -180,33 +181,33 @@ export default function ProductReviews({
     <View ref={sectionRef} collapsable={false} className="mt-8">
       <View className="mb-4 gap-3 bg-surface py-3">
         <View>
-          <Overline className="mb-0.5 text-accent-600 dark:text-accent-400">What buyers say</Overline>
-          <Title>Customer Reviews</Title>
+          <Overline className="mb-0.5 text-accent-600 dark:text-accent-400">{tr('eyebrow')}</Overline>
+          <Title>{tr('title')}</Title>
         </View>
         <View className="flex-row items-start gap-3">
           {reviews.length > 0 ? (
             <SelectField
               value={sortBy}
-              options={SORTS}
+              options={SORTS.map(value => ({ value, label: tr(`sort.${value}`) }))}
               onChange={v => {
                 setSortBy(v as Sort)
                 setVisibleCount(5)
               }}
-              sheetTitle="Sort reviews"
+              sheetTitle={tr('sort.title')}
               className="flex-1"
             />
           ) : null}
           {ownReview ? (
-            <Button label="Edit" icon={Pencil} variant="outline" block={false} onPress={write} />
+            <Button label={common('actions.edit')} icon={Pencil} variant="outline" block={false} onPress={write} />
           ) : (
-            <Button label="Review" icon={Pencil} block={false} onPress={write} />
+            <Button label={tr('write')} icon={Pencil} block={false} onPress={write} />
           )}
         </View>
       </View>
 
       {!isLoading && reviews.length === 0 ? (
         <Card padded={false}>
-          <EmptyState icon={Star} title="No reviews yet" message="Be the first to share your experience with this product.">
+          <EmptyState icon={Star} title={tr('empty.title')} message={tr('empty.message')}>
             <View className="mt-4">
               <EmptyStars size={24} />
             </View>
@@ -241,9 +242,7 @@ export default function ProductReviews({
                 </Text>
                 <View>
                   <StarRow rating={Math.round(average)} />
-                  <Text className="mt-1 text-xs text-foreground-muted">
-                    {approved.length} {approved.length === 1 ? 'review' : 'reviews'}
-                  </Text>
+                  <Text className="mt-1 text-xs text-foreground-muted">{tr('count', { count: approved.length })}</Text>
                 </View>
               </View>
               <View className="gap-1.5">
@@ -261,11 +260,11 @@ export default function ProductReviews({
                   />
                 ))}
               </View>
-              {filterStar ? <TextButton label="Clear filter" onPress={clearFilter} className="mt-2" /> : null}
+              {filterStar ? <TextButton label={tr('clearFilter')} onPress={clearFilter} className="mt-2" /> : null}
             </Card>
           ) : (
             <Card padded={false}>
-              <EmptyState icon={Star} title="No ratings yet" message="Be the first to rate" className="py-8">
+              <EmptyState icon={Star} title={tr('noRatings.title')} message={tr('noRatings.message')} className="py-8">
                 <View className="mt-3">
                   <EmptyStars size={20} />
                 </View>
@@ -293,10 +292,8 @@ export default function ProductReviews({
             <View className="gap-4">
               {filterStar ? (
                 <View className="flex-row flex-wrap items-center justify-between gap-3 rounded-field bg-accent-50 px-4 py-2 dark:bg-accent-900/20">
-                  <Text className="text-xs text-foreground-secondary">
-                    Showing {sorted.length} {sorted.length === 1 ? 'review' : 'reviews'} with {filterStar} star{filterStar > 1 ? 's' : ''}
-                  </Text>
-                  <TextButton label="Clear filter" onPress={clearFilter} />
+                  <Text className="text-xs text-foreground-secondary">{tr('showing', { count: sorted.length, stars: filterStar })}</Text>
+                  <TextButton label={tr('clearFilter')} onPress={clearFilter} />
                 </View>
               ) : null}
               {visible.map(review => (
@@ -308,11 +305,11 @@ export default function ProductReviews({
                     <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
                       <Text className="text-sm font-semibold text-foreground">{nameOf(review)}</Text>
                       <StarRow rating={review.rating} size={16} />
-                      {review.is_approved ? <Badge label="Verified" tone="success" icon={Check} size="sm" /> : null}
+                      {review.is_approved ? <Badge label={tr('verified')} tone="success" icon={Check} size="sm" /> : null}
                       <Text className="ml-auto shrink-0 text-xs text-foreground-muted">
-                        {new Date(review.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {fmtDate(review.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}
                       </Text>
-                      {user && review.user_id === user.id ? <TextButton label="Edit" accessibilityLabel="Edit your review" onPress={write} /> : null}
+                      {user && review.user_id === user.id ? <TextButton label={common('actions.edit')} accessibilityLabel={tr('editYours')} onPress={write} /> : null}
                     </View>
                   </View>
                   {review.title ? <Text className="mb-1 text-sm font-semibold text-foreground">{review.title}</Text> : null}
@@ -321,7 +318,7 @@ export default function ProductReviews({
                       <Text numberOfLines={2} className="text-sm leading-relaxed text-foreground-secondary">
                         {review.comment}
                       </Text>
-                      {review.comment.length > 120 ? <TextButton label="Read more" onPress={() => setExpanded(review)} /> : null}
+                      {review.comment.length > 120 ? <TextButton label={tr('readMore')} onPress={() => setExpanded(review)} /> : null}
                     </View>
                     {(review.image_urls?.length ?? 0) > 0 ? (
                       <View className="shrink-0 flex-row gap-1.5">
@@ -330,7 +327,7 @@ export default function ProductReviews({
                             key={idx}
                             onPress={() => setLightboxUrl(url)}
                             accessibilityRole="imagebutton"
-                            accessibilityLabel={`Review photo ${idx + 1}`}
+                            accessibilityLabel={tr('photoNumber', { number: idx + 1 })}
                             className="h-16 w-16 overflow-hidden rounded-xl border border-border-secondary"
                           >
                             <Image source={{ uri: review.image_thumbnail_urls?.[idx] || url }} recyclingKey={url} accessible={false} style={{ width: '100%', height: '100%' }} contentFit="cover" />
@@ -343,24 +340,24 @@ export default function ProductReviews({
               ))}
               {visible.length === 0 ? (
                 <Card className="items-center gap-2 py-10">
-                  <Text className="text-sm text-foreground-muted">No {filterStar}-star reviews</Text>
-                  <TextButton label="Clear filter" onPress={clearFilter} className="self-center" />
+                  <Text className="text-sm text-foreground-muted">{tr('noneWithStars', { stars: filterStar ?? '' })}</Text>
+                  <TextButton label={tr('clearFilter')} onPress={clearFilter} className="self-center" />
                 </Card>
               ) : null}
               {hasMore ? (
-                <Button label={`Show more reviews (${sorted.length - visibleCount} remaining)`} variant="outline" size="md" onPress={() => setVisibleCount(c => c + 5)} />
+                <Button label={tr('showMore', { count: sorted.length - visibleCount })} variant="outline" size="md" onPress={() => setVisibleCount(c => c + 5)} />
               ) : null}
             </View>
           )}
         </View>
       )}
 
-      <ModalSheet open={!!expanded} onClose={() => setExpanded(null)} title={shown ? nameOf(shown) || 'Review' : undefined}>
+      <ModalSheet open={!!expanded} onClose={() => setExpanded(null)} title={shown ? nameOf(shown) || tr('untitled') : undefined}>
         {shown ? (
           <View className="gap-4">
             <View className="-mt-2 flex-row flex-wrap items-center gap-2">
               <StarRow rating={shown.rating} size={16} />
-              {shown.is_approved ? <Badge label="Verified" tone="success" icon={Check} size="sm" /> : null}
+              {shown.is_approved ? <Badge label={tr('verified')} tone="success" icon={Check} size="sm" /> : null}
             </View>
             {shown.title ? <Text className="text-base font-semibold text-foreground">{shown.title}</Text> : null}
             <Text className="text-[15px] leading-[22px] text-foreground-secondary">{shown.comment}</Text>
@@ -374,7 +371,7 @@ export default function ProductReviews({
                       setLightboxUrl(url)
                     }}
                     accessibilityRole="imagebutton"
-                    accessibilityLabel={`Review photo ${idx + 1}`}
+                    accessibilityLabel={tr('photoNumber', { number: idx + 1 })}
                     className="h-20 w-20 overflow-hidden rounded-xl border border-border-secondary"
                   >
                     <Image source={{ uri: shown.image_thumbnail_urls?.[idx] || url }} accessible={false} style={{ width: '100%', height: '100%' }} contentFit="cover" />
@@ -383,14 +380,14 @@ export default function ProductReviews({
               </View>
             ) : null}
             <Text className="text-xs text-foreground-muted">
-              {new Date(shown.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+              {fmtDate(shown.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}
             </Text>
           </View>
         ) : null}
       </ModalSheet>
 
       <Lightbox open={!!lightboxUrl} onClose={() => setLightboxUrl(null)}>
-        <Pressable onPress={() => setLightboxUrl(null)} accessibilityRole="button" accessibilityLabel="Review photo" accessibilityHint="Closes the photo" className="flex-1 items-center justify-center p-4">
+        <Pressable onPress={() => setLightboxUrl(null)} accessibilityRole="button" accessibilityLabel={tr('photo')} accessibilityHint={tr('closePhoto')} className="flex-1 items-center justify-center p-4">
           {lightboxUrl ? <Image source={{ uri: lightboxUrl }} style={{ width: '100%', height: '90%', borderRadius: 16 }} contentFit="contain" accessible={false} /> : null}
         </Pressable>
       </Lightbox>

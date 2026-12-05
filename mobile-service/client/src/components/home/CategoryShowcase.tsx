@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Card, Text } from '../../ui'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { Grid, SectionHeading, useColumnWidth } from './layout'
 import { useImageSource } from '../../hooks/useImageSource'
 import { inr, num } from '../../lib/format'
@@ -55,6 +56,7 @@ export const ShowcaseRow = memo(function ShowcaseRow({ cats, last, aspect }: { c
 /** `aspect`: the product thumbnails' width / height; square by default. */
 function ShowcaseCard({ cat, aspect }: { cat: ShowcaseCategory; aspect?: number | null }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home')
   const cardWidth = useColumnWidth(2, 16)
   // Card minus its 1px border and p-2, split into two columns with gap-1.
   const tileWidth = Math.floor((cardWidth - 2 - 16 - 4) / 2)
@@ -69,9 +71,9 @@ function ShowcaseCard({ cat, aspect }: { cat: ShowcaseCategory; aspect?: number 
             {cat.name}
           </Text>
         </Pressable>
-        <Pressable className="ml-2 shrink-0" hitSlop={8} accessibilityRole="button" accessibilityLabel={`See all ${cat.name}`} onPress={openCategory}>
+        <Pressable className="ml-2 shrink-0" hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('seeAllIn', { name: cat.name })} onPress={openCategory}>
           <Text numberOfLines={1} className="text-[11px] font-semibold text-accent-600 dark:text-accent-400">
-            See all
+            {tr('seeAll')}
           </Text>
         </Pressable>
       </View>

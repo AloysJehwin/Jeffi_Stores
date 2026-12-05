@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { requireOptionalNativeModule } from 'expo'
 import * as WebBrowser from 'expo-web-browser'
 import { Box, FileText, Music, Play, RotateCw } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Card, Caption, Overline, Text } from '../../ui'
 import { absUrl } from '../../lib/links'
 import { useTokens } from '../../theme'
@@ -65,9 +66,10 @@ function InlineVideo({ m }: { m: PdpMedia }) {
 
 function Tile({ m }: { m: PdpMedia }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.product')
   const still = absUrl(poster(m))
   const label =
-    m.kind === 'model_3d' ? '3D model' : m.kind === 'spin_360' ? '360° view' : m.kind === 'audio' ? 'Audio' : 'Video'
+    m.kind === 'model_3d' ? tr('media.model') : m.kind === 'spin_360' ? tr('media.spin') : m.kind === 'audio' ? tr('media.audio') : tr('media.video')
   const Icon = m.kind === 'model_3d' ? Box : m.kind === 'spin_360' ? RotateCw : m.kind === 'audio' ? Music : Play
   const opens = m.kind === 'external_video' || m.kind === 'video' || m.kind === 'audio'
   return (
@@ -93,6 +95,7 @@ function Tile({ m }: { m: PdpMedia }) {
 }
 
 export default function ProductMediaExtras({ items }: { items: PdpMedia[] }) {
+  const tr = useTranslations('mobile.product')
   const extras = items.filter(m => m.kind !== 'image' && m.kind !== 'document')
   const docs = items.filter(m => m.kind === 'document')
   const [shown, setShown] = useState(3)
@@ -101,18 +104,18 @@ export default function ProductMediaExtras({ items }: { items: PdpMedia[] }) {
     <Card className="mb-6 p-5" padded={false}>
       {extras.length > 0 ? (
         <View className="gap-3">
-          <Overline>{'Videos, 3D & more'}</Overline>
+          <Overline>{tr('media.more')}</Overline>
           {extras.slice(0, shown).map(m => (m.kind === 'video' && expoVideo() ? <InlineVideo key={m.id} m={m} /> : <Tile key={m.id} m={m} />))}
           {extras.length > shown ? (
             <Pressable onPress={() => setShown(n => n + 3)} accessibilityRole="button">
-              <Caption className="text-accent-600">Show more</Caption>
+              <Caption className="text-accent-600">{tr('media.showMore')}</Caption>
             </Pressable>
           ) : null}
         </View>
       ) : null}
       {docs.length > 0 ? (
         <View className={extras.length ? 'mt-5 gap-2' : 'gap-2'}>
-          <Overline>{'Documents & downloads'}</Overline>
+          <Overline>{tr('media.documents')}</Overline>
           {docs.map(d => (
             <Pressable
               key={d.id}
@@ -122,7 +125,7 @@ export default function ProductMediaExtras({ items }: { items: PdpMedia[] }) {
             >
               <FileText size={18} color="#ef4444" />
               <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
-                {d.caption || d.file_name || 'Document'}
+                {d.caption || d.file_name || tr('media.document')}
               </Text>
             </Pressable>
           ))}
@@ -134,12 +137,13 @@ export default function ProductMediaExtras({ items }: { items: PdpMedia[] }) {
 
 /** Published product FAQs, collapsed to the question until tapped. */
 export function ProductFaqs({ faqs }: { faqs: { id?: string; question: string; answer: string }[] }) {
+  const tr = useTranslations('mobile.product')
   const [open, setOpen] = useState<number | null>(null)
   if (!faqs?.length) return null
   return (
     <Card className="mb-6 p-5" padded={false}>
       <Text accessibilityRole="header" className="mb-3 font-display text-xl font-extrabold text-foreground">
-        Frequently asked questions
+        {tr('media.faqs')}
       </Text>
       {faqs.map((f, i) => (
         <Pressable

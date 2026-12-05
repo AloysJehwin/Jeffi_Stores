@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
+import { useTranslations } from 'use-intl'
 
 // A sheet that springs up from the bottom and drags down to dismiss. Rendered at the root (not in a
 // native Modal) so gestures stay inside the app's GestureHandlerRootView and toasts can sit above it.
@@ -45,6 +46,7 @@ export function BottomSheet({
   const insets = useSafeAreaInsets()
   const [mounted, setMounted] = useState(open)
   const [footer, setFooter] = useState<ReactNode>(null)
+  const common = useTranslations('common')
   const ty = useSharedValue(winH)
   const sheetH = useSharedValue(winH)
   const closeRef = useRef(onClose)
@@ -120,7 +122,7 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
           onPress={dismissible ? dismiss : undefined}
           accessibilityRole={dismissible ? 'button' : undefined}
-          accessibilityLabel={dismissible ? 'Close' : undefined}
+          accessibilityLabel={dismissible ? common('actions.close') : undefined}
           importantForAccessibility={dismissible ? 'auto' : 'no'}
         />
       </Animated.View>

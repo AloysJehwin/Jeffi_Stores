@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ArrowLeftRight, Check, CircleCheck, CircleX, ExternalLink, Lock, RefreshCw, ShieldCheck, Truck } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, ModalSheet, Overline, Text, TextField, TONES, type IconComponent } from '../../ui'
 import { checkDelivery } from '../../api/pdp'
 import { openHref } from '../../lib/links'
@@ -9,6 +10,7 @@ import { useUpdateChannelsLabel } from '../account/hooks'
 import { primary, status, useTokens } from '../../theme'
 
 // Mirror of the DeliveryInfo perks grid + policy popup and the PincodeChecker in ProductDetailClient.tsx.
+// i18n-keys: mobile.delivery.pincode.*
 
 export interface PolicyProps {
   returnAllowed: boolean
@@ -63,105 +65,85 @@ export function DeliveryInfo({
 }: PolicyProps) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.delivery')
   const updatesVia = useUpdateChannelsLabel()
   const [active, setActive] = useState<Policy | null>(null)
   // The last policy stays in the sheet while it slides away.
   const [shown, setShown] = useState<Policy | null>(null)
   if (active && active !== shown) setShown(active)
 
+  const amount = inrWhole(freeShippingThreshold)
   const items: Policy[] = [
     {
       icon: Truck,
-      label: 'Free Delivery',
-      sub: `On orders above ₹${inrWhole(freeShippingThreshold)}`,
-      detail: `Free delivery on all orders above ₹${inrWhole(freeShippingThreshold)}. Standard shipping charges apply below this threshold.`,
-      bullets: [
-        'Delivered within 3–7 business days',
-        'Same-day dispatch on orders placed before 2 PM',
-        `Tracking link sent via ${updatesVia} after dispatch`,
-        'Delivery available across India including remote areas',
-      ],
+      label: tr('free.label'),
+      sub: tr('free.sub', { amount }),
+      detail: tr('free.detail', { amount }),
+      bullets: [tr('free.days'), tr('free.sameDay'), tr('free.tracking', { channels: updatesVia }), tr('free.coverage')],
       tone: 'blue',
       href: '/legal/shipping-policy',
-      hrefLabel: 'Read Shipping Policy',
+      hrefLabel: tr('free.link'),
     },
     {
       icon: RefreshCw,
-      label: returnAllowed ? 'Easy Returns' : 'Non-Returnable',
-      sub: returnAllowed ? `${returnDays}-day return policy` : 'This product cannot be returned',
-      detail: returnAllowed ? `Hassle-free returns within ${returnDays} days of delivery.` : 'This product is non-returnable due to its nature.',
+      label: returnAllowed ? tr('returns.label') : tr('noReturns.label'),
+      sub: returnAllowed ? tr('returns.sub', { days: returnDays }) : tr('noReturns.sub'),
+      detail: returnAllowed ? tr('returns.detail', { days: returnDays }) : tr('noReturns.detail'),
       bullets: returnAllowed
-        ? [
-            `Raise a return request within ${returnDays} days of delivery`,
-            'Item must be unused and in original packaging',
-            'Refund processed within 5–7 business days after pickup',
-            'Free pickup arranged from your doorstep',
-          ]
-        : [
-            'Please review the product details carefully before ordering',
-            'Damaged or defective items — contact support within 48 hours',
-            'Wrong item received? We will arrange a replacement',
-            'Our team is available 9 AM – 6 PM Mon–Sat',
-          ],
+        ? [tr('returns.raise', { days: returnDays }), tr('returns.unused'), tr('returns.refund'), tr('returns.pickup')]
+        : [tr('noReturns.review'), tr('noReturns.damaged'), tr('noReturns.wrong'), tr('noReturns.team')],
       tone: returnAllowed ? 'green' : 'red',
       href: '/legal/return-refund-policy',
-      hrefLabel: 'Read Return & Refund Policy',
+      hrefLabel: tr('returns.link'),
     },
     {
       icon: ArrowLeftRight,
-      label: replacementAllowed ? 'Free Replacement' : 'Non-Replaceable',
-      sub: replacementAllowed ? `${replacementDays}-day guarantee` : 'This product cannot be replaced',
-      detail: replacementAllowed
-        ? `Free replacement within ${replacementDays} days for defective or damaged products.`
-        : 'This product is not eligible for replacement under our standard policy.',
+      label: replacementAllowed ? tr('replacement.label') : tr('noReplacement.label'),
+      sub: replacementAllowed ? tr('replacement.sub', { days: replacementDays }) : tr('noReplacement.sub'),
+      detail: replacementAllowed ? tr('replacement.detail', { days: replacementDays }) : tr('noReplacement.detail'),
       bullets: replacementAllowed
-        ? [
-            `Request replacement within ${replacementDays} days of delivery`,
-            'Applicable for manufacturing defects & damage on delivery',
-            'Upload photos of the defect when raising the request',
-            'Replacement dispatched within 2–3 business days of approval',
-          ]
+        ? [tr('replacement.request', { days: replacementDays }), tr('replacement.applicable'), tr('replacement.photos'), tr('replacement.dispatched')]
         : [
-            'Damaged on delivery? Contact support within 48 hours with photos',
-            'Incorrect item received will be replaced at no cost',
-            'Manufacturing defects covered under brand warranty',
-            'Contact us at support@jeffistores.in for assistance',
+            tr('noReplacement.damaged'),
+            tr('noReplacement.incorrect'),
+            tr('noReplacement.warranty'),
+            tr('noReplacement.contact', { email: 'support@jeffistores.in' }),
           ],
       tone: replacementAllowed ? 'orange' : 'red',
       href: '/legal/return-refund-policy',
-      hrefLabel: 'Read Return & Refund Policy',
+      hrefLabel: tr('returns.link'),
     },
     {
       icon: ShieldCheck,
-      label: '100% Genuine',
-      sub: 'Verified authentic products',
-      detail: 'Every product is sourced directly from authorised distributors or manufacturers.',
-      bullets: [
-        'Sourced directly from authorised distributors',
-        'Zero tolerance for counterfeit or grey-market goods',
-        'Quality inspection before every dispatch',
-        'Brand warranty honoured on all genuine products',
-      ],
+      label: tr('genuine.label'),
+      sub: tr('genuine.sub'),
+      detail: tr('genuine.detail'),
+      bullets: [tr('genuine.sourced'), tr('genuine.noFakes'), tr('genuine.inspection'), tr('genuine.warranty')],
       tone: 'purple',
       href: '/legal/warranty-policy',
-      hrefLabel: 'Read Warranty Policy',
+      hrefLabel: tr('genuine.link'),
     },
     {
       icon: Lock,
-      label: 'Secure Payment',
-      sub: 'Encrypted & protected checkout',
-      detail:
-        'All payments are processed over an encrypted, PCI-DSS compliant gateway. Your card and bank details are never stored on our servers.',
+      label: tr('payment.label'),
+      sub: tr('payment.sub'),
+      detail: tr('payment.detail'),
       bullets: [
-        '256-bit SSL encrypted checkout',
-        'UPI, Cards, Net Banking & Wallets accepted',
-        isCodAllowed ? 'Cash on Delivery available for eligible orders' : 'Prepaid orders only for this product',
-        'Instant payment confirmation & receipt',
+        tr('payment.ssl'),
+        tr('payment.accepted'),
+        isCodAllowed ? tr('payment.codAvailable') : tr('payment.prepaidOnly'),
+        tr('payment.confirmation'),
       ],
       tone: 'green',
       href: '/legal/terms',
-      hrefLabel: 'Read Payment Terms',
+      hrefLabel: tr('payment.link'),
     },
+  ]
+  const methods = [
+    { id: 'upi', label: 'UPI' },
+    { id: 'cards', label: tr('payment.cards') },
+    { id: 'netBanking', label: tr('payment.netBanking') },
+    { id: 'wallets', label: tr('payment.wallets') },
   ]
 
   return (
@@ -195,18 +177,18 @@ export function DeliveryInfo({
       <Pressable
         onPress={() => setActive(items[4])}
         accessibilityRole="button"
-        accessibilityLabel="Secure Payment"
+        accessibilityLabel={tr('payment.label')}
         className="w-full flex-row items-center gap-2.5 rounded-field border border-border-default bg-surface px-3 py-2.5 active:bg-surface-secondary"
       >
         <PerkIcon item={items[4]} />
         <Text className="w-16 shrink-0 text-[11px] font-medium leading-tight text-foreground-muted" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
-          Secure payment
+          {tr('payment.short')}
         </Text>
         <View className="ml-2 flex-1 flex-row flex-wrap items-center gap-1">
-          {['UPI', 'Cards', 'Net Banking', 'Wallets'].map(m => (
-            <Badge key={m} label={m} size="sm" />
+          {methods.map(m => (
+            <Badge key={m.id} label={m.label} size="sm" />
           ))}
-          {isCodAllowed ? <Badge label="Cash on Delivery" tone="warning" size="sm" /> : null}
+          {isCodAllowed ? <Badge label={tr('payment.cod')} tone="warning" size="sm" /> : null}
         </View>
       </Pressable>
 
@@ -251,14 +233,16 @@ export function DeliveryInfo({
 }
 
 export function PincodeChecker() {
+  const tr = useTranslations('mobile.delivery')
   const [pincode, setPincode] = useState('')
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
+  // `message` is the server's; `error` is ours, worded at render.
+  const [result, setResult] = useState<{ ok: boolean; message?: string; error?: 'invalid' | 'failed' } | null>(null)
   const [checking, setChecking] = useState(false)
 
   const check = async () => {
     const p = pincode.trim()
     if (!/^\d{6}$/.test(p)) {
-      setResult({ ok: false, message: 'Enter a valid 6-digit pincode' })
+      setResult({ ok: false, error: 'invalid' })
       return
     }
     setChecking(true)
@@ -267,7 +251,7 @@ export function PincodeChecker() {
       const data = await checkDelivery(p)
       setResult({ ok: data.serviceable, message: data.message })
     } catch {
-      setResult({ ok: false, message: 'Could not check delivery. Try again.' })
+      setResult({ ok: false, error: 'failed' })
     } finally {
       setChecking(false)
     }
@@ -275,7 +259,7 @@ export function PincodeChecker() {
 
   return (
     <View className="mt-3 rounded-field border border-border-default bg-surface-elevated p-3">
-      <Overline className="mb-2 text-foreground-secondary">Check Delivery</Overline>
+      <Overline className="mb-2 text-foreground-secondary">{tr('pincode.title')}</Overline>
       <View className="flex-row items-start gap-2">
         <TextField
           value={pincode}
@@ -286,16 +270,18 @@ export function PincodeChecker() {
           onSubmitEditing={check}
           keyboardType="number-pad"
           maxLength={6}
-          placeholder="Enter pincode"
-          accessibilityLabel="Pincode"
+          placeholder={tr('pincode.placeholder')}
+          accessibilityLabel={tr('pincode.label')}
           containerClassName="flex-1"
         />
-        <Button label="Check" loading={checking} loadingLabel="Checking…" variant="secondary" block={false} onPress={check} />
+        <Button label={tr('pincode.check')} loading={checking} loadingLabel={tr('pincode.checking')} variant="secondary" block={false} onPress={check} />
       </View>
       {result ? (
         <View accessibilityLiveRegion="polite" className="mt-2 flex-row items-center gap-1.5">
           {result.ok ? <CircleCheck size={14} color={status.success} /> : <CircleX size={14} color={status.danger} />}
-          <Text className={`flex-1 text-xs font-medium ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>{result.message}</Text>
+          <Text className={`flex-1 text-xs font-medium ${result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+            {result.error ? tr(`pincode.${result.error}`) : result.message}
+          </Text>
         </View>
       ) : null}
     </View>

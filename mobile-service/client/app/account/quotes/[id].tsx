@@ -3,6 +3,7 @@ import { Linking, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { Check, CheckCircle2, ClipboardCheck, CreditCard, ExternalLink, FileText, ImageOff, MessageSquare, Pencil, Send } from 'lucide-react-native'
 import {
   getRfq,
@@ -20,7 +21,7 @@ import {
 } from '../../../src/api/business'
 import { applyDiscount } from '../../../src/components/account/hooks'
 import { errMsg } from '../../../src/components/account/ui'
-import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, quotationUrl, RFQ_STATUS_LABEL, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
+import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, quotationUrl, rfqStatusLabel, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
 import { fmtQty, invoiceUrl } from '../../../src/components/orders/shared'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
 import { absUrl } from '../../../src/lib/links'
@@ -62,7 +63,6 @@ interface EditLine {
   notes: string
 }
 
-const TITLE = 'Quote Details'
 const EDITABLE: RfqStatus[] = ['pending', 'reviewed', 'negotiating']
 const STEPS: RfqStatus[] = ['pending', 'reviewed', 'negotiating', 'offer_accepted', 'converted']
 const ORDER: RfqStatus[] = [...STEPS, 'rejected']
@@ -168,6 +168,7 @@ const Dash = () => <Text className="text-sm text-foreground-muted">—</Text>
 function ItemRow({ item, index, discountMap, offered, target }: { item: Item; index: number; discountMap: Record<string, number>; offered: number | undefined; target: number | null }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.quotes')
   const { catalogUnit, discountPct, businessUnitPrice, shown, catalogMrp } = pricing(item, discountMap)
   const quoted = quotedPrice(item)
   const offeredPrice = quoted ?? (offered != null ? Number(offered) : null)
@@ -196,47 +197,47 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
           <View className="mt-1 flex-row flex-wrap items-center gap-1.5">
             {!!item.variant_sku && <Badge label={item.variant_sku} size="sm" />}
             <Badge label={`${fmtQty(qty)} ${item.unit}`} size="sm" />
-            {hasOffer && <Badge label="Offer received" tone="transit" size="sm" />}
+            {hasOffer && <Badge label={tr('detail.offerReceived')} tone="transit" size="sm" />}
           </View>
           {!!item.notes && <Caption className="mt-1 italic">{item.notes}</Caption>}
         </View>
       </View>
       <View className="flex-row flex-wrap gap-2">
         {shown != null && (
-          <PriceTile label="Our Price">
+          <PriceTile label={tr('detail.ourPrice')}>
             <Text className="text-sm font-bold text-foreground">₹{inr(shown)}</Text>
             <View className="mt-1 flex-row flex-wrap gap-1">
               {!!businessUnitPrice && catalogUnit != null && <Text className="text-[10px] text-foreground-muted line-through">₹{inr(catalogUnit)}</Text>}
               {!businessUnitPrice && catalogMrp != null && catalogMrp > Number(catalogUnit ?? 0) && (
                 <Text className="text-[10px] text-foreground-muted line-through">MRP ₹{inr(catalogMrp)}</Text>
               )}
-              {discountPct > 0 && <Text className="text-[10px] font-bold text-green-600 dark:text-green-400">{discountPct}% off</Text>}
+              {discountPct > 0 && <Text className="text-[10px] font-bold text-green-600 dark:text-green-400">{tr('percentOff', { percent: discountPct })}</Text>}
             </View>
           </PriceTile>
         )}
-        <PriceTile label="Your Target" tone={target != null ? 'target' : 'plain'}>
+        <PriceTile label={tr('yourTarget')} tone={target != null ? 'target' : 'plain'}>
           {target != null ? (
             <>
               <Text className="text-sm font-bold text-amber-700 dark:text-amber-400">₹{inr(target)}</Text>
-              {reqPct != null && reqPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-500">{reqPct}% discount</Text>}
+              {reqPct != null && reqPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-500">{tr('detail.percentDiscount', { percent: reqPct })}</Text>}
             </>
           ) : (
             <Dash />
           )}
         </PriceTile>
-        <PriceTile label={item.quoted_rate != null ? 'Quoted Price' : 'Offered'} tone={hasOffer ? 'offer' : 'plain'}>
+        <PriceTile label={item.quoted_rate != null ? tr('detail.quotedPrice') : tr('detail.offered')} tone={hasOffer ? 'offer' : 'plain'}>
           {hasOffer ? (
             <>
               <Text className="text-sm font-bold text-purple-700 dark:text-purple-300">₹{inr(offeredPrice)}</Text>
-              {offeredPct != null && offeredPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400">{offeredPct}% off</Text>}
+              {offeredPct != null && offeredPct > 0 && <Text className="mt-1 text-[10px] font-semibold text-purple-600 dark:text-purple-400">{tr('percentOff', { percent: offeredPct })}</Text>}
             </>
           ) : (
             <Dash />
           )}
         </PriceTile>
-        <PriceTile label="Line Total">
+        <PriceTile label={tr('detail.lineTotal')}>
           {shown != null ? <Text className="text-sm font-bold text-foreground">₹{rupees0(shown * qty)}</Text> : <Dash />}
-          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">Target: ₹{rupees0(target * qty)}</Text>}
+          {target != null && <Text className="mt-1 text-[10px] text-foreground-muted">{tr('detail.targetAmount', { amount: rupees0(target * qty) })}</Text>}
         </PriceTile>
       </View>
     </View>
@@ -244,6 +245,7 @@ function ItemRow({ item, index, discountMap, offered, target }: { item: Item; in
 }
 
 function EditRow({ item, index, line, minPrice, onChange }: { item: Item; index: number; line: EditLine; minPrice: number | null; onChange: (patch: Partial<EditLine>) => void }) {
+  const tr = useTranslations('mobile.quotes')
   const q = parseFloat(line.qty)
   const qty = Number.isFinite(q) ? q : 0
   const target = parseAmount(line.price)
@@ -256,7 +258,7 @@ function EditRow({ item, index, line, minPrice, onChange }: { item: Item; index:
         {item.description}
       </Text>
       <View>
-        <Label>Quantity ({item.unit})</Label>
+        <Label>{tr('detail.quantityUnit', { unit: item.unit })}</Label>
         <Stepper
           value={line.qty}
           onChangeText={raw => onChange({ qty: cleanDecimal(raw) })}
@@ -269,27 +271,28 @@ function EditRow({ item, index, line, minPrice, onChange }: { item: Item; index:
         />
       </View>
       <TextField
-        label="Target Price (₹)"
+        label={tr('detail.targetPrice')}
         value={line.price}
         onChangeText={raw => onChange({ price: cleanDecimal(raw) })}
         keyboardType="decimal-pad"
         prefix="₹"
-        placeholder="Optional"
-        error={overLimit ? `Maximum discount is ${MAX_DISCOUNT_PCT}% — minimum target price is ₹${inr(minPrice)}` : null}
-        helper={`Max ${MAX_DISCOUNT_PCT}% discount off listed price`}
+        placeholder={tr('optional')}
+        error={overLimit ? tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: inr(minPrice) }) : null}
+        helper={tr('detail.maxDiscountHelper', { percent: MAX_DISCOUNT_PCT })}
       />
-      <TextField label="Item Notes" value={line.notes} onChangeText={notes => onChange({ notes })} placeholder="Optional" />
+      <TextField label={tr('detail.itemNotes')} value={line.notes} onChangeText={notes => onChange({ notes })} placeholder={tr('optional')} />
     </View>
   )
 }
 
 function Bubble({ msg, items, adminBadge }: { msg: RfqMessage; items: Item[]; adminBadge: string }) {
+  const tr = useTranslations('mobile.quotes')
   const isAdmin = msg.sender === 'admin'
   const counter = counterOf(msg)
   return (
     <View className={cn('flex-row gap-2', !isAdmin && 'flex-row-reverse')}>
       <View className={cn('h-7 w-7 items-center justify-center rounded-full', isAdmin ? 'bg-accent-500' : 'bg-zinc-600')}>
-        <Text className="text-[10px] font-bold text-white">{isAdmin ? adminBadge : 'Me'}</Text>
+        <Text className="text-[10px] font-bold text-white">{isAdmin ? adminBadge : tr('detail.me')}</Text>
       </View>
       <View className={cn('max-w-[80%] flex-1 gap-1.5', !isAdmin && 'items-end')}>
         <View className={cn('rounded-2xl px-4 py-2.5', isAdmin ? 'rounded-tl-none border border-border-default bg-surface' : 'rounded-tr-none bg-accent-500')}>
@@ -299,7 +302,7 @@ function Bubble({ msg, items, adminBadge }: { msg: RfqMessage; items: Item[]; ad
         </View>
         {!!counter?.length && (
           <View className="w-full gap-1.5 rounded-xl border border-purple-200 bg-purple-50 p-3 dark:border-purple-800 dark:bg-purple-900/20">
-            <Text className="text-[11px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">Offered Prices</Text>
+            <Text className="text-[11px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">{tr('detail.offeredPrices')}</Text>
             {counter.map(ci => (
               <View key={ci.rfq_item_id} className="flex-row items-center justify-between gap-3">
                 <Text numberOfLines={1} className="flex-1 text-xs text-foreground-secondary">
@@ -331,15 +334,17 @@ function OfferCard({
   onAccept: () => void
   onCounter: (prices: Record<string, string>, message: string) => void
 }) {
+  const tr = useTranslations('mobile.quotes')
+  const common = useTranslations('common')
   const [countering, setCountering] = useState(false)
   const [prices, setPrices] = useState<Record<string, string>>({})
   const [reply, setReply] = useState('')
-  const nameOf = (id: string) => items.find(it => it.id === id)?.description || 'Item'
+  const nameOf = (id: string) => items.find(it => it.id === id)?.description || tr('item')
   return (
     <View className="gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
       <View className="flex-row items-center gap-2">
         <TintedIcon icon={ClipboardCheck} size={16} className="text-amber-600 dark:text-amber-400" />
-        <Text className="text-sm font-semibold text-amber-700 dark:text-amber-400">You have a pending offer</Text>
+        <Text className="text-sm font-semibold text-amber-700 dark:text-amber-400">{tr('detail.pendingOffer')}</Text>
       </View>
       {!countering ? (
         <>
@@ -352,16 +357,16 @@ function OfferCard({
                   <Text numberOfLines={1} className="flex-1 text-xs text-foreground-secondary">
                     {nameOf(ci.rfq_item_id)}
                   </Text>
-                  {saving != null && saving > 0 && <Badge label={`${saving}% off`} tone="success" size="sm" />}
+                  {saving != null && saving > 0 && <Badge label={tr('percentOff', { percent: saving })} tone="success" size="sm" />}
                   <Text className="text-sm font-bold text-foreground">₹{inr(ci.offered_price)}</Text>
                 </View>
               )
             })}
           </View>
           <View className="flex-row gap-2">
-            <Button label="Accept Offer" icon={Check} size="md" className="flex-1" loading={busy === 'accept'} disabled={busy != null} onPress={onAccept} />
+            <Button label={tr('detail.acceptOffer')} icon={Check} size="md" className="flex-1" loading={busy === 'accept'} disabled={busy != null} onPress={onAccept} />
             <Button
-              label="Negotiate"
+              label={tr('detail.negotiate')}
               icon={MessageSquare}
               variant="outline"
               size="md"
@@ -376,24 +381,24 @@ function OfferCard({
         </>
       ) : (
         <View className="gap-3">
-          <Overline>Your counter prices</Overline>
+          <Overline>{tr('detail.counterPrices')}</Overline>
           {offer.map(ci => (
             <View key={ci.rfq_item_id} className="flex-row items-center justify-between gap-3 rounded-lg border border-border-secondary bg-surface-elevated px-3 py-2">
               <View className="flex-1">
                 <Text numberOfLines={1} className="text-xs text-foreground-secondary">
                   {nameOf(ci.rfq_item_id)}
                 </Text>
-                <Text className="text-[10px] text-foreground-muted">Admin offered ₹{inr(ci.offered_price)}</Text>
+                <Text className="text-[10px] text-foreground-muted">{tr('detail.adminOffered', { price: inr(ci.offered_price) })}</Text>
               </View>
               <Text className="text-xs text-foreground-secondary">₹</Text>
               <Stepper value={prices[ci.rfq_item_id] ?? ''} onChangeText={raw => setPrices(p => ({ ...p, [ci.rfq_item_id]: cleanDecimal(raw) }))} decimal width={84} />
             </View>
           ))}
-          <TextField value={reply} onChangeText={setReply} multiline placeholder="Explain your counter offer or ask a question…" />
+          <TextField value={reply} onChangeText={setReply} multiline placeholder={tr('detail.counterPlaceholder')} />
           <View className="flex-row gap-2">
-            <Button label="Send Counter Offer" size="md" className="flex-1" loading={busy === 'decline'} disabled={busy != null} onPress={() => onCounter(prices, reply)} />
+            <Button label={tr('detail.sendCounter')} size="md" className="flex-1" loading={busy === 'decline'} disabled={busy != null} onPress={() => onCounter(prices, reply)} />
             <Button
-              label="Cancel"
+              label={common('actions.cancel')}
               variant="outline"
               size="md"
               block={false}
@@ -413,60 +418,63 @@ function OfferCard({
 
 function OrderCard({ order, slug }: { order: RfqOrder; slug: string | null }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.quotes')
   const paid = order.payment_status === 'paid'
   const payable = !paid && order.payment_status !== 'cod_collected' && order.status !== 'cancelled'
   return (
     <Card className="gap-3">
       <View>
-        <Overline>Invoice / Order</Overline>
+        <Overline>{tr('detail.invoiceOrder')}</Overline>
         <Text className="mt-0.5 font-mono text-sm font-semibold text-foreground">{order.invoice_number || order.order_number}</Text>
       </View>
       <View className="flex-row items-center justify-between gap-2">
-        <Caption>Payment</Caption>
-        <Badge label={paid ? 'Paid' : 'Awaiting Payment'} tone={paid ? 'success' : 'warning'} size="sm" />
+        <Caption>{tr('detail.payment')}</Caption>
+        <Badge label={paid ? tr('payment.paid') : tr('detail.awaitingPayment')} tone={paid ? 'success' : 'warning'} size="sm" />
       </View>
       <View className="flex-row items-center justify-between gap-2">
-        <Caption>Total</Caption>
+        <Caption>{tr('detail.total')}</Caption>
         <Text className="text-sm font-bold text-foreground">₹{rupees0(Number(order.total_amount))}</Text>
       </View>
       {paid && (
         <View className="flex-row items-center gap-2">
           <TintedIcon icon={CheckCircle2} size={16} className="text-green-600 dark:text-green-400" />
-          <Text className="text-xs font-medium text-green-600 dark:text-green-400">Payment received. Thank you!</Text>
+          <Text className="text-xs font-medium text-green-600 dark:text-green-400">{tr('detail.paymentReceived')}</Text>
         </View>
       )}
       {payable ? (
-        <Button label="Pay now" icon={CreditCard} size="md" onPress={() => router.push(`/orders/${order.id}`)} />
+        <Button label={tr('detail.payNow')} icon={CreditCard} size="md" onPress={() => router.push(`/orders/${order.id}`)} />
       ) : (
-        <Button label="View Order" variant="outline" size="md" onPress={() => router.push(`/orders/${order.id}`)} />
+        <Button label={tr('detail.viewOrder')} variant="outline" size="md" onPress={() => router.push(`/orders/${order.id}`)} />
       )}
       {!!order.view_token && (
-        <Button label="View Invoice" icon={ExternalLink} variant="secondary" size="md" onPress={() => Linking.openURL(invoiceUrl(slug, order.view_token!))} />
+        <Button label={tr('viewInvoice')} icon={ExternalLink} variant="secondary" size="md" onPress={() => Linking.openURL(invoiceUrl(slug, order.view_token!))} />
       )}
     </Card>
   )
 }
 
 function StatusTimeline({ status }: { status: RfqStatus }) {
+  const tr = useTranslations('mobile.quotes')
   const rejected = status === 'rejected'
   const steps: RfqStatus[] = rejected ? [...STEPS, 'rejected'] : STEPS
   const current = ORDER.indexOf(status)
   return (
     <Card>
-      <Overline className="mb-3">Status</Overline>
+      <Overline className="mb-3">{tr('detail.statusHeading')}</Overline>
       {steps.map((s, i) => {
         const done = rejected ? false : current >= ORDER.indexOf(s)
         const active = status === s
         const dot = s === 'rejected' ? 'border-red-500 bg-red-500' : active ? 'border-accent-500 bg-accent-500' : done ? 'border-green-500 bg-green-500' : 'border-border-secondary bg-surface'
         const label =
           s === 'rejected' ? 'text-red-600 dark:text-red-400' : active ? 'text-accent-600 dark:text-accent-400' : done ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'
+        const name = rfqStatusLabel(s)
         return (
-          <View key={s} className="flex-row gap-3" accessibilityLabel={`${RFQ_STATUS_LABEL[s]}${active ? ', current' : done ? ', done' : ''}`}>
+          <View key={s} className="flex-row gap-3" accessibilityLabel={active ? tr('detail.stepCurrent', { status: name }) : done ? tr('detail.stepDone', { status: name }) : name}>
             <View className="items-center" style={{ width: 12 }}>
               <View className={cn('h-3 w-3 rounded-full border-2', dot)} />
               {i < steps.length - 1 && <View className="w-px flex-1 bg-border-default" style={{ minHeight: 14 }} />}
             </View>
-            <Text className={cn('-mt-0.5 pb-3 text-xs font-medium', label)}>{RFQ_STATUS_LABEL[s]}</Text>
+            <Text className={cn('-mt-0.5 pb-3 text-xs font-medium', label)}>{name}</Text>
           </View>
         )
       })}
@@ -478,6 +486,8 @@ export default function QuoteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const qc = useQueryClient()
+  const tr = useTranslations('mobile.quotes')
+  const common = useTranslations('common')
   const { ready } = useRequireBusiness()
   const config = useStoreConfig()
   const slug = config.slug
@@ -515,18 +525,19 @@ export default function QuoteDetailScreen() {
     setRefreshing(false)
   }
 
-  if (!ready || rfqQ.isLoading) return <Screen title={TITLE} loading skeleton={<DetailLoading />} />
+  const title = tr('detail.title')
+  if (!ready || rfqQ.isLoading) return <Screen title={title} loading skeleton={<DetailLoading />} />
 
   const data: RfqDetail | undefined = rfqQ.data
   if (rfqQ.isError || !data?.rfq) {
     return (
-      <Screen title={TITLE} onRefresh={onRefresh} refreshing={refreshing}>
+      <Screen title={title} onRefresh={onRefresh} refreshing={refreshing}>
         <EmptyState
           fill
           icon={FileText}
-          title="Quote not found."
+          title={tr('detail.notFound')}
           message={(rfqQ.error as Error)?.message && (rfqQ.error as Error).message !== 'Not found' ? (rfqQ.error as Error).message : undefined}
-          actionLabel="Back to my quotes"
+          actionLabel={tr('detail.backToQuotes')}
           onAction={() => router.replace('/account/quotes')}
         />
       </Screen>
@@ -577,7 +588,7 @@ export default function QuoteDetailScreen() {
   })
 
   const handleSave = async () => {
-    if (overLimit) return setSaveError(`Target price exceeds the ${MAX_DISCOUNT_PCT}% discount limit — please adjust before saving.`)
+    if (overLimit) return setSaveError(tr('detail.overLimit', { percent: MAX_DISCOUNT_PCT }))
     setSaving(true)
     setSaveError('')
     try {
@@ -595,10 +606,10 @@ export default function QuoteDetailScreen() {
         }),
       })
       setEditing(false)
-      toast.success('Changes saved successfully.')
+      toast.success(tr('detail.changesSaved'))
       await reload()
     } catch (err) {
-      setSaveError(errMsg(err, 'Failed to save'))
+      setSaveError(errMsg(err, tr('detail.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -617,7 +628,7 @@ export default function QuoteDetailScreen() {
         qc.invalidateQueries({ queryKey: ['rfqs'] })
       }
     } catch (err) {
-      setMsgError(errMsg(err, 'Failed to send'))
+      setMsgError(errMsg(err, tr('detail.sendFailed')))
     } finally {
       setSendingMsg(false)
     }
@@ -625,7 +636,7 @@ export default function QuoteDetailScreen() {
 
   const handleRespond = async (action: 'accept' | 'decline', prices?: Record<string, string>, reply?: string) => {
     if (action === 'accept') {
-      const ok = await confirm({ title: 'Accept this offer?', message: 'Our team will prepare your quotation at the offered prices.', confirmLabel: 'Accept Offer' })
+      const ok = await confirm({ title: tr('detail.acceptTitle'), message: tr('detail.acceptMessage'), confirmLabel: tr('detail.acceptOffer') })
       if (!ok) return
     }
     setResponding(action)
@@ -644,7 +655,7 @@ export default function QuoteDetailScreen() {
       })
       await reload()
     } catch (err) {
-      setMsgError(errMsg(err, 'Failed to respond'))
+      setMsgError(errMsg(err, tr('detail.respondFailed')))
     } finally {
       setResponding(null)
     }
@@ -658,7 +669,7 @@ export default function QuoteDetailScreen() {
       qc.invalidateQueries({ queryKey: ['rfqs'] })
       if (d?.rfq?.id) router.replace(`/account/quotes/${d.rfq.id}`)
     } catch (err) {
-      setResubmitError(errMsg(err, 'Failed to resubmit'))
+      setResubmitError(errMsg(err, tr('detail.resubmitFailed')))
     } finally {
       setResubmitting(false)
     }
@@ -668,17 +679,17 @@ export default function QuoteDetailScreen() {
 
   return (
     <Screen
-      title={TITLE}
+      title={title}
       mode="keyboard"
       refreshing={refreshing}
       onRefresh={editing ? undefined : onRefresh}
       footer={
         editing ? (
           <View className="gap-2">
-            {saveError ? <FieldError message={saveError} /> : <Caption>Review your changes before saving</Caption>}
+            {saveError ? <FieldError message={saveError} /> : <Caption>{tr('detail.reviewChanges')}</Caption>}
             <View className="flex-row gap-3">
               <Button
-                label="Cancel"
+                label={common('actions.cancel')}
                 variant="outline"
                 className="flex-1"
                 disabled={saving}
@@ -687,7 +698,7 @@ export default function QuoteDetailScreen() {
                   setSaveError('')
                 }}
               />
-              <Button label="Save Changes" loadingLabel="Saving…" className="flex-1" loading={saving} onPress={handleSave} />
+              <Button label={tr('detail.saveChanges')} loadingLabel={tr('detail.saving')} className="flex-1" loading={saving} onPress={handleSave} />
             </View>
           </View>
         ) : undefined
@@ -700,13 +711,13 @@ export default function QuoteDetailScreen() {
               <Text selectable className="font-mono text-lg font-bold text-foreground">
                 {rfq.rfq_number}
               </Text>
-              <Badge label={RFQ_STATUS_LABEL[rfq.status] || rfq.status} tone={rfqTone(rfq.status)} />
+              <Badge label={rfqStatusLabel(rfq.status)} tone={rfqTone(rfq.status)} />
             </View>
-            <Caption className="mt-1">Submitted {submittedOn(new Date(rfq.created_at))}</Caption>
+            <Caption className="mt-1">{tr('detail.submittedOn', { date: submittedOn(new Date(rfq.created_at)) })}</Caption>
           </View>
           {rfq.status === 'converted' && !!rfq.quotation_view_token && (
             <Button
-              label={`View Quotation${rfq.quote_number ? ` (${rfq.quote_number})` : ''}`}
+              label={rfq.quote_number ? tr('viewQuotationNumber', { number: rfq.quote_number }) : tr('viewQuotation')}
               icon={ExternalLink}
               variant="outline"
               size="md"
@@ -714,19 +725,19 @@ export default function QuoteDetailScreen() {
             />
           )}
           {!!rfq.admin_note && (
-            <Notice tone={rejected ? 'danger' : 'info'} title={rejected ? 'Reason for rejection:' : 'Note from our team:'}>
+            <Notice tone={rejected ? 'danger' : 'info'} title={rejected ? tr('detail.rejectionReason') : tr('detail.teamNote')}>
               {rfq.admin_note}
             </Notice>
           )}
           {rejected && (
-            <Notice tone="warning" title="Need to revise and try again?">
+            <Notice tone="warning" title={tr('detail.reviseTitle')}>
               <View className="mt-1 gap-3">
                 <Text className="text-sm leading-5 text-orange-800 dark:text-orange-300">
-                  You can submit a new quote request with the same items. Our team will review it as a fresh ticket.
+                  {tr('detail.reviseBody')}
                 </Text>
-                <TextField value={resubmitNotes} onChangeText={setResubmitNotes} multiline placeholder="Optional: any updated context or reason for the resubmission..." />
+                <TextField value={resubmitNotes} onChangeText={setResubmitNotes} multiline placeholder={tr('detail.resubmitPlaceholder')} />
                 <FieldError message={resubmitError} />
-                <Button label="Request New Quote" loadingLabel="Submitting…" size="md" loading={resubmitting} onPress={handleResubmit} />
+                <Button label={tr('detail.requestNewQuote')} loadingLabel={tr('submitting')} size="md" loading={resubmitting} onPress={handleResubmit} />
               </View>
             </Notice>
           )}
@@ -736,8 +747,8 @@ export default function QuoteDetailScreen() {
 
         <Card padded={false}>
           <View className="flex-row items-center justify-between px-4 py-3">
-            <Overline>Requested Items</Overline>
-            {canEdit && !editing && <Button label="Edit Request" icon={Pencil} variant="outline" size="sm" block={false} onPress={startEdit} />}
+            <Overline>{tr('detail.requestedItems')}</Overline>
+            {canEdit && !editing && <Button label={tr('detail.editRequest')} icon={Pencil} variant="outline" size="sm" block={false} onPress={startEdit} />}
           </View>
           <Divider />
           {items.map((item, i) => (
@@ -760,7 +771,7 @@ export default function QuoteDetailScreen() {
             <>
               <Divider />
               <View className="flex-row items-center justify-between px-4 py-3">
-                <Text className="text-sm font-semibold text-foreground-secondary">Total Target Value</Text>
+                <Text className="text-sm font-semibold text-foreground-secondary">{tr('detail.totalTarget')}</Text>
                 <Text className="font-bold text-foreground">₹{inr(totalRequested)}</Text>
               </View>
             </>
@@ -769,20 +780,20 @@ export default function QuoteDetailScreen() {
 
         {editing && (
           <Card>
-            <TextField label="Overall Notes" value={editNotes} onChangeText={setEditNotes} multiline placeholder="Any additional notes…" />
+            <TextField label={tr('detail.overallNotes')} value={editNotes} onChangeText={setEditNotes} multiline placeholder={tr('detail.notesPlaceholder')} />
           </Card>
         )}
 
         {!editing && !msgQ.isLoading && (messages.length > 0 || canMessage || rfq.status === 'offer_accepted') && (
           <Card className="gap-3">
-            <Overline>Messages</Overline>
+            <Overline>{tr('detail.messages')}</Overline>
             {messages.map(m => (
               <Bubble key={m.id} msg={m} items={items} adminBadge={initials(config.identity.name || 'Jeffi Stores')} />
             ))}
-            {messages.length === 0 && rfq.status !== 'offer_accepted' && <BodySmall className="py-3 text-center">No messages yet.</BodySmall>}
+            {messages.length === 0 && rfq.status !== 'offer_accepted' && <BodySmall className="py-3 text-center">{tr('detail.noMessages')}</BodySmall>}
             {rfq.status === 'offer_accepted' && (
-              <Notice tone="success" icon={Check} title="Offer accepted">
-                Our team is preparing your quotation. You’ll be notified once it’s ready.
+              <Notice tone="success" icon={Check} title={tr('detail.offerAcceptedTitle')}>
+                {tr('detail.offerAcceptedBody')}
               </Notice>
             )}
             {canMessage && (
@@ -800,9 +811,9 @@ export default function QuoteDetailScreen() {
                   />
                 ) : (
                   <>
-                    <BodySmall className="text-center">Awaiting a response from our team.</BodySmall>
-                    <TextField value={msgText} onChangeText={setMsgText} multiline placeholder="Write a message to our team…" />
-                    <Button label="Send Message" icon={Send} size="md" loading={sendingMsg} disabled={!msgText.trim()} onPress={handleSendMessage} />
+                    <BodySmall className="text-center">{tr('detail.awaitingResponse')}</BodySmall>
+                    <TextField value={msgText} onChangeText={setMsgText} multiline placeholder={tr('detail.messagePlaceholder')} />
+                    <Button label={tr('detail.sendMessage')} icon={Send} size="md" loading={sendingMsg} disabled={!msgText.trim()} onPress={handleSendMessage} />
                   </>
                 )}
               </View>
@@ -812,7 +823,7 @@ export default function QuoteDetailScreen() {
 
         {!editing && !!rfq.notes && (
           <Card>
-            <Overline className="mb-2">Your Notes</Overline>
+            <Overline className="mb-2">{tr('detail.yourNotes')}</Overline>
             <Text selectable className="text-sm leading-5 text-foreground">
               {rfq.notes}
             </Text>

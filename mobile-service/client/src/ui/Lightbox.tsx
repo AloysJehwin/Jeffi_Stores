@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Modal, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { IconButton } from './Button'
 import { Text } from './Text'
 
@@ -21,6 +22,7 @@ export function Lightbox({
   children: ReactNode
 }) {
   const insets = useSafeAreaInsets()
+  const common = useTranslations('common')
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose} onShow={onShow}>
       <View className="flex-1 bg-black/90">
@@ -33,7 +35,7 @@ export function Lightbox({
           ) : (
             <View />
           )}
-          <IconButton icon={X} label="Close" variant="overlay" onPress={onClose} />
+          <IconButton icon={X} label={common('actions.close')} variant="overlay" onPress={onClose} />
         </View>
       </View>
     </Modal>

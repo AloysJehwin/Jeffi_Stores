@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { Heart, ImageIcon, ShoppingCart, X } from 'lucide-react-native'
 import WarningBadges from '../../src/components/cart/WarningBadges'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
@@ -45,11 +46,7 @@ interface WishlistRow {
 }
 
 type Filter = 'all' | 'in' | 'out'
-const FILTERS: [Filter, string][] = [
-  ['all', 'All'],
-  ['in', 'In Stock'],
-  ['out', 'Out of Stock'],
-]
+const FILTERS: Filter[] = ['all', 'in', 'out']
 
 // controller-service components/visitor/account/wishlist-badges.ts
 function wishlistBadges(i: {
@@ -114,6 +111,8 @@ const WishlistCard = memo(function WishlistCard({
 }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.wishlist')
+  const pc = useTranslations('mobile.productCard')
   const p = item.products
   const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
   const hasVariants = p.has_variants
@@ -161,11 +160,11 @@ const WishlistCard = memo(function WishlistCard({
             <ImageIcon size={80} color={t.foregroundMuted} strokeWidth={1} />
           </View>
         )}
-        {mrpDiscount > 0 && <Pill label={`${mrpDiscount}% off`} tone="accent" className="absolute right-3 top-3" />}
+        {mrpDiscount > 0 && <Pill label={pc('percentOff', { percent: mrpDiscount })} tone="accent" className="absolute right-3 top-3" />}
         {(badges.backInStock || badges.priceDrop) && (
           <View className="absolute left-3 top-3 items-start gap-1">
-            {badges.backInStock && <Pill label="Back in stock" tone="success" />}
-            {badges.priceDrop && <Pill label={`Price dropped ${badges.priceDrop.pct}%`} tone="danger" />}
+            {badges.backInStock && <Pill label={tr('backInStock')} tone="success" />}
+            {badges.priceDrop && <Pill label={tr('priceDropped', { percent: badges.priceDrop.pct })} tone="danger" />}
           </View>
         )}
       </Pressable>
@@ -175,7 +174,7 @@ const WishlistCard = memo(function WishlistCard({
           icon={X}
           size="xs"
           color={status.heart}
-          label={`Remove ${p.name} from wishlist`}
+          label={tr('removeItem', { name: p.name })}
           onPress={() => onRemove(item.product_id)}
           className="mb-1 self-end"
         />
@@ -184,7 +183,12 @@ const WishlistCard = memo(function WishlistCard({
           onPress={open}
           accessibilityRole="link"
           // The pills sit on the image, which screen readers skip.
-          accessibilityLabel={[p.name, mrpDiscount > 0 && `${mrpDiscount}% off`, badges.backInStock && 'Back in stock', badges.priceDrop && `Price dropped ${badges.priceDrop.pct}%`]
+          accessibilityLabel={[
+            p.name,
+            mrpDiscount > 0 && pc('percentOff', { percent: mrpDiscount }),
+            badges.backInStock && tr('backInStock'),
+            badges.priceDrop && tr('priceDropped', { percent: badges.priceDrop.pct }),
+          ]
             .filter(Boolean)
             .join(', ')}
         >
@@ -196,30 +200,29 @@ const WishlistCard = memo(function WishlistCard({
 
         <View className="mb-1 mt-1 flex-row items-baseline gap-2">
           <Text className="text-xl font-bold text-primary-600 dark:text-primary-400">
-            {hasVariants ? 'From ' : ''}
-            {money(price)}
+            {hasVariants ? pc('fromPrice', { price: money(price) }) : money(price)}
           </Text>
           {mrp && mrp > price ? <Text className="text-sm text-foreground-muted line-through">{money(mrp)}</Text> : null}
         </View>
         {badges.priceDrop && (
           <Text className="mb-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-            Was <Text className="line-through">{money(badges.priceDrop.was)}</Text>
+            {tr.rich('was', { price: money(badges.priceDrop.was), s: chunks => <Text className="line-through">{chunks}</Text> })}
           </Text>
         )}
-        <Text className="mb-3 text-[11px] text-foreground-muted">Inclusive of all taxes</Text>
+        <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text>
 
         <View className="mb-3 flex-row items-center justify-between">
           <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-            {inStock ? 'In Stock' : 'Out of Stock'}
+            {inStock ? pc('inStock') : pc('outOfStock')}
           </Text>
         </View>
 
         <Button
-          label={isDigital ? 'Buy Now' : 'Add to Cart'}
+          label={isDigital ? tr('buyNow') : tr('addToCart')}
           icon={ShoppingCart}
           size="md"
           loading={adding}
-          loadingLabel={isDigital ? 'Processing...' : 'Adding...'}
+          loadingLabel={isDigital ? tr('processing') : tr('adding')}
           disabled={!inStock}
           onPress={() => (isDigital ? onBuyNow(item.product_id, p.slug, hasVariants) : onAdd(item.product_id))}
         />
@@ -234,6 +237,9 @@ export default function WishlistScreen() {
   const qc = useQueryClient()
   const t = useTokens()
   const user = useAuthStore(s => s.user)
+  const tr = useTranslations('mobile.wishlist')
+  const pc = useTranslations('mobile.productCard')
+  const common = useTranslations('common')
   const [filter, setFilter] = useState<Filter>('all')
   const [busy, setBusy] = useState<Set<string>>(new Set())
 
@@ -265,20 +271,20 @@ export default function WishlistScreen() {
 
   const handleRemove = useCallback(async (productId: string) => {
     const ok = await confirm({
-      title: 'Remove from wishlist?',
-      message: 'Are you sure you want to remove this item from your wishlist?',
-      confirmLabel: 'Remove',
+      title: tr('confirmTitle'),
+      message: tr('confirmMessage'),
+      confirmLabel: common('actions.remove'),
       destructive: true,
     })
     if (!ok) return
     try {
       await removeFromWishlist(productId)
       await qc.invalidateQueries({ queryKey: ['wishlist'] })
-      toast.success('Item removed from wishlist')
+      toast.success(tr('removed'))
     } catch {
-      toast.error('Failed to remove item')
+      toast.error(tr('removeFailed'))
     }
-  }, [qc])
+  }, [qc, tr, common])
 
   // Digital products never enter the cart: Buy Now, or pick options on the product page.
   const handleBuyNow = useCallback(async (productId: string, slug: string, hasVariants: boolean) => {
@@ -288,11 +294,11 @@ export default function WishlistScreen() {
       const intent = await createBuyNowIntent({ productId, qty: 1 })
       router.push({ pathname: '/checkout/review', params: { intent } })
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Failed to start checkout')
+      toast.error(e instanceof Error && e.message ? e.message : tr('checkoutFailed'))
     } finally {
       mark(productId, false)
     }
-  }, [router, mark])
+  }, [router, mark, tr])
 
   const handleAddToCart = useCallback(async (productId: string) => {
     mark(productId, true)
@@ -303,24 +309,24 @@ export default function WishlistScreen() {
       try {
         await removeFromWishlist(productId)
         await qc.invalidateQueries({ queryKey: ['wishlist'] })
-        toast.success('Moved to cart')
+        toast.success(tr('movedToCart'))
       } catch {
-        toast.success('Item added to cart!')
+        toast.success(tr('addedToCart'))
       }
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Failed to add to cart')
+      toast.error(e instanceof Error && e.message ? e.message : tr('addFailed'))
     } finally {
       mark(productId, false)
     }
-  }, [qc, mark])
+  }, [qc, mark, tr])
 
   if (!user) {
     return (
-      <Screen title="Wishlist">
+      <Screen title={tr('title')}>
         <EmptyCard
-          title="Sign in to see your wishlist"
-          body="Tap the heart on any product to save it here."
-          action="Sign in"
+          title={tr('signInTitle')}
+          body={tr('hint')}
+          action={tr('signIn')}
           onAction={() => router.push('/(auth)/login')}
         />
       </Screen>
@@ -329,7 +335,7 @@ export default function WishlistScreen() {
 
   if (isLoading) {
     return (
-      <Screen title="Wishlist" mode="none">
+      <Screen title={tr('title')} mode="none">
         <ScrollView scrollEnabled={false} showsVerticalScrollIndicator={false}>
           <View className="px-4 py-4">
             <View className="mb-4 flex-row gap-2">
@@ -353,13 +359,13 @@ export default function WishlistScreen() {
 
   if (items.length === 0) {
     return (
-      <Screen title="Wishlist" mode="none">
+      <Screen title={tr('title')} mode="none">
         <ScrollView refreshControl={refreshControl} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
           <View className="px-4 py-4">
             <EmptyCard
-              title="No saved items yet"
-              body="Tap the heart on any product to save it here."
-              action="Browse products"
+              title={tr('emptyTitle')}
+              body={tr('hint')}
+              action={tr('browse')}
               onAction={() => openHref(router, '/products')}
             />
           </View>
@@ -373,7 +379,7 @@ export default function WishlistScreen() {
   )
 
   return (
-    <Screen title="Wishlist" mode="none">
+    <Screen title={tr('title')} mode="none">
       <List
         data={filtered}
         keyExtractor={item => item.id}
@@ -390,8 +396,14 @@ export default function WishlistScreen() {
         ListHeaderComponent={
           <View className="-mx-4 mb-4">
             <ChipGroup className="mx-4 mt-2">
-              {FILTERS.map(([val, label]) => (
-                <Chip key={val} label={label} size="sm" selected={filter === val} onPress={() => setFilter(val)} />
+              {FILTERS.map(val => (
+                <Chip
+                  key={val}
+                  label={val === 'all' ? tr('all') : val === 'in' ? pc('inStock') : pc('outOfStock')}
+                  size="sm"
+                  selected={filter === val}
+                  onPress={() => setFilter(val)}
+                />
               ))}
             </ChipGroup>
           </View>

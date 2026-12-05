@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Card, Screen, ScreenHeader, Text, useBottomInset } from '../../src/ui'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { getCategory, listCategories, withDetails, type CategoryDetail } from '../../src/api/categories'
 import { getHome } from '../../src/api/home'
 import CategoryIcon from '../../src/components/catalog/CategoryIcon'
@@ -43,6 +44,8 @@ function SubcategoryTile({ category }: { category: CategoryDetail }) {
 export default function CategoryScreen() {
   const { slug, sort, dir, order } = useLocalSearchParams<{ slug: string; sort?: string; dir?: string; order?: string }>()
   const bottomInset = useBottomInset(0)
+  const tr = useTranslations('mobile.categories')
+  const cat = useTranslations('mobile.catalog')
   const [sortId, setSortId] = useState<ProductSortId>(() => productSortKey(sort, dir ?? order))
   const [sortOpen, setSortOpen] = useState(false)
   const { data: all, isLoading, error, refetch } = useQuery({ queryKey: ['categories'], queryFn: listCategories, staleTime: 5 * 60_000 })
@@ -68,7 +71,7 @@ export default function CategoryScreen() {
         <View className="p-4">
           <InfiniteFooter
             shown={0}
-            control={{ hasMore: false, loadingMore: false, error: error.message || 'Failed to load', loadMore: refetch, retry: refetch }}
+            control={{ hasMore: false, loadingMore: false, error: error.message || cat('loadFailed'), loadMore: refetch, retry: refetch }}
           />
         </View>
       </Screen>
@@ -79,7 +82,7 @@ export default function CategoryScreen() {
     return (
       <Screen header={header} mode="none">
         <View className="p-4">
-          <EmptyCard title="Category not found" body="This category doesn't exist or is no longer available." />
+          <EmptyCard title={tr('notFoundTitle')} body={tr('notFoundBody')} />
         </View>
       </Screen>
     )
@@ -98,7 +101,7 @@ export default function CategoryScreen() {
         {subcategories.length > 0 ? (
           <View className="mb-8">
             <Text accessibilityRole="header" className="mb-4 font-display text-xl font-extrabold text-foreground">
-              Subcategories
+              {tr('subcategories')}
             </Text>
             <Grid cols={4} gap={8}>
               {subcategories.map(sub => (
@@ -109,7 +112,7 @@ export default function CategoryScreen() {
         ) : null}
         <View className="mb-6 flex-row items-center justify-between">
           <Text accessibilityRole="header" className="font-display text-xl font-extrabold text-foreground">
-            Products ({total ?? 0})
+            {cat('productsHeading', { count: total ?? 0 })}
           </Text>
           {(total ?? 0) > 1 || effectiveSort !== 'featured' ? <SortButton value={effectiveSort} onPress={() => setSortOpen(true)} /> : null}
         </View>
@@ -129,7 +132,7 @@ export default function CategoryScreen() {
         header={listHeader}
         bottomInset={bottomInset}
         empty={
-          <EmptyCard title="No Products Yet" body="We're working on adding products to this category. Check back soon!" />
+          <EmptyCard title={cat('noProductsYet')} body={tr('noProductsBody')} />
         }
       />
       <CompareBar />

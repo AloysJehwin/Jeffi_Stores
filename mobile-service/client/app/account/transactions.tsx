@@ -2,16 +2,22 @@ import { memo, useMemo, useState } from 'react'
 import { FlatList, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { CreditCard, Receipt } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { listTransactions, type Transaction } from '../../src/api/account'
 import { useInfiniteList, useRequireAuth } from '../../src/components/account/hooks'
 import { InfiniteFooter } from '../../src/components/account/ui'
+import { getTranslations } from '../../src/i18n'
 import { Badge, Caption, Card, Chip, ChipGroup, EmptyState, ModalSheet, Radio, Screen, Skeleton, statusTone, Text, TextButton, useBottomInset } from '../../src/ui'
 import { dateFormat, numberFormat } from '../../src/lib/format'
 
 // Mirror of controller-service components/shared/AccountTransactions.tsx (visitor).
 
 const STATUSES = ['all', 'completed', 'pending', 'failed', 'refunded'] as const
-const statusLabel = (s: string) => ({ completed: 'Completed', pending: 'Pending', failed: 'Failed', refunded: 'Refunded' })[s] ?? s
+function statusLabel(s: string) {
+  const tr = getTranslations('mobile.transactions.status')
+  // i18n-keys: mobile.transactions.status.*
+  return tr.has(s) ? tr(s) : s
+}
 const txnTone = (s: string) => (['completed', 'pending', 'failed', 'refunded'].includes(s) ? statusTone(s) : 'neutral')
 // One formatter each rather than a toLocale* per row (each builds a new Intl formatter).
 const rupees = numberFormat({ style: 'currency', currency: 'INR' })
@@ -19,12 +25,17 @@ const day = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const time = dateFormat({ hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const Gap = () => <View style={{ height: 12 }} />
 
-function methodLabel(method: string, gateway: string) {
-  if (gateway === 'razorpay') return 'Razorpay'
-  if (method === 'cod') return 'Cash on Delivery'
-  if (method === 'bank_transfer') return 'Bank Transfer'
-  if (method === 'upi') return 'UPI'
-  return method ? method.charAt(0).toUpperCase() + method.slice(1) : 'N/A'
+// The filter holds the key; the words are picked when drawn.
+const methodKey = (method: string, gateway: string) => (gateway === 'razorpay' ? 'razorpay' : method || 'na')
+
+function methodLabel(key: string) {
+  const tr = getTranslations('mobile.transactions.method')
+  if (key === 'razorpay') return 'Razorpay'
+  if (key === 'upi') return 'UPI'
+  if (key === 'cod') return tr('cod')
+  if (key === 'bank_transfer') return tr('bankTransfer')
+  if (key === 'na') return tr('na')
+  return key.charAt(0).toUpperCase() + key.slice(1)
 }
 
 // Status chips, then transaction cards: badges, amount + order, date.
@@ -58,16 +69,17 @@ function TransactionsLoading() {
 
 const TxnCard = memo(function TxnCard({ txn }: { txn: Transaction }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.transactions')
   const at = new Date(txn.createdAt)
   return (
     <Card className="mx-4">
       <View className="mb-2 flex-row flex-wrap items-center gap-2">
         <Badge label={statusLabel(txn.status)} tone={txnTone(txn.status)} />
-        <Badge label={methodLabel(txn.paymentMethod, txn.paymentGateway)} />
+        <Badge label={methodLabel(methodKey(txn.paymentMethod, txn.paymentGateway))} />
       </View>
       <View className="flex-row flex-wrap items-center" style={{ columnGap: 16, rowGap: 4 }}>
         <Text className="font-display text-xl font-extrabold text-foreground">{rupees(Number(txn.amount))}</Text>
-        <TextButton label={`Order #${txn.orderNumber}`} onPress={() => router.push(`/orders/${txn.orderId}`)} />
+        <TextButton label={tr('order', { number: `#${txn.orderNumber}` })} onPress={() => router.push(`/orders/${txn.orderId}`)} />
       </View>
       {!!txn.transactionId && (
         <Caption className="mt-1 font-mono" numberOfLines={1}>
@@ -84,6 +96,7 @@ const TxnCard = memo(function TxnCard({ txn }: { txn: Transaction }) {
 export default function TransactionsScreen() {
   const bottom = useBottomInset()
   const router = useRouter()
+  const tr = useTranslations('mobile.transactions')
   const user = useRequireAuth()
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterMethod, setFilterMethod] = useState<string>('all')
@@ -100,12 +113,12 @@ export default function TransactionsScreen() {
   })
   const transactions = list.rows
 
-  const methods = useMemo(() => Array.from(new Set(transactions.map(x => methodLabel(x.paymentMethod, x.paymentGateway)))), [transactions])
+  const methods = useMemo(() => Array.from(new Set(transactions.map(x => methodKey(x.paymentMethod, x.paymentGateway)))), [transactions])
   const filtered = useMemo(
     () =>
       transactions.filter(x => {
         if (filterStatus !== 'all' && x.status !== filterStatus) return false
-        if (filterMethod !== 'all' && methodLabel(x.paymentMethod, x.paymentGateway) !== filterMethod) return false
+        if (filterMethod !== 'all' && methodKey(x.paymentMethod, x.paymentGateway) !== filterMethod) return false
         return true
       }),
     [transactions, filterStatus, filterMethod]
@@ -115,11 +128,11 @@ export default function TransactionsScreen() {
     transactions.length > 0 ? (
       <ChipGroup scroll className="mb-4 pt-4">
         {STATUSES.map(s => (
-          <Chip key={s} label={s === 'all' ? 'All' : statusLabel(s)} selected={filterStatus === s} onPress={() => setFilterStatus(s)} />
+          <Chip key={s} label={s === 'all' ? tr('all') : statusLabel(s)} selected={filterStatus === s} onPress={() => setFilterStatus(s)} />
         ))}
         {methods.length > 1 && (
           <Chip
-            label={filterMethod === 'all' ? 'All Methods' : filterMethod}
+            label={filterMethod === 'all' ? tr('allMethods') : methodLabel(filterMethod)}
             icon={CreditCard}
             selected={filterMethod !== 'all'}
             onPress={() => setMethodOpen(true)}
@@ -129,7 +142,7 @@ export default function TransactionsScreen() {
     ) : undefined
 
   return (
-    <Screen title="Transactions" mode="none">
+    <Screen title={tr('title')} mode="none">
       {!user || list.loading ? (
         <FlatList data={[]} renderItem={() => null} ListHeaderComponent={<TransactionsLoading />} />
       ) : (
@@ -145,29 +158,29 @@ export default function TransactionsScreen() {
             transactions.length === 0 ? (
               <EmptyState
                 icon={Receipt}
-                title="No transactions yet"
-                message="Your payment transactions will appear here once you place an order."
-                actionLabel="Browse products"
+                title={tr('emptyTitle')}
+                message={tr('emptyMessage')}
+                actionLabel={tr('browse')}
                 onAction={() => router.navigate('/(tabs)/products')}
               />
             ) : undefined
           }
           ListFooterComponent={
             <View className="px-4">
-              <InfiniteFooter shown={transactions.length} list={list} noun="transactions" />
+              <InfiniteFooter shown={transactions.length} list={list} noun={tr('noun')} />
             </View>
           }
           renderItem={({ item }) => <TxnCard txn={item} />}
         />
       )}
 
-      <ModalSheet open={methodOpen} onClose={() => setMethodOpen(false)} title="Payment method">
+      <ModalSheet open={methodOpen} onClose={() => setMethodOpen(false)} title={tr('paymentMethod')}>
         <View className="pb-2">
           {['all', ...methods].map(m => (
             <Radio
               key={m}
               selected={filterMethod === m}
-              label={m === 'all' ? 'All Methods' : m}
+              label={m === 'all' ? tr('allMethods') : methodLabel(m)}
               onSelect={() => {
                 setFilterMethod(m)
                 setMethodOpen(false)

@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native'
 import { Button, Chip } from '../../ui'
 import { useRouter } from 'expo-router'
 import { ChevronRight } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import ProductCard from '../product/ProductCard'
 import { Grid, SectionHeading } from './layout'
 import { openHref } from '../../lib/links'
@@ -13,6 +14,7 @@ import type { CategoryTab, SectionProps } from '../../types/home'
 export default function CategoryTabs({ section, data }: SectionProps) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const [active, setActive] = useState(0)
   const tabs = (data.extras[section.id] as CategoryTab[] | undefined) ?? []
   if (tabs.length === 0) return null
@@ -41,7 +43,7 @@ export default function CategoryTabs({ section, data }: SectionProps) {
       </Grid>
       <View className="mt-7 flex-row justify-center">
         <Button
-          label={`View all ${current.name}`}
+          label={tr('viewAllIn', { name: current.name })}
           variant="ghost"
           size="sm"
           block={false}

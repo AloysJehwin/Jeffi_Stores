@@ -6,6 +6,7 @@ import {
   MessageCircle, Package, PackageCheck, Percent, Phone, Receipt, Rocket, RotateCcw, ShieldCheck, Star, Tag, ThumbsUp,
   TrendingDown, Truck, Users, Wallet, Warehouse, Wrench, Zap, type LucideProps,
 } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { accent } from '../../theme'
 import type { SectionProps } from '../../types/home'
 
@@ -30,16 +31,18 @@ interface BenefitItem {
   sub: string
 }
 
-const DEFAULT_ITEMS: BenefitItem[] = [
-  { icon: 'Receipt', title: 'Save up to 18% with GST', sub: 'Claim input tax credit on every purchase with a valid GSTIN invoice' },
-  { icon: 'CreditCard', title: 'Bulk order discounts', sub: 'Special pricing for businesses ordering in volume — contact us for a quote' },
-  { icon: 'Clock', title: 'Dedicated account manager', sub: 'Registered businesses get priority support and a personal account manager' },
-]
-
 export default function Benefits({ section }: SectionProps) {
+  const tr = useTranslations('mobile.home.benefits')
   const { title, eyebrow } = section.copy
   const items = section.items as BenefitItem[] | null
-  const tiles = items && items.length > 0 ? items : DEFAULT_ITEMS
+  const tiles: BenefitItem[] =
+    items && items.length > 0
+      ? items
+      : [
+          { icon: 'Receipt', title: tr('gst.title'), sub: tr('gst.sub') },
+          { icon: 'CreditCard', title: tr('bulk.title'), sub: tr('bulk.sub') },
+          { icon: 'Clock', title: tr('manager.title'), sub: tr('manager.sub') },
+        ]
 
   return (
     <View className="border-y border-border-default bg-surface px-4 py-8">

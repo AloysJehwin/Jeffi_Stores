@@ -1,16 +1,18 @@
 import { View } from 'react-native'
 import { Flame, Timer, TriangleAlert, Wine } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Card, Overline, Text, type IconComponent, type Tone } from '../../ui'
 import { buildSpecGroups, type HandlingFlag, type SpecRow } from './specGroups'
 
 // Mirror of controller-service components/visitor/pdp/ProductSpecifications.tsx (single-column at the mobile breakpoint).
 
-const HANDLING: Record<HandlingFlag, { label: string; icon: IconComponent; tone: Tone }> = {
-  fragile: { label: 'Fragile', icon: Wine, tone: 'warning' },
-  hazardous: { label: 'Hazardous', icon: TriangleAlert, tone: 'danger' },
-  flammable: { label: 'Flammable', icon: Flame, tone: 'progress' },
-  perishable: { label: 'Perishable', icon: Timer, tone: 'info' },
+const HANDLING: Record<HandlingFlag, { icon: IconComponent; tone: Tone }> = {
+  fragile: { icon: Wine, tone: 'warning' },
+  hazardous: { icon: TriangleAlert, tone: 'danger' },
+  flammable: { icon: Flame, tone: 'progress' },
+  perishable: { icon: Timer, tone: 'info' },
 }
+// i18n-keys: mobile.specs.flag.*
 
 function RowValue({ row, codes }: { row: SpecRow; codes: boolean }) {
   if (row.chips?.length) {
@@ -26,19 +28,20 @@ function RowValue({ row, codes }: { row: SpecRow; codes: boolean }) {
 }
 
 export default function ProductSpecifications({ product }: { product: Record<string, any> }) {
+  const tr = useTranslations('mobile.specs')
   const { handling, groups } = buildSpecGroups(product)
   if (groups.length === 0 && handling.length === 0) return null
 
   return (
     <Card className="mb-6 p-5" padded={false}>
       <Text accessibilityRole="header" className="mb-5 font-display text-xl font-extrabold text-foreground">
-        Specifications
+        {tr('title')}
       </Text>
       <View className="gap-6">
         {handling.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2" accessibilityLabel="Handling">
+          <View className="flex-row flex-wrap gap-2" accessibilityLabel={tr('handling')}>
             {handling.map(flag => (
-              <Badge key={flag} {...HANDLING[flag]} />
+              <Badge key={flag} label={tr(`flag.${flag}`)} {...HANDLING[flag]} />
             ))}
           </View>
         ) : null}

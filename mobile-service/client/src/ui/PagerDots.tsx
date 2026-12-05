@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { cn } from './cn'
 import { useMotion } from './motion'
 
@@ -41,8 +42,9 @@ export interface PagerDotsProps {
   style?: StyleProp<ViewStyle>
 }
 
-export function PagerDots({ count, index = 0, x, page = 1, onSelect, label = i => `Go to slide ${i + 1}`, tone = 'foreground', size = 8, className, style }: PagerDotsProps) {
+export function PagerDots({ count, index = 0, x, page = 1, onSelect, label, tone = 'foreground', size = 8, className, style }: PagerDotsProps) {
   const [current, setCurrent] = useState(0)
+  const tr = useTranslations('mobile.ui')
   useAnimatedReaction(
     () => (x ? Math.min(count - 1, Math.max(0, Math.round(x.value / page))) : -1),
     (cur, prev) => {
@@ -55,7 +57,7 @@ export function PagerDots({ count, index = 0, x, page = 1, onSelect, label = i =
   return (
     <View className={cn('flex-row items-center justify-center', className)} style={[{ gap: size }, style]}>
       {Array.from({ length: count }, (_, i) => (
-        <Dot key={i} i={i} on={i === selected} x={x} page={page} size={size} tone={tone} label={label(i)} onPress={onSelect ? () => onSelect(i) : undefined} />
+        <Dot key={i} i={i} on={i === selected} x={x} page={page} size={size} tone={tone} label={label ? label(i) : tr('pager.goTo', { number: i + 1 })} onPress={onSelect ? () => onSelect(i) : undefined} />
       ))}
     </View>
   )

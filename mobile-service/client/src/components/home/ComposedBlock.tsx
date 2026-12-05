@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Award, Check, Clock, Gift, Heart, Leaf, MapPin, Package, Percent, Phone, RefreshCw, Shield, Sparkles, Star, Tag, Truck } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Button, Rail, Text } from '../../ui'
 import ProductCard from '../product/ProductCard'
 import FeedMedia from './FeedMedia'
@@ -31,6 +32,7 @@ const ratio = (a?: string) => {
 }
 
 function Countdown({ endsAt, label, dark }: { endsAt: string; label: string; dark: boolean }) {
+  const tr = useTranslations('mobile.home.composed')
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -39,7 +41,8 @@ function Countdown({ endsAt, label, dark }: { endsAt: string; label: string; dar
   const left = Math.max(0, Date.parse(endsAt) - now)
   if (!left) return null
   const s = Math.floor(left / 1000)
-  const parts: [string, number][] = [['Days', Math.floor(s / 86400)], ['Hours', Math.floor((s % 86400) / 3600)], ['Mins', Math.floor((s % 3600) / 60)], ['Secs', s % 60]]
+  // i18n-keys: mobile.home.composed.*
+  const parts: [string, number][] = [['days', Math.floor(s / 86400)], ['hours', Math.floor((s % 86400) / 3600)], ['mins', Math.floor((s % 3600) / 60)], ['secs', s % 60]]
   const fg = dark ? 'text-white' : 'text-foreground'
   return (
     <View className="items-center gap-2">
@@ -48,12 +51,17 @@ function Countdown({ endsAt, label, dark }: { endsAt: string; label: string; dar
         {parts.map(([k, v]) => (
           <View key={k} className="min-w-14 items-center rounded-lg bg-black/10 px-2 py-1.5">
             <Text className={`font-display text-2xl ${fg}`}>{String(v).padStart(2, '0')}</Text>
-            <Text className={`text-[10px] uppercase ${fg}`}>{k}</Text>
+            <Text className={`text-[10px] uppercase ${fg}`}>{tr(k)}</Text>
           </View>
         ))}
       </View>
     </View>
   )
+}
+
+function ReviewByline({ author, product }: { author: string; product: string }) {
+  const tr = useTranslations('mobile.home.composed')
+  return <Text className="text-xs text-foreground-muted">{tr('reviewBy', { author, product })}</Text>
 }
 
 function Tiles({ layout, cols, children }: { layout?: string; cols?: number; children: ReactNode[] }) {
@@ -168,7 +176,7 @@ function render(n: Node, path: string, data: Data, dark: boolean, width: number,
             <View key={r.id} className="rounded-2xl border border-border-default bg-surface p-4 gap-2">
               <Text className="text-accent-500">{'★'.repeat(r.rating)}</Text>
               <Text className="text-sm text-foreground-secondary">“{r.comment.length > 220 ? `${r.comment.slice(0, 217)}…` : r.comment}”</Text>
-              <Text className="text-xs text-foreground-muted">{r.author} on {r.productName}</Text>
+              <ReviewByline author={r.author} product={r.productName} />
             </View>
           ))}
         </View>

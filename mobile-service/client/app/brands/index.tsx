@@ -2,6 +2,7 @@ import { FlatList, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { listBrandsWithCounts, type BrandWithCount } from '../../src/api/brands'
 import CompareBar from '../../src/components/catalog/CompareBar'
 import { ChevronRight, Tag } from 'lucide-react-native'
@@ -16,12 +17,13 @@ import { Card, ErrorState, Screen, ScreenHeader, Skeleton, Text, useBottomInset 
 function BrandCard({ brand }: { brand: BrandWithCount }) {
   const router = useRouter()
   const t = useTokens()
+  const cat = useTranslations('mobile.catalog')
   const n = brand.product_count
   const logo = absUrl(brand.logo_url)
   const logoSource = useImageSource()(logo, 56)
 
   return (
-    <Card onPress={() => router.push(`/brands/${brand.slug}`)} accessibilityLabel={`${brand.name}, ${n} ${n === 1 ? 'product' : 'products'}`}>
+    <Card onPress={() => router.push(`/brands/${brand.slug}`)} accessibilityLabel={cat('nameAndCount', { name: brand.name, count: n })}>
       <View className="mb-4 flex-row items-start gap-4">
         <View className="h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-secondary">
           {logo ? (
@@ -32,7 +34,7 @@ function BrandCard({ brand }: { brand: BrandWithCount }) {
         </View>
         <View className="min-w-0 flex-1">
           <Text className="font-display text-xl font-extrabold text-foreground">{brand.name}</Text>
-          <Text className="mt-1 text-sm text-foreground-muted">{`${n} ${n === 1 ? 'product' : 'products'}`}</Text>
+          <Text className="mt-1 text-sm text-foreground-muted">{cat('productCount', { count: n })}</Text>
         </View>
       </View>
 
@@ -43,7 +45,7 @@ function BrandCard({ brand }: { brand: BrandWithCount }) {
       ) : null}
 
       <View className="flex-row items-center gap-1">
-        <Text className="text-sm font-semibold text-accent-600 dark:text-accent-400">Browse Products</Text>
+        <Text className="text-sm font-semibold text-accent-600 dark:text-accent-400">{cat('browseProducts')}</Text>
         <ChevronRight size={16} color={t.accent600} />
       </View>
     </Card>
@@ -71,11 +73,13 @@ function BrandCardSkeleton() {
 
 export default function BrandsScreen() {
   const bottomInset = useBottomInset(32)
+  const tr = useTranslations('mobile.brands')
+  const cat = useTranslations('mobile.catalog')
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['brands', 'counts'], queryFn: listBrandsWithCounts, staleTime: 5 * 60_000 })
   const brands = data ?? []
 
   return (
-    <Screen header={<ScreenHeader title="All Brands" subtitle="Browse products by brand" />} mode="none">
+    <Screen header={<ScreenHeader title={tr('title')} subtitle={tr('subtitle')} />} mode="none">
       <FlatList
         data={brands}
         keyExtractor={b => b.id}
@@ -96,11 +100,11 @@ export default function BrandsScreen() {
         ListEmptyComponent={
           isLoading ? undefined : error ? (
             <View className="px-4">
-              <ErrorState message={error.message || 'Failed to load'} onRetry={refetch} />
+              <ErrorState message={error.message || cat('loadFailed')} onRetry={refetch} />
             </View>
           ) : (
             <View className="px-4">
-              <EmptyCard title="No Brands Yet" body="Check back soon!" icon={Tag} />
+              <EmptyCard title={tr('emptyTitle')} body={tr('emptyBody')} icon={Tag} />
             </View>
           )
         }

@@ -3,6 +3,8 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { keepPreviousData, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../src/i18n'
 import { getListing, getProductBySlug, listProducts, type ProductRow } from '../src/api/products'
 import CompareBar from '../src/components/catalog/CompareBar'
 import { CompareAddButton, CompareChangeButton } from '../src/components/catalog/CompareSearch'
@@ -21,50 +23,56 @@ type Entry = { id: string; slug: string }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-const SPEC_ROWS: { label: string; key: (p: any) => string | null }[] = [
-  { label: 'Brand', key: p => p.brands?.name ?? null },
-  { label: 'Category', key: p => p.categories?.name ?? null },
-  { label: 'Material', key: p => p.material ?? null },
-  { label: 'Finish', key: p => p.finish ?? null },
-  { label: 'Variant Type', key: p => p.variant_type ?? null },
-  { label: 'Sub-Variant', key: p => p.sub_variant_type ?? null },
-  { label: 'Condition', key: p => p.condition ?? null },
-  { label: 'Color', key: p => p.color ?? null },
-  { label: 'Weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
-  { label: 'Net Weight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
-  { label: 'Volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
+// `label` is an acronym shown as is; the other rows are titled from mobile.compare.specs.<id>.
+const SPEC_ROWS: { id: string; label?: string; key: (p: any) => string | null }[] = [
+  { id: 'brand', key: p => p.brands?.name ?? null },
+  { id: 'category', key: p => p.categories?.name ?? null },
+  { id: 'material', key: p => p.material ?? null },
+  { id: 'finish', key: p => p.finish ?? null },
+  { id: 'variantType', key: p => p.variant_type ?? null },
+  { id: 'subVariant', key: p => p.sub_variant_type ?? null },
+  { id: 'condition', key: p => p.condition ?? null },
+  { id: 'color', key: p => p.color ?? null },
+  { id: 'weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
+  { id: 'netWeight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
+  { id: 'volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
   {
-    label: 'Package Dims',
+    id: 'packageDims',
     key: p => {
       const parts = [p.length_cm, p.breadth_cm, p.height_cm].filter((v: any) => v != null)
       if (!parts.length) return null
       return parts.join(' × ') + ` ${p.length_unit ?? 'cm'}`
     },
   },
-  { label: 'Package Type', key: p => p.package_type ?? null },
-  { label: 'Origin', key: p => p.country_of_origin ?? null },
+  { id: 'packageType', key: p => p.package_type ?? null },
+  { id: 'origin', key: p => p.country_of_origin ?? null },
   {
-    label: 'Warranty',
-    key: p =>
-      p.warranty_months != null
-        ? `${p.warranty_months} month${p.warranty_months !== 1 ? 's' : ''}${p.warranty_type ? ` (${p.warranty_type})` : ''}`
-        : null,
+    id: 'warranty',
+    key: p => {
+      if (p.warranty_months == null) return null
+      const tr = getTranslations('mobile.compare')
+      const count = Number(p.warranty_months)
+      return p.warranty_type ? tr('monthsWithType', { count, type: p.warranty_type }) : tr('months', { count })
+    },
   },
-  { label: 'Compliance', key: p => p.compliance_standard ?? null },
-  { label: 'Safety Rating', key: p => p.safety_rating ?? null },
-  { label: 'Certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
+  { id: 'compliance', key: p => p.compliance_standard ?? null },
+  { id: 'safetyRating', key: p => p.safety_rating ?? null },
+  { id: 'certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
   {
-    label: 'Hazards',
-    key: p => [p.fragile && 'Fragile', p.hazardous && 'Hazardous', p.flammable && 'Flammable'].filter(Boolean).join(', ') || null,
+    id: 'hazards',
+    key: p => {
+      const tr = getTranslations('mobile.compare')
+      return [p.fragile && tr('hazards.fragile'), p.hazardous && tr('hazards.hazardous'), p.flammable && tr('hazards.flammable')].filter(Boolean).join(', ') || null
+    },
   },
-  { label: 'HSN Code', key: p => p.hsn_code ?? null },
-  { label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
-  { label: 'MPN', key: p => p.mpn ?? null },
-  { label: 'GTIN / EAN', key: p => p.gtin ?? null },
-  { label: 'SKU', key: p => p.sku ?? null },
-  { label: 'Barcode', key: p => p.barcode ?? null },
-  { label: 'ISBN', key: p => p.isbn ?? null },
-  { label: 'ASIN', key: p => p.asin ?? null },
+  { id: 'hsnCode', key: p => p.hsn_code ?? null },
+  { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+  { id: 'mpn', label: 'MPN', key: p => p.mpn ?? null },
+  { id: 'gtin', label: 'GTIN / EAN', key: p => p.gtin ?? null },
+  { id: 'sku', label: 'SKU', key: p => p.sku ?? null },
+  { id: 'barcode', key: p => p.barcode ?? null },
+  { id: 'isbn', label: 'ISBN', key: p => p.isbn ?? null },
+  { id: 'asin', label: 'ASIN', key: p => p.asin ?? null },
 ]
 
 /** getDefaultCompareIds: the seed and up to 3 newest from its category, else the 4 newest products. */
@@ -124,6 +132,7 @@ async function resolveIds(ids: string[], known: Map<string, string>, qc: QueryCl
 function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabled: boolean; ids: string[]; onChange: (e: Entry) => void }) {
   const router = useRouter()
   const t = useTokens()
+  const pc = useTranslations('mobile.productCard')
   const img = p.product_images?.find((x: any) => x.is_primary) || p.product_images?.[0]
   const src = absUrl(img?.thumbnail_url || img?.image_url)
   const incl = Number(p.base_price ?? 0)
@@ -155,11 +164,11 @@ function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabl
       </Pressable>
       <Text>
         <Text className="text-base font-bold text-primary-600 dark:text-primary-400">
-          {p.has_variants ? 'From ' : ''}₹{inr(price)}
+          {p.has_variants ? pc('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
         </Text>
         {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ₹${inr(mrp)}`}</Text> : null}
       </Text>
-      <Badge size="sm" tone={inStock ? 'success' : 'danger'} label={inStock ? 'In Stock' : 'Out of Stock'} />
+      <Badge size="sm" tone={inStock ? 'success' : 'danger'} label={inStock ? pc('inStock') : pc('outOfStock')} />
       <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id ?? null} onChange={r => onChange({ id: r.id, slug: r.slug })} />
     </View>
   )
@@ -207,6 +216,8 @@ function CompareTableSkeleton({ cols, tableW, labelW }: { cols: number; tableW: 
 export default function CompareScreen() {
   const router = useRouter()
   const { width } = useWindowDimensions()
+  const tr = useTranslations('mobile.compare')
+  const cat = useTranslations('mobile.catalog')
   const { gstEnabled } = useStoreConfig().flags
   const { ids: idsParam, seed } = useLocalSearchParams<{ ids?: string; seed?: string }>()
   const compareList = useCompareStore(s => s.compareList)
@@ -274,7 +285,7 @@ export default function CompareScreen() {
   const noneToCompare = !loading && (entries === null ? fallbackMode && (fallback.data?.length ?? 0) < 2 : products.length < 2)
 
   // Rows where every product is empty are dropped; stripes follow the full SPEC_ROWS index like the web.
-  const visibleRows = SPEC_ROWS.map(({ label, key }, rowIdx) => ({ label, rowIdx, values: products.map(p => key(p)) })).filter(r =>
+  const visibleRows = SPEC_ROWS.map(({ id, label, key }, rowIdx) => ({ id, label, rowIdx, values: products.map(p => key(p)) })).filter(r =>
     r.values.some(v => v != null)
   )
   const tableW = Math.max(640, width - 32)
@@ -284,10 +295,10 @@ export default function CompareScreen() {
   return (
     <View className="flex-1">
       <Screen
-        header={<ScreenHeader title="Product Comparison" />}
+        header={<ScreenHeader title={tr('title')} />}
         empty={
           noneToCompare ? (
-            <EmptyState fill title="No products available to compare." actionLabel="Browse Products" onAction={() => router.navigate('/(tabs)/products')} />
+            <EmptyState fill title={tr('empty')} actionLabel={cat('browseProducts')} onAction={() => router.navigate('/(tabs)/products')} />
           ) : (
             false
           )
@@ -324,16 +335,17 @@ export default function CompareScreen() {
                   ))}
                 </View>
 
-                {visibleRows.map(({ label, values, rowIdx }, i) => {
+                {visibleRows.map(({ id, label, values, rowIdx }, i) => {
                   const base = values[0]
                   const hasDiff = values.some(v => v !== base)
                   return (
                     <View
-                      key={label}
+                      key={id}
                       className={`flex-row ${i < visibleRows.length - 1 ? 'border-b border-border-default' : ''} ${rowIdx % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
                     >
                       <View className="bg-surface-secondary p-4" style={{ width: labelW }}>
-                        <Overline>{label}</Overline>
+                        {/* i18n-keys: mobile.compare.specs.* */}
+                        <Overline>{label ?? tr(`specs.${id}`)}</Overline>
                       </View>
                       {products.map((p, colIdx) => {
                         const val = values[colIdx]
@@ -359,7 +371,7 @@ export default function CompareScreen() {
         )}
 
         <View className="mt-6 items-center">
-          <TextButton label="← Back to Products" onPress={() => router.navigate('/(tabs)/products')} className="self-center" />
+          <TextButton label={tr('backToProducts')} onPress={() => router.navigate('/(tabs)/products')} className="self-center" />
         </View>
       </Screen>
       <CompareBar />

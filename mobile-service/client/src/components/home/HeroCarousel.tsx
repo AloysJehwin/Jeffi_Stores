@@ -3,6 +3,7 @@ import { Pressable, View, useWindowDimensions, type TextLayoutEvent } from 'reac
 import { Gradient, Media, PagerDots, Text, elevationClass, useAutoplay, useElevation, useMotion, useSwipe } from '../../ui'
 import { useRouter } from 'expo-router'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { useOnScreen } from './scroll-context'
 import { badgeBg } from '../../lib/badge'
 import { absUrl, openHref } from '../../lib/links'
@@ -12,17 +13,18 @@ import type { HeroSlide, SectionProps } from '../../types/home'
 // Mirror of controller-service components/visitor/HeroCarousel.tsx at the mobile breakpoint.
 
 // Legacy per-category copy — used only when a slide has no DB-provided badge/subtitle.
+// i18n-keys: mobile.home.hero.badges.*, mobile.home.hero.subtitles.*
 const LEGACY_COPY: Record<string, { badge: string; badgeColor: string; subtitle: string }> = {
-  fasteners: { badge: 'New Arrivals', badgeColor: 'bg-primary-500', subtitle: 'Bolts, nuts, screws & more — precision engineered for industrial use' },
-  'power-transmission': { badge: 'Top Picks', badgeColor: 'bg-red-500', subtitle: 'V-belts, timing belts, bearings and transmission components' },
-  'tools-equipment': { badge: 'Best Sellers', badgeColor: 'bg-accent-500', subtitle: 'Drill bits, cutting tools and accessories for every job' },
-  'welding-supplies': { badge: 'Trusted Quality', badgeColor: 'bg-emerald-600', subtitle: 'Welding rods, electrodes and accessories for every application' },
-  'electrical-cables': { badge: 'In Stock', badgeColor: 'bg-blue-600', subtitle: 'Industrial cables, wires and electrical accessories' },
-  'industrial-components': { badge: 'Precision Parts', badgeColor: 'bg-purple-600', subtitle: 'Gears, flanges, bearings and machined components' },
-  'material-handling': { badge: 'Heavy Duty', badgeColor: 'bg-orange-600', subtitle: 'Chains, hooks, pulleys and lifting equipment' },
-  abrasives: { badge: 'Top Picks', badgeColor: 'bg-yellow-600', subtitle: 'Grinding wheels, cutting discs and abrasive products' },
-  'lubricants-chemicals': { badge: 'In Stock', badgeColor: 'bg-teal-600', subtitle: 'Industrial lubricants, greases and specialty chemicals' },
-  'safety-equipment': { badge: 'Stay Safe', badgeColor: 'bg-rose-600', subtitle: 'PPE, helmets, gloves and workplace safety gear' },
+  fasteners: { badge: 'newArrivals', badgeColor: 'bg-primary-500', subtitle: 'fasteners' },
+  'power-transmission': { badge: 'topPicks', badgeColor: 'bg-red-500', subtitle: 'powerTransmission' },
+  'tools-equipment': { badge: 'bestSellers', badgeColor: 'bg-accent-500', subtitle: 'toolsEquipment' },
+  'welding-supplies': { badge: 'trustedQuality', badgeColor: 'bg-emerald-600', subtitle: 'weldingSupplies' },
+  'electrical-cables': { badge: 'inStock', badgeColor: 'bg-blue-600', subtitle: 'electricalCables' },
+  'industrial-components': { badge: 'precisionParts', badgeColor: 'bg-purple-600', subtitle: 'industrialComponents' },
+  'material-handling': { badge: 'heavyDuty', badgeColor: 'bg-orange-600', subtitle: 'materialHandling' },
+  abrasives: { badge: 'topPicks', badgeColor: 'bg-yellow-600', subtitle: 'abrasives' },
+  'lubricants-chemicals': { badge: 'inStock', badgeColor: 'bg-teal-600', subtitle: 'lubricantsChemicals' },
+  'safety-equipment': { badge: 'staySafe', badgeColor: 'bg-rose-600', subtitle: 'safetyEquipment' },
 }
 
 const AUTO_ADVANCE_MS = 5000
@@ -39,13 +41,13 @@ interface Resolved {
   video: string | null
 }
 
-function resolveSlide(s: HeroSlide, i: number): Resolved {
+function resolveSlide(s: HeroSlide, i: number, tr: (key: string) => string): Resolved {
   const legacy = s.slug ? LEGACY_COPY[s.slug] : undefined
   return {
     key: s.id ?? s.slug ?? String(i),
-    title: s.title ?? s.name ?? 'Shop Now',
-    subtitle: s.subtitle ?? legacy?.subtitle ?? '',
-    badge: s.badge_text ?? legacy?.badge ?? 'Shop Now',
+    title: s.title ?? s.name ?? tr('hero.shopNow'),
+    subtitle: s.subtitle ?? (legacy ? tr(`hero.subtitles.${legacy.subtitle}`) : ''),
+    badge: s.badge_text ?? (legacy ? tr(`hero.badges.${legacy.badge}`) : tr('hero.shopNow')),
     badgeColor: s.badge_color ?? legacy?.badgeColor ?? 'bg-primary-500',
     img: absUrl(s.image_url_mobile ?? s.image_url ?? s.hero_image_mobile),
     blurhash: s.blurhash_mobile || s.blurhash || null,
@@ -61,11 +63,12 @@ export default function HeroCarousel({ data }: SectionProps) {
 
 function Carousel({ slides }: { slides: HeroSlide[] }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home')
   const { width, height } = useWindowDimensions()
   const [active, setActive] = useState(0)
   const count = slides.length
   const index = active < count ? active : 0
-  const resolved = useMemo(() => slides.map(resolveSlide), [slides])
+  const resolved = useMemo(() => slides.map((s, i) => resolveSlide(s, i, key => tr(key))), [slides, tr])
 
   const go = useCallback((next: number) => setActive(((next % count) + count) % count), [count])
   const step = useCallback((d: number) => setActive(a => (((a + d) % count) + count) % count), [count])
@@ -107,8 +110,10 @@ function Carousel({ slides }: { slides: HeroSlide[] }) {
             style={[FILL, { zIndex: 20 }]}
             onPress={open}
             accessibilityRole="button"
-            accessibilityLabel={[`Shop ${resolved[index].title}`, resolved[index].subtitle, count > 1 && `Slide ${index + 1} of ${count}`].filter(Boolean).join(', ')}
-            accessibilityActions={count > 1 ? [{ name: 'next', label: 'Next slide' }, { name: 'previous', label: 'Previous slide' }] : undefined}
+            accessibilityLabel={[tr('shopTitle', { title: resolved[index].title }), resolved[index].subtitle, count > 1 && tr('hero.slideOf', { index: index + 1, count })]
+              .filter(Boolean)
+              .join(', ')}
+            accessibilityActions={count > 1 ? [{ name: 'next', label: tr('hero.nextSlide') }, { name: 'previous', label: tr('hero.previousSlide') }] : undefined}
             onAccessibilityAction={e => step(e.nativeEvent.actionName === 'previous' ? -1 : 1)}
           />
 

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import RazorpayCheckout from 'react-native-razorpay'
 import { PackageOpen } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { api } from '../../src/api/client'
 import { createRazorpayOrder, razorpayDisplayConfig, verifyPayment } from '../../src/api/razorpay'
 import {
@@ -40,8 +41,6 @@ import { accent } from '../../src/theme'
 // Mirror of controller-service app/(storefront)/account/orders/[id]/page.tsx; the sections live in
 // src/components/orders.
 
-const TITLE = 'Order Details'
-
 const RAZORPAY_ENABLED = process.env.EXPO_PUBLIC_ENABLE_RAZORPAY !== 'false'
 
 export default function OrderDetailScreen() {
@@ -55,6 +54,9 @@ export default function OrderDetailScreen() {
   const isUpiEnabled = !!config.flags.upiEnabled
   const orderAutoCancelMinutes = Number((config as { orderAutoCancelMinutes?: number }).orderAutoCancelMinutes ?? 10)
   const resetCart = useCartStore(s => s.reset)
+  const tr = useTranslations('mobile.orders')
+  const trReturns = useTranslations('mobile.returns')
+  const title = tr('detail.title')
 
   const orderQ = useQuery({ queryKey: ['order', id], queryFn: () => getOrderDetails(id), enabled: !!user && !!id, retry: 0 })
   const reviewsQ = useQuery({ queryKey: ['order-reviews', id], queryFn: () => getOrderReviews(id), enabled: !!orderQ.data })
@@ -143,7 +145,7 @@ export default function OrderDetailScreen() {
       refreshCart()
       setShowCancelConfirm(false)
     } catch (err: any) {
-      showToast(err?.message || 'Failed to cancel order', 'error')
+      showToast(err?.message || tr('errors.cancel'), 'error')
     } finally {
       setIsCancelling(false)
     }
@@ -152,11 +154,11 @@ export default function OrderDetailScreen() {
   const handleSubmitReturn = async () => {
     if (!order) return
     setReturnError('')
-    if (!returnReason) return setReturnError('Please select a reason.')
+    if (!returnReason) return setReturnError(trReturns('errors.reason'))
     const selectedItemIds = Object.entries(returnSelectedItems)
       .filter(([, v]) => v)
       .map(([k]) => k)
-    if (selectedItemIds.length === 0) return setReturnError('Please select at least one item to return.')
+    if (selectedItemIds.length === 0) return setReturnError(trReturns('errors.items'))
     setIsSubmittingReturn(true)
     try {
       // No image picker in the app: the request goes without photos.
@@ -167,12 +169,12 @@ export default function OrderDetailScreen() {
         image_urls: [],
         items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: order.items.find(i => i.id === itemId)!.quantity })),
       })
-      showToast('Your return request has been submitted. Our team will review it shortly.', 'success')
+      showToast(trReturns('submitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
       await fetchOrder()
     } catch (err: any) {
-      showToast(err?.message || 'Failed to submit return request', 'error')
+      showToast(err?.message || trReturns('errors.submit'), 'error')
     } finally {
       setIsSubmittingReturn(false)
     }
@@ -217,7 +219,7 @@ export default function OrderDetailScreen() {
           method: 'POST',
           body: JSON.stringify({ errorDescription: err?.description || err?.message || 'Payment failed' }),
         }).catch(() => {})
-        showToast(err?.description ? `Payment failed: ${err.description}. Please try again.` : err?.message || 'Payment failed. Please try again.', 'error')
+        showToast(err?.description ? tr('errors.paymentFailedReasonRetry', { reason: String(err.description) }) : err?.message || tr('errors.paymentFailedRetry'), 'error')
       }
       qc.invalidateQueries({ queryKey: ['order', id] })
     } finally {
@@ -226,6 +228,7 @@ export default function OrderDetailScreen() {
   }
 
   // Confirm a proposed change; when extra is due, pay it in Checkout and verify.
+  // `label` only goes into the Razorpay description (stored with the payment), so it stays English.
   const confirmChange = async (path: string, label: string) => {
     if (!order) return
     setVcrBusy(true)
@@ -246,12 +249,12 @@ export default function OrderDetailScreen() {
           await verifyPayment({ razorpay_order_id: r.razorpay_order_id ?? data.razorpayOrderId, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature ?? '' })
         } catch (err: any) {
           if (err?.code === 0) return
-          throw new Error(err?.description ? `Payment failed: ${err.description}` : err?.message || 'Payment received but confirmation failed. Contact support — your payment is safe.')
+          throw new Error(err?.description ? tr('errors.paymentFailedReason', { reason: String(err.description) }) : err?.message || tr('errors.unconfirmed'))
         }
       }
       await fetchOrder()
     } catch (err: any) {
-      showToast(err?.message || 'Failed to confirm change', 'error')
+      showToast(err?.message || tr('errors.confirmChange'), 'error')
     } finally {
       setVcrBusy(false)
     }
@@ -269,17 +272,17 @@ export default function OrderDetailScreen() {
     }
   }
 
-  if (!user || orderQ.isLoading) return <Screen title={TITLE} loading skeleton={<OrderLoading />} />
+  if (!user || orderQ.isLoading) return <Screen title={title} loading skeleton={<OrderLoading />} />
 
   if (orderQ.isError || !order) {
     return (
-      <Screen title={TITLE}>
+      <Screen title={title}>
         <EmptyState
           fill
           icon={PackageOpen}
-          title="Order Not Found"
-          message={(orderQ.error as Error)?.message || 'Unable to load order details'}
-          actionLabel="View all orders"
+          title={tr('detail.notFound')}
+          message={(orderQ.error as Error)?.message || tr('detail.loadFailed')}
+          actionLabel={tr('detail.viewAll')}
           onAction={() => router.replace('/orders')}
         />
       </Screen>
@@ -297,7 +300,7 @@ export default function OrderDetailScreen() {
   return (
     <>
       {/* Items are list rows (the card sliced per row); everything above and below rides as header and footer. */}
-      <Screen title={TITLE} mode="none">
+      <Screen title={title} mode="none">
         <List
           data={order.items}
           keyExtractor={item => item.id}
@@ -329,7 +332,7 @@ export default function OrderDetailScreen() {
                   order={order}
                   busy={vcrBusy}
                   onConfirm={() => confirmChange(`/api/orders/${order.id}/adjustments/${a.id}/confirm`, 'Order changes')}
-                  onDecline={() => reject(() => rejectAdjustment(order.id, a.id), 'Could not decline the changes')}
+                  onDecline={() => reject(() => rejectAdjustment(order.id, a.id), tr('errors.declineChanges'))}
                 />
               )}
 
@@ -338,7 +341,7 @@ export default function OrderDetailScreen() {
                   order={order}
                   busy={vcrBusy}
                   onConfirm={() => confirmChange(`/api/orders/${order.id}/variant-change/confirm`, 'Variant change')}
-                  onDecline={() => reject(() => rejectVariantChange(order.id), 'Failed to decline change')}
+                  onDecline={() => reject(() => rejectVariantChange(order.id), tr('errors.declineChange'))}
                 />
               )}
 
@@ -404,8 +407,8 @@ export default function OrderDetailScreen() {
               />
 
               <View className="gap-3">
-                <Button label="View all orders" onPress={() => router.navigate('/orders')} />
-                <Button label="Continue shopping" variant="outline" onPress={() => router.navigate('/(tabs)/products')} />
+                <Button label={tr('detail.viewAll')} onPress={() => router.navigate('/orders')} />
+                <Button label={tr('detail.continueShopping')} variant="outline" onPress={() => router.navigate('/(tabs)/products')} />
               </View>
             </View>
           }

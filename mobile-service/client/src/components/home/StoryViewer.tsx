@@ -22,6 +22,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslations } from 'use-intl'
 import { absUrl, openHref } from '../../lib/links'
 import { useStoryStore } from '../../stores/storyStore'
 import { status } from '../../theme'
@@ -52,6 +53,8 @@ export function StoryViewerHost() {
 
 function Viewer({ groups, start }: { groups: StoryGroup[]; start: number }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.stories')
+  const common = useTranslations('common')
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const { reduced: reduceMotion } = useMotion()
@@ -222,10 +225,10 @@ function Viewer({ groups, start }: { groups: StoryGroup[]; start: number }) {
             collapsable={false}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={`${group.title}, story ${Math.min(pos.s, group.slides.length - 1) + 1} of ${group.slides.length}`}
+            accessibilityLabel={tr('position', { title: group.title, index: Math.min(pos.s, group.slides.length - 1) + 1, count: group.slides.length })}
             accessibilityActions={[
-              { name: 'increment', label: 'Next story' },
-              { name: 'decrement', label: 'Previous story' },
+              { name: 'increment', label: tr('next') },
+              { name: 'decrement', label: tr('previous') },
             ]}
             onAccessibilityAction={e => go(e.nativeEvent.actionName === 'decrement' ? -1 : 1)}
           >
@@ -254,7 +257,7 @@ function Viewer({ groups, start }: { groups: StoryGroup[]; start: number }) {
             <Text className="flex-1 text-sm font-bold text-white" numberOfLines={1}>
               {group.title}
             </Text>
-            <IconButton icon={X} label="Close" variant="overlay" size="sm" onPress={close} />
+            <IconButton icon={X} label={common('actions.close')} variant="overlay" size="sm" onPress={close} />
           </View>
         </View>
 
@@ -270,7 +273,7 @@ function Viewer({ groups, start }: { groups: StoryGroup[]; start: number }) {
               </Text>
             ) : null}
             {slide.url ? (
-              <Button label={slide.ctaLabel ?? 'Shop'} icon={ShoppingBag} size="md" onPress={shop} />
+              <Button label={slide.ctaLabel ?? tr('shop')} icon={ShoppingBag} size="md" onPress={shop} />
             ) : null}
           </View>
         ) : null}

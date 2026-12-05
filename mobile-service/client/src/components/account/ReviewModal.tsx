@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Pressable, View, type ScrollView, type ScrollViewInstance } from 'react-native'
 import { Image } from 'expo-image'
 import { X, Zap } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { generateReview, postForm, type OrderReview } from '../../api/account'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { absUrl } from '../../lib/links'
@@ -11,7 +12,16 @@ import { Button, Chip, ChipGroup, cn, Divider, FieldError, IconButton, Label, Mo
 // Mirror of controller-service app/(storefront)/account/orders/[id]/ReviewModal.tsx.
 // No image picker in the app: existing photos can be kept or removed, new ones can't be added.
 
-const TAGS = ['Great quality', 'Fast delivery', 'Worth the price', 'Exactly as described', 'Well packed', 'Will buy again', 'Highly recommend']
+// `value` is saved with the review as is; `key` picks the label shown. i18n-keys: mobile.reviewForm.tags.*
+const TAGS = [
+  { value: 'Great quality', key: 'greatQuality' },
+  { value: 'Fast delivery', key: 'fastDelivery' },
+  { value: 'Worth the price', key: 'worthPrice' },
+  { value: 'Exactly as described', key: 'asDescribed' },
+  { value: 'Well packed', key: 'wellPacked' },
+  { value: 'Will buy again', key: 'buyAgain' },
+  { value: 'Highly recommend', key: 'recommend' },
+]
 
 export interface ReviewItem {
   productId: string
@@ -54,6 +64,8 @@ export default function ReviewModal({
   onClose: () => void
   onSuccess: (productId: string, review: OrderReview) => void
 }) {
+  const tr = useTranslations('mobile.reviewForm')
+  const common = useTranslations('common')
   // Mounted while the parent shows it; closing slides the sheet away first, then tells the parent.
   const [open, setOpen] = useState(true)
   const close = () => setOpen(false)
@@ -86,8 +98,8 @@ export default function ReviewModal({
   const handleSubmitAll = async () => {
     const next = states.map(s => {
       if (s.submitted) return s
-      if (!s.rating) return { ...s, error: 'Please select a star rating' }
-      if (!s.comment.trim()) return { ...s, error: 'Please write a comment' }
+      if (!s.rating) return { ...s, error: tr('errors.rating') }
+      if (!s.comment.trim()) return { ...s, error: tr('errors.comment') }
       return { ...s, error: '' }
     })
     setStates(next)
@@ -111,7 +123,7 @@ export default function ReviewModal({
             fd.append('existingImageThumbUrls', JSON.stringify(s.existingThumbUrls))
           }
           const data = await postForm<{ review: OrderReview }>('/api/reviews', fd, existing ? 'PATCH' : 'POST').catch((e: Error) => {
-            throw new Error(e.message || `Failed to submit review for ${item.productName}`)
+            throw new Error(e.message || tr('errors.submitFailed', { product: item.productName }))
           })
           onSuccess(item.productId, data.review)
           update(i, { submitted: true })
@@ -119,7 +131,7 @@ export default function ReviewModal({
       )
       close()
     } catch (err: any) {
-      showToast(err?.message || 'Something went wrong. Please try again.', 'error')
+      showToast(err?.message || common('empty.error'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -140,14 +152,14 @@ export default function ReviewModal({
       onClose={close}
       onClosed={onClose}
       scrollRef={scrollRef}
-      title={allAlreadyReviewed ? 'Edit Your Reviews' : 'Rate Your Order'}
+      title={allAlreadyReviewed ? tr('editTitle') : tr('rateTitle')}
       footer={
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <Button label="Cancel" variant="secondary" onPress={close} />
+            <Button label={common('actions.cancel')} variant="secondary" onPress={close} />
           </View>
           <View className="flex-1">
-            <Button label={allAlreadyReviewed ? 'Update Reviews' : 'Submit Reviews'} loading={isSubmitting} loadingLabel="Submitting…" onPress={handleSubmitAll} />
+            <Button label={allAlreadyReviewed ? tr('update') : tr('submit')} loading={isSubmitting} loadingLabel={tr('submitting')} onPress={handleSubmitAll} />
           </View>
         </View>
       }
@@ -166,7 +178,7 @@ export default function ReviewModal({
             </View>
 
             <View className="mb-4">
-              <Label required>Rating</Label>
+              <Label required>{tr('rating')}</Label>
               <View accessibilityRole="radiogroup" className="flex-row gap-1">
                 {[1, 2, 3, 4, 5].map(n => (
                   <Pressable
@@ -174,7 +186,7 @@ export default function ReviewModal({
                     onPress={() => update(i, { rating: n })}
                     hitSlop={4}
                     accessibilityRole="radio"
-                    accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
+                    accessibilityLabel={tr('stars', { count: n })}
                     accessibilityState={{ checked: s.rating === n }}
                     className="h-11 w-11 items-center justify-center"
                   >
@@ -185,10 +197,10 @@ export default function ReviewModal({
             </View>
 
             <View className="mb-4">
-              <Label>What did you like?</Label>
+              <Label>{tr('liked')}</Label>
               <ChipGroup>
-                {TAGS.map(tag => (
-                  <Chip key={tag} size="sm" label={tag} selected={s.selectedTags.includes(tag)} onPress={() => toggleTag(i, tag)} />
+                {TAGS.map(({ value, key }) => (
+                  <Chip key={value} size="sm" label={tr(`tags.${key}`)} selected={s.selectedTags.includes(value)} onPress={() => toggleTag(i, value)} />
                 ))}
               </ChipGroup>
             </View>
@@ -196,8 +208,8 @@ export default function ReviewModal({
             {aiEnabled && (
               <View className="mb-4">
                 <Button
-                  label="Generate with AI"
-                  loadingLabel="Generating…"
+                  label={tr('generate')}
+                  loadingLabel={tr('generating')}
                   loading={s.isGenerating}
                   disabled={!s.rating}
                   icon={Zap}
@@ -209,30 +221,30 @@ export default function ReviewModal({
             )}
 
             <View className="mb-4" onLayout={e => (fieldY.current[i] = e.nativeEvent.layout.y)}>
-              <TextField label="Title (optional)" value={s.title} onChangeText={v => update(i, { title: v })} onFocus={() => reveal(i)} maxLength={120} placeholder="Summarise your experience" />
+              <TextField label={tr('titleLabel')} value={s.title} onChangeText={v => update(i, { title: v })} onFocus={() => reveal(i)} maxLength={120} placeholder={tr('titlePlaceholder')} />
             </View>
 
             <TextField
-              label="Your review"
+              label={tr('reviewLabel')}
               required
               value={s.comment}
               onChangeText={v => update(i, { comment: v })}
               onFocus={() => reveal(i)}
               maxLength={2000}
               multiline
-              placeholder="Tell others about your experience…"
+              placeholder={tr('reviewPlaceholder')}
             />
 
             {s.existingImageUrls.length > 0 && (
               <View className="mt-4">
-                <Label>Photos (up to 3)</Label>
+                <Label>{tr('photos')}</Label>
                 <View className="flex-row flex-wrap gap-3">
                   {s.existingImageUrls.map((url, j) => (
                     <View key={`ex-${j}`} className="h-16 w-16 overflow-hidden rounded-xl border border-border-default">
                       <Image recyclingKey={absUrl(s.existingThumbUrls[j] || url) ?? undefined} source={{ uri: absUrl(s.existingThumbUrls[j] || url) ?? undefined }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                       <IconButton
                         icon={X}
-                        label="Remove photo"
+                        label={tr('removePhoto')}
                         variant="overlay"
                         size="sm"
                         className="absolute -right-1 -top-1"

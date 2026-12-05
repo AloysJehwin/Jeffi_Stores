@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { createRfq, type NewRfqItem } from '../../../src/api/business'
 import { errMsg } from '../../../src/components/account/ui'
 import { takeQuotePrefill } from '../../../src/components/business/quotePrefill'
@@ -44,17 +45,19 @@ const qtyOf = (raw: string) => {
 }
 
 function LineCard({ line, index, removable, onChange, onRemove }: { line: Line; index: number; removable: boolean; onChange: (patch: Partial<Line>) => void; onRemove: () => void }) {
+  const tr = useTranslations('mobile.quotes')
+  const common = useTranslations('common')
   const q = qtyOf(line.qty)
   const step = (d: number) => onChange({ qty: fmtQty(Math.max(d < 0 ? 1 : 0, Math.round((q + d) * 1000) / 1000)) })
   return (
     <Card className="gap-4">
       <View className="flex-row items-center justify-between">
-        <Overline>Item {index + 1}</Overline>
-        {removable && <TextButton label="Remove" tone="danger" onPress={onRemove} />}
+        <Overline>{tr('new.itemNumber', { number: index + 1 })}</Overline>
+        {removable && <TextButton label={common('actions.remove')} tone="danger" onPress={onRemove} />}
       </View>
-      <TextField label="Description" required value={line.description} onChangeText={description => onChange({ description })} placeholder="Product name or description" />
+      <TextField label={tr('new.description')} required value={line.description} onChangeText={description => onChange({ description })} placeholder={tr('new.descriptionPlaceholder')} />
       <View>
-        <Label required>Quantity</Label>
+        <Label required>{tr('quantity')}</Label>
         <View className="flex-row items-center gap-3">
           <Stepper
             value={line.qty}
@@ -65,21 +68,21 @@ function LineCard({ line, index, removable, onChange, onRemove }: { line: Line; 
             canDecrement={q > 1}
             decimal
             width={64}
-            itemName={line.description || `item ${index + 1}`}
+            itemName={line.description || tr('new.itemName', { number: index + 1 })}
           />
-          <SelectField className="flex-1" value={line.unit} options={unitOptions(line.unit)} onChange={unit => onChange({ unit })} sheetTitle="Unit" />
+          <SelectField className="flex-1" value={line.unit} options={unitOptions(line.unit)} onChange={unit => onChange({ unit })} sheetTitle={tr('unit')} />
         </View>
       </View>
       <TextField
-        label="Target Price (₹, optional)"
+        label={tr('new.targetPrice')}
         value={line.price}
         onChangeText={raw => onChange({ price: cleanDecimal(raw) })}
         keyboardType="decimal-pad"
         prefix="₹"
-        placeholder="Your target price per unit"
-        helper={`Maximum discount allowed: ${MAX_DISCOUNT_PCT}% off the listed price`}
+        placeholder={tr('new.targetPlaceholder')}
+        helper={tr('new.maxDiscount', { percent: MAX_DISCOUNT_PCT })}
       />
-      <TextField label="Notes (optional)" value={line.notes} onChangeText={notes => onChange({ notes })} placeholder="Specifications, grade, brand preference…" />
+      <TextField label={tr('new.notes')} value={line.notes} onChangeText={notes => onChange({ notes })} placeholder={tr('new.notesPlaceholder')} />
     </Card>
   )
 }
@@ -87,6 +90,8 @@ function LineCard({ line, index, removable, onChange, onRemove }: { line: Line; 
 export default function NewQuoteScreen() {
   const router = useRouter()
   const qc = useQueryClient()
+  const tr = useTranslations('mobile.quotes')
+  const common = useTranslations('common')
   const { ready } = useRequireBusiness()
   const [lines, setLines] = useState<Line[]>(() => [emptyLine()])
   const [notes, setNotes] = useState('')
@@ -103,7 +108,7 @@ export default function NewQuoteScreen() {
 
   const submit = async () => {
     const valid = lines.filter(l => l.description.trim())
-    if (valid.length === 0) return setError('Add at least one item with a description.')
+    if (valid.length === 0) return setError(tr('new.noItems'))
     setError('')
     setSubmitting(true)
     try {
@@ -121,44 +126,44 @@ export default function NewQuoteScreen() {
         })),
       })
       qc.invalidateQueries({ queryKey: ['rfqs'] })
-      toast.success(`Quote request ${rfq.rfq_number} submitted! Our team will get back to you.`)
+      toast.success(tr('submittedToast', { number: rfq.rfq_number }))
       router.replace(`/account/quotes/${rfq.id}`)
     } catch (err) {
-      setError(errMsg(err, 'Failed to submit RFQ'))
+      setError(errMsg(err, tr('new.failed')))
       setSubmitting(false)
     }
   }
 
   return (
     <Screen
-      title="Submit Quote Request"
+      title={tr('new.title')}
       mode="keyboard"
       loading={!ready}
       footer={
         <View className="gap-3">
           {!!error && <Notice tone="danger">{error}</Notice>}
           <View className="flex-row gap-3">
-            <Button label="Cancel" variant="outline" className="flex-1" disabled={submitting} onPress={() => router.back()} />
-            <Button label="Submit RFQ" loadingLabel="Submitting…" className="flex-1" loading={submitting} onPress={submit} />
+            <Button label={common('actions.cancel')} variant="outline" className="flex-1" disabled={submitting} onPress={() => router.back()} />
+            <Button label={tr('new.submit')} loadingLabel={tr('submitting')} className="flex-1" loading={submitting} onPress={submit} />
           </View>
         </View>
       }
     >
       <View className="gap-4">
         <View className="flex-row items-center justify-between">
-          <Text className="font-display text-lg font-extrabold text-foreground">Items</Text>
-          <Button label="Add Item" icon={Plus} variant="ghost" size="sm" block={false} onPress={() => setLines(prev => [...prev, emptyLine()])} />
+          <Text className="font-display text-lg font-extrabold text-foreground">{tr('new.items')}</Text>
+          <Button label={tr('new.addItem')} icon={Plus} variant="ghost" size="sm" block={false} onPress={() => setLines(prev => [...prev, emptyLine()])} />
         </View>
         {lines.map((l, i) => (
           <LineCard key={l.key} line={l} index={i} removable={lines.length > 1} onChange={patch => update(l.key, patch)} onRemove={() => setLines(prev => prev.filter(x => x.key !== l.key))} />
         ))}
         <Card>
           <TextField
-            label="Overall Notes (optional)"
+            label={tr('new.overallNotes')}
             value={notes}
             onChangeText={setNotes}
             multiline
-            placeholder="Delivery requirements, project context, urgency…"
+            placeholder={tr('new.overallPlaceholder')}
           />
         </Card>
       </View>

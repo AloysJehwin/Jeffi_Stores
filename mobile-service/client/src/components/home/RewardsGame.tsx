@@ -18,10 +18,13 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 import Svg, { Circle, Path, Polygon, Text as SvgText } from 'react-native-svg'
+import { useTranslations } from 'use-intl'
 import { GUTTER } from './layout'
 import { postJson } from '../../api/account'
 import { Button, Card, Gradient, Overline, Skeleton, Text, TextButton, haptic, toast } from '../../ui'
+import { getTranslations } from '../../i18n'
 import { couponTerms } from '../../lib/coupons'
+import { fmtDate } from '../../lib/format'
 import { openHref } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
 import { useCartStore } from '../../stores/cartStore'
@@ -44,9 +47,6 @@ type PlayResult = { ok: true; play: RewardGamePlay; repeated: boolean }
 /** idle → posting (POST in flight) → playing (prize known, wheel spinning / card being scratched) → revealed. */
 type Phase = 'idle' | 'posting' | 'playing' | 'revealed'
 
-const COPY = { eyebrow: 'Your reward', title: 'Spin to win', ctaLabel: 'Play now' }
-const LIMIT_SUB: Record<RewardsGameData['playLimit'], string> = { once: 'Play once', daily: 'Play once a day', weekly: 'Play once a week' }
-
 const gamePath = (key: string) => `/api/rewards/game/${encodeURIComponent(key)}`
 
 /** 404: the game was unpublished; 401: the stored token no longer signs in. */
@@ -59,11 +59,12 @@ async function fetchGameState(key: string): Promise<RewardGameState | 'gone' | '
 }
 
 function comeBack(limit: RewardsGameData['playLimit'], nextPlayAt: string | null): string {
-  if (limit === 'once') return "You've played this one"
+  const tr = getTranslations('mobile.rewardsGame')
+  if (limit === 'once') return tr('played')
   if (nextPlayAt) {
-    return `Come back after ${new Date(nextPlayAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+    return tr('comeBackAfter', { date: fmtDate(nextPlayAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })
   }
-  return limit === 'daily' ? 'Come back tomorrow' : 'Come back next week'
+  return limit === 'daily' ? tr('comeBackTomorrow') : tr('comeBackNextWeek')
 }
 
 const buzz = (won: boolean) => (won ? haptic.success() : haptic.warning())
@@ -77,6 +78,8 @@ export default function RewardsGame({ section, data }: SectionProps) {
 function GameCard({ section, game }: { section: HomeSection; game: RewardsGameData }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.rewardsGame')
+  const common = useTranslations('common')
   const qc = useQueryClient()
   const reduceMotion = useReducedMotion()
   const { width } = useWindowDimensions()
@@ -119,7 +122,7 @@ function GameCard({ section, game }: { section: HomeSection; game: RewardsGameDa
     setPlay(null)
     try {
       const res = await postJson<PlayResult>(`${gamePath(game.gameKey)}/play`, {})
-      if (!res.ok || !res.data?.play) throw new Error(res.data?.error || 'Could not play right now')
+      if (!res.ok || !res.data?.play) throw new Error(res.data?.error || tr('playFailed'))
       const p = res.data.play
       playRef.current = p
       setPlay(p)
@@ -129,7 +132,7 @@ function GameCard({ section, game }: { section: HomeSection; game: RewardsGameDa
       if (res.data.repeated || !onWheel || scratchDone) reveal(p)
       else setPhase('playing')
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : 'Could not play right now')
+      toast.error(e instanceof Error && e.message ? e.message : tr('playFailed'))
       setPhase('idle')
     }
   }
@@ -151,15 +154,15 @@ function GameCard({ section, game }: { section: HomeSection; game: RewardsGameDa
   const showGame = !loading && !failed && !resting
   const winnerIndex = play ? game.prizes.findIndex(p => p.id === play.prizeId) : -1
   const copy = section.copy
-  const ctaLabel = copy.ctaLabel ?? COPY.ctaLabel
+  const ctaLabel = copy.ctaLabel ?? tr('cta')
 
   let footer: ReactNode = null
   if (!loading && !failed) {
-    if (!signedIn) footer = <Cta label="Sign in to play" onPress={() => router.push('/(auth)/login')} />
+    if (!signedIn) footer = <Cta label={tr('signIn')} onPress={() => router.push('/(auth)/login')} />
     else if (result || resting) footer = <ResultCard play={result} limit={game.playLimit} nextPlayAt={st?.nextPlayAt ?? null} />
     else if (game.mode === 'wheel') footer = <Cta label={ctaLabel} busy={phase !== 'idle'} onPress={start} />
-    else if (reduceMotion) footer = <Cta label="Reveal" busy={phase !== 'idle'} onPress={start} />
-    else footer = <Text className="mt-4 text-center text-xs text-foreground-muted">Scratch sideways across the card to reveal your prize</Text>
+    else if (reduceMotion) footer = <Cta label={tr('reveal')} busy={phase !== 'idle'} onPress={start} />
+    else footer = <Text className="mt-4 text-center text-xs text-foreground-muted">{tr('scratchHint')}</Text>
   }
 
   return (
@@ -169,13 +172,14 @@ function GameCard({ section, game }: { section: HomeSection; game: RewardsGameDa
 
         <View className="p-4">
           <Overline className="text-center text-primary-500" style={{ letterSpacing: 2 }}>
-            {copy.eyebrow ?? COPY.eyebrow}
+            {copy.eyebrow ?? tr('eyebrow')}
           </Overline>
           <Text accessibilityRole="header" className="mt-1 text-center font-display text-2xl font-extrabold tracking-tight text-foreground">
-            {copy.title ?? COPY.title}
+            {copy.title ?? tr('title')}
           </Text>
           <Text className="mt-1 text-center text-xs font-semibold uppercase text-foreground-muted" style={{ letterSpacing: 0.3 }}>
-            {LIMIT_SUB[game.playLimit]}
+            {/* i18n-keys: mobile.rewardsGame.limit.* */}
+            {tr.has(`limit.${game.playLimit}`) ? tr(`limit.${game.playLimit}`) : null}
           </Text>
 
           {loading ? (
@@ -188,9 +192,9 @@ function GameCard({ section, game }: { section: HomeSection; game: RewardsGameDa
 
           {failed ? (
             <View className="mt-5 items-center rounded-field border border-border-default bg-surface px-4 py-6">
-              <Text className="text-sm text-foreground-secondary">Could not load your reward</Text>
+              <Text className="text-sm text-foreground-secondary">{tr('loadFailed')}</Text>
               <View className="mt-2 flex-row justify-center">
-                <TextButton label="Try again" onPress={() => void state.refetch()} />
+                <TextButton label={common('actions.retry')} onPress={() => void state.refetch()} />
               </View>
             </View>
           ) : null}
@@ -235,10 +239,11 @@ function Cta({ label, onPress, busy }: { label: string; onPress: () => void; bus
 
 function ResultCard({ play, limit, nextPlayAt }: { play: RewardGamePlay | null; limit: RewardsGameData['playLimit']; nextPlayAt: string | null }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.rewardsGame')
   const inCart = useCartStore(s => s.count) > 0
   const c = play?.coupon ?? null
   const status = c?.status ?? 'usable'
-  const share = () => Share.share({ message: c?.code ?? '' }).catch(() => toast.error('Could not share the code'))
+  const share = () => Share.share({ message: c?.code ?? '' }).catch(() => toast.error(tr('shareFailed')))
   const use = () => {
     if (!c) return
     if (inCart) router.navigate({ pathname: '/(tabs)/cart', params: { coupon: c.code } })
@@ -248,7 +253,7 @@ function ResultCard({ play, limit, nextPlayAt }: { play: RewardGamePlay | null; 
     <View className="mt-5 rounded-field border border-dashed border-border-default bg-surface p-4">
       {play ? (
         <>
-          <Overline style={{ letterSpacing: 2 }}>{c ? 'You won' : 'This time'}</Overline>
+          <Overline style={{ letterSpacing: 2 }}>{c ? tr('won') : tr('thisTime')}</Overline>
           <Text className="mt-1 font-display text-lg font-extrabold text-foreground">{play.prizeLabel}</Text>
         </>
       ) : null}
@@ -262,19 +267,19 @@ function ResultCard({ play, limit, nextPlayAt }: { play: RewardGamePlay | null; 
             >
               {c.code}
             </Text>
-            {status === 'usable' ? <Button label="Share code" variant="outline" size="sm" block={false} onPress={share} /> : null}
+            {status === 'usable' ? <Button label={tr('shareCode')} variant="outline" size="sm" block={false} onPress={share} /> : null}
           </View>
           <Text className="mt-2 text-xs text-foreground-secondary">{couponTerms(c)}</Text>
           {status !== 'usable' ? (
             <Text className="mt-2 text-xs font-semibold text-foreground-secondary">
-              {status === 'used' ? 'You have used this coupon.' : 'This coupon has expired.'}
+              {status === 'used' ? tr('used') : tr('expired')}
             </Text>
           ) : !inCart ? (
-            <Text className="mt-2 text-xs text-foreground-secondary">Saved to your account. Add something to your cart and apply it there.</Text>
+            <Text className="mt-2 text-xs text-foreground-secondary">{tr('saved')}</Text>
           ) : null}
-          {status === 'usable' ? <Button label={inCart ? 'Apply in cart' : 'Shop now'} size="md" haptics className="mt-3" onPress={use} /> : null}
+          {status === 'usable' ? <Button label={inCart ? tr('applyInCart') : tr('shopNow')} size="md" haptics className="mt-3" onPress={use} /> : null}
           <View className="mt-2 flex-row justify-center">
-            <TextButton label="Your coupons" onPress={() => router.push('/account/rewards')} />
+            <TextButton label={tr('yourCoupons')} onPress={() => router.push('/account/rewards')} />
           </View>
         </>
       ) : null}
@@ -319,6 +324,7 @@ function Wheel({
   onLanded: () => void
 }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.rewardsGame')
   const n = prizes.length
   const seg = 360 / n
   const c = size / 2
@@ -414,7 +420,7 @@ function Wheel({
   )
 
   return (
-    <View className="mt-5 self-center" style={{ width: size, height: size }} accessibilityLabel="Prize wheel">
+    <View className="mt-5 self-center" style={{ width: size, height: size }} accessibilityLabel={tr('wheelA11y')}>
       <Animated.View style={[{ width: size, height: size }, wheelStyle]}>
         <Svg width={size} height={size}>
           <Circle cx={c} cy={c} r={r + 3} fill={t.surfaceElevated} stroke={t.border} strokeWidth={2} />
@@ -481,6 +487,7 @@ function Scratch({
   onBegin: () => void
   onScratchedEnough: () => void
 }) {
+  const tr = useTranslations('mobile.rewardsGame')
   const total = COLS * ROWS
   const [tiles] = useState(() => Array.from({ length: total }, () => makeMutable(1)))
   const [hit] = useState(() => Array.from({ length: total }, () => makeMutable(0)))
@@ -573,13 +580,13 @@ function Scratch({
         }}
         className="mt-5 overflow-hidden rounded-field border border-border-default bg-surface"
         style={{ height: SCRATCH_H }}
-        accessibilityLabel="Scratch card"
+        accessibilityLabel={tr('scratchA11y')}
       >
         {/* Under the foil: nothing to give away until the server has answered. */}
         <View style={StyleSheet.absoluteFill} className="items-center justify-center px-6">
           {play ? (
             <>
-              <Overline style={{ letterSpacing: 2 }}>{play.coupon ? 'You won' : 'This time'}</Overline>
+              <Overline style={{ letterSpacing: 2 }}>{play.coupon ? tr('won') : tr('thisTime')}</Overline>
               <Text className="mt-1 text-center font-display text-2xl font-extrabold text-foreground" numberOfLines={2}>
                 {play.prizeLabel}
               </Text>
@@ -602,7 +609,7 @@ function Scratch({
         </View>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, hintStyle]} className="items-center justify-center">
           <Text className="text-sm font-black uppercase text-accent-900" style={{ letterSpacing: 2 }}>
-            Scratch here
+            {tr('scratchHere')}
           </Text>
         </Animated.View>
       </View>

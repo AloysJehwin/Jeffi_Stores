@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import {
   googleAuth,
   googleComplete,
@@ -28,6 +29,9 @@ import { Button, FieldError, Notice, OtpField, PhoneField, Text, TextButton, Tex
 
 export default function SignupScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.auth')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   useLeaveIfSignedIn()
   const params = useLocalSearchParams<{ email?: string; phone?: string; from?: string; google?: string }>()
   const fromLogin = params.from === 'login'
@@ -69,7 +73,7 @@ export default function SignupScreen() {
     if (!isGoogleMode) return
     const pending = getPendingGoogle()
     if (!pending) {
-      setError('Google sign-up session expired. Please try again.')
+      setError(tr('errors.googleExpired'))
       return
     }
     setGoogleIdToken(pending.idToken)
@@ -119,7 +123,7 @@ export default function SignupScreen() {
         setShowPhoneVerify(true)
       } else done()
     } catch (err: any) {
-      setError(err?.message || 'An error occurred')
+      setError(err?.message || tr('errors.generic'))
     } finally {
       setGoogleLoading(false)
     }
@@ -127,10 +131,10 @@ export default function SignupScreen() {
 
   async function handleGoogleSubmit() {
     setError('')
-    if (!firstName.trim()) return setError('First name is required')
-    if (phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
-    if (!isValidDob(dob)) return setError('Enter a valid date of birth')
-    if (!policyAccepted) return setError('Please accept the Privacy Policy and Terms & Conditions')
+    if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
+    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
+    if (!policyAccepted) return setError(shared('errors.acceptPolicies'))
     setIsLoading(true)
     try {
       const result = await googleComplete({
@@ -146,7 +150,7 @@ export default function SignupScreen() {
       setPhoneRequiresDob(false)
       setShowPhoneVerify(true)
     } catch (err: any) {
-      setError(err?.message || 'An error occurred')
+      setError(err?.message || tr('errors.generic'))
     } finally {
       setIsLoading(false)
     }
@@ -159,24 +163,24 @@ export default function SignupScreen() {
         setResendCooldown(res.data.retryAfter)
         if (!isResend) setStep('otp')
       }
-      throw new Error(res.data.error || (isResend ? 'Failed to resend the code' : 'Failed to send the code'))
+      throw new Error(res.data.error || (isResend ? tr('errors.resendFailed') : tr('errors.sendCodeFailed')))
     }
     return res.data
   }
 
   async function handleSendOTP() {
     setError('')
-    if (!firstName.trim()) return setError('First name is required')
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address')
-    if (phone.length > 0 && phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
-    if (!isValidDob(dob)) return setError('Enter a valid date of birth')
+    if (!firstName.trim()) return setError(shared('errors.firstNameRequired'))
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(common('validation.email'))
+    if (phone.length > 0 && phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (!isValidDob(dob)) return setError(shared('errors.invalidDob'))
     setIsLoading(true)
     try {
       const data = await sendCode(false)
       setStep('otp')
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 30)
     } catch (err: any) {
-      setError(err?.message || 'An error occurred')
+      setError(err?.message || tr('errors.generic'))
     } finally {
       setIsLoading(false)
     }
@@ -190,7 +194,7 @@ export default function SignupScreen() {
     setIsLoading(true)
     try {
       const verify = await verifyEmailOtp(email, otpValue)
-      if (!verify.ok) throw new Error(verify.data.error || 'Invalid code')
+      if (!verify.ok) throw new Error(verify.data.error || tr('errors.invalidCode'))
       const result = await signup({
         email,
         otp: otpValue,
@@ -202,7 +206,7 @@ export default function SignupScreen() {
       await finishSignIn(result.user, result.token)
       done()
     } catch (err: any) {
-      setError(err?.message || 'An error occurred')
+      setError(err?.message || tr('errors.generic'))
       setShake(n => n + 1)
       setOtp('')
       submittedOtpRef.current = ''
@@ -226,38 +230,37 @@ export default function SignupScreen() {
     try {
       const data = await sendCode(true)
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
-      showToast('New code sent', 'success')
+      showToast(tr('newCodeSent'), 'success')
       setTimeout(() => otpInputRef.current?.focus(), 0)
     } catch (err: any) {
-      setError(err?.message || 'An error occurred')
+      setError(err?.message || tr('errors.generic'))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const otpDestination = channel === 'email' ? email : `+91 ••••• ${phone.slice(-4)} on ${channel === 'sms' ? 'SMS' : 'WhatsApp'}`
-  const title = step === 'otp' ? 'Enter the code' : googleMode ? 'Almost there' : 'Create your account'
-  const subtitle =
-    step === 'otp'
-      ? `We sent a 6-digit code to ${otpDestination}.`
-      : googleMode
-        ? 'Add a mobile number and date of birth to finish signing up.'
-        : `Join ${storeName} for faster checkout, order tracking and member deals.`
+  const codeSent = () =>
+    channel === 'email'
+      ? tr('codeSent', { destination: email })
+      : tr('codeSentPhone', { last4: phone.slice(-4), channel: channel === 'sms' ? 'SMS' : 'WhatsApp' })
+  const title = step === 'otp' ? tr('enterCode') : googleMode ? tr('almostThere') : tr('signup.title')
+  const subtitle = step === 'otp' ? codeSent() : googleMode ? tr('signup.googleSubtitle') : tr('signup.join', { store: storeName })
+  const bold = (chunks: ReactNode) => <Text className="font-bold">{chunks}</Text>
 
   return (
     <AuthScreen title={title} subtitle={subtitle}>
-      {step === 'details' && !!invitedBy && <Notice className="mb-4">{`${invitedBy} invited you to ${storeName}.`}</Notice>}
+      {step === 'details' && !!invitedBy && <Notice className="mb-4">{tr('signup.invited', { name: invitedBy, store: storeName })}</Notice>}
       {step === 'details' && googleMode && (
         <Notice className="mb-4">
           <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-            No account found for <Text className="font-bold">{email}</Text>. Confirm your details to continue.
+            {tr.rich('signup.noAccountConfirm', { email, b: bold })}
           </Text>
         </Notice>
       )}
       {step === 'details' && !googleMode && fromLogin && (!!prefillEmail || phone.length === 10) && (
         <Notice className="mb-4">
           <Text className="text-sm leading-5 text-accent-800 dark:text-accent-200">
-            No account found for <Text className="font-bold">{prefillEmail || `+91 ${phone}`}</Text>. Create one to continue.
+            {tr.rich('signup.noAccountCreate', { identifier: prefillEmail || `+91 ${phone}`, b: bold })}
           </Text>
         </Notice>
       )}
@@ -266,27 +269,27 @@ export default function SignupScreen() {
         <View className="gap-4">
           <View className="flex-row gap-3">
             <TextField
-              label="First name"
+              label={tr('firstName')}
               containerClassName="flex-1"
               value={firstName}
               onChangeText={setFirstName}
-              placeholder="First"
+              placeholder={tr('signup.firstPlaceholder')}
               autoCapitalize="words"
               autoComplete="given-name"
               autoFocus={!googleMode}
             />
             <TextField
-              label="Last name"
+              label={tr('lastName')}
               containerClassName="flex-1"
               value={lastName}
               onChangeText={setLastName}
-              placeholder="Last"
+              placeholder={tr('signup.lastPlaceholder')}
               autoCapitalize="words"
               autoComplete="family-name"
             />
           </View>
           <TextField
-            label="Email"
+            label={tr('signup.email')}
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -297,24 +300,24 @@ export default function SignupScreen() {
             editable={!googleMode}
           />
           <PhoneField
-            label={googleMode ? 'Mobile number' : 'Mobile number (optional)'}
+            label={googleMode ? tr('mobileNumber') : tr('mobileOptional')}
             value={phone}
             onChange={setPhone}
-            placeholder="Mobile number"
+            placeholder={tr('mobileNumber')}
             keyboardType="number-pad"
-            error={phone.length > 0 && phone.length !== 10 ? 'Enter a valid 10-digit mobile number' : null}
+            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
           />
           <DobInput
-            label="Date of birth"
+            label={tr('dateOfBirth')}
             value={dob}
             onChange={setDob}
-            placeholder="Select your date of birth"
-            error={dob.length > 0 && !isValidDob(dob) ? 'Enter a valid date of birth' : null}
+            placeholder={tr('selectDob')}
+            error={dob.length > 0 && !isValidDob(dob) ? shared('errors.invalidDob') : null}
           />
 
           {!googleMode && channels.length > 1 ? (
             <ChannelChips
-              label="Send my code on"
+              label={tr('signup.sendCodeOn')}
               options={channels}
               value={channel}
               onChange={setChannel}
@@ -326,17 +329,17 @@ export default function SignupScreen() {
           <FieldError message={error} />
           {googleMode ? (
             <Button
-              label="Continue"
-              loadingLabel="Creating account…"
+              label={common('actions.continue')}
+              loadingLabel={tr('signup.creating')}
               loading={isLoading}
               disabled={phone.length !== 10 || !isValidDob(dob) || !policyAccepted}
               onPress={handleGoogleSubmit}
             />
           ) : (
-            <Button label="Send code" loadingLabel="Sending code…" loading={isLoading} onPress={handleSendOTP} />
+            <Button label={tr('signup.sendCode')} loadingLabel={tr('sendingCode')} loading={isLoading} onPress={handleSendOTP} />
           )}
 
-          {!googleMode && !!GOOGLE_WEB_CLIENT_ID && <GoogleRow label="Sign up with Google" loading={googleLoading} onPress={handleGoogle} />}
+          {!googleMode && !!GOOGLE_WEB_CLIENT_ID && <GoogleRow label={tr('signUpGoogle')} loading={googleLoading} onPress={handleGoogle} />}
           <TermsNote />
         </View>
       )}
@@ -349,14 +352,14 @@ export default function SignupScreen() {
           </View>
           <View className="flex-row items-center justify-between">
             <TextButton
-              label={resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+              label={resendCooldown > 0 ? tr('resendIn', { seconds: resendCooldown }) : tr('resend')}
               tone={resendCooldown > 0 || isLoading ? 'muted' : 'accent'}
               onPress={() => {
                 if (!isLoading && resendCooldown <= 0) handleResendOTP()
               }}
             />
             <TextButton
-              label="Change details"
+              label={tr('signup.changeDetails')}
               tone="muted"
               onPress={() => {
                 setStep('details')
@@ -368,8 +371,8 @@ export default function SignupScreen() {
           </View>
           <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />
           <Button
-            label="Create account"
-            loadingLabel="Creating account…"
+            label={tr('signup.createAccount')}
+            loadingLabel={tr('signup.creating')}
             loading={isLoading}
             disabled={otp.length !== 6 || !policyAccepted}
             onPress={() => otp.length === 6 && submitVerifyAndSignup(otp)}
@@ -378,10 +381,13 @@ export default function SignupScreen() {
       )}
 
       <Text className="mt-6 text-center text-sm text-foreground-secondary">
-        Already have an account?{' '}
-        <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/login')}>
-          Log in
-        </Text>
+        {tr.rich('signup.haveAccount', {
+          link: chunks => (
+            <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/login')}>
+              {chunks}
+            </Text>
+          ),
+        })}
       </Text>
 
       {showPhoneVerify && (
@@ -390,7 +396,7 @@ export default function SignupScreen() {
           requiresDob={phoneRequiresDob}
           initialPhone={googleMode ? phone : ''}
           abandonOnCancel={googleMode}
-          title={googleMode ? 'Verify your mobile number' : phoneRequiresPolicy || phoneRequiresDob ? 'Almost there' : undefined}
+          title={googleMode ? tr('signup.verifyMobile') : phoneRequiresPolicy || phoneRequiresDob ? tr('almostThere') : undefined}
           onVerified={() => {
             setShowPhoneVerify(false)
             done()

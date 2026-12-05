@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEven
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { IconButton, Lightbox, Pill } from '../../ui'
 import { useTokens } from '../../theme'
 import type { PdpImage } from '../../api/pdp'
@@ -46,6 +47,7 @@ export default function ProductImageGallery({
   discountPct?: number | null
 }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.product')
   const displayImages = variantImages && variantImages.length > 0 ? variantImages : images
   const [index, setIndex] = useState(0)
   const [width, setWidth] = useState(0)
@@ -97,8 +99,8 @@ export default function ProductImageGallery({
               <Pressable
                 key={img.id ?? i}
                 accessibilityRole="imagebutton"
-                accessibilityLabel={`${productName}, image ${i + 1} of ${displayImages.length}`}
-                accessibilityHint="Opens full screen"
+                accessibilityLabel={tr('gallery.slide', { name: productName, number: i + 1, total: displayImages.length })}
+                accessibilityHint={tr('gallery.opens')}
                 onPress={() => setLightbox(true)}
               >
                 <Slide image={img} width={slideW} height={height - 2} />
@@ -106,7 +108,7 @@ export default function ProductImageGallery({
             ))}
           </ScrollView>
         ) : null}
-        {discountPct != null && discountPct > 0 ? <Pill label="Sale" className="absolute right-3 top-3" /> : null}
+        {discountPct != null && discountPct > 0 ? <Pill label={tr('gallery.sale')} className="absolute right-3 top-3" /> : null}
       </View>
 
       {displayImages.length > 1 && thumbW > 0 ? (
@@ -116,7 +118,7 @@ export default function ProductImageGallery({
               key={img.id ?? i}
               onPress={() => select(i)}
               accessibilityRole="imagebutton"
-              accessibilityLabel={`Show image ${i + 1} of ${displayImages.length}`}
+              accessibilityLabel={tr('gallery.show', { number: i + 1, total: displayImages.length })}
               accessibilityState={{ selected: i === index }}
               style={{ width: thumbW, transform: [{ scale: i === index ? 1.02 : 1 }] }}
               className={`overflow-hidden rounded-xl border-2 bg-surface-elevated ${i === index ? 'border-accent-500' : 'border-border-default'}`}
@@ -162,6 +164,7 @@ function GalleryLightbox({
   onIndex: (i: number) => void
   onClose: () => void
 }) {
+  const tr = useTranslations('mobile.product')
   const { width, height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const ref = useRef<ScrollViewInstance>(null)
@@ -185,8 +188,8 @@ function GalleryLightbox({
             key={img.id ?? i}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel={`${productName}, image ${i + 1} of ${images.length}`}
-            accessibilityHint="Closes the full screen view"
+            accessibilityLabel={tr('gallery.slide', { name: productName, number: i + 1, total: images.length })}
+            accessibilityHint={tr('gallery.closes')}
             style={{ width, height }}
             className="items-center justify-center p-4"
           >
@@ -203,10 +206,10 @@ function GalleryLightbox({
       {images.length > 1 ? (
         <>
           <View className="absolute left-4" style={{ top: height / 2 - 24 }}>
-            <IconButton icon={ChevronLeft} label="Previous image" variant="overlay" size="lg" onPress={() => go((index - 1 + images.length) % images.length)} />
+            <IconButton icon={ChevronLeft} label={tr('gallery.previous')} variant="overlay" size="lg" onPress={() => go((index - 1 + images.length) % images.length)} />
           </View>
           <View className="absolute right-4" style={{ top: height / 2 - 24 }}>
-            <IconButton icon={ChevronRight} label="Next image" variant="overlay" size="lg" onPress={() => go((index + 1) % images.length)} />
+            <IconButton icon={ChevronRight} label={tr('gallery.next')} variant="overlay" size="lg" onPress={() => go((index + 1) % images.length)} />
           </View>
           <View className="absolute left-0 right-0 items-center" style={{ bottom: insets.bottom + 16 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="max-w-full grow-0 rounded-field bg-black/60" contentContainerStyle={{ padding: 8, gap: 8 }}>
@@ -215,7 +218,7 @@ function GalleryLightbox({
                   key={img.id ?? i}
                   onPress={() => go(i)}
                   accessibilityRole="imagebutton"
-                  accessibilityLabel={`Show image ${i + 1} of ${images.length}`}
+                  accessibilityLabel={tr('gallery.show', { number: i + 1, total: images.length })}
                   accessibilityState={{ selected: i === index }}
                   className={`h-16 w-16 overflow-hidden rounded-xl border-2 bg-surface-secondary ${i === index ? 'border-accent-500' : 'border-transparent'}`}
                 >

@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, CircleCheck, Clock, Box, Users } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Body, BodySmall, Button, Card, Heading, Screen, ScreenHeader, Subheading, Text, TintedIcon, Title } from '../../src/ui'
 import Gradient from '../../src/components/account/Gradient'
 import CategoryOffer from '../../src/components/info/CategoryOffer'
@@ -12,31 +13,28 @@ import { primary, status } from '../../src/theme'
 
 // Mirror of controller-service app/(marketing)/about/page.tsx at the mobile breakpoint.
 
+// i18n-keys: mobile.info.about.features.*
 const FEATURES = [
   {
-    title: 'Quality Products',
-    body: 'We stock only genuine, high-quality products from trusted brands like TVS, UNBRAKO, Taparia, and more.',
+    id: 'quality',
     box: 'bg-primary-100 dark:bg-primary-900/30',
     tint: 'text-primary-600 dark:text-primary-400',
     icon: CircleCheck,
   },
   {
-    title: '24/7 Support',
-    body: 'Get round-the-clock assistance with our 24/7 support--always here when you need us!',
+    id: 'support',
     box: 'bg-accent-100 dark:bg-accent-900/30',
     tint: 'text-accent-600 dark:text-accent-400',
     icon: Clock,
   },
   {
-    title: 'Wide Range',
-    body: 'From bolts and nuts to power tools and belts, we have everything you need in one place.',
+    id: 'range',
     box: 'bg-green-100 dark:bg-green-900/30',
     tint: 'text-green-600 dark:text-green-400',
     icon: Box,
   },
   {
-    title: 'Expert Team',
-    body: 'Our knowledgeable staff is ready to help you find exactly what you need.',
+    id: 'team',
     box: 'bg-purple-100 dark:bg-purple-900/30',
     tint: 'text-purple-600 dark:text-purple-400',
     icon: Users,
@@ -45,42 +43,34 @@ const FEATURES = [
 
 export default function AboutScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.info')
   const { identity } = useStoreConfig()
   const { data: categories = [] } = useQuery({ queryKey: ['about-categories'], queryFn: getAboutCategories, staleTime: 120_000 })
 
   return (
     <Screen
-      header={<ScreenHeader title={`About ${identity.name}`} subtitle="Your trusted partner for quality products and services" />}
+      header={<ScreenHeader title={tr('about.title', { name: identity.name })} subtitle={tr('about.subtitle')} />}
       scrollProps={{ showsVerticalScrollIndicator: false }}
     >
       <Card className="mb-8 gap-8">
         <View>
-          <Heading className="mb-4">Who We Are</Heading>
-          <Body className="mb-4 text-foreground-secondary">
-            {identity.name} is your trusted partner, offering a wide selection of quality products. We guarantee high
-            availability of quality components for all your needs.
-          </Body>
-          <Body className="mb-4 text-foreground-secondary">
-            With years of experience, we&apos;ve built a reputation for reliability, quality, and exceptional customer
-            service. Our mission is to keep your operations running smoothly with the right tools and products.
-          </Body>
-          <Body className="text-foreground-secondary">
-            We ensure high availability of quality products and components. Count on us for reliable products and
-            expert service to keep your operations seamless!
-          </Body>
+          <Heading className="mb-4">{tr('about.who')}</Heading>
+          <Body className="mb-4 text-foreground-secondary">{tr('about.p1', { name: identity.name })}</Body>
+          <Body className="mb-4 text-foreground-secondary">{tr('about.p2')}</Body>
+          <Body className="text-foreground-secondary">{tr('about.p3')}</Body>
         </View>
 
         <View>
-          <Heading className="mb-4">Why Choose Us</Heading>
+          <Heading className="mb-4">{tr('about.why')}</Heading>
           <View className="gap-6">
             {FEATURES.map(f => (
-              <View key={f.title} className="flex-row items-start gap-4">
+              <View key={f.id} className="flex-row items-start gap-4">
                 <View className={`h-12 w-12 shrink-0 items-center justify-center rounded-xl ${f.box}`}>
                   <TintedIcon icon={f.icon} size={24} className={f.tint} />
                 </View>
                 <View className="flex-1">
-                  <Subheading className="mb-0.5">{f.title}</Subheading>
-                  <BodySmall>{f.body}</BodySmall>
+                  <Subheading className="mb-0.5">{tr(`about.features.${f.id}.title`)}</Subheading>
+                  <BodySmall>{tr(`about.features.${f.id}.body`)}</BodySmall>
                 </View>
               </View>
             ))}
@@ -90,14 +80,14 @@ export default function AboutScreen() {
 
       <Card className="mb-8">
         <View className="mb-2 flex-row flex-wrap items-center gap-3">
-          <Heading>What We Offer</Heading>
-          <Badge tone="accent" label={`${categories.length} Categories`} />
+          <Heading>{tr('about.offer')}</Heading>
+          <Badge tone="accent" label={tr('about.categories', { count: categories.length })} />
         </View>
-        <BodySmall className="mb-6">Premium products from the brands you trust</BodySmall>
+        <BodySmall className="mb-6">{tr('about.offerSubtitle')}</BodySmall>
         <CategoryOffer categories={categories} />
         <Button
           className="mt-8"
-          label="View All Categories"
+          label={tr('about.viewAll')}
           trailing={<ChevronRight size={20} color={status.white} strokeWidth={2.2} />}
           onPress={() => router.push('/categories')}
         />
@@ -105,11 +95,11 @@ export default function AboutScreen() {
 
       <Card className="items-center overflow-hidden">
         <Gradient from={primary[600]} to={primary[800]} />
-        <Title className="mb-3 text-center text-white">Ready to Get Started?</Title>
-        <Text className="mb-6 text-center text-base text-white/85">Contact us today for all your product and service needs.</Text>
+        <Title className="mb-3 text-center text-white">{tr('about.ready')}</Title>
+        <Text className="mb-6 text-center text-base text-white/85">{tr('about.readyBody')}</Text>
         <View className="w-full gap-3">
-          <Button label="Contact Us" onPress={() => openHref(router, '/contact')} />
-          <Button label="Browse Products" variant="secondary" onPress={() => openHref(router, '/products')} />
+          <Button label={tr('about.contact')} onPress={() => openHref(router, '/contact')} />
+          <Button label={tr('about.browse')} variant="secondary" onPress={() => openHref(router, '/products')} />
         </View>
       </Card>
     </Screen>

@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { getTracking, type TrackingData, type TrackingScan } from '../../api/account'
+import { getTranslations } from '../../i18n'
+import { fmtDate } from '../../lib/format'
 import { status } from '../../theme'
 import { Badge, Caption, Divider, ModalSheet, Skeleton, Text, TextButton, type Tone } from '../../ui'
 
@@ -68,25 +71,33 @@ function badge(type: string | null): Tone {
   }
 }
 
+// Status codes to message keys. i18n-keys: mobile.tracking.status.*
 const LABEL: Record<string, string> = {
-  PP: 'Shipment Created',
-  MF: 'Shipment Created',
-  PU: 'Picked Up',
-  IT: 'In Transit',
-  OT: 'Out for Delivery',
-  OD: 'Out for Delivery',
-  DISPATCHED: 'Out for Delivery',
-  DL: 'Delivered',
-  NDR: 'Delivery Attempted',
-  RTO: 'Return Initiated',
-  'RTO-IT': 'Returning to Origin',
-  'RTO-OT': 'Out for Return',
-  'RTO-DL': 'Returned to Origin',
-  HOLD: 'On Hold',
-  MIS: 'Misrouted',
-  LOST: 'Lost',
+  PP: 'created',
+  MF: 'created',
+  PU: 'pickedUp',
+  IT: 'inTransit',
+  OT: 'outForDelivery',
+  OD: 'outForDelivery',
+  DISPATCHED: 'outForDelivery',
+  DL: 'delivered',
+  NDR: 'attempted',
+  RTO: 'returnInitiated',
+  'RTO-IT': 'returningToOrigin',
+  'RTO-OT': 'outForReturn',
+  'RTO-DL': 'returnedToOrigin',
+  HOLD: 'onHold',
+  MIS: 'misrouted',
+  LOST: 'lost',
 }
-const label = (type: string | null) => LABEL[type?.toUpperCase() ?? ''] ?? (type || 'In Progress')
+const label = (type: string | null) => {
+  const tr = getTranslations('mobile.tracking')
+  const key = LABEL[type?.toUpperCase() ?? '']
+  return key ? tr(`status.${key}`) : type || tr('status.inProgress')
+}
+
+const DATE_TIME: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' }
 
 const FORWARD_STEP: Record<string, number> = { delivered: 4, delivery_attempted: 3, out_for_delivery: 3, in_transit: 2, picked_up: 1 }
 const REVERSE_STEP: Record<string, number> = {
@@ -99,12 +110,13 @@ const REVERSE_STEP: Record<string, number> = {
   rto_initiated: 1,
   picked_up: 1,
 }
-const STEPS = ['Shipment Created', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered']
-const REVERSE_STEPS = ['Pickup Scheduled', 'Picked Up', 'In Transit', 'Out for Return', 'Received']
+const STEPS = ['created', 'pickedUp', 'inTransit', 'outForDelivery', 'delivered']
+const REVERSE_STEPS = ['pickupScheduled', 'pickedUp', 'inTransit', 'outForReturn', 'received']
 
 const RANK: Record<string, number> = { PP: 1, MF: 1, PU: 2, IT: 3, OT: 4, OD: 4, NDR: 5, DL: 6, RTO: 7, 'RTO-IT': 8, 'RTO-OT': 9, 'RTO-DL': 10 }
 
 function Timeline({ tracking }: { tracking: TrackingData }) {
+  const tr = useTranslations('mobile.tracking')
   const reverse = tracking.orderType === 'Pickup' || tracking.reverseInTransit === true
   const active = (reverse ? REVERSE_STEP : FORWARD_STEP)[tracking.shipmentStatus ?? ''] ?? 0
   const steps = reverse ? REVERSE_STEPS : STEPS
@@ -126,7 +138,7 @@ function Timeline({ tracking }: { tracking: TrackingData }) {
                 {done ? <Check size={14} color={status.white} strokeWidth={3} /> : <View className={`w-2.5 h-2.5 rounded-full ${current ? 'bg-accent-500' : 'bg-border-default'}`} />}
               </View>
               <Text className={`mt-2 text-xs text-center px-1 ${current ? 'text-accent-500 font-semibold' : done ? 'text-foreground font-medium' : 'text-foreground-muted'}`}>
-                {step}
+                {tr(`status.${step}`)}
               </Text>
             </View>
           )
@@ -137,13 +149,14 @@ function Timeline({ tracking }: { tracking: TrackingData }) {
 }
 
 function History({ open, scans, onClose }: { open: boolean; scans: TrackingScan[]; onClose: () => void }) {
+  const tr = useTranslations('mobile.tracking')
   return (
-    <ModalSheet open={open} onClose={onClose} title="Shipment History" maxHeightRatio={0.8}>
+    <ModalSheet open={open} onClose={onClose} title={tr('history')} maxHeightRatio={0.8}>
       <View className="ml-2 border-l-2 border-border-default">
         {scans.map((scan, i) => (
           <View key={i} className="pb-4 pl-4">
             <View className={`absolute h-2 w-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`} style={{ left: -5, top: 6 }} />
-            <Caption>{scan.date ? new Date(scan.date).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—'}</Caption>
+            <Caption>{scan.date ? fmtDate(scan.date, { ...DATE_TIME, timeZone: 'Asia/Kolkata' }) : '—'}</Caption>
             <Text className="text-sm font-medium text-foreground">{scan.activity || '—'}</Text>
             {!!scan.location && <Text className="text-xs text-foreground-secondary">{scan.location}</Text>}
             {!!scan.instructions && <Text className="text-xs italic text-foreground-muted">{scan.instructions}</Text>}
@@ -155,6 +168,7 @@ function History({ open, scans, onClose }: { open: boolean; scans: TrackingScan[
 }
 
 export default function OrderTracking({ orderId, trackPath = 'track' }: { orderId: string; trackPath?: string }) {
+  const tr = useTranslations('mobile.tracking')
   const [showHistory, setShowHistory] = useState(false)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['order-tracking', orderId, trackPath],
@@ -185,7 +199,7 @@ export default function OrderTracking({ orderId, trackPath = 'track' }: { orderI
   }
   const tracking = data?.tracking
   if (isError || data?.error || !tracking) {
-    return <Text className="text-sm text-foreground-muted py-1">{data?.error || (isError ? 'Could not load tracking' : 'Tracking information not yet available.')}</Text>
+    return <Text className="text-sm text-foreground-muted py-1">{data?.error || (isError ? tr('loadFailed') : tr('notYet'))}</Text>
   }
 
   const fromApi = tracking.statusType ? resolveDisplayType(tracking.statusType, tracking.scans) : null
@@ -196,10 +210,10 @@ export default function OrderTracking({ orderId, trackPath = 'track' }: { orderI
   const latest = tracking.scans?.[0]
 
   const facts = [
-    tracking.origin && { k: 'Origin', v: tracking.origin },
-    tracking.destination && { k: 'Destination', v: tracking.destination },
-    tracking.pickUpDate && { k: 'Picked Up', v: new Date(tracking.pickUpDate).toLocaleDateString('en-IN') },
-    tracking.expectedDelivery && { k: 'Expected Delivery', v: new Date(tracking.expectedDelivery).toLocaleDateString('en-IN') },
+    tracking.origin && { k: tr('facts.origin'), v: tracking.origin },
+    tracking.destination && { k: tr('facts.destination'), v: tracking.destination },
+    tracking.pickUpDate && { k: tr('status.pickedUp'), v: fmtDate(tracking.pickUpDate, DATE) },
+    tracking.expectedDelivery && { k: tr('facts.expected'), v: fmtDate(tracking.expectedDelivery, DATE) },
   ].filter(Boolean) as { k: string; v: string }[]
 
   return (
@@ -228,10 +242,10 @@ export default function OrderTracking({ orderId, trackPath = 'track' }: { orderI
           <Divider className="mb-3" />
           <View className="flex-row items-center justify-between gap-2">
             <Text className="flex-1 text-xs text-foreground-secondary">
-              Last update: {latest?.date ? new Date(latest.date).toLocaleString('en-IN') : '—'}
+              {tr('lastUpdate', { time: latest?.date ? fmtDate(latest.date, DATE_TIME) : '—' })}
               {latest?.location ? ` · ${latest.location}` : ''}
             </Text>
-            <TextButton label={`View history (${tracking.scans.length})`} onPress={() => setShowHistory(true)} />
+            <TextButton label={tr('viewHistory', { count: tracking.scans.length })} onPress={() => setShowHistory(true)} />
           </View>
         </View>
       )}

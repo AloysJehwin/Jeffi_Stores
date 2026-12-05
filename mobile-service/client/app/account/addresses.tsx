@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { createAddress, deleteAddress, listAddresses, updateAddress } from '../../src/api/addresses'
 import type { Address } from '../../src/types'
 import { showToast } from '../../src/stores/toastStore'
@@ -51,6 +52,9 @@ function AddressesLoading() {
 }
 
 export default function AddressesScreen() {
+  const tr = useTranslations('mobile.addresses')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   const qc = useQueryClient()
   const user = useRequireAuth()
   const { data: addresses = [], isLoading } = useQuery({ queryKey: ['addresses'], queryFn: listAddresses, enabled: !!user })
@@ -78,7 +82,7 @@ export default function AddressesScreen() {
   }
 
   const handleSubmit = async () => {
-    if (formData.phone.length !== 10) return showToast('Enter a valid 10-digit mobile number', 'error')
+    if (formData.phone.length !== 10) return showToast(shared('errors.invalidMobile'), 'error')
     setIsSaving(true)
     try {
       const body = formData as unknown as Omit<Address, 'id'>
@@ -87,7 +91,7 @@ export default function AddressesScreen() {
       await refresh()
       resetForm()
     } catch (err: any) {
-      showToast(err?.message || 'Failed to save address', 'error')
+      showToast(err?.message || tr('saveFailed'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -128,48 +132,50 @@ export default function AddressesScreen() {
 
   const handleDelete = async (id: string) => {
     const ok = await confirm({
-      title: 'Delete Address',
-      message: 'Are you sure you want to delete this address? This action cannot be undone.',
-      confirmLabel: 'Delete',
+      title: tr('deleteTitle'),
+      message: tr('deleteMessage'),
+      confirmLabel: common('actions.delete'),
       destructive: true,
     })
     if (!ok) return
     try {
       await deleteAddress(id)
       await refresh()
-      showToast('Address deleted successfully', 'success')
+      showToast(tr('deleted'), 'success')
     } catch (err: any) {
-      showToast(err?.message || 'Failed to delete address', 'error')
+      showToast(err?.message || tr('deleteFailed'), 'error')
     }
   }
 
   const loading = !user || isLoading
+  // i18n-keys: mobile.addresses.types.*
+  const typeLabel = (type: string) => (tr.has(`types.${type}`) ? tr(`types.${type}`) : capital(type))
 
   const card = ({ item: a }: { item: Address }) => (
     <Card className="flex-row items-start gap-2">
       <View className="flex-1">
         <View className="mb-2 flex-row flex-wrap gap-1.5">
-          <Badge label={capital(a.address_type)} />
-          {a.is_default ? <Badge label="Default" tone="success" /> : null}
+          <Badge label={typeLabel(a.address_type)} />
+          {a.is_default ? <Badge label={tr('defaultBadge')} tone="success" /> : null}
         </View>
         <Subheading>{a.full_name}</Subheading>
         <BodySmall className="mt-0.5 text-foreground">{a.address_line1}</BodySmall>
         {!!a.address_line2 && <BodySmall>{a.address_line2}</BodySmall>}
-        {!!a.landmark && <BodySmall>Near: {a.landmark}</BodySmall>}
+        {!!a.landmark && <BodySmall>{tr('near', { landmark: a.landmark })}</BodySmall>}
         <BodySmall>
           {a.city}, {a.state} {a.postal_code}
         </BodySmall>
         <BodySmall>{a.country}</BodySmall>
-        <BodySmall className="mt-2">Phone: {a.phone}</BodySmall>
+        <BodySmall className="mt-2">{tr('phone', { phone: a.phone || '' })}</BodySmall>
       </View>
       <View className="-mr-2 -mt-2 flex-row">
-        <IconButton icon={Pencil} label={`Edit address for ${a.full_name}`} onPress={() => handleEdit(a)} />
-        <IconButton icon={Trash2} label={`Delete address for ${a.full_name}`} color={status.danger} onPress={() => handleDelete(a.id)} />
+        <IconButton icon={Pencil} label={tr('editA11y', { name: a.full_name })} onPress={() => handleEdit(a)} />
+        <IconButton icon={Trash2} label={tr('deleteA11y', { name: a.full_name })} color={status.danger} onPress={() => handleDelete(a.id)} />
       </View>
     </Card>
   )
 
-  const addButton = <Button label="Add New Address" icon={Plus} onPress={handleAdd} />
+  const addButton = <Button label={tr('addNew')} icon={Plus} onPress={handleAdd} />
   const sheet = (
     <AddressSheet
       open={showForm}
@@ -190,8 +196,8 @@ export default function AddressesScreen() {
 
   if (loading || addresses.length === 0) {
     return (
-      <Screen title="My Addresses" loading={loading} skeleton={<AddressesLoading />} footer={loading ? undefined : addButton}>
-        <EmptyState icon={MapPin} title="No addresses yet" message="Add an address to make checkout faster." />
+      <Screen title={tr('title')} loading={loading} skeleton={<AddressesLoading />} footer={loading ? undefined : addButton}>
+        <EmptyState icon={MapPin} title={tr('emptyTitle')} message={tr('emptyMessage')} />
         <FeaturedProducts />
         {sheet}
       </Screen>
@@ -199,7 +205,7 @@ export default function AddressesScreen() {
   }
 
   return (
-    <Screen title="My Addresses" mode="none" footer={addButton}>
+    <Screen title={tr('title')} mode="none" footer={addButton}>
       <List
         data={filtered}
         keyExtractor={a => a.id}
@@ -209,7 +215,7 @@ export default function AddressesScreen() {
         ListHeaderComponent={
           <ChipGroup className="mb-4">
             {(['all', 'shipping', 'billing'] as const).map(f => (
-              <Chip key={f} label={capital(f)} selected={filterType === f} onPress={() => setFilterType(f)} />
+              <Chip key={f} label={typeLabel(f)} selected={filterType === f} onPress={() => setFilterType(f)} />
             ))}
           </ChipGroup>
         }

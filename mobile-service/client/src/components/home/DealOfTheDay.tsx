@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { Text, useMotion } from '../../ui'
 import ProductCard from '../product/ProductCard'
 import { Grid, SectionHeading } from './layout'
@@ -9,11 +10,10 @@ import type { HomeSection, SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/DealOfTheDay.tsx (+ DealCountdown).
 
-const COPY = { eyebrow: 'Limited Time', title: 'Deal of the Day' }
-
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function DealCountdown({ endsAt }: { endsAt: string }) {
+  const tr = useTranslations('mobile.home.deal')
   const target = Date.parse(endsAt)
   const [ms, setMs] = useState<number | null>(() => (Number.isFinite(target) ? Math.max(0, target - Date.now()) : null))
   // With reduced motion the seconds don't tick; the minutes update.
@@ -37,13 +37,16 @@ export function DealCountdown({ endsAt }: { endsAt: string }) {
 
   const total = Math.floor(ms / 1000)
   const days = Math.floor(total / 86400)
+  // i18n-keys: mobile.home.deal.*
   const parts = [
-    ...(days > 0 ? [{ value: pad(days), label: 'Days' }] : []),
-    { value: pad(Math.floor((total % 86400) / 3600)), label: 'Hrs' },
-    { value: pad(Math.floor((total % 3600) / 60)), label: 'Min' },
-    ...(animate ? [{ value: pad(total % 60), label: 'Sec' }] : []),
+    ...(days > 0 ? [{ id: 'days', value: pad(days) }] : []),
+    { id: 'hrs', value: pad(Math.floor((total % 86400) / 3600)) },
+    { id: 'min', value: pad(Math.floor((total % 3600) / 60)) },
+    ...(animate ? [{ id: 'sec', value: pad(total % 60) }] : []),
   ]
-  const spoken = [days > 0 && `${days} days`, `${Math.floor((total % 86400) / 3600)} hours`, `${Math.floor((total % 3600) / 60)} minutes`].filter(Boolean).join(' ')
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const spoken = days > 0 ? tr('endsInDays', { days, hours, minutes }) : tr('endsInHours', { hours, minutes })
 
   return (
     <Animated.View
@@ -53,15 +56,15 @@ export function DealCountdown({ endsAt }: { endsAt: string }) {
       className="flex-row items-center gap-1.5"
       accessible
       accessibilityRole="timer"
-      accessibilityLabel={`Offer ends in ${spoken}`}
+      accessibilityLabel={spoken}
     >
       {parts.map(part => (
-        <View key={part.label} className="min-w-[2.5rem] items-center rounded-lg bg-primary-500 px-2 py-1">
+        <View key={part.id} className="min-w-[2.5rem] items-center rounded-lg bg-primary-500 px-2 py-1">
           <Text className="text-sm font-black leading-none text-white" style={{ fontVariant: ['tabular-nums'] }}>
             {part.value}
           </Text>
           <Text className="mt-0.5 text-[11px] font-bold uppercase leading-none text-white opacity-80" style={{ letterSpacing: 0.45 }}>
-            {part.label}
+            {tr(part.id)}
           </Text>
         </View>
       ))}
@@ -76,13 +79,14 @@ function dealEndsAt(section: HomeSection): string | null {
 
 /** The heading row; the home feed renders the cards below it as ProductPair rows. */
 export function DealHead({ section, className = 'bg-surface-secondary px-4 pt-12' }: { section: HomeSection; className?: string }) {
+  const tr = useTranslations('mobile.home.deal')
   const endsAt = dealEndsAt(section)
   return (
     <View className={className}>
       <View className="mb-7 flex-row items-end justify-between gap-4">
         <SectionHeading
-          eyebrow={section.copy.eyebrow ?? COPY.eyebrow}
-          title={section.copy.title ?? COPY.title}
+          eyebrow={section.copy.eyebrow ?? tr('eyebrow')}
+          title={section.copy.title ?? tr('title')}
           eyebrowClassName="text-primary-500"
           barClassName="bg-primary-500"
           className="shrink"

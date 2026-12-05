@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Label, Radio, cn } from '../../ui'
 import type { PayMethod } from './checkoutStore'
 
@@ -26,6 +27,7 @@ export function PaymentSections({
   compact?: boolean
   className?: string
 }) {
+  const tr = useTranslations('mobile.payment')
   const card = !compact
   const others = (
     <>
@@ -34,18 +36,18 @@ export function PaymentSections({
           card={card}
           selected={value === 'razorpay'}
           onSelect={() => onChange('razorpay')}
-          label="Pay Online"
-          description={upi ? 'Cards, Net Banking, Wallets' : 'UPI, Cards, Net Banking'}
+          label={tr('methods.online')}
+          description={upi ? tr('methods.onlineWithUpi') : tr('methods.onlineNoUpi')}
         />
       )}
-      {cod && <Radio card={card} selected={value === 'cod'} onSelect={() => onChange('cod')} label="Cash on Delivery" description="Pay when your order arrives" />}
+      {cod && <Radio card={card} selected={value === 'cod'} onSelect={() => onChange('cod')} label={tr('methods.cod')} description={tr('methods.codHint')} />}
       {manual && (
         <Radio
           card={card}
           selected={value === 'manual'}
           onSelect={() => onChange('manual')}
-          label="Manual payment"
-          description="Bank transfer or invoice — our team will contact you"
+          label={tr('methods.manual')}
+          description={tr('methods.manualHint')}
         />
       )}
     </>
@@ -53,7 +55,7 @@ export function PaymentSections({
   if (!upi) {
     return (
       <View className={cn('gap-2', className)}>
-        <Label>Payment Method</Label>
+        <Label>{tr('methods.heading')}</Label>
         {others}
       </View>
     )
@@ -61,12 +63,13 @@ export function PaymentSections({
   return (
     <View className={cn('gap-4', className)}>
       <View className="gap-2">
+        {/* i18n-ignore: UPI is a name */}
         <Label>UPI</Label>
-        <Radio card={card} selected={value === 'upi'} onSelect={() => onChange('upi')} label="Pay with UPI" description="PhonePe, GPay, Paytm, BHIM — any UPI app" />
+        <Radio card={card} selected={value === 'upi'} onSelect={() => onChange('upi')} label={tr('methods.upi')} description={tr('methods.upiHint')} />
       </View>
       {(razorpay || cod || manual) && (
         <View className="gap-2">
-          <Label>Other payment methods</Label>
+          <Label>{tr('methods.other')}</Label>
           {others}
         </View>
       )}

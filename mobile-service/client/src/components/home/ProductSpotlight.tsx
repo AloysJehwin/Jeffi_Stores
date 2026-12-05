@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { Check, Package, Plus } from 'lucide-react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslations } from 'use-intl'
 import { Eyebrow } from './layout'
 import { useHomeScrollY } from './scroll-context'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -18,7 +19,6 @@ import type { SectionCopy, SectionProps, SpotlightData } from '../../types/home'
 // One product, large: the image settles in and the callouts rise one after another as the card
 // scrolls into view (driven by the home feed's scroll offset; static under reduced motion).
 
-const COPY = { eyebrow: 'Spotlight', ctaLabel: 'Shop now' }
 const TAB_BAR = 56
 const UNMEASURED = -1
 
@@ -32,6 +32,7 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
   const { product, headline, callouts } = spot
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
   const reduceMotion = useReducedMotion()
@@ -99,7 +100,7 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
         </Animated.View>
 
         <View className="mt-5">
-          <Eyebrow>{copy.eyebrow ?? COPY.eyebrow}</Eyebrow>
+          <Eyebrow>{copy.eyebrow ?? tr('spotlight.eyebrow')}</Eyebrow>
           <Text accessibilityRole="header" className="font-display text-2xl font-extrabold leading-7 tracking-tight text-foreground" onPress={open}>
             {title}
           </Text>
@@ -115,10 +116,10 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
           ) : null}
           <View className="mt-3 flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-              {product.hasVariants ? 'From ' : ''}₹{inr(product.displayPrice)}
+              {product.hasVariants ? tr('fromPrice', { price: `₹${inr(product.displayPrice)}` }) : `₹${inr(product.displayPrice)}`}
             </Text>
             {showMrp ? <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text> : null}
-            {product.mrpDiscount > 0 ? <Badge label={`${product.mrpDiscount}% off`} tone="accent" solid /> : null}
+            {product.mrpDiscount > 0 ? <Badge label={tr('percentOff', { percent: product.mrpDiscount })} tone="accent" solid /> : null}
           </View>
         </View>
 
@@ -131,10 +132,10 @@ function Card({ spot, copy }: { spot: SpotlightData; copy: SectionCopy }) {
         ) : null}
 
         <View className="mt-5 flex-row items-center gap-3">
-          <Button label={copy.ctaLabel ?? COPY.ctaLabel} size="md" onPress={open} className="flex-1" />
+          <Button label={copy.ctaLabel ?? tr('spotlight.cta')} size="md" onPress={open} className="flex-1" />
           <IconButton
             icon={Plus}
-            label={product.hasVariants ? `Choose options for ${product.name}` : `Quick add ${product.name} to cart`}
+            label={product.hasVariants ? tr('spotlight.chooseOptions', { name: product.name }) : tr('spotlight.quickAdd', { name: product.name })}
             variant="solid"
             size="lg"
             disabled={!inStock}

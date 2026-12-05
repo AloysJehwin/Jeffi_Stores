@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { View } from 'react-native'
 import { CircleCheck, CircleX } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { createAddress, lookupPincode } from '../../api/addresses'
 import type { Address } from '../../types'
 import { showToast } from '../../stores/toastStore'
@@ -26,11 +27,8 @@ export const emptyAddressForm = {
 export type AddressFormData = typeof emptyAddressForm
 export type PinState = 'idle' | 'loading' | 'found' | 'error'
 
-const TYPES = [
-  { value: 'shipping', label: 'Shipping' },
-  { value: 'billing', label: 'Billing' },
-  { value: 'both', label: 'Both' },
-]
+// i18n-keys: mobile.addresses.types.*
+const TYPES = ['shipping', 'billing', 'both']
 
 export default function AddressSheet({
   open,
@@ -55,6 +53,9 @@ export default function AddressSheet({
   onSubmit: () => void
   onCancel: () => void
 }) {
+  const tr = useTranslations('mobile.addresses')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   const locked = pinLookupState === 'found'
   const set = (patch: Partial<AddressFormData>) => setFormData({ ...formData, ...patch })
   const pinIcon =
@@ -70,53 +71,53 @@ export default function AddressSheet({
     <ModalSheet
       open={open}
       onClose={() => !isSaving && onCancel()}
-      title={editing ? 'Edit Address' : 'Add New Address'}
-      footer={<Button label={editing ? 'Update Address' : 'Save Address'} loading={isSaving} loadingLabel="Saving..." onPress={onSubmit} />}
+      title={editing ? tr('editTitle') : tr('addNew')}
+      footer={<Button label={editing ? tr('update') : tr('save')} loading={isSaving} loadingLabel={common('status.saving')} onPress={onSubmit} />}
     >
       <View className="gap-4">
-        <SelectField label="Address Type" value={formData.address_type} onChange={v => set({ address_type: v })} options={TYPES} />
-        <TextField label="Full Name" required value={formData.full_name} onChangeText={v => set({ full_name: v })} autoCapitalize="words" />
+        <SelectField label={tr('form.type')} value={formData.address_type} onChange={v => set({ address_type: v })} options={TYPES.map(value => ({ value, label: tr(`types.${value}`) }))} />
+        <TextField label={tr('form.fullName')} required value={formData.full_name} onChangeText={v => set({ full_name: v })} autoCapitalize="words" />
         <PhoneField
-          label="Phone Number"
+          label={tr('form.phoneNumber')}
           required
           value={formData.phone}
           onChange={v => set({ phone: v })}
-          error={formData.phone.length > 0 && formData.phone.length !== 10 ? 'Enter a valid 10-digit mobile number' : null}
+          error={formData.phone.length > 0 && formData.phone.length !== 10 ? shared('errors.invalidMobile') : null}
         />
-        <TextField label="Address Line 1" required value={formData.address_line1} onChangeText={v => set({ address_line1: v })} placeholder="House/Flat No., Street, Area" />
+        <TextField label={tr('form.line1')} required value={formData.address_line1} onChangeText={v => set({ address_line1: v })} placeholder={tr('form.line1Placeholder')} />
         <TextField
-          label="PIN Code"
+          label={tr('form.pinCode')}
           required
           value={formData.postal_code}
           onChangeText={onPincodeChange}
           keyboardType="number-pad"
           maxLength={6}
-          placeholder="6-digit PIN code"
+          placeholder={tr('form.pinPlaceholder')}
           suffix={pinIcon}
-          error={pinLookupState === 'error' ? 'PIN code not found. Please check and try again.' : null}
+          error={pinLookupState === 'error' ? tr('form.pinNotFound') : null}
         />
         <TextField
-          label="City / District"
+          label={tr('form.city')}
           required
           editable={!locked}
           value={formData.city}
           onChangeText={v => !locked && set({ city: v })}
-          placeholder="Auto-filled from PIN"
+          placeholder={tr('form.autoFilled')}
         />
-        <TextField label="State" required editable={!locked} value={formData.state} onChangeText={v => !locked && set({ state: v })} placeholder="Auto-filled from PIN" />
+        <TextField label={tr('form.state')} required editable={!locked} value={formData.state} onChangeText={v => !locked && set({ state: v })} placeholder={tr('form.autoFilled')} />
         {localities.length > 0 ? (
           <SelectField
-            label="Locality / Village"
+            label={tr('form.locality')}
             value={formData.address_line2}
             onChange={v => set({ address_line2: v })}
-            placeholder="Select locality"
+            placeholder={tr('form.selectLocality')}
             options={localities.map(l => ({ value: l, label: l }))}
           />
         ) : (
-          <TextField label="Locality / Village" value={formData.address_line2} onChangeText={v => set({ address_line2: v })} placeholder="Area, Colony, Village" />
+          <TextField label={tr('form.locality')} value={formData.address_line2} onChangeText={v => set({ address_line2: v })} placeholder={tr('form.localityPlaceholder')} />
         )}
-        <TextField label="Landmark (Optional)" value={formData.landmark} onChangeText={v => set({ landmark: v })} placeholder="Nearby landmark" />
-        <Checkbox checked={formData.is_default} onChange={v => set({ is_default: v })} label="Set as default address" />
+        <TextField label={tr('form.landmark')} value={formData.landmark} onChangeText={v => set({ landmark: v })} placeholder={tr('form.landmarkPlaceholder')} />
+        <Checkbox checked={formData.is_default} onChange={v => set({ is_default: v })} label={tr('form.setDefault')} />
       </View>
     </ModalSheet>
   )
@@ -165,6 +166,8 @@ export function AddAddressSheet({
   /** Checkout's form: refilled from `defaults` on every open, all required fields checked, blank optionals sent as null, a toast on save. */
   strict?: boolean
 }) {
+  const tr = useTranslations('mobile.addresses')
+  const shared = useTranslations('mobile.accountShared')
   const [formData, setFormData] = useState<AddressFormData>({ ...emptyAddressForm, ...defaults })
   const [isSaving, setIsSaving] = useState(false)
   const pin = usePincodeLookup(setFormData)
@@ -178,9 +181,9 @@ export function AddAddressSheet({
     setLocalities([])
   }, [strict, isOpen, setPinLookupState, setLocalities])
   const submit = async () => {
-    if (formData.phone.length !== 10) return showToast('Enter a valid 10-digit mobile number', 'error')
+    if (formData.phone.length !== 10) return showToast(shared('errors.invalidMobile'), 'error')
     if (strict && (!formData.full_name.trim() || !formData.address_line1.trim() || formData.postal_code.length !== 6 || !formData.city || !formData.state)) {
-      return showToast('Please fill in all required fields', 'error')
+      return showToast(tr('fillRequired'), 'error')
     }
     setIsSaving(true)
     try {
@@ -188,10 +191,10 @@ export function AddAddressSheet({
       const saved = await createAddress(payload as unknown as Omit<Address, 'id'>)
       setFormData({ ...emptyAddressForm, ...defaults })
       pin.setPinLookupState('idle')
-      if (strict) showToast('Address saved', 'success')
+      if (strict) showToast(tr('saved'), 'success')
       onSaved(saved)
     } catch (err: any) {
-      showToast(err?.message || 'Failed to save address', 'error')
+      showToast(err?.message || tr('saveFailed'), 'error')
     } finally {
       setIsSaving(false)
     }
