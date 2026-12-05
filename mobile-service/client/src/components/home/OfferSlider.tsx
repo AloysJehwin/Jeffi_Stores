@@ -3,6 +3,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native'
 import { Gradient, Media, PeekPager, Text, Title, elevationClass, useElevation } from '../../ui'
 import { useRouter } from 'expo-router'
 import Animated from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { SHADOW_ROOM, SectionHeading, SlideBadge, SlideCta } from './layout'
 import { useOnScreen } from './scroll-context'
 import { absUrl, openHref } from '../../lib/links'
@@ -22,10 +23,10 @@ export default function OfferSlider({ section, data }: SectionProps) {
   return <Offers offers={data.offers} title={section.copy.title} eyebrow={section.copy.eyebrow} aspect={section.aspect} />
 }
 
-const shopLabel = (o: ProductOffer) => [`Shop ${o.title}`, o.badge_text, o.subtitle].filter(Boolean).join(', ')
-
 function Offers({ offers, title, eyebrow, aspect }: { offers: ProductOffer[]; title?: string | null; eyebrow?: string | null; aspect?: number | null }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.home')
+  const shopLabel = (o: ProductOffer) => [tr('shopTitle', { title: o.title }), o.badge_text, o.subtitle].filter(Boolean).join(', ')
   const { width, height } = useWindowDimensions()
   const ratio = aspect ?? ASPECT
   const open = (o: ProductOffer) => openHref(router, `/products?offer=${encodeURIComponent(o.slug)}`)
@@ -60,7 +61,7 @@ function Offers({ offers, title, eyebrow, aspect }: { offers: ProductOffer[]; ti
           height={w => Math.round(w / ratio) + SHADOW_ROOM.top + SHADOW_ROOM.bottom}
           onPress={o => open(o)}
           itemLabel={shopLabel}
-          dots={{ tone: 'primary', label: i => `Go to offer ${i + 1}`, className: 'mt-1' }}
+          dots={{ tone: 'primary', label: i => tr('offers.goTo', { index: i + 1 }), className: 'mt-1' }}
           onIndexChange={setCurrent}
           renderItem={(o, { width: w, index }) => <OfferCard offer={o} width={w} height={Math.round(w / ratio)} active={onScreen && index === current} />}
         />

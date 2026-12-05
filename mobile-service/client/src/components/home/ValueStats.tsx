@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Dimensions, View, type HostInstance } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Card, Overline, Text } from '../../ui'
 import { Grid } from './layout'
 import { num } from '../../lib/format'
@@ -20,6 +21,7 @@ function friendlyCount(n: number): string {
 }
 
 export default function ValueStats({ section, data }: SectionProps) {
+  const tr = useTranslations('mobile.home.valueStats')
   const stats = (data.extras[section.id] as ValueStat[] | undefined) ?? []
   const ref = useRef<HostInstance>(null)
   // Final figures first; the count-up only replays for a band still below the fold (30% visible starts it).
@@ -82,10 +84,10 @@ export default function ValueStats({ section, data }: SectionProps) {
     <View ref={ref} collapsable={false} onLayout={onLayout} className="bg-surface px-4 py-12">
       <View className="mb-8 items-center">
         <Overline className="mb-1 text-center text-primary-500" style={{ letterSpacing: 2 }}>
-          {section.copy.eyebrow ?? 'By the numbers'}
+          {section.copy.eyebrow ?? tr('eyebrow')}
         </Overline>
         <Text accessibilityRole="header" className="text-center font-display text-2xl font-extrabold tracking-tight text-foreground">
-          {section.copy.title ?? 'Trusted by our customers'}
+          {section.copy.title ?? tr('title')}
         </Text>
       </View>
       <Grid cols={2} gap={16}>

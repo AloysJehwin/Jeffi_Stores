@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Keyboard, Pressable, View } from 'react-native'
 import { Check, ChevronDown } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Text } from './Text'
 import { FieldError, FieldFrame, Label } from './TextField'
@@ -20,7 +21,7 @@ export function SelectField({
   value,
   options,
   onChange,
-  placeholder = 'Select',
+  placeholder: placeholderProp,
   sheetTitle,
   error,
   required,
@@ -41,12 +42,14 @@ export function SelectField({
   const t = useTokens()
   const [open, setOpen] = useState(false)
   const selected = options.find(o => o.value === value)
+  const tr = useTranslations('mobile.ui')
+  const placeholder = placeholderProp ?? tr('select.placeholder')
   return (
     <View className={className}>
       {label ? <Label required={required}>{label}</Label> : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label ?? placeholder}: ${selected?.label ?? 'not set'}`}
+        accessibilityLabel={selected ? `${label ?? placeholder}: ${selected.label}` : tr('select.notSet', { label: label ?? placeholder })}
         disabled={disabled}
         onPress={() => {
           Keyboard.dismiss()

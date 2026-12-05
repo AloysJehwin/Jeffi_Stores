@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Text, Title } from './Text'
 import { IconButton, TextButton } from './Button'
@@ -134,11 +135,12 @@ export function ScreenHeader({ title, subtitle, back = true, onBack, actions, la
   const router = useRouter()
   const Menu = useContext(HeaderMenuContext)
   const showMenu = menu && !!Menu
+  const common = useTranslations('common')
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)')))
   return (
     <View style={{ paddingTop: insets.top }} className="border-b border-border-default bg-surface-elevated">
       <View className="h-14 flex-row items-center gap-1 px-2">
-        {back ? <IconButton icon={ArrowLeft} label="Back" onPress={goBack} /> : <View className="w-2" />}
+        {back ? <IconButton icon={ArrowLeft} label={common('actions.back')} onPress={goBack} /> : <View className="w-2" />}
         <View className="flex-1 px-1">
           {!large && title ? (
             <Text accessibilityRole="header" numberOfLines={1} className="font-display text-lg font-extrabold text-foreground">
@@ -172,7 +174,7 @@ export function ScreenHeader({ title, subtitle, back = true, onBack, actions, la
 export function Section({
   title,
   subtitle,
-  actionLabel = 'See all',
+  actionLabel,
   onAction,
   children,
   gutter = true,
@@ -187,6 +189,7 @@ export function Section({
   gutter?: boolean
   className?: string
 }) {
+  const tr = useTranslations('mobile.ui')
   return (
     <View className={cn('mb-6', className)}>
       {title ? (
@@ -197,7 +200,7 @@ export function Section({
             </Text>
             {subtitle ? <Text className="mt-0.5 text-[13px] text-foreground-muted">{subtitle}</Text> : null}
           </View>
-          {onAction ? <TextButton label={actionLabel} onPress={onAction} /> : null}
+          {onAction ? <TextButton label={actionLabel ?? tr('seeAll')} onPress={onAction} /> : null}
         </View>
       ) : null}
       {children}

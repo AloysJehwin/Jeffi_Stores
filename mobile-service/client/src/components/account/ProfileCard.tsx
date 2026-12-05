@@ -3,7 +3,9 @@ import { View } from 'react-native'
 import { Image } from 'expo-image'
 import * as SecureStore from 'expo-secure-store'
 import { Pencil } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { updateProfile } from '../../api/account'
+import { fmtDate } from '../../lib/format'
 import { showToast } from '../../stores/toastStore'
 import { refreshUser, useAccountUser, useFeatureFlags } from './hooks'
 import { DobInput, isValidDob } from './ui'
@@ -35,12 +37,13 @@ export function useDobNudge() {
 
 /** "Add your date of birth…" with a Dismiss link. */
 export function DobNudge({ onAdd, onDismiss, className }: { onAdd: () => void; onDismiss: () => void; className?: string }) {
+  const tr = useTranslations('mobile.profile')
   return (
     <Notice className={className}>
       <Text accessibilityRole="button" className="text-sm leading-5 text-accent-800 dark:text-accent-200" onPress={onAdd}>
-        Add your date of birth so we can send you a birthday treat.
+        {tr('dobNudge')}
       </Text>
-      <TextButton label="Dismiss" onPress={onDismiss} className="mt-1" />
+      <TextButton label={tr('dismiss')} onPress={onDismiss} className="mt-1" />
     </Notice>
   )
 }
@@ -55,6 +58,9 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function ProfileCard({ initialEditing = false }: { initialEditing?: boolean }) {
+  const tr = useTranslations('mobile.profile')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   const user = useAccountUser()
   const nudge = useDobNudge()
   const blank = () => ({
@@ -77,9 +83,9 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
   if (!user) return null
 
   const handleSave = async () => {
-    if (!formData.firstName.trim()) return setMessage('First name is required')
-    if (formData.phone && formData.phone.length !== 10) return setMessage('Enter a valid 10-digit mobile number')
-    if (formData.dob && !isValidDob(formData.dob)) return setMessage('Enter a valid date of birth')
+    if (!formData.firstName.trim()) return setMessage(shared('errors.firstNameRequired'))
+    if (formData.phone && formData.phone.length !== 10) return setMessage(shared('errors.invalidMobile'))
+    if (formData.dob && !isValidDob(formData.dob)) return setMessage(shared('errors.invalidDob'))
     const currentPhone = (user.phone || '').replace(/^\+91/, '')
     const phoneNeedsVerify = !!formData.phone && (formData.phone !== currentPhone || !user.phoneVerified)
     setIsSaving(true)
@@ -94,32 +100,32 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
         setShowPhoneVerify(true)
         return
       }
-      showToast('Profile updated successfully!', 'success')
+      showToast(tr('updated'), 'success')
       setIsEditing(false)
       await refreshUser()
     } catch {
-      showToast('Failed to update profile', 'error')
+      showToast(tr('updateFailed'), 'error')
     } finally {
       setIsSaving(false)
     }
   }
 
   const dobText = user.dateOfBirth
-    ? new Date(user.dateOfBirth).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    ? fmtDate(user.dateOfBirth, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     : '—'
-  const memberSince = user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '—'
+  const memberSince = user.createdAt ? fmtDate(user.createdAt, { month: 'short', year: 'numeric' }) : '—'
 
   return (
     <Card>
       <View className="mb-4 flex-row items-center justify-between">
-        <Heading>Profile</Heading>
-        {!isEditing && <Button label="Edit" icon={Pencil} variant="secondary" size="sm" block={false} onPress={() => setIsEditing(true)} />}
+        <Heading>{tr('title')}</Heading>
+        {!isEditing && <Button label={common('actions.edit')} icon={Pencil} variant="secondary" size="sm" block={false} onPress={() => setIsEditing(true)} />}
       </View>
 
       {!isEditing && nudge.show && <DobNudge className="mb-3" onAdd={() => setIsEditing(true)} onDismiss={nudge.dismiss} />}
 
       {!!message && (
-        <Notice tone={message.includes('success') ? 'success' : 'danger'} className="mb-3">
+        <Notice tone="danger" className="mb-3">
           {message}
         </Notice>
       )}
@@ -147,26 +153,26 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
           </View>
           <Divider />
           <View className="gap-2.5">
-            <Row label="Phone" value={user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
-            <Row label="Date of Birth" value={dobText} />
-            <Row label="Member since" value={memberSince} />
+            <Row label={tr('phone')} value={user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'} />
+            <Row label={tr('dateOfBirth')} value={dobText} />
+            <Row label={tr('memberSince')} value={memberSince} />
           </View>
         </View>
       ) : (
         <View className="gap-4">
-          <TextField label="First Name" required value={formData.firstName} onChangeText={v => setFormData({ ...formData, firstName: v })} autoCapitalize="words" />
-          <TextField label="Last Name" value={formData.lastName} onChangeText={v => setFormData({ ...formData, lastName: v })} autoCapitalize="words" />
-          <PhoneField label="Phone" value={formData.phone} onChange={v => setFormData({ ...formData, phone: v })} />
+          <TextField label={tr('firstName')} required value={formData.firstName} onChangeText={v => setFormData({ ...formData, firstName: v })} autoCapitalize="words" />
+          <TextField label={tr('lastName')} value={formData.lastName} onChangeText={v => setFormData({ ...formData, lastName: v })} autoCapitalize="words" />
+          <PhoneField label={tr('phone')} value={formData.phone} onChange={v => setFormData({ ...formData, phone: v })} />
           <DobInput
-            label="Date of Birth"
+            label={tr('dateOfBirth')}
             value={formData.dob}
             onChange={v => setFormData({ ...formData, dob: v })}
-            error={formData.dob.length > 0 && !isValidDob(formData.dob) ? 'Enter a valid date of birth' : null}
+            error={formData.dob.length > 0 && !isValidDob(formData.dob) ? shared('errors.invalidDob') : null}
           />
           <View className="flex-row gap-3 pt-1">
             <View className="flex-1">
               <Button
-                label="Cancel"
+                label={common('actions.cancel')}
                 variant="secondary"
                 size="md"
                 disabled={isSaving}
@@ -178,7 +184,7 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
               />
             </View>
             <View className="flex-1">
-              <Button label="Save" loadingLabel="Saving..." loading={isSaving} size="md" onPress={handleSave} />
+              <Button label={common('actions.save')} loadingLabel={common('status.saving')} loading={isSaving} size="md" onPress={handleSave} />
             </View>
           </View>
         </View>
@@ -186,7 +192,7 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
 
       {showPhoneVerify && (
         <PhoneVerifyModal
-          title="Verify Mobile Number"
+          title={tr('verifyMobile')}
           initialPhone={formData.phone}
           onVerified={() => {
             setShowPhoneVerify(false)
@@ -195,7 +201,7 @@ export default function ProfileCard({ initialEditing = false }: { initialEditing
           }}
           onCancel={() => {
             setShowPhoneVerify(false)
-            showToast('Mobile number not verified. Your name was saved.', 'info')
+            showToast(tr('notVerified'), 'info')
             refreshUser()
           }}
         />

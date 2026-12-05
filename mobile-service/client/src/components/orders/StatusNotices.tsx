@@ -1,57 +1,63 @@
 import { useRouter } from 'expo-router'
 import { CircleCheck, CircleX, Clock, Info, PackageCheck } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Notice, Text } from '../../ui'
 import { inrPlain, type Order, type RefundBreakdown, type ReturnRequest } from './shared'
 
 /** The cancellation and return status notes for the order's current status. */
 export function StatusNotices({ order, returnRequest, refundBreakdown }: { order: Order; returnRequest: ReturnRequest | null; refundBreakdown: RefundBreakdown }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.returns')
+  const trOrders = useTranslations('mobile.orders')
   switch (order.status) {
     case 'cancel_requested':
       return (
         <Notice tone="warning" icon={Clock}>
-          Your cancellation request is pending review by our team. You will receive an email once it is approved or rejected.
+          {trOrders('cancel.pendingNotice')}
         </Notice>
       )
     case 'return_requested':
       return (
         <Notice tone="warning" icon={Clock}>
-          Return request submitted — awaiting admin review.
+          {tr('status.requested')}
         </Notice>
       )
     case 'return_approved':
       return (
-        <Notice icon={Info} title="Return Approved">
-          Please ship the item back. A team member will contact you with return shipping instructions.
+        <Notice icon={Info} title={tr('status.approvedTitle')}>
+          {tr('status.approvedBody')}
         </Notice>
       )
     case 'return_received':
       return (
-        <Notice icon={PackageCheck}>{`Item received — processing your ${returnRequest?.type === 'replacement' ? 'replacement order' : 'refund'}.`}</Notice>
+        <Notice icon={PackageCheck}>{returnRequest?.type === 'replacement' ? tr('status.receivedReplacement') : tr('status.receivedRefund')}</Notice>
       )
     case 'return_rejected':
       return (
-        <Notice tone="danger" icon={CircleX} title="Return Request Rejected">
+        <Notice tone="danger" icon={CircleX} title={tr('status.rejectedTitle')}>
           {returnRequest?.admin_notes || undefined}
         </Notice>
       )
     case 'returned':
       return (
-        <Notice tone="success" icon={CircleCheck} title="Resolved">
+        <Notice tone="success" icon={CircleCheck} title={tr('status.resolvedTitle')}>
           {returnRequest?.type === 'replacement' && returnRequest.replacement_order_id ? (
             <Text className="mt-0.5 text-sm leading-5 text-green-800 dark:text-green-300">
-              Your replacement order{' '}
-              <Text accessibilityRole="link" className="font-semibold underline" onPress={() => router.push(`/orders/${returnRequest.replacement_order_id}`)}>
-                #{returnRequest.replacement_order_number || returnRequest.replacement_order_id.slice(0, 8)}
-              </Text>{' '}
-              has been created and confirmed.
+              {tr.rich('status.replacementCreated', {
+                number: returnRequest.replacement_order_number || returnRequest.replacement_order_id.slice(0, 8),
+                link: chunks => (
+                  <Text accessibilityRole="link" className="font-semibold underline" onPress={() => router.push(`/orders/${returnRequest.replacement_order_id}`)}>
+                    {chunks}
+                  </Text>
+                ),
+              })}
             </Text>
           ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
-            `Your return has been accepted. A ₹${inrPlain(refundBreakdown.charge)} return handling charge applied to the ₹${inrPlain(refundBreakdown.grossRefund)} returnable amount, so no amount was refunded for this return.`
+            tr('status.chargeOnly', { charge: inrPlain(refundBreakdown.charge), gross: inrPlain(refundBreakdown.grossRefund) })
           ) : refundBreakdown && refundBreakdown.charge > 0 ? (
-            `Your refund of ₹${inrPlain(refundBreakdown.netRefund)} has been processed (₹${inrPlain(refundBreakdown.grossRefund)} less a ₹${inrPlain(refundBreakdown.charge)} return handling charge). It may take 5–7 business days to reflect in your account.`
+            tr('status.refundedLess', { net: inrPlain(refundBreakdown.netRefund), gross: inrPlain(refundBreakdown.grossRefund), charge: inrPlain(refundBreakdown.charge) })
           ) : (
-            'Your refund has been processed. It may take 5–7 business days to reflect in your account.'
+            tr('status.refunded')
           )}
         </Notice>
       )

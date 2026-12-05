@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { Download, FileQuestion } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { BodySmall, Button, Caption, Card, EmptyState, Screen, ScreenHeader, Skeleton, SkeletonText, Subheading, Text } from '../../src/ui'
 import { openPolicyPdf } from '../../src/components/info/policy'
 import { getPolicy } from '../../src/api/info'
@@ -36,6 +37,7 @@ function PolicyLoading() {
 
 export default function PolicyScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.legal')
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const { data: policy, isLoading, isError } = useQuery({
     queryKey: ['legal-policy', slug],
@@ -46,8 +48,8 @@ export default function PolicyScreen() {
 
   const supportCard = (
     <Card className="items-center">
-      <Caption className="mb-3 text-center">Have questions about our policies?</Caption>
-      <Button label="Contact Support" size="md" onPress={() => openHref(router, '/support')} />
+      <Caption className="mb-3 text-center">{tr('policy.questions')}</Caption>
+      <Button label={tr('contactSupport')} size="md" onPress={() => openHref(router, '/support')} />
     </Card>
   )
 
@@ -56,7 +58,7 @@ export default function PolicyScreen() {
   if (isError || !policy) {
     return (
       <Screen header={header} mode="none">
-        <EmptyState fill icon={FileQuestion} title="Policy not found" actionLabel="Legal & Policies" onAction={() => router.dismissTo('/legal')} />
+        <EmptyState fill icon={FileQuestion} title={tr('policy.notFound')} actionLabel={tr('section')} onAction={() => router.dismissTo('/legal')} />
       </Screen>
     )
   }
@@ -68,9 +70,9 @@ export default function PolicyScreen() {
         <View className="flex-row items-start gap-4">
           <View className="min-w-0 flex-1">
             <BodySmall>{policy.description}</BodySmall>
-            <Caption className="mt-1">Last updated: {policy.lastUpdated}</Caption>
+            <Caption className="mt-1">{tr('policy.lastUpdated', { date: policy.lastUpdated })}</Caption>
           </View>
-          <Button label="Download PDF" icon={Download} size="sm" block={false} onPress={() => openPolicyPdf(policy.slug)} />
+          <Button label={tr('policy.downloadPdf')} icon={Download} size="sm" block={false} onPress={() => openPolicyPdf(policy.slug)} />
         </View>
       </View>
 

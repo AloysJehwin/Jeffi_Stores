@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, View, type StyleProp, type ImageStyle } from 'react-native'
 import { Image } from 'expo-image'
 import { Download, File as FileIcon, FileText, Film, Music } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Lightbox, Text, cn, toast } from '../../ui'
 import { useTokens } from '../../theme'
 import { resolveSupportFile } from '../../api/info'
@@ -30,17 +31,18 @@ function Picture({ url, cacheKey, style, fit, label }: { url: string; cacheKey: 
 
 function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.chat')
   const [busy, setBusy] = useState(false)
   const Icon = a.kind === 'video' ? Film : a.kind === 'audio' ? Music : a.kind === 'pdf' || a.kind === 'doc' ? FileText : FileIcon
   const fg = mine ? '#ffffff' : t.foreground
-  const type = a.kind === 'pdf' ? 'PDF' : a.kind === 'video' ? 'Video' : a.kind === 'audio' ? 'Audio' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || 'File'
+  const type = a.kind === 'pdf' ? 'PDF' : a.kind === 'video' ? tr('attachment.video') : a.kind === 'audio' ? tr('attachment.audio') : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || tr('attachment.file')
   const open = async () => {
     if (busy || local(a.url)) return
     setBusy(true)
     try {
       await Linking.openURL(await resolveSupportFile(a.url))
     } catch {
-      toast.error("Couldn't open the file")
+      toast.error(tr('attachment.openFailed'))
     } finally {
       setBusy(false)
     }
@@ -48,7 +50,7 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${a.name}`}
+      accessibilityLabel={tr('attachment.open', { name: a.name })}
       onPress={open}
       className={cn('min-w-0 flex-row items-center gap-2.5 rounded-lg border px-3 py-2', mine ? 'border-white/25 bg-white/10 active:bg-white/20' : 'border-border-default bg-surface active:bg-surface-secondary')}
     >

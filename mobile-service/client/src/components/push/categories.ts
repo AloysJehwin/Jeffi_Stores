@@ -1,13 +1,25 @@
 import { BadgePercent, Bell, Package, ShieldCheck, TrendingDown } from 'lucide-react-native'
 import type { NotificationCategory } from '../../api/notifications'
+import { getTranslations } from '../../i18n'
 import type { IconComponent } from '../../ui'
 
-// Labels match the Android channel names in lib/push.ts.
+// Labels are the Android channel names in lib/push.ts. Getters, so both follow the app's language.
+// i18n-keys: mobile.push.channels.*, mobile.pushPrompt.categories.*
+const meta = (c: NotificationCategory, icon: IconComponent) => ({
+  icon,
+  get label() {
+    return getTranslations('mobile.push.channels')(`${c}.name`)
+  },
+  get description() {
+    return getTranslations('mobile.pushPrompt.categories')(c)
+  },
+})
+
 export const CATEGORY_META: Record<NotificationCategory, { label: string; description: string; icon: IconComponent }> = {
-  orders: { label: 'Order updates', description: 'Confirmed, shipped, out for delivery, delivered, refunds and returns.', icon: Package },
-  account: { label: 'Account', description: 'Payments, subscriptions, quotes and account alerts.', icon: ShieldCheck },
-  offers: { label: 'Offers', description: 'Deals, coupons and new arrivals.', icon: BadgePercent },
-  price_alerts: { label: 'Price alerts', description: 'Price drops and back in stock on your wishlist.', icon: TrendingDown },
+  orders: meta('orders', Package),
+  account: meta('account', ShieldCheck),
+  offers: meta('offers', BadgePercent),
+  price_alerts: meta('price_alerts', TrendingDown),
 }
 
 export const categoryIcon = (c: string | null | undefined): IconComponent =>

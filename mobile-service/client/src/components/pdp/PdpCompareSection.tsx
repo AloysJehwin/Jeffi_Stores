@@ -3,8 +3,10 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { Check, Columns3, ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ListRow, ModalSheet, Text, TextButton } from '../../ui'
 import { inr } from '../../lib/format'
+import { getTranslations } from '../../i18n'
 import { useTokens } from '../../theme'
 
 // Mirror of controller-service components/visitor/PdpCompareSection.tsx (scrollable table at the mobile breakpoint).
@@ -21,32 +23,46 @@ export interface CompareItem {
   [key: string]: any
 }
 
-const EXTRA_SPEC_ROWS: { label: string; key: (p: CompareItem) => string | null }[] = [
-  { label: 'Material', key: p => p.material ?? null },
-  { label: 'Finish', key: p => p.finish ?? null },
-  { label: 'Variant', key: p => p.variant_type ?? null },
-  { label: 'Condition', key: p => p.condition ?? null },
-  { label: 'Color', key: p => p.color ?? null },
-  { label: 'Weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
-  { label: 'Net Weight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
-  { label: 'Volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
-  { label: 'Origin', key: p => p.country_of_origin ?? null },
-  {
-    label: 'Warranty',
-    key: p =>
-      p.warranty_months != null
-        ? `${p.warranty_months} month${p.warranty_months !== 1 ? 's' : ''}${p.warranty_type ? ` (${p.warranty_type})` : ''}`
-        : null,
-  },
-  { label: 'Compliance', key: p => p.compliance_standard ?? null },
-  { label: 'Safety Rating', key: p => p.safety_rating ?? null },
-  { label: 'Certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
-  {
-    label: 'Hazards',
-    key: p => [p.fragile && 'Fragile', p.hazardous && 'Hazardous', p.flammable && 'Flammable'].filter(Boolean).join(', ') || null,
-  },
-  { label: 'HSN Code', key: p => p.hsn_code ?? null },
-  { label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+// A product enum in the app's language; a value we don't know shows as stored.
+function enumText(kind: 'condition' | 'warrantyType', value: string): string {
+  const tr = getTranslations('mobile.product')
+  const key = `compare.${kind}.${value}`
+  return /^[a-z_]+$/.test(value) && tr.has(key) ? tr(key) : value
+}
+
+function warrantyText(p: CompareItem): string | null {
+  if (p.warranty_months == null) return null
+  const tr = getTranslations('mobile.specs')
+  const span = tr('months', { count: Number(p.warranty_months) })
+  return p.warranty_type ? `${span} (${enumText('warrantyType', p.warranty_type)})` : span
+}
+
+function hazardText(p: CompareItem): string | null {
+  const tr = getTranslations('mobile.specs')
+  return [p.fragile && tr('flag.fragile'), p.hazardous && tr('flag.hazardous'), p.flammable && tr('flag.flammable')].filter(Boolean).join(', ') || null
+}
+
+// Each id has a heading under compare.row.
+// i18n-keys: mobile.product.compare.row.*
+// i18n-keys: mobile.product.compare.condition.*
+// i18n-keys: mobile.product.compare.warrantyType.*
+const EXTRA_SPEC_ROWS: { id: string; key: (p: CompareItem) => string | null }[] = [
+  { id: 'material', key: p => p.material ?? null },
+  { id: 'finish', key: p => p.finish ?? null },
+  { id: 'variant', key: p => p.variant_type ?? null },
+  { id: 'condition', key: p => (p.condition != null ? enumText('condition', p.condition) : null) },
+  { id: 'color', key: p => p.color ?? null },
+  { id: 'weight', key: p => (p.weight != null ? `${p.weight} ${p.weight_unit ?? 'kg'}` : null) },
+  { id: 'netWeight', key: p => (p.net_weight_grams != null ? `${p.net_weight_grams} g` : null) },
+  { id: 'volume', key: p => (p.volume_ml != null ? `${p.volume_ml} ml` : null) },
+  { id: 'origin', key: p => p.country_of_origin ?? null },
+  { id: 'warranty', key: warrantyText },
+  { id: 'compliance', key: p => p.compliance_standard ?? null },
+  { id: 'safetyRating', key: p => p.safety_rating ?? null },
+  { id: 'certifications', key: p => (p.certifications as string[] | null)?.join(', ') || null },
+  { id: 'hazards', key: hazardText },
+  { id: 'hsnCode', key: p => p.hsn_code ?? null },
+  { id: 'gst', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
 ]
 
 const LABEL_W = 96
@@ -72,6 +88,7 @@ function Thumb({ p, size, current = false }: { p: CompareItem; size: number; cur
 
 export default function PdpCompareSection({ currentProduct, relatedProducts }: { currentProduct: CompareItem; relatedProducts: CompareItem[] }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.product')
   const [slots, setSlots] = useState<CompareItem[]>([currentProduct, ...relatedProducts.slice(0, 2)])
   const [swapSlot, setSwapSlot] = useState<number | null>(null)
   // The sheet keeps the last slot's options while it slides away.
@@ -86,10 +103,10 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
   const colW = (tableW * Math.floor(80 / slots.length)) / 100
   const swapOptions = shownSlot == null ? [] : allOptions.filter(o => !slots.some((s, si) => si !== shownSlot && s.id === o.id))
 
-  const row = (label: string, values: (string | null)[], bold = false) => (
-    <View key={label} className="flex-row border-t border-border-default">
+  const row = (id: string, values: (string | null)[], bold = false) => (
+    <View key={id} className="flex-row border-t border-border-default">
       <View style={{ width: LABEL_W }} className="justify-center py-2.5 pr-3">
-        <Text className="text-[11px] font-extrabold uppercase tracking-wider text-foreground-muted">{label}</Text>
+        <Text className="text-[11px] font-extrabold uppercase tracking-wider text-foreground-muted">{tr(`compare.row.${id}`)}</Text>
       </View>
       {values.map((val, i) => {
         const isDiff = i > 0 && val !== values[0]
@@ -114,9 +131,9 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
     <Card className="mb-6 p-5" padded={false}>
       <View className="mb-5 flex-row items-center justify-between gap-2">
         <Text accessibilityRole="header" className="flex-1 font-display text-xl font-extrabold text-foreground">
-          Compare Similar Products
+          {tr('compare.title')}
         </Text>
-        <TextButton label="Full Comparison" onPress={openCompare} />
+        <TextButton label={tr('compare.full')} onPress={openCompare} />
       </View>
 
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ marginHorizontal: -8 }}>
@@ -145,28 +162,28 @@ export default function PdpCompareSection({ currentProduct, relatedProducts }: {
                     )}
                     <View className="mb-1 flex-row flex-wrap items-baseline justify-center">
                       <Text className="text-sm font-bold text-primary-600 dark:text-primary-400">₹{inr(p.price)}</Text>
-                      {discount > 0 ? <Text className="ml-1 text-[11px] font-semibold text-green-600 dark:text-green-400">{discount}% off</Text> : null}
+                      {discount > 0 ? <Text className="ml-1 text-[11px] font-semibold text-green-600 dark:text-green-400">{tr('price.off', { percent: discount })}</Text> : null}
                     </View>
                     {isCurrent ? (
-                      <Badge label="Viewing" tone="accent" size="sm" />
+                      <Badge label={tr('compare.viewing')} tone="accent" size="sm" />
                     ) : (
-                      <TextButton label="Change" accessibilityLabel={`Change ${p.name}`} onPress={() => setSwapSlot(i)} className="self-center" />
+                      <TextButton label={tr('compare.change')} accessibilityLabel={tr('compare.changeName', { name: p.name })} onPress={() => setSwapSlot(i)} className="self-center" />
                     )}
                   </View>
                 )
               })}
             </View>
-            {row('Brand', slots.map(p => p.brandName), true)}
-            {specRows.map(r => row(r.label, slots.map(p => r.key(p))))}
+            {row('brand', slots.map(p => p.brandName), true)}
+            {specRows.map(r => row(r.id, slots.map(p => r.key(p))))}
           </View>
         </ScrollView>
       </View>
 
       <View className="mt-4 items-center">
-        <Button label="View Full Comparison" icon={Columns3} size="md" block={false} onPress={openCompare} />
+        <Button label={tr('compare.viewFull')} icon={Columns3} size="md" block={false} onPress={openCompare} />
       </View>
 
-      <ModalSheet open={swapSlot != null} onClose={() => setSwapSlot(null)} title="Compare with">
+      <ModalSheet open={swapSlot != null} onClose={() => setSwapSlot(null)} title={tr('compare.with')}>
         <View className="-mx-5">
           {swapOptions.map(o => {
             const current = o.id === slots[shownSlot ?? 0]?.id

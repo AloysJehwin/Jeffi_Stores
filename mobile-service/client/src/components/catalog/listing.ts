@@ -1,6 +1,9 @@
 // The storefront /products listing's URL state (web: app/(storefront)/products/page.tsx and MobileFilterSheet).
 // Filtering, sorting, paging and facets all happen server-side in GET /api/products/listing.
 
+import type { ProductSortOption } from '../../../../../packages/api-contracts/src/product-sort'
+import { getTranslations } from '../../i18n'
+
 // The shared product sorts (web, business portal, app). packages/api-contracts is in metro.config.js watchFolders.
 export {
   PRODUCT_SORTS,
@@ -12,6 +15,22 @@ export {
   type ProductSortOption,
   type ProductTableColumn,
 } from '../../../../../packages/api-contracts/src/product-sort'
+
+const SORT_KEYS: Record<ProductSortOption['id'], string> = {
+  featured: 'featured',
+  newest: 'newest',
+  price_asc: 'priceAsc',
+  price_desc: 'priceDesc',
+  name_asc: 'nameAsc',
+}
+
+/** A sort option's title in the app language, else the shared label. Call at render. */
+export function sortLabel(opt: ProductSortOption): string {
+  const tr = getTranslations('mobile.filters')
+  const key = `sorts.${SORT_KEYS[opt.id]}`
+  // i18n-keys: mobile.filters.sorts.*
+  return tr.has(key) ? tr(key) : opt.label
+}
 
 export const LISTING_KEYS = [
   'search', 'category', 'brand', 'offer', 'sort', 'dir', 'order', 'minPrice', 'maxPrice', 'inStock', 'onSale', 'minRating',

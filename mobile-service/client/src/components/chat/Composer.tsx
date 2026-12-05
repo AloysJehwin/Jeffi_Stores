@@ -7,6 +7,7 @@ import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
 import { Camera, File as FileIcon, FileText, Film, ImageIcon, Paperclip, SendHorizontal, X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { IconButton, ListGroup, ListRow, ModalSheet, Text, cn, toast } from '../../ui'
 import { useTokens } from '../../theme'
 import { SUPPORT_MAX_BYTES } from '../../api/info'
@@ -50,8 +51,9 @@ function fromAsset(a: ImagePicker.ImagePickerAsset): Picked {
 type Source = 'library' | 'camera' | 'document'
 
 /** The message box pinned above the keyboard: grows to six lines, takes photos, camera shots and documents. */
-export default function Composer({ onSend, upload, onTyping, disabled, placeholder = 'Type a message', maxFiles = 10 }: Props) {
+export default function Composer({ onSend, upload, onTyping, disabled, placeholder, maxFiles = 10 }: Props) {
   const t = useTokens()
+  const tr = useTranslations('mobile.chat')
   const insets = useSafeAreaInsets()
   const { progress: keyboard } = useReanimatedKeyboardAnimation()
   const pad = useAnimatedStyle(() => ({ paddingBottom: 8 + insets.bottom * (1 - keyboard.value) }))
@@ -67,7 +69,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
     if (!upload) return
     for (const f of files.slice(0, room)) {
       if (f.size != null && f.size > SUPPORT_MAX_BYTES) {
-        toast.error(`${f.name} is over 25 MB`)
+        toast.error(tr('composer.tooBig', { name: f.name }))
         continue
       }
       const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -75,7 +77,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
       setPending(p => [...p, { key, name: f.name, size: f.size, kind, localUri: f.uri, progress: 0 }])
       upload(f, pct => setPending(p => p.map(x => (x.key === key ? { ...x, progress: pct } : x))))
         .then(ready => setPending(p => p.map(x => (x.key === key ? { ...x, progress: 100, ready: { ...ready, localUri: f.uri } } : x))))
-        .catch(err => setPending(p => p.map(x => (x.key === key ? { ...x, error: err instanceof Error ? err.message : 'Upload failed' } : x))))
+        .catch(err => setPending(p => p.map(x => (x.key === key ? { ...x, error: err instanceof Error ? err.message : tr('errors.upload') } : x))))
     }
   }
 
@@ -89,7 +91,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
       if (source === 'camera') {
         const perm = await ImagePicker.requestCameraPermissionsAsync()
         if (!perm.granted) {
-          toast.error('Allow camera access in Settings to take a photo')
+          toast.error(tr('composer.cameraAccess'))
           return
         }
         const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
@@ -105,7 +107,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
       })
       if (!r.canceled) addFiles(r.assets.map(fromAsset))
     } catch {
-      toast.error("Couldn't open that")
+      toast.error(tr('composer.openFailed'))
     }
   }
 
@@ -161,7 +163,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${p.name}`}
+                  accessibilityLabel={tr('composer.remove', { name: p.name })}
                   hitSlop={8}
                   onPress={() => setPending(x => x.filter(y => y.key !== p.key))}
                   className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full bg-foreground"
@@ -174,7 +176,7 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
         </ScrollView>
       ) : null}
       <View className="flex-row items-end gap-1">
-        {upload ? <IconButton icon={Paperclip} label="Attach" disabled={disabled || room === 0} onPress={() => setSheet(true)} color={t.foregroundSecondary} /> : <View className="w-1" />}
+        {upload ? <IconButton icon={Paperclip} label={tr('composer.attach')} disabled={disabled || room === 0} onPress={() => setSheet(true)} color={t.foregroundSecondary} /> : <View className="w-1" />}
         <TextInput
           ref={input}
           value={text}
@@ -184,14 +186,14 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
           }}
           editable={!disabled}
           multiline
-          placeholder={placeholder}
+          placeholder={placeholder ?? tr('composer.placeholder')}
           placeholderTextColor={t.foregroundMuted}
-          accessibilityLabel="Message"
+          accessibilityLabel={tr('composer.message')}
           textAlignVertical="center"
           style={{ maxHeight: MAX_INPUT, minHeight: 44, paddingTop: Platform.OS === 'ios' ? 11 : 8, paddingBottom: Platform.OS === 'ios' ? 11 : 8 }}
           className={cn('flex-1 rounded-3xl border border-border-default bg-surface px-4 font-inter text-[15px] text-foreground', disabled && 'opacity-60')}
         />
-        <IconButton icon={SendHorizontal} label="Send" variant="solid" disabled={!canSend} onPress={send} />
+        <IconButton icon={SendHorizontal} label={tr('composer.send')} variant="solid" disabled={!canSend} onPress={send} />
       </View>
 
       <ModalSheet
@@ -205,12 +207,12 @@ export default function Composer({ onSend, upload, onTyping, disabled, placehold
           choice.current = null
           if (s) pick(s)
         }}
-        title="Attach"
+        title={tr('composer.attach')}
       >
         <ListGroup className="mb-2">
-          <ListRow icon={ImageIcon} title="Photo or video" subtitle="From your gallery" onPress={() => choose('library')} />
-          <ListRow icon={Camera} title="Camera" subtitle="Take a photo" onPress={() => choose('camera')} />
-          <ListRow icon={FileText} title="Document" subtitle="PDF, Word, Excel and more, up to 25 MB" onPress={() => choose('document')} />
+          <ListRow icon={ImageIcon} title={tr('composer.photoVideo')} subtitle={tr('composer.fromGallery')} onPress={() => choose('library')} />
+          <ListRow icon={Camera} title={tr('composer.camera')} subtitle={tr('composer.takePhoto')} onPress={() => choose('camera')} />
+          <ListRow icon={FileText} title={tr('composer.document')} subtitle={tr('composer.documentHint')} onPress={() => choose('document')} />
         </ListGroup>
       </ModalSheet>
     </Animated.View>

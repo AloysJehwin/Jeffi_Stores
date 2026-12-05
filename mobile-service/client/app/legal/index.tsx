@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { BodySmall, Button, Caption, Card, ErrorState, IconButton, Screen, ScreenHeader, Skeleton, Subheading, Text, TintedIcon } from '../../src/ui'
 import { DEFAULT_POLICY_ICON, POLICY_ICONS, openPolicyPdf } from '../../src/components/info/policy'
 import { listPolicies } from '../../src/api/info'
@@ -9,13 +10,8 @@ import { openHref } from '../../src/lib/links'
 
 // Mirror of controller-service app/(marketing)/legal/page.tsx at the mobile breakpoint.
 
-const SUBSCRIPTION_TERMS = [
-  'Subscriptions renew automatically each cycle through a Razorpay payment mandate (UPI Autopay, card or e-mandate) until you cancel, up to ₹15,000 per cycle.',
-  'Pause, resume or cancel any time from My subscriptions. Cancellation takes effect at the end of the current cycle; you are not charged again.',
-  'A charged cycle of a digital subscription is non-refundable once access is granted.',
-  'Each delivered cycle of a physical subscription follows the Return & Refund Policy.',
-  'The mandate shows the payment collector\'s name: "Jeffi" where the store collects through the Jeffi Commerce platform, otherwise the store\'s own name.',
-]
+// i18n-keys: mobile.legal.subscriptions.*
+const SUBSCRIPTION_TERMS = ['renew', 'manage', 'digital', 'physical', 'mandate']
 
 // Policy cards: icon, title, two-line summary, date, download column.
 function PoliciesLoading() {
@@ -43,16 +39,17 @@ function PoliciesLoading() {
 
 export default function LegalIndexScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.legal')
   const { data: policies, isLoading, isError, refetch } = useQuery({ queryKey: ['legal-policies'], queryFn: listPolicies, staleTime: 3_600_000 })
 
   return (
-    <Screen header={<ScreenHeader title="Policies & Legal" />} contentClassName="gap-8" scrollProps={{ showsVerticalScrollIndicator: false }}>
-      <BodySmall className="-mb-4">Everything you need to know about how we operate, your rights, and our commitments to you.</BodySmall>
+    <Screen header={<ScreenHeader title={tr('title')} />} contentClassName="gap-8" scrollProps={{ showsVerticalScrollIndicator: false }}>
+      <BodySmall className="-mb-4">{tr('intro')}</BodySmall>
 
       {isLoading ? (
         <PoliciesLoading />
       ) : isError || !policies ? (
-        <ErrorState title="Couldn't load the policies" message="Please try again." onRetry={() => refetch()} />
+        <ErrorState title={tr('loadFailed')} message={tr('tryAgain')} onRetry={() => refetch()} />
       ) : (
         <View className="gap-4">
           {policies.map(policy => (
@@ -70,11 +67,11 @@ export default function LegalIndexScreen() {
                   <BodySmall numberOfLines={2} className="mt-0.5">
                     {policy.description}
                   </BodySmall>
-                  <Caption className="mt-2">Updated {policy.lastUpdated}</Caption>
+                  <Caption className="mt-2">{tr('updated', { date: policy.lastUpdated })}</Caption>
                 </View>
               </Pressable>
               <View className="items-center justify-center border-l border-border-default px-1">
-                <IconButton icon={Download} label={`Download ${policy.title} as PDF`} onPress={() => openPolicyPdf(policy.slug)} />
+                <IconButton icon={Download} label={tr('download', { title: policy.title })} onPress={() => openPolicyPdf(policy.slug)} />
               </View>
             </Card>
           ))}
@@ -82,30 +79,34 @@ export default function LegalIndexScreen() {
       )}
 
       <Card>
-        <Subheading className="mb-2">Subscriptions &amp; auto-debit</Subheading>
+        <Subheading className="mb-2">{tr('subscriptions.title')}</Subheading>
         <View className="gap-1.5">
           {SUBSCRIPTION_TERMS.map(term => (
             <View key={term} className="flex-row pl-1">
               <Text className="w-4 text-sm text-foreground-secondary">•</Text>
-              <Text className="flex-1 text-sm text-foreground-secondary">{term}</Text>
+              <Text className="flex-1 text-sm text-foreground-secondary">{tr(`subscriptions.${term}`)}</Text>
             </View>
           ))}
         </View>
         <Caption className="mt-3">
-          Full terms:{' '}
-          <Text accessibilityRole="link" className="font-semibold text-primary-600 dark:text-primary-400" onPress={() => router.push('/legal/terms-and-conditions')}>
-            Terms &amp; Conditions
-          </Text>{' '}
-          ·{' '}
-          <Text accessibilityRole="link" className="font-semibold text-primary-600 dark:text-primary-400" onPress={() => router.push('/legal/return-refund-policy')}>
-            Return &amp; Refund Policy
-          </Text>
+          {tr.rich('subscriptions.fullTerms', {
+            terms: chunks => (
+              <Text accessibilityRole="link" className="font-semibold text-primary-600 dark:text-primary-400" onPress={() => router.push('/legal/terms-and-conditions')}>
+                {chunks}
+              </Text>
+            ),
+            returns: chunks => (
+              <Text accessibilityRole="link" className="font-semibold text-primary-600 dark:text-primary-400" onPress={() => router.push('/legal/return-refund-policy')}>
+                {chunks}
+              </Text>
+            ),
+          })}
         </Caption>
       </Card>
 
       <Card className="items-center">
-        <BodySmall className="mb-4 text-center">Can&apos;t find what you&apos;re looking for? Our support team can help.</BodySmall>
-        <Button label="Contact Support" size="md" onPress={() => openHref(router, '/support')} />
+        <BodySmall className="mb-4 text-center">{tr('cantFind')}</BodySmall>
+        <Button label={tr('contactSupport')} size="md" onPress={() => openHref(router, '/support')} />
       </Card>
     </Screen>
   )

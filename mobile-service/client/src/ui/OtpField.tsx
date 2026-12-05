@@ -1,6 +1,7 @@
 import { useEffect, useState, type Ref } from 'react'
 import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
+import { useTranslations } from 'use-intl'
 import { Text } from './Text'
 import { useMotion } from './motion'
 
@@ -24,6 +25,7 @@ export function OtpField({
   const [focused, setFocused] = useState(false)
   const offset = useSharedValue(0)
   const { animate } = useMotion()
+  const tr = useTranslations('mobile.ui')
 
   useEffect(() => {
     if (!shake || !animate) return
@@ -73,7 +75,7 @@ export function OtpField({
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         importantForAutofill="yes"
-        accessibilityLabel="Verification code"
+        accessibilityLabel={tr('verificationCode')}
         style={[StyleSheet.absoluteFill, { opacity: 0 }]}
       />
     </Animated.View>

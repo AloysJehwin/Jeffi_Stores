@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Calendar } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../../i18n'
 import { Button, Caption, Checkbox, cn, DateField, FieldError, FieldFrame, formatDate, Label, Spinner, Text, TextButton } from '../../ui'
 import { useTokens } from '../../theme'
 import type { InfiniteList } from './hooks'
@@ -49,7 +52,7 @@ export function DobInput({
   label,
   required,
   error,
-  placeholder = 'Select date',
+  placeholder,
 }: {
   value: string
   onChange: (v: string) => void
@@ -58,15 +61,16 @@ export function DobInput({
   error?: string | null
   placeholder?: string
 }) {
+  const tr = useTranslations('mobile.accountShared')
   const t = useTokens()
   const { min, max, initial } = dobRange()
   return (
     <View>
       {label ? <Label required={required}>{label}</Label> : null}
-      <DateField value={value} onChange={onChange} title="Date of birth" min={min} max={max} defaultView={initial} startWith="year">
+      <DateField value={value} onChange={onChange} title={tr('dob.title')} min={min} max={max} defaultView={initial} startWith="year">
         {open => (
           <FieldFrame focused={open} invalid={!!error}>
-            <Text className={cn('flex-1 text-base', value ? 'text-foreground' : 'text-foreground-muted')}>{value ? formatDate(value) : placeholder}</Text>
+            <Text className={cn('flex-1 text-base', value ? 'text-foreground' : 'text-foreground-muted')}>{value ? formatDate(value) : placeholder ?? tr('dob.select')}</Text>
             <Calendar size={18} color={open ? t.accent500 : t.foregroundMuted} />
           </FieldFrame>
         )}
@@ -78,19 +82,23 @@ export function DobInput({
 
 /** "I agree to the Privacy Policy and Terms & Conditions." */
 export function PolicyConsent({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const tr = useTranslations('mobile.accountShared')
   const router = useRouter()
   return (
     <Checkbox checked={checked} onChange={onChange}>
       <Text className="text-sm leading-[22px] text-foreground-secondary">
-        I agree to the{' '}
-        <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.push('/legal/privacy-policy')}>
-          Privacy Policy
-        </Text>{' '}
-        and{' '}
-        <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.push('/legal/terms-and-conditions')}>
-          Terms &amp; Conditions
-        </Text>
-        .
+        {tr.rich('consent', {
+          privacy: chunks => (
+            <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.push('/legal/privacy-policy')}>
+              {chunks}
+            </Text>
+          ),
+          terms: chunks => (
+            <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.push('/legal/terms-and-conditions')}>
+              {chunks}
+            </Text>
+          ),
+        })}
       </Text>
     </Checkbox>
   )
@@ -98,48 +106,37 @@ export function PolicyConsent({ checked, onChange }: { checked: boolean; onChang
 
 /** Load-more state under a paged list, and "Showing N of M noun". */
 export function InfiniteFooter({ shown, list, noun }: { shown: number; list: InfiniteList<any>; noun: string }) {
+  const tr = useTranslations('mobile.accountShared')
   if (!shown && !list.hasMore && !list.error) return null
   const of = list.total != null && list.total >= shown ? list.total : null
+  const b = (chunks: ReactNode) => <Text className="font-semibold text-foreground">{chunks}</Text>
   return (
     <View className="gap-2 pt-3">
       {list.error ? (
         <View className="flex-row items-center gap-3 rounded-field bg-red-50 px-4 py-2 dark:bg-red-900/20">
           <Text className="flex-1 text-[13px] text-red-700 dark:text-red-300">{list.error}</Text>
-          <TextButton label="Retry" tone="danger" onPress={list.loadMore} />
+          <TextButton label={tr('list.retry')} tone="danger" onPress={list.loadMore} />
         </View>
       ) : list.loadingMore ? (
-        <Spinner size="small" fill={false} label="Loading more…" className="py-1" />
+        <Spinner size="small" fill={false} label={tr('list.loadingMore')} className="py-1" />
       ) : list.hasMore ? (
         <View className="flex-row justify-center">
-          <Button label="Load more" variant="secondary" size="sm" block={false} onPress={list.loadMore} />
+          <Button label={tr('list.loadMore')} variant="secondary" size="sm" block={false} onPress={list.loadMore} />
         </View>
       ) : null}
       {shown > 0 && (
         <Caption className="text-center">
-          Showing <Text className="font-semibold text-foreground">{shown}</Text>
-          {of != null && (
-            <>
-              {' '}of <Text className="font-semibold text-foreground">{of}</Text>
-            </>
-          )}{' '}
-          {noun}
+          {of != null
+            ? tr.rich('list.showingOf', { shown: String(shown), total: String(of), noun, b })
+            : tr.rich('list.showing', { shown: String(shown), noun, b })}
         </Caption>
       )}
     </View>
   )
 }
 
-/** The order status labels the order pages use. */
+/** The order status labels the order pages use. i18n-keys: mobile.accountShared.orderStatus.* */
 export function orderStatusLabel(status: string): string {
-  const map: Record<string, string> = {
-    cancel_requested: 'Cancellation Requested',
-    cancel_rejected: 'Cancellation Rejected',
-    out_for_delivery: 'Out for Delivery',
-    granted: 'Access granted',
-    return_requested: 'Return Requested',
-    return_approved: 'Return Approved',
-    return_received: 'Return Received',
-    return_rejected: 'Return Rejected',
-  }
-  return map[status] ?? status.charAt(0).toUpperCase() + status.slice(1)
+  const tr = getTranslations('mobile.accountShared')
+  return tr.has(`orderStatus.${status}`) ? tr(`orderStatus.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
 }

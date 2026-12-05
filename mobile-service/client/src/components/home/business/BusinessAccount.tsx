@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Building2, FileText, Mail, Phone, ShoppingBag, Wallet } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Caption, Card, ListGroup, ListRow, Overline, Text, TextButton, TintedIcon, statusTone, type IconComponent } from '../../../ui'
 import { SectionHeading } from '../layout'
 import { orderStatusLabel } from '../../account/ui'
@@ -10,8 +11,6 @@ import { businessSettings, useBusinessHome } from './useBusinessHome'
 import type { SectionProps } from '../../../types/home'
 
 // Company, payments due and open quotes, recent orders, and the business's sales contact.
-
-const COPY = { eyebrow: 'Your account', title: 'Account at a glance' }
 
 const placed = dateFormat({ day: 'numeric', month: 'short' })
 
@@ -30,6 +29,8 @@ function Stat({ icon, label, value, sub, onPress }: { icon: IconComponent; label
 
 export default function BusinessAccount({ section, data }: SectionProps) {
   const router = useRouter()
+  const tr = useTranslations('mobile.businessHome.account')
+  const common = useTranslations('common')
   const { profile } = useBusiness()
   const { data: home } = useBusinessHome(section, data)
   if (!home) return null
@@ -45,20 +46,20 @@ export default function BusinessAccount({ section, data }: SectionProps) {
       <Stat
         key="payments"
         icon={Wallet}
-        label="Payments due"
+        label={tr('paymentsDue')}
         value={`₹${inr(due.total)}`}
-        sub={`${due.count} order${due.count !== 1 ? 's' : ''}`}
+        sub={tr('orders', { count: Number(due.count) })}
         onPress={() => router.push('/orders')}
       />
     ),
     tiles.includes('quotes') && home.quotes && (
-      <Stat key="quotes" icon={FileText} label="Open quotes" value={String(home.quotes.open)} onPress={() => router.push('/account/quotes')} />
+      <Stat key="quotes" icon={FileText} label={tr('openQuotes')} value={String(home.quotes.open)} onPress={() => router.push('/account/quotes')} />
     ),
   ].filter(Boolean)
 
   return (
     <View className="bg-surface-secondary px-4 py-12">
-      <SectionHeading eyebrow={section.copy.eyebrow ?? COPY.eyebrow} title={section.copy.title || COPY.title} />
+      <SectionHeading eyebrow={section.copy.eyebrow ?? tr('eyebrow')} title={section.copy.title || tr('title')} />
       <View className="gap-4">
         {company || gst ? (
           <Card className="flex-row items-center gap-3">
@@ -77,8 +78,8 @@ export default function BusinessAccount({ section, data }: SectionProps) {
         {tiles.includes('orders') && orders.length > 0 && (
           <View>
             <View className="mb-2 flex-row items-center justify-between px-1">
-              <Overline>Recent orders</Overline>
-              <TextButton label="View all" onPress={() => router.push('/orders')} />
+              <Overline>{tr('recentOrders')}</Overline>
+              <TextButton label={common('actions.viewAll')} onPress={() => router.push('/orders')} />
             </View>
             <ListGroup>
               {orders.map(o => (
@@ -98,15 +99,15 @@ export default function BusinessAccount({ section, data }: SectionProps) {
         {contact && (
           <Card className="gap-3">
             <View>
-              <Caption>Your sales contact</Caption>
+              <Caption>{tr('salesContact')}</Caption>
               {contact.name ? <Text className="mt-0.5 text-base font-bold text-foreground">{contact.name}</Text> : null}
             </View>
             <View className="flex-row flex-wrap gap-2">
               {contact.phone ? (
-                <Button label="Call" icon={Phone} size="sm" block={false} onPress={() => Linking.openURL(`tel:${contact.phone!.replace(/[^\d+]/g, '')}`)} />
+                <Button label={tr('call')} icon={Phone} size="sm" block={false} onPress={() => Linking.openURL(`tel:${contact.phone!.replace(/[^\d+]/g, '')}`)} />
               ) : null}
               {contact.email ? (
-                <Button label="Email" icon={Mail} variant="outline" size="sm" block={false} onPress={() => Linking.openURL(`mailto:${contact.email}`)} />
+                <Button label={tr('email')} icon={Mail} variant="outline" size="sm" block={false} onPress={() => Linking.openURL(`mailto:${contact.email}`)} />
               ) : null}
             </View>
             {contact.phone || contact.email ? <Caption selectable>{[contact.phone, contact.email].filter(Boolean).join(' · ')}</Caption> : null}

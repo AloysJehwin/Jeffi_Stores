@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2 } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { createRfq } from '../../api/business'
 import { applyDiscount, useBusiness } from '../account/hooks'
 import { errMsg } from '../account/ui'
@@ -35,6 +36,7 @@ function Cell({ label, value, className }: { label: string; value: string; class
 
 /** Current / your target / discount, with the cap and saving notes. */
 function PriceBreakdown({ current, target, unit }: { current: number; target: number | null; unit: string }) {
+  const tr = useTranslations('mobile.quotes')
   const pct = target != null ? Math.round(((current - target) / current) * 100) : null
   const saving = target != null ? current - target : null
   const min = applyDiscount(current, MAX_DISCOUNT_PCT)
@@ -42,30 +44,30 @@ function PriceBreakdown({ current, target, unit }: { current: number; target: nu
   return (
     <View className="overflow-hidden rounded-xl border border-accent-200 bg-accent-50/50 dark:border-accent-800 dark:bg-accent-900/20">
       <View className="flex-row py-2.5">
-        <Cell label="Current" value={`₹${inr(current)}`} className="text-foreground" />
+        <Cell label={tr('sheet.current')} value={`₹${inr(current)}`} className="text-foreground" />
         <Cell
-          label="Your Target"
+          label={tr('yourTarget')}
           value={target != null ? `₹${inr(target)}` : '—'}
           className={over ? 'text-red-500' : target != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}
         />
         <Cell
-          label="Discount"
-          value={pct != null && pct > 0 ? `${pct}% off` : '—'}
+          label={tr('sheet.discount')}
+          value={pct != null && pct > 0 ? tr('percentOff', { percent: pct }) : '—'}
           className={over ? 'text-red-500' : pct != null && pct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}
         />
       </View>
       {over ? (
         <Text className="border-t border-red-200 bg-red-50 px-3 py-1.5 text-center text-[11px] font-medium text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
-          Maximum discount is {MAX_DISCOUNT_PCT}% — minimum target price is ₹{inr(min)}
+          {tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: inr(min) })}
         </Text>
       ) : saving != null && saving > 0 ? (
         <Text className="border-t border-green-100 bg-green-50 px-3 py-1.5 text-center text-[11px] font-medium text-green-700 dark:border-green-900/40 dark:bg-green-900/20 dark:text-green-400">
-          Potential saving of ₹{inr(saving)} per {unit || 'unit'} if approved
+          {tr('sheet.saving', { amount: inr(saving), unit: unit || tr('unitFallback') })}
         </Text>
       ) : null}
       {target != null && target >= current && (
         <Text className="border-t border-amber-100 bg-amber-50 px-3 py-1.5 text-center text-[11px] text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-400">
-          Target price is at or above current price
+          {tr('sheet.atOrAbove')}
         </Text>
       )}
     </View>
@@ -75,6 +77,8 @@ function PriceBreakdown({ current, target, unit }: { current: number; target: nu
 export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; onClose: () => void; product: RequestQuoteProduct }) {
   const router = useRouter()
   const qc = useQueryClient()
+  const tr = useTranslations('mobile.quotes')
+  const common = useTranslations('common')
   const { approved } = useBusiness()
   const baseUnit = product.unitLabel || 'Nos'
   const [qty, setQty] = useState('1')
@@ -135,10 +139,10 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
         ],
       })
       qc.invalidateQueries({ queryKey: ['rfqs'] })
-      toast.success(`Quote request ${rfq.rfq_number} submitted! Our team will get back to you.`)
+      toast.success(tr('submittedToast', { number: rfq.rfq_number }))
       setDone(rfq)
     } catch (err) {
-      setError(errMsg(err, 'Failed to submit quote request'))
+      setError(errMsg(err, tr('sheet.failed')))
     } finally {
       setLoading(false)
     }
@@ -154,21 +158,21 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
         footer={
           <View className="gap-3">
             <Button
-              label="View quote"
+              label={tr('sheet.viewQuote')}
               onPress={() => {
                 onClose()
                 router.push(`/account/quotes/${done.id}`)
               }}
             />
-            <Button label="Done" variant="secondary" onPress={onClose} />
+            <Button label={tr('sheet.done')} variant="secondary" onPress={onClose} />
           </View>
         }
       >
         <View className="items-center gap-2 pb-2 pt-4">
           <TintedIcon icon={CheckCircle2} size={40} className="text-green-600 dark:text-green-400" />
-          <Text className="text-center font-display text-xl font-extrabold text-foreground">Quote request submitted</Text>
+          <Text className="text-center font-display text-xl font-extrabold text-foreground">{tr('sheet.submittedTitle')}</Text>
           <Text className="text-center text-sm leading-5 text-foreground-secondary">
-            <Text className="font-mono font-semibold text-foreground">{done.rfq_number}</Text> is with our team. We’ll get back to you with a quotation.
+            {tr.rich('sheet.submittedBody', { number: done.rfq_number, b: chunks => <Text className="font-mono font-semibold text-foreground">{chunks}</Text> })}
           </Text>
         </View>
       </ModalSheet>
@@ -180,19 +184,19 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
       open={open}
       onClose={close}
       dismissible={!loading}
-      title="Request a Quote"
+      title={tr('sheet.title')}
       subtitle={product.name}
       footer={
         <View className="gap-2">
           {overLimit && (
             <Text className="text-center text-xs text-red-500 dark:text-red-400">
-              Target price exceeds the {MAX_DISCOUNT_PCT}% discount limit — please adjust before submitting.
+              {tr('sheet.overLimit', { percent: MAX_DISCOUNT_PCT })}
             </Text>
           )}
           <FieldError message={error} className="text-center" />
           <View className="flex-row gap-3">
-            <Button label="Cancel" variant="outline" className="flex-1" disabled={loading} onPress={close} />
-            <Button label="Submit Quote" loadingLabel="Submitting…" className="flex-1" loading={loading} disabled={!hasInput || overLimit} onPress={submit} />
+            <Button label={common('actions.cancel')} variant="outline" className="flex-1" disabled={loading} onPress={close} />
+            <Button label={tr('sheet.submit')} loadingLabel={tr('submitting')} className="flex-1" loading={loading} disabled={!hasInput || overLimit} onPress={submit} />
           </View>
         </View>
       }
@@ -200,7 +204,7 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
       <View className="gap-4 pb-2">
         {product.price > 0 && (
           <View>
-            <Caption className="uppercase tracking-wide">Current Price</Caption>
+            <Caption className="uppercase tracking-wide">{tr('sheet.currentPrice')}</Caption>
             <Text className="text-xl font-bold text-primary-600 dark:text-primary-400">
               ₹{inr(product.price)}
               {product.unitLabel ? <Text className="text-sm font-medium text-foreground-muted"> / {product.unitLabel}</Text> : null}
@@ -209,7 +213,7 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
         )}
 
         <View>
-          <Label required>Quantity</Label>
+          <Label required>{tr('quantity')}</Label>
           <View className="flex-row items-center gap-3">
             <Stepper
               value={qty}
@@ -230,19 +234,19 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
                 setUnit(u)
                 if (u !== baseUnit) setPct('')
               }}
-              sheetTitle="Unit"
+              sheetTitle={tr('unit')}
             />
           </View>
         </View>
 
         <View className="gap-2">
           <Text className="text-[13px] font-semibold text-foreground-secondary">
-            Target Price <Text className="font-normal text-foreground-muted">— optional, enter one</Text>
+            {tr.rich('sheet.targetPrice', { muted: chunks => <Text className="font-normal text-foreground-muted">{chunks}</Text> })}
           </Text>
           <View className="flex-row gap-3">
             <TextField
               containerClassName="flex-1"
-              label={`₹ per ${unit || 'unit'}`}
+              label={tr('sheet.perUnit', { unit: unit || tr('unitFallback') })}
               value={price}
               onChangeText={raw => {
                 const v = cleanDecimal(raw)
@@ -251,11 +255,11 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
               }}
               keyboardType="decimal-pad"
               prefix="₹"
-              placeholder={current ? `e.g. ${inr(current * 0.9)}` : 'e.g. 350.00'}
+              placeholder={tr('sheet.example', { value: current ? inr(current * 0.9) : '350.00' })}
             />
             <TextField
               containerClassName="w-32"
-              label="% discount"
+              label={tr('sheet.percentDiscount')}
               value={pct}
               onChangeText={raw => {
                 const v = cleanDecimal(raw)
@@ -265,20 +269,20 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
               }}
               keyboardType="decimal-pad"
               suffix="%"
-              placeholder="e.g. 10"
+              placeholder={tr('sheet.example', { value: '10' })}
               editable={current != null}
             />
           </View>
           {current != null && <PriceBreakdown current={current} target={target} unit={unit} />}
         </View>
 
-        <TextField label="Item Notes — grade, brand, specs, etc." value={notes} onChangeText={setNotes} placeholder="e.g. Grade 10.9, stainless, specific tolerance…" />
+        <TextField label={tr('sheet.itemNotes')} value={notes} onChangeText={setNotes} placeholder={tr('sheet.itemNotesPlaceholder')} />
         <TextField
-          label="Additional Notes — delivery, urgency, project context"
+          label={tr('sheet.additionalNotes')}
           value={overall}
           onChangeText={setOverall}
           multiline
-          placeholder="Any other requirements or context for this quote…"
+          placeholder={tr('sheet.additionalPlaceholder')}
         />
       </View>
     </ModalSheet>

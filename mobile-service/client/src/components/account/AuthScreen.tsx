@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { Image } from 'expo-image'
+import { useTranslations } from 'use-intl'
 import { X } from 'lucide-react-native'
 import { Button, Caption, Divider, IconButton, KeyboardScroll, Text, Title, useMotion } from '../../ui'
 import Gradient from './Gradient'
@@ -26,6 +27,7 @@ const GAP = 10
 const COMPACT_PANEL = 84
 
 export function AuthScreen({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  const common = useTranslations('common')
   const close = useLeaveAuth()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
@@ -48,7 +50,7 @@ export function AuthScreen({ title, subtitle, children }: { title: string; subti
           <Mosaic top={compactHeight + 8} />
         </Animated.View>
         <View style={{ paddingTop: insets.top + 8 }} className="flex-row items-center gap-3 px-4">
-          <IconButton icon={X} label="Close" variant="glass" onPress={close} />
+          <IconButton icon={X} label={common('actions.close')} variant="glass" onPress={close} />
           <BrandMark logoUrl={config.identity.logoUrl} name={storeName} />
           <Text numberOfLines={1} className="flex-1 text-lg font-bold text-white">
             {storeName}
@@ -128,11 +130,12 @@ function MosaicRow({ images, direction, offset }: { images: string[]; direction:
 
 /** "or" rule + a Google button. */
 export function GoogleRow({ label, loading, onPress }: { label: string; loading: boolean; onPress: () => void }) {
+  const tr = useTranslations('mobile.auth')
   return (
     <View className="mt-5">
       <View className="mb-5 flex-row items-center gap-3">
         <Divider className="flex-1" />
-        <Caption className="uppercase tracking-wider">or</Caption>
+        <Caption className="uppercase tracking-wider">{tr('or')}</Caption>
         <Divider className="flex-1" />
       </View>
       <Button label={label} variant="outline" icon={GoogleMark} loading={loading} onPress={onPress} />
@@ -142,18 +145,22 @@ export function GoogleRow({ label, loading, onPress }: { label: string; loading:
 
 /** "By continuing, you agree to …" footnote. */
 export function TermsNote() {
+  const tr = useTranslations('mobile.auth')
   const router = useRouter()
   return (
     <Text className="mt-6 text-center text-xs leading-5 text-foreground-muted">
-      By continuing, you agree to our{' '}
-      <Text accessibilityRole="link" className="font-semibold text-foreground-secondary" onPress={() => router.push('/legal/terms-and-conditions')}>
-        Terms &amp; Conditions
-      </Text>{' '}
-      and{' '}
-      <Text accessibilityRole="link" className="font-semibold text-foreground-secondary" onPress={() => router.push('/legal/privacy-policy')}>
-        Privacy Policy
-      </Text>
-      .
+      {tr.rich('terms', {
+        terms: chunks => (
+          <Text accessibilityRole="link" className="font-semibold text-foreground-secondary" onPress={() => router.push('/legal/terms-and-conditions')}>
+            {chunks}
+          </Text>
+        ),
+        privacy: chunks => (
+          <Text accessibilityRole="link" className="font-semibold text-foreground-secondary" onPress={() => router.push('/legal/privacy-policy')}>
+            {chunks}
+          </Text>
+        ),
+      })}
     </Text>
   )
 }

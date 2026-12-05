@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Card, Text } from '../../ui'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { getFreeDeliveryRule } from '../../api/cart'
 import { money } from './lines'
 
 // Mirror of controller-service components/visitor/cart/FreeShippingProgress.tsx.
 export default function FreeShippingProgress({ subtotal }: { subtotal: number }) {
+  const tr = useTranslations('mobile.cart')
   const { data: rule } = useQuery({ queryKey: ['free-delivery'], queryFn: getFreeDeliveryRule, staleTime: 300_000 })
   const active = !!rule && rule.freeThreshold > 0 && subtotal > 0
   const remaining = active ? Math.max(0, Math.round((rule!.freeThreshold - subtotal) * 100) / 100) : 0
@@ -25,10 +27,10 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
   return (
     <Card className="mb-4">
       {unlocked ? (
-        <Text className="text-sm font-semibold text-green-700 dark:text-green-400">You have unlocked free delivery</Text>
+        <Text className="text-sm font-semibold text-green-700 dark:text-green-400">{tr('shipping.unlocked')}</Text>
       ) : (
         <Text className="text-sm text-foreground">
-          Add <Text className="font-semibold">{money(remaining)}</Text> more to get free delivery
+          {tr.rich('shipping.addMore', { amount: money(remaining), strong: chunks => <Text className="font-semibold">{chunks}</Text> })}
         </Text>
       )}
       <View className="mt-2 h-2 overflow-hidden rounded-full bg-surface-secondary">
@@ -37,7 +39,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
         </Animated.View>
       </View>
       <Text className="mt-1.5 text-xs text-foreground-muted">
-        Free delivery on orders of {money(rule!.freeThreshold)} or more, for parcels under {rule!.weightLimitKg} kg.
+        {tr('shipping.rule', { amount: money(rule!.freeThreshold), weight: rule!.weightLimitKg })}
       </Text>
     </Card>
   )

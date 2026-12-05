@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Updates from 'expo-updates'
 import * as InAppUpdates from 'expo-in-app-updates'
 import { X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { appConfigQuery, isOlderVersion } from '../api/appConfig'
 import { appVersion } from '../lib/appVersion'
 import { useTokens } from '../theme'
@@ -30,12 +31,6 @@ const RECHECK_MS = 30 * 60 * 1000
 const snoozeKey = (key: string) => `update.snoozed.${key}`
 
 type Offer = { kind: 'store'; key: string; required: boolean } | { kind: 'ota'; key: string }
-
-const COPY = {
-  store: { title: 'A new version is available', body: 'Update for the latest fixes and features.', action: 'Update' },
-  required: { title: 'Please update the app', body: "This version is no longer supported. Update to keep shopping.", action: 'Update' },
-  ota: { title: 'An update is ready', body: 'Restart the app to finish updating. It only takes a second.', action: 'Restart' },
-}
 
 async function snoozed(key: string): Promise<boolean> {
   const at = Number(await AsyncStorage.getItem(snoozeKey(key)).catch(() => null))
@@ -66,6 +61,7 @@ async function fetchOtaUpdate(): Promise<void> {
 export default function UpdatePrompt() {
   const insets = useSafeAreaInsets()
   const t = useTokens()
+  const tr = useTranslations('mobile.ui.updatePrompt')
   const shadow = useElevation('floating')
   const { animate } = useMotion()
   const { data: config } = useQuery(appConfigQuery)
@@ -105,7 +101,12 @@ export default function UpdatePrompt() {
   }, [required, play, isUpdatePending, downloadedUpdate?.updateId])
 
   if (!offer) return null
-  const copy = offer.kind === 'ota' ? COPY.ota : offer.required ? COPY.required : COPY.store
+  const copy =
+    offer.kind === 'ota'
+      ? { title: tr('ota.title'), body: tr('ota.body'), action: tr('restart') }
+      : offer.required
+        ? { title: tr('required.title'), body: tr('required.body'), action: tr('update') }
+        : { title: tr('store.title'), body: tr('store.body'), action: tr('update') }
   const dismissible = !(offer.kind === 'store' && offer.required)
 
   const act = async () => {
@@ -140,7 +141,7 @@ export default function UpdatePrompt() {
           <Caption className="text-foreground-secondary">{copy.body}</Caption>
         </View>
         <Button label={copy.action} size="sm" block={false} loading={busy} onPress={() => void act()} />
-        {dismissible ? <IconButton icon={X} label="Not now" size="sm" color={t.foregroundMuted} onPress={dismiss} /> : <View className="w-2" />}
+        {dismissible ? <IconButton icon={X} label={tr('notNow')} size="sm" color={t.foregroundMuted} onPress={dismiss} /> : <View className="w-2" />}
       </Animated.View>
     </View>
   )

@@ -4,6 +4,8 @@ import { Card, Overline, Screen, ScreenHeader, Text, TextButton, useBottomInset 
 import { Image } from 'expo-image'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../../src/i18n'
 import { getBrand } from '../../src/api/brands'
 import type { BrandProfile } from '../../src/types'
 import CompareBar from '../../src/components/catalog/CompareBar'
@@ -35,7 +37,8 @@ const paragraphs = (v?: string | null) =>
 const warrantyLabel = (months?: number | null, type?: string | null) => {
   const m = Number(months)
   const t = (type ?? '').replace(/_/g, ' ')
-  const span = Number.isFinite(m) && m > 0 ? (m % 12 === 0 ? `${m / 12} year${m === 12 ? '' : 's'}` : `${m} month${m === 1 ? '' : 's'}`) : ''
+  const tr = getTranslations('mobile.brands')
+  const span = Number.isFinite(m) && m > 0 ? (m % 12 === 0 ? tr('years', { count: m / 12 }) : tr('months', { count: m })) : ''
   return [span, t].filter(Boolean).join(' ')
 }
 
@@ -54,10 +57,11 @@ function Fact({ label, value, onPress }: { label: string; value: string; onPress
 
 /** Facts row, story, social links and the warranty & service card; each hides when empty. */
 function BrandProfileBlocks({ brand }: { brand: BrandProfile }) {
-  const facts: Array<[string, string]> = []
-  if (brand.founded_year) facts.push(['Founded', String(brand.founded_year)])
-  if (brand.headquarters) facts.push(['Headquarters', brand.headquarters])
-  if (brand.country_of_origin) facts.push(['Origin', brand.country_of_origin.toUpperCase()])
+  const tr = useTranslations('mobile.brands')
+  const facts: Array<[string, string, string]> = []
+  if (brand.founded_year) facts.push(['founded', tr('founded'), String(brand.founded_year)])
+  if (brand.headquarters) facts.push(['headquarters', tr('headquarters'), brand.headquarters])
+  if (brand.country_of_origin) facts.push(['origin', tr('origin'), brand.country_of_origin.toUpperCase()])
   const social = SOCIAL.filter(([k]) => /^https?:\/\//i.test(brand.social_links?.[k] ?? ''))
   const story = paragraphs(brand.story)
   const warranty = warrantyLabel(brand.default_warranty_months, brand.default_warranty_type)
@@ -70,8 +74,8 @@ function BrandProfileBlocks({ brand }: { brand: BrandProfile }) {
     <View className="px-4 pt-4">
       {facts.length ? (
         <View className="mb-4 flex-row flex-wrap gap-x-6 gap-y-1">
-          {facts.map(([k, v]) => (
-            <Text key={k} className="text-sm text-foreground-secondary">
+          {facts.map(([id, k, v]) => (
+            <Text key={id} className="text-sm text-foreground-secondary">
               <Text className="text-sm text-foreground-muted">{k} </Text>
               <Text className="text-sm font-semibold text-foreground">{v}</Text>
             </Text>
@@ -88,7 +92,7 @@ function BrandProfileBlocks({ brand }: { brand: BrandProfile }) {
       {story.length ? (
         <Card className="mb-6 p-5" padded={false}>
           <Text accessibilityRole="header" className="mb-3 font-display text-xl font-extrabold text-foreground">
-            About {brand.name}
+            {tr('about', { name: brand.name })}
           </Text>
           {story.map((p, i) => (
             <Text key={i} className={`text-[15px] leading-[22px] text-foreground-secondary${i ? ' mt-3' : ''}`}>
@@ -100,18 +104,18 @@ function BrandProfileBlocks({ brand }: { brand: BrandProfile }) {
       {hasService ? (
         <Card className="mb-6 p-5" padded={false}>
           <Text accessibilityRole="header" className="mb-3 font-display text-xl font-extrabold text-foreground">
-            Warranty & service
+            {tr('warrantyService')}
           </Text>
           <View className="flex-row flex-wrap gap-x-6 gap-y-3">
-            {warranty ? <Fact label="Standard warranty" value={warranty} /> : null}
+            {warranty ? <Fact label={tr('standardWarranty')} value={warranty} /> : null}
             {brand.service_phone ? (
-              <Fact label="Service phone" value={brand.service_phone} onPress={() => Linking.openURL(`tel:${brand.service_phone!.replace(/\s+/g, '')}`)} />
+              <Fact label={tr('servicePhone')} value={brand.service_phone} onPress={() => Linking.openURL(`tel:${brand.service_phone!.replace(/\s+/g, '')}`)} />
             ) : null}
             {brand.service_email ? (
-              <Fact label="Service email" value={brand.service_email} onPress={() => Linking.openURL(`mailto:${brand.service_email}`)} />
+              <Fact label={tr('serviceEmail')} value={brand.service_email} onPress={() => Linking.openURL(`mailto:${brand.service_email}`)} />
             ) : null}
-            {serviceUrl ? <Fact label="Support" value="Open support page" onPress={() => Linking.openURL(serviceUrl)} /> : null}
-            {pdf ? <Fact label="Catalogue" value="Download PDF" onPress={() => Linking.openURL(pdf)} /> : null}
+            {serviceUrl ? <Fact label={tr('support')} value={tr('openSupport')} onPress={() => Linking.openURL(serviceUrl)} /> : null}
+            {pdf ? <Fact label={tr('catalogue')} value={tr('downloadPdf')} onPress={() => Linking.openURL(pdf)} /> : null}
           </View>
           {terms.map((p, i) => (
             <Text key={i} className="mt-3 text-sm leading-5 text-foreground-secondary">
@@ -127,6 +131,8 @@ function BrandProfileBlocks({ brand }: { brand: BrandProfile }) {
 export default function BrandScreen() {
   const { slug, sort, dir, order } = useLocalSearchParams<{ slug: string; sort?: string; dir?: string; order?: string }>()
   const bottomInset = useBottomInset(0)
+  const tr = useTranslations('mobile.brands')
+  const cat = useTranslations('mobile.catalog')
   const [sortId, setSortId] = useState<ProductSortId>(() => productSortKey(sort, dir ?? order))
   const [sortOpen, setSortOpen] = useState(false)
   const imgSource = useImageSource()
@@ -140,7 +146,7 @@ export default function BrandScreen() {
     return (
       <Screen header={header} mode="none">
         <View className="p-4">
-          <EmptyCard title="Brand not found" body="This brand doesn't exist or is no longer available." />
+          <EmptyCard title={tr('notFoundTitle')} body={tr('notFoundBody')} />
         </View>
       </Screen>
     )
@@ -184,7 +190,7 @@ export default function BrandScreen() {
       <View className="px-4 pt-4">
         <View className="mb-6 flex-row items-center justify-between">
           <Text accessibilityRole="header" className="font-display text-xl font-extrabold text-foreground">
-            Products ({total ?? 0})
+            {cat('productsHeading', { count: total ?? 0 })}
           </Text>
           {(total ?? 0) > 1 || sortId !== 'featured' ? <SortButton value={sortId} onPress={() => setSortOpen(true)} /> : null}
         </View>
@@ -203,7 +209,7 @@ export default function BrandScreen() {
         gap={16}
         header={listHeader}
         bottomInset={bottomInset}
-        empty={<EmptyCard title="No Products Yet" body="We're working on adding products for this brand. Check back soon!" />}
+        empty={<EmptyCard title={cat('noProductsYet')} body={tr('noProductsBody')} />}
       />
       <CompareBar />
       <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} value={sortId} onApply={setSortId} />

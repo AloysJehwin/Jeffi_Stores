@@ -1,17 +1,17 @@
 import { View } from 'react-native'
 import { Card, Overline, Rail, Text } from '../../ui'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import ProductCard from '../product/ProductCard'
 import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { rowsToCards } from './cards'
 
 // Mirror of controller-service components/visitor/cart/CartUpsellRow.tsx.
-const TITLE = 'Frequently bought with your cart'
-
 const idKey = (ids: string[]) => Array.from(new Set(ids.filter(Boolean))).sort().join(',')
 
 export default function CartUpsellRow({ cartProductIds, savedProductIds }: { cartProductIds: string[]; savedProductIds: string[] }) {
+  const tr = useTranslations('mobile.cart')
   const { gstEnabled } = useStoreConfig().flags
   const idsKey = idKey(cartProductIds)
   const excludeKey = idKey([...cartProductIds, ...savedProductIds])
@@ -38,9 +38,9 @@ export default function CartUpsellRow({ cartProductIds, savedProductIds }: { car
   return (
     <Card className="mt-8">
       <View className="mb-4">
-        <Overline className="mb-0.5 text-accent-500">Customers also bought</Overline>
+        <Overline className="mb-0.5 text-accent-500">{tr('upsell.eyebrow')}</Overline>
         <Text accessibilityRole="header" className="font-display text-lg font-extrabold text-foreground">
-          {TITLE}
+          {tr('upsell.title')}
         </Text>
       </View>
       <Rail>

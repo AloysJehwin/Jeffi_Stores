@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { Text, TextButton } from '../../ui'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import type { CartLine } from '../../api/cart'
 import LineThumb from './LineThumb'
 import { BrandChip, SkuText, VariantChips } from './Chips'
@@ -21,6 +22,8 @@ export default function SavedItemRow({
   onRemove: () => void
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.cart')
+  const common = useTranslations('common')
   const img = primaryImage(item)
   const custom = isCustomQty(item)
   const price = custom ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
@@ -48,8 +51,8 @@ export default function SavedItemRow({
           {custom ? `/\u2009${unitText(item.cart_item_unit?.display_label ?? item.buy_unit ?? '')}` : ''}
         </Text>
         <View className="mt-2 flex-row items-center gap-4">
-          <TextButton label="Move to cart" accessibilityLabel={`Move ${item.products.name} to cart`} onPress={onMove} disabled={updating} />
-          <TextButton label="Remove" tone="danger" accessibilityLabel={`Remove ${item.products.name} from cart`} onPress={onRemove} disabled={updating} />
+          <TextButton label={tr('line.moveToCart')} accessibilityLabel={tr('line.moveToCartA11y', { name: item.products.name })} onPress={onMove} disabled={updating} />
+          <TextButton label={common('actions.remove')} tone="danger" accessibilityLabel={tr('line.removeA11y', { name: item.products.name })} onPress={onRemove} disabled={updating} />
         </View>
       </View>
     </View>

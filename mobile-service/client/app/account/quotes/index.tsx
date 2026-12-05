@@ -2,25 +2,18 @@ import { memo, useMemo, useState } from 'react'
 import { FlatList, Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ban, Clock, ClipboardList, ExternalLink, FilePlus, FileText } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { listRfqs, type Rfq, type RfqStatus } from '../../../src/api/business'
 import { useInfiniteList } from '../../../src/components/account/hooks'
 import { InfiniteFooter } from '../../../src/components/account/ui'
 import { invoiceUrl } from '../../../src/components/orders/shared'
-import { paymentLabel, paymentTone, quotationUrl, RFQ_STATUS_SHORT, RFQ_STATUSES, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
+import { paymentLabel, paymentTone, quotationUrl, rfqStatusShort, RFQ_STATUSES, rfqTone, rupees0, useRequireBusiness } from '../../../src/components/business/rfq'
 import { useStoreConfig } from '../../../src/hooks/useStoreConfig'
 import { dateFormat } from '../../../src/lib/format'
 import { Badge, BodySmall, Button, Caption, Card, Chip, ChipGroup, EmptyState, IconButton, Screen, ScreenHeader, Skeleton, Text, useBottomInset } from '../../../src/ui'
 
 // Mirror of controller-service app/(business)/business/quotes/page.tsx.
-
-const STATUS_MSG: Record<RfqStatus, string> = {
-  pending: 'Awaiting review by our team',
-  reviewed: 'Under review — quotation being prepared',
-  negotiating: 'Negotiating — check messages for updates',
-  offer_accepted: 'Offer accepted — quotation being prepared',
-  converted: 'Quotation issued',
-  rejected: 'Not accepted — contact support for details',
-}
+// i18n-keys: mobile.quotes.list.statusMessage.*
 
 const submitted = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const Gap = () => <View style={{ height: 12 }} />
@@ -56,32 +49,33 @@ function QuotesLoading() {
 
 const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | null }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.quotes')
   const displayTotal = rfq.quotation_total ? Number(rfq.quotation_total) : rfq.requested_total ? Number(rfq.requested_total) : null
   const amount =
     rfq.order_id && rfq.invoice_total
-      ? { label: 'Invoice total', value: Number(rfq.invoice_total) }
+      ? { label: tr('list.invoiceTotal'), value: Number(rfq.invoice_total) }
       : displayTotal != null && displayTotal > 0
-        ? { label: rfq.quotation_total ? 'Quoted value' : 'Requested value', value: displayTotal }
+        ? { label: rfq.quotation_total ? tr('list.quotedValue') : tr('list.requestedValue'), value: displayTotal }
         : null
   const showQuotation = rfq.status === 'converted' && !!rfq.quotation_view_token
   const showInvoice = !!rfq.order_id && !!rfq.invoice_view_token && rfq.order_status !== 'draft'
   const progress = !rfq.order_id
     ? rfq.status === 'pending'
-      ? { label: 'Pending review', tone: 'warning' as const, icon: Clock }
+      ? { label: tr('list.pendingReview'), tone: 'warning' as const, icon: Clock }
       : rfq.status === 'reviewed'
-        ? { label: 'In progress', tone: 'info' as const, icon: ClipboardList }
+        ? { label: tr('list.inProgress'), tone: 'info' as const, icon: ClipboardList }
         : rfq.status === 'rejected'
-          ? { label: 'Not accepted', tone: 'danger' as const, icon: Ban }
+          ? { label: tr('list.notAccepted'), tone: 'danger' as const, icon: Ban }
           : null
     : null
 
   return (
-    <Card className="gap-1" wrapperClassName="mx-4" accessibilityLabel={`Quote ${rfq.rfq_number}`} onPress={() => router.push(`/account/quotes/${rfq.id}`)}>
+    <Card className="gap-1" wrapperClassName="mx-4" accessibilityLabel={tr('list.quoteA11y', { number: rfq.rfq_number })} onPress={() => router.push(`/account/quotes/${rfq.id}`)}>
       <View className="mb-1 flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-1.5">
           <Text className="font-mono text-sm font-semibold text-foreground">{rfq.rfq_number}</Text>
           <View className="flex-row flex-wrap gap-1.5">
-            <Badge label={RFQ_STATUS_SHORT[rfq.status] ?? rfq.status} tone={rfqTone(rfq.status)} size="sm" />
+            <Badge label={rfqStatusShort(rfq.status)} tone={rfqTone(rfq.status)} size="sm" />
             {!!rfq.order_id && !!rfq.payment_status && <Badge label={paymentLabel(rfq.payment_status)} tone={paymentTone(rfq.payment_status)} size="sm" />}
           </View>
         </View>
@@ -93,15 +87,15 @@ const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | 
         )}
       </View>
       <BodySmall>
-        {rfq.item_count} item{rfq.item_count !== 1 ? 's' : ''} · {submitted(new Date(rfq.created_at))}
+        {tr('list.itemsDate', { count: Number(rfq.item_count), date: submitted(new Date(rfq.created_at)) })}
       </BodySmall>
       {!!rfq.notes && <Caption numberOfLines={1}>{rfq.notes}</Caption>}
-      <Caption className="italic">{STATUS_MSG[rfq.status] ?? ''}</Caption>
+      <Caption className="italic">{tr.has(`list.statusMessage.${rfq.status}`) ? tr(`list.statusMessage.${rfq.status}`) : ''}</Caption>
       {(showQuotation || showInvoice || progress) && (
         <View className="mt-2 flex-row flex-wrap gap-2">
           {showQuotation && (
             <Button
-              label={`View Quotation${rfq.quote_number ? ` (${rfq.quote_number})` : ''}`}
+              label={rfq.quote_number ? tr('viewQuotationNumber', { number: rfq.quote_number }) : tr('viewQuotation')}
               icon={ExternalLink}
               variant="outline"
               size="sm"
@@ -111,7 +105,7 @@ const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | 
           )}
           {showInvoice && (
             <Button
-              label={`View Invoice${rfq.invoice_number ? ` (${rfq.invoice_number})` : ''}`}
+              label={rfq.invoice_number ? tr('viewInvoiceNumber', { number: rfq.invoice_number }) : tr('viewInvoice')}
               icon={ExternalLink}
               size="sm"
               block={false}
@@ -128,6 +122,7 @@ const RfqCard = memo(function RfqCard({ rfq, slug }: { rfq: Rfq; slug: string | 
 export default function QuotesScreen() {
   const bottom = useBottomInset()
   const router = useRouter()
+  const tr = useTranslations('mobile.quotes')
   const { ready, user } = useRequireBusiness()
   const slug = useStoreConfig().slug
   const [filterStatus, setFilterStatus] = useState<'all' | RfqStatus>('all')
@@ -147,8 +142,8 @@ export default function QuotesScreen() {
 
   const header = (
     <ScreenHeader
-      title="My Quotes"
-      actions={<IconButton icon={FilePlus} label="New quote request" onPress={() => router.push('/account/quotes/new')} />}
+      title={tr('list.title')}
+      actions={<IconButton icon={FilePlus} label={tr('newRequest')} onPress={() => router.push('/account/quotes/new')} />}
     />
   )
 
@@ -171,27 +166,27 @@ export default function QuotesScreen() {
           rfqs.length > 0 ? (
             <ChipGroup scroll className="mb-4 pt-4">
               {(['all', ...RFQ_STATUSES] as const).map(s => (
-                <Chip key={s} label={s === 'all' ? 'All' : RFQ_STATUS_SHORT[s]} selected={filterStatus === s} onPress={() => setFilterStatus(s)} />
+                <Chip key={s} label={s === 'all' ? tr('list.all') : rfqStatusShort(s)} selected={filterStatus === s} onPress={() => setFilterStatus(s)} />
               ))}
             </ChipGroup>
           ) : undefined
         }
         ListEmptyComponent={
           rfqs.length === 0 ? (
-            <EmptyState icon={FileText} title="No quote requests yet" message="Use the “Request Quote” button on any product page or cart to get started.">
+            <EmptyState icon={FileText} title={tr('list.emptyTitle')} message={tr('list.emptyMessage')}>
               <View className="mt-5 w-full max-w-[260px] gap-2">
-                <Button label="New quote request" size="md" onPress={() => router.push('/account/quotes/new')} />
-                <Button label="Browse products" variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/products')} />
+                <Button label={tr('newRequest')} size="md" onPress={() => router.push('/account/quotes/new')} />
+                <Button label={tr('list.browse')} variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/products')} />
               </View>
             </EmptyState>
           ) : (
-            <BodySmall className="py-8 text-center">No quotes with this status{list.hasMore ? ' yet — load more to see older quotes' : ''}.</BodySmall>
+            <BodySmall className="py-8 text-center">{list.hasMore ? tr('list.noneWithStatusMore') : tr('list.noneWithStatus')}</BodySmall>
           )
         }
         renderItem={({ item }) => <RfqCard rfq={item} slug={slug} />}
         ListFooterComponent={
           <View className="px-4">
-            <InfiniteFooter shown={rfqs.length} list={list} noun="quotes" />
+            <InfiniteFooter shown={rfqs.length} list={list} noun={tr('list.noun')} />
           </View>
         }
       />

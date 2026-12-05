@@ -3,6 +3,7 @@ import { Image } from 'expo-image'
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ShoppingCart, Zap } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Button, Text, elevationClass, useElevation, useEntering } from '../../ui'
 import { unitText, type StickyBarAction } from './pdp'
 import { inr } from '../../lib/format'
@@ -38,6 +39,7 @@ export default function StickyAddToCartBar({
   buyNow?: boolean
   aboveCompareBar?: boolean
 }) {
+  const tr = useTranslations('mobile.product')
   const insets = useSafeAreaInsets()
   const shadow = useElevation('floating')
   const entering = useEntering(SlideInDown.duration(250))
@@ -49,7 +51,7 @@ export default function StickyAddToCartBar({
     <Animated.View
       entering={entering}
       exiting={exiting}
-      accessibilityLabel={buyNow ? 'Quick buy' : 'Quick add to cart'}
+      accessibilityLabel={buyNow ? tr('sticky.quickBuy') : tr('sticky.quickAdd')}
       className={`absolute inset-x-0 z-30 rounded-t-sheet bg-surface-elevated ${elevationClass('floating')}`}
       style={[
         shadow,
@@ -72,13 +74,13 @@ export default function StickyAddToCartBar({
               ₹{inr(price)}
             </Text>
             {unit ? <Text className="text-xs text-foreground-secondary">/ {unit}</Text> : null}
-            {quantity !== 1 ? <Text className="text-xs text-foreground-muted">Qty {quantity}</Text> : null}
+            {quantity !== 1 ? <Text className="text-xs text-foreground-muted">{tr('quantity.short', { quantity })}</Text> : null}
           </View>
         </View>
         {action === 'add' ? (
           <Button
-            label={buyNow ? 'Buy Now' : 'Add to Cart'}
-            loadingLabel={buyNow ? 'Processing...' : 'Adding...'}
+            label={buyNow ? tr('buyNow') : tr('cart.add')}
+            loadingLabel={buyNow ? tr('processing') : tr('cart.adding')}
             icon={buyNow ? Zap : ShoppingCart}
             loading={adding}
             size="md"
@@ -87,7 +89,7 @@ export default function StickyAddToCartBar({
             onPress={onAdd}
           />
         ) : (
-          <Button label="Choose options" size="md" block={false} onPress={onChoose} />
+          <Button label={tr('variant.chooseOptions')} size="md" block={false} onPress={onChoose} />
         )}
       </View>
     </Animated.View>

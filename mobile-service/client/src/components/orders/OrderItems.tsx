@@ -2,6 +2,7 @@ import { Linking, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageOff } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import WarningBadges from '../cart/WarningBadges'
 import { useTokens } from '../../theme'
 import { Badge, Caption, CardSegment, cn, Divider, Heading, Text } from '../../ui'
@@ -10,6 +11,7 @@ import { inrCur, thumbOf, unitText, type Order, type OrderItem } from './shared'
 function Item({ item }: { item: OrderItem }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.orders')
   const thumb = thumbOf(item)
   const isFractional = (item.buyMode && item.buyMode !== 'unit') || (item.buyUnit && item.buyUnit !== 'unit')
   const unitLabel = item.buyUnit && item.buyUnit !== 'unit' ? item.buyUnit : item.buyMode && item.buyMode !== 'unit' ? item.buyMode : null
@@ -35,26 +37,25 @@ function Item({ item }: { item: OrderItem }) {
           <Text className="mt-1 text-xs">
             {item.accessGranted ? (
               <Text className="font-medium text-green-700 dark:text-green-400">
-                Access granted
+                {tr('items.accessGranted')}
                 {!!item.vaultUrl && (
                   <>
                     {' · '}
                     <Text accessibilityRole="link" className="underline" onPress={() => Linking.openURL(item.vaultUrl!)}>
-                      Open in vault
+                      {tr('items.openVault')}
                     </Text>
                   </>
                 )}
               </Text>
             ) : item.accessRevoked ? (
-              <Text className="font-medium text-red-600 dark:text-red-400">Access revoked</Text>
+              <Text className="font-medium text-red-600 dark:text-red-400">{tr('items.accessRevoked')}</Text>
             ) : (
-              <Text className="text-foreground-muted">Digital item · access on payment</Text>
+              <Text className="text-foreground-muted">{tr('items.digital')}</Text>
             )}
           </Text>
         )}
         <Text className="mt-1 text-sm text-foreground-secondary">
-          Quantity: {qtyDisplay}
-          {u ? ` ${u}` : ''}
+          {tr('items.quantity', { qty: u ? `${qtyDisplay} ${u}` : qtyDisplay })}
         </Text>
         <Text className="mt-1 text-sm font-semibold text-foreground">
           {inrCur(item.unitPrice)}
@@ -80,11 +81,10 @@ function Line({ label, value, tone = 'secondary' }: { label: string; value: stri
 // order page can render its items through a FlatList.
 
 export function OrderItemsTop({ order }: { order: Order }) {
+  const tr = useTranslations('mobile.orders')
   return (
     <CardSegment position="top" className="px-4 pb-4 pt-4">
-      <Heading>
-        Order Items ({order.items.length} {order.items.length === 1 ? 'item' : 'items'})
-      </Heading>
+      <Heading>{tr('items.title', { count: order.items.length })}</Heading>
     </CardSegment>
   )
 }
@@ -99,21 +99,22 @@ export function OrderItemRow({ item, index }: { item: OrderItem; index: number }
 }
 
 export function OrderTotals({ order }: { order: Order }) {
+  const tr = useTranslations('mobile.orders')
   return (
     <CardSegment position="bottom" className="px-4 pb-4">
       <Divider className="mb-4 mt-5" />
       <View className="gap-2">
-        <Line label="Subtotal" value={inrCur(order.subtotal)} />
-        {order.taxAmount > 0 && <Line label="Incl. GST" value={inrCur(order.taxAmount)} tone="muted" />}
-        {order.discountAmount > 0 && <Line label="Discount" value={`−${inrCur(order.discountAmount)}`} tone="success" />}
-        {(order.businessDiscountAmount ?? 0) > 0 && <Line label="Business discount" value={`−${inrCur(order.businessDiscountAmount ?? 0)}`} tone="success" />}
-        {order.shippingAmount > 0 && <Line label="Delivery" value={inrCur(order.shippingAmount)} />}
-        {(order.codFeeAmount ?? 0) > 0 && <Line label="COD handling fee" value={inrCur(order.codFeeAmount ?? 0)} />}
+        <Line label={tr('items.subtotal')} value={inrCur(order.subtotal)} />
+        {order.taxAmount > 0 && <Line label={tr('items.inclGst')} value={inrCur(order.taxAmount)} tone="muted" />}
+        {order.discountAmount > 0 && <Line label={tr('items.discount')} value={`−${inrCur(order.discountAmount)}`} tone="success" />}
+        {(order.businessDiscountAmount ?? 0) > 0 && <Line label={tr('items.businessDiscount')} value={`−${inrCur(order.businessDiscountAmount ?? 0)}`} tone="success" />}
+        {order.shippingAmount > 0 && <Line label={tr('items.delivery')} value={inrCur(order.shippingAmount)} />}
+        {(order.codFeeAmount ?? 0) > 0 && <Line label={tr('items.codFee')} value={inrCur(order.codFeeAmount ?? 0)} />}
         <View className="flex-row items-center justify-between pt-2">
-          <Text className="text-lg font-bold text-foreground">Total</Text>
+          <Text className="text-lg font-bold text-foreground">{tr('items.total')}</Text>
           <Text className="font-display text-2xl font-extrabold text-primary-600 dark:text-primary-400">{inrCur(order.totalAmount)}</Text>
         </View>
-        {order.taxAmount > 0 && <Caption>Price inclusive of all taxes</Caption>}
+        {order.taxAmount > 0 && <Caption>{tr('items.taxInclusive')}</Caption>}
       </View>
     </CardSegment>
   )

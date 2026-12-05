@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { abandonSignup, acceptPolicies, phoneSendOtp, phoneVerifyOtp, updateProfile } from '../../api/account'
 import { refreshUser } from './hooks'
 import { DobInput, isValidDob, PolicyConsent } from './ui'
@@ -25,6 +26,8 @@ export default function PhoneVerifyModal({
   onVerified: () => void
   onCancel: () => void
 }) {
+  const tr = useTranslations('mobile.phoneVerify')
+  const shared = useTranslations('mobile.accountShared')
   const [stage, setStage] = useState<'phone' | 'otp'>('phone')
   const [phone, setPhone] = useState(initialPhone.replace(/\D/g, '').slice(-10))
   const [otp, setOtp] = useState('')
@@ -48,15 +51,15 @@ export default function PhoneVerifyModal({
 
   async function sendOtp() {
     setError('')
-    if (phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
-    if (requiresPolicy && !policyAccepted) return setError('Please accept the Privacy Policy and Terms & Conditions')
-    if (requiresDob && !isValidDob(dob)) return setError('Enter a valid date of birth')
+    if (phone.length !== 10) return setError(shared('errors.invalidMobile'))
+    if (requiresPolicy && !policyAccepted) return setError(shared('errors.acceptPolicies'))
+    if (requiresDob && !isValidDob(dob)) return setError(shared('errors.invalidDob'))
     setLoading(true)
     try {
       const res = await phoneSendOtp(phone)
       if (!res.ok) {
         if (res.status === 429 && typeof res.data.retryAfter === 'number') setCooldown(res.data.retryAfter)
-        throw new Error(res.data.error || 'Failed to send OTP')
+        throw new Error(res.data.error || shared('errors.sendOtpFailed'))
       }
       setSentVia(res.data.channel === 'sms' || res.data.channel === 'email' ? res.data.channel : 'whatsapp')
       setStage('otp')
@@ -70,14 +73,14 @@ export default function PhoneVerifyModal({
 
   async function verifyOtp() {
     setError('')
-    if (otp.length !== 6) return setError('Enter the 6-digit OTP')
+    if (otp.length !== 6) return setError(tr('errors.otpLength'))
     setLoading(true)
     try {
       const res = await phoneVerifyOtp(phone, otp)
-      if (!res.ok) throw new Error(res.data.error || 'Failed to verify OTP')
+      if (!res.ok) throw new Error(res.data.error || tr('errors.verifyFailed'))
       if (requiresPolicy && policyAccepted) await acceptPolicies()
       if (requiresDob) await updateProfile({ dateOfBirth: dob }).catch((e: Error) => {
-        throw new Error(e.message || 'Failed to save date of birth')
+        throw new Error(e.message || tr('errors.dobFailed'))
       })
       await refreshUser()
       onVerified()
@@ -88,18 +91,15 @@ export default function PhoneVerifyModal({
     }
   }
 
+  const subtitle = () => {
+    if (stage !== 'otp') return requiresPolicy ? tr('subtitleAddPolicy') : tr('subtitleAdd')
+    if (sentVia === 'email') return tr('subtitleEmail', { phone })
+    return sentVia === 'whatsapp' ? tr('subtitleWhatsapp', { phone }) : tr('subtitleSms', { phone })
+  }
+
   return (
     <ModalSheet open onClose={handleCancel} dismissible={false}>
-      <SheetHeader
-        title={title || (stage === 'otp' ? 'Verify Mobile Number' : 'Add Mobile Number')}
-        subtitle={
-          stage === 'otp'
-            ? sentVia === 'email'
-              ? `Enter the 6-digit code we emailed you to verify +91 ${phone}.`
-              : `Enter the 6-digit code sent ${sentVia === 'whatsapp' ? 'on WhatsApp' : 'by SMS'} to +91 ${phone}.`
-            : `Add your mobile number${requiresPolicy ? ' and accept our policies' : ''} so we can keep you updated on your orders.`
-        }
-      />
+      <SheetHeader title={title || (stage === 'otp' ? tr('verifyTitle') : tr('addTitle'))} subtitle={subtitle()} />
 
       {!!error && (
         <Notice tone="danger" className="mb-4">
@@ -110,18 +110,18 @@ export default function PhoneVerifyModal({
       {stage === 'phone' ? (
         <View className="gap-4">
           <PhoneField
-            label="Mobile Number"
+            label={tr('mobileNumber')}
             required
             value={phone}
             onChange={setPhone}
             autoFocus
-            error={phone.length > 0 && phone.length !== 10 ? 'Enter a valid 10-digit mobile number' : null}
+            error={phone.length > 0 && phone.length !== 10 ? shared('errors.invalidMobile') : null}
           />
-          {requiresDob && <DobInput label="Date of Birth" required value={dob} onChange={setDob} />}
+          {requiresDob && <DobInput label={tr('dateOfBirth')} required value={dob} onChange={setDob} />}
           {requiresPolicy && <PolicyConsent checked={policyAccepted} onChange={setPolicyAccepted} />}
           <Button
-            label="Send OTP"
-            loadingLabel="Sending..."
+            label={tr('sendOtp')}
+            loadingLabel={tr('sending')}
             loading={loading}
             disabled={phone.length !== 10 || (requiresPolicy && !policyAccepted) || (requiresDob && !isValidDob(dob))}
             onPress={sendOtp}
@@ -130,18 +130,18 @@ export default function PhoneVerifyModal({
       ) : (
         <View className="gap-4">
           <View>
-            <Label required>Enter OTP</Label>
+            <Label required>{tr('enterOtp')}</Label>
             <OtpField value={otp} onChange={setOtp} />
           </View>
-          <Button label="Verify & Continue" loadingLabel="Verifying..." loading={loading} disabled={otp.length !== 6} onPress={verifyOtp} />
+          <Button label={tr('verify')} loadingLabel={tr('verifying')} loading={loading} disabled={otp.length !== 6} onPress={verifyOtp} />
           <View className="flex-row items-center justify-between gap-3">
             {cooldown > 0 || loading ? (
-              <Text className="py-1 text-sm text-foreground-muted">{cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}</Text>
+              <Text className="py-1 text-sm text-foreground-muted">{cooldown > 0 ? tr('resendIn', { seconds: cooldown }) : tr('resend')}</Text>
             ) : (
-              <TextButton label="Resend OTP" onPress={sendOtp} />
+              <TextButton label={tr('resend')} onPress={sendOtp} />
             )}
             <TextButton
-              label="Change number"
+              label={tr('changeNumber')}
               tone="muted"
               onPress={() => {
                 setStage('phone')
@@ -154,7 +154,7 @@ export default function PhoneVerifyModal({
       )}
 
       <View className="mt-3">
-        <Button label="Cancel and sign out" variant="ghost" size="md" disabled={loading} onPress={handleCancel} />
+        <Button label={tr('cancel')} variant="ghost" size="md" disabled={loading} onPress={handleCancel} />
       </View>
     </ModalSheet>
   )

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Banknote, Check, Copy, LogIn, MapPin, ShieldCheck, Truck } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import {
   Badge, Button, Card, EmptyState, Label, Notice, Radio, Screen, ScreenHeader, Skeleton, SummarySkeleton, Text, TextButton, TextField,
   toast,
@@ -32,6 +33,7 @@ import { businessDiscountPreview } from '../../src/api/business'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
+import { calendarDate } from '../../src/lib/format'
 import { status, useTokens } from '../../src/theme'
 import type { Address } from '../../src/types'
 
@@ -48,14 +50,10 @@ interface ShippingQuote {
 }
 
 const HEADING = 'font-display text-xl font-extrabold text-foreground'
-const promises = (updatesVia: string) => [
-  'Orders placed before 5 PM are dispatched the same day',
-  `Tracked shipment with ${updatesVia} updates`,
-  'Secure packaging to ensure safe delivery',
-]
 
 function eddLabel(ymd: string) {
-  return new Date(ymd + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+  const d = new Date(ymd + 'T00:00:00')
+  return Number.isNaN(d.getTime()) ? '' : calendarDate(d, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 /** An address choice: radio, name, two address lines and the phone. */
@@ -116,6 +114,10 @@ function ReviewLoading() {
 
 export default function CheckoutReviewScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.checkout')
+  const cartTr = useTranslations('mobile.cart')
+  const coupons = useTranslations('mobile.coupons')
+  const common = useTranslations('common')
   const updatesVia = useUpdateChannelsLabel()
   const qc = useQueryClient()
   const t = useTokens()
@@ -351,7 +353,7 @@ export default function CheckoutReviewScreen() {
       setAppliedCoupon(await applyCoupon({ code, subtotal: cartSubtotal }))
       setCouponError('')
     } catch (e) {
-      setCouponError(e instanceof Error && e.message ? e.message : 'Invalid coupon')
+      setCouponError(e instanceof Error && e.message ? e.message : coupons('invalid'))
       setAppliedCoupon(null)
     } finally {
       setIsApplyingCoupon(false)
@@ -381,10 +383,10 @@ export default function CheckoutReviewScreen() {
     try {
       await cancelOrder(existingOrder.id)
       useCheckoutStore.getState().clearError()
-      toast.success('Previous order cancelled. You can now place a new order.')
+      toast.success(tr('previousCancelled'))
       qc.invalidateQueries({ queryKey: ['orders'] })
     } catch (e) {
-      useCheckoutStore.getState().fail(e instanceof Error ? e.message : 'Failed to cancel order', existingOrder)
+      useCheckoutStore.getState().fail(e instanceof Error ? e.message : tr('cancelFailed'), existingOrder)
     } finally {
       setCancellingPrevious(false)
     }
@@ -392,13 +394,13 @@ export default function CheckoutReviewScreen() {
 
   const handleSubmit = () => {
     useCheckoutStore.getState().clearError()
-    if (!selectedAddress) return toast.info('Please select a delivery address')
+    if (!selectedAddress) return toast.info(tr('selectAddressFirst'))
     if (belowMinimum) {
-      return toast.info(`Minimum order value is ₹${minOrderAmount}. Add ${money(minOrderAmount - cartSubtotal)} more to proceed.`)
+      return toast.info(tr('minimum.toast', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) }))
     }
-    if (!serviceable) return toast.info('Delivery is not available to this pincode. Please use a different delivery address.')
+    if (!serviceable) return toast.info(tr('delivery.notServiceable'))
     if (noPaymentMethod || methodUnavailable) {
-      return toast.info('No payment method is available for this order.')
+      return toast.info(tr('noMethod'))
     }
     useCheckoutStore.getState().begin({
       mode: isBuyNow ? 'buyNow' : 'cart',
@@ -416,11 +418,18 @@ export default function CheckoutReviewScreen() {
   }
 
   // ── render ──
-  const header = <ScreenHeader title="Order Review" />
+  const promises = [
+    { id: 'sameDay', text: tr('promise.sameDay') },
+    { id: 'tracked', text: tr('promise.tracked', { channels: updatesVia }) },
+    { id: 'packaging', text: tr('promise.packaging') },
+  ]
+  // i18n-keys: mobile.checkout.address.type.*
+  const typeLabel = (type: string) => (tr.has(`address.type.${type}`) ? tr(`address.type.${type}`) : type.charAt(0).toUpperCase() + type.slice(1))
+  const header = <ScreenHeader title={tr('title')} />
   if (!user || authLoading || cartQ.isLoading || intentPending) {
     return (
       <Screen header={header} mode="none" loading={authLoading || !!user} skeleton={<ReviewLoading />}>
-        <EmptyState fill icon={LogIn} title="Sign in to review your order" actionLabel="Sign in" onAction={() => router.push('/(auth)/login')} />
+        <EmptyState fill icon={LogIn} title={tr('signInTitle')} actionLabel={tr('signIn')} onAction={() => router.push('/(auth)/login')} />
       </Screen>
     )
   }
@@ -463,9 +472,9 @@ export default function CheckoutReviewScreen() {
           <Card>
             <View className="mb-4 flex-row items-center justify-between">
               <Text accessibilityRole="header" className={`shrink ${HEADING}`}>
-                Delivery Address
+                {tr('address.title')}
               </Text>
-              <TextButton label="+ Add New Address" onPress={() => setShowAddressModal(true)} className="self-center" />
+              <TextButton label={tr('address.addNew')} onPress={() => setShowAddressModal(true)} className="self-center" />
             </View>
 
             {addrQ.isLoading ? (
@@ -476,8 +485,8 @@ export default function CheckoutReviewScreen() {
             ) : addresses.length === 0 ? (
               <EmptyState
                 icon={MapPin}
-                title="No saved addresses found"
-                actionLabel="Add Delivery Address"
+                title={tr('address.none')}
+                actionLabel={tr('address.add')}
                 onAction={() => setShowAddressModal(true)}
               />
             ) : (
@@ -489,18 +498,18 @@ export default function CheckoutReviewScreen() {
                       <View>
                         <View className="mb-1 flex-row flex-wrap items-center gap-2">
                           <Text className="text-[15px] font-semibold text-foreground">{address.full_name}</Text>
-                          {address.is_default ? <Badge label="Default" tone="success" size="sm" /> : null}
-                          <Badge label={address.address_type.charAt(0).toUpperCase() + address.address_type.slice(1)} size="sm" />
+                          {address.is_default ? <Badge label={tr('address.default')} tone="success" size="sm" /> : null}
+                          <Badge label={typeLabel(address.address_type)} size="sm" />
                         </View>
                         <Text className="text-sm text-foreground-secondary">
                           {address.address_line1}
                           {address.address_line2 ? `, ${address.address_line2}` : ''}
                         </Text>
-                        {address.landmark ? <Text className="text-sm text-foreground-secondary">Landmark: {address.landmark}</Text> : null}
+                        {address.landmark ? <Text className="text-sm text-foreground-secondary">{tr('address.landmark', { landmark: address.landmark })}</Text> : null}
                         <Text className="text-sm text-foreground-secondary">
                           {address.city}, {address.state} {address.postal_code}
                         </Text>
-                        <Text className="mt-1 text-sm text-foreground-secondary">Phone: {address.phone}</Text>
+                        <Text className="mt-1 text-sm text-foreground-secondary">{tr('address.phone', { phone: address.phone ?? '' })}</Text>
                       </View>
                     </Radio>
                   )
@@ -512,7 +521,7 @@ export default function CheckoutReviewScreen() {
           {/* Order Items */}
           <Card>
             <Text accessibilityRole="header" className={`mb-6 ${HEADING}`}>
-              {isBuyNow ? 'Item' : `Order Items (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
+              {isBuyNow ? tr('items.single') : tr('items.title', { count: cartCount })}
             </Text>
             <View className="gap-4">
               {isBuyNow ? (
@@ -524,7 +533,7 @@ export default function CheckoutReviewScreen() {
               )}
             </View>
             {!isBuyNow && (
-              <Button label="Modify cart" icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/cart')} className="mt-2" />
+              <Button label={tr('items.modifyCart')} icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/cart')} className="mt-2" />
             )}
           </Card>
 
@@ -537,12 +546,12 @@ export default function CheckoutReviewScreen() {
               <View className="flex-1">
                 {allDigital ? (
                   <>
-                    <Text className="text-sm text-foreground-secondary">Delivery</Text>
-                    <Text className="text-lg font-semibold text-foreground">Delivered to your vault</Text>
-                    <Text className="text-sm text-foreground-muted">Available to open as soon as payment completes</Text>
+                    <Text className="text-sm text-foreground-secondary">{tr('delivery.label')}</Text>
+                    <Text className="text-lg font-semibold text-foreground">{tr('delivery.vault')}</Text>
+                    <Text className="text-sm text-foreground-muted">{tr('delivery.vaultHint')}</Text>
                   </>
                 ) : !selectedAddress ? (
-                  <Text className="text-sm text-foreground-muted">Select a delivery address to see expected delivery date</Text>
+                  <Text className="text-sm text-foreground-muted">{tr('delivery.selectAddress')}</Text>
                 ) : eddQ.isLoading ? (
                   <View className="gap-2 py-0.5">
                     <Skeleton height={12} width={110} rounded="rounded" />
@@ -550,11 +559,11 @@ export default function CheckoutReviewScreen() {
                   </View>
                 ) : eddQ.data?.edd ? (
                   <>
-                    <Text className="text-sm text-foreground-secondary">Expected Delivery</Text>
+                    <Text className="text-sm text-foreground-secondary">{tr('delivery.expected')}</Text>
                     <Text className="text-lg font-semibold text-foreground">{eddLabel(eddQ.data.edd)}</Text>
                   </>
                 ) : (
-                  <Text className="text-sm text-foreground-muted">Delivery date unavailable for this pincode</Text>
+                  <Text className="text-sm text-foreground-muted">{tr('delivery.unavailable')}</Text>
                 )}
               </View>
             </View>
@@ -568,12 +577,12 @@ export default function CheckoutReviewScreen() {
                   <Copy size={32} color={t.accent500} strokeWidth={1.5} />
                 </View>
                 <View className="flex-1">
-                  <Text accessibilityRole="header" className="mb-2 font-display text-base font-extrabold text-foreground">Our Delivery Promise</Text>
+                  <Text accessibilityRole="header" className="mb-2 font-display text-base font-extrabold text-foreground">{tr('promise.title')}</Text>
                   <View className="gap-1.5">
-                    {promises(updatesVia).map(p => (
-                      <View key={p} className="flex-row items-center gap-2">
+                    {promises.map(p => (
+                      <View key={p.id} className="flex-row items-center gap-2">
                         <Check size={16} color={status.success} strokeWidth={3} />
-                        <Text className="flex-1 text-sm text-foreground-secondary">{p}</Text>
+                        <Text className="flex-1 text-sm text-foreground-secondary">{p.text}</Text>
                       </View>
                     ))}
                   </View>
@@ -586,70 +595,70 @@ export default function CheckoutReviewScreen() {
         {/* Order Summary */}
         <Card>
           <Text accessibilityRole="header" className={`mb-6 ${HEADING}`}>
-            Order Summary
+            {cartTr('summary.title')}
           </Text>
 
           <View className="mb-6 gap-3">
             <View className="flex-row justify-between">
-              <Text className="text-foreground-secondary">Subtotal{!isBuyNow ? ` (${cartCount} items)` : ''}</Text>
+              <Text className="text-foreground-secondary">{isBuyNow ? tr('summary.subtotal') : cartTr('summary.subtotalCount', { count: cartCount })}</Text>
               <Text className="text-foreground-secondary">{money(cartSubtotal)}</Text>
             </View>
             {!isBuyNow && gstEnabled && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-foreground-muted">Incl. GST</Text>
+                <Text className="text-sm text-foreground-muted">{cartTr('summary.inclGst')}</Text>
                 <Text className="text-sm text-foreground-muted">{money(tax)}</Text>
               </View>
             )}
             {appliedCoupon && (
               <View className="flex-row justify-between">
-                <Text className="text-sm font-medium text-green-600 dark:text-green-400">Coupon ({appliedCoupon.code})</Text>
+                <Text className="text-sm font-medium text-green-600 dark:text-green-400">{coupons('row', { code: appliedCoupon.code })}</Text>
                 <Text className="text-sm font-medium text-green-600 dark:text-green-400">−{money(appliedCoupon.discountAmount)}</Text>
               </View>
             )}
             {businessDiscountAmount > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-sm font-medium text-green-600 dark:text-green-400">Business Discount</Text>
+                <Text className="text-sm font-medium text-green-600 dark:text-green-400">{tr('summary.businessDiscount')}</Text>
                 <Text className="text-sm font-medium text-green-600 dark:text-green-400">−{money(businessDiscountAmount)}</Text>
               </View>
             )}
             <View className="flex-row items-center justify-between">
-              <Text className="text-foreground-secondary">Delivery Charges</Text>
+              <Text className="text-foreground-secondary">{tr('summary.deliveryCharges')}</Text>
               {allDigital ? (
-                <Text className="font-medium text-green-600 dark:text-green-400">Delivered to your vault</Text>
+                <Text className="font-medium text-green-600 dark:text-green-400">{tr('delivery.vault')}</Text>
               ) : isLoadingShipping ? (
                 <Skeleton height={14} width={64} />
               ) : shippingError ? (
-                <Text className="text-sm text-yellow-600 dark:text-yellow-400">Unavailable</Text>
+                <Text className="text-sm text-yellow-600 dark:text-yellow-400">{tr('summary.unavailable')}</Text>
               ) : shippingCharge != null ? (
                 shippingCharge === 0 ? (
-                  <Text className="font-medium text-green-600 dark:text-green-400">Free</Text>
+                  <Text className="font-medium text-green-600 dark:text-green-400">{tr('summary.free')}</Text>
                 ) : (
                   <Text className="font-medium text-foreground-secondary">{money(shippingCharge)}</Text>
                 )
               ) : (
-                <Text className="text-sm text-foreground-muted">Select address</Text>
+                <Text className="text-sm text-foreground-muted">{tr('summary.selectAddress')}</Text>
               )}
             </View>
             {shippingCharge === 0 && shippingMeta?.source === 'free_threshold' && shippingMeta.freeShippingThreshold ? (
               <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">
-                Free delivery on orders above ₹{shippingMeta.freeShippingThreshold.toLocaleString('en-IN')}
+                {tr('summary.freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
               </Text>
             ) : null}
             {shippingCharge === 0 && shippingMeta?.source === 'admin_disabled' ? (
-              <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">Free delivery on every order</Text>
+              <Text className="-mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.freeAlways')}</Text>
             ) : null}
             {isCod && codFee > 0 && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-foreground-secondary">COD handling fee</Text>
+                <Text className="text-sm text-foreground-secondary">{tr('summary.codFee')}</Text>
                 <Text className="text-sm text-foreground-secondary">{money(codFee)}</Text>
               </View>
             )}
             <View className="border-t border-border-default pt-3">
               <View className="flex-row justify-between">
-                <Text className="text-xl font-bold text-foreground">Total</Text>
+                <Text className="text-xl font-bold text-foreground">{cartTr('summary.total')}</Text>
                 <Text className="text-xl font-bold text-foreground">{money(finalTotal)}</Text>
               </View>
-              {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">Price inclusive of all taxes</Text>}
+              {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{cartTr('summary.taxInclusive')}</Text>}
             </View>
           </View>
 
@@ -665,9 +674,9 @@ export default function CheckoutReviewScreen() {
                     ) : null}
                   </View>
                   <TextButton
-                    label="Remove"
+                    label={common('actions.remove')}
                     tone="danger"
-                    accessibilityLabel={`Remove coupon ${appliedCoupon.code}`}
+                    accessibilityLabel={coupons('removeA11y', { code: appliedCoupon.code })}
                     onPress={() => {
                       setAppliedCoupon(null)
                       setCouponCode('')
@@ -680,7 +689,7 @@ export default function CheckoutReviewScreen() {
             ) : (
               <View>
                 <CouponHintBanner hidden={!!couponFromParams || !!hintCode} onApply={setHintCode} />
-                <Label>Have a coupon?</Label>
+                <Label>{tr('coupon.have')}</Label>
                 <View className="flex-row items-start gap-2">
                   <TextField
                     value={couponCode}
@@ -689,15 +698,15 @@ export default function CheckoutReviewScreen() {
                       setCouponError('')
                     }}
                     onSubmitEditing={handleApplyCoupon}
-                    placeholder="Enter code"
-                    accessibilityLabel="Coupon code"
+                    placeholder={tr('coupon.placeholder')}
+                    accessibilityLabel={coupons('code')}
                     autoCapitalize="characters"
                     autoCorrect={false}
                     returnKeyType="done"
                     error={couponError || null}
                     containerClassName="flex-1"
                   />
-                  <Button label="Apply" block={false} loading={isApplyingCoupon} disabled={!couponCode.trim()} onPress={handleApplyCoupon} />
+                  <Button label={coupons('apply')} block={false} loading={isApplyingCoupon} disabled={!couponCode.trim()} onPress={handleApplyCoupon} />
                 </View>
               </View>
             )}
@@ -705,18 +714,18 @@ export default function CheckoutReviewScreen() {
 
           {belowMinimum && (
             <Text className="mb-3 text-center text-xs font-medium text-red-500">
-              Minimum order ₹{minOrderAmount} — add {money(minOrderAmount - cartSubtotal)} more to proceed.
+              {tr('minimum.inline', { minimum: minOrderAmount, amount: money(minOrderAmount - cartSubtotal) })}
             </Text>
           )}
 
           {/* Order Notes */}
           <TextField
-            label="Order Notes (Optional)"
+            label={tr('notes.label')}
             value={notes}
             onChangeText={setNotes}
             multiline
             numberOfLines={3}
-            placeholder="Any special instructions..."
+            placeholder={tr('notes.placeholder')}
             containerClassName="mb-4"
           />
 
@@ -731,16 +740,11 @@ export default function CheckoutReviewScreen() {
               manual={manualAvailable}
             />
             {paymentMethod === 'manual' && manualAvailable && (
-              <Notice tone="info">
-                Your order is placed unpaid. Our team will contact you with payment details; you can also pay it online later from
-                the order page.
-              </Notice>
+              <Notice tone="info">{tr('manualNotice')}</Notice>
             )}
-            {noPaymentMethod && <Text className="text-xs text-red-600 dark:text-red-400">No payment method is available for this order.</Text>}
+            {noPaymentMethod && <Text className="text-xs text-red-600 dark:text-red-400">{tr('noMethod')}</Text>}
             {!serviceable && (
-              <Text className="text-xs text-red-600 dark:text-red-400">
-                Delivery is not available to this pincode. Please use a different delivery address.
-              </Text>
+              <Text className="text-xs text-red-600 dark:text-red-400">{tr('delivery.notServiceable')}</Text>
             )}
           </View>
 
@@ -750,18 +754,18 @@ export default function CheckoutReviewScreen() {
               {existingOrder && (
                 <View className="mt-3 flex-row flex-wrap gap-2">
                   <Button
-                    label={`Go to Order #${existingOrder.orderNumber}`}
+                    label={tr('goToOrder', { number: `#${existingOrder.orderNumber}` })}
                     size="sm"
                     block={false}
                     onPress={() => router.push(`/orders/${existingOrder.id}`)}
                   />
                   <Button
-                    label="Cancel Previous Order"
+                    label={tr('cancelPrevious')}
                     variant="destructive"
                     size="sm"
                     block={false}
                     loading={cancellingPrevious}
-                    loadingLabel="Cancelling..."
+                    loadingLabel={tr('cancelling')}
                     onPress={handleCancelPrevious}
                   />
                 </View>
@@ -770,18 +774,16 @@ export default function CheckoutReviewScreen() {
           ) : null}
 
           {noPaymentMethod ? (
-            <Notice tone="danger">
-              We are unable to accept orders right now due to a technical issue. Please try again later or contact support.
-            </Notice>
+            <Notice tone="danger">{tr('cannotAccept')}</Notice>
           ) : (
             <Button
               {...((paymentMethod === 'razorpay' && razorpayEnabled) || (paymentMethod === 'upi' && upiEnabled)
-                ? { label: `Pay ${money(finalTotal)}`, icon: ShieldCheck }
+                ? { label: tr('pay', { amount: money(finalTotal) }), icon: ShieldCheck }
                 : paymentMethod === 'cod'
-                  ? { label: 'Place Order — Pay on Delivery', trailing: <Banknote size={20} color={status.white} strokeWidth={2.2} /> }
-                  : { label: 'Place Order', trailing: <Check size={20} color={status.white} strokeWidth={2.2} /> })}
+                  ? { label: tr('placeCod'), trailing: <Banknote size={20} color={status.white} strokeWidth={2.2} /> }
+                  : { label: tr('place'), trailing: <Check size={20} color={status.white} strokeWidth={2.2} /> })}
               loading={isLoadingShipping}
-              loadingLabel="Calculating delivery…"
+              loadingLabel={tr('calculating')}
               disabled={placeDisabled}
               haptics
               onPress={handleSubmit}
@@ -789,15 +791,15 @@ export default function CheckoutReviewScreen() {
           )}
 
           {isBuyNow ? (
-            <Button label="Go back" icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.back()} className="mt-2" />
+            <Button label={tr('goBack')} icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.back()} className="mt-2" />
           ) : (
-            <Button label="Back to Cart" icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/cart')} className="mt-2" />
+            <Button label={tr('backToCart')} icon={ArrowLeft} variant="ghost" size="md" onPress={() => router.navigate('/(tabs)/cart')} className="mt-2" />
           )}
 
           <View className="mt-6 border-t border-border-default pt-6">
             <View className="flex-row items-center gap-2">
               <ShieldCheck size={20} color={status.success} strokeWidth={2} />
-              <Text className="text-sm text-foreground-secondary">Secure Checkout</Text>
+              <Text className="text-sm text-foreground-secondary">{tr('secure')}</Text>
             </View>
           </View>
         </Card>

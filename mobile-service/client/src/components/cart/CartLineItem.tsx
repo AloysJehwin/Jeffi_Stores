@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { Badge, Stepper, Text, TextButton } from '../../ui'
 import { useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import type { CartLine } from '../../api/cart'
 import LineThumb from './LineThumb'
 import WarningBadges from './WarningBadges'
@@ -28,6 +29,8 @@ export default function CartLineItem({
   onRemove: () => void
 }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.cart')
+  const common = useTranslations('common')
   const img = primaryImage(item)
   const custom = isCustomQty(item)
   const factor = unitFactor(item)
@@ -64,9 +67,9 @@ export default function CartLineItem({
   }
 
   const hint: string[] = []
-  if (qtyMin > (custom ? 0 : 1)) hint.push(`Min: ${qtyMin}`)
-  if (qtyMax != null) hint.push(`Max: ${qtyMax}`)
-  if (qtyStep !== (custom ? 0.001 : 1)) hint.push(`Step: ${qtyStep}`)
+  if (qtyMin > (custom ? 0 : 1)) hint.push(tr('line.min', { value: qtyMin }))
+  if (qtyMax != null) hint.push(tr('line.max', { value: qtyMax }))
+  if (qtyStep !== (custom ? 0.001 : 1)) hint.push(tr('line.step', { value: qtyStep }))
 
   return (
     <View className={`p-4 ${last ? '' : 'border-b border-border-default'}`}>
@@ -82,7 +85,7 @@ export default function CartLineItem({
           <View className="mt-0.5 flex-row flex-wrap items-center gap-2">
             {item.products.brand_name ? <BrandChip name={item.products.brand_name} /> : null}
             {sku ? <SkuText sku={sku} /> : null}
-            {inactive ? <Badge label="Unavailable" tone="danger" /> : null}
+            {inactive ? <Badge label={tr('line.unavailable')} tone="danger" /> : null}
             <WarningBadges
               fragile={item.products?.fragile}
               hazardous={item.products?.hazardous}
@@ -97,12 +100,12 @@ export default function CartLineItem({
               {money(price)}
               {custom ? `/\u2009${unitText(unitLabel || item.buy_unit)}` : showUnitLabel ? `/\u2009${unitText(unitLabel)}` : ''}
             </Text>
-            {!custom && factor > 1 ? <Text className="text-xs text-foreground-muted">{money(price / factor)}/pc</Text> : null}
-            {biz > 0 ? <Badge label="Business price" tone="brand" /> : null}
+            {!custom && factor > 1 ? <Text className="text-xs text-foreground-muted">{tr('line.perPiece', { price: money(price / factor) })}</Text> : null}
+            {biz > 0 ? <Badge label={tr('line.businessPrice')} tone="brand" /> : null}
             {showMrp ? (
               <>
                 <Text className="text-sm text-foreground-muted line-through">{money(Number(mrp) * factor)}</Text>
-                <Badge label={`${discountPct}% off`} tone="accent" />
+                <Badge label={tr('line.percentOff', { percent: discountPct })} tone="accent" />
               </>
             ) : null}
           </View>
@@ -110,7 +113,7 @@ export default function CartLineItem({
           <View className="mt-4">
             <View className="flex-row flex-wrap items-center gap-3">
               {digital ? (
-                <Text className="text-sm text-foreground-secondary">Qty 1 · Digital</Text>
+                <Text className="text-sm text-foreground-secondary">{tr('line.digitalQty')}</Text>
               ) : custom ? (
                 <View className="flex-row flex-wrap items-center gap-2">
                   <Stepper
@@ -143,8 +146,8 @@ export default function CartLineItem({
 
               {!custom && showUnitLabel ? <Text className="text-sm text-foreground-muted">{unitText(unitLabel)}</Text> : null}
 
-              <TextButton label="Save for later" tone="muted" accessibilityLabel={`Save ${item.products.name} for later`} onPress={onSave} className="self-center" />
-              <TextButton label="Remove" tone="danger" accessibilityLabel={`Remove ${item.products.name} from cart`} onPress={onRemove} className="self-center" />
+              <TextButton label={tr('line.saveForLater')} tone="muted" accessibilityLabel={tr('line.saveForLaterA11y', { name: item.products.name })} onPress={onSave} className="self-center" />
+              <TextButton label={common('actions.remove')} tone="danger" accessibilityLabel={tr('line.removeA11y', { name: item.products.name })} onPress={onRemove} className="self-center" />
             </View>
             {hint.length > 0 ? (
               <Text className="mt-1 text-xs text-foreground-muted">
@@ -155,8 +158,11 @@ export default function CartLineItem({
           </View>
 
           <Text className="mt-4">
-            <Text className="text-sm text-foreground-secondary">Subtotal: </Text>
-            <Text className="text-lg font-bold text-foreground">{money(itemTotal)}</Text>
+            {tr.rich('line.subtotal', {
+              amount: money(itemTotal),
+              label: chunks => <Text className="text-sm text-foreground-secondary">{chunks}</Text>,
+              value: chunks => <Text className="text-lg font-bold text-foreground">{chunks}</Text>,
+            })}
           </Text>
         </View>
       </View>

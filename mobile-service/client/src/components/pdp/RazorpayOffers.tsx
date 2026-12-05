@@ -4,6 +4,7 @@ import { CreditCard, Tag } from 'lucide-react-native'
 import { Gradient, Overline, Text, useEntering, useMotion } from '../../ui'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { getRazorpayOffers } from '../../api/pdp'
 import { openHref } from '../../lib/links'
@@ -18,6 +19,7 @@ const GRADIENTS = ['bg-blue-700', 'bg-indigo-700', 'bg-orange-600', 'bg-purple-7
 
 export default function RazorpayOffers() {
   const router = useRouter()
+  const tr = useTranslations('mobile.product')
   const { data: offers = [] } = useQuery({ queryKey: ['pdp-razorpay-offers'], queryFn: getRazorpayOffers, staleTime: 300_000 })
   const [active, setActive] = useState(0)
   const t = useTokens()
@@ -39,14 +41,14 @@ export default function RazorpayOffers() {
     <View className="mt-4">
       <View className="mb-2 flex-row items-center gap-2">
         <CreditCard size={14} color={t.accent500} />
-        <Overline className="text-foreground-secondary">Bank Offers via Razorpay</Overline>
+        <Overline className="text-foreground-secondary">{tr('offers.title')}</Overline>
       </View>
 
       <Pressable
         onPress={() => openHref(router, '/legal/terms-and-conditions#5a-bank-offers-cashback')}
         accessibilityRole="link"
-        accessibilityLabel={`${offer.title}. Bank offer terms`}
-        accessibilityActions={offers.length > 1 ? [{ name: 'next', label: 'Next offer' }] : undefined}
+        accessibilityLabel={tr('offers.terms', { title: offer.title })}
+        accessibilityActions={offers.length > 1 ? [{ name: 'next', label: tr('offers.next') }] : undefined}
         onAccessibilityAction={() => setActive(a => (a + 1) % offers.length)}
         className="relative h-11 overflow-hidden rounded-field"
       >
@@ -71,7 +73,7 @@ export default function RazorpayOffers() {
                 onPress={() => setActive(n)}
                 hitSlop={4}
                 accessibilityRole="button"
-                accessibilityLabel={`Offer ${n + 1}`}
+                accessibilityLabel={tr('offers.number', { number: n + 1 })}
                 className={`rounded-full ${n === i ? 'h-1 w-3 bg-white' : 'h-1 w-1 bg-white/40'}`}
               />
             ))}

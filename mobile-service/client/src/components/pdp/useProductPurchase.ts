@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../../i18n'
 import { getCart } from '../../api/cart'
 import { addPdpToCart, startBuyNow, type CartLine, type PdpProduct, type PdpVariant } from '../../api/pdp'
 import { applyDiscount, useBusiness } from '../account/hooks'
@@ -37,8 +39,9 @@ const fmt6 = (n: number) => String(Number(n.toFixed(6)))
 export function unitCapError(maxQty: number | null | undefined, inCart: number, adding: number): string | null {
   const left = remainingUnitQty(maxQty, inCart)
   if (left === undefined || adding <= left + EPS) return null
-  if (left <= 0) return `Max quantity already in cart (max ${fmt6(Number(maxQty))})`
-  return `You can add up to ${fmt6(left)} more — ${fmt6(inCart)} already in your cart (max ${fmt6(Number(maxQty))})`
+  const tr = getTranslations('mobile.product')
+  if (left <= 0) return tr('cart.maxInCartLimit', { max: fmt6(Number(maxQty)) })
+  return tr('cart.addUpTo', { left: fmt6(left), inCart: fmt6(inCart), max: fmt6(Number(maxQty)) })
 }
 
 export interface PickerQtyCap {
@@ -67,7 +70,21 @@ function inCartQuantity(items: CartLine[], key: { productId: string; variantId: 
     .reduce((sum, ci) => sum + (Number(ci.quantity) || 0), 0)
 }
 
-export const MODE_LABELS: Record<string, string> = { unit: 'By Piece' }
+// Getters, so a chip reads in the current language. Other modes fall back to their id.
+export const MODE_LABELS: Record<string, string> = {
+  get unit() {
+    const tr = getTranslations('mobile.product')
+    return tr('mode.unit')
+  },
+  get weight() {
+    const tr = getTranslations('mobile.product')
+    return tr('mode.weight')
+  },
+  get length() {
+    const tr = getTranslations('mobile.product')
+    return tr('mode.length')
+  },
+}
 
 export function useProductPurchase(
   product: PdpProduct,
@@ -85,6 +102,7 @@ export function useProductPurchase(
   const { gstEnabled, digital, alreadyOwned, initialSku, trackView = true, onLeave } = opts
   const router = useRouter()
   const qc = useQueryClient()
+  const tr = useTranslations('mobile.product')
   const user = useAuthStore(s => s.user)
 
   const hasVariantsFlag = product.has_variants && (product.product_variants?.length ?? 0) > 0
@@ -96,7 +114,8 @@ export function useProductPurchase(
   const mrp = num(product.mrp)
   const gstPercentage = product.gst_percentage ? Number(product.gst_percentage) : null
   const discountPct = product.discount_pct != null ? Number(product.discount_pct) : null
-  const variantType = product.variant_type || 'Variant'
+  const storeVariantType = product.variant_type || null
+  const variantType = storeVariantType || tr('variant.fallback')
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -355,11 +374,11 @@ export function useProductPurchase(
       return false
     }
     if (addBlocked) {
-      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? 'Max quantity already in cart', 'error')
+      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? tr('cart.maxInCart'), 'error')
       return false
     }
     if (needsSub) {
-      showToast(`Please select a ${subVariantType || 'sub-variant'}`, 'error')
+      showToast(subVariantType ? tr('variant.pleaseSelect', { type: subVariantType }) : tr('variant.pleaseSelectSub'), 'error')
       return false
     }
     setIsAddingToCart(true)
@@ -374,10 +393,10 @@ export function useProductPurchase(
       })
       qc.invalidateQueries({ queryKey: ['cart'] })
       trackAddToCart({ sku: displaySku, name: product.name, price: effectivePrice, quantity, variant: optionName })
-      showToast('Item added to cart!', 'success')
+      showToast(tr('cart.added'), 'success')
       return true
     } catch (e) {
-      showToast(e instanceof Error && e.message ? e.message : 'Failed to add to cart', 'error')
+      showToast(e instanceof Error && e.message ? e.message : tr('cart.addFailed'), 'error')
       return false
     } finally {
       setIsAddingToCart(false)
@@ -387,7 +406,7 @@ export function useProductPurchase(
   const handleBuyNow = async () => {
     if (!user) return leaveTo('/(auth)/login')
     if (needsSub) {
-      showToast(`Please select a ${subVariantType || 'sub-variant'}`, 'error')
+      showToast(subVariantType ? tr('variant.pleaseSelect', { type: subVariantType }) : tr('variant.pleaseSelectSub'), 'error')
       return
     }
     setIsBuyingNow(true)
@@ -424,6 +443,8 @@ export function useProductPurchase(
     setSelectedMode,
     modeVariants,
     variantType,
+    /** The store's own name for the variants; null when `variantType` is the app's fallback word. */
+    storeVariantType,
     selectedVariant,
     selectedVariantId,
     setSelectedVariantId,

@@ -1,6 +1,7 @@
 import { FlatList, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { listCategories, withDetails, type CategoryDetail } from '../../src/api/categories'
 import { getHome } from '../../src/api/home'
 import CategoryIcon from '../../src/components/catalog/CategoryIcon'
@@ -14,11 +15,13 @@ import { Badge, Caption, Card, ErrorState, Screen, ScreenHeader, Skeleton, Text,
 function CategoryCard({ category, subcategories }: { category: CategoryDetail; subcategories: CategoryDetail[] }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.categories')
+  const cat = useTranslations('mobile.catalog')
   // The web page's total: own products plus the direct subcategories'.
   const n = (category.product_count ?? 0) + subcategories.reduce((sum, sub) => sum + (sub.product_count ?? 0), 0)
 
   return (
-    <Card onPress={() => router.push(`/category/${category.slug}`)} accessibilityLabel={`${category.name}, ${n} ${n === 1 ? 'product' : 'products'}`}>
+    <Card onPress={() => router.push(`/category/${category.slug}`)} accessibilityLabel={cat('nameAndCount', { name: category.name, count: n })}>
       <View className="mb-4 flex-row items-center gap-4">
         <View className="h-16 w-16 items-center justify-center rounded-xl bg-accent-100 dark:bg-accent-900/30">
           <CategoryIcon iconName={category.icon_name} categoryName={category.name} color={accent[600]} />
@@ -26,7 +29,7 @@ function CategoryCard({ category, subcategories }: { category: CategoryDetail; s
         <View className="min-w-0 flex-1">
           <Text className="font-display text-xl font-extrabold text-foreground">{category.name}</Text>
           <Text className="mt-1 text-sm text-foreground-muted">
-            {`${n} ${n === 1 ? 'product' : 'products'}`}
+            {cat('productCount', { count: n })}
           </Text>
         </View>
       </View>
@@ -39,20 +42,20 @@ function CategoryCard({ category, subcategories }: { category: CategoryDetail; s
 
       {subcategories.length > 0 ? (
         <View className="border-t border-border-default pt-4">
-          <Caption className="mb-2">Subcategories:</Caption>
+          <Caption className="mb-2">{tr('subcategoriesLabel')}</Caption>
           <View className="flex-row flex-wrap items-center gap-2">
             {subcategories.slice(0, 5).map(sub => (
               <Badge key={sub.id} label={sub.name} />
             ))}
             {subcategories.length > 5 ? (
-              <Text className="text-xs font-medium text-accent-600 dark:text-accent-400">+{subcategories.length - 5} more</Text>
+              <Text className="text-xs font-medium text-accent-600 dark:text-accent-400">{cat('moreCount', { count: subcategories.length - 5 })}</Text>
             ) : null}
           </View>
         </View>
       ) : null}
 
       <View className="mt-4 flex-row items-center gap-1">
-        <Text className="text-sm font-semibold text-accent-600 dark:text-accent-400">Browse Products</Text>
+        <Text className="text-sm font-semibold text-accent-600 dark:text-accent-400">{cat('browseProducts')}</Text>
         <ChevronRight size={16} color={t.accent600} />
       </View>
     </Card>
@@ -88,6 +91,8 @@ function CategoryCardSkeleton() {
 
 export default function CategoriesScreen() {
   const bottomInset = useBottomInset(32)
+  const tr = useTranslations('mobile.categories')
+  const cat = useTranslations('mobile.catalog')
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['categories'], queryFn: listCategories, staleTime: 5 * 60_000 })
   const { data: home } = useQuery({ queryKey: ['home', 'store'], queryFn: () => getHome(), staleTime: 120_000 })
   const categories = withDetails(data ?? [], home?.data.mainCategories as Record<string, any>[] | undefined)
@@ -95,7 +100,7 @@ export default function CategoriesScreen() {
   const subsOf = (id: string) => categories.filter(c => c.parent_category_id === id)
 
   return (
-    <Screen header={<ScreenHeader title="All Categories" subtitle="Browse our complete range of product categories" />} mode="none">
+    <Screen header={<ScreenHeader title={tr('title')} subtitle={tr('subtitle')} />} mode="none">
       <FlatList
         data={main}
         keyExtractor={c => c.id}
@@ -112,7 +117,7 @@ export default function CategoriesScreen() {
               </View>
             ) : error && !data ? (
               <View className="px-4">
-                <ErrorState message={error.message || 'Failed to load'} onRetry={refetch} />
+                <ErrorState message={error.message || cat('loadFailed')} onRetry={refetch} />
               </View>
             ) : null}
           </>

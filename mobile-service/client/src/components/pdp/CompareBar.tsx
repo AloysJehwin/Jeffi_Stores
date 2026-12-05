@@ -3,6 +3,7 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ImageIcon, Plus, X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Button, IconButton, TextButton, elevationClass, useElevation } from '../../ui'
 import { useCompareStore } from '../../stores/compareStore'
 import { status, useTokens } from '../../theme'
@@ -12,6 +13,8 @@ import { status, useTokens } from '../../theme'
 export default function CompareBar() {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.product')
+  const common = useTranslations('common')
   const insets = useSafeAreaInsets()
   const shadow = useElevation('floating')
   const { compareList, removeFromCompare, clearCompare } = useCompareStore()
@@ -37,7 +40,7 @@ export default function CompareBar() {
               </View>
               <IconButton
                 icon={X}
-                label={`Remove ${p.name}`}
+                label={tr('compare.remove', { name: p.name })}
                 size="xs"
                 color={status.white}
                 onPress={() => removeFromCompare(p.id)}
@@ -52,9 +55,9 @@ export default function CompareBar() {
           ) : null}
         </View>
         <View className="shrink-0 flex-row items-center gap-2">
-          <TextButton label="Clear" tone="muted" onPress={clearCompare} />
+          <TextButton label={common('actions.clear')} tone="muted" onPress={clearCompare} />
           <Button
-            label="Compare Now"
+            label={tr('compare.now')}
             size="sm"
             block={false}
             onPress={() => router.push({ pathname: '/compare', params: { ids: compareList.map(p => p.id).join(',') } })}

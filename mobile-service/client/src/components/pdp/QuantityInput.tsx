@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import { useTranslations } from 'use-intl'
 import { Stepper, Text } from '../../ui'
 import { fmtQty, unitText } from './pdp'
 import { unitCapError, type PickerQtyCap } from './useProductPurchase'
@@ -20,10 +21,11 @@ interface Props {
 }
 
 function QtyHint({ qtyMin, qtyMax, qtyStep, unitLabel, defaultStep }: { qtyMin: number; qtyMax?: number; qtyStep: number; unitLabel: string | null; defaultStep: number }) {
+  const tr = useTranslations('mobile.product')
   const parts: string[] = []
-  if (qtyMin > 0) parts.push(`Min: ${fmtQty(qtyMin)}`)
-  if (qtyMax != null) parts.push(`Max: ${fmtQty(qtyMax)}`)
-  if (qtyStep !== defaultStep) parts.push(`Step: ${fmtQty(qtyStep)}`)
+  if (qtyMin > 0) parts.push(tr('quantity.min', { value: fmtQty(qtyMin) }))
+  if (qtyMax != null) parts.push(tr('quantity.max', { value: fmtQty(qtyMax) }))
+  if (qtyStep !== defaultStep) parts.push(tr('quantity.step', { value: fmtQty(qtyStep) }))
   if (parts.length === 0) return null
   return (
     <Text className="mt-1 text-xs text-foreground-muted">
@@ -89,14 +91,15 @@ export default function QuantityInput(props: Props) {
 
 /** "5 already in cart" / "Max quantity already in cart" under the picker. */
 export function InCartQtyHint({ cap, unitLabel, adding }: { cap: PickerQtyCap; unitLabel?: string | null; adding?: number }) {
+  const tr = useTranslations('mobile.product')
   const over = adding != null && cap.max != null && !cap.full ? unitCapError(cap.max + cap.inCart, cap.inCart, adding) : null
   if (over) return <Text className="text-xs font-medium text-amber-700 dark:text-amber-400">{over}</Text>
-  if (cap.full) return <Text className="text-xs font-medium text-amber-700 dark:text-amber-400">Max quantity already in cart</Text>
+  if (cap.full) return <Text className="text-xs font-medium text-amber-700 dark:text-amber-400">{tr('cart.maxInCart')}</Text>
   if (cap.inCart <= 0) return null
+  const quantity = String(Number(cap.inCart.toFixed(6)))
   return (
     <Text className="text-xs text-foreground-muted">
-      {String(Number(cap.inCart.toFixed(6)))}
-      {unitLabel ? ` ${unitLabel}` : ''} already in cart
+      {unitLabel ? tr('cart.alreadyInCartUnit', { quantity, unit: unitLabel }) : tr('cart.alreadyInCart', { quantity })}
     </Text>
   )
 }

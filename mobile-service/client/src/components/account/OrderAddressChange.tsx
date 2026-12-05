@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Clock } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { listAddresses } from '../../api/addresses'
+import { getTranslations } from '../../i18n'
 import { requestAddressChange, withdrawAddressChange, type AddressChangeInfo, type AddressLike } from '../../api/account'
 import type { Address } from '../../types'
 import { AddAddressSheet } from './AddressSheet'
@@ -14,6 +16,7 @@ const MATCH_FIELDS: (keyof AddressLike)[] = ['full_name', 'address_line1', 'addr
 const isSame = (a: AddressLike, b: AddressLike | null) => !!b && MATCH_FIELDS.every(f => norm(a[f]) === norm(b[f]))
 
 function AddressLines({ a, name = true }: { a: AddressLike; name?: boolean }) {
+  const tr = useTranslations('mobile.orders')
   return (
     <>
       {name ? <Text className="font-semibold text-foreground">{a.full_name}</Text> : null}
@@ -21,11 +24,11 @@ function AddressLines({ a, name = true }: { a: AddressLike; name?: boolean }) {
         {a.address_line1}
         {a.address_line2 ? `, ${a.address_line2}` : ''}
       </BodySmall>
-      {!!a.landmark && <BodySmall>Landmark: {a.landmark}</BodySmall>}
+      {!!a.landmark && <BodySmall>{tr('address.landmark', { landmark: a.landmark })}</BodySmall>}
       <BodySmall>
         {a.city}, {a.state} {a.postal_code}
       </BodySmall>
-      <BodySmall>Phone: {a.phone}</BodySmall>
+      <BodySmall>{tr('address.phone', { phone: a.phone })}</BodySmall>
     </>
   )
 }
@@ -43,6 +46,7 @@ export default function OrderAddressChange({
   currentAddress: AddressLike | null
   onChanged: () => void
 }) {
+  const tr = useTranslations('mobile.orders')
   const [open, setOpen] = useState(false)
   const [showAddForm, setShowAddForm] = useState(false)
   const [addresses, setAddresses] = useState<Address[]>([])
@@ -60,7 +64,7 @@ export default function OrderAddressChange({
     setSelectedId(null)
     listAddresses()
       .then(a => !cancelled && setAddresses(a))
-      .catch((e: any) => !cancelled && setError(e?.message || 'Could not load your saved addresses'))
+      .catch((e: any) => !cancelled && setError(e?.message || getTranslations('mobile.orders')('address.loadFailed')))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
@@ -76,7 +80,7 @@ export default function OrderAddressChange({
       setOpen(false)
       onChanged()
     } catch (e: any) {
-      setError(e?.message || 'Could not submit your request')
+      setError(e?.message || tr('address.submitFailed'))
     } finally {
       setBusy(false)
     }
@@ -89,7 +93,7 @@ export default function OrderAddressChange({
       await withdrawAddressChange(orderId)
       onChanged()
     } catch (e: any) {
-      setError(e?.message || 'Could not withdraw your request')
+      setError(e?.message || tr('address.withdrawFailed'))
     } finally {
       setBusy(false)
     }
@@ -101,14 +105,12 @@ export default function OrderAddressChange({
     <View className="mt-4">
       <Divider className="mb-4" />
       {pending && request ? (
-        <Notice tone="warning" icon={Clock} title="Address change requested">
-          <Text className="mb-2 mt-0.5 text-[13px] leading-[18px] text-foreground-secondary">
-            Waiting for the store to approve. Your order ships to the new address only after approval.
-          </Text>
+        <Notice tone="warning" icon={Clock} title={tr('address.requestedTitle')}>
+          <Text className="mb-2 mt-0.5 text-[13px] leading-[18px] text-foreground-secondary">{tr('address.waiting')}</Text>
           <AddressLines a={request.newAddress} />
           {canChange && (
             <View className="mt-3">
-              <Button label="Withdraw request" loading={busy} loadingLabel="Withdrawing..." variant="outline" size="sm" block={false} onPress={withdraw} />
+              <Button label={tr('address.withdraw')} loading={busy} loadingLabel={tr('address.withdrawing')} variant="outline" size="sm" block={false} onPress={withdraw} />
             </View>
           )}
         </Notice>
@@ -116,10 +118,10 @@ export default function OrderAddressChange({
         <>
           {request?.status === 'rejected' && (
             <Text className="mb-3 text-sm text-red-700 dark:text-red-400">
-              Your address change request was declined{request.adminNotes ? `: ${request.adminNotes}` : '.'}
+              {request.adminNotes ? tr('address.declinedNote', { notes: request.adminNotes }) : tr('address.declined')}
             </Text>
           )}
-          <TextButton label="Change delivery address" onPress={() => setOpen(true)} />
+          <TextButton label={tr('address.change')} onPress={() => setOpen(true)} />
         </>
       )}
       {!open && <FieldError message={error} />}
@@ -127,9 +129,9 @@ export default function OrderAddressChange({
       <ModalSheet
         open={open && !showAddForm}
         onClose={() => setOpen(false)}
-        title="Change Delivery Address"
-        subtitle="Pick one of your saved addresses. The store reviews the request, and the address changes only after it is approved."
-        footer={<Button label="Request Change" loading={busy} loadingLabel="Submitting..." disabled={!selectedId} onPress={submit} />}
+        title={tr('address.sheetTitle')}
+        subtitle={tr('address.sheetSubtitle')}
+        footer={<Button label={tr('address.request')} loading={busy} loadingLabel={tr('address.submitting')} disabled={!selectedId} onPress={submit} />}
       >
         {loading ? (
           <View className="gap-3">
@@ -146,17 +148,19 @@ export default function OrderAddressChange({
             ))}
           </View>
         ) : addresses.length === 0 ? (
-          <Text className="py-6 text-center text-sm text-foreground-secondary">No saved addresses found.</Text>
+          <Text className="py-6 text-center text-sm text-foreground-secondary">{tr('address.none')}</Text>
         ) : (
           <View className="gap-3">
             {addresses.map(address => {
               const current = isSame(address, currentAddress)
+              // i18n-keys: mobile.orders.address.types.*
+              const type = tr.has(`address.types.${address.address_type}`) ? tr(`address.types.${address.address_type}`) : address.address_type.charAt(0).toUpperCase() + address.address_type.slice(1)
               return (
                 <Radio key={address.id} card selected={selectedId === address.id} disabled={current} onSelect={() => setSelectedId(address.id)} label={address.full_name}>
                   <View className="my-1.5 flex-row flex-wrap gap-1.5">
-                    {current && <Badge label="Current delivery address" size="sm" />}
-                    {address.is_default && <Badge label="Default" tone="success" size="sm" />}
-                    <Badge label={address.address_type.charAt(0).toUpperCase() + address.address_type.slice(1)} size="sm" />
+                    {current && <Badge label={tr('address.current')} size="sm" />}
+                    {address.is_default && <Badge label={tr('address.defaultBadge')} tone="success" size="sm" />}
+                    <Badge label={type} size="sm" />
                   </View>
                   <AddressLines a={address} name={false} />
                 </Radio>
@@ -164,7 +168,7 @@ export default function OrderAddressChange({
             })}
           </View>
         )}
-        <TextButton label="+ Add new address" onPress={() => setShowAddForm(true)} className="mt-4" />
+        <TextButton label={tr('address.addNew')} onPress={() => setShowAddForm(true)} className="mt-4" />
         <FieldError message={error} className="mt-3" />
       </ModalSheet>
 

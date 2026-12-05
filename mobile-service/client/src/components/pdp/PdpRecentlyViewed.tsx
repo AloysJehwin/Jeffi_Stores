@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { ImageIcon } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Badge, Button, Card, ModalSheet, Pill, Text, Title } from '../../ui'
 import { Grid } from '../home/layout'
 import { absUrl } from '../../lib/links'
@@ -27,6 +28,7 @@ function Photo({ uri, label, cover }: { uri: string | null; label: string; cover
 
 export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }: { excludeId: string; limit?: number; minItems?: number }) {
   const router = useRouter()
+  const tr = useTranslations('mobile.product')
   const stored = useRecentlyViewedStore(s => s.items)
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   // The last product stays in the sheet while it slides away.
@@ -40,7 +42,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
   return (
     <>
       <View className="mt-8">
-        <Title className="mb-4">Recently Viewed</Title>
+        <Title className="mb-4">{tr('recent.title')}</Title>
         <Grid cols={2} gap={12}>
           {products.map(product => {
             const discount = product.mrp && product.mrp > product.price ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0
@@ -49,7 +51,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                 key={product.id}
                 accessibilityRole="button"
                 accessibilityLabel={product.name}
-                accessibilityHint="Long press for a quick view"
+                accessibilityHint={tr('recent.hint')}
                 className="flex-1 active:opacity-90"
                 onPress={() => open(product.slug)}
                 onLongPress={() => setQuickView(product)}
@@ -58,7 +60,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
                 <Card padded={false} className="flex-1 overflow-hidden">
                   <View className="relative aspect-square overflow-hidden bg-surface">
                     <Photo uri={absUrl(product.image)} label={product.name} cover />
-                    {discount > 0 ? <Pill label={`${discount}% off`} tone="accent" className="absolute left-1.5 top-1.5" /> : null}
+                    {discount > 0 ? <Pill label={tr('price.off', { percent: discount })} tone="accent" className="absolute left-1.5 top-1.5" /> : null}
                   </View>
                   <View className="flex-1 gap-0.5 p-2">
                     {product.brand ? (
@@ -90,7 +92,7 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
         onClose={() => setQuickView(null)}
         footer={
           <Button
-            label="View Full Details"
+            label={tr('recent.viewDetails')}
             onPress={() => {
               if (!shown) return
               setQuickView(null)
@@ -115,11 +117,11 @@ export default function PdpRecentlyViewed({ excludeId, limit = 6, minItems = 2 }
               {shown.mrp && shown.mrp > shown.price ? (
                 <>
                   <Text className="text-sm text-foreground-muted line-through">₹{inr(shown.mrp)}</Text>
-                  {qvDiscount > 0 ? <Badge label={`${qvDiscount}% off`} tone="accent" solid /> : null}
+                  {qvDiscount > 0 ? <Badge label={tr('price.off', { percent: qvDiscount })} tone="accent" solid /> : null}
                 </>
               ) : null}
             </View>
-            <Text className="text-xs text-foreground-muted">Incl. all taxes</Text>
+            <Text className="text-xs text-foreground-muted">{tr('price.inclTaxesShort')}</Text>
           </View>
         ) : null}
       </ModalSheet>

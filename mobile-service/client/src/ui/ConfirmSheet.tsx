@@ -1,5 +1,7 @@
 import { View } from 'react-native'
 import { create } from 'zustand'
+import { useTranslations } from 'use-intl'
+import { getTranslations } from '../i18n'
 import { BottomSheet } from './BottomSheet'
 import { Button } from './Button'
 import { SheetHeader } from './ModalSheet'
@@ -40,11 +42,13 @@ export function confirm(req: ConfirmRequest): Promise<boolean> {
 
 /** A one-button notice ("Saved", "Couldn't do that"). */
 export function notify(title: string, message?: string): Promise<boolean> {
-  return confirm({ title, message, alert: true, confirmLabel: 'OK' })
+  const tr = getTranslations('mobile.ui')
+  return confirm({ title, message, alert: true, confirmLabel: tr('ok') })
 }
 
 export function ConfirmHost() {
   const { request, open, settle } = useConfirm()
+  const common = useTranslations('common')
   if (!request) return null
   return (
     <BottomSheet open={open} onClose={() => settle(false)} onClosed={() => {
@@ -53,12 +57,12 @@ export function ConfirmHost() {
       <SheetHeader title={request.title} subtitle={request.message} />
       <View className="gap-2.5 pb-2">
         <Button
-          label={request.confirmLabel ?? (request.destructive ? 'Delete' : 'Confirm')}
+          label={request.confirmLabel ?? (request.destructive ? common('actions.delete') : common('actions.confirm'))}
           variant={request.destructive ? 'destructive' : 'primary'}
           haptics
           onPress={() => settle(true)}
         />
-        {request.alert ? null : <Button label={request.cancelLabel ?? 'Cancel'} variant="secondary" onPress={() => settle(false)} />}
+        {request.alert ? null : <Button label={request.cancelLabel ?? common('actions.cancel')} variant="secondary" onPress={() => settle(false)} />}
       </View>
     </BottomSheet>
   )

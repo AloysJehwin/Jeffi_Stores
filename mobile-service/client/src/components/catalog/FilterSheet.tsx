@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { ArrowUpDown, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { Button, Caption, Checkbox, Chip, ChipGroup, IconButton, ModalSheet, Radio, Subheading, Text, TextButton, TextField, cn, type IconComponent } from '../../ui'
-import { PRODUCT_SORTS, activeFilterCount, humanizeLabel, productSortKey, splitList, type ListingParams, type ProductSortId } from './listing'
+import { PRODUCT_SORTS, activeFilterCount, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
 import type { ListingFacetValue as FacetValue, ListingFacets as FilterFacets } from '../../api/products'
 
 type Category = { id: string; name: string; slug?: string; parent_category_id: string | null }
@@ -34,6 +35,7 @@ function swatch(hex: string): IconComponent {
 
 function CheckboxSection({ title, items, selected, onToggle }: { title: string; items: FacetValue[]; selected: string[]; onToggle: (v: string) => void }) {
   const [showAll, setShowAll] = useState(false)
+  const tr = useTranslations('mobile.filters')
   if (items.length === 0) return null
   const visible = showAll ? items : items.slice(0, 6)
   return (
@@ -46,7 +48,7 @@ function CheckboxSection({ title, items, selected, onToggle }: { title: string; 
           label={item.count != null ? `${item.value} (${item.count})` : item.value}
         />
       ))}
-      {items.length > 6 ? <TextButton label={showAll ? 'Show less' : `+${items.length - 6} more`} onPress={() => setShowAll(v => !v)} /> : null}
+      {items.length > 6 ? <TextButton label={showAll ? tr('showLess') : tr('more', { count: items.length - 6 })} onPress={() => setShowAll(v => !v)} /> : null}
     </Group>
   )
 }
@@ -54,17 +56,21 @@ function CheckboxSection({ title, items, selected, onToggle }: { title: string; 
 /** The control bar's Filters button with its active-filter count. */
 export function FiltersButton({ params, onPress }: { params: ListingParams; onPress: () => void }) {
   const count = activeFilterCount(params)
-  return <Chip label="Filters" icon={SlidersHorizontal} selected={count > 0} meta={count > 0 ? count : undefined} onPress={onPress} />
+  const tr = useTranslations('mobile.filters')
+  return <Chip label={tr('title')} icon={SlidersHorizontal} selected={count > 0} meta={count > 0 ? count : undefined} onPress={onPress} />
 }
 
 /** A Sort chip showing the current choice; opens a SortSheet. */
 export function SortButton({ value, onPress }: { value: ProductSortId; onPress: () => void }) {
-  const label = PRODUCT_SORTS.find(o => o.id === value)?.label ?? 'Sort'
-  return <Chip label={value === 'featured' ? 'Sort' : label} icon={ArrowUpDown} selected={value !== 'featured'} onPress={onPress} />
+  const tr = useTranslations('mobile.filters')
+  const opt = PRODUCT_SORTS.find(o => o.id === value)
+  const label = opt ? sortLabel(opt) : tr('sort')
+  return <Chip label={value === 'featured' ? tr('sort') : label} icon={ArrowUpDown} selected={value !== 'featured'} onPress={onPress} />
 }
 
+// A null label is "Under ₹500"; the ranges read the same in every language.
 const PRICE_PRESETS = [
-  { label: 'Under ₹500', min: '', max: '500' },
+  { label: null, min: '', max: '500' },
   { label: '₹500–₹2k', min: '500', max: '2000' },
   { label: '₹2k–₹10k', min: '2000', max: '10000' },
   { label: '₹10k+', min: '10000', max: '' },
@@ -159,7 +165,7 @@ function SortOptions({ value, onSelect }: { value: string; onSelect: (id: Produc
   return (
     <View>
       {PRODUCT_SORTS.map(opt => (
-        <Radio key={opt.id} selected={value === opt.id} label={opt.label} onSelect={() => onSelect(opt.id)} />
+        <Radio key={opt.id} selected={value === opt.id} label={sortLabel(opt)} onSelect={() => onSelect(opt.id)} />
       ))}
     </View>
   )
@@ -178,6 +184,7 @@ export function SortSheet({
   onApply: (id: ProductSortId) => void
 }) {
   const [pending, setPending] = useState<ProductSortId>(value)
+  const tr = useTranslations('mobile.filters')
   useEffect(() => {
     if (open) setPending(value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,10 +193,10 @@ export function SortSheet({
     <ModalSheet
       open={open}
       onClose={onClose}
-      title="Sort By"
+      title={tr('sortBy')}
       footer={
         <Button
-          label="Apply"
+          label={tr('apply')}
           onPress={() => {
             onApply(pending)
             onClose()
@@ -225,6 +232,7 @@ export default function FilterSheet({
   onApply: (next: ListingParams) => void
 }) {
   const [tab, setTab] = useState<'filters' | 'sort'>('filters')
+  const tr = useTranslations('mobile.filters')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [s, setS] = useState<Pending>(() => fromParams(params))
   const set = <K extends keyof Pending>(k: K, v: Pending[K]) => setS(prev => ({ ...prev, [k]: v }))
@@ -284,29 +292,29 @@ export default function FilterSheet({
     <ModalSheet
       open={open}
       onClose={onClose}
-      title={tab === 'sort' ? 'Sort By' : 'Filters'}
+      title={tab === 'sort' ? tr('sortBy') : tr('title')}
       footer={
         <View className="flex-row gap-3">
-          {hasAnyPending ? <Button label="Clear all" variant="secondary" onPress={() => setS(EMPTY)} className="flex-1" /> : null}
-          <Button label="Apply Filters" onPress={apply} className="flex-1" />
+          {hasAnyPending ? <Button label={tr('clearAll')} variant="secondary" onPress={() => setS(EMPTY)} className="flex-1" /> : null}
+          <Button label={tr('applyFilters')} onPress={apply} className="flex-1" />
         </View>
       }
     >
       <ChipGroup className="mb-5">
-        <Chip label={`Filters${count > 0 ? ` (${count})` : ''}`} selected={tab === 'filters'} onPress={() => setTab('filters')} />
-        {sortable ? <Chip label="Sort" selected={tab === 'sort'} onPress={() => setTab('sort')} /> : null}
+        <Chip label={count > 0 ? tr('titleCount', { count }) : tr('title')} selected={tab === 'filters'} onPress={() => setTab('filters')} />
+        {sortable ? <Chip label={tr('sort')} selected={tab === 'sort'} onPress={() => setTab('sort')} /> : null}
       </ChipGroup>
 
       {tab === 'filters' || !sortable ? (
         <View className="gap-6">
-          <Group title="Price Range">
+          <Group title={tr('priceRange')}>
             <ChipGroup className="mb-3">
               {PRICE_PRESETS.map(p => {
                 const on = s.minPrice === p.min && s.maxPrice === p.max && (p.min !== '' || p.max !== '')
                 return (
                   <Chip
-                    key={p.label}
-                    label={p.label}
+                    key={`${p.min}-${p.max}`}
+                    label={p.label ?? tr('priceUnder', { price: '₹500' })}
                     selected={on}
                     onPress={() => setS(prev => ({ ...prev, minPrice: on ? '' : p.min, maxPrice: on ? '' : p.max }))}
                   />
@@ -320,8 +328,8 @@ export default function FilterSheet({
                   <TextField
                     value={s[k]}
                     onChangeText={v => set(k, v.replace(/[^0-9.]/g, ''))}
-                    placeholder={i === 0 ? 'Min' : 'Max'}
-                    accessibilityLabel={i === 0 ? 'Minimum price' : 'Maximum price'}
+                    placeholder={i === 0 ? tr('min') : tr('max')}
+                    accessibilityLabel={i === 0 ? tr('minPrice') : tr('maxPrice')}
                     prefix="₹"
                     keyboardType="numeric"
                     containerClassName="min-w-0 flex-1"
@@ -331,13 +339,13 @@ export default function FilterSheet({
             </View>
           </Group>
 
-          <Group title="Availability">
-            <Checkbox checked={s.inStock} onChange={() => set('inStock', !s.inStock)} label={`In Stock only (${facets.inStockCount})`} />
-            <Checkbox checked={s.onSale} onChange={() => set('onSale', !s.onSale)} label={`On Sale (${facets.onSaleCount})`} />
+          <Group title={tr('availability')}>
+            <Checkbox checked={s.inStock} onChange={() => set('inStock', !s.inStock)} label={tr('inStockOnly', { count: facets.inStockCount })} />
+            <Checkbox checked={s.onSale} onChange={() => set('onSale', !s.onSale)} label={tr('onSale', { count: facets.onSaleCount })} />
           </Group>
 
           {offerList.length > 0 ? (
-            <Group title="Offers">
+            <Group title={tr('offers')}>
               {offerList.map(o => (
                 <Checkbox key={o.slug} checked={s.offer === o.slug} onChange={() => set('offer', s.offer === o.slug ? '' : o.slug)} label={o.title} />
               ))}
@@ -345,12 +353,12 @@ export default function FilterSheet({
           ) : null}
 
           {facets.hasRatings ? (
-            <Group title="Rating">
+            <Group title={tr('rating')}>
               {(['4', '3'] as const).map(r => (
                 <Radio
                   key={r}
                   selected={s.minRating === r}
-                  label={`${'★'.repeat(Number(r))}${'☆'.repeat(5 - Number(r))} & above`}
+                  label={tr('starsAndAbove', { stars: `${'★'.repeat(Number(r))}${'☆'.repeat(5 - Number(r))}` })}
                   onSelect={() => set('minRating', s.minRating === r ? '' : r)}
                 />
               ))}
@@ -358,7 +366,7 @@ export default function FilterSheet({
           ) : null}
 
           {facets.colors.length > 0 ? (
-            <Group title="Color">
+            <Group title={tr('color')}>
               <ChipGroup>
                 {facets.colors.map(c => (
                   <Chip
@@ -373,14 +381,14 @@ export default function FilterSheet({
             </Group>
           ) : null}
 
-          <CheckboxSection title="Grade" items={facets.grades} selected={s.grades} onToggle={v => toggle('grades', v)} />
-          <CheckboxSection title="Material" items={facets.materials} selected={s.materials} onToggle={v => toggle('materials', v)} />
-          <CheckboxSection title="Finish" items={facets.finishes} selected={s.finishes} onToggle={v => toggle('finishes', v)} />
-          <CheckboxSection title="Compliance Standard" items={facets.compliances} selected={s.compliances} onToggle={v => toggle('compliances', v)} />
-          <CheckboxSection title="Country of Origin" items={facets.origins} selected={s.origins} onToggle={v => toggle('origins', v)} />
+          <CheckboxSection title={tr('grade')} items={facets.grades} selected={s.grades} onToggle={v => toggle('grades', v)} />
+          <CheckboxSection title={tr('material')} items={facets.materials} selected={s.materials} onToggle={v => toggle('materials', v)} />
+          <CheckboxSection title={tr('finish')} items={facets.finishes} selected={s.finishes} onToggle={v => toggle('finishes', v)} />
+          <CheckboxSection title={tr('compliance')} items={facets.compliances} selected={s.compliances} onToggle={v => toggle('compliances', v)} />
+          <CheckboxSection title={tr('origin')} items={facets.origins} selected={s.origins} onToggle={v => toggle('origins', v)} />
 
           {facets.variantTypes.length > 0 ? (
-            <Group title="Variant Type">
+            <Group title={tr('variantType')}>
               <ChipGroup>
                 {facets.variantTypes.map(vt => {
                   const on = s.variantType === vt.value
@@ -407,7 +415,7 @@ export default function FilterSheet({
           ) : null}
 
           {facets.specFacets.length > 0 ? (
-            <Group title="Specifications">
+            <Group title={tr('specifications')}>
               {facets.specFacets.slice(0, 4).map(spec => (
                 <View key={spec.key} className="mb-4">
                   <Caption className="mb-2">{humanizeLabel(spec.key)}</Caption>
@@ -431,8 +439,8 @@ export default function FilterSheet({
             </Group>
           ) : null}
 
-          <Group title="Categories">
-            <Checkbox checked={s.categories.length === 0} onChange={() => set('categories', [])} label="All Categories" />
+          <Group title={tr('categories')}>
+            <Checkbox checked={s.categories.length === 0} onChange={() => set('categories', [])} label={tr('allCategories')} />
             {mainCats.map(cat => {
               const subs = subCats.filter(sc => sc.parent_category_id === cat.id)
               const on = catSelected(cat)
@@ -454,7 +462,7 @@ export default function FilterSheet({
                     {subs.length > 0 ? (
                       <IconButton
                         icon={isOpen ? ChevronUp : ChevronDown}
-                        label={`${isOpen ? 'Hide' : 'Show'} ${cat.name} subcategories`}
+                        label={isOpen ? tr('hideSubcategories', { name: cat.name }) : tr('showSubcategories', { name: cat.name })}
                         size="sm"
                         onPress={() => setExpanded(prev => ({ ...prev, [cat.id]: !prev[cat.id] }))}
                       />
@@ -472,8 +480,8 @@ export default function FilterSheet({
             })}
           </Group>
 
-          <Group title="Brands">
-            <Checkbox checked={s.brands.length === 0} onChange={() => set('brands', [])} label="All Brands" />
+          <Group title={tr('brands')}>
+            <Checkbox checked={s.brands.length === 0} onChange={() => set('brands', [])} label={tr('allBrands')} />
             {brands.map(brand => (
               <Checkbox key={brand.id} checked={brandSelected(brand)} onChange={() => toggleBrand(brand)} label={brand.name} />
             ))}

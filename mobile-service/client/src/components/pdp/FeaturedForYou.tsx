@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 import { Overline, Title } from '../../ui'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import ProductCard from '../product/ProductCard'
 import { Grid } from '../home/layout'
 import { api } from '../../api/client'
@@ -14,6 +15,7 @@ import type { CardProduct } from '../../types/home'
 type Row = Partial<CardProduct> & { handlingDays?: number } & Record<string, any>
 
 export default function FeaturedForYou() {
+  const tr = useTranslations('mobile.product')
   const userId = useAuthStore(s => s.user?.id ?? null)
   const { gstEnabled } = useStoreConfig().flags
   const { data } = useQuery({
@@ -29,8 +31,8 @@ export default function FeaturedForYou() {
     <View className="py-12">
       <View className="px-4">
         <View className="mb-6">
-          <Overline className="mb-1 text-accent-600 dark:text-accent-400">Picked for you</Overline>
-          <Title>Featured For You</Title>
+          <Overline className="mb-1 text-accent-600 dark:text-accent-400">{tr('featured.eyebrow')}</Overline>
+          <Title>{tr('featured.title')}</Title>
         </View>
         <Grid cols={2} gap={16} inset={16}>
           {rows.map((r, i) => (

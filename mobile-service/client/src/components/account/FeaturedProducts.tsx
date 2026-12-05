@@ -3,6 +3,7 @@ import { Text } from '../../ui'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'use-intl'
 import { getPopularProducts } from '../../api/account'
 import { Grid } from '../home/layout'
 import { ImageOff } from 'lucide-react-native'
@@ -13,6 +14,7 @@ import { inr } from '../../lib/format'
 // Mirror of controller-service components/visitor/FeaturedProducts.tsx ("You might also like").
 
 export default function FeaturedProducts() {
+  const tr = useTranslations('mobile.accountShared')
   const router = useRouter()
   const t = useTokens()
   const { data: products = [] } = useQuery({ queryKey: ['popular-products-4'], queryFn: getPopularProducts, staleTime: 5 * 60_000 })
@@ -20,7 +22,7 @@ export default function FeaturedProducts() {
 
   return (
     <View className="mt-8">
-      <Text accessibilityRole="header" className="text-base font-semibold text-foreground mb-3">You might also like</Text>
+      <Text accessibilityRole="header" className="text-base font-semibold text-foreground mb-3">{tr('alsoLike')}</Text>
       <Grid cols={2} gap={12}>
         {products.map(p => {
           const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
@@ -46,7 +48,7 @@ export default function FeaturedProducts() {
                 {discount > 0 && (
                   <View className="absolute top-2 right-2 bg-accent-500 px-1.5 py-0.5 rounded-full">
                     <Text className="text-[11px] font-bold text-white">
-                      {discount}% off
+                      {tr('percentOff', { percent: discount })}
                     </Text>
                   </View>
                 )}

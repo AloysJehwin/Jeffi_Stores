@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { Card, Overline, Text } from '../../ui'
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, Zap } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { api } from '../../api/client'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
 import { useTokens } from '../../theme'
@@ -17,6 +18,7 @@ const ROUTES: Record<Kind, string> = {
 
 export default function AiInsight({ kind, body, className }: { kind: Kind; body: Record<string, unknown>; className?: string }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.cart')
   const flags = useStoreConfig().flags as { aiStorefrontEnabled?: boolean; ondeviceSummaryEnabled?: boolean }
   const enabled = !!flags.aiStorefrontEnabled && !!flags.ondeviceSummaryEnabled
   const key = JSON.stringify(body)
@@ -37,8 +39,8 @@ export default function AiInsight({ kind, body, className }: { kind: Kind; body:
       <Card className={className}>
         <View className="mb-1.5 flex-row items-center gap-2">
           <Zap size={16} color={t.accent500} strokeWidth={2} />
-          <Overline className="text-foreground-secondary">Your order at a glance</Overline>
-          <Text className="ml-auto text-[11px] text-foreground-muted">AI summary</Text>
+          <Overline className="text-foreground-secondary">{tr('ai.glance')}</Overline>
+          <Text className="ml-auto text-[11px] text-foreground-muted">{tr('ai.summary')}</Text>
         </View>
         <Text className="text-sm leading-relaxed text-foreground">{text}</Text>
       </Card>
@@ -52,7 +54,7 @@ export default function AiInsight({ kind, body, className }: { kind: Kind; body:
         <Icon size={16} color={t.accent500} strokeWidth={2} />
       </View>
       <Text className="flex-1 text-sm leading-relaxed text-foreground">{text}</Text>
-      <Text className="mt-0.5 text-[11px] text-foreground-muted">AI</Text>
+      <Text className="mt-0.5 text-[11px] text-foreground-muted">{tr('ai.tag')}</Text>
     </Card>
   )
 }

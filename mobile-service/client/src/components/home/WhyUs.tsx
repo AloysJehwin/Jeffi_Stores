@@ -1,13 +1,12 @@
 import { View } from 'react-native'
 import { Card, Overline, Text } from '../../ui'
 import { useColorScheme } from 'nativewind'
+import { useTranslations } from 'use-intl'
 import { IconByName } from './Benefits'
 import { accent, primary, secondary } from '../../theme'
 import type { SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/WhyUs.tsx.
-
-const COPY = { eyebrow: 'Why us', title: 'Built for Industry' }
 
 interface WhyUsItem {
   icon: string
@@ -16,12 +15,6 @@ interface WhyUsItem {
   color: string
 }
 
-const DEFAULT_ITEMS: WhyUsItem[] = [
-  { icon: 'Zap', title: 'Fast Delivery', desc: 'Prompt dispatch and reliable delivery to your doorstep across India.', color: 'primary' },
-  { icon: 'Boxes', title: 'Wide Range', desc: 'Fasteners, power tools, electrical, welding, and hundreds of industrial categories.', color: 'accent' },
-  { icon: 'Clock', title: '24/7 Support', desc: 'Expert team always available to help you source the right product fast.', color: 'secondary' },
-]
-
 const ICON_BG = {
   primary: 'bg-primary-100 dark:bg-primary-900/30',
   accent: 'bg-accent-100 dark:bg-accent-900/30',
@@ -29,10 +22,18 @@ const ICON_BG = {
 }
 
 export default function WhyUs({ section }: SectionProps) {
+  const tr = useTranslations('mobile.home.whyUs')
   const { colorScheme } = useColorScheme()
   const dark = colorScheme === 'dark'
   const items = section.items as WhyUsItem[] | null
-  const tiles = items && items.length > 0 ? items : DEFAULT_ITEMS
+  const tiles: WhyUsItem[] =
+    items && items.length > 0
+      ? items
+      : [
+          { icon: 'Zap', title: tr('delivery.title'), desc: tr('delivery.desc'), color: 'primary' },
+          { icon: 'Boxes', title: tr('range.title'), desc: tr('range.desc'), color: 'accent' },
+          { icon: 'Clock', title: tr('support.title'), desc: tr('support.desc'), color: 'secondary' },
+        ]
 
   // text-{c}-600 dark:text-{c}-400
   const iconColor = (c: string) => {
@@ -44,10 +45,10 @@ export default function WhyUs({ section }: SectionProps) {
     <View className="bg-surface-secondary px-4 py-12">
       <View className="mb-10 items-center">
         <Overline className="mb-2 text-center text-primary-500" style={{ letterSpacing: 2 }}>
-          {section.copy.eyebrow || COPY.eyebrow}
+          {section.copy.eyebrow || tr('eyebrow')}
         </Overline>
         <Text accessibilityRole="header" className="text-center font-display text-2xl font-extrabold tracking-tight text-foreground">
-          {section.copy.title || COPY.title}
+          {section.copy.title || tr('title')}
         </Text>
       </View>
 

@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { Card, Text, TextButton } from '../../ui'
 import { useRouter } from 'expo-router'
 import { BookOpen } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import FeedMedia from './FeedMedia'
 import { SectionHeading } from './layout'
 import { absUrl, openHref } from '../../lib/links'
@@ -28,6 +29,7 @@ const safeHref = (url: string | null | undefined) => {
 export default function BlogTeaser({ section }: SectionProps) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.home')
   const items = (section.items as BlogTeaserItem[] | null) ?? []
   if (items.length === 0) return null
   const ctaUrl = safeHref(section.copy.ctaUrl)
@@ -35,7 +37,7 @@ export default function BlogTeaser({ section }: SectionProps) {
 
   return (
     <View className="bg-surface px-4 py-12">
-      <SectionHeading eyebrow={section.copy.eyebrow ?? 'Guides'} title={section.copy.title ?? 'Tips and how-tos'} />
+      <SectionHeading eyebrow={section.copy.eyebrow ?? tr('blog.eyebrow')} title={section.copy.title ?? tr('blog.title')} />
       <View className="gap-5">
         {items.map((item, i) => {
           const img = absUrl(item.imageUrl)
@@ -67,7 +69,7 @@ export default function BlogTeaser({ section }: SectionProps) {
                     {item.excerpt}
                   </Text>
                 ) : null}
-                <Text className="mt-auto pt-2 text-sm font-semibold text-accent-600 dark:text-accent-400">Read more</Text>
+                <Text className="mt-auto pt-2 text-sm font-semibold text-accent-600 dark:text-accent-400">{tr('readMore')}</Text>
               </View>
             </Card>
           )

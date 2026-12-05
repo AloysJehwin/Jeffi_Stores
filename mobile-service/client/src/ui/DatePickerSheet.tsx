@@ -5,6 +5,9 @@ import Animated, { FadeIn, FadeInLeft, FadeInRight, ZoomIn } from 'react-native-
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
+import { currentLocale } from '../i18n'
+import { calendarDate } from '../lib/format'
 import { BottomSheet } from './BottomSheet'
 import { useMotion } from './motion'
 import { useTokens } from '../theme'
@@ -12,9 +15,8 @@ import { useTokens } from '../theme'
 // The app's date picker: a sheet with a day calendar plus month and year grids (the web DatePicker's
 // three views), in its own Modal so it also opens over other modals. Dates are YYYY-MM-DD strings.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const WEEK = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+// Column headers, Sunday first. i18n-keys: mobile.ui.datePicker.weekdays.*
+const WEEK = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const
 const CELL = 44
 const WEEK_ROW = 28
 const BODY = WEEK_ROW + CELL * 6
@@ -35,15 +37,29 @@ function parseIso(v: string | undefined): Ymd | null {
   return m >= 0 && m < 12 && d >= 1 && d <= daysIn(y, m) ? { y, m, d } : null
 }
 
-/** "12 Mar 1994", "Sat, 12 Mar 1994" or "Saturday, 12 March 1994". */
+// English short names are cut from the long ones: en-IN would print "Sept".
+function monthName(m: number, short = false): string {
+  const d = new Date(2000, m, 1)
+  if (short && currentLocale() !== 'en') return calendarDate(d, { month: 'short' })
+  const long = calendarDate(d, { month: 'long' })
+  return short ? long.slice(0, 3) : long
+}
+
+function weekdayName(day: number, short: boolean): string {
+  const d = new Date(2023, 0, 1 + day) // 1 Jan 2023 was a Sunday
+  if (short && currentLocale() !== 'en') return calendarDate(d, { weekday: 'short' })
+  const long = calendarDate(d, { weekday: 'long' })
+  return short ? long.slice(0, 3) : long
+}
+
+/** "12 Mar 1994", "Sat, 12 Mar 1994" or "Saturday, 12 March 1994", in the app's language. */
 export function formatDate(v: string, style: 'short' | 'medium' | 'long' = 'short'): string {
   const p = parseIso(v)
   if (!p) return ''
-  const month = style === 'long' ? MONTHS[p.m] : MONTHS[p.m].slice(0, 3)
-  const base = `${p.d} ${month} ${p.y}`
+  const base = `${p.d} ${monthName(p.m, style !== 'long')} ${p.y}`
   if (style === 'short') return base
-  const wd = DAY_NAMES[new Date(Date.UTC(p.y, p.m, p.d)).getUTCDay()]
-  return `${style === 'long' ? wd : wd.slice(0, 3)}, ${base}`
+  const wd = weekdayName(new Date(Date.UTC(p.y, p.m, p.d)).getUTCDay(), style !== 'long')
+  return `${wd}, ${base}`
 }
 
 type PickerProps = {
@@ -61,6 +77,7 @@ type PickerProps = {
 /** A pressable field that opens the picker; `children` draws the field (it gets whether the sheet is open). */
 export function DateField({ children, ...props }: PickerProps & { children: (open: boolean) => ReactNode }) {
   const [open, setOpen] = useState(false)
+  const tr = useTranslations('mobile.ui')
   return (
     <>
       <Pressable
@@ -69,8 +86,8 @@ export function DateField({ children, ...props }: PickerProps & { children: (ope
           setOpen(true)
         }}
         accessibilityRole="button"
-        accessibilityLabel={`${props.title}, ${props.value ? formatDate(props.value, 'long') : 'not set'}`}
-        accessibilityHint="Opens a calendar"
+        accessibilityLabel={props.value ? `${props.title}, ${formatDate(props.value, 'long')}` : tr('datePicker.fieldNotSet', { title: props.title })}
+        accessibilityHint={tr('datePicker.opensCalendar')}
       >
         {children(open)}
       </Pressable>
@@ -97,6 +114,8 @@ export function DatePickerSheet({ open, onClose, ...props }: PickerProps & { ope
 
 function Picker({ value, onChange, title, min, max, defaultView, startWith = 'day', onClose }: PickerProps & { onClose: () => void }) {
   const t = useTokens()
+  const tr = useTranslations('mobile.ui')
+  const common = useTranslations('common')
   const { animate } = useMotion()
   const insets = useSafeAreaInsets()
   const now = new Date()
@@ -158,7 +177,7 @@ function Picker({ value, onChange, title, min, max, defaultView, startWith = 'da
     setView(to)
   }
 
-  const hint = mode === 'year' ? 'Pick the year' : mode === 'month' ? 'Pick the month' : 'Pick the day'
+  const hint = mode === 'year' ? tr('datePicker.pickYear') : mode === 'month' ? tr('datePicker.pickMonth') : tr('datePicker.pickDay')
   return (
     <View style={{ paddingBottom: insets.bottom + 4 }}>
       <View className="flex-row items-start gap-3 pt-1">
@@ -168,19 +187,19 @@ function Picker({ value, onChange, title, min, max, defaultView, startWith = 'da
             {sel ? formatDate(sel, 'medium') : hint}
           </Text>
         </View>
-        <Pressable onPress={onClose} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close" className="h-9 w-9 items-center justify-center rounded-full bg-surface-secondary">
+        <Pressable onPress={onClose} hitSlop={6} accessibilityRole="button" accessibilityLabel={common('actions.close')} className="h-9 w-9 items-center justify-center rounded-full bg-surface-secondary">
           <X size={18} color={t.foregroundSecondary} strokeWidth={2} />
         </Pressable>
       </View>
 
       <View className="mt-4 flex-row items-center gap-2">
-        <ModeChip label={MONTHS[view.m]} active={mode === 'month'} onPress={() => setMode(mode === 'month' ? 'day' : 'month')} />
+        <ModeChip label={monthName(view.m)} active={mode === 'month'} onPress={() => setMode(mode === 'month' ? 'day' : 'month')} />
         <ModeChip label={String(view.y)} active={mode === 'year'} onPress={() => setMode(mode === 'year' ? 'day' : 'year')} />
         <View className="flex-1" />
         {mode === 'day' ? (
           <>
-            <RoundButton icon="chevronLeft" label="Previous month" disabled={!canPrev} onPress={() => go(-1)} />
-            <RoundButton icon="chevronRight" label="Next month" disabled={!canNext} onPress={() => go(1)} />
+            <RoundButton icon="chevronLeft" label={tr('datePicker.previousMonth')} disabled={!canPrev} onPress={() => go(-1)} />
+            <RoundButton icon="chevronRight" label={tr('datePicker.nextMonth')} disabled={!canNext} onPress={() => go(1)} />
           </>
         ) : null}
       </View>
@@ -200,8 +219,8 @@ function Picker({ value, onChange, title, min, max, defaultView, startWith = 'da
                   return (
                     <Tile
                       key={i}
-                      label={MONTHS[i].slice(0, 3)}
-                      a11y={`${MONTHS[i]} ${view.y}`}
+                      label={monthName(i, true)}
+                      a11y={`${monthName(i)} ${view.y}`}
                       on={on}
                       current={!on && i === view.m}
                       disabled={monthOff(view.y, i)}
@@ -240,6 +259,8 @@ function DayGrid({
   onPick: (d: number) => void
 }) {
   const { animate } = useMotion()
+  const tr = useTranslations('mobile.ui')
+  const month = monthName(m)
   const lead = new Date(Date.UTC(y, m, 1)).getUTCDay()
   const cells: (number | null)[] = Array.from({ length: 42 }, (_, i) => {
     const d = i - lead + 1
@@ -250,7 +271,7 @@ function DayGrid({
       <View className="flex-row">
         {WEEK.map(w => (
           <Text key={w} className="flex-1 text-center text-xs font-semibold text-foreground-muted" style={{ lineHeight: WEEK_ROW }}>
-            {w}
+            {tr(`datePicker.weekdays.${w}`)}
           </Text>
         ))}
       </View>
@@ -268,7 +289,7 @@ function DayGrid({
                 onPress={() => onPick(d)}
                 disabled={off}
                 accessibilityRole="button"
-                accessibilityLabel={`${d} ${MONTHS[m]} ${y}`}
+                accessibilityLabel={`${d} ${month} ${y}`}
                 accessibilityState={{ selected: on, disabled: off }}
                 className="flex-1 items-center justify-center"
                 style={{ height: CELL }}

@@ -3,15 +3,19 @@ import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { Trash2, TriangleAlert } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
 import { useRequireAuth, useSignOut } from '../../src/components/account/hooks'
 import { checkAccountDeletion, deleteAccount, type DeletionBlocker } from '../../src/api/account'
 import { BodySmall, Button, Card, confirm, notify, Notice, Screen, Skeleton, Text, TextButton, TextField } from '../../src/ui'
 
 // Account deletion, as on the web account page (controller-service components/visitor/account/DeleteAccountCard.tsx).
 
-const DELETED = ['Profile, phone and date of birth', 'Saved addresses', 'Cart and wishlist', 'Reviews and their photos', 'Loyalty points and referrals', 'Search history and sign-in sessions']
+// i18n-keys: mobile.deleteAccount.items.*
+const DELETED = ['profile', 'addresses', 'cart', 'reviews', 'loyalty', 'history']
 
 export default function DeleteAccountScreen() {
+  const tr = useTranslations('mobile.deleteAccount')
+  const common = useTranslations('common')
   useRequireAuth()
   const router = useRouter()
   const signOut = useSignOut()
@@ -23,7 +27,7 @@ export default function DeleteAccountScreen() {
   const ready = typed === 'DELETE' && !blockers.length && !busy
 
   async function askToDelete() {
-    if (await confirm({ title: 'Delete your account?', message: 'This cannot be undone.', confirmLabel: 'Delete', destructive: true })) run()
+    if (await confirm({ title: tr('confirmTitle'), message: tr('confirmMessage'), confirmLabel: common('actions.delete'), destructive: true })) run()
   }
 
   async function run() {
@@ -32,37 +36,35 @@ export default function DeleteAccountScreen() {
       const res = await deleteAccount()
       if (!res.ok) {
         if (res.data.blockers) setLate(res.data.blockers)
-        notify('Could not delete your account', res.data.error || 'Please try again.')
+        notify(tr('failedTitle'), res.data.error || tr('tryAgain'))
         return
       }
       await signOut()
       router.replace('/')
-      notify('Account deleted', 'Your account and personal data have been deleted.')
+      notify(tr('deletedTitle'), tr('deletedMessage'))
     } catch {
-      notify('Network error', 'Please check your connection and try again.')
+      notify(tr('networkTitle'), tr('networkMessage'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Screen title="Delete account" mode="keyboard" contentClassName="gap-4">
+    <Screen title={tr('title')} mode="keyboard" contentClassName="gap-4">
       <Card className="gap-3">
-        <BodySmall>This permanently deletes:</BodySmall>
+        <BodySmall>{tr('intro')}</BodySmall>
         <View className="gap-1.5">
           {DELETED.map(item => (
             <View key={item} className="flex-row gap-2">
               <Text className="text-sm text-foreground-muted">•</Text>
-              <Text className="flex-1 text-sm text-foreground">{item}</Text>
+              <Text className="flex-1 text-sm text-foreground">{tr(`items.${item}`)}</Text>
             </View>
           ))}
         </View>
         {!!data?.retainedOrders && (
-          <BodySmall>
-            Your {data.retainedOrders} order{data.retainedOrders > 1 ? 's' : ''} and invoices stay on record for tax law, without your email or phone.
-          </BodySmall>
+          <BodySmall>{tr('retained', { count: Number(data.retainedOrders) })}</BodySmall>
         )}
-        <TextButton label="Read the full policy" onPress={() => Linking.openURL('https://jeffistores.in/legal/account-deletion')} />
+        <TextButton label={tr('policy')} onPress={() => Linking.openURL('https://jeffistores.in/legal/account-deletion')} />
       </Card>
 
       {isLoading ? (
@@ -84,8 +86,8 @@ export default function DeleteAccountScreen() {
         </Notice>
       ) : (
         <View className="gap-4">
-          <TextField label="Type DELETE to confirm" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" />
-          <Button label="Delete my account" icon={Trash2} variant="destructive" loading={busy} disabled={!ready} haptics onPress={askToDelete} />
+          <TextField label={tr('typeLabel')} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" />
+          <Button label={tr('button')} icon={Trash2} variant="destructive" loading={busy} disabled={!ready} haptics onPress={askToDelete} />
         </View>
       )}
     </Screen>

@@ -1,4 +1,5 @@
 import { createOrderDraft } from '../../api/orders'
+import { getTranslations } from '../../i18n'
 import type { ExistingOrder, PlaceOrderRequest } from './checkoutStore'
 
 export type DraftResult = { ok: true; draftToken: string } | { ok: false; error: string; existing: ExistingOrder | null }
@@ -12,13 +13,14 @@ export async function createDraftForRequest(r: PlaceOrderRequest): Promise<Draft
     couponId: r.couponId,
     ...(r.intent ? { intent: r.intent } : {}),
   })
+  const tr = getTranslations('mobile.checkout')
   if (draft.status === 409 && draft.data.existingOrderId) {
     return {
       ok: false,
-      error: draft.data.error || 'You have an unpaid order.',
+      error: draft.data.error || tr('unpaidOrder'),
       existing: { id: draft.data.existingOrderId, orderNumber: draft.data.existingOrderNumber || '' },
     }
   }
-  if (!draft.ok || !draft.data.draftToken) return { ok: false, error: draft.data.error || 'Failed to start payment', existing: null }
+  if (!draft.ok || !draft.data.draftToken) return { ok: false, error: draft.data.error || tr('paymentStartFailed'), existing: null }
   return { ok: true, draftToken: draft.data.draftToken }
 }

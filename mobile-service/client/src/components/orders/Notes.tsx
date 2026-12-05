@@ -1,16 +1,19 @@
 import { Linking, Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
 import { Mic } from 'lucide-react-native'
+import { useTranslations } from 'use-intl'
+import { fmtDate } from '../../lib/format'
 import { absUrl } from '../../lib/links'
 import { BodySmall, Button, Card, Caption, Heading, Text } from '../../ui'
 import type { Order } from './shared'
 
 /** Sketches, measurements and voice notes the store shared on the order. */
 export function StoreNotes({ notes }: { notes: NonNullable<Order['sharedNotes']> }) {
+  const tr = useTranslations('mobile.orders')
   return (
     <Card>
-      <Heading>Notes from the store</Heading>
-      <Caption className="mb-4 mt-0.5">Sketches, measurements and messages our team shared with you for this order.</Caption>
+      <Heading>{tr('notes.storeTitle')}</Heading>
+      <Caption className="mb-4 mt-0.5">{tr('notes.storeSubtitle')}</Caption>
       <View className="gap-3">
         {notes.map(n => (
           <View key={n.id} className="rounded-field bg-surface p-4">
@@ -21,7 +24,7 @@ export function StoreNotes({ notes }: { notes: NonNullable<Order['sharedNotes']>
                 {n.attachments
                   .filter(x => x.kind === 'image')
                   .map(x => (
-                    <Pressable key={x.id} accessibilityRole="imagebutton" accessibilityLabel="Open image" onPress={() => Linking.openURL(absUrl(x.url) ?? x.url)}>
+                    <Pressable key={x.id} accessibilityRole="imagebutton" accessibilityLabel={tr('notes.openImage')} onPress={() => Linking.openURL(absUrl(x.url) ?? x.url)}>
                       <Image source={{ uri: absUrl(x.thumbnailUrl || x.url) ?? undefined }} style={{ width: 96, height: 96, borderRadius: 12 }} contentFit="cover" />
                     </Pressable>
                   ))}
@@ -31,10 +34,10 @@ export function StoreNotes({ notes }: { notes: NonNullable<Order['sharedNotes']>
               ?.filter(x => x.kind === 'audio')
               .map(x => (
                 <View key={x.id} className="mt-3">
-                  <Button label="Play voice note" icon={Mic} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(absUrl(x.url) ?? x.url)} />
+                  <Button label={tr('notes.playVoice')} icon={Mic} variant="secondary" size="sm" block={false} onPress={() => Linking.openURL(absUrl(x.url) ?? x.url)} />
                 </View>
               ))}
-            <Caption className="mt-2">{new Date(n.createdAt).toLocaleString('en-IN')}</Caption>
+            <Caption className="mt-2">{fmtDate(n.createdAt, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}</Caption>
           </View>
         ))}
       </View>
@@ -44,9 +47,10 @@ export function StoreNotes({ notes }: { notes: NonNullable<Order['sharedNotes']>
 
 /** The customer's own note on the order. */
 export function OrderNote({ notes }: { notes: string }) {
+  const tr = useTranslations('mobile.orders')
   return (
     <Card>
-      <Heading className="mb-2">Order Notes</Heading>
+      <Heading className="mb-2">{tr('notes.orderTitle')}</Heading>
       <BodySmall>{notes}</BodySmall>
     </Card>
   )

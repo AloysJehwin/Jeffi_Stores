@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useTranslations } from 'use-intl'
 import { googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp, type OtpChannel } from '../../src/api/auth'
 import { businessGoogle } from '../../src/api/business'
 import { AuthScreen, GoogleRow, TermsNote } from '../../src/components/account/AuthScreen'
@@ -15,6 +16,9 @@ import { Button, FieldError, Notice, PhoneField, Text, TextField } from '../../s
 
 export default function BusinessLoginScreen() {
   const router = useRouter()
+  const tr = useTranslations('mobile.auth')
+  const shared = useTranslations('mobile.accountShared')
+  const common = useTranslations('common')
   useLeaveIfSignedIn('business')
   const params = useLocalSearchParams<{ email?: string; notice?: string }>()
   const flags = useFeatureFlags()
@@ -36,8 +40,8 @@ export default function BusinessLoginScreen() {
   async function handleContinue() {
     setError('')
     const address = email.trim()
-    if (!/^\S+@\S+\.\S+$/.test(address)) return setError('Enter a valid email address')
-    if (channel !== 'email' && phone.length !== 10) return setError('Enter a valid 10-digit mobile number')
+    if (!/^\S+@\S+\.\S+$/.test(address)) return setError(common('validation.email'))
+    if (channel !== 'email' && phone.length !== 10) return setError(shared('errors.invalidMobile'))
     setIsLoading(true)
     try {
       const res = await requestOtp({
@@ -60,7 +64,7 @@ export default function BusinessLoginScreen() {
           router.replace({ pathname: '/(auth)/business-signup', params: { email: address } })
           return
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || shared('errors.sendOtpFailed'))
       }
       router.push({
         pathname: '/(auth)/otp',
@@ -74,7 +78,7 @@ export default function BusinessLoginScreen() {
         },
       })
     } catch (err: any) {
-      setError(err?.message || 'Failed to send OTP')
+      setError(err?.message || shared('errors.sendOtpFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -88,7 +92,7 @@ export default function BusinessLoginScreen() {
       if (!idToken) return
       const res = await businessGoogle(idToken)
       const data = res.data
-      if (!res.ok) throw new Error(data.error || 'Google sign-in failed')
+      if (!res.ok) throw new Error(data.error || tr('errors.googleFailed'))
       if (data.newUser && data.profile) {
         setPendingGoogle({ idToken, profile: data.profile })
         router.replace({ pathname: '/(auth)/business-signup', params: { google: '1' } })
@@ -103,20 +107,20 @@ export default function BusinessLoginScreen() {
       if (!user.phone || needsPolicy) setPhoneModal({ requiresPolicy: needsPolicy })
       else done()
     } catch (err: any) {
-      setError(err?.message || 'Google sign-in failed')
+      setError(err?.message || tr('errors.googleFailed'))
     } finally {
       setGoogleLoading(false)
     }
   }
 
   return (
-    <AuthScreen title="Business sign in" subtitle="Sign in to your business account for trade prices, quotes and GST invoices.">
+    <AuthScreen title={tr('business.signInTitle')} subtitle={tr('business.signInSubtitle')}>
       {params.notice === 'already_registered' && (
-        <Notice className="mb-4">This email already has a business account. Sign in to continue.</Notice>
+        <Notice className="mb-4">{tr('business.alreadyRegistered')}</Notice>
       )}
       <View className="gap-4">
         <TextField
-          label="Business email"
+          label={tr('business.email')}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -129,13 +133,13 @@ export default function BusinessLoginScreen() {
           returnKeyType="done"
           onSubmitEditing={handleContinue}
         />
-        {channels.length > 1 && <ChannelChips label="Get the code on" options={channels} value={channel} onChange={setChannel} />}
+        {channels.length > 1 && <ChannelChips label={tr('getCodeOn')} options={channels} value={channel} onChange={setChannel} />}
         {channel !== 'email' && (
           <PhoneField
-            label="Registered mobile number"
+            label={tr('business.registeredMobile')}
             value={phone}
             onChange={setPhone}
-            placeholder="Mobile number"
+            placeholder={tr('mobileNumber')}
             keyboardType="number-pad"
             returnKeyType="done"
             onSubmitEditing={handleContinue}
@@ -143,25 +147,31 @@ export default function BusinessLoginScreen() {
         )}
 
         <FieldError message={error} />
-        <Button label="Continue" loadingLabel="Sending code…" loading={isLoading} onPress={handleContinue} />
+        <Button label={common('actions.continue')} loadingLabel={tr('sendingCode')} loading={isLoading} onPress={handleContinue} />
 
-        {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label="Continue with Google" loading={googleLoading} onPress={handleGoogle} />}
+        {!!GOOGLE_WEB_CLIENT_ID && <GoogleRow label={tr('continueGoogle')} loading={googleLoading} onPress={handleGoogle} />}
 
         <Text className="text-center text-sm text-foreground-secondary">
-          New business?{' '}
-          <Text
-            accessibilityRole="link"
-            className="font-semibold text-accent-600 dark:text-accent-400"
-            onPress={() => router.replace({ pathname: '/(auth)/business-signup', params: email.trim() ? { email: email.trim() } : {} })}
-          >
-            Apply for an account
-          </Text>
+          {tr.rich('business.newBusiness', {
+            link: chunks => (
+              <Text
+                accessibilityRole="link"
+                className="font-semibold text-accent-600 dark:text-accent-400"
+                onPress={() => router.replace({ pathname: '/(auth)/business-signup', params: email.trim() ? { email: email.trim() } : {} })}
+              >
+                {chunks}
+              </Text>
+            ),
+          })}
         </Text>
         <Text className="text-center text-sm text-foreground-secondary">
-          Shopping for yourself?{' '}
-          <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/login')}>
-            Customer sign in
-          </Text>
+          {tr.rich('business.shopping', {
+            link: chunks => (
+              <Text accessibilityRole="link" className="font-semibold text-accent-600 dark:text-accent-400" onPress={() => router.replace('/(auth)/login')}>
+                {chunks}
+              </Text>
+            ),
+          })}
         </Text>
         <TermsNote />
       </View>
@@ -169,7 +179,7 @@ export default function BusinessLoginScreen() {
       {phoneModal && (
         <PhoneVerifyModal
           requiresPolicy={phoneModal.requiresPolicy}
-          title={phoneModal.requiresPolicy ? 'Almost there' : undefined}
+          title={phoneModal.requiresPolicy ? tr('almostThere') : undefined}
           onVerified={() => {
             setPhoneModal(null)
             done()
