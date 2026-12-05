@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     }
     const otp = generateOTP()
     await storeOTP(key, otp)
-    await sendAdminOTPEmail(email, otp)
+    await sendAdminOTPEmail(email, otp, undefined, { anyAccount: true })
     await recordSendOtp(key)
     return NextResponse.json({
       message: 'A verification code has been sent to your email.',

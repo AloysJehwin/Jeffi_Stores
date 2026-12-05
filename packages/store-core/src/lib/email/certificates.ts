@@ -1,5 +1,6 @@
 import 'server-only'
 import { sendAuditedMail, mailShell, storeName, adminMailFrom, currentAdminBaseUrl } from './shared'
+import { mailFor } from './recipient'
 
 // Admin certs are delivered ONLY via the certificate portal (#487): the .p12/password are never
 // attached to mail. This keeps the old call signature (callers still pass the blob) but ignores it
@@ -34,40 +35,41 @@ export async function sendCertInviteEmail(
   const platformDomain = process.env.PLATFORM_DOMAIN || 'jeffistores.in'
   const controller = !!opts?.controller && !tenant
   const headerName = controller ? 'Jeffi Controller' : tenant ? tenant.storeName : storeName()
-  const subject = controller ? 'Access your Jeffi Controller certificate' : `Access your admin certificate for ${headerName}`
+  // A tenant invite goes to the store's owner, from provisioning.
+  const m = await mailFor('email', { kind: controller ? 'controller' : tenant ? 'owner' : 'staff', email })
+  const { t } = m
+  const subject = controller ? t('certificate.subjectController') : t('certificate.subject', { store: headerName })
   const esc = (s: string) => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] as string)
-  const intro = controller
-    ? `To sign in to the controller at controller.${platformDomain} you need your client certificate. Download it once from
-         the certificate portal; it is never sent as an attachment.`
-    : `To administer the store you need your admin certificate. For security we no longer send
-         it as an attachment. Instead, download it once from the certificate portal.`
+  const strong = (chunks: string) => `<strong>${chunks}</strong>`
+  const intro = controller ? t('certificate.introController', { domain: platformDomain }) : t('certificate.intro')
   const html = mailShell({
     brand: headerName,
-    kicker: controller ? 'Controller Access' : 'Admin Panel Access',
-    title: controller ? `You've been added to the Jeffi Controller` : `You've been added as ${role} to ${headerName}`,
+    ...m.frame,
+    kicker: t(`certificate.${controller ? 'kickerController' : 'kicker'}`),
+    title: controller ? t('certificate.titleController') : t('certificate.title', { role, store: headerName }),
     content: `
       <p>${intro}</p>
 
       <div class="cta">
-        <a href="${portalUrl}" class="button">Open the certificate portal</a>
+        <a href="${portalUrl}" class="button">${t('certificate.open')}</a>
       </div>
 
       <div class="info">
-        <strong>How it works</strong>
+        <strong>${t('certificate.how')}</strong>
         <ol style="margin: 8px 0 0 0; padding-left: 20px;">
-          <li>Sign in as <strong>${esc(email)}</strong>: with Google if it is a Google account, or with the one-time code the portal emails to it.</li>
-          <li>You will see your certificate and can download it a single time.</li>
-          <li>Save the <code>.p12</code> file and the import password it shows you somewhere safe.</li>
+          <li>${t.markup('certificate.step1', { email: esc(email), strong })}</li>
+          <li>${t('certificate.step2')}</li>
+          <li>${t.markup('certificate.step3', { code: chunks => `<code>${chunks}</code>` })}</li>
         </ol>
       </div>
 
-      <p class="muted">If the button doesn't work, go to <a href="${portalUrl}" style="color:#2563eb;">${portalUrl}</a></p>
+      <p class="muted">${t.markup('certificate.fallback', { url: portalUrl, link: chunks => `<a href="${portalUrl}" style="color:#2563eb;">${chunks}</a>` })}</p>
     `,
     footerLines: tenant
       ? []
       : [
           'SANJAY GANTHI CHOWK, STATION ROAD<br>RAIPUR, CHHATTISGARH-490092',
-          `Phone: +91 96853 54099 | Email: ${process.env.ADMIN_EMAIL || `admin@${platformDomain}`}`,
+          t('certificate.footerContact', { email: process.env.ADMIN_EMAIL || `admin@${platformDomain}` }),
         ],
   })
   try {
@@ -79,6 +81,7 @@ export async function sendCertInviteEmail(
       attachments: [],
       kind: 'admin_notification',
       templateName: 'admin_cert_invite',
+      locale: m.locale,
     })
     return { success: true, messageId: info.messageId }
   } catch (error) {
