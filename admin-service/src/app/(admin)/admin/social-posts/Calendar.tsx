@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Badge, Empty, Section, api, btnGhost } from '@/components/admin/channels/ui'
 import PostGroup from './PostGroup'
@@ -11,7 +13,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { STATUS_TONE, dayKey, groupPosts, label, type Post } from './shared'
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 /** Monday-start grid covering the month. */
 function monthGrid(month: Date): Date[] {
@@ -22,6 +24,8 @@ function monthGrid(month: Date): Date[] {
 }
 
 export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAdd?: (at: string) => void }) {
+  const t = useTranslations('admin.marketing')
+  const locale = useLocale()
   const phone = useIsMobile()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [month, setMonth] = useState(() => {
@@ -32,7 +36,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
   const [error, setError] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
-  const reload = useCallback(() => setTick(t => t + 1), [])
+  const reload = useCallback(() => setTick(n => n + 1), [])
 
   const cells = useMemo(() => monthGrid(month), [month])
 
@@ -42,9 +46,9 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
     to.setDate(to.getDate() + 1)
     setError(null)
     api<{ posts: Post[] }>(`/api/admin/social-posts?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`).then(r =>
-      r.ok ? setPosts(r.data.posts ?? []) : setError(r.data.error || 'Could not load posts')
+      r.ok ? setPosts(r.data.posts ?? []) : setError(r.data.error || t('socialPosts.calendar.loadFailed'))
     )
-  }, [cells, reloadKey, tick])
+  }, [cells, reloadKey, tick, t])
 
   const groups = useMemo(() => groupPosts(posts ?? []), [posts])
   const byDay = useMemo(() => {
@@ -65,14 +69,14 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
 
   return (
     <Section
-      title={month.toLocaleString('en-IN', { month: 'long', year: 'numeric' })}
+      title={formatDate(Date.UTC(month.getFullYear(), month.getMonth(), 1), locale, { month: 'long', year: 'numeric' }, 'UTC')}
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton icon={ChevronLeft} label="Previous month" onClick={() => shift(-1)} />
+          <IconButton icon={ChevronLeft} label={t('socialPosts.calendar.previousMonth')} onClick={() => shift(-1)} />
           <button type="button" className={`${btnGhost} max-md:relative max-md:hit-44`} onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
-            Today
+            {t('socialPosts.calendar.today')}
           </button>
-          <IconButton icon={ChevronRight} label="Next month" onClick={() => shift(1)} />
+          <IconButton icon={ChevronRight} label={t('socialPosts.calendar.nextMonth')} onClick={() => shift(1)} />
           <div className="flex max-md:hidden h-control w-fit gap-0.5 p-0.5 bg-surface border border-border-default rounded-lg">
             {(['month', 'list'] as const).map(v => (
               <button
@@ -81,7 +85,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                 onClick={() => setView(v)}
                 className={`flex items-center px-3 text-xs font-medium rounded-md ${view === v ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
               >
-                {v === 'month' ? 'Month' : 'List'}
+                {v === 'month' ? t('socialPosts.calendar.month') : t('socialPosts.calendar.list')}
               </button>
             ))}
           </div>
@@ -106,7 +110,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
             ))}
           </div>
         ) : (
-          <Empty msg="No posts this month." />
+          <Empty msg={t('socialPosts.calendar.noPosts')} />
         )
       ) : (
         <div className="space-y-4">
@@ -114,7 +118,8 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
             <div className="grid grid-cols-7 sm:min-w-[700px] border-l border-t border-border-default">
               {WEEKDAYS.map(w => (
                 <div key={w} className="min-w-0 px-1 sm:px-2 py-1 text-center sm:text-left text-xs text-foreground-muted border-r border-b border-border-default bg-surface-secondary">
-                  {w}
+                  {/* i18n-keys: admin.marketing.socialPosts.weekdays.* */}
+                  {t(`socialPosts.weekdays.${w}`)}
                 </div>
               ))}
               {cells.map(c => {
@@ -131,7 +136,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                     <span className={`text-xs ${k === todayKey ? 'font-bold text-accent-500' : ''}`}>{c.getDate()}</span>
                     <span className="flex min-w-0 flex-row flex-wrap gap-1 sm:flex-col">
                       {items.slice(0, 3).map(g => {
-                        const time = new Date(g[0].scheduled_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' })
                         const platforms = g.map(p => label(p.platform)).join(', ')
                         return (
                           <span key={g[0].group_id ?? g[0].id} className="block min-w-0 text-[11px] leading-tight sm:truncate" title={`${time} ${platforms}`}>
@@ -142,7 +147,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                         )
                       })}
                     </span>
-                    {items.length > 3 && <span className="hidden sm:block text-[11px] text-foreground-muted">+{items.length - 3} more</span>}
+                    {items.length > 3 && <span className="hidden sm:block text-[11px] text-foreground-muted">{t('socialPosts.calendar.more', { count: items.length - 3 })}</span>}
                   </button>
                 )
               })}
@@ -153,7 +158,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
               {selected.length ? (
                 selected.map(g => <PostGroup key={g[0].group_id ?? g[0].id} posts={g} onChange={reload} />)
               ) : (
-                <Empty msg="Nothing scheduled that day." />
+                <Empty msg={t('socialPosts.calendar.nothingThatDay')} />
               )}
             </div>
           )}

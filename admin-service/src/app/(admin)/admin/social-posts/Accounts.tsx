@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Unplug } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import { useToast } from '@/contexts/ToastContext'
@@ -26,7 +27,8 @@ const TARGET_FIELD: Record<string, { label: string; placeholder: string }> = {
   linkedin: { label: 'Organization URN', placeholder: 'urn:li:organization:12345' },
   x: { label: 'User ID', placeholder: '1234567890' },
 }
-const targetField = (network: string) => TARGET_FIELD[network] ?? { label: 'Target ID', placeholder: '' }
+// The labels above are the platforms' own field names; only the fallback is translated.
+const targetField = (network: string, fallback: string) => TARGET_FIELD[network] ?? { label: fallback, placeholder: '' }
 
 /** The own-app family each network signs in with; Business Profile and YouTube share one Google client. */
 const APP_FAMILY: Record<string, OwnAppFamily> = { gbp: 'google', youtube: 'google', pinterest: 'pinterest', linkedin: 'linkedin', x: 'x' }
@@ -40,6 +42,7 @@ export default function Accounts({
   autoPick: string | null
   onChange: () => void
 }) {
+  const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [picking, setPicking] = useState<string | null>(autoPick)
@@ -55,20 +58,20 @@ export default function Accounts({
     setBusy(network)
     const r = await api(`/api/admin/social/networks/${network}`, { method: 'DELETE' })
     setBusy(null)
-    if (!r.ok) showToast(r.data.error || 'Could not disconnect', 'error')
+    if (!r.ok) showToast(r.data.error || t('socialPosts.accounts.disconnectFailed'), 'error')
     else {
-      showToast('Disconnected', 'success')
+      showToast(t('socialPosts.accounts.disconnected'), 'success')
       setNotice(({ [network]: _, ...rest }) => rest)
     }
     onChange()
   }
 
-  if (!networks) return <LoadingSection title="Connected accounts" lines={7} />
+  if (!networks) return <LoadingSection title={t('socialPosts.accounts.title')} lines={7} />
   // One shared Google panel, under the last Google-signed network row.
   const lastGoogle = networks.filter(n => APP_FAMILY[n.network] === 'google').pop()?.network
 
   return (
-    <Section title="Connected accounts">
+    <Section title={t('socialPosts.accounts.title')}>
       <ul className="divide-y divide-border-default">
         {networks.map(n => {
           const meta = META.has(n.network)
@@ -76,21 +79,26 @@ export default function Accounts({
             <li key={n.network} className="py-3 space-y-2">
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-sm font-medium w-40">{n.label}</span>
-                <Badge tone={STATUS_TONE[n.status] ?? 'red'}>{n.status.replace('_', ' ')}</Badge>
+                {/* i18n-keys: admin.marketing.socialPosts.accounts.status.* */}
+                <Badge tone={STATUS_TONE[n.status] ?? 'red'}>{t.has(`socialPosts.accounts.status.${n.status}`) ? t(`socialPosts.accounts.status.${n.status}`) : n.status.replace('_', ' ')}</Badge>
                 {n.status !== 'not_connected' && n.via === 'manual' && (
-                  <Badge>{n.ownApp ? 'manual, own app' : 'manual'}</Badge>
+                  <Badge>{n.ownApp ? t('socialPosts.accounts.manualOwnApp') : t('socialPosts.accounts.manual')}</Badge>
                 )}
                 {n.target && <span className="min-w-0 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{n.target}</span>}
-                {n.tokenExpiry && <span className="text-xs text-foreground-muted">expires {when(n.tokenExpiry)}</span>}
+                {n.tokenExpiry && <span className="text-xs text-foreground-muted">{t('socialPosts.accounts.expires', { time: when(n.tokenExpiry) })}</span>}
                 <span className="text-xs text-foreground-muted">
-                  {[n.features.insights && 'insights', n.features.inbox && 'inbox', n.features.reply && 'replies']
+                  {[
+                    n.features.insights && t('socialPosts.accounts.features.insights'),
+                    n.features.inbox && t('socialPosts.accounts.features.inbox'),
+                    n.features.reply && t('socialPosts.accounts.features.replies'),
+                  ]
                     .filter(Boolean)
                     .join(', ')}
                 </span>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   {meta ? (
                     <span className="text-xs text-foreground-muted">
-                      Connect or change with the Facebook and Instagram button at the top of the page.
+                      {t('socialPosts.accounts.metaNote')}
                     </span>
                   ) : canWrite ? (
                     <>
@@ -100,7 +108,7 @@ export default function Accounts({
                           className={btnGhost}
                           onClick={() => setPicking(p => (p === n.network ? null : n.network))}
                         >
-                          Choose where to post
+                          {t('socialPosts.accounts.chooseWhere')}
                         </button>
                       )}
                       <button
@@ -108,21 +116,21 @@ export default function Accounts({
                         className={btnGhost}
                         onClick={() => setManual(m => (m === n.network ? null : n.network))}
                       >
-                        Enter credentials
+                        {t('socialPosts.accounts.enterCredentials')}
                       </button>
                       {n.configured && (
                         <a
                           href={`/api/admin/social/networks/${n.network}/connect`}
                           className={n.status === 'connected' ? btnGhost : btnPrimary}
                         >
-                          {n.status === 'not_connected' ? 'Connect' : 'Reconnect'}
+                          {n.status === 'not_connected' ? t('socialPosts.accounts.connect') : t('socialPosts.accounts.reconnect')}
                         </a>
                       )}
                       {n.status !== 'not_connected' && (
                         <IconButton
                           icon={Unplug}
                           variant="danger"
-                          label="Disconnect"
+                          label={t('socialPosts.accounts.disconnect')}
                           busy={busy === n.network}
                           onClick={() => disconnect(n.network)}
                         />
@@ -133,15 +141,18 @@ export default function Accounts({
               </div>
               {!meta && !n.configured && (
                 <div className="text-xs text-foreground-muted rounded-lg bg-surface-secondary p-2 space-y-1">
-                  <p>{n.label} sign-in is not set up on this platform yet. You can add your own app below.</p>
+                  <p>{t('socialPosts.accounts.notSetUp', { name: n.label })}</p>
                   {n.redirectUri && (
                     <p>
-                      Redirect URI to register with {n.label}:{' '}
-                      <span className="font-mono break-all">{n.redirectUri}</span>
+                      {t.rich('socialPosts.accounts.redirectUri', {
+                        name: n.label,
+                        uri: n.redirectUri,
+                        code: chunks => <span className="font-mono break-all">{chunks}</span>,
+                      })}
                     </p>
                   )}
                   {canWrite && manual !== n.network && (
-                    <p>You can still connect by entering credentials from your own {n.label} app.</p>
+                    <p>{t('socialPosts.accounts.ownCredentials', { name: n.label })}</p>
                   )}
                 </div>
               )}
@@ -176,7 +187,7 @@ export default function Accounts({
               {APP_FAMILY[n.network] && (APP_FAMILY[n.network] !== 'google' || n.network === lastGoogle) && (
                 <OwnAppPanel
                   family={APP_FAMILY[n.network]}
-                  title={APP_FAMILY[n.network] === 'google' ? 'Your own Google OAuth client (Business Profile and YouTube)' : undefined}
+                  title={APP_FAMILY[n.network] === 'google' ? t('socialPosts.accounts.googleClient') : undefined}
                   onChange={onChange}
                 />
               )}
@@ -195,6 +206,8 @@ function ManualCredentials({
   info: NetworkInfo
   onDone: (saved: boolean, warning?: string) => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [f, setF] = useState({
@@ -209,7 +222,7 @@ function ManualCredentials({
   const setError = (text: string) => showToast(text, 'error')
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF(p => ({ ...p, [k]: e.target.value }))
-  const target = targetField(info.network)
+  const target = targetField(info.network, t('socialPosts.accounts.targetId'))
   const pairBroken = !!f.clientId.trim() !== !!f.clientSecret.trim()
 
   async function save() {
@@ -219,11 +232,11 @@ function ManualCredentials({
         method: 'POST',
         json: f,
       })
-      if (!r.ok) return setError(r.data.error || 'Could not save')
-      showToast(`${info.label} connected`, 'success')
+      if (!r.ok) return setError(r.data.error || t('socialPosts.post.saveFailed'))
+      showToast(t('socialPosts.accounts.connectedToast', { name: info.label }), 'success')
       onDone(true, r.data.warning)
     } catch (e: any) {
-      setError(String(e?.message ?? 'Could not save'))
+      setError(String(e?.message ?? t('socialPosts.post.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -232,10 +245,10 @@ function ManualCredentials({
   if (!canWrite) return null
   return (
     <div className="rounded-lg bg-surface-secondary p-3 space-y-2">
-      <p className="text-sm">Enter {info.label} credentials</p>
+      <p className="text-sm">{t('socialPosts.accounts.enterNetworkCredentials', { name: info.label })}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs space-y-1 sm:col-span-2">
-          <span>Access token</span>
+          <span>{t('socialPosts.accounts.accessToken')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -245,7 +258,7 @@ function ManualCredentials({
           />
         </label>
         <label className="text-xs space-y-1 sm:col-span-2">
-          <span>Refresh token (optional)</span>
+          <span>{t('socialPosts.accounts.refreshToken')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -255,11 +268,11 @@ function ManualCredentials({
           />
         </label>
         <label className="text-xs space-y-1">
-          <span>Your app Client ID {info.configured ? '(optional)' : ''}</span>
+          <span>{info.configured ? t('socialPosts.accounts.clientIdOptional') : t('socialPosts.accounts.clientId')}</span>
           <input autoComplete="off" className={inputCls} value={f.clientId} onChange={set('clientId')} />
         </label>
         <label className="text-xs space-y-1">
-          <span>Your app Client Secret {info.configured ? '(optional)' : ''}</span>
+          <span>{info.configured ? t('socialPosts.accounts.clientSecretOptional') : t('socialPosts.accounts.clientSecret')}</span>
           <input
             type="password"
             autoComplete="off"
@@ -269,21 +282,19 @@ function ManualCredentials({
           />
         </label>
         <p className="text-xs text-foreground-muted sm:col-span-2">
-          {info.configured
-            ? 'Add the Client ID and Secret of the app the token was issued to if it is not the platform app; refreshes then use your app.'
-            : 'Without the Client ID and Secret of the app that issued the token, it cannot be refreshed: the access token will expire and need re-entering.'}
+          {info.configured ? t('socialPosts.accounts.clientHintConfigured') : t('socialPosts.accounts.clientHintRequired')}
         </p>
         <label className="text-xs space-y-1">
           <span>{target.label}</span>
           <input className={inputCls} placeholder={target.placeholder} value={f.targetId} onChange={set('targetId')} />
         </label>
         <label className="text-xs space-y-1">
-          <span>Display name (optional)</span>
+          <span>{t('socialPosts.accounts.displayName')}</span>
           <input className={inputCls} value={f.targetName} onChange={set('targetName')} />
         </label>
       </div>
       {pairBroken && (
-        <p className="text-xs text-red-500">Enter both the Client ID and the Client Secret, or neither.</p>
+        <p className="text-xs text-red-500">{t('socialPosts.accounts.pairBroken')}</p>
       )}
       <div className="flex gap-2">
         <button
@@ -292,10 +303,10 @@ function ManualCredentials({
           disabled={saving || !f.accessToken.trim() || !f.targetId.trim() || pairBroken}
           onClick={save}
         >
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? tc('status.saving') : tc('actions.save')}
         </button>
         <button type="button" className={btnGhost} onClick={() => onDone(false)}>
-          Cancel
+          {tc('actions.cancel')}
         </button>
       </div>
     </div>
@@ -311,6 +322,8 @@ function TargetPicker({
   label: string
   onDone: (chosen: boolean) => void
 }) {
+  const t = useTranslations('admin.marketing')
+  const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [targets, setTargets] = useState<{ id: string; name: string }[] | null>(null)
@@ -321,7 +334,7 @@ function TargetPicker({
   const [manualName, setManualName] = useState('')
   const [saving, setSaving] = useState(false)
   const url = `/api/admin/social/networks/${network}`
-  const field = targetField(network)
+  const field = targetField(network, t('socialPosts.accounts.targetId'))
 
   const load = useCallback(async () => {
     try {
@@ -329,11 +342,11 @@ function TargetPicker({
       if (r.ok) {
         setTargets(r.data.targets ?? [])
         setId(r.data.targets?.[0]?.id ?? '')
-      } else setError({ message: r.data.error || 'Could not load', hint: r.data.hint })
+      } else setError({ message: r.data.error || t('socialPosts.accounts.loadFailed'), hint: r.data.hint })
     } catch (e: any) {
-      setError({ message: String(e?.message ?? 'Could not load') })
+      setError({ message: String(e?.message ?? t('socialPosts.accounts.loadFailed')) })
     }
-  }, [url])
+  }, [url, t])
   useEffect(() => {
     load()
   }, [load])
@@ -342,11 +355,11 @@ function TargetPicker({
     setSaving(true)
     try {
       const r = await api(url, { method: 'POST', json: body })
-      if (!r.ok) return showToast(r.data.error || 'Could not save', 'error')
-      showToast(`${label} connected`, 'success')
+      if (!r.ok) return showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
+      showToast(t('socialPosts.accounts.connectedToast', { name: label }), 'success')
       onDone(true)
     } catch (e: any) {
-      showToast(String(e?.message ?? 'Could not save'), 'error')
+      showToast(String(e?.message ?? t('socialPosts.post.saveFailed')), 'error')
     } finally {
       setSaving(false)
     }
@@ -356,7 +369,7 @@ function TargetPicker({
   const showManual = typed || !!error || (targets !== null && !targets.length)
   return (
     <div className="rounded-lg bg-surface-secondary p-3 space-y-2">
-      <p className="text-sm">Where should {label} posts go?</p>
+      <p className="text-sm">{t('socialPosts.accounts.whereToPost', { name: label })}</p>
       {error ? (
         <div className="space-y-1">
           <p className="text-sm text-red-500">{error.message}</p>
@@ -366,23 +379,23 @@ function TargetPicker({
         <LoadingLines lines={2} />
       ) : !targets.length ? (
         <p className="text-sm text-foreground-muted">
-          This sign-in has nothing to post to. Sign in with another account.
+          {t('socialPosts.accounts.noTargets')}
         </p>
       ) : (
         <div className="flex gap-2 flex-wrap">
           <Select
             className="w-full min-w-0 max-w-sm"
-            aria-label="Target"
+            aria-label={t('socialPosts.accounts.target')}
             value={id}
             onChange={setId}
-            options={targets.map(t => ({ value: t.id, label: t.name }))}
+            options={targets.map(x => ({ value: x.id, label: x.name }))}
           />
           <button type="button" className={btnPrimary} disabled={saving || !id} onClick={() => save({ id })}>
-            {saving ? 'Saving...' : 'Use this'}
+            {saving ? tc('status.saving') : t('socialPosts.accounts.useThis')}
           </button>
           {!typed && (
             <button type="button" className={btnGhost} onClick={() => setTyped(true)}>
-              Enter the ID instead
+              {t('socialPosts.accounts.enterId')}
             </button>
           )}
         </div>
@@ -390,7 +403,7 @@ function TargetPicker({
       {showManual && (
         <div className="flex gap-2 flex-wrap items-end">
           <label className="text-xs space-y-1">
-            <span>Enter the {field.label} instead</span>
+            <span>{t('socialPosts.accounts.enterFieldInstead', { field: field.label })}</span>
             <input
               className={inputCls + ' max-w-sm'}
               placeholder={field.placeholder}
@@ -399,7 +412,7 @@ function TargetPicker({
             />
           </label>
           <label className="text-xs space-y-1">
-            <span>Display name (optional)</span>
+            <span>{t('socialPosts.accounts.displayName')}</span>
             <input
               className={inputCls + ' max-w-xs'}
               value={manualName}
@@ -412,12 +425,12 @@ function TargetPicker({
             disabled={saving || !manualId.trim()}
             onClick={() => save({ id: manualId.trim(), name: manualName.trim() || undefined })}
           >
-            {saving ? 'Saving...' : 'Use this ID'}
+            {saving ? tc('status.saving') : t('socialPosts.accounts.useThisId')}
           </button>
         </div>
       )}
       <button type="button" className={btnGhost} onClick={() => onDone(false)}>
-        Cancel
+        {tc('actions.cancel')}
       </button>
     </div>
   )
