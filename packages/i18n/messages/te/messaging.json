@@ -1,0 +1,199 @@
+{
+  "fallback": {
+    "name": "మిత్రమా",
+    "courier": "కొరియర్"
+  },
+  "headline": {
+    "offer": "మీ కోసం ఒక ప్రత్యేక ఆఫర్",
+    "winback": "మిమ్మల్ని మిస్ అవుతున్నాం!",
+    "birthday": "మా అందరి తరఫున పుట్టినరోజు శుభాకాంక్షలు",
+    "firstOrder": "స్వాగతం! మీ మొదటి ఆర్డర్ కోసం ఒక చిన్న బహుమతి",
+    "nextOrder": "మరిన్నింటి కోసం మళ్లీ రండి",
+    "anniversary": "మాతో మీ వార్షికోత్సవ శుభాకాంక్షలు",
+    "points": "ఖర్చు చేయడానికి మీ వద్ద {points} పాయింట్లు ఉన్నాయి",
+    "tier": "మీరు {tier} స్థాయికి చేరుకున్నారు!",
+    "referral": "స్నేహితుడిని రిఫర్ చేసి {points} పాయింట్లు సంపాదించండి: {url}",
+    "priceDrop": "{product} ఇప్పుడు {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "మీ కార్ట్‌లో {items} ఉంది. అయిపోకముందే ఆర్డర్ పూర్తి చేయండి.",
+    "stillThinking": "ఇంకా {items} గురించి ఆలోచిస్తున్నారా? అయిపోకముందే మళ్లీ చూడండి.",
+    "cartPriceDrop": "శుభవార్త — మీ కార్ట్‌లోని {items} ధర తగ్గింది.",
+    "runningLow": "{items} అయిపోతోందా? ఒక్క ట్యాప్‌తో మళ్లీ ఆర్డర్ చేయండి.",
+    "backInStock": "{product} మళ్లీ స్టాక్‌లో ఉంది. అమ్ముడుపోకముందే తీసుకోండి.",
+    "reviewPhoto": "మీ {product} సమీక్షకు ఫోటో జోడించి ఇతర కొనుగోలుదారులకు సహాయం చేయండి.",
+    "offer": "{headline} — {code} కోడ్ వాడండి.",
+    "offerWithDiscount": "{headline} — {discount} కోసం {code} కోడ్ వాడండి.",
+    "percentOff": "{percent}% తగ్గింపు",
+    "reviewRequest": "ఆర్డర్ {orderNumber} ఎలా ఉంది? చిన్న సమీక్ష పంచుకోండి: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "మీ వ్యాపారం ఏం చేస్తుంది",
+      "audience": "మీ కస్టమర్లు ఎవరు",
+      "highlights": "మీ ప్రత్యేకత ఏమిటి",
+      "contact": "కస్టమర్ల కోసం ఫోన్ నంబర్ లేదా ఇమెయిల్",
+      "hours": "మీరు తెరిచి ఉండే సమయం",
+      "address": "మీ చిరునామా",
+      "style": "మీకు నచ్చే రూపం",
+      "language": "వెబ్‌సైట్ భాష"
+    },
+    "moreDetails": "మరికొన్ని వివరాలు",
+    "list": "{start} మరియు {last}"
+  },
+  "stock": {
+    "backInStock": "శుభవార్త: {product} మళ్లీ స్టాక్‌లో ఉంది."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: ప్రచార సందేశాల నుండి మీ సభ్యత్వం రద్దయింది. మళ్లీ పొందడానికి START అని రిప్లై ఇవ్వండి.",
+    "resubscribed": "{brand}: మీరు మళ్లీ సభ్యత్వం పొందారు. ఎప్పుడైనా ఆపడానికి STOP అని రిప్లై ఇవ్వండి."
+  },
+  "staffOnly": {
+    "theStore": "స్టోర్",
+    "ourNumber": "మా వెబ్‌సైట్‌లోని నంబర్",
+    "reply": "ఈ నంబర్ {brand} సిబ్బందికి మాత్రమే. ఆర్డర్లు, సహాయం కోసం ఇక్కడ మాకు సందేశం పంపండి: {where}"
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "ఆర్డర్ ఖరారైంది",
+        "body": "{total} విలువైన ఆర్డర్ {orderNumber} ఖరారైంది. పంపినప్పుడు మీకు తెలియజేస్తాం."
+      },
+      "shipped": {
+        "title": "మీ ఆర్డర్ పంపబడింది",
+        "body": "{known, select, both {ఆర్డర్ {orderNumber} {courier} ద్వారా వస్తోంది (ట్రాకింగ్ {trackingId}).} courier {ఆర్డర్ {orderNumber} {courier} ద్వారా వస్తోంది.} tracking {ఆర్డర్ {orderNumber} దారిలో ఉంది (ట్రాకింగ్ {trackingId}).} other {ఆర్డర్ {orderNumber} దారిలో ఉంది.}}"
+      },
+      "delivered": {
+        "title": "డెలివరీ అయింది",
+        "body": "ఆర్డర్ {orderNumber} డెలివరీ అయింది. ఆనందించండి!"
+      },
+      "accessGranted": {
+        "title": "మీ డిజిటల్ ఐటమ్స్ సిద్ధం",
+        "body": "ఆర్డర్ {orderNumber}: చూడటానికి లేదా డౌన్‌లోడ్ చేయడానికి మీ ఆర్డర్ తెరవండి."
+      },
+      "cancelled": {
+        "title": "ఆర్డర్ రద్దయింది",
+        "body": "ఆర్డర్ {orderNumber} రద్దు చేయబడింది."
+      },
+      "outForDelivery": {
+        "title": "డెలివరీకి బయలుదేరింది",
+        "body": "ఆర్డర్ {orderNumber} డెలివరీకి బయలుదేరింది, ఈ రోజే మీకు చేరుతుంది."
+      },
+      "paymentFailed": {
+        "title": "చెల్లింపు విఫలమైంది",
+        "body": "ఆర్డర్ {orderNumber} చెల్లింపు పూర్తి కాలేదు. మీ ఆర్డర్ నుండి మళ్లీ ప్రయత్నించవచ్చు."
+      },
+      "changeRequested": {
+        "title": "మీ ఆర్డర్‌లో మార్పును ఆమోదించండి",
+        "body": "ఆర్డర్ {orderNumber}లో ఒక మార్పును సూచించాం. కొనసాగడానికి దాన్ని సమీక్షించండి."
+      }
+    },
+    "support": {
+      "joined": "{agent} మీ సపోర్ట్ చాట్‌లో చేరారు",
+      "replied": "{agent} సమాధానం ఇచ్చారు",
+      "openChat": "కొనసాగడానికి చాట్ తెరవండి."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "ఇంకా మీ కార్ట్‌లోనే",
+        "body": "{items} {coupon, select, yes {— {discountPercent}% తగ్గింపుకు {couponCode} వాడండి. } other {}}అమ్ముడుపోకముందే ఆర్డర్ పూర్తి చేయండి."
+      },
+      "backInStockWishlist": {
+        "title": "మళ్లీ స్టాక్‌లో",
+        "body": "మీ విష్‌లిస్ట్‌లోని {productName} తిరిగి వచ్చింది. మళ్లీ అయిపోకముందే తీసుకోండి."
+      },
+      "priceDrop": {
+        "title": "మీ విష్‌లిస్ట్‌లో ధర తగ్గింది",
+        "body": "{headline}{coupon, select, yes { — {couponCode}తో మరో {discountPercent}% తగ్గింపు} other {}}."
+      },
+      "birthday": {
+        "title": "పుట్టినరోజు శుభాకాంక్షలు, {firstName}!",
+        "body": "{coupon, select, yes {మా కానుక: ఈ వారం {discountPercent}% తగ్గింపుకు {couponCode} వాడండి.} other {మీ రోజు అద్భుతంగా సాగాలని మా అందరి ఆకాంక్ష.}}"
+      },
+      "reviewRequest": {
+        "title": "మీ ఆర్డర్ ఎలా ఉంది?",
+        "body": "ఆర్డర్ {orderNumber} గురించి మీ అభిప్రాయం చెప్పండి. ఒక్క నిమిషమే."
+      },
+      "winback90": {
+        "title": "మిమ్మల్ని మిస్ అవుతున్నాం, {firstName}",
+        "body": "{coupon, select, yes {{couponCode}తో {discountPercent}% తగ్గింపు కోసం తిరిగి రండి.} other {స్టోర్‌లో కొత్తగా ఏముందో చూడండి.}}"
+      },
+      "winback180": {
+        "title": "చాలా రోజులైంది, {firstName}",
+        "body": "{coupon, select, yes {{couponCode}తో మీకు {discountPercent}% తగ్గింపు.} other {స్టోర్‌లో కొత్తగా ఏముందో చూడండి.}}"
+      },
+      "abandonedCheckout": {
+        "title": "మీ ఆర్డర్ ఎదురుచూస్తోంది",
+        "body": "{items} — ఎక్కడ ఆపారో అక్కడి నుండే ఆర్డర్ పూర్తి చేయండి."
+      },
+      "highValueCart": {
+        "title": "మీ కార్ట్ సేవ్ అయింది",
+        "body": "{items} — అన్నీ ఇంకా మీ కార్ట్‌లోనే ఉన్నాయి. సిద్ధమైనప్పుడు ఆర్డర్ పూర్తి చేయండి."
+      },
+      "cartPriceDrop": {
+        "title": "మీ కార్ట్‌లో ధర తగ్గింది",
+        "body": "{items} ధర ఇప్పుడు తక్కువ. ధర మారకముందే చెక్అవుట్ చేయండి."
+      },
+      "wishlistReminder": {
+        "title": "మీ కోసం ఇంకా సేవ్ చేసి ఉంది",
+        "body": "{items} — స్టాక్ అయిపోకముందే ఆర్డర్ చేయండి."
+      },
+      "restock": {
+        "title": "మళ్లీ స్టాక్‌లో",
+        "body": "{productName} మళ్లీ స్టాక్‌లో ఉంది. మళ్లీ అయిపోకముందే ఆర్డర్ చేయండి."
+      },
+      "viewedProduct": {
+        "title": "ఇంకా ఆలోచిస్తున్నారా?",
+        "body": "{items} ఇంకా అందుబాటులో ఉంది. మళ్లీ ఓసారి చూడండి."
+      },
+      "viewedCategory": {
+        "title": "ఇంకా {items} చూస్తున్నారా?",
+        "body": "{items}లో ఏమున్నాయో మళ్లీ చూడండి."
+      },
+      "replenishment": {
+        "title": "మళ్లీ తెప్పించే సమయమా?",
+        "body": "{items} అయిపోతోందా? ఒక్క ట్యాప్‌తో మళ్లీ ఆర్డర్ చేయండి."
+      },
+      "subscriptionRenewal": {
+        "title": "మీ సబ్‌స్క్రిప్షన్ త్వరలో పునరుద్ధరించబడుతుంది",
+        "body": "{items} పునరుద్ధరణ దగ్గరపడింది. తదుపరి ఆర్డర్‌కు ముందు చూడండి."
+      },
+      "firstPurchaseNudge": {
+        "title": "స్వాగత కానుక, {firstName}",
+        "body": "{coupon, select, yes {మొదటి ఆర్డర్‌పై {discountPercent}% తగ్గింపుకు {couponCode} వాడండి.} other {మీ మొదటి ఆర్డర్ ఎదురుచూస్తోంది. స్టోర్‌లో ఏముందో చూడండి.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "తదుపరి ఆర్డర్‌కు సిద్ధమా?",
+        "body": "{coupon, select, yes {{discountPercent}% తగ్గింపుకు {couponCode} వాడండి.} other {మీ చివరి ఆర్డర్ తర్వాత వచ్చిన కొత్తవి చూడండి.}}"
+      },
+      "signupAnniversary": {
+        "title": "వార్షికోత్సవ శుభాకాంక్షలు, {firstName}!",
+        "body": "{coupon, select, yes {మాతో షాపింగ్ చేసినందుకు ధన్యవాదాలు. {discountPercent}% తగ్గింపుకు {couponCode} వాడండి.} other {మాతో షాపింగ్ చేసినందుకు ధన్యవాదాలు.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {{discountPercent}% తగ్గింపుతో జరుపుకోండి: {couponCode} వాడండి.} other {తదుపరి ఆర్డర్‌లో కొత్త స్థాయి ప్రయోజనాలు పొందండి.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {తదుపరి ఆర్డర్‌లో వాడుకోండి; {couponCode}తో మరో {discountPercent}% తగ్గింపు.} other {తదుపరి ఆర్డర్‌లో వాడుకోండి.}}"
+      },
+      "referralInvite": {
+        "title": "స్నేహితుడిని రిఫర్ చేయండి, రివార్డులు పొందండి",
+        "body": "మీ రిఫరల్ లింక్ పంచుకోండి; స్నేహితుడు ఆర్డర్ చేస్తే పాయింట్లు పొందండి."
+      },
+      "reviewReminder": {
+        "title": "సమీక్షకు ఇంకా సమయం ఉంది",
+        "body": "ఆర్డర్ {orderNumber}పై మీ సమీక్ష ఇతరులకు సహాయపడుతుంది. ఒక్క నిమిషమే."
+      },
+      "postPurchase": {
+        "title": "మీ ఆర్డర్‌కు ధన్యవాదాలు",
+        "body": "ఆర్డర్ {orderNumber}లో వచ్చినవి ఎలా ఉన్నాయి? మీ అభిప్రాయం చెప్పండి."
+      },
+      "reviewPhotoFollowup": {
+        "title": "మీ సమీక్షకు ఫోటో జోడించండి",
+        "body": "{productName} ఎలా ఉందో ఇతరులకు చూపండి. మీ సమీక్షకు ఫోటో జోడించండి."
+      }
+    }
+  }
+}
