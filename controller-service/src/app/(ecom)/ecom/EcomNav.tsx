@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useRouter, usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 
@@ -15,6 +16,7 @@ const HIDE_ON = ['/signin', '/signup', '/ecom/signin', '/ecom/signup']
 const menuRow = 'flex min-h-12 w-full items-center rounded-2xl px-4 text-left text-base font-semibold text-foreground ecom-hover'
 
 export default function EcomNav({ owner }: { owner: { email: string; name: string | null } | null }) {
+  const t = useTranslations('controller.ecom')
   const router = useRouter()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -50,34 +52,34 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
 
         <nav className="flex shrink-0 items-center gap-2 sm:gap-4 text-sm">
           <Link href="/#apis" className="hidden sm:inline text-foreground-secondary hover:text-foreground px-2">
-            APIs
+            {t('site.nav.apis')}
           </Link>
           <Link href="/pricing" className="hidden sm:inline text-foreground-secondary hover:text-foreground px-2">
-            Pricing
+            {t('site.nav.pricing')}
           </Link>
           {owner ? (
             <>
               <Link href="/dashboard" className="text-foreground-secondary hover:text-foreground px-2 max-sm:inline-flex max-sm:h-11 max-sm:items-center">
-                Dashboard
+                {t('site.nav.dashboard')}
               </Link>
               <span className="hidden sm:inline text-foreground-muted text-xs">{owner.name || owner.email}</span>
               <button
                 onClick={signOut}
                 className="hidden sm:inline-block org-sand org-sand-hover px-4 py-1.5 rounded-full text-foreground transition-colors"
               >
-                Sign out
+                {t('site.nav.signOut')}
               </button>
             </>
           ) : (
             <>
               <Link href="/signin" className="hidden sm:inline text-foreground-secondary hover:text-foreground px-2">
-                Sign in
+                {t('site.nav.signIn')}
               </Link>
               <Link
                 href="/signup"
                 className="ecom-accent-bg px-5 py-2 rounded-full text-white font-display font-bold transition-colors max-sm:inline-flex max-sm:h-11 max-sm:items-center max-sm:px-4 max-sm:py-0"
               >
-                Get started
+                {t('site.nav.getStarted')}
               </Link>
             </>
           )}
@@ -86,7 +88,7 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
             onClick={() => setMenuOpen(o => !o)}
             aria-expanded={menuOpen}
             aria-controls="ecom-mobile-menu"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-label={menuOpen ? t('site.nav.closeMenu') : t('site.nav.openMenu')}
             className="sm:hidden -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground ecom-hover"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -95,16 +97,16 @@ export default function EcomNav({ owner }: { owner: { email: string; name: strin
       </div>
 
       {menuOpen && (
-        <nav id="ecom-mobile-menu" aria-label="Menu" className="sm:hidden border-t border-border-default bg-surface px-3 pt-2 pb-4 shadow-lg shadow-black/[0.06]">
-          <Link href="/#apis" onClick={close} className={menuRow}>APIs</Link>
-          <Link href="/pricing" onClick={close} className={menuRow}>Pricing</Link>
+        <nav id="ecom-mobile-menu" aria-label={t('site.nav.menu')} className="sm:hidden border-t border-border-default bg-surface px-3 pt-2 pb-4 shadow-lg shadow-black/[0.06]">
+          <Link href="/#apis" onClick={close} className={menuRow}>{t('site.nav.apis')}</Link>
+          <Link href="/pricing" onClick={close} className={menuRow}>{t('site.nav.pricing')}</Link>
           {owner ? (
             <>
               <div className="mx-4 mt-2 border-t border-border-default pt-3 pb-1 text-xs text-foreground-muted truncate">{owner.name || owner.email}</div>
-              <button type="button" onClick={signOut} className={menuRow}>Sign out</button>
+              <button type="button" onClick={signOut} className={menuRow}>{t('site.nav.signOut')}</button>
             </>
           ) : (
-            <Link href="/signin" onClick={close} className={menuRow}>Sign in</Link>
+            <Link href="/signin" onClick={close} className={menuRow}>{t('site.nav.signIn')}</Link>
           )}
         </nav>
       )}

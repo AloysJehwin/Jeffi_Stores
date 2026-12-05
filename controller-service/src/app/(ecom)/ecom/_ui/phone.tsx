@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { intlTag } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { fieldCls } from './choice'
 
@@ -56,6 +58,10 @@ export function PhoneInput({ value, onChange, defaultCountry = 'IN', countries, 
   /** Classes for the number input, to match the surrounding form. */
   inputClassName?: string
 }) {
+  const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const regions = locale === 'en' ? null : new Intl.DisplayNames([intlTag(locale)], { type: 'region' })
+  const countryName = (c: Country) => regions?.of(c.iso) ?? c.name
   const initial = splitPhone(value, defaultCountry)
   const [iso, setIso] = useState<string>(initial.country.iso)
   const [national, setNational] = useState(initial.national)
@@ -73,7 +79,7 @@ export function PhoneInput({ value, onChange, defaultCountry = 'IN', countries, 
     <div className={className}>
       <div className="flex gap-2">
         <AdminSelect className="w-[7.5rem] shrink-0" value={iso} onChange={v => { setIso(v); emit(byIso(v), national) }}
-          options={PHONE_COUNTRIES.filter(c => !countries || countries.includes(c.iso)).map(c => ({ value: c.iso, label: `${c.iso} +${c.code}`, hint: c.name }))} />
+          options={PHONE_COUNTRIES.filter(c => !countries || countries.includes(c.iso)).map(c => ({ value: c.iso, label: `${c.iso} +${c.code}`, hint: countryName(c) }))} />
         <input id={id} type="tel" inputMode="numeric" autoComplete="tel-national" required={required}
           className={inputClassName ?? `min-w-0 flex-1 rounded-xl bg-surface-elevated px-4 py-3 text-sm text-foreground ${fieldCls}`}
           value={national} aria-invalid={!ok}
@@ -85,7 +91,15 @@ export function PhoneInput({ value, onChange, defaultCountry = 'IN', countries, 
             setNational(n); emit(country, n)
           }} />
       </div>
-      {!ok && <p className="mt-1 text-[11px] text-[#8a2e1f]">{country.name} numbers have {country.len.join(' or ')} digits after +{country.code}.</p>}
+      {!ok && (
+        <p className="mt-1 text-[11px] text-[#8a2e1f]">
+          {t('phone.lengthError', {
+            name: countryName(country),
+            len: (country.len as readonly number[]).map(String).reduce((a, b) => t('phone.or', { a, b })),
+            code: country.code,
+          })}
+        </p>
+      )}
     </div>
   )
 }

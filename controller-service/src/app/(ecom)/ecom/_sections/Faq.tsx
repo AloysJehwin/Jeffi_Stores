@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Eyebrow, Display } from '../_ui'
 import { ChevronDown } from 'lucide-react'
 import clsx from 'clsx'
@@ -11,41 +12,24 @@ interface QA {
 }
 
 // The domain and pricing answers come from the plans (the page passes them in).
-const faqs = (domainAnswer: string, pricingNote: string): QA[] => [
-  { q: 'Do I get my own domain?', a: domainAnswer },
-  {
-    q: 'How does pricing work?',
-    a: `We offer plans from Basic to Enterprise, so you can start small and move up as you grow. Every plan includes the storefront and admin — you only step up for more capacity and advanced features. ${pricingNote}`,
-  },
-  {
-    q: 'Which payment methods are supported?',
-    a: 'Online payments run through Razorpay — cards, UPI, netbanking and wallets — and Cash on Delivery is built in. Both are settled and reconciled for you automatically.',
-  },
-  {
-    q: 'Are the invoices GST compliant?',
-    a: 'Yes. Orders generate GST-ready invoices with your details filled in, so your billing stays compliant without any manual work.',
-  },
-  {
-    q: 'How is delivery handled?',
-    a: 'Delivery is powered by Delhivery. You can generate shipments from the admin and share live tracking with your customers end to end.',
-  },
-  {
-    q: 'Can I move my existing catalogue over?',
-    a: 'Yes. You can bring your existing products across in bulk and pick up where you left off, rather than rebuilding your catalogue from scratch.',
-  },
-  {
-    q: 'What support do I get?',
-    a: 'You get support throughout — from the initial setup of your store to help whenever you have a question while running your business.',
-  },
+const faqs = (t: (key: any, values?: any) => string, domainAnswer: string, pricingNote: string): QA[] => [
+  { q: t('site.faq.domainQ'), a: domainAnswer },
+  { q: t('site.faq.pricingQ'), a: t('site.faq.pricingA', { note: pricingNote }) },
+  { q: t('site.faq.paymentsQ'), a: t('site.faq.paymentsA') },
+  { q: t('site.faq.invoicesQ'), a: t('site.faq.invoicesA') },
+  { q: t('site.faq.deliveryQ'), a: t('site.faq.deliveryA') },
+  { q: t('site.faq.catalogueQ'), a: t('site.faq.catalogueA') },
+  { q: t('site.faq.supportQ'), a: t('site.faq.supportA') },
 ]
 
 export default function Faq({ domainAnswer, pricingNote }: { domainAnswer: string; pricingNote: string }) {
+  const t = useTranslations('controller.ecom')
   const [open, setOpen] = useState<number | null>(0)
-  const FAQS = faqs(domainAnswer, pricingNote)
+  const FAQS = faqs(t, domainAnswer, pricingNote)
   return (
     <section className="w-full px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
-      <Eyebrow>Questions</Eyebrow>
-      <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl max-w-xl">Frequently asked questions</Display>
+      <Eyebrow>{t('site.faq.eyebrow')}</Eyebrow>
+      <Display className="mt-3 text-3xl sm:text-4xl lg:text-5xl max-w-xl">{t('site.faq.title')}</Display>
       <div className="mt-8 sm:mt-10 max-w-3xl space-y-3">
         {FAQS.map((item, i) => {
           const isOpen = open === i

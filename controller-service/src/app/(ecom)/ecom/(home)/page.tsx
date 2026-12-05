@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import DemoStage from '../_demo/DemoStage'
 import { FilmRow, FilmSound, HeroFilm } from '../_demo/DemoVideos'
 import { DEMO_VIDEOS_READY, FEATURE_FILMS, HERO_FILM } from '../_demo/demo-videos'
@@ -6,32 +8,31 @@ import HowItWorks from '../_sections/HowItWorks'
 import Faq from '../_sections/Faq'
 import AppsGrid from '../_sections/AppsGrid'
 import ApiServices from '../_sections/ApiServices'
-import { REVIEW_TIME, fromLabel, loadPlanFacts, plansLine } from '../_sections/plan-facts'
+import { domainAnswer, fromLabel, inrPrice, loadPlanFacts, plansLine } from '../_sections/plan-facts'
 import { Display, Pill } from '../_ui'
 import { appPlanTags } from '../apps'
-import { domainFaqAnswer } from '@/lib/tenant-registry'
 
 export const dynamic = 'force-dynamic'
 
 function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
+  const t = useTranslations('controller.ecom')
   return (
     <div>
       <Display as="h1" className={beside ? 'text-5xl sm:text-7xl lg:text-7xl xl:text-8xl max-w-4xl' : 'text-5xl sm:text-7xl lg:text-8xl max-w-4xl'}>
-        Sell anything.
+        {t('site.home.heroLine1')}
         <br />
-        <span className="ecom-accent-text">We run the store.</span>
+        <span className="ecom-accent-text">{t('site.home.heroLine2')}</span>
       </Display>
       <p className="mt-5 sm:mt-8 text-lg sm:text-xl text-foreground-secondary max-w-2xl leading-relaxed">
-        A complete online store on your own subdomain — storefront, admin, payments, delivery and GST, managed for
-        you.
+        {t('site.home.heroBody')}
       </p>
       <div className="mt-8 flex flex-col items-stretch gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-        <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">Start your store</Pill>
+        <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
         <a
           href="#demo-stage"
           className="font-display font-bold text-base ecom-accent-text hover:underline max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
         >
-          {beside ? 'Try the live demo' : 'See the demo'}
+          {beside ? t('site.home.tryDemo') : t('site.home.seeDemo')}
         </a>
       </div>
       <p className="mt-4 text-sm text-foreground-muted max-sm:text-center">{facts}</p>
@@ -41,33 +42,33 @@ function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
 
 // The pricing teaser: the lowest plan price before GST, what it covers and the payment and shipping partners.
 function PricingTeaser({ fromInr }: { fromInr: number | null }) {
+  const t = useTranslations('controller.ecom')
   return (
     <section className="org-band w-full px-4 sm:px-6 lg:px-12 py-12 sm:py-20">
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="text-base opacity-80">{fromInr ? 'Plans from' : 'Pricing'}</p>
+          <p className="text-base opacity-80">{fromInr ? t('site.home.plansFromLabel') : t('site.home.pricing')}</p>
           <div className="mt-2 font-display font-black text-5xl sm:text-6xl lg:text-7xl leading-none">
             {fromInr ? (
               <>
-                ₹{fromInr.toLocaleString('en-IN')}
-                <span className="text-2xl lg:text-3xl">/mo + GST</span>
+                {inrPrice(fromInr)}
+                <span className="text-2xl lg:text-3xl">{t('site.home.perMonthGst')}</span>
               </>
             ) : (
-              'Paid monthly plans'
+              t('site.home.paidPlans')
             )}
           </div>
           <p className="mt-4 sm:mt-5 text-base sm:text-lg opacity-80 max-w-2xl">
-            The plan and your store&apos;s own server in one subscription, {REVIEW_TIME}. Works with Razorpay and Delhivery
-            for payments and shipping.
+            {t('site.home.teaserBody')}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6">
-          <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">Start your store</Pill>
+          <Pill href="/signup" className="w-full sm:w-auto px-8 py-4 text-base">{t('site.home.startStore')}</Pill>
           <Link
             href="/pricing"
             className="font-display font-bold text-base underline underline-offset-4 hover:no-underline max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-center"
           >
-            Compare plans
+            {t('site.home.comparePlans')}
           </Link>
         </div>
       </div>
@@ -77,7 +78,8 @@ function PricingTeaser({ fromInr }: { fromInr: number | null }) {
 
 export default async function EcomLandingPage() {
   const { plans, matrix, fromInr } = await loadPlanFacts()
-  const facts = plansLine(fromInr)
+  const t = await getTranslations('controller.ecom')
+  const facts = plansLine(t, fromInr)
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden">
       {/* ── Hero ── */}
@@ -110,8 +112,8 @@ export default async function EcomLandingPage() {
       <PricingTeaser fromInr={fromInr} />
 
       <Faq
-        domainAnswer={domainFaqAnswer(plans)}
-        pricingNote={fromInr ? `Plans start at ${fromLabel(fromInr)}, and a new store goes live 1–2 business days after review.` : 'A new store goes live 1–2 business days after review.'}
+        domainAnswer={domainAnswer(t, plans)}
+        pricingNote={fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')}
       />
     </div>
   )

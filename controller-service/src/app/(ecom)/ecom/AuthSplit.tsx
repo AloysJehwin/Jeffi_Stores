@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
@@ -36,12 +37,8 @@ export default async function AuthSplit({
   const picked = plan && plans.some(p => p.slug === plan) ? `plan=${plan}&interval=${interval === 'yearly' ? 'yearly' : 'monthly'}` : null
   const returnTo = next && RETURN_TO.test(next) ? next : null
   if (owner) redirect(returnTo ?? (picked ? `/onboard?${picked}` : '/dashboard'))
-  const points = [
-    'Your own branded storefront + admin',
-    'Online & COD payments, settled for you',
-    'Delhivery delivery + GST invoicing built in',
-    'Live in minutes — no servers, no code',
-  ]
+  const t = await getTranslations('controller.ecom')
+  const points = [t('auth.split.storefront'), t('auth.split.payments'), t('auth.split.delivery'), t('auth.split.live')]
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       {/* Brand / value panel */}
@@ -55,7 +52,7 @@ export default async function AuthSplit({
           Jeffi Commerce
         </Link>
         <div className="relative">
-          <h2 className="font-display font-black text-4xl xl:text-5xl leading-[1.05]">Everything you need to sell online — in one place.</h2>
+          <h2 className="font-display font-black text-4xl xl:text-5xl leading-[1.05]">{t('auth.split.title')}</h2>
           <ul className="mt-8 space-y-3">
             {points.map(p => (
               <li key={p} className="flex items-center gap-3 text-white/90">
@@ -68,7 +65,7 @@ export default async function AuthSplit({
           </ul>
         </div>
         <p className="relative text-sm text-white/70">
-          Trusted plumbing for payments, delivery and compliance — so you just sell.
+          {t('auth.split.footnote')}
         </p>
       </div>
 
@@ -84,7 +81,7 @@ export default async function AuthSplit({
         <OwnerAuthForm mode={mode} planQuery={picked} returnTo={returnTo} />
         <div className="md:hidden mt-10 w-full max-w-sm mx-auto rounded-3xl org-sand p-5">
           <p className="font-display font-black text-lg leading-snug text-foreground">
-            Everything you need to sell online — in one place.
+            {t('auth.split.title')}
           </p>
           <ul className="mt-4 space-y-2.5">
             {points.map(p => (
