@@ -1,9 +1,11 @@
 // Node services import this first: `import '@jeffi/telemetry/register'`. Everything is require()d, synchronously,
 // so the patches are in place before the service's other imports run (a top-level await would let them run first).
 import { createRequire } from 'node:module'
+import { setDependencyRecorder } from '@jeffi/resilience'
 import { nodeServiceName, telemetryConfig } from './config'
 import { instrumentFastify } from './fastify'
 import { installJsonConsole, setLogIdentity } from './logger'
+import { recordResilienceEvent } from './metrics'
 import { patchPino } from './pino'
 import { startSdk, type OtelLibs } from './sdk'
 
@@ -37,6 +39,7 @@ function start(): void {
     undici: load('@opentelemetry/instrumentation-undici'),
   }
   startSdk(libs, config, { framework: 'node' })
+  setDependencyRecorder(recordResilienceEvent)
   instrumentFastify()
   // An ESM `import pg from 'pg'` skips the require hook, so load these through it first, as the service resolves them.
   const fromService = createRequire(process.argv[1] || import.meta.url)

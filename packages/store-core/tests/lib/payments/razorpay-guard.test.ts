@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { guardRazorpay } from '@/lib/payments/razorpay-guard'
 
-const client = (post: ReturnType<typeof vi.fn>) => ({ api: { post, rq: { defaults: {} as { timeout?: number } } } })
+const client = (post: unknown) => ({ api: { post: post as (...a: unknown[]) => unknown, rq: { defaults: {} as { timeout?: number } } } })
 
 afterEach(() => { vi.unstubAllEnvs() })
 

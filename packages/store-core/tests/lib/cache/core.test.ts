@@ -86,7 +86,7 @@ describe('getOrSet', () => {
     world.now += 11_000
     const load = value('two')
     const background = vi.fn(<T>(fn: () => Promise<T>) => fn())
-    expect(await cache.getOrSet('k', 10, load, { swr: 30, background })).toBe('one')
+    expect(await cache.getOrSet('k', 10, load, { swr: 30, background: background as <T>(load: () => Promise<T>) => Promise<T> })).toBe('one')
     await tick()
     expect(background).toHaveBeenCalledTimes(1)
     expect(await cache.getOrSet('k', 10, load, { swr: 30 })).toBe('two')

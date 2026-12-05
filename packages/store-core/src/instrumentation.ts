@@ -3,7 +3,7 @@
 // in the edge runtime and cause a module evaluation crash if imported at the
 // top level of instrumentation.ts (which Turbopack evaluates in both runtimes).
 
-import { onClose, onStop } from '@jeffi/tenancy/src/lifecycle'
+import { onClose, onStop, trackWork } from '@jeffi/tenancy/src/lifecycle'
 import { CRON_JOBS, inProcessCronEnabled } from '@/lib/shared/cron-jobs'
 
 type Warn = (msg: string, fields: Record<string, unknown>) => void
@@ -44,12 +44,16 @@ export async function register() {
     try {
       const { startNextTelemetry } = await import('@jeffi/telemetry/next')
       const { slugFromHost } = await import('@jeffi/tenancy/src/hosts')
-      const { log } = await import('@jeffi/telemetry')
+      const { log, shutdownTelemetry } = await import('@jeffi/telemetry')
       warn = (msg, fields) => log.warn(msg, fields)
       await startNextTelemetry({ app: process.env.JEFFI_APP, tenantFromHost: host => slugFromHost(host).slug })
+      onClose(shutdownTelemetry)
     } catch (err) {
       console.error('[telemetry] not started:', err)
     }
+    // Outbox relay until a drain; tracked so the drain waits for a running tick.
+    const { startOutboxRelay } = await import('@/lib/reliability/relay')
+    onStop(startOutboxRelay(trackWork))
   }
   // Only the controller runs the schedule; every other app would fire each job again.
   const app = process.env.JEFFI_APP

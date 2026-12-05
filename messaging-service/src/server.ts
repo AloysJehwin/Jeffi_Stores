@@ -13,7 +13,7 @@ import * as wallet from '@jeffi/wallet'
 import { sendPush } from '@jeffi/push'
 import { resolveServiceScope, scopeSql, inScope, verifyLink, endCachedPools } from '@jeffi/tenancy'
 import { db, one } from './db.js'
-import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, toApi as msgToApi, SendError, type MessageRow } from './send.js'
+import { assertChannelOn, sendMessage, getMessage, resolveTemplate, systemVars, toApi as msgToApi, SendError, startSendRetryWorker, type MessageRow } from './send.js'
 import { listTemplates, upsertTemplate, archiveTemplate, toApi as tplToApi } from './templates.js'
 import * as tpl from './templates-v2.js'
 import { CATALOG, WA_APPROVED_SIDS } from '../seed/catalog.js'
@@ -28,7 +28,8 @@ import { wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
 import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, startWorker, BulkItemError } from '@jeffi/bulk'
-import { onClose, onStop, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
+import { onClose, onStop, onStopAndWait, trackWork } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
 import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
@@ -579,6 +580,7 @@ if (!process.env.VITEST) {
   if (process.env.MESSAGING_API_ONLY !== '1') startBackground()
   onClose(() => db.end())
   onClose(endCachedPools)
+  onClose(shutdownTelemetry)
   shutdownOnSignals(app)
 }
 
@@ -588,6 +590,7 @@ function startBackground() {
   stopOnDrain(wa.startApprovalSync(m => app.log.info(m), scope))
   import('./wa-meta.js').then(m => stopOnDrain(m.startMetaTemplateSync(msg => app.log.info(msg), scope))).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
   stopOnDrain(startDeliverySync(m => app.log.warn(m), scope))
+  stopOnDrain(startSendRetryWorker(trackWork))
   onStopAndWait(startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }
     try {

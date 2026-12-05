@@ -1,8 +1,10 @@
 // The Next apps' side of the setup, called from instrumentation.ts in the Node runtime only.
+import { setDependencyRecorder } from '@jeffi/resilience'
 import { trace } from '@opentelemetry/api'
 import { telemetryConfig, type Env } from './config'
 import type { RequestOptions } from './http'
 import { installJsonConsole, log, setLogIdentity } from './logger'
+import { recordResilienceEvent } from './metrics'
 import { redactString, redactUrl } from './redact'
 import { startSdk, telemetryStarted, type OtelLibs } from './sdk'
 
@@ -35,6 +37,7 @@ export async function startNextTelemetry({ app, env = process.env, tenantFromHos
   if (config.enabled || env.LOG_FORMAT === 'json') installJsonConsole()
   if (!config.enabled) return false
   startSdk(await loadLibs(), config, { framework: 'next', tenantFromHost })
+  setDependencyRecorder(recordResilienceEvent)
   // Server externals: requiring them now lets the hooks patch them (they may be loaded already).
   await Promise.allSettled([import('http'), import('https'), import('pg'), import('ioredis')])
   return true

@@ -21,6 +21,7 @@ import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCache
 import { publicRoutes } from './tenant/public.js'
 import { adminRoutes } from './admin/index.js'
 import { onClose, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
 import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
@@ -352,5 +353,6 @@ if (!process.env.VITEST) {
   onStopAndWait(stopWorker)
   onClose(() => db.end())
   onClose(endCachedPools)
+  onClose(shutdownTelemetry)
   shutdownOnSignals(app)
 }

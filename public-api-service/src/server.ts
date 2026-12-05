@@ -15,6 +15,7 @@ import { buildOpenApi } from './openapi.js'
 import { classifyHost, registerAdminGateway, requestHost, storeLookup, tokenLookup } from './admin-gateway.js'
 import { specFor } from './admin-docs.js'
 import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
 import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 import { dedupeKeyFor, idempotencyHooks, idempotencyKey, idempotencyStore } from './idempotency.js'
@@ -328,5 +329,6 @@ await app.listen({ port, host: '0.0.0.0' })
 if (!process.env.VITEST) {
   onClose(() => cp().end())
   onClose(() => redis?.quit())
+  onClose(shutdownTelemetry)
   shutdownOnSignals(app)
 }

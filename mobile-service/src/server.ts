@@ -13,6 +13,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
 import { mainPool } from '@jeffi/tenancy'
 import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { shutdownTelemetry } from '@jeffi/telemetry'
 import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
@@ -224,5 +225,6 @@ await app.listen({ port, host: '0.0.0.0' })
 if (!process.env.VITEST) {
   onClose(() => pool?.end())
   onClose(() => redis?.quit())
+  onClose(shutdownTelemetry)
   shutdownOnSignals(app)
 }
