@@ -2,8 +2,23 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { kitWordId } from './word-id'
+
+/**
+ * A kit word storefront and business draw too (see kitWordId), or today's English until their catalog has it.
+ * No literal namespace, so the i18n checks go by the markers.
+ */
+// i18n-keys: admin.kit.dialog.*
+export function useKitWord() {
+  const all = useTranslations(undefined)
+  return (key: string, english: string, values?: Record<string, string | number>): string => {
+    const id = kitWordId(all, key)
+    return id ? all(id, values) : english
+  }
+}
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -85,6 +100,7 @@ const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a s
 export function Dialog({ open, onClose, title, description, size = 'md', footer, children, onKeyDown, hideClose, zIndex = 'z-[1000]', dismissible = true, headerActions }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
   if (!open || typeof document === 'undefined') return null
@@ -122,7 +138,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
               {headerActions}
               {!hideClose && (
-                <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -166,19 +182,21 @@ export function usePhoneConfirm({ title, message, confirmLabel, run }: { title: 
 /** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext). Enter confirms, except on a button, which keeps its own action; Esc cancels. Destructive dialogs start on Cancel. */
 export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, variant = 'default', input, onClose }: ConfirmDialogProps) {
   const danger = variant === 'danger'
+  const tc = useTranslations('common')
+  const word = useKitWord()
   return (
     <Dialog
       open={open}
       onClose={() => onClose(false)}
       hideClose
-      title={title || (danger ? 'Are you sure?' : 'Confirm')}
+      title={title || (danger ? word('dialog.areYouSure', 'Are you sure?') : tc('actions.confirm'))}
       onKeyDown={e => {
         if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) onClose(true)
       }}
       footer={
         <>
           <button type="button" onClick={() => onClose(false)} autoFocus={danger && !input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
-            {cancelLabel || 'Cancel'}
+            {cancelLabel || tc('actions.cancel')}
           </button>
           <button
             type="button"
@@ -186,7 +204,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
             autoFocus={!danger && !input}
             className={`control-md font-semibold text-white active:scale-95 ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-accent-500 hover:bg-accent-600'}`}
           >
-            {confirmLabel || (danger ? 'Delete' : input ? 'OK' : 'Confirm')}
+            {confirmLabel || (danger ? tc('actions.delete') : input ? word('dialog.ok', 'OK') : tc('actions.confirm'))}
           </button>
         </>
       }
@@ -218,6 +236,7 @@ export interface SheetProps {
 export function Sheet({ open, onClose, title, description, footer, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const tc = useTranslations('common')
   useScrollLock(open)
   useFocusTrap(open, panel)
   if (!open || typeof document === 'undefined') return null
@@ -247,7 +266,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
             </h2>
             {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label={tc('actions.close')} className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>

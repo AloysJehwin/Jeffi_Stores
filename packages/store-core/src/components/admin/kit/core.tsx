@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
@@ -31,8 +32,9 @@ export function Section({ title, children, action }: { title: string; children: 
   )
 }
 
-export function Empty({ msg = 'Nothing here yet' }: { msg?: string }) {
-  return <p className="text-sm text-foreground-muted text-center py-8">{msg}</p>
+export function Empty({ msg }: { msg?: string }) {
+  const tc = useTranslations('common')
+  return <p className="text-sm text-foreground-muted text-center py-8">{msg ?? tc('empty.title')}</p>
 }
 
 export function Kpi({
@@ -56,6 +58,7 @@ export function Kpi({
   /** Small leading icon chip. */
   icon?: React.ReactNode
 }) {
+  const t = useTranslations('admin.kit')
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
   const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
   const inner = (
@@ -74,7 +77,7 @@ export function Kpi({
             </span>
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
-          {delta != null && !sub && <span className="min-w-0 truncate">vs previous</span>}
+          {delta != null && !sub && <span className="min-w-0 truncate">{t('stats.vsPrevious')}</span>}
           {/* Up to two lines, not cut to one: a narrow card still says what the number is. */}
           {sub && <span className="min-w-0 line-clamp-2 break-words" title={sub}>{sub}</span>}
         </p>
@@ -403,6 +406,7 @@ export function lastDays(n: number, endOffset = 0): { from: string; to: string }
 }
 
 export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOffset = 0 }: { value: { from: string; to: string }; onChange: (r: { from: string; to: string }) => void; presets?: number[]; endOffset?: number }) {
+  const t = useTranslations('admin.kit')
   return (
     <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg w-fit">
       {presets.map(n => {
@@ -415,7 +419,7 @@ export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOf
             onClick={() => onChange(r)}
             className={`flex items-center px-3 text-xs font-medium rounded-md ${active ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
-            {n}d
+            {t('stats.daysShort', { days: n })}
           </button>
         )
       })}

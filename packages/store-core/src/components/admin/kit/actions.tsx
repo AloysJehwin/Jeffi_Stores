@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
 import { Check, ChevronLeft, Copy, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -44,6 +45,7 @@ export function ActionButton({
   variant?: 'primary' | 'secondary'
   size?: 'md' | 'lg'
 }) {
+  const t = useTranslations('admin.kit')
   const confirm = useConfirm()
   const allowed = useCanWrite(action.scope ?? 'none')
   const [running, setRunning] = useState(false)
@@ -69,7 +71,7 @@ export function ActionButton({
       type="button"
       disabled={disabled}
       aria-label={name}
-      title={action.scope && !allowed ? 'You do not have write access' : name}
+      title={action.scope && !allowed ? t('actions.noWriteAccess') : name}
       className={cls}
       onClick={async () => {
         if (action.confirm && !(await confirm(action.confirm))) return
@@ -144,7 +146,9 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
 }
 
 /** Small copy-to-clipboard button for ids, SKUs and references. */
-export function CopyValue({ value, label = 'Copy' }: { value: string; label?: string }) {
+export function CopyValue({ value, label: given }: { value: string; label?: string }) {
+  const t = useTranslations('admin.kit')
+  const label = given ?? t('actions.copy')
   const [done, setDone] = useState(false)
   return (
     <button

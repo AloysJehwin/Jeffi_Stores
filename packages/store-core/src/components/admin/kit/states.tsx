@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertCircle, Inbox } from 'lucide-react'
 
 // Empty, error and loading states. Server-safe; they replace content, so they are inline by design.
@@ -31,12 +32,13 @@ export function EmptyState({ icon, title, body, action, actionNode, bare }: Empt
   )
 }
 
-export function ErrorState({ title = 'Could not load this', body, actionNode, bare }: { title?: ReactNode; body?: ReactNode; actionNode?: ReactNode; bare?: boolean }) {
+export function ErrorState({ title, body, actionNode, bare }: { title?: ReactNode; body?: ReactNode; actionNode?: ReactNode; bare?: boolean }) {
+  const t = useTranslations('admin.kit')
   return (
     <EmptyState
       bare={bare}
       icon={<AlertCircle className="h-5 w-5 text-red-500" />}
-      title={title}
+      title={title === undefined ? t('states.couldNotLoad') : title}
       body={body}
       actionNode={actionNode}
     />

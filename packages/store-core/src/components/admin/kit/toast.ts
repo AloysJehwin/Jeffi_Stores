@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToastOptional } from '@/contexts/ToastContext'
 
 // Action responses (save, sync, refresh, connect, delete, send, import) are toasts, never inline
@@ -18,12 +19,17 @@ export type ActionResult = {
 }
 
 /** Picks the message and tone for a result; exported for tests and non-hook callers. */
-export function resultToast(res: ActionResult, opts: { success?: string; error?: string; warning?: boolean } = {}): { kind: ToastKind; text: string } {
+export function resultToast(
+  res: ActionResult,
+  opts: { success?: string; error?: string; warning?: boolean } = {},
+  /** Used when neither the caller nor the result has words. */
+  fallback: { done: string; failed: string } = { done: 'Done.', failed: 'Something went wrong.' }
+): { kind: ToastKind; text: string } {
   if (res.ok) {
-    const text = opts.success ?? res.text ?? res.message ?? res.data?.message ?? 'Done.'
+    const text = opts.success ?? res.text ?? res.message ?? res.data?.message ?? fallback.done
     return { kind: opts.warning ? 'warning' : 'success', text }
   }
-  const text = res.text ?? res.error ?? res.data?.error ?? res.message ?? opts.error ?? 'Something went wrong.'
+  const text = res.text ?? res.error ?? res.data?.error ?? res.message ?? opts.error ?? fallback.failed
   return { kind: 'error', text }
 }
 
@@ -40,6 +46,9 @@ export interface ActionToast {
 export function useActionToast(): ActionToast {
   const ctx = useToastOptional()
   const show = ctx?.showToast
+  const tk = useTranslations('admin.kit')
+  const done = tk('actions.done')
+  const failed = tk('actions.failed')
   return useMemo(() => {
     const say = (kind: ToastKind) => (text: string) => show?.(text, kind)
     return {
@@ -48,9 +57,9 @@ export function useActionToast(): ActionToast {
       info: say('info'),
       warning: say('warning'),
       result: (res, opts) => {
-        const t = resultToast(res, opts)
+        const t = resultToast(res, opts, { done, failed })
         show?.(t.text, t.kind)
       },
     }
-  }, [show])
+  }, [show, done, failed])
 }

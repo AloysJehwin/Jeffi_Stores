@@ -2,6 +2,7 @@
 
 import { useCallback, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -76,12 +77,6 @@ export function SortArrow({ state }: { state: SortDir | null }) {
   return <ArrowUpDown className="h-3 w-3 opacity-30" />
 }
 
-const DIR_LABEL: Record<SortType, Record<SortDir, string>> = {
-  text: { asc: 'Ascending', desc: 'Descending' },
-  number: { asc: 'Low to high', desc: 'High to low' },
-  date: { asc: 'Oldest first', desc: 'Newest first' },
-}
-
 /** A card list has no column titles to click: the same sort as a dropdown plus a direction button, below md. */
 export function SortBar({
   cols,
@@ -96,26 +91,28 @@ export function SortBar({
   onChange: (key: string | null, dir?: SortDir) => void
   className?: string
 }) {
+  const t = useTranslations('admin.kit')
   if (!cols.length) return null
   const col = cols.find(c => c.key === sort)
   return (
     <div className={`flex items-center gap-2 md:hidden ${className}`}>
       <AdminSelect
         className="min-w-0 flex-1"
-        ariaLabel="Sort by"
+        ariaLabel={t('list.sortBy')}
         value={col?.key ?? ''}
-        options={[{ value: '', label: 'Sort: default' }, ...cols.map(c => ({ value: c.key, label: `Sort: ${c.label}` }))]}
+        options={[{ value: '', label: t('list.sortDefault') }, ...cols.map(c => ({ value: c.key, label: t('list.sortNamed', { label: c.label }) }))]}
         onChange={key => onChange(key || null, naturalDir(cols.find(c => c.key === key)?.type))}
       />
       {col && (
         <button
           type="button"
-          title="Reverse the order"
+          title={t('list.sortReverse')}
           onClick={() => onChange(col.key, dir === 'asc' ? 'desc' : 'asc')}
           className="control-md hit-44 relative shrink-0 whitespace-nowrap border border-border-default text-foreground-secondary hover:bg-surface-secondary"
         >
           <SortArrow state={dir} />
-          {DIR_LABEL[col.type ?? 'text'][dir]}
+          {/* i18n-keys: admin.kit.list.sortDir.* */}
+          {t(`list.sortDir.${col.type ?? 'text'}.${dir}`)}
         </button>
       )}
     </div>

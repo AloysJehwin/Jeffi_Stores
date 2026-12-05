@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Images, Loader2, Upload } from 'lucide-react'
 import GalleryPicker, { type GalleryImage } from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
@@ -10,26 +11,26 @@ import { AI_SIZE_PRESETS, PNG_IMAGE_FEATURES, type AiImageFeature } from '@/lib/
 // Optional Gallery pick and AI image generation sit beside it.
 
 // Raw bytes rather than multipart: the server checks it received every byte (lib/shared/form-file).
-export async function uploadImage(file: File, endpoint = '/api/admin/uploads/image'): Promise<string> {
+export async function uploadImage(file: File, endpoint = '/api/admin/uploads/image', failed = 'Upload failed'): Promise<string> {
   const r = await fetch(endpoint, {
     method: 'POST',
     body: file,
     headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
   })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok || !d.url) throw new Error(d.error || 'Upload failed')
+  if (!r.ok || !d.url) throw new Error(d.error || failed)
   return d.url as string
 }
 
 /** A gallery image re-stored as PNG; WebP is the gallery default. */
-async function copyAsPng(imageUrl: string): Promise<string> {
+async function copyAsPng(imageUrl: string, failed: string): Promise<string> {
   const r = await fetch('/api/admin/uploads/image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ imageUrl }),
   })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok || !d.url) throw new Error(d.error || 'Could not copy the image')
+  if (!r.ok || !d.url) throw new Error(d.error || failed)
   return d.url as string
 }
 
@@ -77,6 +78,7 @@ export default function ImageUrlInput({
   /** The field's clients can't show WebP, so a WebP gallery pick is copied as PNG; defaults from the AI feature. */
   png?: boolean
 }) {
+  const t = useTranslations('admin.kit')
   const file = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -89,7 +91,7 @@ export default function ImageUrlInput({
     setBusy(true)
     setErr(null)
     try {
-      onChange(await uploadImage(f, endpoint))
+      onChange(await uploadImage(f, endpoint, t('media.uploadFailed')))
     } catch (e: any) {
       setErr(e.message)
     } finally {
@@ -102,7 +104,7 @@ export default function ImageUrlInput({
     setBusy(true)
     setErr(null)
     try {
-      onChange(await copyAsPng(g.image_url))
+      onChange(await copyAsPng(g.image_url, t('media.copyImageFailed')))
     } catch (e: any) {
       setErr(e.message)
     } finally {
@@ -118,7 +120,7 @@ export default function ImageUrlInput({
         <input
           value={value}
           onChange={e => onChange(e.target.value)}
-          placeholder={placeholder ?? 'https://… or upload'}
+          placeholder={placeholder ?? t('media.urlPlaceholder')}
           className={`${className} flex-1 ${extras ? 'min-w-[10rem]' : 'min-w-0'}`}
         />
         {name && <input type="hidden" name={name} value={value} />}
@@ -131,11 +133,11 @@ export default function ImageUrlInput({
         />
         <button type="button" onClick={() => file.current?.click()} disabled={busy} className={sideBtn}>
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}{' '}
-          {busy ? 'Uploading…' : 'Upload'}
+          {busy ? t('media.uploading') : t('media.upload')}
         </button>
         {showGallery && (
           <button type="button" onClick={() => setPicker(true)} disabled={busy} className={sideBtn}>
-            <Images className="w-3.5 h-3.5" /> Gallery
+            <Images className="w-3.5 h-3.5" /> {t('media.gallery')}
           </button>
         )}
         {ai && (

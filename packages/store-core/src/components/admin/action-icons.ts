@@ -17,6 +17,7 @@ import {
 
 // Single source of truth for action kind → icon + default label, so every admin surface pulls the same
 // glyph/label for a given action. Callers can override label/icon per use.
+// RowActions shows admin.kit.actions.kind.<kind>; the labels here are the English identity.
 export type ActionKind =
   | 'view'
   | 'edit'

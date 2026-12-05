@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, X } from 'lucide-react'
 import {
   activeCount,
@@ -62,6 +63,7 @@ export function ListFilters({
   const sp = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const t = useTranslations('admin.kit')
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
 
@@ -80,6 +82,11 @@ export function ListFilters({
   const params = new URLSearchParams(sp.toString())
   const active = fields.filter(f => fieldIsActive(f, params))
   const endpoint = `/api/admin/filters/${entity}/values`
+  const chipWords = {
+    from: (value: string) => t('filters.chipFrom', { value }),
+    to: (value: string) => t('filters.chipTo', { value }),
+    yes: t('filters.yes'),
+  }
 
   const quick: FilterDef[] = fields
     .filter(f => f.quick && f.options?.length)
@@ -91,7 +98,7 @@ export function ListFilters({
       return {
         name,
         label: f.label,
-        options: picked.length > 1 ? [{ value: raw, label: `${picked.length} selected` }, ...options] : options,
+        options: picked.length > 1 ? [{ value: raw, label: t('filters.selected', { count: picked.length }) }, ...options] : options,
       }
     })
 
@@ -119,7 +126,7 @@ export function ListFilters({
           className={`control-md hidden border md:inline-flex ${open || nAdvanced ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters{nAdvanced ? ` · ${nAdvanced}` : ''}
+          {nAdvanced ? t('filters.titleDot', { count: nAdvanced }) : t('filters.title')}
         </button>
         <button
           type="button"
@@ -127,7 +134,7 @@ export function ListFilters({
           className={`control-md border md:hidden ${active.length ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary'}`}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters{active.length ? ` (${active.length})` : ''}
+          {active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
         </button>
         {views && <SavedViewsMenu entity={entity} fields={allFields} search={searchParam} tab={tab} />}
         {share && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}
@@ -139,8 +146,8 @@ export function ListFilters({
         <div className="flex flex-wrap items-center gap-1.5">
           {active.map(f => (
             <span key={paramNamesOf(f)[0]} className={chipCls}>
-              {chipLabel(f, params)}
-              <button type="button" onClick={() => remove(f)} aria-label={`Remove ${f.label} filter`} className="relative hit-44">
+              {chipLabel(f, params, chipWords)}
+              <button type="button" onClick={() => remove(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="relative hit-44">
                 <X className="h-3 w-3" />
               </button>
             </span>
@@ -167,7 +174,7 @@ export function ListFilters({
         onClose={() => setSheet(false)}
         valuesEndpoint={endpoint}
         noun={noun}
-        title="Filters"
+        title={t('filters.title')}
       />
     </div>
   )
