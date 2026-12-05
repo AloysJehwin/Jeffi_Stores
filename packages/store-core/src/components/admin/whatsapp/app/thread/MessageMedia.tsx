@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, File as FileIcon, FileSpreadsheet, FileText, MapPin, Pause, Play, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useActionToast } from '@/components/admin/kit/toast'
 import OpsApiScope from './OpsApiScope'
@@ -32,6 +33,7 @@ export function peaksOf(data: ArrayLike<number>, n = BARS): number[] {
 
 /** The pane-sized (or inline, without an `onView` host) enlarged image / PDF view. */
 export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaView; onClose: () => void; onChange: (v: MediaView) => void; inline?: boolean }) {
+  const t = useTranslations('admin.customers')
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', k)
@@ -45,13 +47,13 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
       <div className="shrink-0 flex items-center gap-2 px-3 h-11 border-b border-border-default text-foreground">
         <span className="flex-1 min-w-0 truncate text-sm font-medium">{item.name}</span>
         {view.kind === 'images' && many && <span className="text-[11px] text-foreground-muted tabular-nums">{view.index + 1} / {view.items.length}</span>}
-        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab" className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={t('waThread.media.openNewTab')} title={t('waThread.media.openNewTab')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ExternalLink className="w-4 h-4" />
         </a>
-        <a href={downloadHref(item.url)} download aria-label="Download" title="Download" className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <a href={downloadHref(item.url)} download aria-label={t('waThread.media.download')} title={t('waThread.media.download')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <Download className="w-4 h-4" />
         </a>
-        <button type="button" onClick={onClose} aria-label="Close preview" title="Close" className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onClose} aria-label={t('waThread.media.closePreview')} title={t('waThread.media.close')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -64,10 +66,10 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
         )}
         {many && (
           <>
-            <button type="button" onClick={() => step(-1)} aria-label="Previous image" className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label="Next image" className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
+            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center">
               <ChevronRight className="w-5 h-5" />
             </button>
           </>
@@ -79,6 +81,7 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
 
 /** Voice note: play / pause, a waveform drawn from the decoded audio (plain bar when it can't be), speed, length, AI transcript. */
 export function VoiceNote({ a }: { a: SupportAttachment }) {
+  const t = useTranslations('admin.customers')
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -139,13 +142,13 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
   return (
     <div className="w-[15.5rem] max-w-full">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={toggle} aria-label={playing ? 'Pause voice note' : 'Play voice note'} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
+        <button type="button" onClick={toggle} aria-label={playing ? t('waThread.media.pauseVoice') : t('waThread.media.playVoice')} className="shrink-0 h-9 w-9 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
           {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
         </button>
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Voice note position"
+          aria-label={t('waThread.media.voicePosition')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
@@ -171,7 +174,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
             </div>
           )}
         </div>
-        <button type="button" onClick={cycle} aria-label={`Playback speed ${rate}x`} className="shrink-0 h-6 min-w-[2.25rem] px-1.5 rounded-full bg-surface-secondary text-foreground-secondary text-[11px] font-semibold tabular-nums whitespace-nowrap">
+        <button type="button" onClick={cycle} aria-label={t('waThread.media.speed', { rate: String(rate) })} className="shrink-0 h-6 min-w-[2.25rem] px-1.5 rounded-full bg-surface-secondary text-foreground-secondary text-[11px] font-semibold tabular-nums whitespace-nowrap">
           {rate}x
         </button>
       </div>
@@ -179,7 +182,7 @@ export function VoiceNote({ a }: { a: SupportAttachment }) {
         <span className="text-[11px] text-foreground-muted tabular-nums">{dur || progress ? clockLabel(shown) : '0:00'}</span>
         {a.transcript && (
           <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground-muted hover:underline">
-            Transcript <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+            {t('waThread.media.transcript')} <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
         )}
       </div>
@@ -209,20 +212,21 @@ const docIcon = (a: SupportAttachment) => {
 }
 
 export function DocTile({ a, previewing, onPreview }: { a: SupportAttachment; previewing?: boolean; onPreview?: () => void }) {
+  const t = useTranslations('admin.customers')
   const { Icon, tone } = docIcon(a)
   return (
     <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground min-w-0 w-[16rem] max-w-full">
       <Icon className={`w-6 h-6 shrink-0 ${tone}`} />
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium truncate" title={a.name}>{a.name}</span>
-        <span className="block text-[10px] text-foreground-muted">{a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || 'File'} · {fileSize(a.size)}</span>
+        <span className="block text-[10px] text-foreground-muted">{a.kind === 'pdf' ? 'PDF' : a.mime.split('/')[1]?.toUpperCase().slice(0, 8) || t('waThread.media.file')} · {fileSize(a.size)}</span>
       </span>
       {a.kind === 'pdf' && onPreview && (
         <button type="button" onClick={onPreview} aria-pressed={!!previewing} className="shrink-0 h-7 px-2 rounded-md border border-border-default text-[11px] font-medium text-foreground-secondary hover:bg-surface-secondary whitespace-nowrap">
-          {previewing ? 'Hide' : 'Preview'}
+          {previewing ? t('waThread.media.hide') : t('waThread.media.preview')}
         </button>
       )}
-      <a href={downloadHref(a.url)} download aria-label={`Download ${a.name}`} title="Download" className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+      <a href={downloadHref(a.url)} download aria-label={t('waThread.media.downloadNamed', { name: a.name })} title={t('waThread.media.download')} className="shrink-0 h-7 w-7 rounded-md flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
         <Download className="w-4 h-4" />
       </a>
     </div>
@@ -230,6 +234,7 @@ export function DocTile({ a, previewing, onPreview }: { a: SupportAttachment; pr
 }
 
 export function LocationCard({ p }: { p: LocationPayload }) {
+  const t = useTranslations('admin.customers')
   const href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
   return (
     <div className="w-[15rem] max-w-full rounded-lg border border-border-default bg-surface text-foreground overflow-hidden">
@@ -237,11 +242,11 @@ export function LocationCard({ p }: { p: LocationPayload }) {
         <MapPin className="w-7 h-7" />
       </div>
       <div className="px-3 py-2 space-y-0.5">
-        <p className="text-sm font-medium break-words">{p.name || 'Shared location'}</p>
+        <p className="text-sm font-medium break-words">{p.name || t('waThread.media.sharedLocation')}</p>
         {p.address && <p className="text-xs text-foreground-secondary break-words">{p.address}</p>}
         <p className="text-[11px] text-foreground-muted tabular-nums">{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</p>
         <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline">
-          Open in Maps <ExternalLink className="w-3 h-3" />
+          {t('waThread.media.openMaps')} <ExternalLink className="w-3 h-3" />
         </a>
       </div>
     </div>
@@ -250,6 +255,7 @@ export function LocationCard({ p }: { p: LocationPayload }) {
 
 /** Shared contacts; "Message on WhatsApp" opens the template chooser inline (a new chat starts with a template). */
 export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWrite?: boolean }) {
+  const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const [target, setTarget] = useState<{ name: string; phone: string } | null>(null)
   const [started, setStarted] = useState<Record<string, string>>({})
@@ -257,12 +263,12 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
     if (!target) return false
     const r = await wa.api('new-chat', 'POST', { phone: target.phone, name: target.name, slug, variables })
     if (!r.ok || !r.data?.sessionId) {
-      toast.error(r.error ?? 'Could not start the chat')
+      toast.error(r.error ?? t('waThread.media.startFailed'))
       return false
     }
     setStarted(s => ({ ...s, [target.phone]: r.data.sessionId }))
     setTarget(null)
-    toast.success('Chat started')
+    toast.success(t('waThread.media.chatStarted'))
     return true
   }
   return (
@@ -278,11 +284,11 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
               <li key={ph} className="flex items-center gap-2 text-xs">
                 <span className="flex-1 min-w-0 truncate text-foreground-secondary tabular-nums">{ph}</span>
                 {started[ph] ? (
-                  <a href={`${ap('/admin/whatsapp')}?c=${started[ph]}`} className="shrink-0 font-medium text-primary-600 dark:text-primary-400 hover:underline">Open chat</a>
+                  <a href={`${ap('/admin/whatsapp')}?c=${started[ph]}`} className="shrink-0 font-medium text-primary-600 dark:text-primary-400 hover:underline">{t('waThread.media.openChat')}</a>
                 ) : (
                   canWrite && (
-                    <button type="button" onClick={() => setTarget(t => (t?.phone === ph ? null : { name: c.name, phone: ph }))} aria-expanded={target?.phone === ph} className="shrink-0 h-6 px-2 rounded-md border border-border-default text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-surface-secondary whitespace-nowrap">
-                      Message on WhatsApp
+                    <button type="button" onClick={() => setTarget(cur => (cur?.phone === ph ? null : { name: c.name, phone: ph }))} aria-expanded={target?.phone === ph} className="shrink-0 h-6 px-2 rounded-md border border-border-default text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:bg-surface-secondary whitespace-nowrap">
+                      {t('waThread.media.messageOnWhatsApp')}
                     </button>
                   )
                 )}
@@ -292,7 +298,7 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
           {target && c.phones.includes(target.phone) && (
             <div className="mt-2 -mx-3 -mb-2 rounded-b-lg overflow-hidden">
               <OpsApiScope>
-                <TemplatePicker menu="down" customerName={c.name} intro={`Start a chat with ${c.name}: pick an approved template.`} onSend={start} />
+                <TemplatePicker menu="down" customerName={c.name} intro={t('waThread.media.startIntro', { name: c.name })} onSend={start} />
               </OpsApiScope>
             </div>
           )}
@@ -304,6 +310,7 @@ export function ContactCards({ p, canWrite = true }: { p: ContactsPayload; canWr
 
 /** A message's files: images in a grid, a video player, voice notes, document tiles and stickers (no bubble chrome). */
 export default function MessageMedia({ items, onView }: { items: SupportAttachment[]; mine?: boolean; onView?: (v: MediaView | null) => void }) {
+  const t = useTranslations('admin.customers')
   const [local, setLocal] = useState<MediaView | null>(null)
   if (!items.length) return null
   const open = onView ?? setLocal
@@ -316,12 +323,12 @@ export default function MessageMedia({ items, onView }: { items: SupportAttachme
     <div className="space-y-1.5">
       {stickers.map(a => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || 'Sticker'} loading="lazy" className="h-28 w-28 object-contain" />
+        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || t('waThread.media.sticker')} loading="lazy" className="h-28 w-28 object-contain" />
       ))}
       {shown.length > 0 && (
         <div data-testid="image-grid" className={`grid gap-1 w-[min(17rem,100%)] ${shown.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {shown.map((a, i) => (
-            <button key={a.id} type="button" aria-label={`Open ${a.name}`} onClick={() => open({ kind: 'images', items: images, index: i })} className="relative block overflow-hidden rounded-lg bg-black/5">
+            <button key={a.id} type="button" aria-label={t('waThread.media.openNamed', { name: a.name })} onClick={() => open({ kind: 'images', items: images, index: i })} className="relative block overflow-hidden rounded-lg bg-black/5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={a.thumbUrl ?? a.url}

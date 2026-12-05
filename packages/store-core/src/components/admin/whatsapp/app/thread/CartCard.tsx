@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { Loader2, ShoppingCart } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { inr } from '@/components/admin/support/ops-api'
 import type { CartPayload } from '@/lib/support/types'
@@ -13,6 +15,7 @@ type Step = { s: 'idle' } | { s: 'busy' } | { s: 'preview'; p: Preview } | { s: 
 
 /** A cart the customer sent from the catalog: lines, total, note, and the quotation / order actions. */
 export default function CartCard({ chatId, cart, onQuote }: { chatId: string; cart: CartPayload; onQuote: () => void }) {
+  const t = useTranslations('admin.customers')
   const canWrite = useCanWrite('whatsapp')
   const [step, setStep] = useState<Step>({ s: 'idle' })
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +29,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
     const r = await wa.api<Preview>(sell, 'POST', { action: 'preview', items })
     if (r.ok) setStep({ s: 'preview', p: r.data })
     else {
-      setError(r.error ?? 'Could not price the order')
+      setError(r.error ?? t('waThread.cart.priceFailed'))
       setStep({ s: 'idle' })
     }
   }
@@ -38,16 +41,16 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
     const r = await wa.api<{ orderNumber: string }>(sell, 'POST', { action: 'create', items: priced, mode: 'unpaid', confirm: true })
     if (r.ok) setStep({ s: 'done', orderNumber: r.data.orderNumber })
     else {
-      setError(r.error ?? 'Could not create the order')
+      setError(r.error ?? t('waThread.cart.createFailed'))
       setStep({ s: 'preview', p })
     }
   }
 
   const btn = 'h-7 px-2.5 rounded-lg text-[11px] font-semibold disabled:opacity-50 inline-flex items-center gap-1 whitespace-nowrap'
   return (
-    <div className="rounded-xl border border-border-default bg-surface-secondary p-2 space-y-1.5 min-w-0" aria-label="Cart">
+    <div className="rounded-xl border border-border-default bg-surface-secondary p-2 space-y-1.5 min-w-0" aria-label={t('waThread.cart.label')}>
       <p className="flex items-center gap-1 text-[11px] font-semibold text-foreground-secondary">
-        <ShoppingCart className="w-3 h-3" /> Cart · {cart.items.length} {cart.items.length === 1 ? 'item' : 'items'}
+        <ShoppingCart className="w-3 h-3" /> {t('waThread.cart.title', { count: cart.items.length, n: formatNumber(cart.items.length) })}
       </p>
       <ul className="space-y-1.5">
         {cart.items.map((i, n) => (
@@ -64,23 +67,23 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
                 <span>{i.quantity} × {i.price != null ? inr(i.price) : '—'}</span>
                 {i.price != null && <span>{inr(i.price * i.quantity)}</span>}
               </p>
-              {!i.productId && <p className="text-[11px] text-foreground-muted">Not in your catalog</p>}
+              {!i.productId && <p className="text-[11px] text-foreground-muted">{t('waThread.cart.notInCatalog')}</p>}
             </div>
           </li>
         ))}
       </ul>
       {cart.total != null && (
         <p className="flex justify-between border-t border-border-default pt-1 text-xs font-semibold text-foreground tabular-nums">
-          <span>Total</span>
+          <span>{t('waThread.cart.total')}</span>
           <span>{inr(cart.total)}</span>
         </p>
       )}
-      {cart.note && <p className="text-xs text-foreground-secondary whitespace-pre-wrap break-words">Note: {cart.note}</p>}
+      {cart.note && <p className="text-xs text-foreground-secondary whitespace-pre-wrap break-words">{t('waThread.cart.note', { note: cart.note })}</p>}
 
-      {step.s === 'done' && <p role="status" className="text-xs font-semibold text-green-700 dark:text-green-400">Order #{step.orderNumber} created.</p>}
+      {step.s === 'done' && <p role="status" className="text-xs font-semibold text-green-700 dark:text-green-400">{t('waThread.cart.created', { number: step.orderNumber })}</p>}
       {(step.s === 'preview' || step.s === 'creating') && (
         <div className="rounded-lg bg-surface p-2 space-y-1 text-xs">
-          <p className="font-semibold text-foreground">Priced at today&apos;s catalog prices</p>
+          <p className="font-semibold text-foreground">{t('waThread.cart.pricedToday')}</p>
           {step.p.lines.map((l, n) => (
             <p key={n} className="flex justify-between gap-2 text-foreground-secondary tabular-nums">
               <span className="truncate">{l.name} × {l.qty}</span>
@@ -91,14 +94,14 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
             <p key={n} className="text-amber-700 dark:text-amber-400">{s.name}: {s.reason}</p>
           ))}
           <p className="flex justify-between font-semibold text-foreground tabular-nums">
-            <span>Total</span>
+            <span>{t('waThread.cart.total')}</span>
             <span>{inr(step.p.total)}</span>
           </p>
           <div className="flex gap-2 pt-0.5">
             <button type="button" disabled={step.s === 'creating' || !step.p.lines.length} onClick={() => void create(step.p)} className={`${btn} bg-primary-500 hover:bg-primary-600 text-white`}>
-              {step.s === 'creating' && <Loader2 className="w-3 h-3 animate-spin" />} Confirm order
+              {step.s === 'creating' && <Loader2 className="w-3 h-3 animate-spin" />} {t('waThread.cart.confirm')}
             </button>
-            <button type="button" disabled={step.s === 'creating'} onClick={() => setStep({ s: 'idle' })} className={`${btn} border border-border-default text-foreground-secondary`}>Cancel</button>
+            <button type="button" disabled={step.s === 'creating'} onClick={() => setStep({ s: 'idle' })} className={`${btn} border border-border-default text-foreground-secondary`}>{t('waThread.cart.cancel')}</button>
           </div>
         </div>
       )}
@@ -106,10 +109,10 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
 
       {canWrite && step.s !== 'done' && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={e => { e.stopPropagation(); onQuote() }} className={`${btn} border border-border-default text-foreground-secondary hover:bg-surface`}>Make quotation</button>
+          <button type="button" onClick={e => { e.stopPropagation(); onQuote() }} className={`${btn} border border-border-default text-foreground-secondary hover:bg-surface`}>{t('waThread.cart.quotation')}</button>
           {matched.length > 0 && step.s !== 'preview' && step.s !== 'creating' && (
             <button type="button" disabled={step.s === 'busy'} onClick={e => { e.stopPropagation(); void preview() }} className={`${btn} bg-primary-500 hover:bg-primary-600 text-white`}>
-              {step.s === 'busy' && <Loader2 className="w-3 h-3 animate-spin" />} Create order
+              {step.s === 'busy' && <Loader2 className="w-3 h-3 animate-spin" />} {t('waThread.cart.create')}
             </button>
           )}
         </div>

@@ -1,11 +1,13 @@
 'use client'
 
 import { ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { inr } from '@/components/admin/support/ops-api'
 import type { ProductRefPayload } from '@/lib/support/types'
 
 /** A catalog product the customer asked about. */
 export default function ProductRefCard({ p }: { p: ProductRefPayload }) {
+  const t = useTranslations('admin.customers')
   const matched = !!p.productId
   return (
     <div className="rounded-xl border border-border-default bg-surface-secondary p-2 flex gap-2 min-w-0">
@@ -22,15 +24,15 @@ export default function ProductRefCard({ p }: { p: ProductRefPayload }) {
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-[11px]">
             {p.url && (
               <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="inline-flex items-center gap-0.5 text-primary-700 dark:text-primary-300 hover:underline">
-                Storefront <ExternalLink className="w-3 h-3" />
+                {t('waThread.productRef.storefront')} <ExternalLink className="w-3 h-3" />
               </a>
             )}
             <a href={`/admin/products/${p.productId}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="inline-flex items-center gap-0.5 text-primary-700 dark:text-primary-300 hover:underline">
-              Admin product <ExternalLink className="w-3 h-3" />
+              {t('waThread.productRef.adminProduct')} <ExternalLink className="w-3 h-3" />
             </a>
           </p>
         ) : (
-          <p className="text-[11px] text-foreground-muted">Not in your catalog</p>
+          <p className="text-[11px] text-foreground-muted">{t('waThread.productRef.notInCatalog')}</p>
         )}
       </div>
     </div>

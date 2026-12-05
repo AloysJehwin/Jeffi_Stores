@@ -12,8 +12,8 @@ export const WINDOW_CLOSED = 'The 24-hour window is closed. Send a template firs
 /** 409 window_closed from a send route. */
 export const isWindowClosed = (r: { status: number; data?: any }) => r.status === 409 && r.data?.code === 'window_closed'
 
-/** Upload a file to the chat's Drive folder (XHR for progress); resolves with the attachment to send. */
-export async function uploadChatFile(chatId: string, file: File, onProgress: (pct: number) => void): Promise<ReadyAttachment> {
+/** Upload a file to the chat's Drive folder (XHR for progress); resolves with the attachment to send. `words`: the caller's error text. */
+export async function uploadChatFile(chatId: string, file: File, onProgress: (pct: number) => void, words = { failed: 'Upload failed', tooLarge: 'File too large' }): Promise<ReadyAttachment> {
   const url = `${WHATSAPP_API.base}/${WHATSAPP_API.chats}/${chatId}/attachments`
   const proof = await apiProofHeaders('POST', url).catch(() => ({}))
   return new Promise<ReadyAttachment>((resolve, reject) => {
@@ -30,9 +30,9 @@ export async function uploadChatFile(chatId: string, file: File, onProgress: (pc
         /* not json */
       }
       if (xhr.status >= 200 && xhr.status < 300 && d.attachment) resolve(d.attachment)
-      else reject(new Error(d?.error || (xhr.status === 413 ? 'File too large' : 'Upload failed')))
+      else reject(new Error(d?.error || (xhr.status === 413 ? words.tooLarge : words.failed)))
     }
-    xhr.onerror = () => reject(new Error('Upload failed'))
+    xhr.onerror = () => reject(new Error(words.failed))
     const fd = new FormData()
     fd.append('file', file)
     xhr.send(fd)
