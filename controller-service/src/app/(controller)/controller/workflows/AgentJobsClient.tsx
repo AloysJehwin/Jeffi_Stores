@@ -1,15 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Eye } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
-import { api, btnGhost, when } from '@/components/admin/kit/core'
+import { api, btnGhost } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { InputSpec, JobStatus } from '@controller/lib/outreach/agent/types'
 import { JOB_STATUSES } from '@controller/lib/outreach/agent/types'
-import { API, JOB_STATUS_LABEL, SOURCE_LABEL, slugLabel } from './shared'
+import { API, slugLabel } from './shared'
+import { useOutreachText } from './outreach-text'
 import AddJobs from './AddJobs'
 import JobDetailClient, { JobStatusChip } from './JobDetailClient'
 
@@ -37,6 +39,9 @@ export default function AgentJobsClient({
   outcomes: string[]
   canWrite: boolean
 }) {
+  const tx = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const text = useOutreachText()
   const [status, setStatus] = useState<JobStatus | ''>('')
   const [outcome, setOutcome] = useState('')
   const [page, setPage] = useState(1)
@@ -53,14 +58,14 @@ export default function AgentJobsClient({
     if (outcome) p.set('outcome', outcome)
     api<Page>(`${API}/agents/${agentId}/jobs?${p}`).then(({ ok, data: d }) => {
       if (!live) return
-      if (!ok) return setError(d.error || 'Could not load the jobs')
+      if (!ok) return setError(d.error || tx('outreach.agentJobs.loadFailed'))
       setError(null)
       setData(d)
     })
     return () => {
       live = false
     }
-  }, [agentId, status, outcome, page, tick])
+  }, [agentId, status, outcome, page, tick, tx])
 
   const refresh = useCallback(() => setTick(t => t + 1), [])
   const pick = (s: JobStatus | '') => {
@@ -76,57 +81,57 @@ export default function AgentJobsClient({
   return (
     <div className="space-y-5">
       <Card
-        title="Jobs"
-        hint="One job is one person reached by this agent. Open a job to see its calls, messages and tool calls."
+        title={tx('outreach.agentJobs.title')}
+        hint={tx('outreach.agentJobs.hint')}
         action={
           <button type="button" className={btnGhost} aria-expanded={adding} disabled={!canWrite} onClick={() => setAdding(a => !a)}>
-            {adding ? 'Close' : 'Add jobs'}
+            {adding ? tc('actions.close') : tx('outreach.agentJobs.addJobs')}
           </button>
         }
       >
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
-            <SegmentedControl ariaLabel="Job status" value={status || null} onChange={pick} options={JOB_STATUSES.map(s => ({ value: s, label: JOB_STATUS_LABEL[s] }))} />
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tx('outreach.agentJobs.filterStatus')}>
+            <SegmentedControl ariaLabel={tx('outreach.agentJobs.jobStatus')} value={status || null} onChange={pick} options={JOB_STATUSES.map(s => ({ value: s, label: text.jobStatus(s) }))} />
             {!!status && (
               <button type="button" className="px-2 text-xs text-foreground-muted underline" onClick={() => pick('')}>
-                Clear
+                {tc('actions.clear')}
               </button>
             )}
-            <AdminSelect ariaLabel="Filter by outcome" className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: 'Any outcome' }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
+            <AdminSelect ariaLabel={tx('outreach.agentJobs.filterOutcome')} className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: tx('outreach.agentJobs.anyOutcome') }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
           </div>
 
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           {!data && !error && <div className="h-32 rounded-lg bg-surface-secondary animate-pulse" />}
-          {data && !rows.length && <p className="text-sm text-foreground-muted py-6 text-center">No jobs match.</p>}
+          {data && !rows.length && <p className="text-sm text-foreground-muted py-6 text-center">{tx('outreach.agentJobs.empty')}</p>}
           {data && !!rows.length && (
             <>
               <div className="overflow-x-auto rounded-xl border border-border-default">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                      <th className="px-3 py-2">Created</th>
-                      <th className="px-3 py-2">Contact</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2">Outcome</th>
-                      <th className="px-3 py-2">Source</th>
-                      <th className="px-3 py-2">Due / ended</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.created')}</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.contact')}</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.status')}</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.outcome')}</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.source')}</th>
+                      <th className="px-3 py-2">{tx('outreach.agentJobs.dueEnded')}</th>
                       <th className="px-3 py-2" />
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map(j => (
                       <tr key={j.id} className="border-t border-border-default/60">
-                        <td className="px-3 py-2 whitespace-nowrap">{when(j.created_at)}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{text.when(j.created_at)}</td>
                         <td className="px-3 py-2 whitespace-nowrap">
                           <span className="font-medium text-foreground">{j.contact.name || '-'}</span>
                           <span className="ml-1.5 tabular-nums text-xs text-foreground-muted">{`••${j.contact.phone_last4}`}</span>
                         </td>
                         <td className="px-3 py-2"><JobStatusChip status={j.status} /></td>
                         <td className="px-3 py-2 text-xs">{slugLabel(j.outcome)}</td>
-                        <td className="px-3 py-2 text-xs">{SOURCE_LABEL[j.source] ?? j.source}</td>
-                        <td className="px-3 py-2 whitespace-nowrap text-xs">{when(j.ended_at ?? j.due_at)}</td>
+                        <td className="px-3 py-2 text-xs">{text.source(j.source)}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-xs">{text.when(j.ended_at ?? j.due_at)}</td>
                         <td className="px-3 py-2 text-right">
-                          <IconButton icon={Eye} label={`Open job for ${j.contact.name || j.contact.phone_last4}`} onClick={() => setOpenJob(j.id)} />
+                          <IconButton icon={Eye} label={tx('outreach.agentJobs.openJob', { name: j.contact.name || j.contact.phone_last4 })} onClick={() => setOpenJob(j.id)} />
                         </td>
                       </tr>
                     ))}
@@ -134,14 +139,14 @@ export default function AgentJobsClient({
                 </table>
               </div>
               <div className="flex items-center justify-between text-xs text-foreground-muted">
-                <span>{`${data.total.toLocaleString('en-IN')} jobs`}</span>
+                <span>{tx('outreach.agentJobs.total', { count: data.total.toLocaleString('en-IN') })}</span>
                 <div className="flex items-center gap-2">
                   <button type="button" className={btnGhost} disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                    Previous
+                    {tx('outreach.actions.previous')}
                   </button>
                   <span>{`${page} / ${pages}`}</span>
                   <button type="button" className={btnGhost} disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                    Next
+                    {tc('actions.next')}
                   </button>
                 </div>
               </div>

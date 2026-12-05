@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
@@ -14,6 +15,7 @@ const DEBOUNCE_MS = 500
 
 /** Validates the content 500 ms after the last keystroke (POST /skills/validate). */
 export function useSkillValidation(content: string) {
+  const tx = useTranslations('controller.console')
   const [validation, setValidation] = useState<SkillValidation | null>(null)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +34,7 @@ export function useSkillValidation(content: string) {
       setChecking(false)
       if (!ok) {
         setValidation(null)
-        return setError(data.error || 'Could not validate')
+        return setError(data.error || tx('outreach.editor.validateFailed'))
       }
       setError(null)
       setValidation(data.validation)
@@ -41,7 +43,7 @@ export function useSkillValidation(content: string) {
       live = false
       clearTimeout(t)
     }
-  }, [content])
+  }, [content, tx])
   return { validation, checking, error }
 }
 
@@ -61,6 +63,8 @@ export default function SkillEditor({
   existingSlugs?: string[]
   onCancel?: () => void
 }) {
+  const tx = useTranslations('controller.console')
+  const tc = useTranslations('common')
   const toast = useActionToast()
   const fileRef = useRef<HTMLInputElement>(null)
   const { validation, checking, error } = useSkillValidation(content)
@@ -75,10 +79,10 @@ export default function SkillEditor({
 
   function pick(f: File | undefined) {
     if (!f) return
-    if (f.size > MAX_SKILL_BYTES) return toast.error('That file is over 24 KB')
+    if (f.size > MAX_SKILL_BYTES) return toast.error(tx('outreach.file.tooBig'))
     const r = new FileReader()
     r.onload = () => setContent(String(r.result ?? ''))
-    r.onerror = () => toast.error('Could not read the file')
+    r.onerror = () => toast.error(tx('outreach.file.unreadable'))
     r.readAsText(f)
     if (fileRef.current) fileRef.current.value = ''
   }
@@ -87,7 +91,7 @@ export default function SkillEditor({
     setSaving(true)
     const res = await onSave(content)
     setSaving(false)
-    if (!res.ok) setSaveError({ error: res.error || 'Could not save', validation: res.validation })
+    if (!res.ok) setSaveError({ error: res.error || tx('outreach.editor.saveFailed'), validation: res.validation })
   }
 
   const canSave = canWrite && !saving && !checking && !tooBig && !!validation && validation.ok
@@ -101,11 +105,11 @@ export default function SkillEditor({
         <div className="flex items-center gap-2">
           {onCancel && (
             <button type="button" className={btnGhost} onClick={onCancel}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
           )}
           <button type="button" className={btnPrimary} disabled={!canSave} onClick={save}>
-            {saving ? 'Saving…' : saveLabel}
+            {saving ? tx('outreach.editor.saving') : saveLabel}
           </button>
         </div>
       }
@@ -113,14 +117,15 @@ export default function SkillEditor({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <FileButton ref={fileRef} aria-label="Agent file" label="Upload .md" accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pick} />
+            <FileButton ref={fileRef} aria-label={tx('outreach.editor.agentFile')} label={tx('outreach.file.uploadMd')} accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pick} />
             <span className={`ml-auto text-xs tabular-nums ${tooBig ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
-              {(bytes / 1024).toFixed(1)} / 24 KB
+              {tx('outreach.editor.sizeOfMax', { size: (bytes / 1024).toFixed(1) })}
             </span>
           </div>
-          <textarea aria-label="Agent content" rows={24} spellCheck={false} placeholder="---&#10;name: my-agent&#10;title: My agent&#10;---" className={`${fieldInputCls} font-mono text-xs leading-relaxed`} value={content} disabled={!canWrite} onChange={e => setContent(e.target.value)} />
-          {tooBig && <p className="text-xs text-red-600 dark:text-red-400">The file is over 24 KB. Shorten it to save.</p>}
-          {taken && <p className="text-xs text-amber-700 dark:text-amber-400">An agent named {name} already exists. Change the name in the file first.</p>}
+          {/* i18n-ignore: front matter is code */}
+          <textarea aria-label={tx('outreach.editor.agentContent')} rows={24} spellCheck={false} placeholder="---&#10;name: my-agent&#10;title: My agent&#10;---" className={`${fieldInputCls} font-mono text-xs leading-relaxed`} value={content} disabled={!canWrite} onChange={e => setContent(e.target.value)} />
+          {tooBig && <p className="text-xs text-red-600 dark:text-red-400">{tx('outreach.editor.tooBig')}</p>}
+          {taken && <p className="text-xs text-amber-700 dark:text-amber-400">{tx('outreach.editor.nameTaken', { name: String(name) })}</p>}
           {saveError && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {saveError.error}

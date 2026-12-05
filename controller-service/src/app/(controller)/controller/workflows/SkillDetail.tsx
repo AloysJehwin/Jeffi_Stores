@@ -1,14 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
-import { api, Badge, btnGhost, btnPrimary, Tabs, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, Tabs } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { SkillMeta } from '@controller/lib/outreach/agent/types'
-import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, API, AUDIENCE_LABEL, PURPOSE_LABEL, versionRef, type SkillSummary, type SkillValidation, type SkillVersionRow } from './shared'
+import { AGENT_STATUS_TONE, API, versionRef, type SkillSummary, type SkillValidation, type SkillVersionRow } from './shared'
+import { useOutreachText } from './outreach-text'
 import SkillEditor from './SkillEditor'
 import SkillPreview from './SkillPreview'
 import AgentPanels from './AgentPanels'
@@ -23,6 +25,9 @@ const counts = (v: SkillVersionRow['validation']) => {
 }
 
 export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { id: string; existingSlugs: string[]; onBack: () => void; onChanged: () => void }) {
+  const t = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const text = useOutreachText()
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const [d, setD] = useState<Detail | null>(null)
@@ -36,10 +41,10 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
 
   const load = useCallback(async () => {
     const { ok, data } = await api<Detail>(`${API}/skills/${id}`)
-    if (!ok) return setError(data.error || 'Could not load the agent')
+    if (!ok) return setError(data.error || t('outreach.detail.loadFailed'))
     setError(null)
     setD(data)
-  }, [id])
+  }, [id, t])
   useEffect(() => {
     load()
   }, [load])
@@ -48,8 +53,8 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
     setBusy(v.id)
     const { ok, data } = await api(`${API}/skills/${id}`, { method: 'PATCH', json: { current_version_id: v.id } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || 'Could not change the current version')
-    toast.success(`v${v.version} is now current`)
+    if (!ok) return toast.error(data.error || t('outreach.detail.currentFailed'))
+    toast.success(t('outreach.detail.nowCurrent', { version: versionRef(v) }))
     await load()
     onChanged()
   }
@@ -57,7 +62,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
   async function addVersion(content: string) {
     const { ok, data } = await api<{ validation?: SkillValidation; version?: SkillVersionRow }>(`${API}/skills/${id}/versions`, { method: 'POST', json: { content } })
     if (!ok) return { ok: false, error: data.error, validation: data.validation }
-    toast.success(`Uploaded v${data.version?.version ?? ''}`.trim())
+    toast.success(t('outreach.detail.uploaded', { version: String(data.version?.version ?? '') }).trim())
     setAdding(false)
     setDraft('')
     await load()
@@ -69,8 +74,8 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
     setBusy('status')
     const { ok, data } = await api(`${API}/skills/${id}`, { method: 'PATCH', json: { status } })
     setBusy(null)
-    if (!ok) return toast.error(data.error || `Could not ${status === 'active' ? 'activate' : 'pause'} the agent`)
-    toast.success(status === 'active' ? 'Agent activated' : 'Agent paused')
+    if (!ok) return toast.error(data.error || (status === 'active' ? t('outreach.detail.activateFailed') : t('outreach.detail.pauseFailed')))
+    toast.success(status === 'active' ? t('outreach.detail.activated') : t('outreach.detail.paused'))
     await load()
     onChanged()
   }
@@ -80,8 +85,8 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
     const { ok, data } = await api(`${API}/skills/${id}`, { method: 'DELETE' })
     setBusy(null)
     setConfirming(false)
-    if (!ok) return toast.error(data.error || 'Could not archive')
-    toast.success('Agent archived')
+    if (!ok) return toast.error(data.error || t('outreach.detail.archiveFailed'))
+    toast.success(t('outreach.detail.archived'))
     onChanged()
     onBack()
   }
@@ -104,47 +109,47 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         hint={<span className="font-mono">{skill.slug}</span>}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={AGENT_STATUS_TONE[skill.status]}>{AGENT_STATUS_LABEL[skill.status] ?? skill.status}</Badge>
-            <Badge tone="blue">{AUDIENCE_LABEL[skill.audience] ?? skill.audience}</Badge>
-            {skill.purpose === 'promotional' && <Badge tone="amber">{PURPOSE_LABEL.promotional}</Badge>}
-            {skill.is_default && <Badge tone="green">Default</Badge>}
-            {archived && <Badge tone="amber">Archived</Badge>}
+            <Badge tone={AGENT_STATUS_TONE[skill.status]}>{text.agentStatus(skill.status)}</Badge>
+            <Badge tone="blue">{text.audience(skill.audience)}</Badge>
+            {skill.purpose === 'promotional' && <Badge tone="amber">{text.purpose('promotional')}</Badge>}
+            {skill.is_default && <Badge tone="green">{t('outreach.skills.default')}</Badge>}
+            {archived && <Badge tone="amber">{t('outreach.skills.archived')}</Badge>}
             <button type="button" className={btnGhost} onClick={onBack}>
-              Back to agents
+              {t('outreach.detail.back')}
             </button>
             {canWrite && !archived && skill.status !== 'active' && (
               <button type="button" className={btnPrimary} disabled={busy === 'status'} onClick={() => setStatus('active')}>
-                Activate
+                {t('outreach.detail.activate')}
               </button>
             )}
             {canWrite && !archived && skill.status === 'active' && (
               <button type="button" className={btnGhost} disabled={busy === 'status'} onClick={() => setStatus('paused')}>
-                Pause
+                {t('outreach.detail.pause')}
               </button>
             )}
             {canWrite && !archived && !confirming && current && (
               <button type="button" className={btnGhost} onClick={() => { setDraft(current.content); setAdding(true); setTab('overview') }}>
-                Edit
+                {tc('actions.edit')}
               </button>
             )}
             {canWrite && !archived && !confirming && (
               <button type="button" className={btnGhost} onClick={() => { setDraft(''); setAdding(a => !a); setTab('overview') }}>
-                Upload new version
+                {t('outreach.detail.uploadVersion')}
               </button>
             )}
             {canWrite && !archived && !confirming && (
               <button type="button" className={btnGhost} onClick={() => setConfirming(true)}>
-                Archive
+                {t('outreach.detail.archive')}
               </button>
             )}
             {confirming && (
               <>
-                <span className="text-xs text-foreground-muted">New runs will skip it. Runs and pinned lists keep working.</span>
+                <span className="text-xs text-foreground-muted">{t('outreach.detail.archiveNote')}</span>
                 <button type="button" className={btnGhost} disabled={busy === 'archive'} onClick={archive}>
-                  Confirm archive
+                  {t('outreach.detail.confirmArchive')}
                 </button>
                 <button type="button" className={btnGhost} onClick={() => setConfirming(false)}>
-                  Keep
+                  {t('outreach.actions.keep')}
                 </button>
               </>
             )}
@@ -152,11 +157,11 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         }
       >
         {skill.description && <p className="text-sm text-foreground-muted">{skill.description}</p>}
-        {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">A draft takes only test jobs. Activate it to add jobs and let its trigger run.</p>}
+        {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">{t('outreach.detail.draftNote')}</p>}
       </Card>
 
       <Tabs
-        tabs={[{ id: 'overview', label: 'Overview' }, { id: 'jobs', label: 'Jobs' }]}
+        tabs={[{ id: 'overview', label: t('outreach.detail.overview') }, { id: 'jobs', label: t('outreach.detail.jobs') }]}
         value={tab}
         onChange={setTab}
       />
@@ -168,29 +173,29 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
       {tab === 'overview' && (<>
       {adding && (
         <SkillEditor
-          title="New version"
-          hint="Saved as the next version and made current. Jobs already running keep their pinned version."
+          title={t('outreach.detail.newVersion')}
+          hint={t('outreach.detail.newVersionHint')}
           content={draft}
           setContent={setDraft}
           onSave={addVersion}
-          saveLabel="Save version"
+          saveLabel={t('outreach.detail.saveVersion')}
           canWrite={canWrite}
           existingSlugs={existingSlugs.filter(s => s !== skill.slug)}
           onCancel={() => setAdding(false)}
         />
       )}
 
-      <Card title="Versions" flush>
+      <Card title={t('outreach.detail.versions')} flush>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                <th className="px-4 sm:px-5 py-1.5">Version</th>
-                <th className="py-1.5 pr-3">Source</th>
-                <th className="py-1.5 pr-3">Created</th>
-                <th className="py-1.5 pr-3">Check</th>
-                <th className="py-1.5 pr-3">SHA-256</th>
-                <th className="py-1.5 pr-4 sm:pr-5 text-right">Actions</th>
+                <th className="px-4 sm:px-5 py-1.5">{t('outreach.detail.version')}</th>
+                <th className="py-1.5 pr-3">{t('outreach.detail.source')}</th>
+                <th className="py-1.5 pr-3">{t('outreach.detail.created')}</th>
+                <th className="py-1.5 pr-3">{t('outreach.detail.check')}</th>
+                <th className="py-1.5 pr-3">{t('outreach.detail.sha256')}</th>
+                <th className="py-1.5 pr-4 sm:pr-5 text-right">{t('outreach.detail.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -200,20 +205,20 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
                 return (
                   <tr key={v.id} className="border-t border-border-default/60">
                     <td className="px-4 sm:px-5 py-2 whitespace-nowrap">
-                      <span className="tabular-nums font-medium">{versionRef(v)}</span> {current && <Badge tone="green">Current</Badge>}
+                      <span className="tabular-nums font-medium">{versionRef(v)}</span> {current && <Badge tone="green">{t('outreach.detail.current')}</Badge>}
                     </td>
-                    <td className="py-2 pr-3">{v.source}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{when(v.created_at)}</td>
+                    <td className="py-2 pr-3">{text.versionSource(v.source)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{text.when(v.created_at)}</td>
                     <td className="py-2 pr-3 whitespace-nowrap">
-                      <Badge tone={c.ok ? 'green' : 'red'}>{c.ok ? 'Valid' : 'Invalid'}</Badge>
-                      {(c.errors > 0 || c.warnings > 0) && <span className="ml-1.5 text-xs text-foreground-muted">{`${c.errors} errors, ${c.warnings} warnings`}</span>}
+                      <Badge tone={c.ok ? 'green' : 'red'}>{c.ok ? t('outreach.validation.valid') : t('outreach.detail.invalid')}</Badge>
+                      {(c.errors > 0 || c.warnings > 0) && <span className="ml-1.5 text-xs text-foreground-muted">{t('outreach.detail.issueCounts', { errors: String(c.errors), warnings: String(c.warnings) })}</span>}
                     </td>
                     <td className="py-2 pr-3 font-mono text-xs">{v.sha256.slice(0, 8)}</td>
                     <td className="py-2 pr-4 sm:pr-5">
                       <div className="flex justify-end gap-1">
-                        <IconButton icon={viewId === v.id ? EyeOff : Eye} label={`${viewId === v.id ? 'Hide' : 'View'} ${versionRef(v)}`} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
+                        <IconButton icon={viewId === v.id ? EyeOff : Eye} label={viewId === v.id ? t('outreach.detail.hideVersion', { version: versionRef(v) }) : t('outreach.detail.view', { version: versionRef(v) })} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
                         {canWrite && !current && !archived && (
-                          <IconButton icon={CheckCircle2} label={`Make ${versionRef(v)} current`} disabled={busy === v.id} onClick={() => makeCurrent(v)} />
+                          <IconButton icon={CheckCircle2} label={t('outreach.detail.makeCurrent', { version: versionRef(v) })} disabled={busy === v.id} onClick={() => makeCurrent(v)} />
                         )}
                       </div>
                     </td>
@@ -226,22 +231,22 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
       </Card>
 
       {viewing && (
-        <Card title={`Content of ${versionRef(viewing)}`}>
-          <pre aria-label="Version content" className="max-h-[32rem] overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{viewing.content}</pre>
+        <Card title={t('outreach.detail.contentOf', { version: versionRef(viewing) })}>
+          <pre aria-label={t('outreach.detail.versionContent')} className="max-h-[32rem] overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{viewing.content}</pre>
         </Card>
       )}
 
       {previewing && (
-        <Card title="Preview" hint={`Renders ${versionRef(previewing)} exactly as the agent would see it.`}>
+        <Card title={t('outreach.preview.title')} hint={t('outreach.detail.previewHint', { version: versionRef(previewing) })}>
           <SkillPreview key={previewing.id} versionId={previewing.id} languages={languages} />
         </Card>
       )}
 
       {hasMeta && !adding && <AgentPanels meta={curMeta as SkillMeta} canEdit={false} />}
 
-      <Card title="Lists using this agent" flush>
+      <Card title={t('outreach.detail.lists')} flush>
         {!lists.length ? (
-          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No list uses it yet. Lists feed the Showcase flow; task agents work through jobs.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">{t('outreach.detail.noLists')}</p>
         ) : (
           <ul className="divide-y divide-border-default/60">
             {lists.map(l => {
@@ -249,7 +254,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
               return (
                 <li key={l.id} className="px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2 text-sm">
                   <span className="min-w-0 truncate" title={l.name}>{l.name}</span>
-                  <Badge>{pinned ? `Pinned ${versionRef(pinned)}` : 'Follows current'}</Badge>
+                  <Badge>{pinned ? t('outreach.detail.pinned', { version: versionRef(pinned) }) : t('outreach.detail.followsCurrent')}</Badge>
                 </li>
               )
             })}

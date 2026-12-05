@@ -70,8 +70,12 @@ export const GROUP_LABEL: Record<string, string> = {
 }
 export const EFFECT_TONE: Record<string, Tone> = { read: 'muted', write: 'blue', send: 'amber', call: 'red' }
 
+export type DurationWords = (unit: 'now' | 'd' | 'h' | 'm', count: number) => string
+export const plainDuration: DurationWords = (unit, count) => (unit === 'now' ? 'now' : `${count}${unit}`)
+
 /** 120 -> "2h", 2880 -> "2d", 0 -> "now". */
-export const fmtMinutes = (m: number) => (!m ? 'now' : m % 1440 === 0 ? `${m / 1440}d` : m % 60 === 0 ? `${m / 60}h` : `${m}m`)
+export const fmtMinutes = (m: number, words: DurationWords = plainDuration) =>
+  !m ? words('now', 0) : m % 1440 === 0 ? words('d', m / 1440) : m % 60 === 0 ? words('h', m / 60) : words('m', m)
 
 export const JOB_STATUS_LABEL: Record<string, string> = {
   queued: 'Queued', active: 'Active', waiting: 'Waiting', completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled', handed_off: 'Handed off',

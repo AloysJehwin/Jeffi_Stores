@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { fieldInputCls } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -12,8 +13,12 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { OutreachSuppression } from '@controller/lib/outreach/types'
 import { API } from './shared'
+import { useOutreachText } from './outreach-text'
 
 export default function OutreachSuppressionsClient() {
+  const tx = useTranslations('controller.console')
+  const tc = useTranslations('common')
+  const text = useOutreachText()
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const [rows, setRows] = useState<OutreachSuppression[] | null>(null)
@@ -29,11 +34,11 @@ export default function OutreachSuppressionsClient() {
 
   const load = useCallback(async (search: string) => {
     const { ok, data } = await api<{ rows: OutreachSuppression[]; total: number }>(`${API}/suppressions${search ? `?q=${encodeURIComponent(search)}` : ''}`)
-    if (!ok) return setError(data.error || 'Could not load the suppression list')
+    if (!ok) return setError(data.error || tx('outreach.suppressions.loadFailed'))
     setError(null)
     setRows(data.rows)
     setTotal(data.total)
-  }, [])
+  }, [tx])
 
   useEffect(() => {
     const t = setTimeout(() => load(q.trim()), 250)
@@ -44,8 +49,8 @@ export default function OutreachSuppressionsClient() {
     setBusy(true)
     const { ok, data } = await api(`${API}/suppressions`, { method: 'POST', json: { phone: phone.trim(), ...(reason.trim() ? { reason: reason.trim() } : {}) } })
     setBusy(false)
-    if (!ok) return toast.error(data.error || 'Could not suppress that number')
-    toast.success('Number suppressed')
+    if (!ok) return toast.error(data.error || tx('outreach.suppressions.addFailed'))
+    toast.success(tx('outreach.suppressions.added'))
     setPhone('')
     setReason('')
     load(q.trim())
@@ -56,9 +61,9 @@ export default function OutreachSuppressionsClient() {
     const { ok, data } = await api<{ restored?: number }>(`${API}/suppressions`, { method: 'DELETE', json: { phone: r.phone, restore } })
     setBusy(false)
     setLifting(null)
-    if (!ok) return toast.error(data.error || 'Could not remove it')
+    if (!ok) return toast.error(data.error || tx('outreach.suppressions.removeFailed'))
     const n = data.restored ?? 0
-    toast.success(n ? `Suppression lifted; ${n} contact${n === 1 ? '' : 's'} queued again` : 'Suppression lifted')
+    toast.success(n ? tx('outreach.suppressions.liftedQueued', { count: n }) : tx('outreach.suppressions.lifted'))
     load(q.trim())
   }
 
@@ -69,34 +74,34 @@ export default function OutreachSuppressionsClient() {
 
   return (
     <div className="space-y-5">
-      <Card title="Add a number" hint="Suppressed numbers are never called or messaged. Live contacts on the number move to Suppressed.">
+      <Card title={tx('outreach.suppressions.addTitle')} hint={tx('outreach.suppressions.addHint')}>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input aria-label="Phone" className={`${fieldInputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
-          <input aria-label="Reason" className={fieldInputCls} placeholder="Reason (optional)" value={reason} disabled={!canWrite} onChange={e => setReason(e.target.value)} />
+          <input aria-label={tx('outreach.suppressions.phone')} className={`${fieldInputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
+          <input aria-label={tx('outreach.suppressions.reason')} className={fieldInputCls} placeholder={tx('outreach.suppressions.reasonOptional')} value={reason} disabled={!canWrite} onChange={e => setReason(e.target.value)} />
           <button type="button" className={btnPrimary} disabled={!canWrite || busy || !phone.trim()} onClick={add}>
-            Suppress
+            {tx('outreach.suppressions.suppress')}
           </button>
         </div>
       </Card>
 
-      <input aria-label="Search suppressions" className={`${fieldInputCls} sm:max-w-sm`} placeholder="Search by number or reason" value={q} onChange={e => setQ(e.target.value)} />
+      <input aria-label={tx('outreach.suppressions.search')} className={`${fieldInputCls} sm:max-w-sm`} placeholder={tx('outreach.suppressions.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
-      {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">No suppressed numbers.</div>}
+      {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">{tx('outreach.suppressions.empty')}</div>}
       {rows && !!rows.length && (
         <div className="rounded-xl border border-border-default bg-surface-elevated">
-          <div className="px-4 py-2 text-xs text-foreground-muted border-b border-border-default">{total.toLocaleString('en-IN')} suppressed</div>
+          <div className="px-4 py-2 text-xs text-foreground-muted border-b border-border-default">{tx('outreach.suppressions.total', { count: total.toLocaleString('en-IN') })}</div>
           <ul className="divide-y divide-border-default/60">
             {rows.map(r => (
               <li key={r.phone} className="px-4 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-medium text-foreground tabular-nums">{r.phone}</div>
                   <div className="text-xs text-foreground-muted truncate" title={r.reason || undefined}>
-                    {r.reason || 'No reason'} · {r.source || 'unknown'} · {when(r.created_at)}
-                    {!!r.contacts && ` · ${r.contacts} suppressed contact${r.contacts === 1 ? '' : 's'}`}
+                    {r.reason || tx('outreach.suppressions.noReason')} · {r.source || tx('outreach.suppressions.unknownSource')} · {text.when(r.created_at)}
+                    {!!r.contacts && ` · ${tx('outreach.suppressions.contactCount', { count: r.contacts })}`}
                   </div>
                 </div>
-                {canWrite && <IconButton icon={Trash2} label="Remove suppression" variant="danger" onClick={() => askRemove(r)} />}
+                {canWrite && <IconButton icon={Trash2} label={tx('outreach.suppressions.remove')} variant="danger" onClick={() => askRemove(r)} />}
               </li>
             ))}
           </ul>
@@ -106,27 +111,29 @@ export default function OutreachSuppressionsClient() {
       <Dialog
         open={!!lifting}
         onClose={() => setLifting(null)}
-        title="Remove from the suppression list?"
+        title={tx('outreach.suppressions.liftTitle')}
         size="sm"
         footer={
           <>
             <button type="button" className={btnGhost} onClick={() => setLifting(null)}>
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button type="button" className={btnPrimary} disabled={busy} onClick={() => lifting && remove(lifting, restoreToo && !!lifting.contacts)}>
-              Remove
+              {tc('actions.remove')}
             </button>
           </>
         }
       >
         <div className="space-y-3 text-sm text-foreground-secondary">
           <p>
-            <span className="font-medium text-foreground tabular-nums">{lifting?.phone}</span> can be called and messaged again. Only do this if they asked
-            to hear from us again.
+            {tx.rich('outreach.suppressions.liftBody', {
+              phone: lifting?.phone ?? '',
+              b: chunks => <span className="font-medium text-foreground tabular-nums">{chunks}</span>,
+            })}
           </p>
           {!!lifting?.contacts && (
             <div className="flex min-h-8 items-center">
-              <Toggle checked={restoreToo} onChange={setRestoreToo} label={`Also queue its ${lifting.contacts} suppressed contact${lifting.contacts === 1 ? '' : 's'} again (numbers on the DND registry stay out)`} />
+              <Toggle checked={restoreToo} onChange={setRestoreToo} label={tx('outreach.suppressions.restoreToo', { count: lifting.contacts })} />
             </div>
           )}
         </div>

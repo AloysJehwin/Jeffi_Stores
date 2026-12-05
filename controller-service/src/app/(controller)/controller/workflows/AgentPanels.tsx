@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api, Badge } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import Toggle from '@/components/ui/Toggle'
 import type { SkillMeta } from '@controller/lib/outreach/agent/types'
-import {
-  API, AUDIENCE_LABEL, CHANNEL_LABEL, EFFECT_TONE, fmtMinutes, GROUP_LABEL, PURPOSE_LABEL, readToolsForm, TRIGGER_LABEL, writeToolsList,
-} from './shared'
+import { API, EFFECT_TONE, GROUP_LABEL, readToolsForm, writeToolsList } from './shared'
+import { useOutreachText } from './outreach-text'
 
 export type CatalogTool = { name: string; description: string; channels: string[]; effect: string; mandatory: boolean; group: string }
 
@@ -15,6 +15,7 @@ let catalogCache: Promise<CatalogTool[] | null> | null = null
 
 /** The tool catalog, fetched once per page load. */
 export function useToolCatalog() {
+  const tx = useTranslations('controller.console')
   const [tools, setTools] = useState<CatalogTool[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -25,34 +26,35 @@ export function useToolCatalog() {
       if (t) setTools(t)
       else {
         catalogCache = null
-        setError('Could not load the tool catalog')
+        setError(tx('outreach.agentPanels.catalogFailed'))
       }
     })
     return () => {
       live = false
     }
-  }, [])
+  }, [tx])
   return { tools, error }
 }
 
 const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-foreground-muted">{children}</p>
 
 export function InputsPanel({ meta }: { meta: SkillMeta }) {
+  const tx = useTranslations('controller.console')
   const entries = Object.entries(meta.inputs ?? {})
   return (
-    <Card title="Inputs" hint="What each job carries. Declared in the front matter under inputs:.">
+    <Card title={tx('outreach.agentPanels.inputs')} hint={tx('outreach.agentPanels.inputsHint')}>
       {!entries.length ? (
-        <Muted>No inputs declared. Add an inputs: block with one role: contact phone to run this agent as jobs.</Muted>
+        <Muted>{tx('outreach.agentPanels.noInputs')}</Muted>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                <th className="py-1.5 pr-3">Name</th>
-                <th className="py-1.5 pr-3">Type</th>
-                <th className="py-1.5 pr-3">Required</th>
-                <th className="py-1.5 pr-3">Role</th>
-                <th className="py-1.5">Description</th>
+                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.name')}</th>
+                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.type')}</th>
+                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.required')}</th>
+                <th className="py-1.5 pr-3">{tx('outreach.agentPanels.role')}</th>
+                <th className="py-1.5">{tx('outreach.agentPanels.description')}</th>
               </tr>
             </thead>
             <tbody>
@@ -63,7 +65,7 @@ export function InputsPanel({ meta }: { meta: SkillMeta }) {
                     {s.type}
                     {s.enum?.length ? <span className="text-foreground-muted">{` (${s.enum.join(' | ')})`}</span> : null}
                   </td>
-                  <td className="py-1.5 pr-3">{s.required ? <Badge tone="blue">Required</Badge> : <span className="text-xs text-foreground-muted">Optional</span>}</td>
+                  <td className="py-1.5 pr-3">{s.required ? <Badge tone="blue">{tx('outreach.agentPanels.required')}</Badge> : <span className="text-xs text-foreground-muted">{tx('outreach.agentPanels.optional')}</span>}</td>
                   <td className="py-1.5 pr-3 text-xs">{s.role ?? '-'}</td>
                   <td className="py-1.5 text-xs text-foreground-muted">{s.description || '-'}</td>
                 </tr>
@@ -77,20 +79,22 @@ export function InputsPanel({ meta }: { meta: SkillMeta }) {
 }
 
 export function TriggerPanel({ meta }: { meta: SkillMeta }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const t = meta.trigger
   const when = Object.entries(t?.when ?? {})
   const rows: [string, React.ReactNode][] = [
-    ['Audience', AUDIENCE_LABEL[meta.audience] ?? meta.audience],
-    ['Purpose', PURPOSE_LABEL[meta.purpose] ?? meta.purpose],
-    ['Event', t ? TRIGGER_LABEL[t.event] ?? t.event : 'Manual'],
+    [tx('outreach.agentPanels.audience'), text.audience(meta.audience)],
+    [tx('outreach.agentPanels.purpose'), text.purpose(meta.purpose)],
+    [tx('outreach.agentPanels.event'), text.trigger(t ? t.event : 'manual')],
   ]
   if (t && t.event !== 'manual') {
-    rows.push(['Delay', fmtMinutes(t.delayMinutes)], ['Looks back', fmtMinutes(t.lookbackMinutes)])
-    rows.push(['Dedupe on', t.dedupe ? <span className="font-mono text-xs">{t.dedupe}</span> : 'None'])
-    rows.push(['Conditions', when.length ? when.map(([k, v]) => `${k}: ${v}`).join(', ') : 'None'])
+    rows.push([tx('outreach.agentPanels.delay'), text.minutes(t.delayMinutes)], [tx('outreach.agentPanels.looksBack'), text.minutes(t.lookbackMinutes)])
+    rows.push([tx('outreach.agentPanels.dedupeOn'), t.dedupe ? <span className="font-mono text-xs">{t.dedupe}</span> : tx('outreach.agentPanels.none')])
+    rows.push([tx('outreach.agentPanels.conditions'), when.length ? when.map(([k, v]) => `${k}: ${v}`).join(', ') : tx('outreach.agentPanels.none')])
   }
   return (
-    <Card title="Trigger" hint="What starts a job. Manual agents only run jobs you add.">
+    <Card title={tx('outreach.agentPanels.trigger')} hint={tx('outreach.agentPanels.triggerHint')}>
       <dl className="space-y-1">
         {rows.map(([k, v]) => (
           <div key={k} className="flex gap-2 text-sm">
@@ -104,11 +108,12 @@ export function TriggerPanel({ meta }: { meta: SkillMeta }) {
 }
 
 export function OutcomesPanel({ meta }: { meta: SkillMeta }) {
+  const tx = useTranslations('controller.console')
   const list = meta.outcomes ?? []
   return (
-    <Card title="Outcomes" hint="The codes setOutcome accepts.">
+    <Card title={tx('outreach.agentPanels.outcomes')} hint={tx('outreach.agentPanels.outcomesHint')}>
       {!list.length ? (
-        <Muted>None declared: setOutcome takes any slug.</Muted>
+        <Muted>{tx('outreach.agentPanels.noOutcomes')}</Muted>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {list.map(o => (
@@ -124,6 +129,8 @@ export function OutcomesPanel({ meta }: { meta: SkillMeta }) {
 
 /** Catalog grouped by area. Tick edits the front matter `tools:` list; a per-channel map is shown read-only. */
 export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: SkillMeta; content?: string; setContent?: (s: string) => void; canEdit: boolean }) {
+  const tx = useTranslations('controller.console')
+  const text = useOutreachText()
   const { tools, error } = useToolCatalog()
   const form = useMemo(() => (content != null ? readToolsForm(content) : ({ form: 'map' } as const)), [content])
   const editable = canEdit && !!setContent && content != null && form.form !== 'map'
@@ -150,22 +157,22 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
 
   return (
     <Card
-      title="Tools"
+      title={tx('outreach.agentPanels.tools')}
       hint={
         form.form === 'map' && content != null
-          ? 'This file lists tools per channel (voice, whatsapp, follow_up). Edit the tools: block in the text; the panel shows them read-only.'
+          ? tx('outreach.agentPanels.toolsMapHint')
           : editable
-            ? 'Tick a tool to add it to the tools: list in the front matter. Always-on tools cannot be removed.'
-            : 'The tools this version may use. Edit the agent to change them.'
+            ? tx('outreach.agentPanels.toolsEditHint')
+            : tx('outreach.agentPanels.toolsReadHint')
       }
     >
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!tools && !error && <div className="h-24 rounded-lg bg-surface-secondary animate-pulse" />}
-      {!!unknown.length && <p className="mb-2 text-xs text-amber-700 dark:text-amber-400">{`Not in the catalog: ${unknown.join(', ')}`}</p>}
+      {!!unknown.length && <p className="mb-2 text-xs text-amber-700 dark:text-amber-400">{tx('outreach.agentPanels.notInCatalog', { tools: unknown.join(', ') })}</p>}
       <div className="space-y-4">
         {groups.map(([g, list]) => (
           <div key={g}>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-1">{GROUP_LABEL[g] ?? g}</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-1">{text.toolGroup(g)}</h3>
             <ul className="divide-y divide-border-default/60">
               {list.map(t => {
                 const on = t.mandatory || selected.has(t.name)
@@ -177,9 +184,9 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
                       </div>
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={EFFECT_TONE[t.effect] ?? 'muted'}>{t.effect}</Badge>
-                          {t.mandatory && <Badge tone="blue">Always on</Badge>}
-                          <span className="text-[11px] text-foreground-muted">{t.channels.map(c => CHANNEL_LABEL[c] ?? c).join(', ')}</span>
+                          <Badge tone={EFFECT_TONE[t.effect] ?? 'muted'}>{text.effect(t.effect)}</Badge>
+                          {t.mandatory && <Badge tone="blue">{tx('outreach.catalog.alwaysOn')}</Badge>}
+                          <span className="text-[11px] text-foreground-muted">{t.channels.map(text.channel).join(', ')}</span>
                         </span>
                         <span className="block text-xs text-foreground-muted">{t.description}</span>
                       </span>
