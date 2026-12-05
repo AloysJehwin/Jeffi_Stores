@@ -60,6 +60,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('ui.checkoutReview')
   const ta = useTranslations('ui.address')
   const tc = useTranslations('common')
+  const tpay = useTranslations('checkout.checkoutScreen')
   const locale = useLocale()
   const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
@@ -717,7 +718,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         amount: rzpData.amount,
         currency: rzpData.currency,
         name: storeName,
-        description: 'Order Payment',
+        description: tpay('razorpayDescription'),
         order_id: rzpData.razorpayOrderId,
         handler: async function (response: any) {
           if (payload.draftToken) {

@@ -42,6 +42,7 @@ export default function CheckoutPageWrapper() {
 
 function CheckoutPage() {
   const t = useTranslations('business.checkout')
+  const tpay = useTranslations('checkout.checkoutScreen')
   const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -509,7 +510,7 @@ function CheckoutPage() {
         amount: rzpData.amount,
         currency: rzpData.currency,
         name: storeIdentity.name,
-        description: 'Order Payment',
+        description: tpay('razorpayDescription'),
         order_id: rzpData.razorpayOrderId,
         handler: async function (response: any) {
           if (payload.draftToken) {
