@@ -4,8 +4,9 @@ import type { Surface } from './types'
 export const admin: Surface = {
   namespaces: ['common', 'storefront.chrome', 'ui', 'storefront', 'admin.kit', 'admin.core', 'admin.commerce', 'admin.customers', 'admin.marketing', 'checkout', 'account'],
   client: [
-    'common', 'storefront.chrome', 'ui', 'admin.kit', 'admin.core', 'admin.customers',
+    'common', 'storefront.chrome', 'ui', 'admin.kit', 'admin.core', 'admin.commerce.shared', 'admin.customers',
     'admin.marketing.insights', 'admin.marketing.enrichment', 'admin.marketing.googleDocs',
+    'admin.marketing.marketplace.marketStatus', 'admin.marketing.marketplace.returnStatus', 'admin.marketing.marketplace.countdown',
     'checkout.tracking', 'checkout.upi', 'checkout.pay',
   ],
 }
