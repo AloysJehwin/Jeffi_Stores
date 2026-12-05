@@ -792,5 +792,49 @@
     "goBack": "వెనక్కి వెళ్లండి",
     "backToCart": "కార్ట్‌కు తిరిగి వెళ్లండి",
     "secureCheckout": "సురక్షిత చెక్‌అవుట్"
+  },
+  "showcaseParts": {
+    "photos": "ఫోటోలు:",
+    "photosOn": "<source></source> లో <names></names>",
+    "countdown": {
+      "days": "రోజులు",
+      "hours": "గంటలు",
+      "mins": "నిమి",
+      "secs": "సెక",
+      "daysShort": "{days}రో"
+    },
+    "tab": "ట్యాబ్ {number}",
+    "ourWork": "మా పని",
+    "ratingOutOf": "5కి {rating}",
+    "services": "సేవలు",
+    "testimonials": "కస్టమర్ అభిప్రాయాలు",
+    "numbers": "గణాంకాలు",
+    "leadForm": {
+      "name": "మీ పేరు",
+      "phone": "ఫోన్",
+      "email": "ఇమెయిల్",
+      "message": "సందేశం",
+      "nameRequired": "దయచేసి మీ పేరు చెప్పండి.",
+      "checkPhone": "దయచేసి మీ ఫోన్ నంబర్‌ను సరిచూడండి.",
+      "checkEmail": "దయచేసి మీ ఇమెయిల్ చిరునామాను సరిచూడండి.",
+      "needPhone": "మేము మిమ్మల్ని సంప్రదించడానికి దయచేసి ఫోన్ నంబర్ ఇవ్వండి.",
+      "needEmail": "మేము మిమ్మల్ని సంప్రదించడానికి దయచేసి ఇమెయిల్ చిరునామా ఇవ్వండి.",
+      "notLive": "మీ సైట్ లైవ్ అయ్యాక ఈ ఫారమ్ పనిచేయడం ప్రారంభిస్తుంది.",
+      "sendFailed": "మీ సందేశం పంపబడలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.",
+      "sendFailedConnection": "మీ సందేశం పంపబడలేదు. మీ కనెక్షన్‌ను సరిచూసి మళ్లీ ప్రయత్నించండి.",
+      "messagePlaceholder": "మేము ఎలా సహాయం చేయగలం?",
+      "send": "పంపండి",
+      "thanks": "ధన్యవాదాలు. మేము త్వరలో మిమ్మల్ని సంప్రదిస్తాము."
+    },
+    "slides": {
+      "carousel": "కరోసెల్",
+      "slide": "స్లైడ్",
+      "position": "{total}లో {number}",
+      "previous": "{kind, select, offer {మునుపటి ఆఫర్} image {మునుపటి చిత్రం} other {మునుపటి స్లైడ్}}",
+      "next": "{kind, select, offer {తదుపరి ఆఫర్} image {తదుపరి చిత్రం} other {తదుపరి స్లైడ్}}",
+      "goTo": "{kind, select, offer {ఆఫర్ {number}కు వెళ్ళండి} image {చిత్రం {number}కు వెళ్ళండి} other {స్లైడ్ {number}కు వెళ్ళండి}}",
+      "scrollLeft": "{label}ను ఎడమకు స్క్రోల్ చేయండి",
+      "scrollRight": "{label}ను కుడికి స్క్రోల్ చేయండి"
+    }
   }
 }

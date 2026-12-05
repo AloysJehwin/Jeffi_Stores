@@ -792,5 +792,49 @@
     "goBack": "પાછા જાઓ",
     "backToCart": "કાર્ટ પર પાછા જાઓ",
     "secureCheckout": "સુરક્ષિત ચેકઆઉટ"
+  },
+  "showcaseParts": {
+    "photos": "ફોટા:",
+    "photosOn": "<source></source> પર <names></names>",
+    "countdown": {
+      "days": "દિવસ",
+      "hours": "કલાક",
+      "mins": "મિનિટ",
+      "secs": "સેકન્ડ",
+      "daysShort": "{days} દિ"
+    },
+    "tab": "ટૅબ {number}",
+    "ourWork": "અમારું કામ",
+    "ratingOutOf": "5 માંથી {rating}",
+    "services": "સેવાઓ",
+    "testimonials": "ગ્રાહકોના અભિપ્રાય",
+    "numbers": "આંકડા",
+    "leadForm": {
+      "name": "તમારું નામ",
+      "phone": "ફોન",
+      "email": "ઇમેઇલ",
+      "message": "સંદેશ",
+      "nameRequired": "કૃપા કરીને તમારું નામ જણાવો.",
+      "checkPhone": "કૃપા કરીને તમારો ફોન નંબર તપાસો.",
+      "checkEmail": "કૃપા કરીને તમારું ઇમેઇલ ઍડ્રેસ તપાસો.",
+      "needPhone": "અમે તમારો સંપર્ક કરી શકીએ તે માટે કૃપા કરીને ફોન નંબર આપો.",
+      "needEmail": "અમે તમારો સંપર્ક કરી શકીએ તે માટે કૃપા કરીને ઇમેઇલ ઍડ્રેસ આપો.",
+      "notLive": "તમારી સાઇટ લાઇવ થાય પછી આ ફોર્મ કામ કરવા લાગશે.",
+      "sendFailed": "તમારો સંદેશ મોકલી શકાયો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+      "sendFailedConnection": "તમારો સંદેશ મોકલી શકાયો નહીં. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
+      "messagePlaceholder": "અમે કેવી રીતે મદદ કરી શકીએ?",
+      "send": "મોકલો",
+      "thanks": "આભાર. અમે ટૂંક સમયમાં તમારો સંપર્ક કરીશું."
+    },
+    "slides": {
+      "carousel": "કેરોસેલ",
+      "slide": "સ્લાઇડ",
+      "position": "{total} માંથી {number}",
+      "previous": "{kind, select, offer {પાછલી ઑફર} image {પાછલી છબી} other {પાછલી સ્લાઇડ}}",
+      "next": "{kind, select, offer {આગલી ઑફર} image {આગલી છબી} other {આગલી સ્લાઇડ}}",
+      "goTo": "{kind, select, offer {ઑફર {number} પર જાઓ} image {છબી {number} પર જાઓ} other {સ્લાઇડ {number} પર જાઓ}}",
+      "scrollLeft": "{label} ને ડાબી બાજુ સ્ક્રોલ કરો",
+      "scrollRight": "{label} ને જમણી બાજુ સ્ક્રોલ કરો"
+    }
   }
 }
