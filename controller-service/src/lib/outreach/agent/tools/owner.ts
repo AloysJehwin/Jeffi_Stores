@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { sendOutreachText } from '../../whatsapp'
-import { OWNER_LINK_PAGES, ownerRefOf, type OwnerLinkPage } from '../../owners/ref'
+import { OWNER_LINK_PAGES, ownerRefOf } from '../../owners/ref'
+import { voiceText } from '../../voice-catalog'
 import { sendQuota } from '../guards'
 import type { ToolContext, ToolDef, ToolResult } from '../types'
 import { ALL, refusal, s, str } from './common'
@@ -100,17 +101,6 @@ export const getPlanOptions: ToolDef<typeof noArgs> = {
   },
 }
 
-const PAGE_LABEL: Record<OwnerLinkPage, string> = {
-  dashboard: 'Your Jeffi Stores dashboard',
-  setup: 'Your store setup guide',
-  kyb: 'Business verification',
-  wallet: 'Your wallet (top up here)',
-  plans: 'Plans and billing',
-  whatsapp: 'Link WhatsApp to your store',
-  domains: 'Your domains',
-  support: 'Help from the Jeffi Stores team',
-}
-
 const linkArgs = z.object({ page: z.enum(OWNER_LINK_PAGES) })
 export const sendOwnerLink: ToolDef<typeof linkArgs> = {
   name: 'sendOwnerLink',
@@ -128,7 +118,8 @@ export const sendOwnerLink: ToolDef<typeof linkArgs> = {
     if (q) return refusal(q, ctx)
     const url = await (await state()).ownerLinkFor(a.page, ref.tenantId)
     if (!url) return refusal('no_store', ctx)
-    const sent = await sendOutreachText(ctx.contact.id, `${PAGE_LABEL[a.page]}: ${url}`, { actor: ctx.actor }, ctx.now)
+    const text = voiceText(ctx.language)(`ownerLink.${a.page}`, { url })
+    const sent = await sendOutreachText(ctx.contact.id, text, { actor: ctx.actor }, ctx.now)
     if (!sent.ok) return { ...refusal(sent.reason, ctx), detail: { whatsapp: sent.reason } }
     return { ok: true, data: { sent: true, page: a.page, mode: sent.mode }, detail: { messageId: sent.messageId } }
   },

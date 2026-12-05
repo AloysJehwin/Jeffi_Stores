@@ -105,10 +105,10 @@ describe('buildVoiceSession with a job context', () => {
     expect(s.systemPrompt).toContain('## For this call\nPitch the 7-day trial')
   })
 
-  it('the context language overrides the call language', async () => {
+  it('keeps the language the call was dialled in (the context language is applied at dial)', async () => {
     const s = (await session({ facts: {}, language: 'ta' }))!
-    expect(s.language).toBe('ta')
-    expect(s.persona.name).toBe('Kavya')
+    expect(s.language).toBe('en')
+    expect(s.persona.name).toBe('Priya')
   })
 
   it('a job without a context keeps the contact columns', async () => {

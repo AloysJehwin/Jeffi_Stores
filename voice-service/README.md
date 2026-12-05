@@ -29,7 +29,12 @@ first; when it has no credentials or can't be built at call start, the other one
 Azure and only when it is not one for Sarvam. One usable engine (a Sarvam key or an Azure key) is enough to take calls.
 
 The persona, script, greeting and tools all come from the controller's session (`GET .../session`); nothing about
-what the agent says is hard-coded here, apart from a filler ("one moment") and the failure apology, per language.
+what the agent says is hard-coded here, apart from a filler ("one moment") and the failure apology.
+
+**Language.** The controller picks one per call (the contact's, else the workflow's, else English) and sends it as
+`session.language`: STT and TTS run in it (`ta` is sent as `ta-IN`) and the prompt asks for it. The filler and apology
+come from `packages/i18n/messages/<locale>/voice.json`, shared with the controller, English where a line is missing
+(`phrases.py`; the Dockerfile copies the catalogs in).
 
 ## Contract with the controller
 

@@ -16,7 +16,7 @@ audience: shopper
 purpose: transactional
 flow: one_call
 channels: [voice, whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -74,7 +74,7 @@ audience: shopper
 purpose: transactional
 flow: one_call
 channels: [voice]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -120,7 +120,7 @@ audience: shopper
 purpose: promotional
 flow: one_call
 channels: [voice, whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -175,7 +175,7 @@ audience: shopper
 purpose: transactional
 flow: whatsapp_only
 channels: [whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -206,7 +206,7 @@ audience: shopper
 purpose: transactional
 flow: one_call
 channels: [voice, whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -262,7 +262,7 @@ audience: shopper
 purpose: transactional
 flow: one_call
 channels: [voice, whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -314,7 +314,7 @@ audience: shopper
 purpose: transactional
 flow: whatsapp_only
 channels: [whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -351,7 +351,7 @@ audience: shopper
 purpose: promotional
 flow: whatsapp_only
 channels: [whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -386,7 +386,7 @@ audience: shopper
 purpose: transactional
 flow: whatsapp_only
 channels: [whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
@@ -417,7 +417,7 @@ audience: shopper
 purpose: promotional
 flow: one_call
 channels: [voice, whatsapp]
-languages: [en, hi]
+languages: [en, hi, ta, te, kn, ml, mr, bn, gu]
 persona: { en: Priya, hi: Priya }
 inputs:
   customer_phone: { type: phone, required: true, role: contact }
