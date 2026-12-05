@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview · Jeffi Stores architecture</title>
+<meta name="description" content="How Jeffi Stores, a multi-tenant commerce and ERP platform, is built: clients, edge, Kubernetes services, data and external providers.">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="index.html">Jeffi Stores architecture</a>
+<nav class="site-nav" aria-label="Pages"><a href="index.html">Overview</a><a href="platform/infrastructure.html">Infrastructure</a><a href="platform/request-flows.html">Request flows</a><a href="services/storefront.html">Storefront</a><a href="services/admin.html">Admin</a><a href="services/business.html">Business</a><a href="services/showcase.html">Showcase</a><a href="services/store-core.html">Store core</a><a href="services/mobile.html">Mobile</a><a href="services/controller.html">Controller</a><a href="services/messaging.html">Messaging</a><a href="services/document.html">Documents</a><a href="services/public-api.html">Public API</a><a href="services/voice.html">Voice</a><a href="services/ai-platform.html">AI platform</a><a href="services/packages.html">Shared packages</a></nav>
+</header>
+<main class="page">
+<h1>Jeffi Stores, end to end</h1>
+<p class="lede">Jeffi Stores is a multi-tenant commerce and ERP platform. Every store gets its own website, admin console, invoices, messaging and, on higher plans, a B2B portal. The platform runs its own flagship store, jeffistores.in, on the same code. This page walks through the whole system; each service has a page of its own.</p>
+
+<nav class="toc" aria-label="On this page">
+<strong>On this page</strong>
+<ol>
+<li><a href="#glance">At a glance</a></li>
+<li><a href="#clients">Clients</a></li>
+<li><a href="#context">System context</a></li>
+<li><a href="#entry">How requests get in</a></li>
+<li><a href="#kubernetes">Kubernetes and the control plane</a></li>
+<li><a href="#data">Data and storage</a></li>
+<li><a href="#external">External services</a></li>
+<li><a href="#containers">Containers</a></li>
+<li><a href="#services">Service pages</a></li>
+<li><a href="#new-store">How a new store is born</a></li>
+</ol>
+</nav>
+
+<section id="glance">
+<h2>At a glance</h2>
+<dl class="kv">
+<dt>What it is</dt>
+<dd>A SaaS for businesses in India. Owners sign up at <code>ecom.jeffistores.in</code>, pass KYC and get a running store. The platform team runs everything from one control plane.</dd>
+<dt>Code</dt>
+<dd>One monorepo. Five Next.js 15 apps share their code through <code>packages/store-core</code>. Four Node services use Fastify. The AI gateway is a plain Node service, and the voice service is Python.</dd>
+<dt>Runtime</dt>
+<dd>One k3s Kubernetes cluster that spans two clouds. Its server and the platform services run on an Arm VM in Azure Central India. Store servers and a small ingress node run in AWS us-east-1. All nodes join over Tailscale.</dd>
+<dt>Data</dt>
+<dd>PostgreSQL 16 throughout: a flagship database for the platform and the control plane, plus one database per store. Redis for caching, locks and queues. Amazon S3 for files.</dd>
+<dt>Delivery</dt>
+<dd>GitHub Actions runs the checks and builds arm64 images into Amazon ECR. After one human approval it applies the database changes, then rolls each service.</dd>
+<dt>Status</dt>
+<dd>The authoritative record of the multi-tenant work is <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/SAAS_MULTITENANT_STATUS.md"><code>docs/SAAS_MULTITENANT_STATUS.md</code></a>. Anything on these pages that is planned rather than built says so.</dd>
+</dl>
+</section>
+
+<section id="clients">
+<h2>Clients</h2>
+<p>Every client reaches the platform over HTTPS on a <code>jeffistores.in</code> host or a store's own domain. The host decides which service answers.</p>
+<table>
+<thead><tr><th>Client</th><th>Where it connects</th><th>Served by</th></tr></thead>
+<tbody>
+<tr><td>Shoppers on the web</td><td><code>{slug}.jeffistores.in</code>, a store's own domain, or <code>jeffistores.in</code> for the flagship</td><td>storefront-service</td></tr>
+<tr><td>Store owners and staff</td><td><code>admin-{slug}.jeffistores.in</code>, which asks for a client certificate; <code>admin.jeffistores.in</code> for the flagship</td><td>admin-service</td></tr>
+<tr><td>Owners managing their account</td><td><code>ecom.jeffistores.in</code>: sign-up, onboarding, billing, Showcase sites</td><td>controller-service</td></tr>
+<tr><td>B2B buyers</td><td><code>{slug}.business.jeffistores.in</code> (Pro and Enterprise plans)</td><td>business-service</td></tr>
+<tr><td>Mobile app users</td><td><code>mobile.jeffistores.in</code> only. The Expo app is built by EAS and published on Google Play.</td><td>mobile-service, which forwards most calls to the storefront</td></tr>
+<tr><td>Public API clients</td><td><code>public.jeffistores.in</code> with an API key</td><td>public-api-service</td></tr>
+<tr><td>WhatsApp, SMS and email recipients</td><td>Messages go out through providers; replies and delivery receipts come back as webhooks</td><td>messaging-service, plus webhook routes on the controller</td></tr>
+<tr><td>People on a phone call</td><td>The phone network, through Exotel</td><td>voice-service</td></tr>
+<tr><td>Visitors of Showcase sites</td><td><code>site-{slug}.jeffistores.in</code></td><td>showcase-service</td></tr>
+<tr><td>The platform team</td><td><code>controller.jeffistores.in</code>, with a passkey or authenticator step-up</td><td>controller-service</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="context">
+<h2>System context</h2>
+<p>From the outside, Jeffi Stores is one system with many kinds of users and a set of external providers it depends on.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph people["People and clients"]
+    shopper["Shoppers&lt;br/&gt;web storefront"]
+    staff["Store owners and staff&lt;br/&gt;admin and ecom consoles"]
+    buyer["B2B buyers&lt;br/&gt;business portal"]
+    appuser["App users&lt;br/&gt;Expo mobile app"]
+    apiclient["API clients&lt;br/&gt;public API"]
+    contact["WhatsApp, SMS and phone contacts"]
+    team["Platform team&lt;br/&gt;controller panel"]
+  end
+  jeffi(["Jeffi Stores platform&lt;br/&gt;one k3s cluster on Azure and AWS"])
+  subgraph ext["External services"]
+    pay["Razorpay&lt;br/&gt;payments and subscriptions"]
+    msg["Messaging&lt;br/&gt;AWS End User Messaging, Meta WhatsApp,&lt;br/&gt;Twilio, Amazon SES, Firebase push"]
+    ai["AI&lt;br/&gt;Anthropic, Azure OpenAI and Speech, Google,&lt;br/&gt;Replicate, self-hosted LLM box"]
+    tel["Voice&lt;br/&gt;Exotel, Sarvam"]
+    ship["Delhivery&lt;br/&gt;shipping"]
+    mkt["Marketplaces and ads&lt;br/&gt;Amazon, Flipkart, Myntra, AJIO, Google, Meta"]
+    ops["Build and operate&lt;br/&gt;GitHub Actions, Expo EAS, Google Play,&lt;br/&gt;Let's Encrypt, Tailscale"]
+  end
+  shopper --> jeffi
+  staff --> jeffi
+  buyer --> jeffi
+  appuser --> jeffi
+  apiclient --> jeffi
+  contact &lt;--> jeffi
+  team --> jeffi
+  jeffi --> pay
+  jeffi --> msg
+  jeffi --> ai
+  jeffi --> tel
+  jeffi --> ship
+  jeffi --> mkt
+  ops --> jeffi
+</pre>
+<figcaption>System context. Providers also call back in: Razorpay, Meta, AWS and Twilio send webhooks, and Exotel streams call audio.</figcaption>
+</figure>
+</section>
+
+<section id="entry">
+<h2>How requests get in</h2>
+<p>DNS lives in Amazon Route 53. The store hosts share one wildcard record, <code>*.jeffistores.in</code>, plus <code>*.business.jeffistores.in</code>. Platform hosts have their own records. The table shows where each kind of host pointed when it was last checked (2026-12-04, recorded in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/plans/GRPC_EDGE_RESEARCH.md"><code>docs/plans/GRPC_EDGE_RESEARCH.md</code></a>).</p>
+<table>
+<thead><tr><th>Hosts</th><th>DNS points at</th><th>What sits in front</th></tr></thead>
+<tbody>
+<tr><td><code>jeffistores.in</code>, <code>www</code>, <code>forms</code></td><td>Amazon CloudFront</td><td>CloudFront caches <code>/_next/static/*</code> and <code>/images/*</code>. Pages and <code>/api/*</code> pass through uncached to the origin on the Azure core.</td></tr>
+<tr><td><code>ecom.</code>, <code>admin.</code>, <code>business.</code>, <code>controller.</code>, <code>public.</code>, <code>mobile.</code>, <code>voice.</code>, <code>vault.</code>, <code>certificate.</code></td><td>The Azure core node</td><td>Traefik on the core. No CDN.</td></tr>
+<tr><td>Store hosts</td><td>The Azure core node today</td><td>Traefik on the core</td></tr>
+<tr><td>Store hosts, once a store runs on its own AWS servers</td><td>The AWS tenant edge node</td><td>A Traefik DaemonSet on host ports 80 and 443, close to the store's pods</td></tr>
+<tr><td>Media files</td><td>CloudFront for the platform bucket; plain S3 URLs for each store's bucket</td><td>None</td></tr>
+</tbody>
+</table>
+<p>Traefik is the only ingress. It terminates TLS with a Let's Encrypt wildcard certificate that cert-manager renews through Route 53 DNS challenges. Admin hosts use mutual TLS: the platform admin host refuses a connection without a valid client certificate, and a store's admin host asks for one and lets the app refuse. Every route belongs to a class (static, page, admin, auth, webhook and others) that sets its rate limit, in-flight cap, circuit breaker and retry policy. Traefik then balances round-robin across the pods that report ready.</p>
+<p>Which app answers a request is decided by one table, <code>ROUTES</code> in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/service-routing.ts"><code>service-routing.ts</code></a>. The ingress routes, each app's middleware and the local development router are all generated from it, so they cannot drift apart. The <a href="platform/infrastructure.html#ingress">Infrastructure</a> page has the details, including which parts had not yet reached the live cluster.</p>
+</section>
+
+<section id="kubernetes">
+<h2>Kubernetes and the control plane</h2>
+<p>Everything runs in one k3s cluster. The k3s server runs on an Arm VM in Azure Central India. AWS servers join it over Tailscale, with flannel running on the Tailscale interface. A store's pods therefore run on AWS while the cluster is managed from Azure.</p>
+
+<h3>Namespaces</h3>
+<table>
+<thead><tr><th>Namespace</th><th>Holds</th></tr></thead>
+<tbody>
+<tr><td><code>jeffi</code></td><td>The platform services, the flagship store's apps, platform Redis, the AI gateway, the scheduled jobs, and on Azure the flagship Postgres</td></tr>
+<tr><td><code>tenant-{slug}</code></td><td>One per store: that store's apps, its Redis, its config and, by default, its Postgres</td></tr>
+<tr><td><code>jeffi-edge</code></td><td>Shared Traefik configuration: TLS options, middlewares and the route class chains</td></tr>
+<tr><td><code>observability</code></td><td>Coroot, Headlamp and the OpenTelemetry collector</td></tr>
+<tr><td><code>cert-manager</code></td><td>Certificate issuance</td></tr>
+<tr><td><code>kube-system</code></td><td>k3s system pods, including the core's Traefik and the edge's Traefik DaemonSet</td></tr>
+</tbody>
+</table>
+
+<h3>Shared services and per-store pods</h3>
+<p>Some services run once for the whole platform. Others run once for the flagship in <code>jeffi</code> and once more inside every store's namespace. A pod that belongs to a store is pinned to it with <code>SERVICE_TENANT_SLUG</code> and only serves that store. The platform's copies skip store tenants.</p>
+<table>
+<thead><tr><th>Service</th><th>Platform (<code>jeffi</code>)</th><th>Each store (<code>tenant-{slug}</code>)</th></tr></thead>
+<tbody>
+<tr><td>controller-service</td><td>Yes: the control plane</td><td>No. Control-plane paths on a store host return 404.</td></tr>
+<tr><td>storefront-service</td><td>Flagship</td><td><code>{slug}-storefront-service</code></td></tr>
+<tr><td>admin-service</td><td>Flagship</td><td><code>{slug}-admin-service</code>, which also runs the store's scheduled jobs</td></tr>
+<tr><td>business-service</td><td>Flagship</td><td><code>{slug}-business-service</code>, from the Pro plan up</td></tr>
+<tr><td>messaging-service</td><td>Yes</td><td><code>{slug}-messaging-service</code></td></tr>
+<tr><td>document-service</td><td>Yes</td><td><code>{slug}-document-service</code></td></tr>
+<tr><td>public-api-service, mobile-service</td><td>Shared by all stores; a public-api copy also runs on the AWS edge node</td><td>No</td></tr>
+<tr><td>showcase-service, voice-service, AI gateway</td><td>Shared</td><td>No</td></tr>
+</tbody>
+</table>
+
+<h3>The control plane</h3>
+<p>controller-service is the control plane. It serves the owner console at <code>ecom.</code>, the controller panel at <code>controller.</code>, the certificate portal and the platform's webhooks. It also owns provisioning. When a store is approved, the controller writes a provisioning job. A worker then builds the store's AWS servers, database, bucket and Kubernetes namespace one step at a time. The controller renders each store's namespace from code (<a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/k8s/tenant-workload.ts"><code>tenant-workload.ts</code></a>), so tenant namespaces are not kept in git. On each release, the controller re-applies every store at the new images.</p>
+<p>Scheduled work runs as one Kubernetes CronJob per entry in <code>CRON_JOBS</code>. A job that applies to stores calls the controller's fan-out route. The controller then runs the job for the flagship and for every active store whose plan includes it, on that store's own admin pod.</p>
+
+<h3>Tenancy in one minute</h3>
+<ol>
+<li>A request arrives with a host such as <code>acme.jeffistores.in</code>.</li>
+<li>Middleware resolves the host to a tenant through the control-plane tables, with a short cache, and rejects a session that belongs to another tenant.</li>
+<li>The database layer sends the request's queries to that store's own database. Control-plane reads such as plans, settings and templates go to the flagship database.</li>
+<li>Calls from the apps to messaging and documents carry a short-lived HMAC token (<code>packages/service-auth</code>) whose <code>tenantId</code> claim tells the callee which store it is acting for.</li>
+</ol>
+</section>
+
+<section id="data">
+<h2>Data and storage</h2>
+<table>
+<thead><tr><th>Store</th><th>What it holds</th><th>Where it runs</th></tr></thead>
+<tbody>
+<tr><td>Flagship database <code>jeffi_stores</code></td><td>The <strong>platform set</strong> of tables (the flagship store's business data and the platform-only tables such as the message send log and template library) plus the <strong>control-plane</strong> tables: tenants, owners, plans, tenant infrastructure, provisioning jobs, wallets and sessions</td><td>Self-hosted PostgreSQL 16 StatefulSet on the Azure core, on a managed data disk</td></tr>
+<tr><td>Store databases</td><td>The <strong>tenant set</strong>: every service's tables except the platform-only ones. Each store's business data lives only here.</td><td>By default a Postgres pod on the store's own AWS server, on an EBS disk. A dedicated Amazon RDS database is an option from the Grow plan up.</td></tr>
+<tr><td>Redis</td><td>Cache-aside entries and invalidation, locks, rate limits and the AI gateway's queue</td><td>Platform Redis and <code>ai-redis</code> in <code>jeffi</code>; one Redis in each store namespace</td></tr>
+<tr><td>Object storage</td><td>Product images, uploads, documents, call recordings, store backups</td><td>Amazon S3: a platform bucket and one bucket per store (<code>jeffi-tenant-{slug}</code>)</td></tr>
+<tr><td>Database backups</td><td>Dumps of the flagship and of each store database</td><td>Azure Blob storage for the flagship (every 4 hours); S3 dumps and EBS snapshots for store databases (daily); RDS automated backups where RDS is used</td></tr>
+</tbody>
+</table>
+<p>Each table belongs to one service, and its DDL lives in that service's <code>database/</code> folder. <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/scripts/db-files.mjs"><code>scripts/db-files.mjs</code></a> is the manifest. It finds every folder and sets the load order for the platform, tenant and control-plane sets. Releases apply an additive schema diff, then run migrations, which are kept for destructive or data changes only. The same manifest drives the release scripts, CI and the controller's fan-out to every store database.</p>
+<p class="callout note">Developers use one local database, <code>jeffi_production_ready</code>, for every service. The older per-service databases (<code>jeffi_control_plane</code>, <code>jeffi_messaging</code>, <code>jeffi_documents</code>) are deprecated. Splitting messaging and documents into databases of their own is a later step and is not built.</p>
+</section>
+
+<section id="external">
+<h2>External services</h2>
+<table>
+<thead><tr><th>Area</th><th>Providers</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td>Payments</td><td>Razorpay: checkout on the platform account or a store's own keys, Route transfers, and the subscriptions that bill stores. UPI goes straight to the merchant, through PhonePe when its credentials are saved, otherwise to the merchant's UPI ID, confirmed from the bank's credit alert.</td><td>storefront-service (checkout, store webhooks), controller-service (platform webhook, billing)</td></tr>
+<tr><td>Messaging</td><td>AWS End User Messaging (SMS and WhatsApp), Meta WhatsApp Cloud API, Twilio, Amazon SES for email, Firebase Cloud Messaging for app push</td><td>messaging-service. The SMS and WhatsApp provider is chosen per store, with Twilio as the fallback.</td></tr>
+<tr><td>AI</td><td>Anthropic (through workload identity federation, no static key), Azure OpenAI and Azure AI Speech, Google, Replicate, Pexels and Pixabay for stock photos, and a self-hosted GPU box (Ollama, an image server, PaddleOCR) reached over Tailscale</td><td>The Next.js apps and Node services, always through the AI gateway</td></tr>
+<tr><td>Voice</td><td>Exotel for calls (Twilio in tests), Sarvam or Azure AI Speech for speech, Claude for the conversation</td><td>voice-service, driven by the controller</td></tr>
+<tr><td>Commerce integrations</td><td>Delhivery shipping; Amazon, Flipkart, Myntra and AJIO marketplaces; Google Merchant and Google Ads; Meta</td><td>Store apps and scheduled jobs</td></tr>
+<tr><td>Observability</td><td>Coroot and Headlamp, self-hosted in the cluster; OpenTelemetry</td><td>All services</td></tr>
+<tr><td>Build and release</td><td>GitHub Actions, Amazon ECR, Expo EAS and Google Play</td><td>CI pipeline</td></tr>
+<tr><td>Network and certificates</td><td>Route 53, CloudFront, Let's Encrypt, Tailscale</td><td>Ingress and cluster networking</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="containers">
+<h2>Containers</h2>
+<p>Inside the platform, the services talk over plain HTTP in the cluster. A NetworkPolicy in each namespace says which callers may reach which pods.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph clients["Clients"]
+    web["Browsers"]
+    mob["Expo app"]
+    apic["API clients"]
+  end
+  subgraph awsglobal["AWS global"]
+    r53["Route 53"]
+    cf["CloudFront&lt;br/&gt;apex, www, forms, media"]
+  end
+  subgraph core["Azure core node, namespace jeffi"]
+    traefik["Traefik&lt;br/&gt;TLS, mTLS, route classes"]
+    ctl["controller-service&lt;br/&gt;control plane"]
+    fapps["storefront, admin, business&lt;br/&gt;flagship store"]
+    sc["showcase-service"]
+    papi["public-api-service"]
+    mobs["mobile-service"]
+    msgs["messaging-service"]
+    docs["document-service"]
+    gw["AI gateway&lt;br/&gt;with ai-redis"]
+    voice["voice-service"]
+    redis[("Platform Redis")]
+    pg[("Flagship Postgres&lt;br/&gt;platform and control plane")]
+  end
+  subgraph aws["AWS us-east-1, namespace tenant-slug"]
+    tedge["Tenant edge&lt;br/&gt;Traefik, public-api copy"]
+    tapps["slug-storefront, slug-admin,&lt;br/&gt;slug-business"]
+    tsvc["slug-messaging,&lt;br/&gt;slug-document"]
+    tdata[("Store Postgres and Redis")]
+  end
+  s3[("Amazon S3")]
+  llm["Self-hosted LLM box"]
+  providers["External providers"]
+
+  web --> r53
+  web --> cf
+  cf --> traefik
+  mob --> traefik
+  apic --> traefik
+  r53 -.-> traefik
+  r53 -.-> tedge
+  traefik --> ctl &amp; fapps &amp; sc &amp; papi &amp; mobs &amp; voice
+  traefik --> tapps
+  tedge -.-> tapps
+  fapps --> msgs &amp; docs &amp; gw
+  tapps --> tsvc
+  tapps --> gw
+  papi --> ctl &amp; fapps &amp; msgs &amp; docs
+  mobs --> fapps
+  voice &lt;--> ctl
+  ctl --> pg
+  fapps --> pg &amp; redis
+  msgs --> pg
+  docs --> pg
+  tsvc --> pg
+  tapps --> tdata
+  tapps -. control plane reads .-> pg
+  tsvc --> tdata
+  fapps --> s3
+  tapps --> s3
+  gw --> llm
+  gw --> providers
+  msgs --> providers
+  ctl --> providers
+</pre>
+<figcaption>Containers and their main calls. The flagship's storefront, admin and business apps are drawn as one box, and so are each store's. A store's messaging and documents pods also connect to the flagship database (<code>MESSAGING_DATABASE_URL</code>, <code>DOCUMENTS_DATABASE_URL</code>), which holds platform-only tables such as the message send log.</figcaption>
+</figure>
+</section>
+
+<section id="services">
+<h2>Service pages</h2>
+<p>Each page follows the same order: what the service does, where it runs, its inside, its data, how it talks to others, one request end to end, configuration, scaling and failure, and a source map.</p>
+<ul class="grid">
+<li><a class="card" href="platform/infrastructure.html"><h3>Infrastructure</h3><p>Clouds and regions, the cluster, ingress and TLS, databases and backups, secrets, observability and the release pipeline.</p><span class="tags"><span class="tag">k3s</span><span class="tag">Azure</span><span class="tag">AWS</span></span></a></li>
+<li><a class="card" href="platform/request-flows.html"><h3>Request flows</h3><p>Six requests traced end to end, from a page view to a new store being built.</p><span class="tags"><span class="tag">sequence diagrams</span></span></a></li>
+<li><a class="card" href="services/storefront.html"><h3>Storefront</h3><p>The store's website and every store <code>/api</code> route, on store hosts and custom domains.</p><span class="tags"><span class="tag">Next.js</span><span class="tag">per store</span></span></a></li>
+<li><a class="card" href="services/admin.html"><h3>Admin</h3><p>The admin panel, <code>/api/admin</code> and the store's scheduled jobs, behind a client certificate.</p><span class="tags"><span class="tag">Next.js</span><span class="tag">per store</span></span></a></li>
+<li><a class="card" href="services/business.html"><h3>Business</h3><p>The B2B portal at <code>{slug}.business</code>, from the Pro plan up.</p><span class="tags"><span class="tag">Next.js</span><span class="tag">per store</span></span></a></li>
+<li><a class="card" href="services/showcase.html"><h3>Showcase</h3><p>One-page business sites at <code>site-{slug}</code>, built and published from the owner console.</p><span class="tags"><span class="tag">Next.js</span><span class="tag">shared</span></span></a></li>
+<li><a class="card" href="services/store-core.html"><h3>Store core</h3><p>The shared library, components and middleware behind all five Next.js apps.</p><span class="tags"><span class="tag">package</span></span></a></li>
+<li><a class="card" href="services/mobile.html"><h3>Mobile</h3><p>The backend at <code>mobile.jeffistores.in</code> and the Expo app that talks only to it.</p><span class="tags"><span class="tag">Fastify</span><span class="tag">Expo</span><span class="tag">shared</span></span></a></li>
+<li><a class="card" href="services/controller.html"><h3>Controller</h3><p>The control plane: owner console, controller panel, provisioning, platform jobs and webhooks.</p><span class="tags"><span class="tag">Next.js</span><span class="tag">platform</span></span></a></li>
+<li><a class="card" href="services/messaging.html"><h3>Messaging</h3><p>SMS, email, WhatsApp and push sending, delivery tracking and the templates library.</p><span class="tags"><span class="tag">Fastify</span><span class="tag">per store</span></span></a></li>
+<li><a class="card" href="services/document.html"><h3>Documents</h3><p>Invoices, quotations and purchase orders: numbering, rendering and storage.</p><span class="tags"><span class="tag">Fastify</span><span class="tag">per store</span></span></a></li>
+<li><a class="card" href="services/public-api.html"><h3>Public API</h3><p>The API gateway at <code>public.jeffistores.in</code>, with API keys and per-key limits.</p><span class="tags"><span class="tag">Fastify</span><span class="tag">shared</span></span></a></li>
+<li><a class="card" href="services/voice.html"><h3>Voice</h3><p>Real-time AI phone calls for outreach: speech in, Claude, speech out.</p><span class="tags"><span class="tag">Python</span><span class="tag">Pipecat</span></span></a></li>
+<li><a class="card" href="services/ai-platform.html"><h3>AI platform</h3><p>The AI gateway every app calls, and the self-hosted LLM box behind it.</p><span class="tags"><span class="tag">Node</span><span class="tag">BullMQ</span><span class="tag">pgvector</span></span></a></li>
+<li><a class="card" href="services/packages.html"><h3>Shared packages</h3><p>Tenancy, service auth, telemetry, resilience, i18n, pricing and the other workspace packages.</p><span class="tags"><span class="tag">packages</span></span></a></li>
+</ul>
+</section>
+
+<section id="new-store">
+<h2>How a new store is born</h2>
+<ol>
+<li><strong>Sign-up.</strong> An owner signs in to <code>ecom.jeffistores.in</code> with an email code or Google. They pick a plan and fill in the store, warehouse, bank, KYC and site steps of the onboarding wizard.</li>
+<li><strong>Approval.</strong> A flagship administrator reviews the KYC and approves it, with payment set to <em>Mandatory</em> (the default) or <em>Optional</em>. If payment is mandatory, the controller creates a Razorpay subscription, and the first <code>subscription.charged</code> webhook starts the store. If it is optional, approval starts the build straight away.</li>
+<li><strong>Job.</strong> <code>startStore</code> calls <code>triggerProvisioning</code>, which saves a provisioning job with a pipeline built for this store's plan and compute choice. The quick control-plane steps run inline.</li>
+<li><strong>Build.</strong> A CronJob calls the provisioning worker every minute, and the worker moves each job forward one step per tick. In order: preflight checks; the database (launch the store's AWS server, attach its database disk, start Postgres, create the database); load the tenant schema and seed a starter catalogue; create the S3 bucket, generate legal pages and copy settings; render and apply the store's namespace and services; register the Delhivery pickup; check that the store answers over HTTPS; issue the owner's admin certificate; go live; connect the scheduled jobs; build the first site.</li>
+<li><strong>Failure handling.</strong> Each step can safely run twice. Transient errors retry with backoff. A terminal error fails the job and rolls back what was built. The last two steps only warn if they fail, because the store is already live by then.</li>
+<li><strong>Live.</strong> The owner gets the "store live" email once the store is actually serving, not when the build starts.</li>
+</ol>
+<p>The <a href="platform/request-flows.html#provision">request flows</a> page draws this as a sequence diagram.</p>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>

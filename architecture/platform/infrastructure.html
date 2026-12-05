@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infrastructure · Jeffi Stores architecture</title>
+<meta name="description" content="Clouds, the k3s cluster, ingress and TLS, databases and backups, secrets, observability and the release pipeline of Jeffi Stores.">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav" aria-label="Pages"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav>
+</header>
+<main class="page">
+<h1>Infrastructure</h1>
+<p class="lede">Where everything runs, how traffic reaches it, where data and secrets live, how the system is watched, and how a commit becomes a release.</p>
+
+<nav class="toc" aria-label="On this page">
+<strong>On this page</strong>
+<ol>
+<li><a href="#clouds">Clouds and regions</a></li>
+<li><a href="#cluster">Cluster layout and workloads</a></li>
+<li><a href="#ingress">Ingress, TLS, DNS and CDN</a></li>
+<li><a href="#databases">Databases and backups</a></li>
+<li><a href="#secrets">Secrets</a></li>
+<li><a href="#observability">Observability</a></li>
+<li><a href="#release">Release pipeline</a></li>
+<li><a href="#limits">Limits and single points</a></li>
+</ol>
+</nav>
+
+<section id="clouds">
+<h2>Clouds and regions</h2>
+<p>The platform uses two clouds, joined into one Kubernetes cluster over Tailscale. The platform core runs in Azure. Stores, and the AWS services the platform has always used, stay in AWS.</p>
+<table>
+<thead><tr><th>Where</th><th>What runs there</th></tr></thead>
+<tbody>
+<tr><td>Azure, Central India</td><td>The core VM: Arm (<code>Standard_E4ps_v6</code>, 4 vCPU, 32 GB), Ubuntu 24.04. It runs the k3s server, Traefik, every pod in the <code>jeffi</code> namespace and the flagship Postgres on a managed data disk. Also in Azure: Key Vault for secrets, Blob storage for the flagship database dumps, and Azure OpenAI and Azure AI Speech as AI providers.</td></tr>
+<tr><td>AWS, us-east-1</td><td>Store servers (Arm EC2 instances) with each store's Postgres on an EBS disk, optional dedicated RDS databases, and the tenant edge node. Also: Route 53, CloudFront, S3, Amazon SES, ECR, Secrets Manager, End User Messaging for SMS and WhatsApp, and the small site that publishes the cluster's OIDC issuer.</td></tr>
+<tr><td>Self-hosted GPU box</td><td>A separate machine with its own k3s. It runs Ollama, an image server and PaddleOCR, and is reached over Tailscale. The AI gateway treats it as one provider among several, so AI keeps working when the box is off.</td></tr>
+<tr><td>GitHub</td><td>Source, Actions CI and the production approval.</td></tr>
+<tr><td>Expo and Google Play</td><td>Builds and distribution of the mobile app.</td></tr>
+</tbody>
+</table>
+<p class="callout note">Until the end of November 2026 the core node and the flagship database ran on AWS, on EC2 and RDS. The move is planned in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/plans/AZURE_MOVE_AND_AI_GATEWAY_PLAN.md"><code>AZURE_MOVE_AND_AI_GATEWAY_PLAN.md</code></a> (section 6a covers stores staying on AWS) and carried out with the scripts in <a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/deploy/azure"><code>deploy/azure/</code></a>. The pipeline still contains the AWS release lane. Two repository variables pick the lane, as described under <a href="#release">Release pipeline</a>.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph azure["Azure Central India"]
+    corevm["Core VM, Arm&lt;br/&gt;k3s server, Traefik&lt;br/&gt;platform pods"]
+    fpg[("Flagship Postgres&lt;br/&gt;managed data disk")]
+    kv["Key Vault"]
+    blob[("Blob storage&lt;br/&gt;database dumps")]
+    aoai["Azure OpenAI and Speech"]
+  end
+  subgraph aws["AWS us-east-1"]
+    edgenode["Tenant edge node&lt;br/&gt;Traefik on host ports"]
+    pool["pool-basic nodes&lt;br/&gt;Basic-plan stores"]
+    dedicated["t-slug nodes&lt;br/&gt;one store each"]
+    ebs[("EBS disks&lt;br/&gt;store Postgres")]
+    rds[("RDS, optional")]
+    s3[("S3")]
+    awsedge["Route 53, CloudFront"]
+    awssvc["SES, End User Messaging,&lt;br/&gt;ECR, Secrets Manager"]
+  end
+  gpu["Self-hosted GPU box&lt;br/&gt;Ollama, image server, PaddleOCR"]
+  gh["GitHub Actions"]
+  corevm --- fpg
+  fpg -. every 4 hours .-> blob
+  corevm -. Tailscale .- edgenode
+  corevm -. Tailscale .- pool
+  corevm -. Tailscale .- dedicated
+  corevm -. Tailscale .- gpu
+  dedicated --- ebs
+  pool --- ebs
+  dedicated -.- rds
+  corevm --> kv
+  corevm --> aoai
+  corevm --> s3
+  corevm --> awssvc
+  awsedge --> corevm
+  awsedge --> edgenode
+  gh -- images --> awssvc
+  gh -- deploy over Tailscale --> corevm
+</pre>
+<figcaption>One cluster, two clouds. Dotted lines marked Tailscale are WireGuard links; the k3s pod network (flannel) runs over them.</figcaption>
+</figure>
+</section>
+
+<section id="cluster">
+<h2>Cluster layout and workloads</h2>
+<p>The cluster is k3s. The core VM is its server. AWS servers join as agents through the core's Tailscale address, with flannel on the Tailscale interface and each node's Tailscale address as its node IP. The controller launches store servers itself, with its own small EC2 client, and they join on first boot.</p>
+
+<h3>Nodes</h3>
+<table>
+<thead><tr><th>Node</th><th>Where</th><th>Runs</th><th>Labels and taints</th></tr></thead>
+<tbody>
+<tr><td>Core</td><td>Azure VM</td><td>k3s server, the core Traefik (exposed by k3s ServiceLB), every <code>jeffi</code> pod, the flagship Postgres, observability</td><td><code>jeffi.io/cloud</code></td></tr>
+<tr><td>Tenant edge</td><td>AWS, a <code>t4g.small</code> with an Elastic IP</td><td>The edge Traefik DaemonSet on host ports 80 and 443, a copy of public-api with its own Redis, and a mobile-service copy defined at 0 replicas</td><td><code>jeffi.io/cloud</code></td></tr>
+<tr><td><code>pool-basic-N</code></td><td>AWS EC2</td><td>Basic-plan stores share these, up to <code>jeffi.io/pool-capacity</code> stores per node. An empty pool node is terminated after an hour.</td><td><code>jeffi.io/pool=basic</code></td></tr>
+<tr><td><code>t-{slug}</code> or <code>t-{slug}.{gen}-{i}</code></td><td>AWS EC2</td><td>One store's pods and its Postgres. A change of server type starts a new generation, the pods roll over, then the old servers go.</td><td><code>jeffi.io/tenant</code>, <code>jeffi.io/gen</code>, tainted <code>jeffi.io/tenant={slug}:NoSchedule</code></td></tr>
+</tbody>
+</table>
+
+<h3>Platform workloads (namespace <code>jeffi</code>)</h3>
+<table>
+<thead><tr><th>Deployment</th><th>Port</th><th>Copies</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>jeffi-stores-controller-service</code></td><td>3000</td><td>HPA</td><td>Keeps its service-account token: it provisions stores through the <code>jeffi-provisioner</code> ClusterRole</td></tr>
+<tr><td><code>jeffi-stores-{storefront,admin,business}-service</code></td><td>3000</td><td>HPA</td><td>The flagship store</td></tr>
+<tr><td><code>jeffi-stores-showcase-service</code></td><td>3000</td><td>HPA</td><td>Every <code>site-{slug}</code> host, through a host-pattern route</td></tr>
+<tr><td><code>jeffi-stores-messaging-service</code></td><td>3101</td><td>1</td><td>Also runs the delivery sweep, template approval sync and retry worker</td></tr>
+<tr><td><code>jeffi-stores-document-service</code></td><td>3102</td><td>HPA</td><td></td></tr>
+<tr><td><code>jeffi-stores-public-api-service</code></td><td>3100</td><td>HPA</td><td>Plus the <code>-edge</code> copy on the AWS edge node</td></tr>
+<tr><td><code>jeffi-stores-mobile-service</code></td><td>3103</td><td>HPA</td><td></td></tr>
+<tr><td><code>jeffi-stores-ai-gateway-service</code></td><td>8080</td><td>HPA, never below 2</td><td>With <code>ai-redis</code> for its queue and cache</td></tr>
+<tr><td><code>jeffi-stores-voice-service</code></td><td>8080</td><td>1</td><td>Live calls are held in memory, so it runs one copy</td></tr>
+<tr><td><code>redis</code></td><td>6379</td><td>1</td><td>Platform cache, locks and rate limits</td></tr>
+<tr><td><code>flagship-postgres</code> (StatefulSet)</td><td>5432</td><td>1</td><td>Azure overlay only. Update strategy <code>OnDelete</code>: a change applies when the pod is deleted.</td></tr>
+<tr><td>CronJobs</td><td></td><td>one per job</td><td>Generated from <code>CRON_JOBS</code> by <code>deploy/k8s/gen-cronjobs.ts</code>; <code>concurrencyPolicy: Forbid</code></td></tr>
+</tbody>
+</table>
+<p>A store namespace, <code>tenant-{slug}</code>, holds <code>{slug}-storefront-service</code>, <code>{slug}-admin-service</code>, <code>{slug}-business-service</code> (Pro and up), <code>{slug}-messaging-service</code> and <code>{slug}-document-service</code>, plus the store's Redis and, by default, its Postgres. Copies and pod size per service come from the store's compute spec. The controller renders all of it in <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/packages/store-core/src/lib/k8s/tenant-workload.ts"><code>tenant-workload.ts</code></a> and applies it through the Kubernetes API.</p>
+
+<h3>What every workload carries</h3>
+<ul>
+<li><strong>Probes.</strong> Liveness and startup on <code>/api/health</code> (Next apps) or <code>/healthz</code> (Node services). Readiness on <code>/api/ready</code> or <code>/readyz</code>. Liveness never calls a dependency.</li>
+<li><strong>Shutdown.</strong> A <code>preStop</code> sleep, then a 20-second drain that matches Traefik's own drain on stop.</li>
+<li><strong>Rollout.</strong> <code>maxUnavailable: 0</code>, <code>maxSurge: 1</code>.</li>
+<li><strong>Pod security.</strong> Non-root, the default seccomp profile, no privilege escalation, all capabilities dropped, and a read-only root filesystem for platform pods. Store pods get it only when the controller sets <code>TENANT_READONLY_ROOTFS=true</code>.</li>
+<li><strong>Priority classes.</strong> Highest first: the flagship Postgres (<code>jeffi-database</code>), <code>jeffi-platform-core</code>, <code>jeffi-tenant</code>, then <code>jeffi-batch</code> for CronJobs. They order scheduling and eviction under pressure, and none of them preempts other pods.</li>
+</ul>
+
+<h3>NetworkPolicies</h3>
+<p>The <code>jeffi</code> namespace denies ingress by default. Only listed callers reach each pod: for example, messaging on 3101 admits only the store apps, documents, showcase and the public API, and the AI gateway also admits store namespaces. Store namespaces admit Traefik, the <code>jeffi</code> namespace and their own pods. Egress is open everywhere. k3s enforces the policies with its built-in controller. The policies are in <code>deploy/k8s/platform/42-netpol.yaml</code> and the store renderer.</p>
+</section>
+
+<section id="ingress">
+<h2>Ingress, TLS, DNS and CDN</h2>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  user["Browser or app"]
+  dns["Route 53&lt;br/&gt;wildcard and platform records"]
+  cf["CloudFront&lt;br/&gt;apex, www, forms"]
+  subgraph corenode["Azure core"]
+    slb["k3s ServiceLB&lt;br/&gt;static public IP"]
+    tr["Traefik&lt;br/&gt;entry points web and websecure"]
+    tls["TLS options&lt;br/&gt;default, platform-mtls, tenant-mtls"]
+    chain["Route class chain&lt;br/&gt;rate, in-flight, breaker, retry, compress"]
+    pods["Ready pods&lt;br/&gt;round robin"]
+  end
+  subgraph edgeaws["AWS tenant edge"]
+    etr["Traefik DaemonSet&lt;br/&gt;host ports 80 and 443"]
+    spods["Store pods on AWS"]
+  end
+  user --> dns
+  dns --> cf
+  dns --> slb
+  dns -. stores on own AWS servers .-> etr
+  cf -- origin over HTTPS --> slb
+  slb --> tr --> tls --> chain --> pods
+  etr --> spods
+</pre>
+<figcaption>How a request reaches a pod. The edge Traefik reads the same middleware definitions as the core's.</figcaption>
+</figure>
+
+<h3>DNS</h3>
+<p>Route 53 holds the <code>jeffistores.in</code> zone. Stores share the wildcard records <code>*.jeffistores.in</code> and <code>*.business.jeffistores.in</code>, so a new store needs no DNS change. Platform hosts (<code>ecom.</code>, <code>admin.</code>, <code>controller.</code>, <code>public.</code>, <code>mobile.</code> and the rest) have explicit records pointing at the core. The edge script <code>deploy/aws/edge/route53-plan.sh</code> can point store hosts at the AWS tenant edge instead. When checked on 2026-12-04 they still pointed at the core.</p>
+
+<h3>CDN</h3>
+<ul>
+<li>The website distribution serves <code>jeffistores.in</code>, <code>www</code> and <code>forms</code>. It speaks HTTP/2 and HTTP/3 to viewers, caches <code>/_next/static/*</code> and <code>/images/*</code>, and passes pages and <code>/api/*</code> through uncached with the original <code>Host</code>. Its origin is <code>origin.jeffistores.in</code> on the core, over HTTPS. Its default behaviour must allow every HTTP method, because Next server actions POST to page URLs.</li>
+<li>Platform media is served from the platform S3 bucket through CloudFront. Each store's bucket is read by its plain S3 URL.</li>
+<li>Each release ends with a full invalidation of the website distribution.</li>
+</ul>
+
+<h3>Traefik</h3>
+<ul>
+<li><strong>Entry.</strong> The core VM has a static public IP and no cloud load balancer. The network security group opens 80, 443 and Tailscale's UDP port. k3s ServiceLB exposes the bundled Traefik with <code>externalTrafficPolicy: Local</code>.</li>
+<li><strong>TLS.</strong> TLS 1.2 or newer with ECDHE and AES-GCM or ChaCha20 suites. HTTP/2 is on. HTTP/3 is not enabled on the origin.</li>
+<li><strong>Client certificates.</strong> <code>platform-mtls</code> requires and verifies a client certificate (the platform admin host). <code>tenant-mtls</code> asks for one, and the store's admin app refuses the request without it. Middlewares strip or pass the certificate header so an app never trusts a forged one. The CA bundle is a Secret in <code>jeffi-edge</code>.</li>
+<li><strong>Route classes.</strong> Every generated route names one class: <code>static</code>, <code>page-get</code>, <code>page</code>, <code>admin</code>, <code>auth</code>, <code>webhook</code>, <code>service</code>, <code>public-api</code>. Each class is a chain of a per-client rate limit, an in-flight cap, a circuit breaker for pages and admin, body caps for auth and webhooks, and one retry for static files and page GETs only. Webhooks never get a breaker, so a provider's callback is never turned away by a breaker.</li>
+<li><strong>Balancing.</strong> Round-robin over ready endpoints only, so readiness probes decide who gets traffic. There are no sticky sessions.</li>
+<li><strong>Routes.</strong> The platform's routes are generated from the <code>ROUTES</code> table by <code>deploy/k8s/gen-routes.ts</code> into <code>platform/49-routes.yaml</code>. Each store's routes are written by the store renderer from the same table.</li>
+</ul>
+<p class="callout warn">The route classes, rate budgets and NetworkPolicies come from a change dated 2026-12-04. Its design note, <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/docs/plans/infra/EDGE_AND_NETWORK.md"><code>EDGE_AND_NETWORK.md</code></a>, says that at the time none of it had been applied to a cluster or run under load. The note also says the core very likely does not see real client addresses on direct hosts, because of how ServiceLB forwards traffic. That had not been checked live.</p>
+
+<h3>Certificates</h3>
+<p>cert-manager runs in its own namespace with a Let's Encrypt <code>ClusterIssuer</code> that answers DNS-01 challenges in Route 53. One wildcard certificate covers <code>jeffistores.in</code>, <code>*.jeffistores.in</code> and <code>*.business.jeffistores.in</code>. A store's own domain gets its own certificate. On Azure, cert-manager reaches Route 53 through a federated AWS role, with no stored key.</p>
+</section>
+
+<section id="databases">
+<h2>Databases and backups</h2>
+<table>
+<thead><tr><th>Database</th><th>Engine and place</th><th>Backups</th></tr></thead>
+<tbody>
+<tr><td>Flagship <code>jeffi_stores</code>: the platform set and the control plane</td><td>PostgreSQL 16 StatefulSet <code>flagship-postgres</code> on the Azure core, on a managed data disk. Apps log in as <code>app_user</code> with a password over TLS.</td><td>The CronJob <code>flagship-postgres-backup</code> takes a <code>pg_dump</code> of the database, plus the roles, every 4 hours to Azure Blob storage. Blobs are kept 30 days, with 7 more days of soft delete. The disk has no snapshots. The runbook asks for a monthly restore drill.</td></tr>
+<tr><td>A store's database, default</td><td>A Postgres pod on the store's own AWS server, data on an attached EBS disk</td><td>Daily S3 dumps (the <code>node_db_backup</code> job) and daily EBS snapshots, 7 kept</td></tr>
+<tr><td>A store's database, dedicated</td><td>Amazon RDS, sized by the store's compute spec (an option from the Grow plan)</td><td>RDS automated backups</td></tr>
+<tr><td>AI semantic cache</td><td>The <code>ai_cache</code> table with pgvector, read by the AI gateway</td><td>Covered by its database's backups</td></tr>
+</tbody>
+</table>
+<h3>How schema changes ship</h3>
+<ul>
+<li>Desired-state SQL lives in each service's <code>database/</code> folder. <code>scripts/db-files.mjs</code> builds three sets from it: <strong>platform</strong> for the flagship, <strong>tenant</strong> for store databases (the platform set minus every <code>platform-only/</code> folder), and <strong>control-plane</strong>.</li>
+<li>The release applies an additive diff first, while the old code is still running, then any pending migrations. Migrations are only for destructive or data changes, are date-prefixed and safe to run twice, and are recorded in <code>schema_migrations</code>.</li>
+<li>Store databases change in a one-off Job started from the release's controller image. The Job calls the controller's fan-out routes for every active store before any service rolls.</li>
+<li>The release takes no backup of its own. Before a risky schema change an operator runs <code>deploy/k8s/db/00-backup.sh</code> by hand.</li>
+</ul>
+</section>
+
+<section id="secrets">
+<h2>Secrets</h2>
+<p>This section covers mechanisms only. No secret values appear anywhere on this site, and the scripts that move secrets print names, never values.</p>
+<dl class="kv">
+<dt>Stores of record</dt>
+<dd>Azure Key Vault holds the platform's secrets under dash names (<code>jeffi/production</code> becomes <code>jeffi-production</code>). AWS Secrets Manager holds the original <code>jeffi/*</code> copies. Store servers that re-joined the cluster at the cutover read their join secret from it; new servers get theirs from Key Vault through the controller. The move plan retires Secrets Manager once the move has settled. <code>deploy/azure/kv-sync.sh</code> copies between them, compares by hash and never prints a value.</dd>
+<dt>In code</dt>
+<dd>One interface, <code>packages/store-core/src/lib/secrets</code>, with <code>SECRETS_BACKEND</code> set to <code>aws</code> or <code>keyvault</code>.</dd>
+<dt>In the cluster</dt>
+<dd>Kubernetes Secrets, seeded by <code>deploy/k8s/bootstrap/secrets.sh</code> and read by pods through <code>envFrom</code>. Store pods get copies in their own namespace, written by the controller on every apply. Their main secret, <code>jeffi/store</code>, is built from the production secret without the control-plane keys listed in <code>store-secret-exclude.txt</code>.</dd>
+<dt>Cloud access without stored keys</dt>
+<dd>The k3s service-account issuer is published as OIDC. AWS STS trusts it, and each service account gets one IAM role: apps get S3 and messaging, the controller adds store provisioning, cert-manager gets Route 53, and the ECR refresher pulls images. Entra ID trusts the same issuer for Key Vault access. The AI gateway signs in to Anthropic the same way, through workload identity federation.</dd>
+<dt>CI</dt>
+<dd>GitHub Actions assumes AWS roles and an Entra identity over OIDC. The build role can push images. The deploy role is limited to the <code>production</code> and <code>production-release</code> environments.</dd>
+<dt>Between services</dt>
+<dd>Short-lived HMAC tokens signed with <code>SERVICE_AUTH_SECRET</code> (<code>packages/service-auth</code>), carrying the tenant and caller. <code>ADMIN_GATEWAY_SECRET</code> signs the header the public API adds to calls it forwards to a store's admin. Scheduled jobs present <code>CRON_SECRET</code>.</dd>
+<dt>People</dt>
+<dd>Admin client certificates for mTLS, email codes or Google sign-in, then a passkey or authenticator as a second step.</dd>
+</dl>
+</section>
+
+<section id="observability">
+<h2>Observability</h2>
+<ul>
+<li><strong>Traces and metrics.</strong> <code>packages/telemetry</code> (<code>@jeffi/telemetry</code>) sets up OpenTelemetry in the five Next apps and the four Node services. It traces incoming requests, outgoing HTTP calls, Postgres queries and Redis commands, and exports only when an OTLP endpoint is configured. Health probes and static files are never recorded. The collector and its ConfigMap are in <code>deploy/k8s/platform/50-observability.yaml</code>, which is applied by hand rather than by the release. Traefik can send its own spans too.</li>
+<li><strong>Coroot.</strong> Runs in the <code>observability</code> namespace and holds the traces, metrics and service map, with a Prometheus inside it. It is the first place to look for 5xx errors, pod readiness and latency.</li>
+<li><strong>Headlamp.</strong> A cluster UI in the same namespace, opened with a viewer token.</li>
+<li><strong>Logs.</strong> Services write structured JSON logs with secrets redacted. Traefik writes access logs.</li>
+<li><strong>Following a request.</strong> Every response carries <code>x-request-id</code>, and the Next apps also send <code>x-trace-id</code>. Spans carry the store's tenant where it is known.</li>
+<li><strong>Controller panel.</strong> <code>controller.jeffistores.in/infrastructure</code> reads the cluster read-only: nodes, pods, capacity per cloud and each store's provisioning timeline, with Retry and Cancel for builds.</li>
+</ul>
+<p>Not instrumented yet: the AI gateway, the voice service, the mobile app and scripts run as CronJobs.</p>
+</section>
+
+<section id="release">
+<h2>Release pipeline</h2>
+<p>One workflow, <a href="https://github.com/AloysJehwin/Jeffi_Stores/blob/main/.github/workflows/ci.yml"><code>.github/workflows/ci.yml</code></a>, runs the checks on pull requests and releases on every push to <code>main</code>. The scripts it calls live in <a href="https://github.com/AloysJehwin/Jeffi_Stores/tree/main/deploy/k8s"><code>deploy/k8s/</code></a>.</p>
+<figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+  push["Push to main&lt;br/&gt;or manual run"]
+  initj["Init&lt;br/&gt;what changed"]
+  checks["Lint, type check, security,&lt;br/&gt;unit, integration, real-DB API,&lt;br/&gt;build and browser, ratchets"]
+  images["Images&lt;br/&gt;arm64, pushed to ECR"]
+  gate{"Checks passed&lt;br/&gt;production approval"}
+  dbf["DB flagship&lt;br/&gt;schema diff, migrations"]
+  dbt["DB tenants&lt;br/&gt;fan-out Job"]
+  prep["Deploy prepare&lt;br/&gt;store secret, shared objects"]
+  ctl["Release controller&lt;br/&gt;routes, CronJobs, stores shared"]
+  svc["Release each service&lt;br/&gt;flagship, then every store"]
+  cdn["CloudFront&lt;br/&gt;invalidate"]
+  postj["Post&lt;br/&gt;summary"]
+  mob["Mobile Android&lt;br/&gt;EAS update or build"]
+  push --> initj --> checks --> gate
+  initj --> images --> gate
+  gate --> dbf --> prep
+  gate --> dbt --> prep
+  gate -. app changed .-> mob
+  prep --> ctl --> svc
+  prep --> svc
+  svc --> cdn --> postj
+</pre>
+<figcaption>Release stages. Store services roll in every store only after the controller's release job has re-applied the stores.</figcaption>
+</figure>
+<ol>
+<li><strong>Checks.</strong> On a pull request, <code>scripts/affected.mjs</code> picks the apps a change touches, and unaffected cards are skipped. A push to <code>main</code>, a manual run and the nightly run test everything. <code>Checks passed</code> is the required status.</li>
+<li><strong>Images.</strong> One arm64 image per service, pushed to ECR. The tag is the last commit that changed the image's contents, so a tag that already exists is not rebuilt, and a Mac build of the same commit shares it.</li>
+<li><strong>Approval.</strong> On a release, <code>Checks passed</code> waits on the <code>production</code> environment, which needs a reviewer. Every later stage runs in <code>production-release</code>, which has no reviewer.</li>
+<li><strong>Databases.</strong> Two jobs side by side. Flagship: the additive diff of the platform set, <code>manual.sql</code>, the control-plane diff and plan seed, then migrations. Tenants: a one-off Job from the release's controller image runs the tenant schema fan-out, then the tenant migrations, on every active store database.</li>
+<li><strong>Prepare.</strong> Refreshes <code>jeffi/store</code>, checks the build secret, then applies what the services share: namespaces, edge config, Redis, RBAC, config and the <code>release</code> ConfigMap that new stores take their images from.</li>
+<li><strong>Services.</strong> One job per service, each smoke-testing its own service. The controller job applies the platform routes, the controller and the CronJobs, then re-applies every store's namespace without its service pods. Store services (storefront, admin, business, messaging, documents) roll the flagship's deployment first, then every store's, one store at a time through the controller's <code>reconcile-k8s</code> route. A store whose pods fail is rolled back and stops the job. Platform services (public-api, mobile, showcase, AI gateway) roll their single deployment. The messaging job ends by seeding the template catalogue.</li>
+<li><strong>Finish.</strong> CloudFront invalidation, then a summary. When the merge touched the Expo app, <em>Mobile · Android</em> ships a JavaScript-only change as an EAS Update. A native change makes EAS build a signed bundle and submit it to the Play internal track.</li>
+</ol>
+<h3>Lanes, dry runs and the Mac path</h3>
+<ul>
+<li><strong>Lanes.</strong> The repository variables <code>FLAGSHIP_CLOUD</code> and <code>AZURE_TARGET</code> choose between the AWS lane and the Azure lane. The cutover's last step sets <code>FLAGSHIP_CLOUD=azure</code> and <code>AZURE_TARGET=true</code>. From then on the Azure lane releases, every AWS job is skipped, and the scripts refuse to touch the frozen AWS side. CI reaches the Azure core by joining the tailnet as <code>tag:ci</code>, and reaches Postgres through a <code>kubectl port-forward</code>.</li>
+<li><strong>Dry run.</strong> A manual run defaults to <code>dry_run</code>. It builds and pushes images, prints the SQL it would apply and each service's <code>kubectl diff</code>, and changes nothing in production.</li>
+<li><strong>From a Mac.</strong> The same three steps from a clean, committed tree: <code>release.sh --build-only</code>, <code>db/release-db.sh</code>, then <code>release.sh --rollout-only</code>.</li>
+<li><strong>Rollback.</strong> <code>kubectl rollout undo</code> on the platform or store deployment.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>Limits and single points</h2>
+<p>These follow from the design as the repository describes it.</p>
+<ul>
+<li><strong>One core VM.</strong> It runs the k3s server, every platform pod and the flagship database. If it goes down, platform hosts and the control plane go down with it. Store pods on AWS keep running, but anything that needs the flagship database, the control plane or the AI gateway is affected.</li>
+<li><strong>Flagship data loss window.</strong> The flagship database is protected by 4-hourly dumps and has no disk snapshots, so up to 4 hours of data could be lost.</li>
+<li><strong>Cross-cloud latency.</strong> A call between a store pod in us-east-1 and a service on the Azure core crosses Tailscale at roughly 200 to 250 ms per round trip (estimated in <code>docs/plans/GRPC_EDGE_RESEARCH.md</code>). Control-plane reads are cached for that reason.</li>
+<li><strong>Single-copy services.</strong> messaging-service and voice-service run one copy each on the platform.</li>
+</ul>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>

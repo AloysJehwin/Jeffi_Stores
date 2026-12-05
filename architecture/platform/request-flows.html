@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Request flows · Jeffi Stores architecture</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="../index.html">Jeffi Stores architecture</a>
+<nav class="site-nav" aria-label="Pages"><a href="../index.html">Overview</a><a href="../platform/infrastructure.html">Infrastructure</a><a href="../platform/request-flows.html">Request flows</a><a href="../services/storefront.html">Storefront</a><a href="../services/admin.html">Admin</a><a href="../services/business.html">Business</a><a href="../services/showcase.html">Showcase</a><a href="../services/store-core.html">Store core</a><a href="../services/mobile.html">Mobile</a><a href="../services/controller.html">Controller</a><a href="../services/messaging.html">Messaging</a><a href="../services/document.html">Documents</a><a href="../services/public-api.html">Public API</a><a href="../services/voice.html">Voice</a><a href="../services/ai-platform.html">AI platform</a><a href="../services/packages.html">Shared packages</a></nav>
+</header>
+<main class="page">
+<h1>Request flows</h1>
+<p class="lede">Six journeys through the system, each as a sequence diagram with a short walkthrough. They show which pod does what, which database it touches and where the outside services come in.</p>
+
+<nav class="toc"><strong>On this page</strong><ol>
+<li><a href="#common">What every flow shares</a></li>
+<li><a href="#storefront-page">A shopper loads a storefront page</a></li>
+<li><a href="#checkout">Checkout and payment</a></li>
+<li><a href="#admin-action">An admin action in the console</a></li>
+<li><a href="#whatsapp">A WhatsApp campaign send</a></li>
+<li><a href="#provision">A new store is provisioned</a></li>
+<li><a href="#mobile">A mobile app request</a></li>
+</ol></nav>
+
+<section id="common">
+<h2>What every flow shares</h2>
+<ul>
+<li><strong>The host picks the store.</strong> The shared middleware in <code>packages/store-core/src/middleware.ts</code> looks the host up in the control-plane tables (a store slug or a custom domain). The answer is cached in the pod for about a minute. Only an <em>active</em> store resolves. A store host that resolves to nothing is refused, so it can never fall through to the flagship store's data.</li>
+<li><strong>Each pod answers only its own traffic.</strong> The <code>ROUTES</code> table in <code>service-routing.ts</code> decides which app owns a host and path. The middleware checks it again, and a store's pods serve only their own store.</li>
+<li><strong>The store's own database.</strong> Once the store is known, database calls run inside that store's context and go to its database. Sessions and staff accounts live there too.</li>
+<li><strong>Service tokens between pods.</strong> A Next app calling messaging or documents sends a short-lived HMAC token from <code>packages/service-auth</code> (signed with <code>SERVICE_AUTH_SECRET</code>). It names the store. A store's messaging pod rejects a token for another store.</li>
+<li><strong>Webhooks are idempotent.</strong> Webhooks check the provider's signature first. Payment webhooks then pass through an inbox keyed on the event id, and the WhatsApp handlers are idempotent on the message id, so a retried event does no harm.</li>
+<li><strong>One id per request.</strong> Every response carries <code>x-request-id</code>. The <a href="infrastructure.html#observability">Infrastructure page</a> covers tracing.</li>
+</ul>
+</section>
+
+<section id="storefront-page">
+<h2>A shopper loads a storefront page</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant S as Shopper browser
+  participant DNS as Route 53
+  participant T as Traefik on the core
+  participant SF as storefront pod
+  participant CP as Control plane tables
+  participant DB as Store database
+  participant CDN as CloudFront and S3
+  S->>DNS: look up {slug}.jeffistores.in
+  DNS-->>S: the core's ingress address
+  S->>T: GET a product page over TLS
+  T->>SF: route by host and path (ROUTES table)
+  SF->>CP: host to store lookup (cached about a minute)
+  CP-->>SF: store id, slug, database location
+  Note over SF: unknown, suspended or still-provisioning hosts are refused
+  SF->>DB: catalogue, settings and theme queries
+  DB-->>SF: rows
+  SF-->>S: streamed HTML and scripts
+  S->>CDN: product images
+  CDN-->>S: cached images
+</pre>
+<figcaption>A store page. The flagship store works the same way, with its pods in the <code>jeffi</code> namespace instead of <code>tenant-{slug}</code>.</figcaption>
+</figure>
+<ol>
+<li>The shopper's browser looks up the store host. Store hosts are <code>{slug}.jeffistores.in</code> or a domain the store bought. Today they point at the core cluster on Azure.</li>
+<li>Traefik terminates TLS and sends the request to the store's storefront Service, as the generated route rules say. The pod may run on a store server in AWS. The cluster network reaches it over Tailscale.</li>
+<li>The middleware resolves the host to a store, sets <code>x-tenant-id</code> and <code>x-tenant-slug</code> on the request, and refuses hosts that are not active. Anonymous shoppers cause no session lookups: those run only when an auth cookie is present.</li>
+<li>Server components read the catalogue and settings from the store's database and stream the page back.</li>
+<li>Images load from object storage, fronted by CloudFront.</li>
+</ol>
+</section>
+
+<section id="checkout">
+<h2>Checkout and payment</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant S as Shopper browser
+  participant SF as storefront pod
+  participant DB as Store database
+  participant RZ as Razorpay
+  participant WH as Webhook route
+  S->>SF: POST /api/razorpay/create-order (checkout draft token)
+  SF->>DB: re-read the cart, compare its hash, check stock and coupon
+  SF->>RZ: create an order (amount in paise, store in the notes)
+  RZ-->>SF: Razorpay order id
+  SF->>DB: insert a pending_payment_intents row
+  SF-->>S: order id and public key id
+  S->>RZ: pay in Razorpay Checkout
+  RZ-->>S: payment id and signature
+  S->>SF: POST /api/razorpay/verify
+  SF->>SF: check the signature with the right key secret
+  SF->>DB: claim the intent, then commit the order
+  SF-->>S: order number
+  par after the reply
+    SF->>SF: draft invoice, confirmation email and SMS, Route share
+  and Razorpay webhook
+    RZ->>WH: payment event (signed)
+    WH->>DB: dedupe in the inbox, commit only if verify did not
+  end
+</pre>
+<figcaption>Card, netbanking and Razorpay UPI. Code: <code>storefront-service/src/app/api/(public)/razorpay/</code> and the two webhook routes.</figcaption>
+</figure>
+<ol>
+<li>The checkout page holds a signed draft token: the cart hash, buy-now or cart mode, coupon and shipping. <code>create-order</code> re-reads the cart and refuses if it changed, if stock is short or if the total is zero. The code's rule is never to take a payment the shelves can't fill.</li>
+<li>The order is created with the store's Razorpay keys: its own keys, or the platform's central account. The notes carry the store id and slug. A <code>pending_payment_intents</code> row records the order so a webhook can recover the payment if the browser never comes back.</li>
+<li>After payment, <code>verify</code> checks Razorpay's signature against the key secret that created the order. It then claims the intent. That claim elects one winner between the browser and the webhook, so the order is committed once. If the paid amount no longer matches the checkout, no order is made. A task is raised for staff to create the order or refund.</li>
+<li>After the reply, the pod creates a draft invoice, sends the confirmation email and SMS, and, where the store is paid through Razorpay Route, starts the store's transfer.</li>
+<li>Razorpay also sends a webhook. Central-account events go to the controller's <code>/webhooks/razorpay</code>, which finds the store from the event. Stores with their own keys use the storefront's <code>/webhooks/razorpay/{slug}</code>, signed with that store's secret. Sweep jobs (<code>razorpay-sweep</code>, <code>upi-sweep</code>) catch anything both paths missed.</li>
+</ol>
+<p class="callout note">Direct UPI is a second path. The storefront starts a UPI payment through PhonePe or the merchant's own UPI ID (<code>/api/payments/upi/*</code>), and the result arrives on <code>/webhooks/upi</code>. <code>docs/PAYMENTS_UPI.md</code> has the details.</p>
+</section>
+
+<section id="admin-action">
+<h2>An admin action in the console</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant A as Staff browser
+  participant T as Traefik on the core
+  participant AD as admin pod
+  participant DB as Store database
+  participant MS as messaging pod
+  A->>T: POST /api/admin/... on admin-{slug}.jeffistores.in (admin_sid cookie)
+  T->>AD: route by host and path
+  AD->>DB: resolve the session in the store's own database
+  Note over AD: session must belong to this store, path scope and plan locks checked
+  AD->>DB: the change itself
+  opt the action sends a message
+    AD->>MS: POST /messages with a service token
+    MS-->>AD: sent or queued
+  end
+  AD-->>A: JSON result
+</pre>
+<figcaption>A store's console runs on its admin pods. The flagship's console is <code>admin.jeffistores.in</code>.</figcaption>
+</figure>
+<ol>
+<li>Staff sign in on the store's admin host. The browser keeps only an opaque session id in the <code>admin_sid</code> cookie. The session row lives in the store's own database.</li>
+<li>For every admin page and <code>/api/admin</code> call, the middleware resolves one principal: a cookie session, a bearer token, or a service account's client certificate. A session must have been created for the store this host addresses. If the browser presents a client certificate, its name must match the session.</li>
+<li>The path's scope is checked against the person's role and scopes. A scope the store's plan does not include shows as plan-locked. Read-only staff cannot open add or edit forms.</li>
+<li>The route then makes the change in the store's database. Anything outward, like a message or a document, goes to the store's messaging or documents pod with a service token.</li>
+</ol>
+<p>The platform's own console, <code>controller.jeffistores.in</code>, is separate. It has its own users, cookie and sign-in page, binds the session to the platform client certificate, and asks for a fresh step-up before any change.</p>
+</section>
+
+<section id="whatsapp">
+<h2>A WhatsApp campaign send</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant CJ as CronJob cron-run-campaigns
+  participant C as controller pod
+  participant AD as store admin pod
+  participant DB as Store database
+  participant MS as messaging pod
+  participant P as WhatsApp provider
+  CJ->>C: POST /api/cron/fanout (CRON_SECRET)
+  C->>AD: GET /api/cron/run-campaigns with the store's Host
+  AD->>DB: due campaigns and recipients, skip opted-out and already-sent
+  AD->>MS: POST /messages (service token, template, variables)
+  MS->>MS: verify the token and store, channel on in Site Controls
+  MS->>MS: claim the dedupe key, record the message, debit the wallet
+  MS->>P: send (Meta Cloud API, AWS End User Messaging or Twilio)
+  P-->>MS: provider message id
+  MS-->>AD: sent
+  P->>C: delivery status webhook
+</pre>
+<figcaption>Order updates and other one-off messages take the same path from <code>sendByTemplate</code>, without the cron steps.</figcaption>
+</figure>
+<ol>
+<li>A Kubernetes CronJob runs every 30 minutes. It calls the controller's fan-out endpoint with the cron secret.</li>
+<li>The fan-out calls the job's route on the flagship and on every active store whose plan grants the job's scope (<code>campaigns:read</code>), a few at a time. Each call carries that store's Host, so the store's admin pod handles it against the store's database.</li>
+<li>The campaign code picks recipients. It respects marketing opt-out and skips anyone already sent this campaign.</li>
+<li>The send goes to messaging-service with a service token. Messaging checks that the token's store matches the pod and that the channel is switched on in the store's Site Controls.</li>
+<li>Messaging claims a dedupe key, records the message and debits the store's wallet <em>before</em> calling the provider. With too little balance the message is skipped and the caller gets <code>insufficient_balance</code>.</li>
+<li>The provider comes from a policy: a per-store platform setting, then the platform default, then the store's own Site Controls choice, then Twilio. A transient failure goes to a retry queue that a worker drains every 10 seconds.</li>
+<li>Delivery receipts come back to the controller's webhooks (<code>meta-whatsapp</code>, <code>aws-messaging</code>, <code>twilio</code>), which update the message status.</li>
+</ol>
+</section>
+
+<section id="provision">
+<h2>A new store is provisioned</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant O as Owner browser
+  participant C as controller pod
+  participant CP as Control plane tables
+  participant W as Provisioning worker
+  participant X as Cloud and cluster APIs
+  participant NDB as New store database
+  O->>C: sign up on ecom.jeffistores.in, pick a plan, pay
+  C->>CP: enqueue the provisioning job (idempotent)
+  C->>X: run steps inline until one has to wait
+  loop every minute until the job is done
+    W->>CP: pick up pending jobs
+    W->>X: run the next step
+  end
+  X->>NDB: create the database
+  W->>NDB: load the tenant schema, then seed or restore
+  W->>X: bucket, store services in tenant-{slug}, DNS where needed
+  W->>CP: activate: the store's status becomes active
+  C-->>O: your store is live
+</pre>
+<figcaption>Steps come from <code>buildPipeline</code> in <code>controller-service/src/lib/provisioning/pipeline.ts</code>. They run in <code>steps.ts</code>.</figcaption>
+</figure>
+<ol>
+<li>The owner signs up on <code>ecom.jeffistores.in</code> and pays. Every trigger (first provision, plan change, missed payment, cancel) goes through <code>triggerProvisioning</code>, which enqueues one job per store.</li>
+<li>The controller runs steps inline until a step has to wait, such as a database coming up. The provisioning worker, a CronJob that runs every minute, carries the job on from there.</li>
+<li>The steps, in order: <strong>preflight</strong>; <strong>database</strong> (Postgres on the store's own server, a seat on a shared host, or a dedicated RDS instance, by plan); <strong>schema and data</strong> (the tenant schema set, then a starter catalogue or a restored backup); <strong>storage and settings</strong> (bucket, saved infrastructure, legal pages, copied settings); <strong>compute</strong> (start the store's services, register the courier pickup); <strong>network</strong> where needed (DNS, a serving check); <strong>go live</strong> (the owner's certificate on AWS, then activate).</li>
+<li>Activate refuses to run unless the store's database location is saved. This rule keeps a store from ever serving from the flagship database. It then sets the store to active, so its host starts to resolve, and tells the owner.</li>
+<li>For a store on Kubernetes in AWS, the job then connects the store to the cron fan-out and builds its first site: the pre-built theme, a studio design or an AI-built site. A restored store keeps the site its backup holds.</li>
+</ol>
+<p>The overview's <a href="../index.html#new-store">short version</a> is on the front page. <code>docs/SAAS_MULTITENANT_STATUS.md</code> is the authoritative status of this work.</p>
+</section>
+
+<section id="mobile">
+<h2>A mobile app request</h2>
+<figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant App as Expo app
+  participant T as Traefik on the core
+  participant M as mobile-service
+  participant DB as Flagship database
+  participant SF as storefront pod
+  App->>T: GET mobile.jeffistores.in/v1/app/config
+  T->>M: route
+  M->>DB: store settings (cached a minute)
+  M-->>App: minimum version, store identity, feature flags
+  App->>M: POST /api/auth/... (sign in)
+  M->>SF: forward in-cluster, Host set to the public site
+  SF-->>M: session cookie
+  M-->>App: the same JSON plus a token
+  App->>M: GET /api/orders with a Bearer token
+  M->>SF: forward with the same token
+  SF-->>M: orders
+  M-->>App: orders
+</pre>
+<figcaption>Code: <code>mobile-service/src/server.ts</code>. The app itself is <code>mobile-service/client</code>.</figcaption>
+</figure>
+<ol>
+<li>The app talks to one host, <code>mobile.jeffistores.in</code>. Requests are rate limited per client (240 a minute, kept in Redis when <code>REDIS_URL</code> is set).</li>
+<li>A few routes are native: <code>/v1/app/config</code> (the minimum app version, the store's name and logo, payment flags) and <code>/v1/app/locale</code>. They read the shared database.</li>
+<li>Everything under <code>/api/*</code> is forwarded to the storefront inside the cluster, with the public site's host. Orders, payments and sign-in therefore share one implementation with the web.</li>
+<li>The storefront returns a session as a cookie. Mobile copies it into the JSON as <code>token</code>, and the app sends it back as <code>Authorization: Bearer</code>, which the storefront accepts.</li>
+</ol>
+</section>
+</main>
+<footer class="site-footer">Generated from the source in this repository · last updated 2026-12-05</footer>
+</body>
+</html>
