@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { issueUserToken, USER_SESSION_TTL_S } from '@/lib/auth/issue-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { queryOne, query } from '@/lib/shared/db'
@@ -14,6 +15,7 @@ if (!process.env.JWT_SECRET) {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const { idToken, accessToken } = await request.json()
     if (!idToken && !accessToken) {
@@ -21,7 +23,7 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = await verifyGoogleCredential(idToken, accessToken)
-    if (!payload) return NextResponse.json({ error: 'Invalid Google token' }, { status: 401 })
+    if (!payload) return NextResponse.json({ error: t('errors.invalidGoogleToken') }, { status: 401 })
 
     const email = payload.email.toLowerCase()
     const googleId = payload.sub
@@ -72,7 +74,7 @@ export async function POST(request: NextRequest) {
         await query('UPDATE users SET google_id = $1, auth_provider = $2 WHERE id = $3', [googleId, 'google', user.id])
       }
       if (!user.is_active) {
-        return NextResponse.json({ error: 'Account is inactive' }, { status: 403 })
+        return NextResponse.json({ error: t('errors.accountInactive') }, { status: 403 })
       }
       await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id])
       logActivity({
@@ -152,6 +154,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (err: any) {
-    return NextResponse.json({ error: 'Authentication failed', detail: err?.message }, { status: 500 })
+    return NextResponse.json({ error: t('errors.authFailed'), detail: err?.message }, { status: 500 })
   }
 }

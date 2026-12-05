@@ -29,6 +29,7 @@ import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { routeCapturedPayment } from '@/lib/payments/capture'
+import { translateError } from '@storefront/lib/payment-messages'
 
 const VerifySchema = z.object({
   razorpay_order_id: zNonEmpty,
@@ -39,6 +40,10 @@ const VerifySchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  return translateError(await handlePost(request))
+}
+
+async function handlePost(request: NextRequest) {
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {

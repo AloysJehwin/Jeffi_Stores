@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import https from 'https'
 
 export const dynamic = 'force-dynamic'
@@ -18,10 +19,11 @@ function httpsGet(url: string): Promise<string> {
 }
 
 export async function GET(req: NextRequest) {
+  const t = await getTranslations('checkout')
   const pincode = new URL(req.url).searchParams.get('pincode') ?? ''
 
   if (!/^\d{6}$/.test(pincode)) {
-    return NextResponse.json({ serviceable: false, message: 'Enter a valid 6-digit pincode' })
+    return NextResponse.json({ serviceable: false, message: t('errors.shipping.enterPin') })
   }
 
   try {
@@ -30,16 +32,16 @@ export async function GET(req: NextRequest) {
     const entry = data?.[0]
 
     if (!entry || entry.Status !== 'Success' || !entry.PostOffice?.length) {
-      return NextResponse.json({ serviceable: false, message: 'Pincode not found — please check and retry' })
+      return NextResponse.json({ serviceable: false, message: t('errors.shipping.pinNotFound') })
     }
 
     const first = entry.PostOffice[0]
     const location = `${first.Name}, ${first.District}, ${first.State}`
     return NextResponse.json({
       serviceable: true,
-      message: `Delivery available to ${location}`,
+      message: t('errors.shipping.deliveryAvailable', { location }),
     })
   } catch {
-    return NextResponse.json({ serviceable: false, message: 'Could not check delivery. Try again.' })
+    return NextResponse.json({ serviceable: false, message: t('errors.shipping.checkFailed') })
   }
 }

@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
+import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 import { useAuth } from '@/contexts/AuthContext'
 
 interface Coupon {
@@ -13,7 +16,9 @@ interface Coupon {
 
 export default function CouponHintBanner() {
   const { user } = useAuth()
-  const router = useRouter()
+  const t = useTranslations('checkout')
+  const { couponOff } = useCouponTerms()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const [coupon, setCoupon] = useState<Coupon | null>(null)
   const [dismissed, setDismissed] = useState(false)
@@ -32,8 +37,12 @@ export default function CouponHintBanner() {
 
   if (!coupon || dismissed || searchParams.get('couponCode')) return null
 
-  const discountText =
-    coupon.discount_type === 'percentage' ? `${coupon.discount_value}% off` : `₹${coupon.discount_value} off`
+  const discountText = couponOff({
+    discountType: coupon.discount_type === 'percentage' ? 'percentage' : 'fixed',
+    value: Number(coupon.discount_value),
+    minPurchase: 0,
+    maxDiscount: null,
+  })
 
   const apply = () => {
     const url = new URL(window.location.href)
@@ -44,11 +53,15 @@ export default function CouponHintBanner() {
   return (
     <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 text-sm">
       <p className="text-amber-800">
-        You earned a coupon — <span className="font-mono font-bold">{coupon.code}</span> ({discountText}).
+        {t.rich('couponHint.earned', {
+          c: chunks => <span className="font-mono font-bold">{chunks}</span>,
+          code: coupon.code,
+          discount: discountText,
+        })}
       </p>
       <div className="flex items-center gap-2 shrink-0">
         <button onClick={apply} className="text-amber-700 font-semibold hover:text-amber-900 transition-colors">
-          Apply →
+          {t('couponHint.apply')}
         </button>
         <button onClick={() => setDismissed(true)} className="text-amber-400 hover:text-amber-600">
           ×

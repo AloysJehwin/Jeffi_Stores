@@ -1,8 +1,11 @@
 'use client'
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { formatMoney } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -63,6 +66,8 @@ export function CartPartsProvider({ children }: { children: ReactNode }) {
 }
 
 function CartPartsRoot({ children }: { children: ReactNode }) {
+  const t = useTranslations('checkout')
+  const tCommon = useTranslations('common')
   const cart = useCart()
   const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax } = cart
   const gstEnabled = useStoreConfig().flags.gstEnabled
@@ -76,7 +81,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState('')
   const [proceedingToCheckout, setProceedingToCheckout] = useState(false)
-  const router = useRouter()
+  const router = useLocaleRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   // ?coupon=CODE (or a legacy ?couponId=) from a win card or an old checkout link.
@@ -97,7 +102,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
       })
       const data = await res.json()
       if (!res.ok) {
-        setCouponError(data.error || 'Invalid coupon')
+        setCouponError(data.error || t('cartScreen.coupon.invalid'))
       } else {
         setAppliedCoupon({
           couponId: data.couponId,
@@ -106,13 +111,10 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
           discountAmount: data.discountAmount,
         })
         setCouponCode('')
-        showToast(
-          `Coupon "${data.code}" applied — saving ₹${data.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          'success'
-        )
+        showToast(t('cartScreen.coupon.appliedToast', { code: data.code, amount: formatMoney(data.discountAmount) }), 'success')
       }
     } catch {
-      setCouponError('Failed to apply coupon')
+      setCouponError(t('cartScreen.coupon.applyFailed'))
     } finally {
       setCouponLoading(false)
     }
@@ -142,11 +144,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey, isLoading, authLoading, user, cartItems.length])
 
-  const couponLabel = urlCode ? (
-    <span className="font-mono font-bold text-accent-700 dark:text-accent-300">{urlCode}</span>
-  ) : (
-    'Your coupon'
-  )
+  const codeTag = (chunks: ReactNode) => <span className="font-mono font-bold text-accent-700 dark:text-accent-300">{chunks}</span>
   const couponNotice =
     !fromUrl || authLoading || (user && cartItems.length > 0) ? null : (
       <div
@@ -154,16 +152,16 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
         className="mb-4 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-4 py-3 text-sm text-foreground-secondary"
       >
         {user ? (
-          <>{couponLabel} is saved to your account. Add something to your cart and it applies here.</>
+          <>{urlCode ? t.rich('cartScreen.coupon.savedCode', { code: urlCode, b: codeTag }) : t('cartScreen.coupon.savedYour')}</>
         ) : (
           <>
-            Sign in to use {couponLabel} — it&apos;s saved to your account.{' '}
-            <Link
+            {urlCode ? t.rich('cartScreen.coupon.signInCode', { code: urlCode, b: codeTag }) : t('cartScreen.coupon.signInYour')}{' '}
+            <LocaleLink
               href={`/login?redirect=${encodeURIComponent(`${pathname}?${searchParams.toString()}`)}`}
               className="font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
             >
-              Sign in
-            </Link>
+              {t('cartScreen.coupon.signIn')}
+            </LocaleLink>
           </>
         )}
       </div>
@@ -180,7 +178,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
       })
       const data = await res.json()
       if (!res.ok || !data.intent) {
-        showToast(data?.error || 'Failed to start checkout', 'error')
+        showToast(data?.error || t('cartScreen.checkoutFailed'), 'error')
         setProceedingToCheckout(false)
         return
       }
@@ -188,7 +186,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
       if (appliedCoupon) params.set('couponCode', appliedCoupon.code)
       router.push(`/checkout/review?${params.toString()}`)
     } catch {
-      showToast('Could not reach the server. Please try again.', 'error')
+      showToast(t('cartScreen.unreachable'), 'error')
       setProceedingToCheckout(false)
     }
   }
@@ -200,7 +198,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     try {
       await updateQuantity(cartItemId, newQuantity)
     } catch (error) {
-      showToast(error instanceof Error && error.message ? error.message : 'Failed to update quantity', 'error')
+      showToast(error instanceof Error && error.message ? error.message : t('cartScreen.quantityFailed'), 'error')
     } finally {
       setUpdatingItems(prev => {
         const newSet = new Set(prev)
@@ -212,27 +210,27 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
 
   const handleRemove = async (cartItemId: string) => {
     const ok = await confirm({
-      title: 'Remove from Cart',
-      message: 'Are you sure you want to remove this item from your cart?',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Cancel',
+      title: t('cartScreen.removeTitle'),
+      message: t('cartScreen.removeMessage'),
+      confirmLabel: tCommon('actions.remove'),
+      cancelLabel: tCommon('actions.cancel'),
       variant: 'danger',
     })
     if (!ok) return
     try {
       await removeFromCart(cartItemId)
-      showToast('Item removed from cart', 'success')
+      showToast(t('cartScreen.removed'), 'success')
     } catch (error) {
-      showToast('Failed to remove item', 'error')
+      showToast(t('cartScreen.removeFailed'), 'error')
     }
   }
 
   const handleSaveForLater = async (cartItemId: string) => {
     try {
       await saveForLater(cartItemId)
-      showToast('Saved for later', 'success')
+      showToast(t('cartScreen.saved'), 'success')
     } catch {
-      showToast('Failed to save', 'error')
+      showToast(t('cartScreen.saveFailed'), 'error')
     }
   }
 
@@ -240,9 +238,9 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     setUpdatingItems(prev => new Set(prev).add(cartItemId))
     try {
       await moveToCart(cartItemId)
-      showToast('Moved to cart', 'success')
+      showToast(t('cartScreen.moved'), 'success')
     } catch {
-      showToast('Failed to move', 'error')
+      showToast(t('cartScreen.moveFailed'), 'error')
     } finally {
       setUpdatingItems(prev => {
         const next = new Set(prev)

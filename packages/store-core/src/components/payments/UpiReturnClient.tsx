@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { clearPendingUpi, type UpiIntentStatus, type UpiIntentView, type UpiPurpose } from './useUpiPayment'
 
 // The return page's body: polls the intent every 2 s for up to ~3 minutes, then redirects or explains.
@@ -28,13 +30,9 @@ export interface UpiReturnClientProps {
 
 type Phase = 'checking' | 'redirecting' | 'awaiting' | 'failed' | 'timeout' | 'error'
 
-const FAILED: Record<string, { title: string; body: string }> = {
-  failed: { title: 'Payment not completed', body: 'Your UPI app reported that the payment did not go through. Nothing has been charged.' },
-  expired: { title: 'Payment window expired', body: 'This payment request timed out before it was paid. You can start again.' },
-  rejected: { title: 'Payment not confirmed', body: 'The store could not match this payment. If money left your account, contact the store with your UTR.' },
-}
-
 export default function UpiReturnClient({ intentId, orderHref, fallbackHref, retryHref, headers, apiBase = '/api/payments/upi', onCompleted }: UpiReturnClientProps) {
+  const t = useTranslations('checkout')
+  const localize = useLocalizedHref()
   const [phase, setPhase] = useState<Phase>('checking')
   const [status, setStatus] = useState<UpiIntentStatus | null>(null)
   const [view, setView] = useState<UpiIntentView | null>(null)
@@ -58,7 +56,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
         const res = await fetch(`${apiBase}/${encodeURIComponent(intentId)}`, { credentials: 'include', cache: 'no-store', headers })
         const data = (await res.json().catch(() => ({}))) as UpiIntentView & { error?: string }
         if (!active) return
-        if (!res.ok) throw new Error(data.error || `Could not check the payment (${res.status})`)
+        if (!res.ok) throw new Error(data.error || t('upi.checkFailedStatus', { status: res.status }))
         setView(data)
         setStatus(data.status)
         if (data.status === 'completed') {
@@ -68,7 +66,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
             onCompleted?.(data)
           }
           setPhase('redirecting')
-          window.location.replace(target(data))
+          window.location.replace(localize(target(data)))
           return
         }
         if (data.status === 'awaiting_confirmation') {
@@ -91,7 +89,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
         if (!active) return
         polls++
         if (polls >= MAX_POLLS) {
-          setError(e?.message || 'Could not check the payment')
+          setError(e?.message || t('upi.checkFailed'))
           setPhase('error')
           return
         }
@@ -112,9 +110,9 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
 
   if (phase === 'checking' || phase === 'redirecting') {
     return (
-      <Panel icon={<Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />} title={phase === 'redirecting' ? 'Payment received' : 'Confirming your payment…'}>
+      <Panel icon={<Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />} title={phase === 'redirecting' ? t('upi.received') : t('upi.confirming')}>
         <p className="text-sm text-foreground-secondary">
-          {phase === 'redirecting' ? 'Taking you back now.' : 'We are checking with your bank. This usually takes a few seconds — please keep this page open.'}
+          {phase === 'redirecting' ? t('upi.takingBack') : t('upi.checkingBankHint')}
         </p>
       </Panel>
     )
@@ -122,33 +120,36 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
 
   if (phase === 'awaiting') {
     return (
-      <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title="Payment noted">
-        <p className="text-sm text-foreground-secondary">
-          Thanks — we have recorded your UTR{orderNo ? ` for order #${orderNo}` : ''}. The store will confirm the payment shortly and you will be notified.
-        </p>
-        <Link href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
-          {view?.result?.orderId ? 'View order' : 'Continue'}
-        </Link>
+      <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title={t('upi.notedTitle')}>
+        <p className="text-sm text-foreground-secondary">{orderNo ? t('upi.notedBodyOrder', { order: orderNo }) : t('upi.notedBody')}</p>
+        <LocaleLink href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+          {view?.result?.orderId ? t('upi.viewOrder') : t('upi.continue')}
+        </LocaleLink>
       </Panel>
     )
   }
 
   if (phase === 'failed') {
-    const f = FAILED[status ?? 'failed'] ?? FAILED.failed
+    const reasons: Record<string, { title: string; body: string }> = {
+      failed: { title: t('upi.failedTitle'), body: t('upi.failedBody') },
+      expired: { title: t('upi.expiredTitle'), body: t('upi.requestTimedOut') },
+      rejected: { title: t('upi.rejectedTitle'), body: t('upi.rejectedBody') },
+    }
+    const f = reasons[status ?? 'failed'] ?? reasons.failed
     return (
       <Panel icon={<XCircle className="h-6 w-6 text-red-500" aria-hidden />} title={f.title}>
         <p className="text-sm text-foreground-secondary">{f.body}</p>
-        <Link href={again} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
-          Try again
-        </Link>
+        <LocaleLink href={again} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+          {t('upi.tryAgain')}
+        </LocaleLink>
       </Panel>
     )
   }
 
   return (
-    <Panel icon={<CheckCircle2 className="h-6 w-6 text-foreground-muted" aria-hidden />} title="Still waiting for the bank">
+    <Panel icon={<CheckCircle2 className="h-6 w-6 text-foreground-muted" aria-hidden />} title={t('upi.stillWaiting')}>
       <p className="text-sm text-foreground-secondary">
-        {error ?? 'Your payment has not been confirmed yet. If money left your account it will be matched automatically; you can check again or come back later.'}
+        {error ?? t('upi.notConfirmedYet')}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <button
@@ -160,11 +161,11 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
           }}
           className="inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
         >
-          Check again
+          {t('upi.checkAgain')}
         </button>
-        <Link href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
-          Continue
-        </Link>
+        <LocaleLink href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+          {t('upi.continue')}
+        </LocaleLink>
       </div>
     </Panel>
   )
@@ -182,13 +183,14 @@ function Panel({ icon, title, children }: { icon: React.ReactNode; title: string
 
 /** The same frame the pages show before the client mounts. */
 export function UpiReturnLoading() {
+  const t = useTranslations('checkout')
   return (
     <div className="mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-busy="true">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">
         <Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />
       </div>
-      <h1 className="text-lg font-semibold text-foreground">Confirming your payment…</h1>
-      <p className="text-sm text-foreground-secondary">We are checking with your bank. This usually takes a few seconds — please keep this page open.</p>
+      <h1 className="text-lg font-semibold text-foreground">{t('upi.confirming')}</h1>
+      <p className="text-sm text-foreground-secondary">{t('upi.checkingBankHint')}</p>
     </div>
   )
 }

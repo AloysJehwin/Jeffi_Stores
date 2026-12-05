@@ -2,15 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, query } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
+import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
 // POST /api/orders/[id]/variant-change/reject — customer declines the proposed swap.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id: orderId } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const vcr = await queryOne<any>(
       `SELECT vcr.id, vcr.status, o.user_id, o.order_number
@@ -19,9 +21,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
        ORDER BY vcr.created_at DESC LIMIT 1`,
       [orderId]
     )
-    if (!vcr) return NextResponse.json({ error: 'No pending variant change request for this order.' }, { status: 404 })
+    if (!vcr) return NextResponse.json({ error: t('errors.orders.noPendingVariant') }, { status: 404 })
     if (vcr.user_id && vcr.user_id !== authUser.userId) {
-      return NextResponse.json({ error: 'This order does not belong to you.' }, { status: 403 })
+      return NextResponse.json({ error: t('errors.orders.notYourOrder') }, { status: 403 })
     }
 
     await query(`UPDATE variant_change_requests SET status = 'rejected', updated_at = NOW() WHERE id = $1`, [vcr.id])
@@ -37,6 +39,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     return NextResponse.json({ success: true })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to reject variant change' }, { status: 500 })
+    return NextResponse.json({ error: err?.message || t('errors.orders.variantRejectFailed') }, { status: 500 })
   }
 }

@@ -1,25 +1,23 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
 import { useToast } from '@/contexts/ToastContext'
 import type { AccountCoupon, CouponStatus } from '@/lib/rewards/account-coupons'
-import { cartCouponHref, couponTerms, formatExpiry } from '@/components/visitor/coupons/terms'
+import { cartCouponHref } from '@/components/visitor/coupons/terms'
+import { useCouponTerms } from '@/components/visitor/coupons/useCouponTerms'
 
-const STATUS: Record<CouponStatus, { label: string; className: string }> = {
-  usable: { label: 'Ready to use', className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' },
-  used: { label: 'Used', className: 'bg-surface-secondary text-foreground-secondary' },
-  expired: { label: 'Expired', className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' },
-}
-
-const SOURCE: Record<AccountCoupon['source'], string> = {
-  game: 'Won in the rewards game',
-  loyalty: 'Redeemed points',
-  store: 'From the store',
+const STATUS_STYLES: Record<CouponStatus, string> = {
+  usable: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+  used: 'bg-surface-secondary text-foreground-secondary',
+  expired: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
 }
 
 /** Account → Rewards: every personal coupon with its status; usable ones go to the cart. */
 export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }) {
+  const t = useTranslations('account')
+  const { couponTerms, formatExpiry } = useCouponTerms()
   const { showToast } = useToast()
   const ref = useRef<HTMLDivElement>(null)
   const scrolled = useRef(false)
@@ -33,12 +31,17 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
 
   if (coupons.length === 0) return null
 
+  const validity = (until: string) => {
+    const date = formatExpiry(until)
+    return new Date(until) <= new Date() ? t('coupons.expiredOn', { date }) : t('coupons.validTill', { date })
+  }
+
   const copy = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code)
-      showToast('Coupon code copied', 'success')
+      showToast(t('coupons.copied'), 'success')
     } catch {
-      showToast('Could not copy the code', 'error')
+      showToast(t('coupons.copyFailed'), 'error')
     }
   }
 
@@ -48,13 +51,12 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
       ref={ref}
       className="ui-card scroll-mt-24 bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6"
     >
-      <h2 className="ui-heading font-semibold text-foreground">Your coupons</h2>
+      <h2 className="ui-heading font-semibold text-foreground">{t('coupons.title')}</h2>
       <p className="mt-1 text-sm text-foreground-secondary">
-        Apply one in your cart, or enter the code in the coupon box at checkout.
+        {t('coupons.intro')}
       </p>
       <ul className="mt-4 space-y-3">
         {coupons.map(coupon => {
-          const status = STATUS[coupon.status]
           const usable = coupon.status === 'usable'
           return (
             <li key={coupon.id} className="rounded-lg border border-dashed border-border-default px-4 py-3">
@@ -66,16 +68,16 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
                     >
                       {coupon.code}
                     </p>
-                    <span className={`ui-badge inline-block rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}>
-                      {status.label}
+                    <span className={`ui-badge inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[coupon.status]}`}>
+                      {/* i18n-keys: account.coupons.status.* */}
+                      {t(`coupons.status.${coupon.status}`)}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-foreground-secondary">{couponTerms(coupon, { expiry: false })}</p>
                   <p className="text-xs text-foreground-muted">
-                    {coupon.source === 'store' ? (coupon.label ?? SOURCE.store) : SOURCE[coupon.source]}
-                    {coupon.validUntil
-                      ? ` · ${new Date(coupon.validUntil) <= new Date() ? 'expired' : 'valid till'} ${formatExpiry(coupon.validUntil)}`
-                      : ''}
+                    {/* i18n-keys: account.coupons.source.* */}
+                    {coupon.source === 'store' ? (coupon.label ?? t('coupons.source.store')) : t(`coupons.source.${coupon.source}`)}
+                    {coupon.validUntil ? ` · ${validity(coupon.validUntil)}` : ''}
                   </p>
                 </div>
                 {usable && (
@@ -83,17 +85,17 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
                     <button
                       type="button"
                       onClick={() => copy(coupon.code)}
-                      aria-label={`Copy coupon ${coupon.code}`}
+                      aria-label={t('coupons.copyAria', { code: coupon.code })}
                       className="ui-btn px-3 py-1.5 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary"
                     >
-                      Copy
+                      {t('coupons.copy')}
                     </button>
-                    <Link
+                    <LocaleLink
                       href={cartCouponHref(coupon.code)}
                       className="ui-btn px-3 py-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600"
                     >
-                      Apply in cart
-                    </Link>
+                      {t('coupons.apply')}
+                    </LocaleLink>
                   </div>
                 )}
               </div>

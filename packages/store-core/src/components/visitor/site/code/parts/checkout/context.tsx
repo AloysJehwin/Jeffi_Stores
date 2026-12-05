@@ -1,7 +1,9 @@
 'use client'
 
 import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -97,6 +99,8 @@ export function CheckoutProvider({ children, builtInPayment = true }: { children
 }
 
 function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; builtInPayment: boolean }) {
+  const t = useTranslations('checkout')
+  const localizedHref = useLocalizedHref()
   const { cartItems, cartCount, getCartTotal, getCartTax, clearCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -105,7 +109,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
-  const router = useRouter()
+  const router = useLocaleRouter()
   const searchParams = useSearchParams()
 
   const intentToken = searchParams.get('intent')
@@ -211,13 +215,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
                 sessionStorage.removeItem('rzp_pending')
               } catch {}
               clearCart()
-              showToast('Payment confirmed!', 'success')
-              window.location.href = `/account/orders/confirmation?orderId=${data.order.id}`
+              showToast(t('checkoutScreen.toast.confirmed'), 'success')
+              window.location.href = localizedHref(`/account/orders/confirmation?orderId=${data.order.id}`)
             } else if (data.status === 'pending' && attempts < maxAttempts) {
               attempts++
               setTimeout(poll, 3000)
             } else {
-              showToast(data.error || 'Could not confirm payment. Check My Orders or contact support.', 'error')
+              showToast(data.error || t('checkoutScreen.toast.unconfirmed'), 'error')
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -227,7 +231,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
               attempts++
               setTimeout(poll, 3000)
             } else {
-              showToast('Could not confirm payment. Check My Orders or contact support.', 'error')
+              showToast(t('checkoutScreen.toast.unconfirmed'), 'error')
               setIsSubmitting(false)
               setPendingVerify(null)
             }
@@ -357,7 +361,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
     script.async = true
     script.onload = () => setRazorpayLoaded(true)
-    script.onerror = () => showToast('Failed to load payment gateway. Please try again or contact support.', 'error')
+    script.onerror = () => showToast(t('checkoutScreen.toast.gatewayFailed'), 'error')
     document.body.appendChild(script)
   }, [paymentMethod, razorpayLoaded])
 
@@ -533,18 +537,18 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         body: JSON.stringify({ razorpay_order_id, razorpay_payment_id, razorpay_signature, ...payload }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Payment verification failed')
+      if (!response.ok) throw new Error(data.error || t('checkoutScreen.toast.verifyFailed'))
 
       try {
         sessionStorage.removeItem('rzp_pending')
       } catch {}
       clearCart()
-      showToast('Payment successful!', 'success')
-      window.location.href = `/account/orders/confirmation?orderId=${data.order.id}`
+      showToast(t('checkoutScreen.toast.successful'), 'success')
+      window.location.href = localizedHref(`/account/orders/confirmation?orderId=${data.order.id}`)
     } catch (err: any) {
       const msg = razorpay_payment_id
-        ? `Payment received but confirmation failed. Check My Orders — if no order appears in 2 minutes, contact support with payment ID: ${razorpay_payment_id}`
-        : err?.message || 'Payment verification failed. Please contact support.'
+        ? t('checkoutScreen.toast.confirmFailed', { paymentId: razorpay_payment_id })
+        : err?.message || t('checkoutScreen.toast.verifyFailedSupport')
       showToast(msg, 'error')
       setIsSubmitting(false)
     }
@@ -559,14 +563,19 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         body: JSON.stringify(payload),
       })
       const rzpData = await rzpResponse.json()
-      if (!rzpResponse.ok) throw new Error(rzpData.error || 'Failed to initiate payment')
+      if (!rzpResponse.ok) {
+        // `message` is also recorded on the order, so it stays English.
+        throw Object.assign(new Error(rzpData.error || 'Failed to initiate payment'), {
+          shown: rzpData.error || t('checkoutScreen.toast.initiateFailed'),
+        })
+      }
 
       const options = {
         key: rzpData.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: rzpData.amount,
         currency: rzpData.currency,
         name: storeIdentity.name,
-        description: 'Order Payment',
+        description: t('checkoutScreen.razorpayDescription'),
         order_id: rzpData.razorpayOrderId,
         handler: async function (response: any) {
           // Update sessionStorage with actual payment IDs before verifying
@@ -617,7 +626,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
               }).catch(() => {})
             }
             setIsSubmitting(false)
-            showToast('Payment cancelled — your cart is still here.', 'info')
+            showToast(t('checkoutScreen.toast.cancelled'), 'info')
           },
         },
       }
@@ -635,9 +644,9 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
             body: JSON.stringify({ errorDescription: response.error.description }),
             keepalive: true,
           }).catch(() => {})
-          window.location.href = `/account/orders/${payload.orderId}`
+          window.location.href = localizedHref(`/account/orders/${payload.orderId}`)
         } else {
-          showToast(response.error?.description || 'Payment failed. Please try again.', 'error')
+          showToast(response.error?.description || t('checkoutScreen.toast.failed'), 'error')
           setIsSubmitting(false)
         }
       })
@@ -677,9 +686,9 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ errorDescription: err.message }),
         }).catch(() => {})
-        window.location.href = `/account/orders/${payload.orderId}`
+        window.location.href = localizedHref(`/account/orders/${payload.orderId}`)
       } else {
-        showToast(err?.message || 'Failed to start payment', 'error')
+        showToast(err?.shown || err?.message || t('checkoutScreen.toast.startFailed'), 'error')
         setIsSubmitting(false)
       }
     }
@@ -691,10 +700,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     try {
       const response = await fetch(`/api/orders/${existingOrder.id}/cancel`, { method: 'POST', credentials: 'include' })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Failed to cancel order')
+      if (!response.ok) throw new Error(data.error || t('checkoutScreen.toast.cancelOrderFailed'))
       setExistingOrder(null)
       setError('')
-      showToast('Previous order cancelled. You can now place a new order.', 'success')
+      showToast(t('checkoutScreen.toast.previousCancelled'), 'success')
     } catch (err: any) {
       showToast(err.message, 'error')
     } finally {
@@ -708,13 +717,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     setIsSubmitting(true)
 
     if (!address) {
-      setError('Please select a delivery address')
+      setError(t('checkoutScreen.problem.selectAddress'))
       setIsSubmitting(false)
       return
     }
 
     if (!serviceable) {
-      setError('Delivery is not available to this pincode. Please use a different delivery address.')
+      setError(t('checkoutScreen.notServiceable'))
       setIsSubmitting(false)
       return
     }
@@ -725,7 +734,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable)
     ) {
-      setError('No payment method is available for this order.')
+      setError(t('checkoutScreen.problem.noMethod'))
       setIsSubmitting(false)
       return
     }
@@ -766,7 +775,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           setIsSubmitting(false)
           return
         }
-        if (!draftRes.ok) throw new Error(draftData.error || 'Failed to start payment')
+        if (!draftRes.ok) throw new Error(draftData.error || t('checkoutScreen.toast.startFailed'))
 
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
@@ -828,7 +837,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       }
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create order')
+        throw new Error(data.error || t('checkoutScreen.toast.createFailed'))
       }
 
       if (!isBuyNow) clearCart()

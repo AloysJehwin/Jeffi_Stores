@@ -4,12 +4,15 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { createReturnRequest } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
+import { getTranslations } from 'next-intl/server'
+import { orderErrorText } from '../../_lib/order-error-text'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const returnRequest = await queryOne(
       `SELECT * FROM return_requests WHERE order_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 1`,
@@ -57,20 +60,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       refundBreakdown,
     })
   } catch (err) {
-    return NextResponse.json({ error: 'Failed' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.failed') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const r = await createReturnRequest(authUser.userId, id, await request.json())
-    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status })
+    if (!r.ok) return NextResponse.json({ error: await orderErrorText(r.error) }, { status: r.status })
     return NextResponse.json({ returnRequest: r.returnRequest }, { status: 201 })
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to create return request' }, { status: 500 })
+    return NextResponse.json({ error: err?.message || t('errors.orders.returnCreateFailed') }, { status: 500 })
   }
 }

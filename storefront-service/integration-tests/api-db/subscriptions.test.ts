@@ -3,9 +3,12 @@
 // DB-backed API test (jeffi_test tier) — storefront subscriptions route group.
 // Covers the DB-driven + validation + auth paths of quote / create / verify / autopay[id].
 // Successful 200 flows hit Razorpay/PhonePe (external) and are intentionally not exercised here.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('subscriptions API (real DB)', () => {
   let quotePOST: (req: any) => Promise<Response>

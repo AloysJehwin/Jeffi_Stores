@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { generateOTP, storePhoneOTP, checkSendPhoneOtpRateLimit, recordSendPhoneOtp } from '@/lib/auth/otp'
 import { deliverPhoneOtp } from '@/lib/auth/phone-otp-delivery'
@@ -11,6 +12,7 @@ function normalizeIndianPhone(raw: string): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const authUser = await authenticateAnyUser(request)
     if (!authUser) {
@@ -20,7 +22,7 @@ export async function POST(request: NextRequest) {
     const { phone } = await request.json()
     const cleaned = normalizeIndianPhone(String(phone || ''))
     if (!cleaned) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
     }
 
     const taken = await queryOne(
@@ -30,14 +32,14 @@ export async function POST(request: NextRequest) {
       [cleaned, authUser.userId]
     )
     if (taken) {
-      return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+      return NextResponse.json({ error: t('errors.mobileInUse') }, { status: 409 })
     }
 
     const rateLimit = await checkSendPhoneOtpRateLimit(cleaned)
     if (!rateLimit.allowed) {
       return NextResponse.json(
         {
-          error: `Please wait ${rateLimit.retryAfter}s before requesting another OTP.`,
+          error: t('errors.waitForOtp', { seconds: rateLimit.retryAfter }),
           retryAfter: rateLimit.retryAfter,
         },
         { status: 429, headers: { 'Retry-After': String(rateLimit.retryAfter) } }
@@ -54,13 +56,13 @@ export async function POST(request: NextRequest) {
     )
     const channel = await deliverPhoneOtp({ phone: cleaned, otp, email: account?.email, name: account?.first_name })
     if (!channel) {
-      return NextResponse.json({ error: 'Failed to send OTP. Please try again.' }, { status: 500 })
+      return NextResponse.json({ error: t('errors.sendFailedRetry') }, { status: 500 })
     }
 
     await recordSendPhoneOtp(cleaned)
 
     return NextResponse.json({ message: 'OTP sent', channel, nextCooldown: rateLimit.nextCooldown })
   } catch {
-    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.sendFailed') }, { status: 500 })
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 
 // The vault is always dark: shimmer blocks use its neutral tints, and `dark` keeps the sweep soft.
@@ -6,14 +7,15 @@ function Bar({ className }: { className: string }) {
 }
 
 export function VaultLibrarySkeleton() {
+  const t = useTranslations('account')
   return (
-    <main className="dark mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10" role="status" aria-busy="true" aria-label="Loading library">
+    <main className="dark mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10" role="status" aria-busy="true" aria-label={t('vault.skeleton.loadingLibrary')}>
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Your library</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{t('vault.grid.title')}</h1>
         <Bar className="mt-2 h-4 w-20 bg-white/[0.06]" />
       </div>
       <div className="-mx-4 mb-2 flex gap-2 overflow-hidden px-4 pb-1 sm:mx-0 sm:px-0">
-        <span className="inline-flex shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-sm text-neutral-950">All</span>
+        <span className="inline-flex shrink-0 items-center rounded-full bg-white px-3.5 py-1.5 text-sm text-neutral-950">{t('vault.grid.all')}</span>
         {['w-24', 'w-20', 'w-28'].map(w => (
           <Bar key={w} className={`h-8 shrink-0 rounded-full bg-white/[0.05] ${w}`} />
         ))}
@@ -36,11 +38,12 @@ export function VaultLibrarySkeleton() {
 }
 
 export function VaultItemSkeleton() {
+  const t = useTranslations('account')
   return (
-    <main className="dark mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8" role="status" aria-busy="true" aria-label="Loading item">
-      <nav aria-label="Breadcrumb" className="mb-4">
+    <main className="dark mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8" role="status" aria-busy="true" aria-label={t('vault.skeleton.loadingItem')}>
+      <nav aria-label={t('vault.page.breadcrumb')} className="mb-4">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm text-neutral-500">
-          <li>Library</li>
+          <li>{t('vault.shell.library')}</li>
           <li aria-hidden><ChevronRight className="h-4 w-4" /></li>
           <li><Bar className="h-4 w-40 bg-white/[0.06]" /></li>
         </ol>

@@ -4,6 +4,7 @@ import { queryOne } from '@/lib/shared/db'
 import { staticAwsCredentials } from '@/lib/shared/aws-credentials'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import sharp from 'sharp'
+import { getTranslations } from 'next-intl/server'
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION || 'us-east-1',
@@ -23,23 +24,24 @@ function getS3Url(key: string) {
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const order = await queryOne(`SELECT id FROM orders WHERE id = $1 AND user_id = $2 AND status = 'delivered'`, [
       id,
       authUser.userId,
     ])
-    if (!order) return NextResponse.json({ error: 'Order not found or not eligible' }, { status: 404 })
+    if (!order) return NextResponse.json({ error: t('errors.orders.notEligible') }, { status: 404 })
 
     const formData = await request.formData()
     const file = formData.get('file') as File | null
-    if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+    if (!file) return NextResponse.json({ error: t('errors.orders.noFile') }, { status: 400 })
     if (!ALLOWED_TYPES.includes(file.type))
-      return NextResponse.json({ error: 'Invalid file type. JPEG, PNG, WebP only.' }, { status: 400 })
-    if (file.size > MAX_SIZE) return NextResponse.json({ error: 'File exceeds 5MB limit.' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.orders.invalidFileType') }, { status: 400 })
+    if (file.size > MAX_SIZE) return NextResponse.json({ error: t('errors.orders.fileTooLarge') }, { status: 400 })
 
     const buffer = Buffer.from(await file.arrayBuffer())
     const timestamp = Date.now()
@@ -63,6 +65,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return NextResponse.json({ url: getS3Url(s3Key) })
   } catch {
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.orders.uploadFailed') }, { status: 500 })
   }
 }

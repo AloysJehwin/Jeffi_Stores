@@ -2,8 +2,11 @@
 
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { Suspense, useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { splitLocalePrefix } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -13,7 +16,7 @@ import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
-import { oauthErrorMessage } from '@/lib/auth/social/types'
+import { useSignInErrorText } from '@/components/auth/useSignInErrorText'
 
 export default function LoginClient({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
   return (
@@ -26,10 +29,14 @@ export default function LoginClient({ embedded = false, bare = false }: { embedd
 /** `embedded`: inside a Site Builder page (beside a picture), so it does not fill the screen itself. `bare`: inside an
  *  AI design, whose own section carries the page's heading, so the card drops its "Welcome Back". */
 function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
-  const router = useRouter()
+  const t = useTranslations('auth')
+  const errorText = useSignInErrorText()
+  const router = useLocaleRouter()
+  const localize = useLocalizedHref()
   const searchParams = useSearchParams()
   const rawRedirect = searchParams.get('redirect') || '/'
-  const redirect = ['/login', '/signup'].some(p => rawRedirect.startsWith(p)) ? '/' : rawRedirect
+  // A return URL may already carry a language prefix.
+  const redirect = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirect).pathname.startsWith(p)) ? '/' : rawRedirect
   const { user, isLoading: authLoading, login, googleLoginWithAccessToken, logout } = useAuth()
   const { refreshCart } = useCart()
   const { showToast } = useToast()
@@ -48,7 +55,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
-  const [error, setError] = useState(oauthErrorMessage(searchParams.get('oauth_error')))
+  const [error, setError] = useState(errorText.oauth(searchParams.get('oauth_error')))
   const [policyAccepted, setPolicyAccepted] = useState(false)
   const [requiresPolicy, setRequiresPolicy] = useState(false)
   const otpInputRef = useRef<HTMLInputElement>(null)
@@ -86,7 +93,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     if (!accessToken && !hashError) return
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     if (hashError || !accessToken) {
-      setError('Google sign-in failed. Please try again.')
+      setError(t('social.googleFailedRetry'))
       return
     }
     setError('')
@@ -107,30 +114,30 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
           setShowPhoneModal(true)
         } else go(redirect)
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Google sign-in failed'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('social.googleFailed')))
       .finally(() => setGoogleLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
     if (resendCooldown <= 0) return
-    const t = setTimeout(() => setResendCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setResendCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
   }, [resendCooldown])
 
   async function handleGoogleButtonClick() {
     setError('')
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError('Google sign-in is not configured')
+      setError(t('social.googleNotConfigured'))
       return
     }
     via.current = 'google'
     setGoogleLoading(true)
-    const result = await openGoogleOAuthPopup({ clientId, returnTo: '/login' })
+    const result = await openGoogleOAuthPopup({ clientId, returnTo: localize('/login') })
     if (!result.accessToken) {
       if (result.error && result.error !== 'popup_closed') {
-        setError(result.error)
+        setError(errorText.popup(result.error))
       }
       setGoogleLoading(false)
       return
@@ -173,18 +180,18 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     setError('')
     const idTrimmed = identifier.trim()
     if (!idTrimmed) {
-      setError('Enter your email or mobile number')
+      setError(t('login.enterIdentifier'))
       return
     }
     // When identifying by phone, that same number receives the OTP; otherwise a
     // separate mobile number is needed for SMS/WhatsApp delivery.
     const deliveryPhone = identifierIsPhone ? idTrimmed.replace(/\D/g, '') : loginPhone
     if (identifierIsPhone && deliveryPhone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('phone.invalidPhone'))
       return
     }
     if (!identifierIsPhone && selectedChannel !== 'email' && loginPhone.length !== 10) {
-      setError('Enter a valid 10-digit mobile number')
+      setError(t('phone.invalidPhone'))
       return
     }
     via.current = 'form'
@@ -207,7 +214,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         if (response.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
           setStep('otp')
-          throw new Error(data.error || 'Please wait before requesting another OTP')
+          throw new Error(data.error || t('login.waitOtp'))
         }
         if (data.userNotFound) {
           if (identifierIsPhone) {
@@ -219,7 +226,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
           }
           return
         }
-        throw new Error(data.error || 'Failed to send OTP')
+        throw new Error(data.error || t('phone.sendFailed'))
       }
       setEmail(data.resolvedEmail || idTrimmed)
       if (identifierIsPhone) setLoginPhone(deliveryPhone)
@@ -296,10 +303,10 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         if (response.status === 429 && typeof data.retryAfter === 'number') {
           setResendCooldown(data.retryAfter)
         }
-        throw new Error(data.error || 'Failed to resend OTP')
+        throw new Error(data.error || t('login.resendFailed'))
       }
       setResendCooldown(typeof data.nextCooldown === 'number' ? data.nextCooldown : 60)
-      showToast('New OTP sent! Check your inbox for the latest code.', 'success')
+      showToast(t('login.otpResent'), 'success')
       setTimeout(() => otpInputRef.current?.focus(), 0)
     } catch (err: any) {
       setError(err.message)
@@ -323,7 +330,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
           />
         </svg>
       ),
-      label: 'Email',
+      label: t('login.channelEmail'),
       enabled: true,
     },
     {
@@ -366,8 +373,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
         <div className="ui-card bg-surface-elevated rounded-lg shadow-lg p-4 sm:p-6 lg:p-8">
           {!bare && (
             <div className="text-center mb-8">
-              <h2 className="ui-heading text-3xl font-bold text-foreground">Welcome Back</h2>
-              <p className="mt-2 text-sm text-foreground-secondary">Login to your {config.identity.name} account</p>
+              <h2 className="ui-heading text-3xl font-bold text-foreground">{t('login.title')}</h2>
+              <p className="mt-2 text-sm text-foreground-secondary">{t('login.subtitle', { name: config.identity.name })}</p>
             </div>
           )}
 
@@ -388,7 +395,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                 <div className="w-full border-t border-border-default" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-surface-elevated text-foreground-muted">or continue with email or mobile</span>
+                <span className="px-3 bg-surface-elevated text-foreground-muted">{t('login.divider')}</span>
               </div>
             </div>
           </SocialSignInButtons>
@@ -397,7 +404,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
             <form onSubmit={handleSendOTP} className="space-y-5">
               <div>
                 <label htmlFor="identifier" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Email or Mobile Number
+                  {t('login.identifierLabel')}
                 </label>
                 <input
                   id="identifier"
@@ -407,13 +414,13 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   autoComplete="username"
                   onChange={e => setIdentifier(e.target.value)}
                   className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder="your@email.com or 10-digit number"
+                  placeholder={t('login.identifierPlaceholder')}
                 />
               </div>
 
               {/* Inline channel selector */}
               <div>
-                <p className="text-sm font-medium text-foreground-secondary mb-2">Send OTP via</p>
+                <p className="text-sm font-medium text-foreground-secondary mb-2">{t('login.sendVia')}</p>
                 <div className="flex flex-wrap gap-2">
                   {channelOptions.map(opt => (
                     <button
@@ -437,7 +444,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               {!identifierIsPhone && (selectedChannel === 'sms' || selectedChannel === 'whatsapp') && (
                 <div>
                   <label htmlFor="login-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
-                    Mobile Number
+                    {t('login.mobileLabel')}
                   </label>
                   <div className="flex">
                     <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
@@ -451,12 +458,12 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       value={loginPhone}
                       onChange={e => setLoginPhone(e.target.value.replace(/\D/g, ''))}
                       className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                      placeholder="10-digit number"
+                      placeholder={t('login.mobilePlaceholder')}
                       autoFocus
                     />
                   </div>
                   {loginPhone.length > 0 && loginPhone.length !== 10 && (
-                    <p className="mt-1 text-xs text-red-500">Enter a valid 10-digit mobile number</p>
+                    <p className="mt-1 text-xs text-red-500">{t('phone.invalidPhone')}</p>
                   )}
                 </div>
               )}
@@ -469,10 +476,10 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                 {formBusy ? (
                   <>
                     <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Sending OTP...
+                    {t('login.sendingOtp')}
                   </>
                 ) : (
-                  'Continue'
+                  t('login.continue')
                 )}
               </button>
             </form>
@@ -482,28 +489,16 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
                 <p className="text-sm text-blue-800 dark:text-blue-300">
-                  {channel === 'email' && (
-                    <>
-                      We&apos;ve sent a 6-digit verification code to <strong>{email}</strong>
-                    </>
-                  )}
-                  {channel === 'sms' && (
-                    <>
-                      We&apos;ve sent a 6-digit verification code via SMS to{' '}
-                      <strong>+91 ••••• {loginPhone.slice(-4)}</strong>
-                    </>
-                  )}
-                  {channel === 'whatsapp' && (
-                    <>
-                      We&apos;ve sent a 6-digit verification code via WhatsApp to{' '}
-                      <strong>+91 ••••• {loginPhone.slice(-4)}</strong>
-                    </>
-                  )}
+                  {channel === 'email' && t.rich('login.sentCode', { destination: email, b: chunks => <strong>{chunks}</strong> })}
+                  {channel === 'sms' &&
+                    t.rich('login.sentSms', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
+                  {channel === 'whatsapp' &&
+                    t.rich('login.sentWhatsapp', { last4: loginPhone.slice(-4), b: chunks => <strong>{chunks}</strong> })}
                 </p>
               </div>
               <div>
                 <label htmlFor="otp" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  Verification Code
+                  {t('login.codeLabel')}
                 </label>
                 <input
                   id="otp"
@@ -531,7 +526,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   disabled={formBusy || resendCooldown > 0}
                   className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                  {resendCooldown > 0 ? t('login.resendIn', { seconds: resendCooldown }) : t('login.resendCode')}
                 </button>
                 <button
                   type="button"
@@ -542,7 +537,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   }}
                   className="text-foreground-secondary hover:text-foreground"
                 >
-                  Change Channel
+                  {t('login.changeChannel')}
                 </button>
               </div>
               {requiresPolicy && (
@@ -554,25 +549,28 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                     className="mt-0.5 w-4 h-4 accent-accent-500 cursor-pointer"
                   />
                   <span>
-                    I agree to the{' '}
-                    <a
-                      href="/legal/privacy-policy"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Privacy Policy
-                    </a>{' '}
-                    and{' '}
-                    <a
-                      href="/legal/terms-and-conditions"
-                      target="_blank"
-                      rel="noopener"
-                      className="text-accent-500 hover:underline font-medium"
-                    >
-                      Terms &amp; Conditions
-                    </a>
-                    .
+                    {t.rich('phone.agree', {
+                      privacy: chunks => (
+                        <a
+                          href={localize('/legal/privacy-policy')}
+                          target="_blank"
+                          rel="noopener"
+                          className="text-accent-500 hover:underline font-medium"
+                        >
+                          {chunks}
+                        </a>
+                      ),
+                      terms: chunks => (
+                        <a
+                          href={localize('/legal/terms-and-conditions')}
+                          target="_blank"
+                          rel="noopener"
+                          className="text-accent-500 hover:underline font-medium"
+                        >
+                          {chunks}
+                        </a>
+                      ),
+                    })}
                   </span>
                 </label>
               )}
@@ -584,23 +582,26 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                 {formBusy ? (
                   <>
                     <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Logging in...
+                    {t('login.loggingIn')}
                   </>
                 ) : (
-                  'Login'
+                  t('login.submit')
                 )}
               </button>
             </form>
           )}
 
           <div className="mt-6 text-center text-sm text-foreground-secondary">
-            Don&apos;t have an account?{' '}
-            <Link
-              href={`/signup${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`}
-              className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
-            >
-              Create one
-            </Link>
+            {t.rich('login.noAccount', {
+              link: chunks => (
+                <LocaleLink
+                  href={`/signup${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`}
+                  className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium"
+                >
+                  {chunks}
+                </LocaleLink>
+              ),
+            })}
           </div>
         </div>
       </div>
@@ -608,7 +609,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
       {showPhoneModal && (
         <PhoneVerifyModal
           requiresPolicy={phoneRequiresPolicy}
-          title={phoneRequiresPolicy ? 'Almost there' : undefined}
+          title={phoneRequiresPolicy ? t('login.almostThere') : undefined}
           onVerified={() => {
             setShowPhoneModal(false)
             go(redirect)

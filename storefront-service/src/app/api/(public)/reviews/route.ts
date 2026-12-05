@@ -9,6 +9,7 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
+import { getTranslations } from 'next-intl/server'
 
 const CreateReviewSchema = z.object({
   productId: zUuid,
@@ -17,6 +18,7 @@ const CreateReviewSchema = z.object({
 })
 
 export async function GET(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const { searchParams } = new URL(request.url)
     const productId = searchParams.get('productId')
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
 
     if (orderId) {
       const user = await authenticateUser(request)
-      if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      if (!user) return NextResponse.json({ error: t('errors.reviews.unauthorized') }, { status: 401 })
       const reviews = await queryMany(
         `
         SELECT pr.* FROM product_reviews pr
@@ -37,7 +39,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!productId) {
-      return NextResponse.json({ error: 'Product ID required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.productIdRequired') }, { status: 400 })
     }
 
     const reviews = await queryMany(
@@ -55,15 +57,16 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ reviews: reviews || [] })
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.fetchFailed') }, { status: 500 })
   }
 }
 
 export async function PATCH(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.reviews.unauthorized') }, { status: 401 })
     }
 
     const formData = await request.formData()
@@ -76,10 +79,10 @@ export async function PATCH(request: NextRequest) {
     const existingImageThumbUrlsRaw = formData.get('existingImageThumbUrls') as string | null
 
     if (!reviewId || !rating || !comment) {
-      return NextResponse.json({ error: 'Review ID, rating, and comment are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.updateFieldsRequired') }, { status: 400 })
     }
     if (rating < 1 || rating > 5) {
-      return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.ratingRange') }, { status: 400 })
     }
 
     const existing = await queryOne('SELECT id FROM product_reviews WHERE id = $1 AND user_id = $2', [
@@ -87,7 +90,7 @@ export async function PATCH(request: NextRequest) {
       user.userId,
     ])
     if (!existing) {
-      return NextResponse.json({ error: 'Review not found' }, { status: 404 })
+      return NextResponse.json({ error: t('errors.reviews.notFound') }, { status: 404 })
     }
 
     let imageUrls: string[] = existingImageUrlsRaw ? JSON.parse(existingImageUrlsRaw) : []
@@ -109,17 +112,18 @@ export async function PATCH(request: NextRequest) {
       [rating, title?.trim() || null, comment.trim(), imageUrls, imageThumbnailUrls, reviewId, user.userId]
     )
 
-    return NextResponse.json({ message: 'Review updated. Changes will be visible after re-approval.', review: updated })
+    return NextResponse.json({ message: t('errors.reviews.updated'), review: updated })
   } catch {
-    return NextResponse.json({ error: 'Failed to update review' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.updateFailed') }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
     if (!user) {
-      return NextResponse.json({ error: 'Please login to submit a review' }, { status: 401 })
+      return NextResponse.json({ error: t('errors.reviews.loginRequired') }, { status: 401 })
     }
 
     const formData = await request.formData()
@@ -133,11 +137,11 @@ export async function POST(request: NextRequest) {
     if (!parsedReview.ok) return parsedReview.response
 
     if (!productId || !rating || !comment) {
-      return NextResponse.json({ error: 'Product ID, rating, and comment are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.createFieldsRequired') }, { status: 400 })
     }
 
     if (rating < 1 || rating > 5) {
-      return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.ratingRange') }, { status: 400 })
     }
 
     const existingReview = await queryOne('SELECT id FROM product_reviews WHERE product_id = $1 AND user_id = $2', [
@@ -146,7 +150,7 @@ export async function POST(request: NextRequest) {
     ])
 
     if (existingReview) {
-      return NextResponse.json({ error: 'You have already reviewed this product' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.reviews.alreadyReviewed') }, { status: 400 })
     }
 
     const hasPurchased = await queryOne(
@@ -231,10 +235,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      message: 'Review submitted successfully!',
+      message: t('errors.reviews.submitted'),
       review,
     })
   } catch {
-    return NextResponse.json({ error: 'Failed to submit review' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.reviews.submitFailed') }, { status: 500 })
   }
 }

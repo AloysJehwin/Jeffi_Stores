@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 
 // Browser side of a UPI payment (docs/plans/UPI_AND_MESSAGING_ADDON.md §1.5–1.6). `start` creates the
 // intent; PhonePe mode leaves for the hosted page, UPG mode (docs/plans/UPI_UPG_V2.md) for our own
@@ -143,6 +145,8 @@ export interface UseUpiPayment {
 }
 
 export function useUpiPayment(opts: UseUpiPaymentOptions = {}): UseUpiPayment {
+  const t = useTranslations('checkout')
+  const localize = useLocalizedHref()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [manual, setManual] = useState<UpiManualState | null>(null)
@@ -160,34 +164,34 @@ export function useUpiPayment(opts: UseUpiPaymentOptions = {}): UseUpiPayment {
           body: JSON.stringify({ returnTo, ...body }),
         })
         const data = (await res.json().catch(() => ({}))) as UpiStartResponse & { error?: string }
-        if (!res.ok) throw new Error(data.error || 'Could not start the UPI payment')
+        if (!res.ok) throw new Error(data.error || t('upi.startFailed'))
         const pending: PendingUpi = { intentId: data.intentId, returnTo: body.returnTo ?? returnTo, purpose: body.purpose, amountPaise: data.amountPaise, ts: Date.now() }
         try {
           sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending))
         } catch {}
         if (data.mode === 'phonepe') {
-          if (!data.redirectUrl) throw new Error('The payment page is unavailable right now')
+          if (!data.redirectUrl) throw new Error(t('upi.pageUnavailable'))
           window.location.href = data.redirectUrl
           return data // stays busy while the browser leaves
         }
         if (data.mode === 'upg') {
           // No URL from the server: the checkout page sits one level above the return page.
           const url = sameOriginUrl(data.checkoutUrl || (returnPath ?? defaultUpiReturnPath)(data.intentId).replace(/\/return$/, ''))
-          if (!url) throw new Error('The payment page is unavailable right now')
-          window.location.href = url
+          if (!url) throw new Error(t('upi.pageUnavailable'))
+          window.location.href = localize(url)
           return data
         }
-        if (!data.manual) throw new Error('UPI details are unavailable right now')
+        if (!data.manual) throw new Error(t('upi.detailsUnavailable'))
         setManual({ ...data.manual, intentId: data.intentId, amountPaise: data.amountPaise })
         setBusy(false)
         return data
       } catch (e: any) {
-        setError(e?.message || 'Could not start the UPI payment')
+        setError(e?.message || t('upi.startFailed'))
         setBusy(false)
         return null
       }
     },
-    [returnTo, headers, apiBase, returnPath]
+    [returnTo, headers, apiBase, returnPath, t, localize]
   )
 
   const confirmUtr = useCallback(
@@ -203,16 +207,16 @@ export function useUpiPayment(opts: UseUpiPaymentOptions = {}): UseUpiPayment {
           body: JSON.stringify({ utr: utr.trim() }),
         })
         const data = (await res.json().catch(() => ({}))) as { error?: string }
-        if (!res.ok) throw new Error(data.error || 'Could not record the payment')
-        window.location.href = (returnPath ?? defaultUpiReturnPath)(manual.intentId)
+        if (!res.ok) throw new Error(data.error || t('upi.recordFailed'))
+        window.location.href = localize((returnPath ?? defaultUpiReturnPath)(manual.intentId))
         return true
       } catch (e: any) {
-        setError(e?.message || 'Could not record the payment')
+        setError(e?.message || t('upi.recordFailed'))
         setBusy(false)
         return false
       }
     },
-    [manual, headers, returnPath, apiBase]
+    [manual, headers, returnPath, apiBase, t, localize]
   )
 
   const dismissManual = useCallback(() => {

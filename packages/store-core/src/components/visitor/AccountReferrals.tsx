@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate, formatNumber } from '@jeffi/i18n'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -35,27 +37,23 @@ interface ReferralsData {
 
 const CARD = 'bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-function statusChip(friend: Friend): { label: string; className: string } {
+function statusChip(friend: Friend, t: ReturnType<typeof useTranslations>): { label: string; className: string } {
   switch (friend.status) {
     case 'rewarded':
       return {
-        label: `Rewarded +${(friend.points ?? 0).toLocaleString('en-IN')}`,
+        label: t('referrals.status.rewarded', { points: formatNumber(friend.points ?? 0) }),
         className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
       }
     case 'reversed':
-      return { label: 'Order returned', className: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' }
+      return { label: t('referrals.status.reversed'), className: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' }
     case 'capped':
-      return { label: 'Yearly limit reached', className: 'bg-surface-secondary text-foreground-secondary' }
+      return { label: t('referrals.status.capped'), className: 'bg-surface-secondary text-foreground-secondary' }
     case 'rejected':
-      return { label: 'Not eligible', className: 'bg-surface-secondary text-foreground-muted' }
+      return { label: t('referrals.status.rejected'), className: 'bg-surface-secondary text-foreground-muted' }
     default:
       return friend.hasOrdered
-        ? { label: 'Order placed', className: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' }
-        : { label: 'Joined', className: 'bg-surface-secondary text-foreground-secondary' }
+        ? { label: t('referrals.status.orderPlaced'), className: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' }
+        : { label: t('referrals.status.joined'), className: 'bg-surface-secondary text-foreground-secondary' }
   }
 }
 
@@ -86,18 +84,19 @@ function WhatsAppIcon() {
 }
 
 function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string }) {
+  const t = useTranslations('account')
   const { showToast } = useToast()
   const [link, setLink] = useState('')
   useEffect(() => setLink(`${window.location.origin}/r/${data.code}`), [data.code])
-  const message = `I shop at ${storeName}. Create your account with my link: ${link}`
-  const points = data.program.rewardPoints.toLocaleString('en-IN')
+  const message = t('referrals.shareMessage', { storeName, link })
+  const points = formatNumber(data.program.rewardPoints)
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link)
-      showToast('Link copied', 'success')
+      showToast(t('referrals.linkCopied'), 'success')
     } catch {
-      showToast('Could not copy the link', 'error')
+      showToast(t('referrals.copyFailed'), 'error')
     }
   }
 
@@ -115,12 +114,12 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
 
   return (
     <div className="rounded-xl border border-border-default shadow-sm bg-gradient-to-br from-accent-100 to-accent-50 dark:from-accent-900/40 dark:to-accent-800/20 p-4 sm:p-6">
-      <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">Refer &amp; Earn</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">{t('referrals.eyebrow')}</p>
       <h1 className="ui-heading mt-1 text-lg sm:text-2xl font-bold leading-snug text-foreground">
-        Invite friends, earn {points} points each
+        {t('referrals.title', { points })}
       </h1>
       <p className="mt-1 text-sm text-foreground-secondary">
-        When a friend signs up with your link and their first order is delivered, the points are yours.
+        {t('referrals.subtitle')}
       </p>
 
       <div className="ui-card mt-4 flex items-center gap-2 rounded-lg bg-surface-elevated border border-border-default pl-3 pr-1.5 py-1.5">
@@ -129,11 +128,11 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           type="button"
           onClick={copy}
           disabled={!link}
-          aria-label="Copy link"
+          aria-label={t('referrals.copyLink')}
           className="ui-btn shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border-default text-xs sm:text-sm font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
         >
           <CopyIcon />
-          <span>Copy</span>
+          <span>{t('referrals.copy')}</span>
         </button>
       </div>
 
@@ -154,34 +153,39 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
           className="ui-btn inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50"
         >
           <ShareIcon />
-          Share
+          {t('referrals.share')}
         </button>
       </div>
 
       <p className="mt-3 text-xs text-foreground-muted">
-        Or share your code{' '}
-        <span className="inline-block px-1.5 py-0.5 rounded bg-surface-elevated border border-border-default font-mono font-semibold text-foreground">
-          {data.code}
-        </span>
+        {t.rich('referrals.orCode', {
+          code: data.code,
+          box: chunks => (
+            <span className="inline-block px-1.5 py-0.5 rounded bg-surface-elevated border border-border-default font-mono font-semibold text-foreground">
+              {chunks}
+            </span>
+          ),
+        })}
       </p>
     </div>
   )
 }
 
 function Stats({ data }: { data: ReferralsData }) {
+  const t = useTranslations('account')
   const joined = data.counts.joined + data.counts.rewarded + data.counts.reversed + data.counts.capped
   const tiles = [
-    { label: 'Friends joined', value: joined },
-    { label: 'Rewarded', value: data.counts.rewarded },
-    { label: 'Points earned', value: data.pointsEarned },
-    { label: 'Left this year', value: data.rewardsLeftThisYear },
+    { label: t('referrals.stats.joined'), value: joined },
+    { label: t('referrals.stats.rewarded'), value: data.counts.rewarded },
+    { label: t('referrals.stats.points'), value: data.pointsEarned },
+    { label: t('referrals.stats.left'), value: data.rewardsLeftThisYear },
   ]
   return (
     // A 1px gap over the border colour draws the dividers for both the 2x2 and 4-across layouts.
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl border border-border-default bg-border-default overflow-hidden">
       {tiles.map(tile => (
         <div key={tile.label} className="bg-surface-elevated px-4 py-3">
-          <p className="text-xl font-bold tabular-nums text-foreground">{tile.value.toLocaleString('en-IN')}</p>
+          <p className="text-xl font-bold tabular-nums text-foreground">{formatNumber(tile.value)}</p>
           <p className="text-xs text-foreground-secondary">{tile.label}</p>
         </div>
       ))}
@@ -190,29 +194,35 @@ function Stats({ data }: { data: ReferralsData }) {
 }
 
 function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsList> }) {
+  const t = useTranslations('account')
+  const locale = useLocale()
   const { rows, total } = friendsList
   return (
     <div className={CARD}>
-      <h2 className="ui-heading font-semibold text-foreground">Your friends</h2>
+      <h2 className="ui-heading font-semibold text-foreground">{t('referrals.friends.title')}</h2>
       {total === 0 && !friendsList.loading ? (
         <div className="mt-4 flex items-center gap-3 rounded-lg bg-surface-secondary p-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-100 text-accent-700 dark:bg-accent-900/40 dark:text-accent-300">
             <ShareIcon />
           </span>
           <p className="text-sm text-foreground-secondary">
-            No one has joined with your link yet. Share it above to get started.
+            {t('referrals.friends.empty')}
           </p>
         </div>
       ) : (
         <>
           <ul className="mt-2 divide-y divide-border-default">
             {rows.map(friend => {
-              const chip = statusChip(friend)
+              const chip = statusChip(friend, t)
               return (
                 <li key={friend.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{friend.name}</p>
-                    <p className="text-xs text-foreground-muted">Joined {formatDate(friend.signedUpAt)}</p>
+                    <p className="text-xs text-foreground-muted">
+                      {t('referrals.friends.joinedOn', {
+                        date: formatDate(friend.signedUpAt, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
+                      })}
+                    </p>
                   </div>
                   <span className={`ui-badge shrink-0 px-2.5 py-1 rounded-full text-xs font-medium ${chip.className}`}>
                     {chip.label}
@@ -221,7 +231,7 @@ function Friends({ friendsList }: { friendsList: ReturnType<typeof useFriendsLis
               )
             })}
           </ul>
-          <InfiniteFooter shown={rows.length} control={friendsList} noun="friends" />
+          <InfiniteFooter shown={rows.length} control={friendsList} noun={t('referrals.friends.footerNoun')} />
         </>
       )}
     </div>
@@ -234,15 +244,16 @@ function useFriendsList(opts: Parameters<typeof useInfiniteList<Friend>>[0]) {
 }
 
 function HowItWorks({ program }: { program: ReferralsData['program'] }) {
-  const points = program.rewardPoints.toLocaleString('en-IN')
+  const t = useTranslations('account')
+  const points = formatNumber(program.rewardPoints)
   const steps = [
-    'Share your link with a friend who has not shopped with us before.',
-    'They create an account using your link.',
-    `When their first online order is delivered (within ${program.qualifyDays} days of signing up), you get ${points} points.`,
+    t('referrals.how.step1'),
+    t('referrals.how.step2'),
+    t('referrals.how.step3', { days: program.qualifyDays, points }),
   ]
   return (
     <div className={CARD}>
-      <h2 className="ui-heading font-semibold text-foreground">How it works</h2>
+      <h2 className="ui-heading font-semibold text-foreground">{t('referrals.how.title')}</h2>
       <ol className="mt-3 space-y-3">
         {steps.map((step, i) => (
           <li key={i} className="flex gap-3 text-sm text-foreground-secondary">
@@ -254,22 +265,23 @@ function HowItWorks({ program }: { program: ReferralsData['program'] }) {
         ))}
       </ol>
       <ul className="mt-4 space-y-1.5 border-t border-border-default pt-3 text-xs text-foreground-muted list-disc pl-5">
-        <li>You can earn up to {program.yearlyCap} referral rewards a year.</li>
-        <li>If your friend returns or cancels that order, the points are taken back.</li>
-        <li>Referral points can be spent like any other points but do not count toward your tier.</li>
-        <li>Signing up yourself with your own link, phone number or device does not count.</li>
+        <li>{t('referrals.how.cap', { cap: program.yearlyCap })}</li>
+        <li>{t('referrals.how.returns')}</li>
+        <li>{t('referrals.how.tier')}</li>
+        <li>{t('referrals.how.self')}</li>
       </ul>
-      <Link href="/account/rewards" className="mt-4 inline-block text-sm font-medium text-accent-600 hover:text-accent-700">
-        See your points
-      </Link>
+      <LocaleLink href="/account/rewards" className="mt-4 inline-block text-sm font-medium text-accent-600 hover:text-accent-700">
+        {t('referrals.seePoints')}
+      </LocaleLink>
     </div>
   )
 }
 
 export default function AccountReferrals() {
+  const t = useTranslations('account')
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
-  const router = useRouter()
+  const router = useLocaleRouter()
   // The friends list auto-paginates; the surrounding stats come from page 1 of the same payload.
   const [staticData, setStaticData] = useState<ReferralsData | null>(null)
   const [failed, setFailed] = useState(false)
@@ -313,11 +325,11 @@ export default function AccountReferrals() {
         ) : unavailable || !data ? (
           <div className={`${CARD} text-center py-12`}>
             <p className="text-foreground font-medium">
-              {failed ? 'Could not load your referrals' : 'Referrals are not available for this account'}
+              {failed ? t('referrals.loadFailed') : t('referrals.unavailable')}
             </p>
-            <Link href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700">
-              Back to my account
-            </Link>
+            <LocaleLink href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700">
+              {t('referrals.back')}
+            </LocaleLink>
           </div>
         ) : (
           <div className="grid gap-4 lg:grid-cols-3 lg:items-start">

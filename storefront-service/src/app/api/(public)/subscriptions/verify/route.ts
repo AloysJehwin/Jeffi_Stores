@@ -4,6 +4,7 @@ import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { verifySubscriptionPayment } from '@/lib/subscriptions/verify'
 import { SubscriptionError } from '@/lib/subscriptions/types'
+import { translateError } from '@storefront/lib/payment-messages'
 
 const VerifySchema = z.object({
   razorpay_payment_id: zNonEmpty,
@@ -12,6 +13,10 @@ const VerifySchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  return translateError(await handlePost(request))
+}
+
+async function handlePost(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

@@ -2,9 +2,12 @@
 //
 // DB-backed API tests (jeffi_test tier) — storefront (public) coupons: /apply (POST) and /nudge (GET).
 // Both read/write Postgres directly. Real customer session (Bearer sid) + seeded coupons + validation.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('coupons API (real DB)', () => {
   let APPLY: (req: any) => Promise<Response>

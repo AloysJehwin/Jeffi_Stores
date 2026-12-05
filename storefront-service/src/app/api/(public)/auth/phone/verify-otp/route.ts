@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { verifyPhoneOTP } from '@/lib/auth/otp'
 import { queryOne } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
+import { authMessage } from '@storefront/lib/auth-messages'
 
 function normalizeIndianPhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, '')
@@ -11,6 +13,7 @@ function normalizeIndianPhone(raw: string): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('auth')
   try {
     const authUser = await authenticateAnyUser(request)
     if (!authUser) {
@@ -20,12 +23,12 @@ export async function POST(request: NextRequest) {
     const { phone, otp } = await request.json()
     const cleaned = normalizeIndianPhone(String(phone || ''))
     if (!cleaned || !otp) {
-      return NextResponse.json({ error: 'Mobile number and OTP are required' }, { status: 400 })
+      return NextResponse.json({ error: t('errors.mobileOtpRequired') }, { status: 400 })
     }
 
     const result = await verifyPhoneOTP(cleaned, String(otp))
     if (!result.valid) {
-      return NextResponse.json({ error: result.message }, { status: 400 })
+      return NextResponse.json({ error: authMessage(result.message, t) }, { status: 400 })
     }
 
     let updated
@@ -39,13 +42,13 @@ export async function POST(request: NextRequest) {
       )
     } catch (err: any) {
       if (err?.code === '23505') {
-        return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+        return NextResponse.json({ error: t('errors.mobileInUse') }, { status: 409 })
       }
       throw err
     }
 
     if (!updated) {
-      return NextResponse.json({ error: 'Failed to save mobile number' }, { status: 500 })
+      return NextResponse.json({ error: t('errors.mobileSaveFailed') }, { status: 500 })
     }
 
     logActivity({
@@ -67,6 +70,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch {
-    return NextResponse.json({ error: 'Failed to verify OTP' }, { status: 500 })
+    return NextResponse.json({ error: t('errors.verifyFailed') }, { status: 500 })
   }
 }

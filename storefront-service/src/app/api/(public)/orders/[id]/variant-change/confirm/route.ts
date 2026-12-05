@@ -4,6 +4,7 @@ import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyVariantChange } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
+import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,10 +15,11 @@ export const dynamic = 'force-dynamic'
 // - collect    → create a Razorpay order for the extra; return it so the client
 //                opens Checkout; the swap applies later via the verify hook.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslations('account')
   try {
     const { id: orderId } = await params
     const authUser = await authenticateUser(request)
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
     const vcr = await queryOne<any>(
       `SELECT vcr.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number, o.payment_status,
@@ -28,13 +30,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
        ORDER BY vcr.created_at DESC LIMIT 1`,
       [orderId]
     )
-    if (!vcr) return NextResponse.json({ error: 'No pending variant change request for this order.' }, { status: 404 })
+    if (!vcr) return NextResponse.json({ error: t('errors.orders.noPendingVariant') }, { status: 404 })
     if (vcr.user_id && vcr.user_id !== authUser.userId) {
-      return NextResponse.json({ error: 'This order does not belong to you.' }, { status: 403 })
+      return NextResponse.json({ error: t('errors.orders.notYourOrder') }, { status: 403 })
     }
     if (vcr.order_status !== 'confirmed' || vcr.awb_number) {
       return NextResponse.json(
-        { error: 'This order can no longer be changed (it has moved to fulfilment).' },
+        { error: t('errors.orders.movedToFulfilment') },
         { status: 400 }
       )
     }
@@ -46,7 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (settlement === 'refund') {
       const applied = await applyVariantChange(vcr.id)
       if (!applied.applied)
-        return NextResponse.json({ error: `Could not apply change: ${applied.reason}` }, { status: 409 })
+        return NextResponse.json({ error: t('errors.orders.applyVariantFailed', { reason: String(applied.reason) }) }, { status: 409 })
       return NextResponse.json({ success: true, settlement: 'refund_pending' })
     }
 
@@ -54,16 +56,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (settlement === 'cod_adjust' || settlement === 'none') {
       const applied = await applyVariantChange(vcr.id)
       if (!applied.applied)
-        return NextResponse.json({ error: `Could not apply change: ${applied.reason}` }, { status: 409 })
+        return NextResponse.json({ error: t('errors.orders.applyVariantFailed', { reason: String(applied.reason) }) }, { status: 409 })
       return NextResponse.json({ success: true, settlement })
     }
 
     // ── COLLECT: create a Razorpay order for the extra; apply on verify ────────
     if (settlement === 'collect') {
       if (!(await isRazorpayEnabled()))
-        return NextResponse.json({ error: 'Payment gateway not configured.' }, { status: 400 })
+        return NextResponse.json({ error: t('errors.orders.gatewayNotConfigured') }, { status: 400 })
       const diffPaise = Math.round(Math.abs(priceDiff) * 100)
-      if (diffPaise <= 0) return NextResponse.json({ error: 'Nothing to collect.' }, { status: 400 })
+      if (diffPaise <= 0) return NextResponse.json({ error: t('errors.orders.nothingToCollect') }, { status: 400 })
       // Collect the extra on the tenant's own account (own_razorpay) or the platform account
       // that carries their Route linked account — never a bare platform instance, which would
       // take an own-account tenant's buyer payment into Jeffi's account.
@@ -99,9 +101,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })
     }
 
-    return NextResponse.json({ error: 'Unknown settlement type.' }, { status: 400 })
+    return NextResponse.json({ error: t('errors.orders.unknownSettlement') }, { status: 400 })
   } catch (err: any) {
-    const message = err?.error?.description || err?.message || 'Failed to confirm variant change'
+    const message = err?.error?.description || err?.message || t('errors.orders.variantConfirmFailed')
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

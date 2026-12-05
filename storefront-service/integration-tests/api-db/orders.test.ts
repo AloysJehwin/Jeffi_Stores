@@ -4,9 +4,12 @@
 // Covers the DB-direct read/write routes: GET /orders (list), GET/DELETE /orders/[id] (detail, cart-restore delete).
 // Routes that hit external providers (track → Delhivery, cancel/refund/invoice, create-direct/draft → shipping+payment)
 // are only exercised on their pre-provider guard paths (401/404) or skipped — see notes at the bottom of this file.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+// The routes translate their messages; this tier has no setup file to stand in for next-intl.
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
 
 describe.skipIf(!API_DB_ENABLED)('storefront orders API (real DB)', () => {
   let listGET: (req: any) => Promise<Response>

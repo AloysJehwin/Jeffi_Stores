@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchStreamUrl } from './stream-client'
 
 // pdfjs-dist renders each page to <canvas>: no text layer, no native PDF toolbar (no save/print).
@@ -9,6 +10,7 @@ import { fetchStreamUrl } from './stream-client'
 const WORKER_SRC = '/api/vault/pdf-worker'
 
 export default function PdfCanvasViewer({ fileId, pageCount }: { fileId: string; pageCount?: number | null }) {
+  const t = useTranslations('account')
   const containerRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -62,8 +64,8 @@ export default function PdfCanvasViewer({ fileId, pageCount }: { fileId: string;
 
   return (
     <div>
-      {status === 'loading' ? <p className="text-sm text-neutral-500">Loading document…</p> : null}
-      {status === 'error' ? <p className="text-sm text-red-400">Could not render this document.</p> : null}
+      {status === 'loading' ? <p className="text-sm text-neutral-500">{t('vault.viewer.loadingDoc')}</p> : null}
+      {status === 'error' ? <p className="text-sm text-red-400">{t('vault.viewer.renderError')}</p> : null}
       <div ref={containerRef} onContextMenu={e => e.preventDefault()} />
     </div>
   )

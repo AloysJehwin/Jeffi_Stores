@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { BookOpen, Download, File, Film, Headphones, Image as ImageIcon } from 'lucide-react'
 import MediaViewer from './MediaViewer'
 import PdfCanvasViewer from './PdfCanvasViewer'
@@ -21,6 +22,7 @@ export interface ViewerFile {
 const KIND_ICON = { video: Film, audio: Headphones, pdf: BookOpen, image: ImageIcon, other: File } as const
 
 export default function ItemViewer({ files }: { files: ViewerFile[] }) {
+  const t = useTranslations('account')
   const [activeId, setActiveId] = useState(files[0]?.id)
   const active = files.find(f => f.id === activeId) ?? files[0]
   if (!active) return null
@@ -28,7 +30,7 @@ export default function ItemViewer({ files }: { files: ViewerFile[] }) {
   return (
     <div>
       {files.length > 1 ? (
-        <div role="tablist" aria-label="Files" className="mb-3 flex gap-2 overflow-x-auto pb-1 pr-12">
+        <div role="tablist" aria-label={t('vault.viewer.files')} className="mb-3 flex gap-2 overflow-x-auto pb-1 pr-12">
           {files.map((f, i) => {
             const Icon = KIND_ICON[f.kind] ?? File
             const on = f.id === active.id
@@ -67,13 +69,14 @@ export default function ItemViewer({ files }: { files: ViewerFile[] }) {
       {active.downloadAllowed ? (
         <DownloadButton file={active} />
       ) : (
-        <p className="mt-3 text-xs text-neutral-500">Streaming only — download isn&apos;t available for this file.</p>
+        <p className="mt-3 text-xs text-neutral-500">{t('vault.viewer.streamingOnly')}</p>
       )}
     </div>
   )
 }
 
 function ImageCanvas({ fileId }: { fileId: string }) {
+  const t = useTranslations('account')
   const ref = useRef<HTMLCanvasElement>(null)
   const [err, setErr] = useState(false)
 
@@ -103,22 +106,22 @@ function ImageCanvas({ fileId }: { fileId: string }) {
     }
   }, [fileId])
 
-  if (err) return <p className="p-6 text-sm text-red-400">Could not load image.</p>
+  if (err) return <p className="p-6 text-sm text-red-400">{t('vault.viewer.imageError')}</p>
   return <canvas ref={ref} className="mx-auto w-full max-w-full" onContextMenu={e => e.preventDefault()} />
 }
 
 function OtherFile({ file }: { file: ViewerFile }) {
+  const t = useTranslations('account')
   // Non-browser formats (zip/epub/apps) have no in-browser viewer; they are download-only.
   return (
     <p className="p-6 text-center text-sm text-neutral-400">
-      {file.downloadAllowed
-        ? 'This file type opens outside the browser — use the download below.'
-        : 'This file type cannot be previewed and downloads are not enabled.'}
+      {file.downloadAllowed ? t('vault.viewer.openOutside') : t('vault.viewer.noPreview')}
     </p>
   )
 }
 
 function DownloadButton({ file }: { file: ViewerFile }) {
+  const t = useTranslations('account')
   const [busy, setBusy] = useState(false)
   const onClick = async () => {
     setBusy(true)
@@ -137,7 +140,7 @@ function DownloadButton({ file }: { file: ViewerFile }) {
       className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-neutral-950 transition hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50"
     >
       <Download className="h-4 w-4" aria-hidden />
-      {busy ? 'Preparing…' : 'Download'}
+      {busy ? t('vault.viewer.preparing') : t('vault.viewer.download')}
     </button>
   )
 }

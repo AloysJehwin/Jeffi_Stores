@@ -1,9 +1,11 @@
 'use client'
 
 import { Suspense, useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { bp } from '@/lib/shared/business-path'
 
 // Where PhonePe sends the customer back after the UPI Autopay mandate page: polls the subscription until
@@ -15,6 +17,8 @@ const MAX_POLLS = 72
 type Phase = 'checking' | 'done' | 'failed' | 'timeout'
 
 export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
+  const t = useTranslations('checkout')
+  const localize = useLocalizedHref()
   const subId = useSearchParams().get('sub') || ''
   const p = (path: string) => (isBusiness ? bp(`/business${path}`) : path)
   const subscriptionsPath = p('/account/subscriptions')
@@ -37,7 +41,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
         if (!active) return
         if (res.ok && data.setup === 'active') {
           setPhase('done')
-          window.location.replace(data.orderId ? `${p('/account/orders')}/${data.orderId}` : subscriptionsPath)
+          window.location.replace(localize(data.orderId ? `${p('/account/orders')}/${data.orderId}` : subscriptionsPath))
           return
         }
         if ((res.ok && data.setup === 'failed') || res.status === 404) {
@@ -60,26 +64,26 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
   const btn = 'inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600'
 
   let icon = <Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />
-  let title = 'Confirming your UPI Autopay…'
-  let body = 'We are checking the mandate with your bank. This usually takes a few seconds — please keep this page open.'
+  let title = t('subscribeReturn.confirmingTitle')
+  let body = t('subscribeReturn.checkingBody')
   let action: React.ReactNode = null
   if (!subId || phase === 'failed') {
     icon = <XCircle className="h-6 w-6 text-red-500" aria-hidden />
-    title = 'Subscription not started'
-    body = 'The UPI Autopay mandate was not approved, so nothing was charged. You can try again.'
+    title = t('subscribeReturn.failedTitle')
+    body = t('subscribeReturn.failedBody')
     action = (
-      <Link href={isBusiness ? bp('/business') : '/'} className={btn}>
-        Continue shopping
-      </Link>
+      <LocaleLink href={isBusiness ? bp('/business') : '/'} className={btn}>
+        {t('subscribe.continueShopping')}
+      </LocaleLink>
     )
   } else if (phase === 'done') {
     icon = <CheckCircle2 className="h-6 w-6 text-green-600" aria-hidden />
-    title = 'Subscription started'
-    body = 'Taking you to your order.'
+    title = t('subscribeReturn.startedTitle')
+    body = t('subscribeReturn.startedBody')
   } else if (phase === 'timeout') {
     icon = <CheckCircle2 className="h-6 w-6 text-foreground-muted" aria-hidden />
-    title = 'Still waiting for the bank'
-    body = 'Your mandate has not been confirmed yet. If you approved it, the subscription will start on its own; you can check again or look under My subscriptions later.'
+    title = t('upi.stillWaiting')
+    body = t('subscribeReturn.waitingBody')
     action = (
       <div className="flex flex-wrap justify-center gap-2">
         <button
@@ -90,11 +94,11 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
             setPhase('checking')
           }}
         >
-          Check again
+          {t('upi.checkAgain')}
         </button>
-        <Link href={subscriptionsPath} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
-          My subscriptions
-        </Link>
+        <LocaleLink href={subscriptionsPath} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+          {t('subscribeReturn.mySubscriptions')}
+        </LocaleLink>
       </div>
     )
   }

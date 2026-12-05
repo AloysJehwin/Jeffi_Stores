@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { getProductCardsByIds, cardPropsFor } from '@/lib/catalog/product-cards'
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ products: cardPropsFor(cards, gstEnabled) })
   } catch (err) {
     console.error('[account/buy-again]', err)
-    return NextResponse.json({ error: 'Failed to load products' }, { status: 500 })
+    const t = await getTranslations('account')
+    return NextResponse.json({ error: t('errors.account.buyAgainFailed') }, { status: 500 })
   }
 }
