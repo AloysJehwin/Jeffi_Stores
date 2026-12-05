@@ -1,6 +1,7 @@
 'use client'
 
 import { Plus, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { btnGhost } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
 import { humanize, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
@@ -14,13 +15,14 @@ const labelOf = (i: WorkflowInput) => i.label ?? humanize(i.name)
  * per-field problems show under their field, the rest under the table.
  */
 export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [], disabled }: { inputs: WorkflowInput[]; rows: InputRow[]; onChange: (rows: InputRow[]) => void; maxRows?: number; issues?: RowIssue[]; disabled?: boolean }) {
+  const ti = useTranslations('controller.workflows.executions.inputs')
   const set = (i: number, name: string, v: unknown) => onChange(rows.map((r, n) => (n === i ? { ...r, [name]: v } : r)))
   const atMax = maxRows !== undefined && rows.length >= maxRows
   const nameOf = (name: string) => {
     const f = inputs.find(x => x.name === name)
     return f ? labelOf(f) : name
   }
-  const fieldError = (bad: RowIssue | undefined, name: string) => bad?.problems?.find(p => p.field === name)?.message ?? (bad?.missing.includes(name) ? 'is required' : undefined)
+  const fieldError = (bad: RowIssue | undefined, name: string) => bad?.problems?.find(p => p.field === name)?.message ?? (bad?.missing.includes(name) ? ti('isRequired') : undefined)
 
   return (
     <div className="space-y-2" data-testid="inputs-grid">
@@ -47,11 +49,11 @@ export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [
                   <td className="px-2 py-3 text-xs text-foreground-muted">{i + 1}</td>
                   {inputs.map(f => (
                     <td key={f.name} className={`${f.type === 'long_text' || f.type === 'json' ? 'min-w-60' : 'min-w-44'} px-2 py-1.5`}>
-                      <TypedInput compact input={{ ...f, label: `${labelOf(f)} row ${i + 1}` }} value={r[f.name]} onChange={v => set(i, f.name, v)} error={fieldError(bad, f.name)} disabled={disabled} />
+                      <TypedInput compact input={{ ...f, label: ti('rowLabel', { label: labelOf(f), number: i + 1 }) }} value={r[f.name]} onChange={v => set(i, f.name, v)} error={fieldError(bad, f.name)} disabled={disabled} />
                     </td>
                   ))}
                   <td className="px-1 py-1.5">
-                    {rows.length > 1 && <IconButton icon={Trash2} label={`Remove row ${i + 1}`} variant="danger" disabled={disabled} onClick={() => onChange(rows.filter((_, n) => n !== i))} />}
+                    {rows.length > 1 && <IconButton icon={Trash2} label={ti('removeRow', { number: i + 1 })} variant="danger" disabled={disabled} onClick={() => onChange(rows.filter((_, n) => n !== i))} />}
                   </td>
                 </tr>
               )
@@ -62,15 +64,15 @@ export default function InputsGrid({ inputs, rows, onChange, maxRows, issues = [
       {issues.some(x => x.error) && (
         <ul className="space-y-0.5 text-xs text-red-600 dark:text-red-400" data-testid="row-issues">
           {issues.filter(x => x.error).map(x => (
-            <li key={x.row}>{`Row ${x.row + 1}: ${x.error}${x.missing.length ? ` (missing ${x.missing.map(nameOf).join(', ')})` : ''}`}</li>
+            <li key={x.row}>{x.missing.length ? ti('rowErrorMissing', { number: x.row + 1, error: x.error!, names: x.missing.map(nameOf).join(', ') }) : ti('rowError', { number: x.row + 1, error: x.error! })}</li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={btnGhost} disabled={disabled || atMax} onClick={() => onChange([...rows, blankRow()])}>
-          <Plus size={14} aria-hidden /> Add row
+          <Plus size={14} aria-hidden /> {ti('addRow')}
         </button>
-        {maxRows !== undefined && <span className="text-xs text-foreground-muted">{`${rows.length} of ${maxRows} rows`}</span>}
+        {maxRows !== undefined && <span className="text-xs text-foreground-muted">{ti('rowCount', { count: rows.length, max: maxRows })}</span>}
       </div>
     </div>
   )

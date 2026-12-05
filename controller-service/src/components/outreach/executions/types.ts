@@ -60,10 +60,16 @@ export const TEST_MAX_ROWS = 5
 
 export const isActiveExec = (s: ExecStatus) => s === 'scheduled' || s === 'starting' || s === 'running'
 
-/** The toast for a created execution: failed, partly skipped, or started. */
-export function startedToast(e: ExecutionRow, ok: string): { kind: 'error' | 'warning' | 'success'; text: string } {
-  if (e.status === 'failed') return { kind: 'error', text: e.error ?? 'No run started' }
-  if ((e.skippedCount ?? 0) > 0) return { kind: 'warning', text: `Started ${e.started} of ${e.total}; ${e.skippedCount} skipped` }
+export interface StartedWords {
+  noRun: string
+  partly: (values: { started: number; total: number; skipped: number }) => string
+}
+const STARTED_WORDS: StartedWords = { noRun: 'No run started', partly: v => `Started ${v.started} of ${v.total}; ${v.skipped} skipped` }
+
+/** The toast for a created execution: failed, partly skipped, or started. Screens pass `words` in the viewer's language. */
+export function startedToast(e: ExecutionRow, ok: string, words: StartedWords = STARTED_WORDS): { kind: 'error' | 'warning' | 'success'; text: string } {
+  if (e.status === 'failed') return { kind: 'error', text: e.error ?? words.noRun }
+  if ((e.skippedCount ?? 0) > 0) return { kind: 'warning', text: words.partly({ started: e.started, total: e.total, skipped: e.skippedCount! }) }
   return { kind: 'success', text: ok }
 }
 

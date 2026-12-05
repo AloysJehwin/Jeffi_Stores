@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { api } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import type { RunExtras as Extras } from '@controller/lib/outreach/workflows/runs'
 import type { WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
+import { useNodeText } from '../workflows/node-text'
 import { WF_API } from '../workflows/types'
 import BranchLanes from './BranchLanes'
 import InboxEvents from './InboxEvents'
@@ -20,16 +22,22 @@ const POLL_MS = 4000
  * finished or the tab is hidden.
  */
 export default function RunExtras({ runId, open = false, steps = [], graph = null }: { runId: string; open?: boolean; steps?: WorkflowStepRow[]; graph?: WorkflowGraph | null }) {
+  const tr = useTranslations('controller.workflows.runs')
+  const nt = useNodeText()
   const [x, setX] = useState<Extras | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const labelOf = useCallback((id: string) => graph?.nodes.find(n => n.id === id)?.label?.trim() || id, [graph])
+  const nodeOf = useCallback((id: string | null) => graph?.nodes.find(n => n.id === id), [graph])
+  const labelOf = useCallback((id: string) => {
+    const n = nodeOf(id)
+    return n?.label?.trim() ? nt.name(n.type, n.label) : id
+  }, [nodeOf, nt])
 
   const load = useCallback(async () => {
     const { ok, data } = await api<Extras>(`${WF_API}/runs/${runId}/extras`)
-    if (!ok) return setError(data.error || 'Could not load the run details')
+    if (!ok) return setError(data.error || tr('extras.loadFailed'))
     setError(null)
     setX({ annotation: data.annotation ?? null, meta: data.meta ?? {}, events: data.events ?? [], branches: data.branches ?? [] })
-  }, [runId])
+  }, [runId, tr])
 
   useEffect(() => {
     setX(null)
@@ -54,25 +62,25 @@ export default function RunExtras({ runId, open = false, steps = [], graph = nul
   const hasMeta = Object.keys(x.meta).length > 0
   return (
     <>
-      <Card title="Notes" hint="Notes and tags keep a run past the retention period and make it easy to find.">
+      <Card title={tr('extras.notes')} hint={tr('extras.notesHint')}>
         <RunAnnotation runId={runId} annotation={x.annotation} onSaved={a => setX(cur => (cur ? { ...cur, annotation: a } : cur))} />
       </Card>
       {hasMeta && (
-        <Card title="Run data">
+        <Card title={tr('extras.runData')}>
           <RunMetaTable meta={x.meta} />
         </Card>
       )}
       {steps.length > 0 && (
-        <Card title="Step data" hint="Input and output of each step.">
+        <Card title={tr('extras.stepData')} hint={tr('extras.stepDataHint')}>
           <StepData steps={steps} labelOf={labelOf} />
         </Card>
       )}
       {x.branches.length > 0 && (
-        <Card title="Parallel branches">
-          <BranchLanes branches={x.branches} labelOf={labelOf} />
+        <Card title={tr('extras.branches')}>
+          <BranchLanes branches={x.branches} labelOf={labelOf} nodeOf={nodeOf} />
         </Card>
       )}
-      <Card title="Events">
+      <Card title={tr('extras.events')}>
         <InboxEvents events={x.events} />
       </Card>
     </>

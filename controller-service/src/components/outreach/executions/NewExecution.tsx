@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
 import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
@@ -14,9 +15,10 @@ import { humanize } from '@controller/lib/outreach/workflows/inputs'
 import { WF_API, type WorkflowItem } from '../workflows/types'
 import ColumnMapping from './ColumnMapping'
 import InputsGrid from './InputsGrid'
+import { useExecText } from './exec-text'
 import { useInputFields } from './useInputFields'
 import {
-  autoMap, blankRow, cleanRow, csvToRows, EXEC_API, filledRows, LIST_BASE_COLUMNS, missingIn, parseCsv, REPEAT_LABEL, startedToast, TEST_MAX_ROWS, unmappedRequired,
+  autoMap, blankRow, cleanRow, csvToRows, EXEC_API, filledRows, LIST_BASE_COLUMNS, missingIn, parseCsv, REPEAT_LABEL, TEST_MAX_ROWS, unmappedRequired,
   type ExecMode, type ExecutionRow, type InputRow, type Repeat, type RowIssue,
 } from './types'
 
@@ -24,11 +26,8 @@ type SourceKind = 'rows' | 'csv' | 'list'
 type ListOption = { id: string; name: string; row_count?: number; mapping?: Record<string, string> | null }
 type Csv = { name: string; headers: string[]; records: Record<string, string>[] }
 
-const SOURCES: { value: SourceKind; label: string }[] = [
-  { value: 'rows', label: 'Type rows' },
-  { value: 'csv', label: 'Upload a CSV' },
-  { value: 'list', label: 'Pick a list' },
-]
+// i18n-keys: controller.workflows.executions.create.sources.*
+const SOURCES: SourceKind[] = ['rows', 'csv', 'list']
 
 /** Drops trailing untouched rows (a spare row at the bottom is not a row of data). */
 const trimTrailing = (rows: InputRow[]) => {
@@ -41,6 +40,9 @@ const clipMap = (m: Record<string, string>) => Object.fromEntries(Object.entries
 
 /** The new-execution form: a published workflow, its inputs, a test or production size, a source (rows, CSV or list) and a schedule. */
 export default function NewExecution({ onCreated, onClose }: { onCreated: (e: ExecutionRow) => void; onClose: () => void }) {
+  const te = useTranslations('controller.workflows.executions')
+  const tc = useTranslations('controller.workflows.executions.create')
+  const words = useExecText()
   const toast = useActionToast()
   const [workflows, setWorkflows] = useState<WorkflowItem[] | null>(null)
   const [lists, setLists] = useState<ListOption[]>([])
@@ -65,9 +67,9 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => {
       if (ok) setWorkflows(data.workflows.filter(w => !w.archived_at && (w.published ?? !!w.current_version_id) && (!w.scope || w.scope === 'outreach')))
-      else setError(data.error || 'Could not load the workflows')
+      else setError(data.error || tc('loadWorkflowsFailed'))
     })
-  }, [])
+  }, [tc])
   useEffect(() => {
     if (mode !== 'production' || lists.length) return
     api<{ lists: ListOption[] }>('/api/admin/ecom/outreach/lists').then(({ ok, data }) => ok && setLists(data.lists))
@@ -88,24 +90,24 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
   const labelsOf = (names: string[]) => names.map(n => inputs?.find(i => i.name === n)?.label ?? humanize(n)).join(', ')
 
   const problem = (() => {
-    if (!workflowId) return 'Pick a workflow'
-    if (!inputs) return 'Loading the inputs'
+    if (!workflowId) return tc('problem.pickWorkflow')
+    if (!inputs) return tc('problem.loadingInputs')
     const map = kind === 'list' ? listMap : csvMap
     const lacking = unmappedRequired(inputs, map)
     if (kind === 'list') {
-      if (!listId) return 'Pick a list'
-      if (lacking.length) return `Map a column to: ${labelsOf(lacking)}`
+      if (!listId) return tc('problem.pickList')
+      if (lacking.length) return tc('problem.mapColumn', { names: labelsOf(lacking) })
     } else if (source === 'csv' && !test) {
-      if (!csv) return 'Choose a CSV file'
-      if (lacking.length) return `Map a column to: ${labelsOf(lacking)}`
-      if (!csvRows.length) return 'The CSV has no rows'
-      if (rowMissing.length) return `${rowMissing.length} row${rowMissing.length === 1 ? ' lacks' : 's lack'} a required value`
+      if (!csv) return tc('problem.chooseCsv')
+      if (lacking.length) return tc('problem.mapColumn', { names: labelsOf(lacking) })
+      if (!csvRows.length) return tc('problem.emptyCsv')
+      if (rowMissing.length) return tc('problem.rowsLack', { count: rowMissing.length })
     } else {
-      if (inputs.length && !filledRows(sent).length) return 'Add at least one row'
-      if (tooMany) return `A test takes at most ${TEST_MAX_ROWS} rows`
-      if (rowMissing.length) return `Fill in every required field (${rowMissing.length} row${rowMissing.length === 1 ? '' : 's'} incomplete)`
+      if (inputs.length && !filledRows(sent).length) return tc('problem.addRow')
+      if (tooMany) return tc('problem.tooMany', { max: TEST_MAX_ROWS })
+      if (rowMissing.length) return tc('problem.incomplete', { count: rowMissing.length })
     }
-    return later && !at ? 'Pick the date and time' : null
+    return later && !at ? tc('problem.pickDate') : null
   })()
 
   function pickMode(m: ExecMode) {
@@ -149,10 +151,10 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     setConfirm(false)
     if (!ok) {
       setIssues(data.rows ?? [])
-      setError(data.error || 'Could not start the execution')
+      setError(data.error || tc('startFailed'))
       return
     }
-    const t = startedToast(data.execution, test ? (dry ? 'Dry run started' : 'Test execution started') : 'Execution started')
+    const t = words.startedToast(data.execution, test ? (dry ? te('toast.dryStarted') : te('toast.testStarted')) : te('toast.started'))
     toast[t.kind](t.text)
     onCreated(data.execution)
   }
@@ -169,23 +171,23 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
 
   return (
     <Card
-      title="New execution"
-      hint="Starts the published version of a workflow for a set of rows of its trigger's inputs."
-      action={<IconButton icon={X} label="Close new execution" onClick={onClose} />}
+      title={tc('title')}
+      hint={tc('hint')}
+      action={<IconButton icon={X} label={tc('close')} onClick={onClose} />}
     >
       <div className="space-y-4" data-testid="new-execution">
         <p className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-xs text-foreground">
-          Test and production run the same way: same nodes, channels and guards, and the same inputs. Only the size differs. A test to a real number really calls and messages it.
+          {tc('sameWay')}
         </p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1 text-xs text-foreground-muted">
-            Workflow
+            {tc('workflow')}
             <AdminSelect
-              ariaLabel="Workflow"
+              ariaLabel={tc('workflow')}
               className="w-full"
               value={workflowId}
-              placeholder={workflows ? (workflows.length ? 'Pick a published workflow' : 'No published workflows') : 'Loading…'}
+              placeholder={workflows ? (workflows.length ? tc('pickPublished') : tc('nonePublished')) : tc('loading')}
               onChange={v => {
                 setWorkflowId(v)
                 reset()
@@ -194,9 +196,9 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
             />
           </label>
           <div className="space-y-1 text-xs text-foreground-muted">
-            Size
+            {tc('size')}
             <div>
-              <SegmentedControl ariaLabel="Mode" value={mode} onChange={pickMode} options={[{ value: 'test', label: 'Test (1 to 5 rows)' }, { value: 'production', label: 'Production (any number)' }]} />
+              <SegmentedControl ariaLabel={tc('modeAria')} value={mode} onChange={pickMode} options={[{ value: 'test', label: tc('testSize') }, { value: 'production', label: tc('productionSize') }]} />
             </div>
           </div>
         </div>
@@ -204,9 +206,9 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
         {test && (
           <div>
             <div className="flex h-control items-center">
-              <Toggle label="Dry run (sends nothing)" checked={dry} onChange={setDry} disabled={busy} />
+              <Toggle label={tc('dry')} checked={dry} onChange={setDry} disabled={busy} />
             </div>
-            <p className="text-xs text-foreground-muted">Any number will do; channel steps show what they would send.</p>
+            <p className="text-xs text-foreground-muted">{tc('dryHelp')}</p>
           </div>
         )}
 
@@ -217,27 +219,27 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
           <>
             {!test && (
               <SegmentedControl
-                ariaLabel="Source"
+                ariaLabel={tc('sourceAria')}
                 value={source}
                 onChange={s => {
                   setSource(s)
                   setConfirm(false)
                 }}
-                options={SOURCES}
+                options={SOURCES.map(v => ({ value: v, label: tc(`sources.${v}`) }))}
               />
             )}
 
-            {!inputs.length && kind === 'rows' && <p className="text-sm text-foreground-muted">This workflow takes no inputs; each row is one empty run.</p>}
+            {!inputs.length && kind === 'rows' && <p className="text-sm text-foreground-muted">{tc('noInputs')}</p>}
 
             {source === 'csv' && !test && (
               <div className="space-y-3">
                 <div className="space-y-1 text-xs text-foreground-muted">
-                  <p>CSV file (a header row; columns are matched to the inputs by name)</p>
-                  <FileButton aria-label="CSV file" label="Choose CSV" accept=".csv,text/csv" showName disabled={busy} onFile={onFile} />
+                  <p>{tc('csvHelp')}</p>
+                  <FileButton aria-label={tc('csvAria')} label={tc('chooseCsv')} accept=".csv,text/csv" showName disabled={busy} onFile={onFile} />
                 </div>
                 {csv && (
                   <>
-                    <p className="text-xs text-foreground-muted">{`${csv.name}: ${csv.records.length} row${csv.records.length === 1 ? '' : 's'} read.`}</p>
+                    <p className="text-xs text-foreground-muted">{tc('csvRead', { name: csv.name, count: csv.records.length })}</p>
                     <ColumnMapping inputs={inputs} columns={csv.headers} mapping={csvMap} onChange={setCsvMap} disabled={busy} />
                   </>
                 )}
@@ -247,12 +249,12 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
             {kind === 'list' ? (
               <div className="space-y-3 text-xs text-foreground-muted">
                 <label className="block space-y-1">
-                  List
+                  {tc('list')}
                   <AdminSelect
-                    ariaLabel="List"
+                    ariaLabel={tc('list')}
                     className="w-full sm:w-96"
                     value={listId}
-                    placeholder={lists.length ? 'Pick a list' : 'No lists yet'}
+                    placeholder={lists.length ? tc('pickList') : tc('noLists')}
                     onChange={v => {
                       setListId(v)
                       setConfirm(false)
@@ -262,7 +264,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                 </label>
                 {listId && (
                   <>
-                    <p>Each input reads one of the list&apos;s columns.</p>
+                    <p>{tc('eachInput')}</p>
                     <ColumnMapping inputs={inputs} columns={listColumns} mapping={listMap} onChange={m => { setListMap(m); setConfirm(false) }} disabled={busy} />
                   </>
                 )}
@@ -273,21 +275,21 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1 text-xs text-foreground-muted">
-                When
+                {tc('when')}
                 <div>
-                  <SegmentedControl ariaLabel="Schedule" value={later ? 'later' : 'now'} onChange={v => setLater(v === 'later')} options={[{ value: 'now', label: 'Now' }, { value: 'later', label: 'At a time' }]} />
+                  <SegmentedControl ariaLabel={tc('scheduleAria')} value={later ? 'later' : 'now'} onChange={v => setLater(v === 'later')} options={[{ value: 'now', label: tc('now') }, { value: 'later', label: tc('atTime') }]} />
                 </div>
               </div>
               {later && (
                 <label className="block space-y-1 text-xs text-foreground-muted">
-                  Date and time (IST)
-                  <input type="datetime-local" aria-label="Start at" className={fieldInputCls} value={at} onChange={e => setAt(e.target.value)} />
+                  {tc('dateTime')}
+                  <input type="datetime-local" aria-label={tc('startAtAria')} className={fieldInputCls} value={at} onChange={e => setAt(e.target.value)} />
                 </label>
               )}
               {!test && (
                 <label className="block space-y-1 text-xs text-foreground-muted">
-                  Repeat
-                  <AdminSelect ariaLabel="Repeat" className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: REPEAT_LABEL[r] }))} />
+                  {tc('repeat')}
+                  <AdminSelect ariaLabel={tc('repeat')} className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: words.repeat(r) }))} />
                 </label>
               )}
             </div>
@@ -298,22 +300,22 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
         {issues.some(x => x.error && source === 'csv') && (
           <ul className="space-y-0.5 text-xs text-red-600 dark:text-red-400" data-testid="row-issues">
             {issues.filter(x => x.error).map(x => (
-              <li key={x.row}>{`Row ${x.row + 1}: ${x.error}`}</li>
+              <li key={x.row}>{tc('rowError', { number: x.row + 1, error: x.error! })}</li>
             ))}
           </ul>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className={btnPrimary} disabled={!!problem || busy} onClick={submit}>
-            {busy ? 'Starting…' : test ? 'Start test execution' : confirm ? 'Confirm: start production execution' : 'Start production execution'}
+            {busy ? tc('starting') : test ? tc('startTest') : confirm ? tc('confirmProduction') : tc('startProduction')}
           </button>
           {confirm && !busy && (
             <button type="button" className={btnGhost} onClick={() => setConfirm(false)}>
-              Back
+              {tc('back')}
             </button>
           )}
           {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
-          {confirm && !problem && <p className="text-xs text-amber-700 dark:text-amber-400">{kind === 'list' ? 'This runs the workflow for the whole list.' : `This runs the workflow for ${sent.length} row${sent.length === 1 ? '' : 's'}.`} Real calls and messages go out.</p>}
+          {confirm && !problem && <p className="text-xs text-amber-700 dark:text-amber-400">{kind === 'list' ? tc('wholeList') : tc('forRows', { count: sent.length })} {tc('realGoOut')}</p>}
         </div>
       </div>
     </Card>
