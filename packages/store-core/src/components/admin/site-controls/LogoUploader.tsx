@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { Images } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import GalleryPicker from '@/components/admin/GalleryPicker'
@@ -13,6 +14,7 @@ const sideBtn =
 
 export default function LogoUploader({ initialUrl, storeName }: { initialUrl: string; storeName?: string }) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.core')
   const [url, setUrl] = useState(initialUrl)
   const [busy, setBusy] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -25,9 +27,9 @@ export default function LogoUploader({ initialUrl, storeName }: { initialUrl: st
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.url) {
         setUrl(data.url)
-        showToast('Logo updated', 'success')
+        showToast(t('siteControls.logo.updated'), 'success')
       } else {
-        showToast(data.error || 'Upload failed', 'error')
+        showToast(data.error || t('siteControls.logo.uploadFailed'), 'error')
       }
     } finally {
       setBusy(false)
@@ -49,18 +51,17 @@ export default function LogoUploader({ initialUrl, storeName }: { initialUrl: st
 
   return (
     <div>
-      <label className="block text-sm font-medium text-foreground mb-1">Store Logo</label>
+      <label className="block text-sm font-medium text-foreground mb-1">{t('siteControls.logo.label')}</label>
       <p className="text-xs text-foreground-muted mb-2">
-        Shown in the site header, emails and PDFs. PNG with transparency recommended. Required — upload a replacement to
-        change it.
+        {t('siteControls.logo.help')}
       </p>
       <div className="flex flex-wrap items-center gap-4">
         <div className="h-16 w-40 shrink-0 rounded-lg border border-border-default bg-surface-secondary flex items-center justify-center overflow-hidden">
           {url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={url} alt="Store logo" className="max-h-14 max-w-[9rem] object-contain" />
+            <img src={url} alt={t('siteControls.logo.alt')} className="max-h-14 max-w-[9rem] object-contain" />
           ) : (
-            <span className="text-xs text-foreground-muted px-2 text-center">No logo</span>
+            <span className="text-xs text-foreground-muted px-2 text-center">{t('siteControls.logo.none')}</span>
           )}
         </div>
         <div className="flex flex-col gap-2">
@@ -78,11 +79,11 @@ export default function LogoUploader({ initialUrl, storeName }: { initialUrl: st
               disabled={busy}
               className="px-4 h-control text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors disabled:opacity-60"
             >
-              {busy ? 'Uploading…' : url ? 'Replace logo' : 'Upload logo'}
+              {busy ? t('siteControls.logo.uploading') : url ? t('siteControls.logo.replace') : t('siteControls.logo.upload')}
             </button>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setPicker(true)} disabled={busy} className={sideBtn}>
-                <Images className="h-3.5 w-3.5" /> Gallery
+                <Images className="h-3.5 w-3.5" /> {t('siteControls.logo.gallery')}
               </button>
               <AiMediaButton
                 feature="logo_image"

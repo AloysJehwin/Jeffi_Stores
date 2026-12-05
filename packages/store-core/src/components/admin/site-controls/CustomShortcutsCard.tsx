@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -102,6 +103,8 @@ function ShortcutRow({
   onChange: (updated: CustomShortcut) => void
 }) {
   const { showToast } = useToast()
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const parsed = parseStored(shortcut.combo)
   const [modifier, setModifier] = useState(parsed.modifier)
   const [key, setKey] = useState(parsed.key)
@@ -109,9 +112,9 @@ function ShortcutRow({
 
   const modName = isMac ? '⌘' : 'Ctrl'
   const modifierOptions = [
-    { value: 'mod', label: `${modName} + key` },
-    { value: 'mod+shift', label: `${modName} + Shift + key` },
-    { value: 'f', label: 'F-key only' },
+    { value: 'mod', label: t('siteControls.keys.modKey', { mod: modName }) },
+    { value: 'mod+shift', label: t('siteControls.keys.modShiftKey', { mod: modName }) },
+    { value: 'f', label: t('siteControls.keys.fOnly') },
   ]
   const fkeyOptions = Array.from({ length: 12 }, (_, i) => ({ value: `f${i + 1}`, label: `F${i + 1}` }))
 
@@ -122,12 +125,12 @@ function ShortcutRow({
 
   function applyKey(k: string, mod: string) {
     if (mod !== 'mod+shift' && RESERVED_MOD_KEYS.has(k)) {
-      showToast(`${modName}+${k.toUpperCase()} is reserved by the browser`, 'error')
+      showToast(t('siteControls.keys.reservedShort', { combo: `${modName}+${k.toUpperCase()}` }), 'error')
       return
     }
     const combo = buildCombo(mod, k)
     if (isDuplicate(combo, shortcut.id)) {
-      showToast(`${parseComboDisplay(combo, isMac)} is already assigned to another shortcut`, 'error')
+      showToast(t('siteControls.keys.taken', { combo: parseComboDisplay(combo, isMac) }), 'error')
       return
     }
     setKey(k)
@@ -141,7 +144,7 @@ function ShortcutRow({
       const fkey = /^f([1-9]|1[0-2])$/.test(key) ? key : 'f1'
       setKey(fkey)
       if (isDuplicate(fkey, shortcut.id)) {
-        showToast(`${fkey.toUpperCase()} is already assigned to another shortcut`, 'error')
+        showToast(t('siteControls.keys.taken', { combo: fkey.toUpperCase() }), 'error')
         return
       }
       onChange({ ...shortcut, combo: fkey })
@@ -149,7 +152,7 @@ function ShortcutRow({
       if (key) {
         const combo = buildCombo(mod, key)
         if (isDuplicate(combo, shortcut.id)) {
-          showToast(`${parseComboDisplay(combo, isMac)} is already assigned to another shortcut`, 'error')
+          showToast(t('siteControls.keys.taken', { combo: parseComboDisplay(combo, isMac) }), 'error')
           return
         }
         onChange({ ...shortcut, combo })
@@ -188,7 +191,7 @@ function ShortcutRow({
             options={fkeyOptions}
             onChange={k => {
               if (isDuplicate(k, shortcut.id)) {
-                showToast(`${k.toUpperCase()} is already assigned to another shortcut`, 'error')
+                showToast(t('siteControls.keys.taken', { combo: k.toUpperCase() }), 'error')
                 return
               }
               setKey(k)
@@ -204,8 +207,8 @@ function ShortcutRow({
             readOnly
             disabled={!canWrite}
             onKeyDown={handleKeyDown}
-            placeholder="key"
-            title="Click and press any letter or number"
+            placeholder={t('siteControls.keys.placeholder')}
+            title={t('siteControls.keys.record')}
             className="w-full text-center px-2 h-control-sm text-sm font-mono border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500 cursor-pointer caret-transparent disabled:opacity-60"
           />
         )}
@@ -215,7 +218,7 @@ function ShortcutRow({
           type="button"
           onClick={onDelete}
           className="order-3 sm:order-none shrink-0 w-8 h-control-sm max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
-          title="Remove"
+          title={tc('actions.remove')}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -230,6 +233,8 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const [shortcuts, setShortcuts] = useState<CustomShortcut[]>(initial)
   const [saving, setSaving] = useState(false)
   const [newLabel, setNewLabel] = useState('')
@@ -243,7 +248,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
     setSaving(true)
     const ok = await saveCustom(next)
     setSaving(false)
-    showToast(ok ? 'Saved' : 'Failed to save', ok ? 'success' : 'error')
+    showToast(ok ? tc('status.saved') : t('siteControls.toast.saveFailed'), ok ? 'success' : 'error')
   }
 
   function handleChange(updated: CustomShortcut) {
@@ -253,7 +258,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
   }
 
   async function handleDelete({ id, label, path }: CustomShortcut) {
-    if (!(await confirm({ title: 'Delete this shortcut?', message: `The shortcut "${label || path}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    if (!(await confirm({ title: t('siteControls.customShortcuts.deleteTitle'), message: t('siteControls.customShortcuts.deleteMessage', { name: label || path }), confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     const next = shortcuts.filter(s => s.id !== id)
     setShortcuts(next)
     persist(next)
@@ -280,7 +285,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
   return (
     <div className="space-y-2">
       {shortcuts.length === 0 && (
-        <p className="text-xs text-foreground-muted px-1">No custom shortcuts yet. Add one below.</p>
+        <p className="text-xs text-foreground-muted px-1">{t('siteControls.customShortcuts.empty')}</p>
       )}
       {shortcuts.map(s => (
         <ShortcutRow
@@ -295,7 +300,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
       ))}
       {shortcuts.some(s => !parseStored(s.combo).key) && (
         <p className="text-xs text-amber-600 dark:text-amber-400 px-1">
-          ⚠ Some shortcuts have no key set — click the key field and press a letter or number to activate them.
+          {t('siteControls.customShortcuts.noKey')}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 pt-1">
@@ -306,7 +311,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
           onKeyDown={e => {
             if (e.key === 'Enter') handleAdd()
           }}
-          placeholder="Label"
+          placeholder={t('siteControls.customShortcuts.label')}
           className="w-full sm:w-36 px-3 h-control-sm text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <input
@@ -327,7 +332,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
           onKeyDown={e => {
             if (e.key === 'Enter') handleAdd()
           }}
-          placeholder="/admin/... or paste full URL"
+          placeholder={t('siteControls.customShortcuts.path')}
           className="flex-1 min-w-0 px-3 h-control-sm text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 font-mono"
         />
         <button
@@ -336,7 +341,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
           onClick={handleAdd}
           className="shrink-0 px-3 h-control-sm whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white hover:bg-accent-600 disabled:opacity-50 transition-colors"
         >
-          Add
+          {tc('actions.add')}
         </button>
       </div>
     </div>

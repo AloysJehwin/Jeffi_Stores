@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
@@ -14,18 +15,6 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 // (products.inventory_sync), so entering that mode warns first and the save switches stock sync on for all of them.
 
 type Status = 'pending' | 'confirmed' | 'processing'
-
-const STATUS_OPTIONS: { value: Status; label: string }[] = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'confirmed', label: 'Confirmed' },
-  { value: 'processing', label: 'Processing' },
-]
-
-const STATUS_HINT: Record<Status, string> = {
-  pending: 'Paid and cash-on-delivery orders wait for you to confirm them.',
-  confirmed: 'Orders confirm on payment or COD; you move them to processing, which checks and deducts stock.',
-  processing: 'Orders move to processing by themselves once confirmed.',
-}
 
 async function save(key: string, value: string): Promise<{ ok: boolean; error?: string; switched?: number }> {
   const res = await fetch('/api/admin/settings', {
@@ -58,6 +47,13 @@ export default function OrderFlowControls({
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const statusOptions: { value: Status; label: string }[] = [
+    { value: 'pending', label: tc('status.pending') },
+    { value: 'confirmed', label: t('siteControls.orderFlow.confirmed') },
+    { value: 'processing', label: tc('status.processing') },
+  ]
   const [status, setStatus] = useState<Status>(initialStatus)
   const [validation, setValidation] = useState(initialValidation)
   const [autoAwb, setAutoAwb] = useState(initialAutoAwb)
@@ -69,9 +65,9 @@ export default function OrderFlowControls({
   async function confirmStockSync(next: { status: Status; validation: boolean }): Promise<boolean> {
     if (!(next.status === 'processing' && next.validation) || strict || withoutSync === 0) return true
     return confirm({
-      title: 'Switch on stock sync for every product?',
-      message: `Orders will move to processing on their own and their stock is deducted at once, so the storefront has to show real stock. Stock sync will be switched on for the ${withoutSync} product${withoutSync === 1 ? '' : 's'} that have it off: their In stock / Out of stock label will follow their units, and checkout will refuse more than is in stock.`,
-      confirmLabel: 'Switch on and save',
+      title: t('siteControls.orderFlow.confirmTitle'),
+      message: t('siteControls.orderFlow.confirmMessage', { count: withoutSync }),
+      confirmLabel: t('siteControls.orderFlow.confirmLabel'),
     })
   }
 
@@ -81,10 +77,10 @@ export default function OrderFlowControls({
     setBusy(null)
     if (!r.ok) {
       revert()
-      showToast(r.error || 'Failed to save', 'error')
+      showToast(r.error || t('siteControls.toast.saveFailed'), 'error')
       return
     }
-    showToast(r.switched ? `${label} saved. Stock sync switched on for ${r.switched} product${r.switched === 1 ? '' : 's'}.` : `${label} saved`, 'success')
+    showToast(r.switched ? t('siteControls.orderFlow.savedSwitched', { label, count: r.switched }) : t('siteControls.orderFlow.saved', { label }), 'success')
     router.refresh()
   }
 
@@ -93,19 +89,19 @@ export default function OrderFlowControls({
     const s = next as Status
     if (!(await confirmStockSync({ status: s, validation }))) return
     setStatus(s)
-    await apply('order_default_status', s, 'Status of a new order', () => setStatus(prev))
+    await apply('order_default_status', s, t('siteControls.orderFlow.status'), () => setStatus(prev))
   }
 
   async function onValidation(next: boolean) {
     if (validationLocked) return
     if (!(await confirmStockSync({ status, validation: next }))) return
     setValidation(next)
-    await apply('feature_inventory_validation_enabled', next ? 'true' : 'false', 'Stock validation', () => setValidation(!next))
+    await apply('feature_inventory_validation_enabled', next ? 'true' : 'false', t('siteControls.orderFlow.validation'), () => setValidation(!next))
   }
 
   async function onAutoAwb(next: boolean) {
     setAutoAwb(next)
-    await apply('feature_auto_awb_enabled', next ? 'true' : 'false', 'Automatic shipment', () => setAutoAwb(!next))
+    await apply('feature_auto_awb_enabled', next ? 'true' : 'false', t('siteControls.orderFlow.autoShipment'), () => setAutoAwb(!next))
   }
 
   async function syncAll() {
@@ -113,8 +109,8 @@ export default function OrderFlowControls({
     const res = await fetch('/api/admin/settings/stock-sync', { method: 'POST', credentials: 'include' }).catch(() => null)
     const data = await res?.json().catch(() => ({}))
     setBusy(null)
-    if (!res?.ok) return showToast(data?.error || 'Could not switch on stock sync', 'error')
-    showToast(`Stock sync switched on for ${data.switched} product${data.switched === 1 ? '' : 's'}.`, 'success')
+    if (!res?.ok) return showToast(data?.error || t('siteControls.orderFlow.syncFailed'), 'error')
+    showToast(t('siteControls.orderFlow.switched', { count: data.switched }), 'success')
     router.refresh()
   }
 
@@ -126,19 +122,20 @@ export default function OrderFlowControls({
     <div className="space-y-3">
       <div className={row}>
         <div className="min-w-0">
-          <p className={title}>Status of a new order</p>
-          <p className={hint}>{STATUS_HINT[status]}</p>
+          <p className={title}>{t('siteControls.orderFlow.status')}</p>
+          {/* i18n-keys: admin.core.siteControls.orderFlow.hints.* */}
+          <p className={hint}>{t(`siteControls.orderFlow.hints.${status}`)}</p>
         </div>
-        <AdminSelect className="shrink-0" value={status} options={STATUS_OPTIONS} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel="Status of a new order" />
+        <AdminSelect className="shrink-0" value={status} options={statusOptions} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel={t('siteControls.orderFlow.status')} />
       </div>
 
       <div className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
         <div className="min-w-0">
-          <p className={title}>Stock validation</p>
+          <p className={title}>{t('siteControls.orderFlow.validation')}</p>
           <p className={hint}>
             {validationLocked && validationLockedHint
               ? validationLockedHint
-              : 'Moving an order to processing checks and deducts its stock. Offline orders with too little stock are saved as drafts.'}
+              : t('siteControls.orderFlow.validationHint')}
           </p>
         </div>
         <Toggle checked={validation} onChange={onValidation} disabled={!!busy || validationLocked || !canWrite} />
@@ -146,8 +143,8 @@ export default function OrderFlowControls({
 
       <div className={row}>
         <div className="min-w-0">
-          <p className={title}>Create the shipment automatically</p>
-          <p className={hint}>When an order reaches processing, register it with Delhivery (AWB) from the default pickup location. If that fails, the order stays in processing and you get a task.</p>
+          <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
+          <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
         </div>
         <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
       </div>
@@ -159,18 +156,18 @@ export default function OrderFlowControls({
           }`}
         >
           {!validation ? (
-            <p className="text-foreground-secondary">Stock validation is off, so orders move to processing without a stock check, and nothing is deducted. Each product&apos;s own stock sync setting decides what the storefront shows.</p>
+            <p className="text-foreground-secondary">{t('siteControls.orderFlow.validationOff')}</p>
           ) : withoutSync === 0 ? (
             <>
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
-              <p className="text-foreground-secondary">Stock sync is on for every product: the storefront shows real stock, checkout refuses more than is in stock and each order&apos;s stock is deducted when it is placed.</p>
+              <p className="text-foreground-secondary">{t('siteControls.orderFlow.allSynced')}</p>
             </>
           ) : (
             <>
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-foreground">
-                  {withoutSync} product{withoutSync === 1 ? ' has' : 's have'} stock sync off, so the storefront may show them in stock when they aren&apos;t. Orders for them can stay confirmed with a task when stock runs short.
+                  {t('siteControls.orderFlow.unsynced', { count: withoutSync })}
                 </p>
                 {canWrite && (
                   <button
@@ -179,7 +176,7 @@ export default function OrderFlowControls({
                     disabled={!!busy}
                     className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
                   >
-                    {busy === 'sync' ? 'Switching on…' : 'Switch on for every product'}
+                    {busy === 'sync' ? t('siteControls.orderFlow.switchingOn') : t('siteControls.orderFlow.switchOnAll')}
                   </button>
                 )}
               </div>

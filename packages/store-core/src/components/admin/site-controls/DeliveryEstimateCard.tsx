@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatDate } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -19,17 +21,11 @@ type Preview = {
   edd: string
 }
 
-const DAY_FIELDS: Array<{ key: keyof EddSettings; label: string; hint: string }> = [
-  { key: 'handlingDays', label: 'Handling / dispatch', hint: 'Minimum days before an order ships.' },
-  { key: 'sameCityDays', label: 'Same city', hint: 'First 3 pincode digits match the warehouse.' },
-  { key: 'sameRegionDays', label: 'Same region', hint: 'Same 2-digit postal circle as the warehouse.' },
-  { key: 'metroDays', label: 'Metro', hint: 'Destination prefix is in the metro list below.' },
-  { key: 'restDays', label: 'Rest of India', hint: 'Everything else.' },
-  { key: 'remoteDays', label: 'Remote areas', hint: 'North-East, J&K / Ladakh, Andaman & Nicobar, Lakshadweep.' },
-]
+// Label and hint: admin.core.siteControls.estimate.fields.<key>.
+const DAY_FIELDS: Array<keyof EddSettings> = ['handlingDays', 'sameCityDays', 'sameRegionDays', 'metroDays', 'restDays', 'remoteDays']
 
-const fmt = (d: string) =>
-  new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', {
+const fmt = (d: string, locale: string) =>
+  formatDate(d + 'T00:00:00Z', locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -43,6 +39,9 @@ const inputCls =
 export default function DeliveryEstimateCard() {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [settings, setSettings] = useState<EddSettings | null>(null)
   const [defaults, setDefaults] = useState<EddSettings | null>(null)
   const [metroText, setMetroText] = useState('')
@@ -56,7 +55,7 @@ export default function DeliveryEstimateCard() {
 
   useEffect(() => {
     fetch('/api/admin/edd-settings', { credentials: 'include' })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('Failed to load'))))
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(t('siteControls.estimate.loadFailed')))))
       .then(d => {
         setSettings(d.settings)
         setDefaults(d.defaults)
@@ -65,7 +64,7 @@ export default function DeliveryEstimateCard() {
         setWarehouse(d.defaultWarehouse ?? '')
       })
       .catch(e => setError(e.message))
-  }, [])
+  }, [t])
 
   const draft = (): EddSettings | null =>
     settings && {
@@ -84,7 +83,7 @@ export default function DeliveryEstimateCard() {
       setPreviewError('')
       return
     }
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const res = await fetch('/api/admin/edd-settings/preview', {
         method: 'POST',
         credentials: 'include',
@@ -97,10 +96,10 @@ export default function DeliveryEstimateCard() {
         setPreviewError('')
       } else {
         setPreview(null)
-        setPreviewError(d?.error || 'Preview unavailable')
+        setPreviewError(d?.error || t('siteControls.estimate.previewUnavailable'))
       }
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin, settings, metroText, warehouse])
 
@@ -119,9 +118,9 @@ export default function DeliveryEstimateCard() {
     if (res?.ok && d?.settings) {
       setSettings(d.settings)
       setMetroText(d.settings.metroPrefixes.join(', '))
-      showToast('Saved', 'success')
+      showToast(tc('status.saved'), 'success')
     } else {
-      showToast(d?.error || 'Failed to save', 'error')
+      showToast(d?.error || t('siteControls.toast.saveFailed'), 'error')
     }
   }
 
@@ -133,8 +132,8 @@ export default function DeliveryEstimateCard() {
 
   return (
     <SectionCard
-      title="Delivery estimate"
-      description="How the expected delivery date is calculated at checkout, on product pages and on each order. Once Delhivery reports its own expected date for a shipment, that date replaces this estimate."
+      title={t('siteControls.estimate.title')}
+      description={t('siteControls.estimate.description')}
       columns
     >
       {error && (
@@ -146,43 +145,44 @@ export default function DeliveryEstimateCard() {
         <>
           <FullSpan>
             <AdminSelect
-              label="Default warehouse"
-              hint="Ship-from origin for the estimate (also the default Delhivery pickup location)."
+              label={t('siteControls.estimate.warehouse')}
+              hint={t('siteControls.estimate.warehouseHint')}
               value={warehouse}
               disabled={!canWrite || warehouses.length === 0}
               options={warehouses.map(w => ({
                 value: w.name,
-                label: `${w.name} — ${w.pin || 'no pincode'}${w.city ? `, ${w.city}` : ''}`,
+                label: `${w.name} — ${w.pin || t('siteControls.estimate.noPincode')}${w.city ? `, ${w.city}` : ''}`,
               }))}
               onChange={setWarehouse}
             />
           </FullSpan>
-          {DAY_FIELDS.map(f => (
-            <div key={f.key}>
+          {/* i18n-keys: admin.core.siteControls.estimate.fields.* */}
+          {DAY_FIELDS.map(key => (
+            <div key={key}>
               <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
-                <span className="text-sm font-medium text-foreground shrink-0">{f.label}</span>
-                <span title={f.hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{f.hint}</span>
+                <span className="text-sm font-medium text-foreground shrink-0">{t(`siteControls.estimate.fields.${key}.label`)}</span>
+                <span title={t(`siteControls.estimate.fields.${key}.hint`)} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{t(`siteControls.estimate.fields.${key}.hint`)}</span>
               </label>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
                   min={0}
-                  max={f.key === 'handlingDays' ? 30 : 60}
-                  value={settings[f.key] as number}
+                  max={key === 'handlingDays' ? 30 : 60}
+                  value={settings[key] as number}
                   disabled={!canWrite}
                   onChange={e =>
-                    setSettings({ ...settings, [f.key]: Math.max(0, Math.round(Number(e.target.value) || 0)) })
+                    setSettings({ ...settings, [key]: Math.max(0, Math.round(Number(e.target.value) || 0)) })
                   }
                   className={inputCls}
                 />
-                <span className="text-sm text-foreground-muted">days</span>
+                <span className="text-sm text-foreground-muted">{t('siteControls.estimate.days')}</span>
               </div>
             </div>
           ))}
           <FullSpan>
             <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
-              <span className="text-sm font-medium text-foreground shrink-0">Metro pincode prefixes</span>
-              <span title="First 3 digits, comma or space separated." className="text-xs text-foreground-muted truncate max-md:whitespace-normal">First 3 digits, comma or space separated.</span>
+              <span className="text-sm font-medium text-foreground shrink-0">{t('siteControls.estimate.metroPrefixes')}</span>
+              <span title={t('siteControls.estimate.metroPrefixesHint')} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{t('siteControls.estimate.metroPrefixesHint')}</span>
             </label>
             <textarea
               rows={3}
@@ -195,8 +195,8 @@ export default function DeliveryEstimateCard() {
           <FullSpan>
             <div className="flex items-center justify-between gap-4">
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-foreground">Skip Sundays</span>
-                <span className="block text-xs text-foreground-muted">Do not count Sundays as delivery days.</span>
+                <span className="block text-sm font-medium text-foreground">{t('siteControls.estimate.skipSundays')}</span>
+                <span className="block text-xs text-foreground-muted">{t('siteControls.estimate.skipSundaysHint')}</span>
               </span>
               <Toggle
                 checked={settings.skipSundays}
@@ -207,23 +207,29 @@ export default function DeliveryEstimateCard() {
           </FullSpan>
           <FullSpan>
             <div className="pt-3 border-t border-border-default">
-              <p className="text-sm font-medium text-foreground mb-1">Preview</p>
+              <p className="text-sm font-medium text-foreground mb-1">{t('siteControls.estimate.preview')}</p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <input
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="Destination pincode"
+                  placeholder={t('siteControls.estimate.pincode')}
                   value={pin}
                   onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
                   className={`${inputCls} sm:w-48`}
                 />
                 {preview && (
                   <p className="text-sm text-foreground">
-                    <span className="font-semibold">{preview.zoneLabel}</span>
-                    {preview.state ? ` (${preview.state})` : ''} · {preview.handlingDays} handling +{' '}
-                    {preview.transitDays} transit = {preview.totalDays} days ·{' '}
-                    <span className="font-semibold">{fmt(preview.edd)}</span>
-                    <span className="text-foreground-muted"> from {preview.originPin}</span>
+                    {t.rich('siteControls.estimate.result', {
+                      zone: preview.zoneLabel,
+                      state: preview.state ? ` (${preview.state})` : '',
+                      handling: preview.handlingDays,
+                      transit: preview.transitDays,
+                      total: preview.totalDays,
+                      date: fmt(preview.edd, locale),
+                      origin: preview.originPin,
+                      b: chunks => <span className="font-semibold">{chunks}</span>,
+                      muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                    })}
                   </p>
                 )}
                 {previewError && <p className="text-sm text-red-500">{previewError}</p>}
@@ -239,14 +245,14 @@ export default function DeliveryEstimateCard() {
                   disabled={saving}
                   className="px-4 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : 'Save'}
+                  {saving ? t('siteControls.estimate.saving') : tc('actions.save')}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
                   className="px-4 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-surface-secondary hover:bg-surface-secondary/70 text-foreground"
                 >
-                  Reset to defaults
+                  {t('siteControls.estimate.reset')}
                 </button>
               </div>
             </FullSpan>

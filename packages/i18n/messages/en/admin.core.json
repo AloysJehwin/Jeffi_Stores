@@ -1,1 +1,790 @@
-{}
+{
+  "controls": {
+    "title": "Product Controls",
+    "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes derive from MRP (Ex-GST); GST, selling price and discount recalculate automatically.",
+    "eg": "e.g. {value}",
+    "groups": {
+      "pricing": "Pricing",
+      "attributes": "Attributes",
+      "logistics": "Logistics",
+      "tax": "Tax",
+      "visibility": "Visibility",
+      "media": "Media"
+    },
+    "ops": {
+      "inflate_price": "Inflate Price",
+      "set_discount": "Set Discount %",
+      "set_mrp_ex_gst": "Set MRP (Ex-GST)",
+      "set_tax_class": "Set Tax Class",
+      "set_condition": "Set Condition",
+      "set_shipping_class": "Set Shipping Class",
+      "set_handling_days": "Set Handling Days",
+      "set_warranty_months": "Set Warranty Months",
+      "set_target_gender": "Set Target Gender",
+      "set_grade": "Set Grade",
+      "set_hsn_code": "Set HSN Code",
+      "set_country_of_origin": "Set Country of Origin",
+      "set_featured": "Set Featured",
+      "set_searchable": "Set Searchable",
+      "set_active": "Set Active/Inactive",
+      "set_selling_unit": "Set Selling Unit",
+      "set_images": "Replace Images"
+    },
+    "options": {
+      "set_tax_class": {
+        "standard": "Standard",
+        "reduced": "Reduced",
+        "zero": "Zero",
+        "exempt": "Exempt"
+      },
+      "set_condition": {
+        "new": "New",
+        "used": "Used",
+        "refurbished": "Refurbished"
+      },
+      "set_shipping_class": {
+        "standard": "Standard",
+        "express": "Express",
+        "freight": "Freight"
+      },
+      "set_target_gender": {
+        "unisex": "Unisex",
+        "male": "Male",
+        "female": "Female"
+      },
+      "set_featured": {
+        "true": "Yes — Featured",
+        "false": "No — Not Featured"
+      },
+      "set_searchable": {
+        "true": "Yes — Searchable",
+        "false": "No — Hidden from search"
+      },
+      "set_active": {
+        "true": "Active",
+        "false": "Inactive (delisted)"
+      }
+    },
+    "opUnits": {
+      "days": "days",
+      "months": "months"
+    },
+    "dimensions": {
+      "count": "Count / Pieces",
+      "length": "Length",
+      "area": "Area",
+      "volume": "Volume",
+      "weight": "Weight",
+      "custom": "Custom"
+    },
+    "filter": {
+      "title": "Filter products",
+      "clearAll": "Clear all",
+      "search": "Search by name or SKU...",
+      "category": "Category",
+      "brand": "Brand",
+      "status": "Status",
+      "activeAndInactive": "Active and inactive",
+      "stock": "Stock",
+      "lowStock": "Low Stock",
+      "outOfStock": "Out of Stock"
+    },
+    "select": {
+      "title": "Select products",
+      "selected": "{selected} of {total} selected",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect All",
+      "grade": "Grade: {grade}",
+      "priceOff": "{price} ex-GST · {discount}% off",
+      "priceVariant": "{price} ex-GST (variant)",
+      "priceVariants": "{min}–{max} ex-GST (variants)"
+    },
+    "operation": {
+      "title": "Choose operation",
+      "selectFirst": "Select products first",
+      "label": "Operation",
+      "choose": "Choose operation…",
+      "value": "Value",
+      "select": "Select…",
+      "replacing": "Replacing images…",
+      "applying": "Applying…",
+      "applyTo": "Apply to {count, plural, one {{count} product} other {{count} products}}",
+      "progress": "Replacing image #{slot}… {done} of {total}",
+      "progressSkipped": "Replacing image #{slot}… {done} of {total} · {skipped} skipped",
+      "inflateHint": "Increases MRP (Ex-GST) by the given %, then recalculates MRP incl. GST, selling price (Ex-GST), and selling price incl. GST using each product's existing discount % and GST rate.",
+      "discountHint": "Sets the discount % and recalculates selling prices from the existing MRP (Ex-GST).",
+      "mrpHint": "Sets a flat MRP (Ex-GST) for all selected products and recalculates all derived prices. Use for products with a fixed price.",
+      "lastChange": "Last change: {label}",
+      "undo": "Undo",
+      "undoing": "Undoing…"
+    },
+    "unit": {
+      "dimension": "Dimension",
+      "name": "Unit name *",
+      "namePlaceholder": "e.g. carton",
+      "pickFromList": "Pick from list",
+      "pick": "— pick —",
+      "custom": "Custom…",
+      "perUnitLocked": "Pcs per unit (locked)",
+      "perUnit": "Pcs per unit *",
+      "predefined": "Predefined — value is fixed",
+      "fixed": "(fixed)",
+      "displayLabel": "Display label",
+      "displayPlaceholder": "e.g. Box of 100",
+      "minQty": "Min qty *",
+      "maxQty": "Max qty (blank = unlimited)",
+      "stepLocked": "Qty step (locked to 1)",
+      "step": "Qty step *",
+      "measurements": "Measurements",
+      "unit": "Unit",
+      "weight": "Weight *",
+      "length": "Length *",
+      "width": "Width *",
+      "height": "Height *",
+      "fallback": "unit",
+      "inherit": "Inherit to all active variants",
+      "inheritOn": "Unit row upserted on product + all active variants",
+      "inheritOff": "Product-level only"
+    },
+    "images": {
+      "badType": "\"{name}\" — only JPEG, PNG, WebP allowed.",
+      "tooBig": "\"{name}\" exceeds the 5MB limit.",
+      "slot": "Replace image #",
+      "slotOption": "Image {number}",
+      "slotPrimary": "Image {number} (primary)",
+      "slotHint": "Products without this slot are skipped.",
+      "newImage": "New image",
+      "upload": "Upload",
+      "gallery": "Gallery",
+      "aiImage": "AI image",
+      "uploadedFile": "Uploaded file",
+      "fromGallery": "From gallery",
+      "clickToAdd": "Click to add an image",
+      "formats": "JPEG · PNG · WebP · up to 5MB",
+      "chooseFromGallery": "Choose from gallery",
+      "reuse": "Reuse an existing uploaded image",
+      "altText": "Alt text",
+      "optional": "(optional)",
+      "altPlaceholder": "Describes the image for accessibility & SEO",
+      "replaceHint": "Replaces image #{slot} on the selected products with this image. Other images are untouched. Undoable from History.",
+      "replaceHintPrimary": "Replaces image #{slot} on the selected products with this image and makes it the primary image. Other images are untouched. Undoable from History."
+    },
+    "confirm": {
+      "applyTitle": "Apply: {label}?",
+      "imageMessage": "This will replace image #{slot} on the selected products with the uploaded image (products without that image slot are skipped). Undoable from History. Continue?",
+      "updateMessage": "This will update {count, plural, one {{count} product} other {{count} products}}. Are you sure?",
+      "yesApply": "Yes, apply",
+      "undoTitle": "Undo operation?",
+      "undoMessage": "This will restore the before-values for \"{label}\" across all affected products.",
+      "yesUndo": "Yes, undo"
+    },
+    "result": {
+      "applied": "{label} applied to {count, plural, one {{count} product} other {{count} products}}.",
+      "appliedSkipped": "{label} applied to {count, plural, one {{count} product} other {{count} products}} ({skipped} skipped — no image in that slot).",
+      "rolledBack": "Rolled back \"{label}\" — {count, plural, one {{count} product} other {{count} products}} restored."
+    },
+    "errors": {
+      "load": "Failed to load",
+      "imageUpdate": "Image update failed",
+      "rollback": "Rollback failed"
+    },
+    "empty": {
+      "noMatch": "No active products match the current filters.",
+      "title": "Add one or more filters above to load products.",
+      "example": "Example: filter by <b>Grade = 12.9</b>, select all, then apply <b>Inflate Price +5%</b>."
+    },
+    "history": {
+      "title": "Operation History",
+      "refresh": "Refresh",
+      "loading": "Loading…",
+      "none": "No operations recorded yet.",
+      "image": "image #{slot}",
+      "products": "{count, plural, one {{count} product} other {{count} products}}",
+      "variants": "{count, plural, one {{count} variant} other {{count} variants}}",
+      "subVariants": "{count, plural, one {{count} sub-variant} other {{count} sub-variants}}",
+      "variantUnits": "{count, plural, one {{count} variant unit} other {{count} variant units}}",
+      "rolledBack": "Rolled back",
+      "rollback": "Rollback",
+      "alsoRestores": "Rollback also restores {summary}.",
+      "noun": "operations"
+    }
+  },
+  "siteControls": {
+    "title": "Site Controls",
+    "description": "One place to control your store: branding, contact info, feature toggles, delivery rules and storefront content. Changes take effect within 30 seconds.",
+    "eg": "e.g. {value}",
+    "tabs": {
+      "store": "Store",
+      "payments": "Payments & tax",
+      "orders": "Orders & delivery",
+      "notifications": "Notifications",
+      "customers": "Customers",
+      "storefront": "Storefront",
+      "signIn": "Sign-in methods",
+      "dailyEmail": "Daily email",
+      "ai": "AI & shortcuts"
+    },
+    "identity": {
+      "title": "Store Identity",
+      "description": "Name, logo and contact details used across the site, emails, invoices and documents.",
+      "faviconAlt": "Favicon",
+      "favicon": "Favicon URL",
+      "faviconHint": "Shown in the browser tab. Defaults to your logo until you set a dedicated icon.",
+      "name": "Store name",
+      "nameHint": "Shown in the header, footer, emails ('{'store_name'}') and page titles.",
+      "namePlaceholder": "Your store name",
+      "email": "Contact email",
+      "phone": "Contact phone",
+      "web": "Website URL",
+      "webHint": "Customer-facing site URL used in emails ('{'store_web'}').",
+      "accent": "Email accent colour",
+      "accentHint": "Buttons and links in every email; the logo above heads them.",
+      "tagline": "Tagline",
+      "taglineHint": "Under your logo and in the browser tab.",
+      "taglinePlaceholder": "Handwoven silk from Kanchipuram",
+      "hours": "Business hours",
+      "hoursHint": "Shown on the Support page. One per line, e.g. Mon – Fri: 9 AM – 7 PM."
+    },
+    "social": {
+      "title": "WhatsApp & social links",
+      "description": "Shown on your site so customers can message and follow you. Paste a profile link or type the handle; leave a field empty to hide it.",
+      "whatsapp": "WhatsApp number",
+      "whatsappHint": "With the country code."
+    },
+    "legal": {
+      "title": "Legal & Banking",
+      "description": "Business identity and bank details printed on invoices, quotations and purchase orders.",
+      "legalName": "Legal name",
+      "tradeName": "Trade name",
+      "address": "Registered address",
+      "city": "City",
+      "pincode": "Pincode",
+      "state": "State",
+      "stateCode": "State code",
+      "stateCodeHint": "GST state code (e.g. 22 = Chhattisgarh). Used for CGST/SGST vs IGST determination.",
+      "invoicePrefix": "Invoice number prefix",
+      "sealAlt": "Seal",
+      "seal": "Seal / signature URL",
+      "sealHint": "Printed in the Authorised Signatory box on invoices and on your policy PDFs.",
+      "accountHolder": "Account holder name",
+      "bankName": "Bank name",
+      "accountNumber": "Account number",
+      "ifsc": "IFSC code",
+      "branch": "Branch"
+    },
+    "payments": {
+      "title": "Payments & Tax",
+      "description": "Toggle online payments and GST. These affect checkout and invoicing — verify after changing.",
+      "razorpay": "Online payments (Razorpay)",
+      "razorpayHint": "When off, online card/UPI payment is hidden at checkout. Customers can still use COD if enabled.",
+      "upi": "UPI payments",
+      "upiHint": "Shows a UPI section at checkout and on order payments. Paid through PhonePe, or to your UPI ID with staff confirming the UTR, as set for your store.",
+      "cod": "Cash on delivery (COD)",
+      "codHint": "Site-level COD switch. COD is offered only when this is on AND the product itself allows COD. When off, COD is hidden everywhere.",
+      "codLock": "COD needs your own Delhivery account. Connect one in onboarding or on the Delhivery page to enable it.",
+      "gst": "GST calculation",
+      "gstHint": "When off, orders and invoices are created without tax lines.",
+      "surchargeFlat": "COD surcharge (flat)",
+      "surchargePct": "COD surcharge (percentage)"
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Order lifecycle rules.",
+      "minAmount": "Minimum order amount",
+      "minAmountHint": "Minimum cart subtotal required to checkout. 0 disables.",
+      "autoCancel": "Auto-cancel unpaid orders after",
+      "minutes": "min",
+      "returnCharge": "Return standard charge",
+      "returnChargeHint": "Flat fee deducted from a return refund (covers reverse pickup). Net refund = returned value − this, floored at 0.",
+      "validationLock": "Requires Growth plan — stock validation is disabled for Basic plan."
+    },
+    "delivery": {
+      "title": "Delivery & Shipping",
+      "description": "Free-delivery thresholds, shipping charge caps and default weights. The default warehouse origin and pickup identity are below (also editable under Delhivery).",
+      "ratePerKg": "Shipping rate per kg",
+      "ratePerKgHint": "Leave 0 to charge the live Delhivery rate. Set a value to price shipping as rate × charged weight instead, where charged weight is the greater of actual and volumetric weight. Still bounded by the min/max charge below.",
+      "freeCeiling": "Free-weight ceiling",
+      "freeCeilingHint": "Weight below which the free-shipping threshold applies.",
+      "minCharge": "Minimum shipping charge",
+      "minChargeHint": "Floor applied to computed shipping (0 = none).",
+      "maxCharge": "Maximum shipping charge",
+      "maxChargeHint": "Cap applied to computed shipping (0 = none).",
+      "productWeight": "Default product weight",
+      "productWeightHint": "Assumed weight for products with no weight set.",
+      "lowWeight": "Default weight (low-weight items)",
+      "lowWeightHint": "Used when a product's weight is 50g or less, so under-weighed items still price against a realistic parcel."
+    },
+    "warehouse": {
+      "title": "Default warehouse",
+      "description": "The default ship-from warehouse. Its pincode is the origin the buyer delivery charge and expected-delivery date are computed against. Shared with the Delhivery page.",
+      "location": "Pickup location name",
+      "locationHint": "Registered Delhivery pickup location name.",
+      "seller": "Seller name",
+      "sellerHint": "Seller/return name on shipments.",
+      "address": "Pickup / return address",
+      "addressHint": "Warehouse address used for pickups and returns.",
+      "phone": "Pickup / return phone",
+      "pincode": "Ship-from pincode",
+      "pincodeHint": "Origin pincode used for the Delhivery rate, shipment creation and expected-delivery date."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "SMS, WhatsApp and (for stores with a mobile app) app push channels for customer OTP, order updates and marketing. Growth plan and above.",
+      "sms": "SMS notifications",
+      "smsHint": "When off, SMS channel is hidden from signin/signup and no SMS messages are sent.",
+      "whatsapp": "WhatsApp notifications",
+      "whatsappHint": "When off, WhatsApp channel is hidden from signin/signup and no WhatsApp messages are sent.",
+      "buildId": "Store app build ID",
+      "buildIdHint": "EAS project ID of your store's mobile app. App notifications in campaigns and messaging show only once it's set.",
+      "push": "App push notifications",
+      "pushHint": "Order updates pushed to the mobile app. When off, nothing is pushed; customers still see every update in the app's inbox.",
+      "marketingPush": "Marketing push notifications",
+      "marketingPushHint": "Offers and price alerts pushed to the app. Needs app push on; each customer's own notification settings still apply.",
+      "providers": "SMS is sent through {sms} and WhatsApp through {whatsapp}. Providers are managed by the platform."
+    },
+    "customers": {
+      "title": "Customer programs",
+      "description": "Switch customer-facing reward programs on or off for the whole store.",
+      "loyalty": "Loyalty",
+      "loyaltyHint": "Customers earn points on delivered online orders, climb tiers and redeem points for coupons from a Rewards page. The first time it's switched on, past orders are counted without emailing anyone and tier-upgrade emails are switched on. Settings are under Marketing > Customer Programs.",
+      "referral": "Refer & Earn",
+      "referralHint": "Customers get a personal link and earn loyalty points when a friend's first order is delivered. Reward size and yearly limit are under Marketing > Customer Programs.",
+      "birthday": "Birthday rewards",
+      "birthdayHint": "Shows the 'add your birthday' prompt and the birthday link page, and lets the Birthday and Birthday Collection campaigns run. Each campaign is still switched on in Marketing > Campaigns; coverage is under Marketing > Customer Programs.",
+      "proLock": "Requires the Pro plan — customer reward programs are not included in Basic or Growth.",
+      "loyaltyFirst": "Turn on Loyalty first. Referral rewards are paid in loyalty points."
+    },
+    "storefront": {
+      "title": "Storefront Content",
+      "description": "Homepage layout and copy.",
+      "featured": "Featured products count",
+      "newArrivals": "New arrivals count",
+      "about": "About section copy",
+      "aboutHint": "Default story for the homepage About section; Settings > Homepage > About can replace it. Leave empty for the default.",
+      "stats": "Homepage stats (JSON)",
+      "statsHint": "Default About stats, an array like {example}; Settings > Homepage > About can replace them. Leave empty for defaults."
+    },
+    "media": {
+      "title": "Product media",
+      "description": "Upload limits in the product editor's Media tab.",
+      "perScope": "Items per product / variant / sub-variant",
+      "imageMb": "Image size (MB)",
+      "videoMb": "Video size (MB)",
+      "videoSeconds": "Video length (seconds)",
+      "documentMb": "PDF size (MB)",
+      "audioMb": "Audio size (MB)",
+      "audioSeconds": "Audio length (seconds)",
+      "modelMb": "3D model size (MB)",
+      "spinFrames": "360° frames"
+    },
+    "assistant": {
+      "title": "Admin Assistant",
+      "description": "The AI assistant in the admin panel.",
+      "dock": "Floating assistant button",
+      "dockHint": "A chat button at the bottom-right of every admin page. When off, the assistant still opens from the robot icon in the top bar.",
+      "whatsapp": "Assistant on WhatsApp",
+      "whatsappHint": "Admins message the store's WhatsApp number from the mobile they verified (Account) and the assistant answers. Changes it prepares are approved by replying YES; refunds, payments, cancellations, bulk emails and ads changes are approved in the panel only."
+    },
+    "replies": {
+      "title": "Customer replies",
+      "description": "When the store asks a customer something (an order change, a quotation or RFQ offer, an invoice or failed payment, a delay or unavailable item, a subscription renewal), they can answer by replying to the WhatsApp or email.",
+      "act": "Act on customer replies",
+      "actHint": "The AI reads the reply, links it to the order or quotation, and acts on it. Off: replies go to the support inbox only.",
+      "autoApply": "Apply clear answers automatically",
+      "autoApplyHint": "A clear yes/no on something low-risk (approving an order change with no extra payment, accepting a quotation) is applied straight away. Refunds and anything unusual always wait for an admin. Off: an admin approves every reply."
+    },
+    "summaries": {
+      "title": "AI shopping summaries",
+      "description": "Short AI lines on the product page, cart, checkout and order confirmation. Written on the server by the store's text model (Settings → Providers) and charged to the store's AI wallet like any other AI use.",
+      "hint": "Shows the AI pitch, cart insight, checkout recap and order note. Needs Storefront AI on the store's plan."
+    },
+    "shortcuts": {
+      "title": "Keyboard Shortcuts",
+      "description": "Assign a shortcut to each quick action. Choose a modifier (⌘/Ctrl, ⌘/Ctrl+Shift, or a standalone F-key), then click the key box and press any letter or number to record it.",
+      "newProduct": "New Product",
+      "cashSale": "Cash Sale",
+      "quotation": "Quotation",
+      "newPo": "New PO",
+      "orders": "Orders",
+      "packingSlips": "Packing Slips",
+      "returns": "Returns",
+      "labels": "Labels",
+      "inventory": "Inventory",
+      "coupons": "Coupons",
+      "campaign": "Campaign",
+      "financial": "Financial",
+      "customers": "Customers",
+      "reviews": "Reviews",
+      "aiAgent": "AI Agent",
+      "custom": "Custom Shortcuts"
+    },
+    "dailyEmail": {
+      "planLock": "{plan} plan",
+      "notInPlan": "Not in your plan",
+      "heading": "Daily ops email",
+      "intro": "A morning summary for your team: yesterday's numbers, what needs shipping, and anything stuck. Choose the time, the people, the sections and their order, and the documents to attach.",
+      "on": "On",
+      "off": "Off",
+      "sendAt": "Send at",
+      "sendTo": "Send to",
+      "recipients": {
+        "all": "Every active admin",
+        "roles": "Admins with these roles",
+        "admins": "Chosen admins"
+      },
+      "alsoSendTo": "Also send to (up to 10 addresses)",
+      "subject": "Subject",
+      "subjectHint": "Fills in {store}, {date}, {orders} and {revenue}.",
+      "note": "Opening note (optional)",
+      "notePlaceholder": "Shown above the sections, e.g. who to call about late orders.",
+      "sectionsHeading": "Sections, in order",
+      "sections": {
+        "ai_headline": {
+          "label": "AI headline",
+          "hint": "Two or three sentences on what matters most today."
+        },
+        "kpis": {
+          "label": "Yesterday's numbers",
+          "hint": "Revenue, orders and average order value against the 7-day average."
+        },
+        "to_ship": {
+          "label": "To ship",
+          "hint": "Confirmed and packing orders not shipped yet, the late ones first.",
+          "days": "Late after (days)"
+        },
+        "stuck": {
+          "label": "Stuck shipments",
+          "hint": "Shipped but not delivered.",
+          "days": "Stuck after (days)"
+        },
+        "pending_payments": {
+          "label": "Pending payments",
+          "hint": "Unpaid orders that are not cancelled.",
+          "days": "From the last (days)"
+        },
+        "top_products": {
+          "label": "Top products",
+          "hint": "Yesterday's best sellers by revenue.",
+          "limit": "How many"
+        },
+        "low_stock": {
+          "label": "Low stock",
+          "hint": "Active products at or below the threshold.",
+          "threshold": "At or below",
+          "limit": "How many"
+        },
+        "abandoned": {
+          "label": "Abandoned checkouts",
+          "hint": "Checkouts dropped in the last 24 hours."
+        },
+        "campaigns": {
+          "label": "Campaigns",
+          "hint": "Emails sent, opened, clicked and converted in the last 24 hours."
+        },
+        "support": {
+          "label": "Support",
+          "hint": "Open chats and customer replies waiting for an admin."
+        }
+      },
+      "moveUp": "Move {section} up",
+      "moveDown": "Move {section} down",
+      "attachHeading": "Attach for the orders waiting to ship",
+      "attachments": {
+        "labels": "Shipping labels",
+        "slips": "Packing slips",
+        "invoices": "Invoices"
+      },
+      "labelSize": "Label size",
+      "labelThermal": "4 × 6 in (thermal)",
+      "maxAttachment": "Largest attachment (MB)",
+      "attachNote": "One PDF per email. When it would be larger, the email links to Packing slips instead.",
+      "sending": "Sending…",
+      "sendTest": "Send me a test",
+      "saving": "Saving…",
+      "saved": "Daily email saved",
+      "saveFailed": "Could not save",
+      "testSent": "Test sent to {email}",
+      "testFailed": "Could not send the test",
+      "previewFailed": "Could not build the preview",
+      "preview": "Preview",
+      "previewSubject": "<muted>Subject:</muted> {subject}",
+      "previewFrame": "Daily email preview"
+    },
+    "toast": {
+      "saveFailed": "Failed to save"
+    },
+    "keys": {
+      "taken": "{combo} is already assigned to another shortcut",
+      "reserved": "{combo} is reserved by the browser — use a Shift combo or another key",
+      "modKey": "{mod} + key",
+      "modShiftKey": "{mod} + Shift + key",
+      "fOnly": "F-key only",
+      "placeholder": "key",
+      "record": "Click and press any letter or number",
+      "reservedShort": "{combo} is reserved by the browser"
+    },
+    "logo": {
+      "updated": "Logo updated",
+      "uploadFailed": "Upload failed",
+      "label": "Store Logo",
+      "help": "Shown in the site header, emails and PDFs. PNG with transparency recommended. Required — upload a replacement to change it.",
+      "alt": "Store logo",
+      "none": "No logo",
+      "uploading": "Uploading…",
+      "replace": "Replace logo",
+      "upload": "Upload logo",
+      "gallery": "Gallery"
+    },
+    "googleTag": {
+      "title": "Google tag & Ads",
+      "description": "Measure storefront traffic and purchases in Google Analytics and Google Ads. Visitors are asked for cookie consent first; tags only store cookies after they agree.",
+      "fields": {
+        "google_tag_id": {
+          "label": "Google tag ID",
+          "hint": "From Google Analytics or Google Ads > Google tag. Loads on your storefront."
+        },
+        "google_ads_conversion_id": {
+          "label": "Ads conversion ID",
+          "hint": "The AW- part of the purchase conversion send_to."
+        },
+        "google_ads_conversion_label": {
+          "label": "Ads conversion label",
+          "hint": "The part after the slash in send_to."
+        }
+      },
+      "emptyTenant": "Leave empty to load no Google tag on your store.",
+      "emptyPlatform": "Leave empty to use the platform default tag.",
+      "footer": "With both conversion fields set, every completed order sends a purchase conversion with the order number and total. Product IDs match the SKUs sent to Google Merchant Center."
+    },
+    "orderFlow": {
+      "confirmed": "Confirmed",
+      "hints": {
+        "pending": "Paid and cash-on-delivery orders wait for you to confirm them.",
+        "confirmed": "Orders confirm on payment or COD; you move them to processing, which checks and deducts stock.",
+        "processing": "Orders move to processing by themselves once confirmed."
+      },
+      "confirmTitle": "Switch on stock sync for every product?",
+      "confirmMessage": "Orders will move to processing on their own and their stock is deducted at once, so the storefront has to show real stock. Stock sync will be switched on for the {count, plural, one {{count} product} other {{count} products}} that have it off: their In stock / Out of stock label will follow their units, and checkout will refuse more than is in stock.",
+      "confirmLabel": "Switch on and save",
+      "saved": "{label} saved",
+      "savedSwitched": "{label} saved. Stock sync switched on for {count, plural, one {{count} product} other {{count} products}}.",
+      "status": "Status of a new order",
+      "validation": "Stock validation",
+      "autoShipment": "Automatic shipment",
+      "syncFailed": "Could not switch on stock sync",
+      "switched": "Stock sync switched on for {count, plural, one {{count} product} other {{count} products}}.",
+      "validationHint": "Moving an order to processing checks and deducts its stock. Offline orders with too little stock are saved as drafts.",
+      "autoAwb": "Create the shipment automatically",
+      "autoAwbHint": "When an order reaches processing, register it with Delhivery (AWB) from the default pickup location. If that fails, the order stays in processing and you get a task.",
+      "validationOff": "Stock validation is off, so orders move to processing without a stock check, and nothing is deducted. Each product's own stock sync setting decides what the storefront shows.",
+      "allSynced": "Stock sync is on for every product: the storefront shows real stock, checkout refuses more than is in stock and each order's stock is deducted when it is placed.",
+      "unsynced": "{count, plural, one {{count} product has} other {{count} products have}} stock sync off, so the storefront may show them in stock when they aren't. Orders for them can stay confirmed with a task when stock runs short.",
+      "switchingOn": "Switching on…",
+      "switchOnAll": "Switch on for every product"
+    },
+    "signIn": {
+      "intro": "How customers sign in to your storefront and business portal. With your own app for a provider, its consent screen carries your store name and logo. Email and mobile codes always stay available. Admin sign-in is not affected.",
+      "providers": {
+        "google": {
+          "blurb": "On by default. Add your own Google client so the consent screen shows your store name and logo.",
+          "steps": "Create an OAuth client ID of type Web application, set your name and logo on the consent screen, and add the redirect URIs below."
+        },
+        "facebook": {
+          "blurb": "Let customers sign in with their Facebook account through your own Meta app.",
+          "steps": "Create an app, add the Facebook Login product, and paste the redirect URIs below under Valid OAuth Redirect URIs. Switch the app to Live."
+        },
+        "apple": {
+          "blurb": "Sign in with Apple, through your own Apple Developer account.",
+          "steps": "Create a Services ID with Sign in with Apple, add your domains and the return URLs below, then create a Sign in with Apple key and download its .p8 file."
+        },
+        "github": {
+          "blurb": "Let customers sign in with their GitHub account through your own OAuth app.",
+          "steps": "Register an OAuth app with the callback URL below. An OAuth app takes one callback URL; to cover more than one host, register a GitHub App instead (it accepts several) and give it read access to email addresses."
+        }
+      },
+      "fields": {
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "appId": "App ID",
+        "appSecret": "App secret",
+        "servicesId": "Services ID",
+        "teamId": "Team ID",
+        "keyId": "Key ID",
+        "privateKey": "Private key (.p8)"
+      },
+      "on": "{provider} sign-in is on",
+      "off": "{provider} sign-in is off",
+      "removeTitle": "Remove {provider} keys?",
+      "removeMessage": "Your saved {provider} sign-in keys are deleted.",
+      "removed": "Removed",
+      "badgeOff": "Off",
+      "badgeOwn": "On, your app",
+      "badgePlatform": "On, platform app",
+      "badgeNone": "Not set up",
+      "storedKey": "Stored. Paste a new key to replace it.",
+      "storedSecret": "Stored, ends in {last4}. Type a new one to replace it.",
+      "redirectUri": "Redirect URI",
+      "redirectUris": "Redirect URIs",
+      "copyUri": "Copy redirect URI",
+      "saving": "Saving…",
+      "removeApp": "Remove app"
+    },
+    "customShortcuts": {
+      "deleteTitle": "Delete this shortcut?",
+      "deleteMessage": "The shortcut \"{name}\" is removed.",
+      "empty": "No custom shortcuts yet. Add one below.",
+      "noKey": "⚠ Some shortcuts have no key set — click the key field and press a letter or number to activate them.",
+      "label": "Label",
+      "path": "/admin/... or paste full URL"
+    },
+    "estimate": {
+      "title": "Delivery estimate",
+      "description": "How the expected delivery date is calculated at checkout, on product pages and on each order. Once Delhivery reports its own expected date for a shipment, that date replaces this estimate.",
+      "loadFailed": "Failed to load",
+      "previewUnavailable": "Preview unavailable",
+      "warehouse": "Default warehouse",
+      "warehouseHint": "Ship-from origin for the estimate (also the default Delhivery pickup location).",
+      "noPincode": "no pincode",
+      "fields": {
+        "handlingDays": {
+          "label": "Handling / dispatch",
+          "hint": "Minimum days before an order ships."
+        },
+        "sameCityDays": {
+          "label": "Same city",
+          "hint": "First 3 pincode digits match the warehouse."
+        },
+        "sameRegionDays": {
+          "label": "Same region",
+          "hint": "Same 2-digit postal circle as the warehouse."
+        },
+        "metroDays": {
+          "label": "Metro",
+          "hint": "Destination prefix is in the metro list below."
+        },
+        "restDays": {
+          "label": "Rest of India",
+          "hint": "Everything else."
+        },
+        "remoteDays": {
+          "label": "Remote areas",
+          "hint": "North-East, J&K / Ladakh, Andaman & Nicobar, Lakshadweep."
+        }
+      },
+      "days": "days",
+      "metroPrefixes": "Metro pincode prefixes",
+      "metroPrefixesHint": "First 3 digits, comma or space separated.",
+      "skipSundays": "Skip Sundays",
+      "skipSundaysHint": "Do not count Sundays as delivery days.",
+      "preview": "Preview",
+      "pincode": "Destination pincode",
+      "result": "<b>{zone}</b>{state} · {handling} handling + {transit} transit = {total} days · <b>{date}</b><muted> from {origin}</muted>",
+      "saving": "Saving…",
+      "reset": "Reset to defaults"
+    },
+    "templateVariables": {
+      "title": "Insert variables",
+      "description": "Placeholders every email composer can insert. Built-ins are filled per recipient; add your own with a fixed value.",
+      "builtIn": "Built-in",
+      "custom": "Custom",
+      "addVariable": "Add variable",
+      "none": "No custom variables yet.",
+      "empty": "empty",
+      "enabled": "Enabled",
+      "keyPlaceholder": "key (e.g. support_hours)",
+      "labelPlaceholder": "Label (e.g. Support hours)",
+      "descriptionPlaceholder": "Description (optional)",
+      "valuePlaceholder": "Value inserted into emails",
+      "keyErrors": {
+        "required": "Key is required",
+        "format": "Lowercase letters, digits and underscores only",
+        "builtIn": "That key is a built-in variable"
+      },
+      "deleteTitle": "Delete this variable?",
+      "deleteMessage": "\"{label}\" is removed, and templates that use it no longer get its value.",
+      "requestFailed": "Request failed",
+      "builtins": {
+        "customer_first_name": {
+          "label": "First name",
+          "description": "Recipient's first name (falls back to 'there')"
+        },
+        "customer_last_name": {
+          "label": "Last name",
+          "description": "Recipient's last name (empty if not on file)"
+        },
+        "customer_name": {
+          "label": "Full name",
+          "description": "Recipient's full name (first + last)"
+        },
+        "customer_email": {
+          "label": "Email",
+          "description": "Recipient's email address"
+        },
+        "store_name": {
+          "label": "Store name",
+          "description": "Configured store / business name"
+        },
+        "store_email": {
+          "label": "Store email",
+          "description": "Configured store contact email"
+        },
+        "store_phone": {
+          "label": "Store phone",
+          "description": "Configured store contact phone"
+        },
+        "store_web": {
+          "label": "Store URL",
+          "description": "Customer-facing site URL"
+        },
+        "current_year": {
+          "label": "Year",
+          "description": "Current 4-digit year"
+        },
+        "date": {
+          "label": "Today",
+          "description": "Today in DD Mon YYYY format"
+        },
+        "order_number": {
+          "label": "Order number",
+          "description": "Order number (only in order emails; empty elsewhere)"
+        }
+      }
+    }
+  },
+  "settings": {
+    "tabs": {
+      "account": "Account",
+      "security": "Account security",
+      "languages": "Languages",
+      "team": "Team",
+      "numbers": "Numbers",
+      "whatsapp": "WhatsApp",
+      "providers": "Providers",
+      "serviceAccounts": "Service accounts",
+      "cli": "CLI & tokens",
+      "audit": "Audit log"
+    }
+  },
+  "api": {
+    "common": {
+      "unauthorized": "Unauthorized",
+      "forbidden": "Insufficient permissions",
+      "notFound": "Not found",
+      "serverError": "Internal server error",
+      "draftNotFound": "Draft not found",
+      "invalidJson": "Invalid JSON",
+      "invalidRequest": "Invalid request",
+      "aiNotInPlan": "AI tools are not available for your plan",
+      "aiUnreachable": "The AI is not reachable right now; try again shortly",
+      "noFields": "No fields to update",
+      "noFile": "No file provided",
+      "unknownList": "Unknown list",
+      "unknownAction": "Unknown action",
+      "adminNotFound": "Admin not found",
+      "failed": "Failed",
+      "insightsFailed": "Failed to load insights",
+      "overviewFailed": "Failed to load overview",
+      "aiServiceError": "AI service error"
+    }
+  }
+}
