@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { ChevronUp, Pencil, ScanBarcode, Star, Trash2 } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
@@ -226,12 +228,7 @@ interface ProductFormProps {
 const UNIT_UNITS = ['pcs', 'pair', 'set', 'box', 'pack', 'roll', 'sheet']
 
 // Razorpay-backable billing intervals (no 'daily' — Razorpay needs period>=weekly).
-const SUBSCRIPTION_INTERVALS = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'yearly', label: 'Yearly' },
-]
+const SUBSCRIPTION_INTERVALS = ['weekly', 'monthly', 'quarterly', 'yearly']
 const PACKAGE_TYPES = [
   'flat_poly_auto',
   'flat_poly_s',
@@ -243,16 +240,17 @@ const PACKAGE_TYPES = [
   'corrugated_box',
   'long_tube',
 ]
-const PACKAGE_TYPE_LABELS: Record<string, string> = {
-  flat_poly_auto: 'Flat Poly (auto)',
-  flat_poly_s: 'Flat Poly S',
-  flat_poly_m: 'Flat Poly M',
-  flat_poly_l: 'Flat Poly L',
-  flat_poly_xl: 'Flat Poly XL',
-  drill_bit_tube: 'Drill Bit Tube',
-  drill_bit_set_case: 'Drill Bit Set Case',
-  corrugated_box: 'Corrugated Box',
-  long_tube: 'Long Tube / Rod',
+// Message key (productForm.packageTypes) of each package type.
+const PACKAGE_TYPE_KEYS: Record<string, string> = {
+  flat_poly_auto: 'flatPolyAuto',
+  flat_poly_s: 'flatPolyS',
+  flat_poly_m: 'flatPolyM',
+  flat_poly_l: 'flatPolyL',
+  flat_poly_xl: 'flatPolyXl',
+  drill_bit_tube: 'drillBitTube',
+  drill_bit_set_case: 'drillBitSetCase',
+  corrugated_box: 'corrugatedBox',
+  long_tube: 'longTube',
 }
 
 function getUnitOptions(_pricing_type: string) {
@@ -401,7 +399,6 @@ function lockedInputCls(baseCls: string, isLocked: boolean): string {
   return isLocked ? `${baseCls} bg-surface-secondary text-foreground-muted cursor-not-allowed` : baseCls
 }
 
-const PACKAGE_TYPE_OPTIONS = PACKAGE_TYPES.map(v => ({ value: v, label: PACKAGE_TYPE_LABELS[v] }))
 const STORED_DIMS_TYPES = ['drill_bit_tube', 'drill_bit_set_case', 'corrugated_box', 'long_tube']
 
 function exToIncl(exVal: string, rate: number): string {
@@ -422,29 +419,20 @@ function inclToEx(inclVal: string, rate: number): string {
 
 type DetailsTab = 'overview' | 'specs' | 'commercial' | 'compliance' | 'shipping' | 'digital' | 'faqs' | 'internal'
 
-const DETAILS_TABS: { id: DetailsTab; label: string }[] = [
-  { id: 'overview', label: 'Overview & usage' },
-  { id: 'specs', label: 'Specifications' },
-  { id: 'commercial', label: 'Commercial & tax' },
-  { id: 'compliance', label: 'Compliance' },
-  { id: 'shipping', label: 'Shipping & lifecycle' },
-  { id: 'digital', label: 'Digital & subscription' },
-  { id: 'faqs', label: 'FAQs' },
-  { id: 'internal', label: 'Internal' },
+const DETAILS_TABS: DetailsTab[] = [
+  'overview',
+  'specs',
+  'commercial',
+  'compliance',
+  'shipping',
+  'digital',
+  'faqs',
+  'internal',
 ]
 
 type PfTab = 'basics' | 'pricing' | 'media' | 'details' | 'seo' | 'variants' | 'subvariants' | 'units'
 
-const PF_TAB_LABELS: Record<PfTab, string> = {
-  basics: 'Basics',
-  pricing: 'Pricing & stock',
-  media: 'Images & media',
-  details: 'Details & specs',
-  seo: 'SEO',
-  variants: 'Variants',
-  subvariants: 'Sub-variants',
-  units: 'Selling units',
-}
+const PF_TABS: PfTab[] = ['basics', 'pricing', 'media', 'details', 'seo', 'variants', 'subvariants', 'units']
 
 /** Tab holding the field a validation message is about (client and server messages share prefixes). */
 function errorTab(msg: string, hasVariants: boolean): PfTab | null {
@@ -508,6 +496,32 @@ export default function ProductForm({
   mediaLimits = DEFAULT_MEDIA_LIMITS,
 }: ProductFormProps) {
   const searchParams = useSearchParams()
+  const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const fmt = createFormatters(locale)
+  const packageTypeLabel = (v: string) =>
+    // i18n-keys: admin.commerce.productForm.packageTypes.*
+    PACKAGE_TYPE_KEYS[v] ? t(`productForm.packageTypes.${PACKAGE_TYPE_KEYS[v]}`) : v
+  const packageTypeOptions = PACKAGE_TYPES.map(v => ({ value: v, label: packageTypeLabel(v) }))
+  // Stock values are stored in English; only what is shown is translated.
+  const stockText = (v: string) =>
+    v === 'In Stock'
+      ? t('productForm.stock.inStock')
+      : v === 'Low Stock'
+        ? t('productForm.stock.lowStock')
+        : v === 'Out of Stock'
+          ? t('productForm.stock.outOfStock')
+          : v
+  const stockOptions = ['In Stock', 'Low Stock', 'Out of Stock'].map(value => ({ value, label: stockText(value) }))
+  // i18n-keys: admin.commerce.productForm.intervals.*
+  const intervalOptions = SUBSCRIPTION_INTERVALS.map(value => ({ value, label: t(`productForm.intervals.${value}`) }))
+  // Translated messages carry their tab: errorTab's patterns only read the English ones (lib and server).
+  const tabHints = useRef(new Map<string, { tab: PfTab; digital: boolean }>())
+  function hinted(msg: string, tab: PfTab, digital = false): string {
+    tabHints.current.set(msg, { tab, digital })
+    return msg
+  }
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorDetails, setErrorDetails] = useState<string[]>([])
@@ -753,11 +767,10 @@ export default function ProductForm({
   async function handleDigitalToggle(next: boolean) {
     if (next && productId && !product?.is_digital) {
       const ok = await confirm({
-        title: 'Convert to a digital product?',
-        message:
-          "Its stock will be set to 0 and stock will no longer be tracked. Variants, sub-variants, selling units and shipping details will be removed. This can't be undone automatically.",
-        confirmLabel: 'Convert',
-        cancelLabel: 'Cancel',
+        title: t('productForm.confirm.digitalTitle'),
+        message: t('productForm.confirm.digitalMessage'),
+        confirmLabel: t('productForm.confirm.digitalConfirm'),
+        cancelLabel: tc('actions.cancel'),
         variant: 'danger',
       })
       if (!ok) return
@@ -790,7 +803,7 @@ export default function ProductForm({
   // Form tabs: panels stay mounted (hidden when inactive) so every field still posts and autosaves.
   const [tab, setTab] = useState<PfTab>(() => {
     const q = searchParams.get('tab') as PfTab | null
-    if (q && q in PF_TAB_LABELS) return q
+    if (q && PF_TABS.includes(q)) return q
     return searchParams.get('popup') ? 'variants' : 'basics'
   })
   const [detailsTab, setDetailsTab] = useState<DetailsTab>('overview')
@@ -831,7 +844,7 @@ export default function ProductForm({
     if (d.default_tax_class) setTaxClass(d.default_tax_class)
     if (d.default_handling_days != null) {
       setHandlingDays(String(d.default_handling_days))
-      filled.push(`${d.default_handling_days} handling days`)
+      filled.push(t('productForm.basics.handlingDaysFilled', { count: Number(d.default_handling_days) }))
     }
     if (d.default_shipping_class) setShippingClass(d.default_shipping_class)
     if (d.default_package_type) setProductPackageType(d.default_package_type)
@@ -1123,7 +1136,7 @@ export default function ProductForm({
     setAutosaveError(msg)
     // One toast per failure streak; the inline status keeps showing it.
     if (!autosaveToastShownRef.current) {
-      showToast(`Autosave failed: ${msg}. Your edits are not saved yet.`, 'error')
+      showToast(t('productForm.errors.autosaveFailed', { message: msg }), 'error')
       autosaveToastShownRef.current = true
     }
   }
@@ -1279,10 +1292,11 @@ export default function ProductForm({
       } else {
         const j = await r.json().catch(() => ({}))
         const ref = r.status >= 500 ? r.headers.get('x-trace-id') : null
-        failAutosave(`${j?.error || `HTTP ${r.status}`}${ref ? ` (ref ${ref})` : ''}`)
+        const failure = j?.error || `HTTP ${r.status}`
+        failAutosave(ref ? t('productForm.errors.withRef', { message: failure, ref }) : failure)
       }
     } catch (e: any) {
-      failAutosave(e?.message || 'network error')
+      failAutosave(e?.message || t('productForm.errors.networkError'))
     }
     serverSaveInFlight.current = false
     if (serverSavePending.current) {
@@ -1444,10 +1458,10 @@ export default function ProductForm({
       }
     } else {
       const qty = parseFloat(product?.inventory_quantity ?? '0') || 0
-      if (qty > 0) grains.push({ variant_id: null, sub_variant_id: null, label: 'Product', qty })
+      if (qty > 0) grains.push({ variant_id: null, sub_variant_id: null, label: t('productForm.bootstrap.bareProduct'), qty })
     }
     return grains
-  }, [product, liveStockGrains])
+  }, [product, liveStockGrains, t])
   const _bsStockTotal = bsGrains.reduce((s, g) => s + g.qty, 0)
   // Show the "assign existing stock" capture when the product has on-hand stock and a
   // tracking flag is on but no batches/serials exist yet.
@@ -1619,9 +1633,9 @@ export default function ProductForm({
   async function discardServerDraft() {
     if (!productId) return
     const ok = await confirm({
-      title: 'Discard draft?',
-      message: 'All unpublished changes in this draft are removed. The live product stays as it is.',
-      confirmLabel: 'Discard draft',
+      title: t('productForm.confirm.discardTitle'),
+      message: t('productForm.confirm.discardMessage'),
+      confirmLabel: t('productForm.confirm.discardConfirm'),
       variant: 'danger',
     })
     if (!ok) return
@@ -1632,13 +1646,13 @@ export default function ProductForm({
       if (r.status === 423) lock.markLocked()
       autosaveBlockedRef.current = false
       const j = await r.json().catch(() => ({}))
-      showToast(j?.error || 'Failed to discard draft', 'error')
+      showToast(j?.error || t('productForm.errors.discardDraft'), 'error')
       return
     }
     localStorage.removeItem(draftKey)
     savedRef.current = true
     dirtyRef.current = false
-    showToast('Draft discarded', 'success')
+    showToast(t('productForm.toasts.draftDiscarded'), 'success')
     router.push(ap(`/admin/products/${productId}`))
   }
 
@@ -1760,10 +1774,10 @@ export default function ProductForm({
     variants,
     subVariantsByVariant: subVariantsMap,
   })
-  const offeredIntervals = SUBSCRIPTION_INTERVALS.filter(o => subscriptionIntervals.includes(o.value))
+  const offeredIntervals = intervalOptions.filter(o => subscriptionIntervals.includes(o.value))
   const subscriptionPricesError = isSubscription
     ? sellableItems.some(item => offeredIntervals.some(o => subscriptionPriceError(item.subscriptionPrices[o.value])))
-      ? 'Fix the highlighted subscription prices'
+      ? t('productForm.errors.subscriptionPrices')
       : null
     : null
 
@@ -1863,7 +1877,7 @@ export default function ProductForm({
           setVariantImagesMap(m => ({ ...m, [variantId]: data.images || [] }))
         } else {
           const err = await res.json().catch(() => ({}))
-          setVariantImageError(err.error || `Could not load images (${res.status})`)
+          setVariantImageError(err.error || t('productForm.errors.loadImages', { status: res.status }))
         }
       }
       const svEndpoint =
@@ -1910,7 +1924,7 @@ export default function ProductForm({
   async function uploadVariantImageFile(variantId: string, file: File) {
     if (!productId) return
     if (variantId.startsWith('temp-')) {
-      setVariantImageError('Save the product first to upload variant images.')
+      setVariantImageError(t('productForm.errors.saveFirstForImages'))
       return
     }
     setVariantImageError(null)
@@ -1927,10 +1941,10 @@ export default function ProductForm({
         setVariantImagesMap(m => ({ ...m, [variantId]: [...(m[variantId] || []), data.image] }))
       } else {
         const err = await res.json().catch(() => ({}))
-        setVariantImageError(err.error || `Upload failed (${res.status})`)
+        setVariantImageError(err.error || t('productForm.errors.uploadStatus', { status: res.status }))
       }
     } catch {
-      setVariantImageError('Upload failed — network error')
+      setVariantImageError(t('productForm.errors.uploadNetwork'))
     } finally {
       setVariantImageUploading(m => ({ ...m, [variantId]: false }))
     }
@@ -2012,7 +2026,7 @@ export default function ProductForm({
           setVariantImagesMap(m => ({ ...m, [vid]: [...(m[vid] || []), data.image] }))
         } else {
           const err = await res.json().catch(() => ({}))
-          setVariantImageError(err.error || `Failed to add image (${res.status})`)
+          setVariantImageError(err.error || t('productForm.errors.addImage', { status: res.status }))
           setVariantImagePendingAdds(m => ({
             ...m,
             [vid]: Math.max(0, (m[vid] || 0) - (toAdd.length - toAdd.indexOf(galleryImageId))),
@@ -2048,11 +2062,11 @@ export default function ProductForm({
   async function uploadProductImageFile(file: File) {
     if (!useDraftImages) return
     if (productImages.length + productImagePendingAdds >= 5) {
-      setProductImageError('Maximum 5 images per product')
+      setProductImageError(t('productForm.errors.maxImages'))
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      setProductImageError(`${file.name} is too large (max 5MB per image)`)
+      setProductImageError(t('productForm.errors.imageTooLarge', { name: file.name }))
       return
     }
     setProductImageError(null)
@@ -2066,10 +2080,10 @@ export default function ProductForm({
         setProductImages(imgs => [...imgs, data.image])
       } else {
         const err = await res.json().catch(() => ({}))
-        setProductImageError(err.error || `Upload failed (${res.status})`)
+        setProductImageError(err.error || t('productForm.errors.uploadStatus', { status: res.status }))
       }
     } catch {
-      setProductImageError('Upload failed — network error')
+      setProductImageError(t('productForm.errors.uploadNetwork'))
     } finally {
       setProductImageUploading(false)
     }
@@ -2094,7 +2108,7 @@ export default function ProductForm({
           setProductImages(imgs => [...imgs, data.image])
         } else {
           const err = await res.json().catch(() => ({}))
-          setProductImageError(err.error || `Failed to add image (${res.status})`)
+          setProductImageError(err.error || t('productForm.errors.addImage', { status: res.status }))
           return
         }
       } finally {
@@ -2156,11 +2170,11 @@ export default function ProductForm({
 
   async function addSubVariant(variantId: string) {
     if (!productId) {
-      setVariantImageError('Save the product first to add sub-variants.')
+      setVariantImageError(t('productForm.errors.saveFirstForSubVariants'))
       return
     }
     if (variantId.startsWith('temp-')) {
-      setVariantImageError('Save the product first to add sub-variants for this variant.')
+      setVariantImageError(t('productForm.errors.saveFirstForVariantSubVariants'))
       return
     }
     const draft = subVariantDrafts[variantId]
@@ -2191,7 +2205,8 @@ export default function ProductForm({
     if (!res.ok) {
       const j = await res.json().catch(() => ({}))
       const ref = res.status >= 500 ? res.headers.get('x-trace-id') : null
-      const msg = `Failed to add sub-variant: ${j?.error || res.status}${ref ? ` (ref ${ref})` : ''}`
+      const failed = t('productForm.errors.addSubVariant', { message: String(j?.error || res.status) })
+      const msg = ref ? t('productForm.errors.withRef', { message: failed, ref }) : failed
       setVariantImageError(msg)
       showToast(msg, 'error')
       return
@@ -2205,7 +2220,11 @@ export default function ProductForm({
     if (!productId) return
     if (variantId.startsWith('temp-')) return
     const name = subVariantsMap[variantId]?.find(s => s.id === subId)?.sub_variant_name
-    if (!(await confirm({ title: 'Delete this sub-variant?', message: `${name ? `"${name}"` : 'This sub-variant'} is removed from the variant.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    const message = name
+      ? t('productForm.confirm.deleteSubVariantNamed', { name })
+      : t('productForm.confirm.deleteSubVariantUnnamed')
+    const title = t('productForm.confirm.deleteSubVariantTitle')
+    if (!(await confirm({ title, message, confirmLabel: tc('actions.delete'), variant: 'danger' }))) return
     const svUrl = isDraft
       ? withDraft(`/api/admin/products/${productId}/draft/sub-variants?variant_id=${variantId}`)
       : `/api/admin/products/${productId}/variants/${variantId}/sub-variants`
@@ -2216,7 +2235,8 @@ export default function ProductForm({
       body: JSON.stringify({ id: subId }),
     })
     if (!res.ok) {
-      const msg = `Failed to delete sub-variant: ${(await res.json().catch(() => ({}))).error || res.status}`
+      const reason = (await res.json().catch(() => ({}))).error || res.status
+      const msg = t('productForm.errors.deleteSubVariant', { message: String(reason) })
       setVariantImageError(msg)
       showToast(msg, 'error')
       return
@@ -2274,7 +2294,8 @@ export default function ProductForm({
       body: JSON.stringify(payload),
     })
     if (!res.ok) {
-      const msg = `Failed to save sub-variant: ${(await res.json().catch(() => ({}))).error || res.status}`
+      const reason = (await res.json().catch(() => ({}))).error || res.status
+      const msg = t('productForm.errors.saveSubVariant', { message: String(reason) })
       setVariantImageError(msg)
       showToast(msg, 'error')
       return
@@ -2326,26 +2347,29 @@ export default function ProductForm({
   const activeTab: PfTab = visibleTabs.includes(tab) ? tab : 'basics'
   const errorMessages = error ? (errorDetails.length > 0 ? errorDetails : [error]) : []
   const errorCounts: Partial<Record<PfTab, number>> = {}
+  const tabOf = (m: string) => tabHints.current.get(m)?.tab ?? errorTab(m, hasVariants)
   for (const m of errorMessages) {
-    const t = errorTab(m, hasVariants)
-    if (t) errorCounts[t] = (errorCounts[t] || 0) + 1
+    const at = tabOf(m)
+    if (at) errorCounts[at] = (errorCounts[at] || 0) + 1
   }
+  // i18n-keys: admin.commerce.productForm.tabs.*
+  const tabLabel = (id: PfTab) => t(`productForm.tabs.${id}`)
   const tabItems = visibleTabs.map(id => ({
     id,
     label: errorCounts[id] ? (
       <>
-        {PF_TAB_LABELS[id]}
+        {tabLabel(id)}
         <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">
           {errorCounts[id]}
         </span>
       </>
     ) : id === 'details' && showBootstrap ? (
       <>
-        {PF_TAB_LABELS[id]}
-        <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title="Existing stock to assign" />
+        {tabLabel(id)}
+        <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
       </>
     ) : (
-      PF_TAB_LABELS[id]
+      tabLabel(id)
     ),
   }))
 
@@ -2368,9 +2392,10 @@ export default function ProductForm({
 
   // A failed save opens the first tab holding an invalid field (the banner and toast still show).
   useEffect(() => {
-    const t = errorMessages.map(m => errorTab(m, hasVariants)).find(Boolean)
-    if (t) setTab(t)
-    if (t === 'details') setDetailsTab(errorMessages.some(m => /^subscription|cycle/i.test(m.trim())) ? 'digital' : 'specs')
+    const first = errorMessages.map(tabOf).find(Boolean)
+    if (first) setTab(first)
+    const isDigitalError = (m: string) => tabHints.current.get(m)?.digital ?? /^subscription|cycle/i.test(m.trim())
+    if (first === 'details') setDetailsTab(errorMessages.some(isDigitalError) ? 'digital' : 'specs')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error, errorDetails])
 
@@ -2411,7 +2436,8 @@ export default function ProductForm({
     setBootstrapError(null)
 
     if (isSubscription && (cyclesError || subscriptionPricesError)) {
-      reportError(`Subscription: ${cyclesError || subscriptionPricesError}`)
+      const reason = (cyclesError || subscriptionPricesError) as string
+      reportError(hinted(t('productForm.errors.subscription', { message: reason }), 'details', true))
       return
     }
 
@@ -2421,7 +2447,7 @@ export default function ProductForm({
       // looks like "nothing happened" because the button gives no feedback.
       const failBootstrap = (msg: string) => {
         setBootstrapError(msg)
-        reportError(`Assign existing stock: ${msg}`)
+        reportError(hinted(t('productForm.errors.assignStock', { message: msg }), 'details'))
       }
       const seenSerials = new Map<string, string>() // serial -> first grain label
       for (const g of bsGrains) {
@@ -2431,15 +2457,15 @@ export default function ProductForm({
         if (entry && entry.selected === false) continue
         const assignQty = entry?.assignQty ?? g.qty
         if (!(assignQty > 0)) {
-          failBootstrap(`Enter a quantity greater than 0 for "${g.label}" (or uncheck it).`)
+          failBootstrap(t('productForm.errors.quantity', { label: g.label }))
           return
         }
         if (!entry?.location) {
-          failBootstrap(`Select a shelf location for "${g.label}".`)
+          failBootstrap(t('productForm.errors.shelfLocation', { label: g.label }))
           return
         }
         if (perishable && !entry?.expiry) {
-          failBootstrap(`Expiry date is required for "${g.label}"`)
+          failBootstrap(t('productForm.errors.expiry', { label: g.label }))
           return
         }
         if (serialized) {
@@ -2447,7 +2473,7 @@ export default function ProductForm({
           const filled = serials.length
           const needed = bsSerialCount(g, assignQty)
           if (filled !== needed) {
-            failBootstrap(`Enter all ${needed} serial number${needed !== 1 ? 's' : ''} for "${g.label}"`)
+            failBootstrap(t('productForm.errors.serials', { count: needed, label: g.label }))
             return
           }
           // No two serial numbers may be identical — across every grain.
@@ -2455,9 +2481,8 @@ export default function ProductForm({
             const norm = sn.trim()
             if (!norm) continue
             if (seenSerials.has(norm)) {
-              failBootstrap(
-                `Duplicate serial number "${norm}" (used in both "${seenSerials.get(norm)}" and "${g.label}"). Serial numbers must be unique.`
-              )
+              const used = { serial: norm, first: seenSerials.get(norm) as string, second: g.label }
+              failBootstrap(t('productForm.errors.duplicateSerial', used))
               return
             }
             seenSerials.set(norm, g.label)
@@ -2483,7 +2508,7 @@ export default function ProductForm({
         errs.push(...priceErrors('Pricing', { cost: costPrice, discountPct }))
         for (const v of sellableVariants) {
           if (!v.variant_name?.trim()) {
-            if (isPublishIntent) errs.push('Variants: every variant needs a name.')
+            if (isPublishIntent) errs.push(hinted(t('productForm.errors.variantNames'), 'variants'))
             continue
           }
           errs.push(
@@ -2499,7 +2524,7 @@ export default function ProductForm({
           )
         }
         if (isPublishIntent && sellableVariants.length === 0)
-          errs.push('Variants: add at least one, or turn off variants.')
+          errs.push(hinted(t('productForm.errors.noVariants'), 'variants'))
       }
       if (errs.length > 0) {
         reportError(errs[0], [...new Set(errs)])
@@ -2529,7 +2554,8 @@ export default function ProductForm({
         })),
       })
       if (shipErr) {
-        reportError(`Shipping: ${shipErr}`)
+        const shipping = t('productForm.errors.shippingPrefixed', { message: shipErr })
+        reportError(hinted(shipping, hasVariants ? 'variants' : 'pricing'))
         return
       }
     }
@@ -2560,7 +2586,9 @@ export default function ProductForm({
           const body = await res.json().catch(() => ({}))
           // Server failures carry a trace ref: quoting it finds the request in Coroot (Logs/Tracing).
           const ref = res.status >= 500 ? res.headers.get('x-trace-id') : null
-          reportError(`Images: ${body?.error || `Failed to upload ${file.name}`}${ref ? ` (ref ${ref})` : ''}`)
+          const reason = body?.error || t('productForm.errors.uploadFile', { name: file.name })
+          const failed = t('productForm.errors.images', { message: reason })
+          reportError(hinted(ref ? t('productForm.errors.withRef', { message: failed, ref }) : failed, 'media'))
           setIsSubmitting(false)
           return
         }
@@ -2727,7 +2755,7 @@ export default function ProductForm({
       // Only register serials/batches on publish — a draft save keeps them in the
       // draft snapshot and defers actual stock creation until publish.
       if (showBootstrap && productId && isPublishIntent) await assignBootstrapStock(productId)
-      showToast(isPublishIntent ? 'Product published' : 'Draft saved', 'success')
+      showToast(isPublishIntent ? t('productForm.toasts.published') : t('productForm.toasts.draftSaved'), 'success')
       const dest = result && typeof result === 'object' && 'redirectTo' in result ? result.redirectTo : undefined
       if (dest) router.push(dest)
       else setIsSubmitting(false)
@@ -2737,7 +2765,7 @@ export default function ProductForm({
         throw err
       }
       console.error('[product-form] save failed', err)
-      reportError(err?.message || 'Failed to save product. Please try again.')
+      reportError(err?.message || t('productForm.errors.save'))
       setIsSubmitting(false)
     }
   }
@@ -2751,7 +2779,7 @@ export default function ProductForm({
     initialSnapshotRef.current = null
     autosaveBlockedRef.current = true
     if (showBootstrap && productId) await assignBootstrapStock(productId)
-    showToast('Product published', 'success')
+    showToast(t('productForm.toasts.published'), 'success')
     router.push(ap(`/admin/products/${productId}`))
   }
 
@@ -2793,20 +2821,20 @@ export default function ProductForm({
       const j = await bsRes.json().catch(() => ({}))
       if (!bsRes.ok) {
         const ref = bsRes.status >= 500 ? bsRes.headers.get('x-trace-id') : null
-        stash(
-          `Product published, but existing stock was not assigned: ${j?.error || 'serial/lot conflict'}${ref ? ` (ref ${ref})` : ''}`
-        )
+        const failed = t('productForm.errors.stockNotAssigned', {
+          message: j?.error || t('productForm.errors.serialLotConflict'),
+        })
+        stash(ref ? t('productForm.errors.withRef', { message: failed, ref }) : failed)
         return
       }
       const skipped: string[] = Array.isArray(j?.skipped) ? j.skipped : []
       if (skipped.length > 0) {
-        stash(
-          `Existing stock was not assigned for ${skipped.length} item(s): after this publish they hold stock at their variants/sub-variants instead. Receive that stock at the new level.`
-        )
+        stash(t('productForm.errors.stockSkipped', { count: skipped.length }))
       }
     } catch (e: any) {
       console.error('[product-form] bootstrap stock failed', e)
-      stash(`Product published, but existing stock could not be assigned: ${e?.message || 'network error'}`)
+      const reason = e?.message || t('productForm.errors.networkError')
+      stash(t('productForm.errors.stockNotAssignedError', { message: reason }))
     }
   }
 
@@ -2817,11 +2845,11 @@ export default function ProductForm({
         .filter((v: any) => !v._isDeleted && isUuid(v.id))
         .map((v: any) => ({
           id: v.id,
-          name: v.variant_name || v.sku || 'Variant',
+          name: v.variant_name || v.sku || t('productForm.media.variantFallback'),
           useOwn: !!v.use_own_images,
           subs: (subVariantsMap[v.id] || [])
             .filter((sv: any) => isUuid(sv.id) && sv.is_active !== false)
-            .map((sv: any) => ({ id: sv.id, name: sv.sub_variant_name || sv.sku || 'Sub-variant', useOwn: !!sv.use_own_media })),
+            .map((sv: any) => ({ id: sv.id, name: sv.sub_variant_name || sv.sku || t('productForm.media.subVariantFallback'), useOwn: !!sv.use_own_media })),
         }))
     : []
   const mediaCountFor = (k: string) => mediaCounts[k] ?? 0
@@ -2843,11 +2871,12 @@ export default function ProductForm({
       <div>
         <div className="flex items-baseline justify-between mb-3">
           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-            Pricing & Identifiers
+            {t('productForm.variantDetail.pricingIdentifiers')}
           </p>
           <span className="text-[10px] text-foreground-muted">
-            Per BASE unit{popupUnitKey ? ` (${popupUnitKey})` : ''}. Other units convert via factor —
-            configure in Variant Units below.
+            {popupUnitKey
+              ? t('productForm.variantDetail.perBaseUnitNamed', { unit: popupUnitKey })
+              : t('productForm.variantDetail.perBaseUnit')}
           </span>
         </div>
         {popupUnitInfo && popupUnitInfo.unitKey && !popupVariant.sub_variant_type_on && (
@@ -2859,7 +2888,7 @@ export default function ProductForm({
             }`}
           >
             <span className="text-[10px] font-bold uppercase tracking-wide text-foreground-muted">
-              Prices apply to
+              {t('productForm.variantDetail.pricesApplyTo')}
             </span>
             <span className="font-semibold text-foreground">1 {popupUnitKey}</span>
             {popupUnitInfo.displayLabel && (
@@ -2868,66 +2897,64 @@ export default function ProductForm({
             <span className="text-border-secondary">·</span>
             {popupUnitInfo.inherited ? (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface border border-border-default text-foreground-muted">
-                Inherited from product
+                {t('productForm.variantDetail.inheritedFromProduct')}
               </span>
             ) : (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-accent-500/10 border border-accent-300/40 text-accent-500">
-                Variant override
+                {t('productForm.variantDetail.variantOverride')}
               </span>
             )}
             <span className="ml-auto text-[10px] text-foreground-muted italic">
               {popupUnitInfo.inherited
-                ? "Change product's Selling Unit, or click Override below to set a variant-specific unit."
-                : 'Reset below to inherit the product’s unit.'}
+                ? t('productForm.variantDetail.inheritedHint')
+                : t('productForm.variantDetail.overrideHint')}
             </span>
           </div>
         )}
         {popupVariant.sub_variant_type_on ? (
           <div className="rounded-lg border border-dashed border-border-secondary bg-surface-secondary/40 p-3 space-y-3">
             <p className="text-xs text-foreground-secondary">
-              Pricing is managed at the sub-variant level for this variant. Use the Sub-variants section
-              below to set prices.
+              {t('productForm.variantDetail.managedAtSubVariant')}
             </p>
             <div className="grid grid-cols-2 items-end gap-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                  SKU{' '}
                   {popupVariant.sku && popupVariant.sku !== variantAutoSku(popupVariant)
-                    ? '(manual)'
-                    : '(auto)'}
+                    ? t('productForm.fields.skuManual')
+                    : t('productForm.fields.skuAuto')}
                 </label>
                 <input
                   type="text"
                   value={popupVariant.sku || variantAutoSku(popupVariant)}
                   onChange={e => updateVariant(popupIndex, 'sku', e.target.value.toUpperCase())}
                   className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="Auto"
+                  placeholder={t('productForm.fields.auto')}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-foreground-secondary">MPN</label>
+                <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>MPN</label>
                 <input
                   type="text"
                   value={popupVariant.mpn}
                   onChange={e => updateVariant(popupIndex, 'mpn', e.target.value)}
                   className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="Part No."
+                  placeholder={t('productForm.fields.partNo')}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                  GTIN / Barcode
+                  {t('productForm.fields.gtinBarcode')}
                 </label>
                 <input
                   type="text"
                   value={popupVariant.gtin}
                   onChange={e => updateVariant(popupIndex, 'gtin', e.target.value)}
                   className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="Barcode"
+                  placeholder={t('productForm.fields.barcode')}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                   Amazon ASIN
                 </label>
                 <input
@@ -2935,17 +2962,17 @@ export default function ProductForm({
                   value={popupVariant.asin}
                   onChange={e => updateVariant(popupIndex, 'asin', e.target.value)}
                   className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="e.g. B0XXXXXXXX"
+                  placeholder={t('productForm.fields.asinExample')}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-foreground-secondary">ISBN</label>
+                <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>ISBN</label>
                 <input
                   type="text"
                   value={popupVariant.isbn}
                   onChange={e => updateVariant(popupIndex, 'isbn', e.target.value)}
                   className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                  placeholder="For books"
+                  placeholder={t('productForm.fields.forBooks')}
                 />
               </div>
             </div>
@@ -2955,7 +2982,7 @@ export default function ProductForm({
             {/* MRP (Ex. GST) — primary input from price catalog */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
-                MRP (Ex. GST) *
+                {t('productForm.fields.mrpExGstRequired')}
               </label>
               <input
                 type="number"
@@ -2983,13 +3010,13 @@ export default function ProductForm({
                   setVariants(updated)
                 }}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="From catalog"
+                placeholder={t('productForm.fields.fromCatalog')}
               />
             </div>
             {/* Discount % — product-level read-only */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
-                Discount %
+                {t('productForm.fields.discountPct')}
               </label>
               <input
                 type="number"
@@ -3004,7 +3031,7 @@ export default function ProductForm({
             {/* MRP (incl. GST) — locked */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
-                MRP (incl. GST)
+                {t('productForm.fields.mrpInclGst')}
               </label>
               <input
                 type="number"
@@ -3013,13 +3040,13 @@ export default function ProductForm({
                 value={popupVariant.mrp}
                 readOnly
                 className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed"
-                placeholder="Auto-calculated"
+                placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
             {/* Selling Price (incl. GST) — locked */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
-                Price (incl. GST)
+                {t('productForm.fields.priceInclGst')}
               </label>
               <input
                 type="number"
@@ -3028,13 +3055,13 @@ export default function ProductForm({
                 value={popupVariant.price}
                 readOnly
                 className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed"
-                placeholder="Auto-calculated"
+                placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
             {/* Selling Price (Ex. GST) — locked */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 whitespace-nowrap">
-                Price (Ex. GST)
+                {t('productForm.fields.priceExGst')}
               </label>
               <input
                 type="number"
@@ -3043,48 +3070,47 @@ export default function ProductForm({
                 value={popupVariant.price_ex_gst}
                 readOnly
                 className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed"
-                placeholder="Auto-calculated"
+                placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                SKU{' '}
                 {popupVariant.sku && popupVariant.sku !== variantAutoSku(popupVariant)
-                  ? '(manual)'
-                  : '(auto)'}
+                  ? t('productForm.fields.skuManual')
+                  : t('productForm.fields.skuAuto')}
               </label>
               <input
                 type="text"
                 value={popupVariant.sku || variantAutoSku(popupVariant)}
                 onChange={e => updateVariant(popupIndex, 'sku', e.target.value.toUpperCase())}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="Auto"
+                placeholder={t('productForm.fields.auto')}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">MPN</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>MPN</label>
               <input
                 type="text"
                 value={popupVariant.mpn}
                 onChange={e => updateVariant(popupIndex, 'mpn', e.target.value)}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="Part No."
+                placeholder={t('productForm.fields.partNo')}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                GTIN / Barcode
+                {t('productForm.fields.gtinBarcode')}
               </label>
               <input
                 type="text"
                 value={popupVariant.gtin}
                 onChange={e => updateVariant(popupIndex, 'gtin', e.target.value)}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="Barcode"
+                placeholder={t('productForm.fields.barcode')}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                 Amazon ASIN
               </label>
               <input
@@ -3092,17 +3118,17 @@ export default function ProductForm({
                 value={popupVariant.asin}
                 onChange={e => updateVariant(popupIndex, 'asin', e.target.value)}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="e.g. B0XXXXXXXX"
+                placeholder={t('productForm.fields.asinExample')}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground-secondary">ISBN</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>ISBN</label>
               <input
                 type="text"
                 value={popupVariant.isbn}
                 onChange={e => updateVariant(popupIndex, 'isbn', e.target.value)}
                 className="w-full field-compact border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="For books"
+                placeholder={t('productForm.fields.forBooks')}
               />
             </div>
           </div>
@@ -3129,17 +3155,17 @@ export default function ProductForm({
                 className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${popupVariant.sub_variant_type_on ? 'translate-x-4' : 'translate-x-0'}`}
               />
             </button>
-            <span className="text-xs font-medium text-foreground-secondary">Has sub-variants</span>
+            <span className="text-xs font-medium text-foreground-secondary">{t('productForm.fields.hasSubVariants')}</span>
           </div>
           {popupVariant.sub_variant_type_on && (
             <div className="flex items-center gap-2 pl-11">
-              <span className="text-xs text-foreground-muted">Label</span>
+              <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
               <input
                 type="text"
                 value={popupVariant.sub_variant_type}
                 onChange={e => updateVariant(popupIndex, 'sub_variant_type', e.target.value)}
                 className="w-40 field-xs border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="e.g. Colour, Finish"
+                placeholder={t('productForm.fields.subTypeExample')}
               />
             </div>
           )}
@@ -3161,12 +3187,12 @@ export default function ProductForm({
       {!popupVariant.sub_variant_type_on && (
         <div>
           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-            Shipping
+            {t('productForm.fields.shipping')}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                Ship Wt. (g)
+                {t('productForm.fields.shipWeight')}
               </label>
               <input
                 type="number"
@@ -3175,25 +3201,25 @@ export default function ProductForm({
                 value={popupVariant.weight_grams}
                 onChange={e => updateVariant(popupIndex, 'weight_grams', e.target.value)}
                 className="w-full field-normal border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                placeholder="e.g. 500"
+                placeholder={t('productForm.fields.weightExample')}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                Package Type
+                {t('productForm.fields.packageType')}
               </label>
               <AdminSelect
                 md
                 value={popupVariant.package_type || 'flat_poly_auto'}
                 onChange={val => updateVariant(popupIndex, 'package_type', val)}
-                options={PACKAGE_TYPE_OPTIONS}
+                options={packageTypeOptions}
               />
             </div>
           </div>
           {STORED_DIMS_TYPES.includes(popupVariant.package_type || 'flat_poly_auto') && (
             <div className="mt-3">
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                Dimensions per piece (L × B × H cm)
+                {t('productForm.fields.dimensionsPerPiece')}
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 <input
@@ -3234,10 +3260,10 @@ export default function ProductForm({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border-secondary p-3">
           <p className="text-xs text-foreground-secondary">
             {String(variantPopupId).startsWith('temp-')
-              ? 'Media for a new variant is added in the Media tab once the variant is published.'
+              ? t('productForm.media.newVariantMedia')
               : popupVariant.use_own_images
-                ? `${mediaCountFor(`variant:${variantPopupId}`)} media · own`
-                : 'Uses the product media'}
+                ? t('productForm.media.ownMediaCount', { count: mediaCountFor(`variant:${variantPopupId}`) })
+                : t('productForm.media.usesProductMedia')}
           </p>
           {!String(variantPopupId).startsWith('temp-') && (
             <button
@@ -3248,7 +3274,7 @@ export default function ProductForm({
               }}
               className="text-xs font-medium text-accent-600 hover:text-accent-700"
             >
-              Manage in Media
+              {t('productForm.media.manageInMedia')}
             </button>
           )}
         </div>
@@ -3256,10 +3282,10 @@ export default function ProductForm({
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-              Images
+              {t('productForm.media.images')}
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-foreground-secondary">Own images</span>
+              <span className="text-xs text-foreground-secondary">{t('productForm.media.ownImages')}</span>
               <button
                 type="button"
                 onClick={() => updateVariant(popupIndex, 'use_own_images', !popupVariant.use_own_images)}
@@ -3292,7 +3318,7 @@ export default function ProductForm({
                   productId && !variantPopupId.startsWith('temp-') ? (
                     <AiMediaButton
                       feature="product_image"
-                      label="AI image"
+                      label={t('productForm.media.aiImage')}
                       sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
                       defaultPrompt={buildProductImagePrompt({
                         name: productName,
@@ -3320,7 +3346,7 @@ export default function ProductForm({
               />
             </>
           ) : (
-            <p className="text-xs text-foreground-muted italic">Uses product images</p>
+            <p className="text-xs text-foreground-muted italic">{t('productForm.media.usesProductImages')}</p>
           )}
         </div>
       )}
@@ -3329,7 +3355,9 @@ export default function ProductForm({
       {popupVariant.sub_variant_type_on && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border-secondary p-3">
           <p className="text-xs text-foreground-secondary">
-            Sub-variants{popupVariant.sub_variant_type ? ` (${popupVariant.sub_variant_type})` : ''} are edited in the Sub-variants tab.
+            {popupVariant.sub_variant_type
+              ? t('productForm.variantDetail.subVariantsEditedNamed', { type: popupVariant.sub_variant_type })
+              : t('productForm.variantDetail.subVariantsEdited')}
           </p>
           <button
             type="button"
@@ -3339,7 +3367,7 @@ export default function ProductForm({
             }}
             className="control-sm border border-border-default text-foreground hover:bg-surface-secondary"
           >
-            Edit sub-variants
+            {t('productForm.variantDetail.editSubVariants')}
           </button>
         </div>
       )}
@@ -3348,7 +3376,7 @@ export default function ProductForm({
     {variantPopupId && variantPopupId.startsWith('temp-') && (
       <div className="px-5 pb-4 border-t border-border-default pt-4 mt-0">
         <p className="text-xs text-foreground-muted italic">
-          Save the product first to configure selling units for this variant.
+          {t('productForm.variantDetail.saveFirstForUnits')}
         </p>
       </div>
     )}
@@ -3368,7 +3396,7 @@ export default function ProductForm({
           draftId={draftId}
           roleNote={
             popupVariant?.sub_variant_type_on
-              ? 'Used by any sub-variant that has no unit of its own.'
+              ? t('productForm.variantDetail.unitRoleNote')
               : undefined
           }
         />
@@ -3387,23 +3415,25 @@ export default function ProductForm({
     popupUnitInfo: UnitLoadedInfo | null
   ) => {
     const svs = subVariantsMap[variantPopupId] || []
+    const baseUnitValues = {
+      unit: popupUnitInfo?.displayLabel || popupUnitKey,
+      b: (chunks: React.ReactNode) => <span className="font-semibold text-foreground-secondary">{chunks}</span>,
+    }
     return (
     <>
     {popupVariant.sub_variant_type_on && (
       <div className="space-y-4">
         {popupUnitKey && (
           <p className="text-[11px] text-foreground-muted">
-            Prices are per base unit{' '}
-            <span className="font-semibold text-foreground-secondary">
-              {popupUnitInfo?.displayLabel || popupUnitKey}
-            </span>
-            {popupUnitInfo?.inherited ? ' (inherited from product)' : ''}. Pricing, stock and shipping are set per sub-variant.
+            {popupUnitInfo?.inherited
+              ? t.rich('productForm.subVariantList.perBaseUnitInherited', baseUnitValues)
+              : t.rich('productForm.subVariantList.perBaseUnit', baseUnitValues)}
           </p>
         )}
         {variantPopupId.startsWith('temp-') && (
           <div className="rounded-lg border border-dashed border-amber-400/60 bg-amber-500/5 p-3 flex items-center justify-between gap-3">
             <p className="text-xs text-foreground-secondary">
-              Save the product first to add sub-variants for this variant.
+              {t('productForm.errors.saveFirstForVariantSubVariants')}
             </p>
             <button
               type="submit"
@@ -3416,7 +3446,7 @@ export default function ProductForm({
               }}
               className="shrink-0 px-3 h-control-sm bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
             >
-              {isSubmitting ? 'Saving...' : 'Save (draft)'}
+              {isSubmitting ? tc('status.saving') : t('productForm.subVariantList.saveDraft')}
             </button>
           </div>
         )}
@@ -3433,7 +3463,7 @@ export default function ProductForm({
                     : 'green'
               const shippingParts = [
                 sv.weight_grams != null && sv.weight_grams !== '' ? `${sv.weight_grams} g` : null,
-                sv.package_type ? PACKAGE_TYPE_LABELS[sv.package_type] || sv.package_type : null,
+                sv.package_type ? packageTypeLabel(sv.package_type) : null,
               ].filter(Boolean)
               return (
                 <div
@@ -3443,20 +3473,20 @@ export default function ProductForm({
                 >
                   <div className="flex flex-wrap items-center gap-2 rounded-t-xl border-b border-border-default bg-surface-secondary/40 px-4 py-2.5">
                     <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={sv.sub_variant_name || undefined}>
-                      {sv.sub_variant_name || 'Untitled sub-variant'}
+                      {sv.sub_variant_name || t('productForm.subVariantList.untitled')}
                     </span>
                     {sv.sku && (
                       <span className="font-mono text-xs text-foreground-muted">{sv.sku}</span>
                     )}
-                    <Badge tone={stockTone}>{stockLabel}</Badge>
+                    <Badge tone={stockTone}>{stockText(stockLabel)}</Badge>
                     <span className="ml-auto text-xs tabular-nums text-foreground-muted">
-                      Sub-variant {svIdx + 1} of {svs.length}
+                      {t('productForm.subVariantList.position', { position: svIdx + 1, total: svs.length })}
                     </span>
                     <div className="flex items-center gap-0.5">
                       <IconButton
                         size="sm"
                         icon={isEditingSv ? ChevronUp : Pencil}
-                        label={isEditingSv ? 'Close' : 'Edit'}
+                        label={isEditingSv ? tc('actions.close') : tc('actions.edit')}
                         onClick={() => {
                           if (isEditingSv) {
                             setSubVariantEditId(null)
@@ -3468,7 +3498,7 @@ export default function ProductForm({
                         size="sm"
                         variant="danger"
                         icon={Trash2}
-                        label="Remove sub-variant"
+                        label={t('productForm.subVariantList.remove')}
                         onClick={() => deleteSubVariant(variantPopupId, sv.id)}
                       />
                     </div>
@@ -3488,7 +3518,7 @@ export default function ProductForm({
                         discountPct={discountPct}
                         gstRate={gstRate}
                         unitKey={popupUnitKey}
-                        packageTypes={PACKAGE_TYPE_OPTIONS}
+                        packageTypes={packageTypeOptions}
                         inherited={inheritedShippingFor(popupVariant)}
                       />
                     </div>
@@ -3497,15 +3527,17 @@ export default function ProductForm({
                       <div>
                         <div className="flex items-baseline justify-between mb-3">
                           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
-                            Pricing & Identifiers
+                            {t('productForm.variantDetail.pricingIdentifiers')}
                           </p>
                           <span className="text-[10px] text-foreground-muted">
-                            Per BASE unit{popupUnitKey ? ` (${popupUnitKey})` : ''}. Click Edit to change.
+                            {popupUnitKey
+                              ? t('productForm.subVariantList.perBaseUnitEditNamed', { unit: popupUnitKey })
+                              : t('productForm.subVariantList.perBaseUnitEdit')}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Name</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.name')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3514,7 +3546,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">SKU</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap" /* i18n-ignore */>SKU</label>
                             <input
                               type="text"
                               readOnly
@@ -3523,7 +3555,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">MRP (Ex. GST)</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpExGst')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3533,7 +3565,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Disc %</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.discShort')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3542,7 +3574,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">MRP (incl)</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpIncl')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3552,7 +3584,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Price (incl)</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceIncl')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3562,7 +3594,7 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Price (Ex)</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceEx')}</label>
                             <input
                               type="text"
                               readOnly
@@ -3572,11 +3604,11 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Stock Status</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.stockStatus')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={stockLabel}
+                              value={stockText(stockLabel)}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                             />
                           </div>
@@ -3584,13 +3616,13 @@ export default function ProductForm({
                       </div>
                       <div>
                         <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
-                          Shipping
+                          {t('productForm.fields.shipping')}
                         </p>
                         <p className="text-xs text-foreground-secondary">
                           {shippingParts.length > 0 ? (
                             shippingParts.join(' · ')
                           ) : (
-                            <span className="italic text-foreground-muted">Inherited from variant / product</span>
+                            <span className="italic text-foreground-muted">{t('productForm.subVariantList.inheritedShipping')}</span>
                           )}
                         </p>
                       </div>
@@ -3602,7 +3634,7 @@ export default function ProductForm({
                             onChange={rows =>
                               updateSubVariantSuppliers(variantPopupId, sv.id, rows)
                             }
-                            note="Sub-variant level. The lowest price is highlighted; the star marks your preferred supplier."
+                            note={t('productForm.subVariantList.supplierNote')}
                           />
                         </div>
                       )}
@@ -3630,7 +3662,7 @@ export default function ProductForm({
           className="scroll-mt-24 rounded-xl border border-dashed border-border-secondary p-4"
         >
           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-3">
-            Add Sub-Variant
+            {t('productForm.subVariantList.addTitle')}
           </p>
           <SubVariantEditor
             mode="add"
@@ -3641,7 +3673,7 @@ export default function ProductForm({
             discountPct={discountPct}
             gstRate={gstRate}
             unitKey={popupUnitKey}
-            packageTypes={PACKAGE_TYPE_OPTIONS}
+            packageTypes={packageTypeOptions}
             inherited={inheritedShippingFor(popupVariant)}
             disabled={variantPopupId.startsWith('temp-')}
           />
@@ -3667,11 +3699,11 @@ export default function ProductForm({
         open={confirmUnperishable}
         onClose={() => setConfirmUnperishable(false)}
         size="md"
-        title="Remove Perishable Flag?"
+        title={t('productForm.dialogs.removePerishable')}
         footer={
           <>
             <button type="button" onClick={() => setConfirmUnperishable(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -3681,18 +3713,20 @@ export default function ProductForm({
               }}
               className="control-md bg-red-600 hover:bg-red-700 text-white font-semibold"
             >
-              Yes, Remove
+              {t('productForm.dialogs.yesRemove')}
             </button>
           </>
         }
       >
         <div className="space-y-1">
           <p className="text-sm text-foreground-secondary">
-              This product has <span className="font-semibold">{perishableBatchTotal} unit(s)</span> in batches.
+              {t.rich('productForm.dialogs.perishableCount', {
+                count: perishableBatchTotal,
+                b: chunks => <span className="font-semibold">{chunks}</span>,
+              })}
             </p>
           <p className="text-sm text-foreground-secondary">
-              Unmarking as perishable will delete all batch records and convert them to default stock (
-              {perishableBatchTotal} units).
+              {t('productForm.dialogs.perishableEffect', { count: perishableBatchTotal })}
             </p>
         </div>
       </Dialog>
@@ -3700,11 +3734,11 @@ export default function ProductForm({
         open={confirmUnSerialized}
         onClose={() => setConfirmUnSerialized(false)}
         size="md"
-        title="Remove Serialized Flag?"
+        title={t('productForm.dialogs.removeSerialized')}
         footer={
           <>
             <button type="button" onClick={() => setConfirmUnSerialized(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
-              Cancel
+              {tc('actions.cancel')}
             </button>
             <button
               type="button"
@@ -3714,18 +3748,20 @@ export default function ProductForm({
               }}
               className="control-md bg-red-600 hover:bg-red-700 text-white font-semibold"
             >
-              Yes, Remove
+              {t('productForm.dialogs.yesRemove')}
             </button>
           </>
         }
       >
         <div className="space-y-1">
           <p className="text-sm text-foreground-secondary">
-              This product has <span className="font-semibold">{serializedStockTotal} serial(s)</span> in stock.
+              {t.rich('productForm.dialogs.serializedCount', {
+                count: serializedStockTotal,
+                b: chunks => <span className="font-semibold">{chunks}</span>,
+              })}
             </p>
           <p className="text-sm text-foreground-secondary">
-              Unmarking as serialized will delete all serial records and convert them to default stock (
-              {serializedStockTotal} units).
+              {t('productForm.dialogs.serializedEffect', { count: serializedStockTotal })}
             </p>
         </div>
       </Dialog>
@@ -3772,7 +3808,7 @@ export default function ProductForm({
                 {/* Product Name */}
                 <div className="md:col-span-2">
                   <label htmlFor="name" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Product Name *
+                    {t('productForm.basics.productName')}
                   </label>
                   <input
                     type="text"
@@ -3782,13 +3818,13 @@ export default function ProductForm({
                     value={productName}
                     onChange={e => setProductName(e.target.value)}
                     className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                    placeholder="Enter product name"
+                    placeholder={t('productForm.basics.productNamePlaceholder')}
                   />
                 </div>
 
                 {/* SKU */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">SKU</label>
+                  <label className="mb-1.5 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>SKU</label>
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -3799,11 +3835,11 @@ export default function ProductForm({
                         setSkuManuallyEdited(true)
                       }}
                       className="flex-1 field-normal border border-border-default bg-surface text-foreground font-mono text-sm uppercase focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      placeholder="Auto-generated"
+                      placeholder={t('productForm.basics.skuPlaceholder')}
                     />
                     <button
                       type="button"
-                      title="Regenerate SKU from name, brand and category"
+                      title={t('productForm.basics.regenerateSku')}
                       onClick={() => {
                         const brandName = brands.find(b => b.id === brandId)?.name || ''
                         const categoryName = categories.find(c => c.id === categoryId)?.name || ''
@@ -3826,15 +3862,15 @@ export default function ProductForm({
                   </div>
                   <p className="text-xs text-foreground-muted mt-1">
                     {skuManuallyEdited
-                      ? 'Manually set — click ↺ to regenerate from name, brand & category'
-                      : 'Auto-generated from name, brand & category'}
+                      ? t('productForm.basics.skuManualHint')
+                      : t('productForm.basics.skuAutoHint')}
                   </p>
                 </div>
 
                 {/* HSN/SAC Code */}
                 <div>
                   <label htmlFor="hsn_code" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    HSN/SAC Code
+                    {t('productForm.basics.hsnLabel')}
                   </label>
                   <input
                     type="text"
@@ -3844,16 +3880,21 @@ export default function ProductForm({
                     defaultValue={product?.hsn_code}
                     onChange={e => setHsnValue(e.target.value)}
                     className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                    placeholder={categoryDefaults.default_hsn_code ? `Category default: ${categoryDefaults.default_hsn_code}` : 'e.g., 8531'}
+                    placeholder={
+                      categoryDefaults.default_hsn_code
+                        ? t('productForm.basics.hsnCategoryDefault', { code: categoryDefaults.default_hsn_code })
+                        : t('productForm.basics.hsnExample')
+                    }
                   />
                   {hsnMatchesPrefixes(hsnValue, categoryDefaults.hsn_prefixes) ? (
                     <p className="text-xs text-foreground-muted mt-1">
-                      Required for GST invoices
-                      {!hsnValue.trim() && categoryDefaults.default_hsn_code ? `. Invoices use the category's ${categoryDefaults.default_hsn_code} while empty.` : ''}
+                      {!hsnValue.trim() && categoryDefaults.default_hsn_code
+                        ? t('productForm.basics.hsnRequiredWithDefault', { code: categoryDefaults.default_hsn_code })
+                        : t('productForm.basics.hsnRequired')}
                     </p>
                   ) : (
                     <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                      This category expects HSN starting with {categoryDefaults.hsn_prefixes.join(', ')}.
+                      {t('productForm.basics.hsnExpects', { prefixes: categoryDefaults.hsn_prefixes.join(', ') })}
                     </p>
                   )}
                 </div>
@@ -3862,7 +3903,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="mpn" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      MPN (Manufacturer Part No.)
+                      {t('productForm.basics.mpnLabel')}
                     </label>
                     <input
                       type="text"
@@ -3870,9 +3911,9 @@ export default function ProductForm({
                       name="mpn"
                       defaultValue={product?.mpn}
                       className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      placeholder="e.g., TVS-M6X30"
+                      placeholder={t('productForm.basics.mpnExample')}
                     />
-                    <p className="text-xs text-foreground-muted mt-1">Used in Google Shopping feed</p>
+                    <p className="text-xs text-foreground-muted mt-1">{t('productForm.basics.shoppingFeed')}</p>
                   </div>
                 )}
 
@@ -3880,7 +3921,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="gtin" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      GTIN / Barcode
+                      {t('productForm.fields.gtinBarcode')}
                     </label>
                     <input
                       type="text"
@@ -3888,16 +3929,16 @@ export default function ProductForm({
                       name="gtin"
                       defaultValue={product?.gtin}
                       className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      placeholder="EAN/UPC barcode number"
+                      placeholder={t('productForm.basics.gtinPlaceholder')}
                     />
-                    <p className="text-xs text-foreground-muted mt-1">Used in Google Shopping feed</p>
+                    <p className="text-xs text-foreground-muted mt-1">{t('productForm.basics.shoppingFeed')}</p>
                   </div>
                 )}
 
                 {/* Category */}
                 <div>
                   <label htmlFor="category_id" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Category *
+                    {t('productForm.basics.category')}
                   </label>
                   <AdminSelect
                     id="category_id"
@@ -3905,14 +3946,14 @@ export default function ProductForm({
                     required
                     value={categoryId}
                     onChange={setCategoryId}
-                    placeholder="Select a category"
+                    placeholder={t('productForm.basics.categoryPlaceholder')}
                     options={(() => {
                       const opts = leafCategories.map(cat => {
                         const parent = cat.parent_category_id ? categories.find(c => c.id === cat.parent_category_id) : null
                         return {
                           value: cat.id,
                           label: cat.name,
-                          group: parent ? parent.name : 'Top-level',
+                          group: parent ? parent.name : t('productForm.basics.topLevel'),
                           indent: !!parent,
                           _hasParent: !!parent,
                         }
@@ -3924,23 +3965,27 @@ export default function ProductForm({
                       })
                       return opts.map(({ _hasParent, ...rest }) => rest)
                     })()}
-                    hint={prefilledFrom.length ? `Filled from the category: ${prefilledFrom.join(', ')}.` : undefined}
+                    hint={
+                      prefilledFrom.length
+                        ? t('productForm.basics.filledFromCategory', { fields: prefilledFrom.join(', ') })
+                        : undefined
+                    }
                   />
                 </div>
 
                 {/* Brand */}
                 <div>
                   <label htmlFor="brand_id" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Brand
+                    {t('productForm.basics.brand')}
                   </label>
                   <AdminSelect
                     id="brand_id"
                     name="brand_id"
                     value={brandId}
                     onChange={setBrandId}
-                    placeholder="No Brand"
+                    placeholder={t('productForm.basics.noBrand')}
                     options={[
-                      { value: '', label: 'No Brand' },
+                      { value: '', label: t('productForm.basics.noBrand') },
                       ...brands.map(brand => ({
                         value: brand.id,
                         label: brand.name,
@@ -3952,7 +3997,7 @@ export default function ProductForm({
                 {/* Description */}
                 <div className="md:col-span-2">
                   <label htmlFor="description" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Description
+                    {t('productForm.basics.description')}
                   </label>
                   <AIEnrichButton
                     fieldLabel="Description"
@@ -3969,7 +4014,7 @@ export default function ProductForm({
                       value={description}
                       onChange={e => setDescription(e.target.value)}
                       className="w-full field-normal pr-8 border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      placeholder="Enter product description"
+                      placeholder={t('productForm.basics.descriptionPlaceholder')}
                     />
                   </AIEnrichButton>
                   <GoogleDocsActions
@@ -3986,18 +4031,18 @@ export default function ProductForm({
                 <div className="md:col-span-2 flex flex-wrap gap-4 sm:gap-6">
                   <div>
                     <input type="hidden" name="is_active" value={isActive ? 'true' : ''} />
-                    <Toggle id="is_active" checked={isActive} onChange={setIsActive} label="Active" />
+                    <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={tc('status.active')} />
                   </div>
                   <div>
                     <input type="hidden" name="is_featured" value={isFeatured ? 'true' : ''} />
-                    <Toggle id="is_featured" checked={isFeatured} onChange={setIsFeatured} label="Featured Product" />
+                    <Toggle id="is_featured" checked={isFeatured} onChange={setIsFeatured} label={t('productForm.basics.featured')} />
                   </div>
                   {!isDigital && (
                     <Toggle
                       id="has_variants_toggle"
                       checked={hasVariants}
                       onChange={setHasVariants}
-                      label="This product has variants"
+                      label={t('productForm.basics.hasVariants')}
                     />
                   )}
                 </div>
@@ -4012,7 +4057,7 @@ export default function ProductForm({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="mrp_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                        MRP (Ex. GST) *
+                        {t('productForm.fields.mrpExGstRequired')}
                       </label>
                       <div className="relative">
                         <input
@@ -4040,13 +4085,13 @@ export default function ProductForm({
                             }
                           }}
                           className="w-full field-md bg-surface text-foreground border border-border-secondary placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                          placeholder="From price catalog"
+                          placeholder={t('productForm.pricing.fromPriceCatalog')}
                         />
                       </div>
                     </div>
                     <div>
                       <label htmlFor="mrp" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                        MRP (incl. GST)
+                        {t('productForm.fields.mrpInclGst')}
                       </label>
                       <input
                         type="number"
@@ -4057,7 +4102,7 @@ export default function ProductForm({
                         value={mrp}
                         readOnly
                         className="w-full field-md bg-surface-secondary text-foreground-muted cursor-not-allowed border border-border-secondary"
-                        placeholder="Auto-calculated"
+                        placeholder={t('productForm.fields.autoCalculated')}
                       />
                     </div>
                   </div>
@@ -4067,7 +4112,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="base_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      Selling Price (incl. GST)
+                      {t('productForm.fields.sellingPriceInclGst')}
                     </label>
                     <input
                       type="number"
@@ -4079,16 +4124,16 @@ export default function ProductForm({
                       value={basePrice}
                       readOnly
                       className="w-full field-md bg-surface-secondary text-foreground-muted cursor-not-allowed border border-border-secondary"
-                      placeholder="Auto-calculated"
+                      placeholder={t('productForm.fields.autoCalculated')}
                     />
-                    <p className="text-xs text-foreground-muted mt-1">MRP (Ex. GST) × (1 − Discount%) × (1 + GST%)</p>
+                    <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.formula')}</p>
                   </div>
                 )}
 
                 {/* Discount % — product-level, applies to all variants */}
                 <div>
                   <label htmlFor="discount_pct" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Discount % (off MRP)
+                    {t('productForm.pricing.discountOffMrp')}
                   </label>
                   <input
                     type="number"
@@ -4131,13 +4176,13 @@ export default function ProductForm({
                     placeholder="0.00"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
-                    Enter MRP (Ex. GST) + Discount % → selling price auto-fills for all variants.
+                    {t('productForm.pricing.discountHint')}
                   </p>
                 </div>
 
                 <div>
                   <label htmlFor="cost_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Cost Price (Rs.)
+                    {t('productForm.pricing.costPrice')}
                   </label>
                   <input
                     type="number"
@@ -4148,10 +4193,10 @@ export default function ProductForm({
                     value={costPrice}
                     onChange={e => setCostPrice(e.target.value)}
                     className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                    placeholder="Your purchase / landed cost"
+                    placeholder={t('productForm.pricing.costPricePlaceholder')}
                   />
                   <p className="text-xs text-foreground-muted mt-1">
-                    Used for P&amp;L gross margin — not shown to customers
+                    {t('productForm.pricing.costPriceHint')}
                   </p>
                 </div>
 
@@ -4163,7 +4208,7 @@ export default function ProductForm({
 
                 <div>
                   <label htmlFor="gst_percentage" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    GST Rate *
+                    {t('productForm.pricing.gstRate')}
                   </label>
                   <AdminSelect
                     id="gst_percentage"
@@ -4182,7 +4227,7 @@ export default function ProductForm({
 
                 <div>
                   <label htmlFor="extra_delivery_days" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    Extra Delivery Days
+                    {t('productForm.pricing.extraDeliveryDays')}
                   </label>
                   <input
                     type="number"
@@ -4195,14 +4240,14 @@ export default function ProductForm({
                     className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                     placeholder="0"
                   />
-                  <p className="text-xs text-foreground-muted mt-1">Added on top of zone TAT for every delivery estimate</p>
+                  <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.extraDeliveryDaysHint')}</p>
                 </div>
 
                 {/* Ex-GST Price — hidden when has variants */}
                 {!hasVariants && (
                   <div>
                     <label htmlFor="price_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      Selling Price (Ex. GST)
+                      {t('productForm.fields.sellingPriceExGst')}
                     </label>
                     <input
                       type="number"
@@ -4213,7 +4258,7 @@ export default function ProductForm({
                       value={salePrice}
                       readOnly
                       className="w-full field-md bg-surface-secondary text-foreground-muted cursor-not-allowed border border-border-secondary"
-                      placeholder="Auto-calculated"
+                      placeholder={t('productForm.fields.autoCalculated')}
                     />
                   </div>
                 )}
@@ -4225,14 +4270,13 @@ export default function ProductForm({
                       id="inventory_sync_toggle"
                       checked={inventorySync}
                       onChange={setInventorySync}
-                      label="Auto stock status (inventory sync)"
+                      label={t('productForm.pricing.inventorySync')}
                     />
                     {/* Hidden inputs so the server-action formData carries these on explicit save */}
                     <input type="hidden" name="inventory_sync" value={inventorySync ? 'true' : 'false'} />
                     <input type="hidden" name="low_stock_threshold" value={lowStockThreshold} />
                     <p className="text-xs text-foreground-muted mt-1">
-                      When on, In/Low/Out of Stock is set automatically from the on-hand quantity (inherited by variants
-                      &amp; sub-variants). When off, you set it manually below.
+                      {t('productForm.pricing.inventorySyncHint')}
                     </p>
                     {inventorySync && (
                       <div className="mt-2">
@@ -4240,7 +4284,7 @@ export default function ProductForm({
                           htmlFor="low_stock_threshold_input"
                           className="mb-1.5 block text-xs font-medium text-foreground-secondary"
                         >
-                          Low stock threshold
+                          {t('productForm.pricing.lowStockThreshold')}
                         </label>
                         <input
                           type="number"
@@ -4250,7 +4294,7 @@ export default function ProductForm({
                           value={lowStockThreshold}
                           onChange={e => setLowStockThreshold(e.target.value)}
                           className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                          placeholder="e.g., 5 — at or below this qty shows Low Stock (leave blank for none)"
+                          placeholder={t('productForm.pricing.lowStockThresholdPlaceholder')}
                         />
                       </div>
                     )}
@@ -4262,21 +4306,17 @@ export default function ProductForm({
                   <>
                     <div>
                       <label htmlFor="stock_status" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                        Stock Status *
+                        {t('productForm.fields.stockStatusRequired')}
                       </label>
                       <AdminSelect
                         id="stock_status"
                         name="stock_status"
                         required={!hasVariants && !inventorySync}
                         defaultValue={product?.stock_status || 'In Stock'}
-                        options={[
-                          { value: 'In Stock', label: 'In Stock' },
-                          { value: 'Low Stock', label: 'Low Stock' },
-                          { value: 'Out of Stock', label: 'Out of Stock' },
-                        ]}
+                        options={stockOptions}
                       />
                       <p className="text-xs text-foreground-muted mt-1">
-                        Availability shown to customers. Inventory quantity is managed separately.
+                        {t('productForm.pricing.stockStatusHint')}
                       </p>
                     </div>
                   </>
@@ -4286,7 +4326,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="weight_grams" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      Weight per piece (g) *
+                      {t('productForm.fields.weightPerPiece')}
                     </label>
                     <input
                       type="number"
@@ -4297,11 +4337,11 @@ export default function ProductForm({
                       value={weightGrams}
                       onChange={e => setWeightGrams(e.target.value)}
                       className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                      placeholder="e.g., 500"
+                      placeholder={t('productForm.pricing.weightExample')}
                     />
                     {productPackageType === 'flat_poly_auto' && parseFloat(weightGrams) > 2000 && (
                       <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                        Consider using corrugated_box for items over 2 kg for accurate shipping rates.
+                        {t('productForm.fields.corrugatedHint')}
                       </p>
                     )}
                   </div>
@@ -4310,21 +4350,21 @@ export default function ProductForm({
                 {/* Shipping Dimensions — hidden when variants enabled; shown inside variants section instead */}
                 {!hasVariants && (
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Package Type</label>
+                    <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.fields.packageType')}</label>
                     <input type="hidden" name="package_type" value={productPackageType} />
                     <AdminSelect
                       value={productPackageType}
                       onChange={setProductPackageType}
                       options={[
-                        { value: 'flat_poly_auto', label: 'Flat Poly (auto by weight)' },
-                        { value: 'flat_poly_s', label: 'Flat Poly S (≤100g)' },
-                        { value: 'flat_poly_m', label: 'Flat Poly M (≤500g)' },
-                        { value: 'flat_poly_l', label: 'Flat Poly L (≤1500g)' },
-                        { value: 'flat_poly_xl', label: 'Flat Poly XL (>1500g)' },
-                        { value: 'drill_bit_tube', label: 'Drill Bit Tube' },
-                        { value: 'drill_bit_set_case', label: 'Drill Bit Set Case' },
-                        { value: 'corrugated_box', label: 'Corrugated Box' },
-                        { value: 'long_tube', label: 'Long Tube / Rod / Pipe' },
+                        { value: 'flat_poly_auto', label: t('productForm.packageTypesByWeight.flatPolyAuto') },
+                        { value: 'flat_poly_s', label: t('productForm.packageTypesByWeight.flatPolyS') },
+                        { value: 'flat_poly_m', label: t('productForm.packageTypesByWeight.flatPolyM') },
+                        { value: 'flat_poly_l', label: t('productForm.packageTypesByWeight.flatPolyL') },
+                        { value: 'flat_poly_xl', label: t('productForm.packageTypesByWeight.flatPolyXl') },
+                        { value: 'drill_bit_tube', label: t('productForm.packageTypes.drillBitTube') },
+                        { value: 'drill_bit_set_case', label: t('productForm.packageTypes.drillBitSetCase') },
+                        { value: 'corrugated_box', label: t('productForm.packageTypes.corrugatedBox') },
+                        { value: 'long_tube', label: t('productForm.packageTypesByWeight.longTube') },
                       ]}
                     />
                     {['drill_bit_tube', 'drill_bit_set_case', 'corrugated_box', 'long_tube'].includes(
@@ -4342,7 +4382,7 @@ export default function ProductForm({
                             className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                             placeholder="L"
                           />
-                          <p className="text-xs text-foreground-muted mt-1 text-center">Length</p>
+                          <p className="text-xs text-foreground-muted mt-1 text-center">{t('productForm.pricing.length')}</p>
                         </div>
                         <div>
                           <input
@@ -4355,7 +4395,7 @@ export default function ProductForm({
                             className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                             placeholder="B"
                           />
-                          <p className="text-xs text-foreground-muted mt-1 text-center">Breadth</p>
+                          <p className="text-xs text-foreground-muted mt-1 text-center">{t('productForm.pricing.breadth')}</p>
                         </div>
                         <div>
                           <input
@@ -4368,7 +4408,7 @@ export default function ProductForm({
                             className="w-full field-normal border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                             placeholder="H"
                           />
-                          <p className="text-xs text-foreground-muted mt-1 text-center">Height</p>
+                          <p className="text-xs text-foreground-muted mt-1 text-center">{t('productForm.pricing.height')}</p>
                         </div>
                       </div>
                     )}
@@ -4419,15 +4459,15 @@ export default function ProductForm({
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-medium text-foreground-secondary">Product Images</h3>
+                          <h3 className="text-sm font-medium text-foreground-secondary">{t('productForm.media.productImages')}</h3>
                           <p className="text-xs text-foreground-muted mt-1">
-                            Up to 5 images. Drag to reorder, or star one to make it the main image.
+                            {t('productForm.media.productImagesHint')}
                           </p>
                         </div>
                         {productImages.length + productImagePendingAdds < 5 && (
                           <AiMediaButton
                             feature="product_image"
-                            label="AI image"
+                            label={t('productForm.media.aiImage')}
                             sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
                             defaultPrompt={buildProductImagePrompt({
                               name: productName,
@@ -4500,22 +4540,23 @@ export default function ProductForm({
           <div data-pf-tab="details" role="tabpanel" hidden={activeTab !== 'details'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <div className="flex flex-col gap-5 md:flex-row">
-              <nav aria-label="Details sections" className="admin-sticky-pane -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:w-48 md:flex-col md:overflow-visible md:px-0 md:pb-0 lg:self-start" style={stickyAboveFooter}>
+              <nav aria-label={t('productForm.detailsNav')} className="admin-sticky-pane -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:w-48 md:flex-col md:overflow-visible md:px-0 md:pb-0 lg:self-start" style={stickyAboveFooter}>
                 {DETAILS_TABS.map(d => (
                   <button
-                    key={d.id}
+                    key={d}
                     type="button"
-                    aria-current={detailsTab === d.id ? 'true' : undefined}
-                    onClick={() => setDetailsTab(d.id)}
+                    aria-current={detailsTab === d ? 'true' : undefined}
+                    onClick={() => setDetailsTab(d)}
                     className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                      detailsTab === d.id
+                      detailsTab === d
                         ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-300'
                         : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
                     }`}
                   >
-                    {d.label}
-                    {d.id === 'specs' && showBootstrap && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" title="Existing stock to assign" />
+                    {/* i18n-keys: admin.commerce.productForm.detailsTabs.* */}
+                    {t(`productForm.detailsTabs.${d}`)}
+                    {d === 'specs' && showBootstrap && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
                     )}
                   </button>
                 ))}
@@ -4532,24 +4573,24 @@ export default function ProductForm({
                       {/* Physical Attributes */}
                       <div>
                         <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-                          <span>Physical Attributes</span>
+                          <span>{t('productForm.specs.physical')}</span>
                         </div>
                         <div className="p-4 space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Grade</label>
+                              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.specs.grade')}</label>
                               <input
                                 type="text"
                                 value={grade}
                                 onChange={e => setGrade(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. 8.8, 10.9, 304, M2 HSS"
+                                placeholder={t('productForm.specs.gradeExample')}
                               />
                             </div>
                           </div>
                           <div>
                             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                              Technical Specifications
+                              {t('productForm.specs.technical')}
                             </label>
                             <div className="space-y-2">
                               {specifications.map((spec, i) => (
@@ -4563,7 +4604,7 @@ export default function ProductForm({
                                       )
                                     }
                                     className={inputCls}
-                                    placeholder="e.g. thread_type"
+                                    placeholder={t('productForm.specs.keyExample')}
                                   />
                                   <input
                                     type="text"
@@ -4574,7 +4615,7 @@ export default function ProductForm({
                                       )
                                     }
                                     className={inputCls}
-                                    placeholder="e.g. Metric"
+                                    placeholder={t('productForm.specs.valueExample')}
                                   />
                                   <button
                                     type="button"
@@ -4590,24 +4631,24 @@ export default function ProductForm({
                                 onClick={() => setSpecifications(s => [...s, { key: '', value: '' }])}
                                 className="text-xs text-accent-600 hover:text-accent-700 font-medium"
                               >
-                                + Add specification
+                                {t('productForm.specs.add')}
                               </button>
                             </div>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Color</label>
+                              <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.specs.color')}</label>
                               <input
                                 type="text"
                                 value={color}
                                 onChange={e => setColor(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. Stainless Silver"
+                                placeholder={t('productForm.specs.colorExample')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Color Hex
+                                {t('productForm.specs.colorHex')}
                               </label>
                               <div className="flex gap-2 items-center">
                                 <input
@@ -4634,7 +4675,7 @@ export default function ProductForm({
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Volume (ml)
+                                {t('productForm.specs.volume')}
                               </label>
                               <input
                                 type="number"
@@ -4643,12 +4684,12 @@ export default function ProductForm({
                                 value={volumeMl}
                                 onChange={e => setVolumeMl(e.target.value)}
                                 className={inputCls}
-                                placeholder="For liquids/paints"
+                                placeholder={t('productForm.specs.volumePlaceholder')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Net Weight (g)
+                                {t('productForm.specs.netWeight')}
                               </label>
                               <input
                                 type="number"
@@ -4657,14 +4698,14 @@ export default function ProductForm({
                                 value={netWeightGrams}
                                 onChange={e => setNetWeightGrams(e.target.value)}
                                 className={inputCls}
-                                placeholder="Product without packaging"
+                                placeholder={t('productForm.specs.netWeightPlaceholder')}
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
-                            <Toggle id="fragile" checked={fragile} onChange={setFragile} label="Fragile" />
-                            <Toggle id="hazardous" checked={hazardous} onChange={setHazardous} label="Hazardous" />
-                            <Toggle id="flammable" checked={flammable} onChange={setFlammable} label="Flammable" />
+                            <Toggle id="fragile" checked={fragile} onChange={setFragile} label={t('productForm.specs.fragile')} />
+                            <Toggle id="hazardous" checked={hazardous} onChange={setHazardous} label={t('productForm.specs.hazardous')} />
+                            <Toggle id="flammable" checked={flammable} onChange={setFlammable} label={t('productForm.specs.flammable')} />
                             {hasInventory && (
                               <Toggle
                                 id="perishable"
@@ -4676,7 +4717,7 @@ export default function ProductForm({
                                   }
                                   setPerishable(next)
                                 }}
-                                label="Perishable"
+                                label={t('productForm.specs.perishable')}
                               />
                             )}
                             {hasInventory && (
@@ -4690,7 +4731,7 @@ export default function ProductForm({
                                   }
                                   setSerialized(next)
                                 }}
-                                label="Serialized"
+                                label={t('productForm.specs.serialized')}
                               />
                             )}
                           </div>
@@ -4742,14 +4783,14 @@ export default function ProductForm({
                                 const code = raw.trim()
                                 const g = bsGrains.find(x => keyOf(x) === serialCamera)
                                 if (!g) return null
-                                if (parseLabelUrl(code)) return 'That is a product code. Scan the serial number barcode.'
+                                if (parseLabelUrl(code)) return t('productForm.bootstrap.productCode')
                                 const taken = bsGrains.flatMap(x => entryOf(x).serials || [])
-                                if (taken.some(s => s?.trim().toLowerCase() === code.toLowerCase())) return `${code} is already entered`
+                                if (taken.some(s => s?.trim().toLowerCase() === code.toLowerCase())) return t('productForm.bootstrap.alreadyEntered', { code })
                                 const entry = entryOf(g)
                                 const slot = Array.from({ length: bsSerialCount(g, entry.assignQty) }, (_, n) => entry.serials?.[n]).findIndex(
                                   s => !s?.trim()
                                 )
-                                if (slot < 0) return 'Every serial is entered. Clear one first.'
+                                if (slot < 0) return t('productForm.bootstrap.allEntered')
                                 updateSerial(g, slot, code)
                                 return null
                               }
@@ -4772,14 +4813,18 @@ export default function ProductForm({
                                 <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 space-y-4">
                                   <div>
                                     <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
-                                      Assign Existing Stock
+                                      {t('productForm.bootstrap.title')}
                                     </p>
                                     <p className="text-xs text-foreground-secondary mt-0.5">
-                                      Choose which variants and how many units to track.
+                                      {t('productForm.bootstrap.intro')}
                                     </p>
                                     <p className="text-xs text-foreground-muted mt-0.5">
-                                      <span className="font-semibold">{selectedTotal}</span> of {_bsStockTotal} units will
-                                      be tracked; {_bsStockTotal - selectedTotal} stay as plain stock.
+                                      {t.rich('productForm.bootstrap.summary', {
+                                        selected: selectedTotal,
+                                        total: _bsStockTotal,
+                                        plain: _bsStockTotal - selectedTotal,
+                                        b: chunks => <span className="font-semibold">{chunks}</span>,
+                                      })}
                                     </p>
                                   </div>
 
@@ -4824,13 +4869,14 @@ export default function ProductForm({
                                         {isSelected && _serializedPending && bsWriteOff(g, assignQty) > 0 && (
                                           <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2">
                                             <p className="text-xs text-foreground">
-                                              Sold in steps of {g.qty_step} — only {serialCount * (g.qty_step || 1)} of{' '}
-                                              {assignQty} units can be labelled.{' '}
-                                              <strong>
-                                                {bsWriteOff(g, assignQty)} unit{bsWriteOff(g, assignQty) !== 1 ? 's' : ''}{' '}
-                                                will be written off
-                                              </strong>{' '}
-                                              on save, leaving {serialCount * (g.qty_step || 1)} in stock.
+                                              {t.rich('productForm.bootstrap.writeOff', {
+                                                step: g.qty_step ?? '',
+                                                labelled: serialCount * (g.qty_step || 1),
+                                                total: assignQty,
+                                                count: bsWriteOff(g, assignQty),
+                                                left: serialCount * (g.qty_step || 1),
+                                                b: chunks => <strong>{chunks}</strong>,
+                                              })}
                                             </p>
                                           </div>
                                         )}
@@ -4838,12 +4884,12 @@ export default function ProductForm({
                                         {isSelected && _perishablePending && (
                                           <div className="rounded-lg border border-orange-500/40 bg-orange-500/5 p-3">
                                             <p className="text-xs font-semibold text-orange-700 dark:text-orange-400 uppercase tracking-wide mb-3">
-                                              Batch Details
+                                              {t('productForm.bootstrap.batchDetails')}
                                             </p>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                                               <div>
                                                 <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                                                  Expiry Date <span className="text-red-500">*</span>
+                                                  {t('productForm.bootstrap.expiryDate')} <span className="text-red-500">*</span>
                                                 </label>
                                                 <DatePicker
                                                   value={entry.expiry}
@@ -4852,13 +4898,13 @@ export default function ProductForm({
                                               </div>
                                               <div>
                                                 <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                                                  Manufacture Date
+                                                  {t('productForm.bootstrap.manufactureDate')}
                                                 </label>
                                                 <DatePicker value={entry.mfg} onChange={v => patchEntry(g, { mfg: v })} />
                                               </div>
                                               <div>
                                                 <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                                                  Lot Number
+                                                  {t('productForm.bootstrap.lotNumber')}
                                                 </label>
                                                 <div className="flex gap-1">
                                                   <input
@@ -4869,7 +4915,7 @@ export default function ProductForm({
                                                   />
                                                   <button
                                                     type="button"
-                                                    title="Regenerate"
+                                                    title={t('productForm.bootstrap.regenerate')}
                                                     onClick={() => regenLot(g)}
                                                     className="px-2 h-control-sm rounded border border-border-default bg-surface hover:bg-surface-elevated text-foreground-muted hover:text-foreground transition-colors text-xs"
                                                   >
@@ -4879,7 +4925,7 @@ export default function ProductForm({
                                               </div>
                                               <div>
                                                 <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
-                                                  Shelf Location
+                                                  {t('productForm.bootstrap.shelfLocation')}
                                                 </label>
                                                 <AdminSelect
                                                   id={`bs-location-${keyOf(g)}`}
@@ -4887,7 +4933,7 @@ export default function ProductForm({
                                                   onChange={v => patchEntry(g, { location: v })}
                                                   sm
                                                   options={[
-                                                    { value: '', label: '— none —' },
+                                                    { value: '', label: t('productForm.bootstrap.noLocation') },
                                                     ...bsShelfLocations.map(sl => ({
                                                       value: sl.id,
                                                       label: sl.display_code,
@@ -4904,21 +4950,25 @@ export default function ProductForm({
                                             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                                               <div>
                                                 <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wide">
-                                                  Serial Numbers
+                                                  {t('productForm.bootstrap.serialNumbers')}
                                                 </p>
                                                 <span className="text-xs text-foreground-muted">
-                                                  ({serialCount} required
-                                                  {g.qty_step && g.qty_step !== 1 ? ` — 1 per ${g.qty_step} units` : ''})
+                                                  {g.qty_step && g.qty_step !== 1
+                                                    ? t('productForm.bootstrap.requiredPerStep', {
+                                                        count: serialCount,
+                                                        step: g.qty_step,
+                                                      })
+                                                    : t('productForm.bootstrap.required', { count: serialCount })}
                                                 </span>
                                               </div>
                                               <div className="flex items-center gap-2">
                                                 {entered === serialCount ? (
                                                   <span className="text-xs text-green-600 dark:text-green-400">
-                                                    {entered}/{serialCount} entered ✓
+                                                    {t('productForm.bootstrap.enteredDone', { entered, count: serialCount })}
                                                   </span>
                                                 ) : (
                                                   <span className="text-xs text-amber-600 dark:text-amber-400">
-                                                    {entered}/{serialCount} entered
+                                                    {t('productForm.bootstrap.entered', { entered, count: serialCount })}
                                                   </span>
                                                 )}
                                                 <button
@@ -4926,13 +4976,13 @@ export default function ProductForm({
                                                   className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                   onClick={() => generateAll(g)}
                                                 >
-                                                  Generate All
+                                                  {t('productForm.bootstrap.generateAll')}
                                                 </button>
                                                 {isMobile && (
                                                   <button
                                                     type="button"
-                                                    aria-label="Scan a serial with the camera"
-                                                    title="Scan a serial with the camera"
+                                                    aria-label={t('productForm.bootstrap.scanWithCamera')}
+                                                    title={t('productForm.bootstrap.scanWithCamera')}
                                                     className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
                                                     onClick={() => setSerialCamera(keyOf(g))}
                                                   >
@@ -4964,11 +5014,11 @@ export default function ProductForm({
                                                   />
                                                   <button
                                                     type="button"
-                                                    title="Auto-generate"
+                                                    title={t('productForm.bootstrap.autoGenerate')}
                                                     className="shrink-0 text-xs px-1.5 rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                     onClick={() => updateSerial(g, n, autoSerial())}
                                                   >
-                                                    Auto
+                                                    {t('productForm.fields.auto')}
                                                   </button>
                                                 </div>
                                               ))}
@@ -4988,7 +5038,7 @@ export default function ProductForm({
                                     open={serialCamera !== null}
                                     onClose={() => setSerialCamera(null)}
                                     onCode={addCameraSerial}
-                                    title="Scan a serial number"
+                                    title={t('productForm.bootstrap.scanTitle')}
                                   />
 
                                 </div>
@@ -5009,21 +5059,21 @@ export default function ProductForm({
                   {/* Tax & Finance */}
                   <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
                     <div className="flex items-center px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-                      <span>Tax &amp; Finance</span>
+                      <span>{t('productForm.commercial.taxFinance')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Tax Class</label>
+                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.commercial.taxClass')}</label>
                           <AdminSelect
                             value={taxClass}
                             onChange={v => setTaxClass(v)}
                             className="w-full"
                             options={[
-                              { value: 'standard', label: 'Standard' },
-                              { value: 'reduced', label: 'Reduced' },
-                              { value: 'zero', label: 'Zero' },
-                              { value: 'exempt', label: 'Exempt' },
+                              { value: 'standard', label: t('productForm.commercial.taxStandard') },
+                              { value: 'reduced', label: t('productForm.commercial.taxReduced') },
+                              { value: 'zero', label: t('productForm.commercial.taxZero') },
+                              { value: 'exempt', label: t('productForm.commercial.taxExempt') },
                             ]}
                           />
                         </div>
@@ -5032,7 +5082,7 @@ export default function ProductForm({
                         id="inclusive_tax"
                         checked={inclusiveTax}
                         onChange={setInclusiveTax}
-                        label="Price includes tax (inclusive tax)"
+                        label={t('productForm.commercial.inclusiveTax')}
                       />
                     </div>
                   </div>
@@ -5042,54 +5092,54 @@ export default function ProductForm({
                       <ExtraFieldsGroup aiContext={productAiContext}
                         group="legal"
                         product={product}
-                        note="Declarations required on packaged goods (Legal Metrology (Packaged Commodities) Rules)."
+                        note={t('productForm.compliance.declarationsNote')}
                       />
                       {/* Certifications & Standards */}
                       <div>
                         <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-                          <span>Certifications &amp; Standards</span>
+                          <span>{t('productForm.compliance.certificationsTitle')}</span>
                         </div>
                         <div className="p-4 space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="sm:col-span-2">
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Certifications
+                                {t('productForm.compliance.certifications')}
                               </label>
                               <input
                                 type="text"
                                 value={certifications}
                                 onChange={e => setCertifications(e.target.value)}
                                 className={inputCls}
-                                placeholder="BIS, CE, RoHS, ISO9001, FSSAI (comma-separated)"
+                                placeholder={t('productForm.compliance.certificationsPlaceholder')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Compliance Standard
+                                {t('productForm.compliance.standard')}
                               </label>
                               <input
                                 type="text"
                                 value={complianceStandard}
                                 onChange={e => setComplianceStandard(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. DIN, ISO, IS, ASTM"
+                                placeholder={t('productForm.compliance.standardExample')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Safety Rating
+                                {t('productForm.compliance.safetyRating')}
                               </label>
                               <input
                                 type="text"
                                 value={safetyRating}
                                 onChange={e => setSafetyRating(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. IP65, Class I"
+                                placeholder={t('productForm.compliance.safetyExample')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Warranty (months)
+                                {t('productForm.compliance.warrantyMonths')}
                               </label>
                               <input
                                 type="number"
@@ -5098,22 +5148,22 @@ export default function ProductForm({
                                 value={warrantyMonths}
                                 onChange={e => setWarrantyMonths(e.target.value)}
                                 className={inputCls}
-                                placeholder="e.g. 12"
+                                placeholder={t('productForm.compliance.monthsExample')}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Warranty Type
+                                {t('productForm.compliance.warrantyType')}
                               </label>
                               <AdminSelect
                                 value={warrantyType}
                                 onChange={setWarrantyType}
                                 options={[
-                                  { value: '', label: 'None' },
-                                  { value: 'manufacturer', label: 'Manufacturer' },
-                                  { value: 'seller', label: 'Seller' },
+                                  { value: '', label: t('productForm.compliance.warrantyNone') },
+                                  { value: 'manufacturer', label: t('productForm.compliance.warrantyManufacturer') },
+                                  { value: 'seller', label: t('productForm.compliance.warrantySeller') },
                                 ]}
-                                placeholder="Select type"
+                                placeholder={t('productForm.compliance.selectType')}
                               />
                             </div>
                           </div>
@@ -5123,65 +5173,65 @@ export default function ProductForm({
                   {/* Identification & Compliance */}
                   <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
                     <div className="flex items-center px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-                      <span>Identification &amp; Compliance</span>
+                      <span>{t('productForm.compliance.identification')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {!hasVariants && (
                           <div>
                             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                              Barcode (EAN/UPC)
+                              {t('productForm.compliance.barcodeEan')}
                             </label>
                             <input
                               type="text"
                               value={barcode}
                               onChange={e => setBarcode(e.target.value)}
                               className={inputCls}
-                              placeholder="e.g. 8901234567890"
+                              placeholder={t('productForm.compliance.barcodeExample')}
                             />
                           </div>
                         )}
                         {!hasVariants && (
                           <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">ISBN</label>
+                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>ISBN</label>
                             <input
                               type="text"
                               value={isbn}
                               onChange={e => setIsbn(e.target.value)}
                               className={inputCls}
-                              placeholder="For books"
+                              placeholder={t('productForm.fields.forBooks')}
                             />
                           </div>
                         )}
                         {!hasVariants && (
                           <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">ASIN</label>
+                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>ASIN</label>
                             <input
                               type="text"
                               value={asin}
                               onChange={e => setAsin(e.target.value)}
                               className={inputCls}
-                              placeholder="Amazon reference"
+                              placeholder={t('productForm.compliance.amazonReference')}
                             />
                           </div>
                         )}
                         {!hasVariants && (
                           <div>
                             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                              Brand Part Number
+                              {t('productForm.compliance.brandPartNumber')}
                             </label>
                             <input
                               type="text"
                               value={brandPartNumber}
                               onChange={e => setBrandPartNumber(e.target.value)}
                               className={inputCls}
-                              placeholder="Manufacturer's part no."
+                              placeholder={t('productForm.compliance.partNoPlaceholder')}
                             />
                           </div>
                         )}
                         <div>
                           <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                            Country of Origin
+                            {t('productForm.compliance.countryOfOrigin')}
                           </label>
                           <input
                             type="text"
@@ -5189,13 +5239,13 @@ export default function ProductForm({
                             value={countryOfOrigin}
                             onChange={e => setCountryOfOrigin(e.target.value.toUpperCase())}
                             className={inputCls}
-                            placeholder="IN"
+                            placeholder="IN" /* i18n-ignore */
                           />
-                          <p className="text-xs text-foreground-muted mt-1">ISO 3166 2-letter code</p>
+                          <p className="text-xs text-foreground-muted mt-1">{t('productForm.compliance.countryHint')}</p>
                         </div>
                         <div>
                           <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                            Shelf Life (days)
+                            {t('productForm.compliance.shelfLife')}
                           </label>
                           <input
                             type="number"
@@ -5204,7 +5254,7 @@ export default function ProductForm({
                             value={shelfLifeDays}
                             onChange={e => setShelfLifeDays(e.target.value)}
                             className={inputCls}
-                            placeholder="e.g. 365"
+                            placeholder={t('productForm.compliance.shelfLifeExample')}
                           />
                         </div>
                       </div>
@@ -5213,19 +5263,19 @@ export default function ProductForm({
                   {/* Age & Audience */}
                   <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
                     <div className="flex items-center px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-                      <span>Age &amp; Audience</span>
+                      <span>{t('productForm.audience.title')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Age Range</label>
+                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.audience.ageRange')}</label>
                           <div className="flex items-center gap-2">
                             <input
                               type="number"
                               min="0"
                               value={ageMin}
                               onChange={e => setAgeMin(e.target.value)}
-                              placeholder="Min"
+                              placeholder={t('productForm.audience.min')}
                               className={inputCls}
                             />
                             <span className="text-foreground-muted text-sm">–</span>
@@ -5234,34 +5284,36 @@ export default function ProductForm({
                               min="0"
                               value={ageMax}
                               onChange={e => setAgeMax(e.target.value)}
-                              placeholder="Max"
+                              placeholder={t('productForm.audience.max')}
                               className={inputCls}
                             />
                           </div>
                         </div>
                         <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Target Gender</label>
+                          <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.audience.targetGender')}</label>
                           <AdminSelect
                             value={targetGender}
                             onChange={v => setTargetGender(v)}
                             className="w-full"
                             options={[
-                              { value: '', label: '— any —' },
-                              { value: 'male', label: 'Male' },
-                              { value: 'female', label: 'Female' },
-                              { value: 'unisex', label: 'Unisex' },
+                              { value: '', label: t('productForm.audience.any') },
+                              { value: 'male', label: t('productForm.audience.male') },
+                              { value: 'female', label: t('productForm.audience.female') },
+                              { value: 'unisex', label: t('productForm.audience.unisex') },
                             ]}
                           />
                         </div>
                         <div className="sm:col-span-2">
                           <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                            Target Audience <span className="text-foreground-muted">(comma-separated)</span>
+                            {t.rich('productForm.audience.targetAudience', {
+                              muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                            })}
                           </label>
                           <input
                             type="text"
                             value={targetAudience}
                             onChange={e => setTargetAudience(e.target.value)}
-                            placeholder="e.g. professionals, students, DIY"
+                            placeholder={t('productForm.audience.audienceExample')}
                             className={inputCls}
                           />
                         </div>
@@ -5275,28 +5327,28 @@ export default function ProductForm({
                       {/* Condition & Lifecycle */}
                       <div>
                         <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-                          <span>Condition &amp; Lifecycle</span>
+                          <span>{t('productForm.lifecycle.title')}</span>
                         </div>
                         <div className="p-4 space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Condition
+                                {t('productForm.lifecycle.condition')}
                               </label>
                               <AdminSelect
                                 value={condition}
                                 onChange={setCondition}
                                 options={[
-                                  { value: 'new', label: 'New' },
-                                  { value: 'refurbished', label: 'Refurbished' },
-                                  { value: 'used', label: 'Used' },
-                                  { value: 'open_box', label: 'Open Box' },
+                                  { value: 'new', label: t('productForm.lifecycle.new') },
+                                  { value: 'refurbished', label: t('productForm.lifecycle.refurbished') },
+                                  { value: 'used', label: t('productForm.lifecycle.used') },
+                                  { value: 'open_box', label: t('productForm.lifecycle.openBox') },
                                 ]}
                               />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Sort Order
+                                {t('productForm.lifecycle.sortOrder')}
                               </label>
                               <input
                                 type="number"
@@ -5306,17 +5358,17 @@ export default function ProductForm({
                                 className={inputCls}
                                 placeholder="0"
                               />
-                              <p className="text-xs text-foreground-muted mt-1">Lower = appears first</p>
+                              <p className="text-xs text-foreground-muted mt-1">{t('productForm.lifecycle.sortOrderHint')}</p>
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Launch Date
+                                {t('productForm.lifecycle.launchDate')}
                               </label>
                               <DatePicker value={launchDate} onChange={setLaunchDate} />
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Discontinue Date
+                                {t('productForm.lifecycle.discontinueDate')}
                               </label>
                               <DatePicker value={discontinueDate} onChange={setDiscontinueDate} />
                             </div>
@@ -5325,20 +5377,20 @@ export default function ProductForm({
                             id="is_cod_allowed"
                             checked={isCodAllowed}
                             onChange={setIsCodAllowed}
-                            label="COD Allowed"
+                            label={t('productForm.lifecycle.codAllowed')}
                           />
                         </div>
                       </div>
                       {/* Shipping & Logistics */}
                       <div>
                         <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-                          <span>Shipping &amp; Logistics</span>
+                          <span>{t('productForm.logistics.title')}</span>
                         </div>
                         <div className="p-4 space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Handling Days
+                                {t('productForm.logistics.handlingDays')}
                               </label>
                               <input
                                 type="number"
@@ -5349,20 +5401,20 @@ export default function ProductForm({
                                 className={inputCls}
                                 placeholder="1"
                               />
-                              <p className="text-xs text-foreground-muted mt-1">Days to dispatch after order</p>
+                              <p className="text-xs text-foreground-muted mt-1">{t('productForm.logistics.handlingDaysHint')}</p>
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Shipping Class
+                                {t('productForm.logistics.shippingClass')}
                               </label>
                               <AdminSelect
                                 value={shippingClass}
                                 onChange={setShippingClass}
                                 options={[
-                                  { value: 'standard', label: 'Standard' },
-                                  { value: 'express', label: 'Express' },
-                                  { value: 'freight', label: 'Freight' },
-                                  { value: 'cold_chain', label: 'Cold Chain' },
+                                  { value: 'standard', label: t('productForm.logistics.standard') },
+                                  { value: 'express', label: t('productForm.logistics.express') },
+                                  { value: 'freight', label: t('productForm.logistics.freight') },
+                                  { value: 'cold_chain', label: t('productForm.logistics.coldChain') },
                                 ]}
                               />
                             </div>
@@ -5371,7 +5423,7 @@ export default function ProductForm({
                             id="is_oversized"
                             checked={isOversized}
                             onChange={setIsOversized}
-                            label="Oversized / Freight"
+                            label={t('productForm.logistics.oversized')}
                           />
                         </div>
                       </div>
@@ -5391,7 +5443,7 @@ export default function ProductForm({
                   {/* Digital & Subscription */}
                   <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
                     <div className="flex items-center px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-                      <span>Digital &amp; Subscription</span>
+                      <span>{t('productForm.digital.title')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
                       <div className="flex flex-wrap gap-6">
@@ -5400,50 +5452,52 @@ export default function ProductForm({
                             id="is_digital"
                             checked={isDigital}
                             onChange={handleDigitalToggle}
-                            label="Digital Product"
+                            label={t('productForm.digital.digitalProduct')}
                           />
                         )}
-                        <Toggle id="is_bundle" checked={isBundle} onChange={setIsBundle} label="Bundle" />
+                        <Toggle id="is_bundle" checked={isBundle} onChange={setIsBundle} label={t('productForm.digital.bundle')} />
                         {subscriptionsEnabled && (
                           <Toggle
                             id="is_subscription"
                             checked={isSubscription}
                             onChange={setIsSubscription}
-                            label="Subscription"
+                            label={t('productForm.digital.subscription')}
                           />
                         )}
                       </div>
                       {isDigital && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border-default">
                           <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">License Type</label>
+                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.digital.licenseType')}</label>
                             <input
                               type="text"
                               value={licenseType}
                               onChange={e => setLicenseType(e.target.value)}
-                              placeholder="e.g. MIT, Commercial"
+                              placeholder={t('productForm.digital.licenseExample')}
                               className={inputCls}
                             />
                           </div>
                           <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">File Format</label>
+                            <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('productForm.digital.fileFormat')}</label>
                             <input
                               type="text"
                               value={fileFormat}
                               onChange={e => setFileFormat(e.target.value)}
-                              placeholder="e.g. PDF, ZIP, EXE"
+                              placeholder={t('productForm.digital.fileFormatExample')}
                               className={inputCls}
                             />
                           </div>
                           <div>
                             <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                              Platform Compatibility <span className="text-foreground-muted">(comma-separated)</span>
+                              {t.rich('productForm.digital.platforms', {
+                                muted: chunks => <span className="text-foreground-muted">{chunks}</span>,
+                              })}
                             </label>
                             <input
                               type="text"
                               value={platformCompatibility}
                               onChange={e => setPlatformCompatibility(e.target.value)}
-                              placeholder="e.g. Windows, macOS, Linux"
+                              placeholder={t('productForm.digital.platformsExample')}
                               className={inputCls}
                             />
                           </div>
@@ -5451,30 +5505,29 @@ export default function ProductForm({
                             <DigitalFilesPanel productId={productId} draftId={isDraft ? draftId : null} />
                           ) : (
                             <p className="sm:col-span-2 text-xs text-foreground-muted">
-                              Save the product first, then upload files in the Digital Files panel. Buyers open them in the
-                              vault.
+                              {t('productForm.digital.saveFirst')}
                             </p>
                           )}
                         </div>
                       )}
                       {subscriptionsEnabled && isSubscription && (
                         <div className="pt-2 border-t border-border-default space-y-2">
-                          <p className="text-xs font-medium text-foreground-secondary">Billing intervals offered</p>
+                          <p className="text-xs font-medium text-foreground-secondary">{t('productForm.subscription.intervalsOffered')}</p>
                           <AdminSelect
-                            ariaLabel="Billing intervals offered"
+                            ariaLabel={t('productForm.subscription.intervalsOffered')}
                             placeholder={
                               subscriptionIntervals.length === SUBSCRIPTION_INTERVALS.length
-                                ? 'All intervals added'
-                                : 'Add a billing interval…'
+                                ? t('productForm.subscription.allAdded')
+                                : t('productForm.subscription.addInterval')
                             }
                             value=""
-                            options={SUBSCRIPTION_INTERVALS.filter(o => !subscriptionIntervals.includes(o.value))}
+                            options={intervalOptions.filter(o => !subscriptionIntervals.includes(o.value))}
                             disabled={subscriptionIntervals.length === SUBSCRIPTION_INTERVALS.length}
                             onChange={v => v && setSubscriptionIntervals(prev => (prev.includes(v) ? prev : [...prev, v]))}
                           />
                           {subscriptionIntervals.length > 0 && (
                             <div className="flex flex-wrap gap-2">
-                              {SUBSCRIPTION_INTERVALS.filter(o => subscriptionIntervals.includes(o.value)).map(opt => (
+                              {offeredIntervals.map(opt => (
                                 <span
                                   key={opt.value}
                                   className="inline-flex items-center gap-1 rounded-full bg-accent-500/10 text-accent-500 px-2.5 py-1 text-xs font-medium"
@@ -5482,7 +5535,7 @@ export default function ProductForm({
                                   {opt.label}
                                   <button
                                     type="button"
-                                    aria-label={`Remove ${opt.label}`}
+                                    aria-label={t('productForm.subscription.removeInterval', { interval: opt.label })}
                                     onClick={() => setSubscriptionIntervals(prev => prev.filter(v => v !== opt.value))}
                                     className="hover:text-red-600"
                                   >
@@ -5495,7 +5548,7 @@ export default function ProductForm({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Number of billing cycles
+                                {t('productForm.subscription.cycles')}
                               </label>
                               <input
                                 type="number"
@@ -5504,16 +5557,16 @@ export default function ProductForm({
                                 step={1}
                                 value={totalCycles}
                                 onChange={e => setTotalCycles(e.target.value)}
-                                placeholder="Until cancelled"
+                                placeholder={t('productForm.subscription.untilCancelled')}
                                 className={inputCls}
                               />
                               <p className="text-xs text-foreground-muted mt-1">
-                                Leave blank to bill until the customer cancels.
+                                {t('productForm.subscription.cyclesHint')}
                               </p>
                             </div>
                             <div>
                               <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                                Minimum billing cycles
+                                {t('productForm.subscription.minCycles')}
                               </label>
                               <input
                                 type="number"
@@ -5522,29 +5575,29 @@ export default function ProductForm({
                                 step={1}
                                 value={minCycles}
                                 onChange={e => setMinCycles(e.target.value)}
-                                placeholder="No minimum"
+                                placeholder={t('productForm.subscription.noMinimum')}
                                 className={inputCls}
                               />
                               <p className="text-xs text-foreground-muted mt-1">
-                                Customers can&apos;t cancel or pause before this many charges.
+                                {t('productForm.subscription.minCyclesHint')}
                               </p>
                             </div>
                             {cyclesError && <p className="sm:col-span-2 text-xs text-red-600 dark:text-red-400">{cyclesError}</p>}
                           </div>
                           <div className="pt-2">
-                            <p className="text-xs font-medium text-foreground-muted mb-1">Subscription prices</p>
+                            <p className="text-xs font-medium text-foreground-muted mb-1">{t('productForm.subscription.prices')}</p>
                             {offeredIntervals.length === 0 ? (
-                              <p className="text-xs text-foreground-muted">Add a billing interval to set its prices.</p>
+                              <p className="text-xs text-foreground-muted">{t('productForm.subscription.addIntervalHint')}</p>
                             ) : (
                               <div className="overflow-x-auto rounded-md border border-border-default">
                                 <table className="w-full text-xs" data-testid="subscription-prices">
                                   <thead className="bg-surface-secondary text-foreground-muted">
                                     <tr>
-                                      <th className="text-left font-medium px-3 py-2">Item</th>
-                                      <th className="text-right font-medium px-3 py-2">One-time</th>
+                                      <th className="text-left font-medium px-3 py-2">{t('productForm.subscription.item')}</th>
+                                      <th className="text-right font-medium px-3 py-2">{t('productForm.subscription.oneTime')}</th>
                                       {offeredIntervals.map(o => (
                                         <th key={o.value} className="text-left font-medium px-3 py-2 whitespace-nowrap">
-                                          {o.label} (₹ per cycle)
+                                          {t('productForm.subscription.perCycle', { interval: o.label })}
                                         </th>
                                       ))}
                                     </tr>
@@ -5579,7 +5632,7 @@ export default function ProductForm({
                                                 max={MAX_CYCLE_AMOUNT_INR}
                                                 step="0.01"
                                                 inputMode="decimal"
-                                                aria-label={`${o.label} subscription price for ${item.name}`}
+                                                aria-label={t('productForm.subscription.priceFor', { interval: o.label, name: item.name })}
                                                 aria-invalid={!!err}
                                                 value={raw}
                                                 placeholder={fallback}
@@ -5616,8 +5669,7 @@ export default function ProductForm({
                               <p className="text-xs text-red-600 dark:text-red-400 mt-1">{subscriptionPricesError}</p>
                             )}
                             <p className="text-xs text-foreground-muted mt-1">
-                              GST-inclusive, like the one-time price. Leave blank to charge the one-time price each cycle.
-                              Max ₹{MAX_CYCLE_AMOUNT_INR.toLocaleString('en-IN')} per cycle.
+                              {t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })}
                             </p>
                           </div>
                         </div>
@@ -5660,12 +5712,12 @@ export default function ProductForm({
               {/* SEO */}
               <div className="md:col-span-2 border border-border-default rounded-xl overflow-hidden">
                 <div className="flex items-center px-4 h-11 bg-surface-secondary/50 text-sm font-semibold text-foreground">
-                  <span>SEO &amp; Discoverability</span>
+                  <span>{t('productForm.seo.title')}</span>
                 </div>
                 <div className="p-4 space-y-4 border-t border-border-default">
                   <div>
                     <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-foreground-secondary">
-                      <span>Meta Title</span>
+                      <span>{t('productForm.seo.metaTitle')}</span>
                       <span className={metaTitle.length > 160 ? 'text-red-500' : 'text-foreground-muted'}>
                         {metaTitle.length}/160
                       </span>
@@ -5684,14 +5736,14 @@ export default function ProductForm({
                         maxLength={160}
                         value={metaTitle}
                         onChange={e => setMetaTitle(e.target.value)}
-                        placeholder="SEO page title"
+                        placeholder={t('productForm.seo.metaTitlePlaceholder')}
                         className={`${inputCls} pr-8`}
                       />
                     </AIEnrichButton>
                   </div>
                   <div>
                     <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-foreground-secondary">
-                      <span>Meta Description</span>
+                      <span>{t('productForm.seo.metaDescription')}</span>
                       <span className={metaDescription.length > 320 ? 'text-red-500' : 'text-foreground-muted'}>
                         {metaDescription.length}/320
                       </span>
@@ -5711,7 +5763,7 @@ export default function ProductForm({
                         rows={3}
                         value={metaDescription}
                         onChange={e => setMetaDescription(e.target.value)}
-                        placeholder="SEO page description"
+                        placeholder={t('productForm.seo.metaDescriptionPlaceholder')}
                         className={`${inputCls} resize-none pr-8`}
                       />
                     </AIEnrichButton>
@@ -5720,7 +5772,7 @@ export default function ProductForm({
                     id="is_searchable"
                     checked={isSearchable}
                     onChange={setIsSearchable}
-                    label="Searchable (show in search results)"
+                    label={t('productForm.seo.searchable')}
                   />
                 </div>
                 <div className="border-t border-border-default">
@@ -5745,19 +5797,19 @@ export default function ProductForm({
                 <div className="flex flex-wrap items-center gap-2">
                   {groups[0] && (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-foreground-muted">Differentiator:</span>
+                      <span className="text-xs text-foreground-muted">{t('productForm.variantList.differentiator')}</span>
                       <input
                         type="text"
                         value={groups[0].variant_type}
                         onChange={e => updateGroupVariantType(groups[0].pricing_type, e.target.value)}
                         className="field-compact h-control-sm border border-border-secondary bg-surface text-foreground text-sm focus:ring-1 focus:ring-accent-500 focus:border-transparent w-36"
-                        placeholder="e.g. Size, Pack, Colour"
+                        placeholder={t('productForm.variantList.differentiatorExample')}
                       />
                     </div>
                   )}
                   {activeVariants.length > 1 && (
                     <>
-                      <span className="ml-2 mr-0.5 text-xs text-foreground-muted">Jump to</span>
+                      <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                       {activeVariants.map(v => (
                         <button
                           key={v.id}
@@ -5770,7 +5822,7 @@ export default function ProductForm({
                           }}
                           className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
                         >
-                          {v.variant_name || v.sku || 'Untitled variant'}
+                          {v.variant_name || v.sku || t('productForm.variantList.untitled')}
                         </button>
                       ))}
                     </>
@@ -5785,14 +5837,14 @@ export default function ProductForm({
                       }}
                       className="control-sm border border-accent-500/40 text-accent-500 hover:bg-accent-500/10 font-medium"
                     >
-                      + Add variant
+                      {t('productForm.variantList.add')}
                     </button>
                   </div>
                 </div>
 
                 {groups.length === 0 && (
                   <div className="rounded-xl border border-dashed border-border-secondary p-6 text-center">
-                    <p className="text-sm text-foreground-muted">No variants yet. Click Add variant above to get started.</p>
+                    <p className="text-sm text-foreground-muted">{t('productForm.variantList.none')}</p>
                   </div>
                 )}
                 {groups.map(group => {
@@ -5812,14 +5864,14 @@ export default function ProductForm({
                                 className="border border-border-default rounded-lg p-3 space-y-3 bg-surface"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-medium text-foreground-muted uppercase">Variant</span>
-                                  {variant.is_active === false && <Badge tone="muted">Inactive</Badge>}
+                                  <span className="text-xs font-medium text-foreground-muted uppercase">{t('productForm.variantList.variant')}</span>
+                                  {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
                                   <span className="ml-auto">
                                     <Toggle
                                       size="sm"
                                       checked={variant.is_active !== false}
                                       onChange={on => updateVariant(index, 'is_active', on)}
-                                      label="Active"
+                                      label={tc('status.active')}
                                     />
                                   </span>
                                   {groupVariants.length > 1 && (
@@ -5827,7 +5879,7 @@ export default function ProductForm({
                                       size="sm"
                                       variant="danger"
                                       icon={Trash2}
-                                      label="Remove"
+                                      label={tc('actions.remove')}
                                       onClick={() => removeVariant(index)}
                                     />
                                   )}
@@ -5835,14 +5887,14 @@ export default function ProductForm({
 
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                    Name *
+                                    {t('productForm.fields.nameRequired')}
                                   </label>
                                   <input
                                     type="text"
                                     value={variant.variant_name}
                                     onChange={e => updateVariant(index, 'variant_name', e.target.value)}
                                     className={inputCls}
-                                    placeholder="e.g. Small, M8, Red"
+                                    placeholder={t('productForm.variantList.mobileNameExample')}
                                     required
                                   />
                                 </div>
@@ -5852,13 +5904,12 @@ export default function ProductForm({
                                     <>
                                       <div className="col-span-2 rounded-lg border border-dashed border-border-secondary bg-surface-secondary/40 p-2.5">
                                         <p className="text-xs text-foreground-secondary">
-                                          Pricing managed by sub-variants. Open this variant to add or edit
-                                          sub-variants.
+                                          {t('productForm.variantList.pricingBySubVariantsMobile')}
                                         </p>
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          Stock Status (from sub-variants)
+                                          {t('productForm.fields.stockFromSubVariants')}
                                         </label>
                                         <input
                                           type="number"
@@ -5869,7 +5920,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                                           MPN
                                         </label>
                                         <input
@@ -5877,7 +5928,7 @@ export default function ProductForm({
                                           value={variant.mpn}
                                           onChange={e => updateVariant(index, 'mpn', e.target.value)}
                                           className={inputCls}
-                                          placeholder="Part No."
+                                          placeholder={t('productForm.fields.partNo')}
                                         />
                                       </div>
                                     </>
@@ -5885,7 +5936,7 @@ export default function ProductForm({
                                     <>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          MRP (Ex. GST) *
+                                          {t('productForm.fields.mrpExGstRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -5915,12 +5966,12 @@ export default function ProductForm({
                                             setVariants(updated)
                                           }}
                                           className={inputCls}
-                                          placeholder="From catalog"
+                                          placeholder={t('productForm.fields.fromCatalog')}
                                         />
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          Discount %
+                                          {t('productForm.fields.discountPct')}
                                         </label>
                                         <input
                                           type="number"
@@ -5934,7 +5985,7 @@ export default function ProductForm({
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          Selling Price (incl. GST) *
+                                          {t('productForm.fields.sellingPriceInclGstRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -5943,7 +5994,7 @@ export default function ProductForm({
                                           value={variant.price}
                                           readOnly
                                           className={`${inputCls} bg-surface-secondary text-foreground-muted cursor-not-allowed`}
-                                          placeholder="Auto-calculated"
+                                          placeholder={t('productForm.fields.autoCalculated')}
                                           required
                                         />
                                         {perUnit && (
@@ -5954,7 +6005,7 @@ export default function ProductForm({
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          MRP (incl. GST)
+                                          {t('productForm.fields.mrpInclGst')}
                                         </label>
                                         <input
                                           type="number"
@@ -5963,12 +6014,12 @@ export default function ProductForm({
                                           value={variant.mrp}
                                           readOnly
                                           className={`${inputCls} bg-surface-secondary text-foreground-muted cursor-not-allowed`}
-                                          placeholder="Auto-calculated"
+                                          placeholder={t('productForm.fields.autoCalculated')}
                                         />
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          Selling Price (Ex. GST)
+                                          {t('productForm.fields.sellingPriceExGst')}
                                         </label>
                                         <input
                                           type="number"
@@ -5977,22 +6028,22 @@ export default function ProductForm({
                                           value={variant.price_ex_gst}
                                           readOnly
                                           className={`${inputCls} bg-surface-secondary text-foreground-muted cursor-not-allowed`}
-                                          placeholder="Auto-calculated"
+                                          placeholder={t('productForm.fields.autoCalculated')}
                                         />
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                                           {variant.sub_variant_type_on
-                                            ? 'Stock Status (from sub-variants)'
-                                            : 'Stock Status *'}
+                                            ? t('productForm.fields.stockFromSubVariants')
+                                            : t('productForm.fields.stockStatusRequired')}
                                         </label>
                                         {variant.sub_variant_type_on ? (
                                           <input
                                             type="text"
                                             value={
                                               sumSubVariantStock(subVariantsMap[variant.id || '']) > 0
-                                                ? 'In Stock'
-                                                : 'Out of Stock'
+                                                ? t('productForm.stock.inStock')
+                                                : t('productForm.stock.outOfStock')
                                             }
                                             readOnly
                                             className={`${inputCls} bg-surface-secondary text-foreground-muted cursor-not-allowed`}
@@ -6001,16 +6052,12 @@ export default function ProductForm({
                                           <AdminSelect
                                             value={variant.stock_status}
                                             onChange={v => updateVariant(index, 'stock_status', v)}
-                                            options={[
-                                              { value: 'In Stock', label: 'In Stock' },
-                                              { value: 'Low Stock', label: 'Low Stock' },
-                                              { value: 'Out of Stock', label: 'Out of Stock' },
-                                            ]}
+                                            options={stockOptions}
                                           />
                                         )}
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                                           MPN
                                         </label>
                                         <input
@@ -6018,7 +6065,7 @@ export default function ProductForm({
                                           value={variant.mpn}
                                           onChange={e => updateVariant(index, 'mpn', e.target.value)}
                                           className={inputCls}
-                                          placeholder="Part No."
+                                          placeholder={t('productForm.fields.partNo')}
                                         />
                                       </div>
                                     </>
@@ -6026,18 +6073,18 @@ export default function ProductForm({
                                 </div>
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                    GTIN / Barcode
+                                    {t('productForm.fields.gtinBarcode')}
                                   </label>
                                   <input
                                     type="text"
                                     value={variant.gtin}
                                     onChange={e => updateVariant(index, 'gtin', e.target.value)}
                                     className={inputCls}
-                                    placeholder="Barcode"
+                                    placeholder={t('productForm.fields.barcode')}
                                   />
                                 </div>
                                 <div>
-                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                                     Amazon ASIN
                                   </label>
                                   <input
@@ -6045,11 +6092,11 @@ export default function ProductForm({
                                     value={variant.asin}
                                     onChange={e => updateVariant(index, 'asin', e.target.value)}
                                     className={inputCls}
-                                    placeholder="e.g. B0XXXXXXXX"
+                                    placeholder={t('productForm.fields.asinExample')}
                                   />
                                 </div>
                                 <div>
-                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary">
+                                  <label className="mb-1 block text-xs font-medium text-foreground-secondary" /* i18n-ignore */>
                                     ISBN
                                   </label>
                                   <input
@@ -6057,14 +6104,14 @@ export default function ProductForm({
                                     value={variant.isbn}
                                     onChange={e => updateVariant(index, 'isbn', e.target.value)}
                                     className={inputCls}
-                                    placeholder="For books"
+                                    placeholder={t('productForm.fields.forBooks')}
                                   />
                                 </div>
                                 {!variant.sub_variant_type_on && (
                                   <>
                                     <div>
                                       <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                        Weight per piece (g) *
+                                        {t('productForm.fields.weightPerPiece')}
                                       </label>
                                       <input
                                         type="number"
@@ -6073,34 +6120,23 @@ export default function ProductForm({
                                         value={variant.weight_grams}
                                         onChange={e => updateVariant(index, 'weight_grams', e.target.value)}
                                         className={inputCls}
-                                        placeholder="e.g. 500"
+                                        placeholder={t('productForm.fields.weightExample')}
                                       />
                                       {(variant.package_type || 'flat_poly_auto') === 'flat_poly_auto' &&
                                         parseFloat(variant.weight_grams) > 2000 && (
                                           <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                                            Consider using corrugated_box for items over 2 kg for accurate shipping
-                                            rates.
+                                            {t('productForm.fields.corrugatedHint')}
                                           </p>
                                         )}
                                     </div>
                                     <div>
                                       <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                        Package Type
+                                        {t('productForm.fields.packageType')}
                                       </label>
                                       <AdminSelect
                                         value={variant.package_type || 'flat_poly_auto'}
                                         onChange={val => updateVariant(index, 'package_type', val)}
-                                        options={[
-                                          { value: 'flat_poly_auto', label: 'Flat Poly (auto)' },
-                                          { value: 'flat_poly_s', label: 'Flat Poly S' },
-                                          { value: 'flat_poly_m', label: 'Flat Poly M' },
-                                          { value: 'flat_poly_l', label: 'Flat Poly L' },
-                                          { value: 'flat_poly_xl', label: 'Flat Poly XL' },
-                                          { value: 'drill_bit_tube', label: 'Drill Bit Tube' },
-                                          { value: 'drill_bit_set_case', label: 'Drill Bit Set Case' },
-                                          { value: 'corrugated_box', label: 'Corrugated Box' },
-                                          { value: 'long_tube', label: 'Long Tube / Rod' },
-                                        ]}
+                                        options={packageTypeOptions}
                                         compact
                                       />
                                     </div>
@@ -6109,7 +6145,7 @@ export default function ProductForm({
                                     ) && (
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          Dimensions per piece (L × B × H cm)
+                                          {t('productForm.fields.dimensionsPerPiece')}
                                         </label>
                                         <div className="grid grid-cols-3 gap-1">
                                           <input
@@ -6165,18 +6201,18 @@ export default function ProductForm({
                                       />
                                     </button>
                                     <span className="text-xs font-medium text-foreground-secondary">
-                                      Has sub-variants
+                                      {t('productForm.fields.hasSubVariants')}
                                     </span>
                                   </div>
                                   {variant.sub_variant_type_on && (
                                     <div className="flex items-center gap-2 pl-11">
-                                      <span className="text-xs text-foreground-muted">Label</span>
+                                      <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
                                       <input
                                         type="text"
                                         value={variant.sub_variant_type}
                                         onChange={e => updateVariant(index, 'sub_variant_type', e.target.value)}
                                         className="w-32 field-xs border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent text-xs"
-                                        placeholder="e.g. Colour, Finish"
+                                        placeholder={t('productForm.fields.subTypeExample')}
                                       />
                                     </div>
                                   )}
@@ -6211,62 +6247,62 @@ export default function ProductForm({
                               >
                                 <div className="flex flex-wrap items-center gap-2 rounded-t-xl border-b border-border-default bg-surface-secondary/40 px-4 py-2.5">
                                   <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={variant.variant_name || undefined}>
-                                    {variant.variant_name || 'Untitled variant'}
+                                    {variant.variant_name || t('productForm.variantList.untitled')}
                                   </span>
                                   <span className="font-mono text-xs text-foreground-muted">{variant.sku || variantAutoSku(variant)}</span>
                                   <Badge tone={stockLabel === 'Out of Stock' ? 'red' : stockLabel === 'Low Stock' ? 'amber' : 'green'}>
-                                    {stockLabel}
+                                    {stockText(stockLabel)}
                                   </Badge>
-                                  {variant.is_active === false && <Badge tone="muted">Inactive</Badge>}
+                                  {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
                                   <span className="ml-auto text-xs tabular-nums text-foreground-muted">
-                                    Variant {pos + 1} of {activeVariants.length}
+                                    {t('productForm.variantList.position', { position: pos + 1, total: activeVariants.length })}
                                   </span>
                                   <Toggle
                                     size="sm"
                                     checked={variant.is_active !== false}
                                     onChange={on => updateVariant(index, 'is_active', on)}
-                                    label="Active"
+                                    label={tc('status.active')}
                                   />
                                   {allGroupVariants.filter(v => !v._isDeleted).length > 1 && (
                                     <IconButton
                                       size="sm"
                                       variant="danger"
                                       icon={Trash2}
-                                      label="Remove"
+                                      label={tc('actions.remove')}
                                       onClick={() => removeVariant(index)}
                                     />
                                   )}
                                 </div>
                                 <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 xl:grid-cols-8">
                               <div>
-                                <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Name *</label>
+                                <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.nameRequired')}</label>
                                 <input
                                   type="text"
                                   value={variant.variant_name}
                                   onChange={e => updateVariant(index, 'variant_name', e.target.value)}
                                   className="w-full field-compact border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
-                                  placeholder="e.g. M8, Red"
+                                  placeholder={t('productForm.variantList.nameExample')}
                                   required
                                 />
                               </div>
                               <div>
-                                <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">SKU</label>
+                                <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap" /* i18n-ignore */>SKU</label>
                                 <input
                                   type="text"
                                   value={variant.sku || variantAutoSku(variant)}
                                   onChange={e => updateVariant(index, 'sku', e.target.value.toUpperCase())}
                                   className="w-full field-compact border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
-                                  placeholder="Auto"
+                                  placeholder={t('productForm.fields.auto')}
                                 />
                               </div>
                                   {variant.sub_variant_type_on ? (
                                     <p className="col-span-2 self-end pb-2 text-xs italic text-foreground-muted lg:col-span-4 xl:col-span-5">
-                                      Pricing managed by sub-variants
+                                      {t('productForm.variantList.pricingBySubVariants')}
                                     </p>
                                   ) : (
                                     <>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">MRP (Ex. GST) *</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpExGstRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6295,11 +6331,11 @@ export default function ProductForm({
                                             setVariants(updated)
                                           }}
                                           className="w-full field-compact border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
-                                          placeholder="From catalog"
+                                          placeholder={t('productForm.fields.fromCatalog')}
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Disc %</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.discShort')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6311,7 +6347,7 @@ export default function ProductForm({
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">MRP (incl)</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.mrpIncl')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6319,11 +6355,11 @@ export default function ProductForm({
                                           value={variant.mrp}
                                           readOnly
                                           className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
-                                          placeholder="Auto"
+                                          placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Price (incl) *</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceInclRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6331,12 +6367,12 @@ export default function ProductForm({
                                           value={variant.price}
                                           readOnly
                                           className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
-                                          placeholder="Auto"
+                                          placeholder={t('productForm.fields.auto')}
                                           required
                                         />
                                       </div>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Price (Ex)</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.priceEx')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6344,24 +6380,24 @@ export default function ProductForm({
                                           value={variant.price_ex_gst}
                                           readOnly
                                           className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
-                                          placeholder="Auto"
+                                          placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
                                     </>
                                   )}
                                   <div>
-                                    <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">Stock Status *</label>
+                                    <label className="mb-1 block text-xs font-medium text-foreground-secondary whitespace-nowrap">{t('productForm.fields.stockStatusRequired')}</label>
                                     {variant.sub_variant_type_on ? (
                                       <input
                                         type="text"
                                         value={
                                           sumSubVariantStock(subVariantsMap[variant.id || '']) > 0
-                                            ? 'In Stock'
-                                            : 'Out of Stock'
+                                            ? t('productForm.stock.inStock')
+                                            : t('productForm.stock.outOfStock')
                                         }
                                         readOnly
                                         className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
-                                        title="Derived from sub-variants"
+                                        title={t('productForm.variantList.derived')}
                                       />
                                     ) : (
                                       <AdminSelect
@@ -6369,11 +6405,7 @@ export default function ProductForm({
                                         onChange={v => updateVariant(index, 'stock_status', v)}
                                         sm
                                         className="w-full"
-                                        options={[
-                                          { value: 'In Stock', label: 'In Stock' },
-                                          { value: 'Low Stock', label: 'Low Stock' },
-                                          { value: 'Out of Stock', label: 'Out of Stock' },
-                                        ]}
+                                        options={stockOptions}
                                       />
                                     )}
                                   </div>
@@ -6399,7 +6431,7 @@ export default function ProductForm({
                 })}
 
                 <p className="text-xs text-foreground-muted">
-                  Stock is managed per variant. Product-level stock is not used when variants are enabled.
+                  {t('productForm.variantList.footnote')}
                 </p>
               </div>
             )}
@@ -6411,7 +6443,7 @@ export default function ProductForm({
                 <div className="space-y-4">
                   {/* Toolbar: variant selector + jump-to + add sub-variant (flat row, not a card) */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-foreground-muted">Variant:</span>
+                    <span className="text-xs text-foreground-muted">{t('productForm.subVariantList.variantPrefix')}</span>
                     {subVariantParents.map(v => (
                       <button
                         key={v.id}
@@ -6424,7 +6456,7 @@ export default function ProductForm({
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                         }`}
                       >
-                        {v.variant_name || v.sku || 'Untitled variant'}
+                        {v.variant_name || v.sku || t('productForm.variantList.untitled')}
                         <span className="ml-1 tabular-nums text-foreground-muted">
                           ({(subVariantsMap[v.id || ''] || []).length})
                         </span>
@@ -6432,7 +6464,7 @@ export default function ProductForm({
                     ))}
                     {svList.length > 1 && (
                       <>
-                        <span className="ml-2 mr-0.5 text-xs text-foreground-muted">Jump to</span>
+                        <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                         {svList.map((sv: any) => (
                           <button
                             key={sv.id}
@@ -6444,7 +6476,7 @@ export default function ProductForm({
                             }
                             className="control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
                           >
-                            {sv.sub_variant_name || sv.sku || 'Untitled sub-variant'}
+                            {sv.sub_variant_name || sv.sku || t('productForm.subVariantList.untitled')}
                           </button>
                         ))}
                       </>
@@ -6461,7 +6493,7 @@ export default function ProductForm({
                         disabled={!svParent.id || svParent.id.startsWith('temp-')}
                         className="control-sm border border-accent-500/40 text-accent-500 hover:bg-accent-500/10 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        + Add sub-variant
+                        {t('productForm.subVariantList.addButton')}
                       </button>
                     </div>
                   </div>
@@ -6480,7 +6512,7 @@ export default function ProductForm({
             {/* Selling Units (product-level — applies to every variant) */}
             {productId && isDigital && (
               <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">Selling Units &amp; Conversions</h3>
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">{t('productForm.units.title')}</h3>
                 <p className="text-xs text-foreground-muted" data-testid="digital-units-note">
                   {DIGITAL_UNIT_MESSAGE}.
                 </p>
@@ -6488,12 +6520,9 @@ export default function ProductForm({
             )}
             {productId && !isDigital && (
               <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Selling Units &amp; Conversions</h3>
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('productForm.units.title')}</h3>
                 <p className="text-xs text-foreground-muted mb-4">
-                  Configure alternate units (e.g. box of 100, sheet of 4&apos;×8&apos;, tin of 5 L). The pricing engine
-                  multiplies the base price by the factor automatically. Stock always lives in the BASE unit. Units
-                  configured here apply to <strong>every variant</strong> by default — open a variant to override
-                  per-variant. For bulk discounts, attach a tiered_price rule to the unit instead of overriding the price.
+                  {t.rich('productForm.units.intro', { b: chunks => <strong>{chunks}</strong> })}
                 </p>
                 <UnitsManager productId={productId} basePrice={basePrice} isDraft={isDraft} draftId={draftId} />
               </div>
@@ -6511,7 +6540,7 @@ export default function ProductForm({
               <AutosaveStatusPill status={serverSaveStatus as AutosaveStatus} />
             ) : null
           }
-          banner={hasDraft ? 'A newer local autosave exists.' : null}
+          banner={hasDraft ? t('productForm.footer.localAutosave') : null}
           restore={hasDraft ? restoreDraft : undefined}
           discard={hasDraft ? discardDraft : isDraft ? discardServerDraft : undefined}
           cancel={
@@ -6535,7 +6564,7 @@ export default function ProductForm({
                 disabled={isSubmitting}
                 className="control-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? 'Saving...' : 'Save as Draft'}
+                {isSubmitting ? tc('status.saving') : t('productForm.footer.saveAsDraft')}
               </button>
               <button
                 type="submit"
@@ -6544,7 +6573,11 @@ export default function ProductForm({
                 disabled={isSubmitting}
                 className="control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? 'Saving...' : product ? 'Update & Publish' : 'Save & Publish'}
+                {isSubmitting
+                  ? tc('status.saving')
+                  : product
+                    ? t('productForm.footer.updatePublish')
+                    : t('productForm.footer.savePublish')}
               </button>
             </div>
           </RequireWrite>
