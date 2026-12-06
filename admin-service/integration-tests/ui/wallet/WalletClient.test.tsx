@@ -66,7 +66,7 @@ describe('WalletClient', () => {
     render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} />))
     expect(screen.getByText('Admin agent')).toBeInTheDocument()
     expect(screen.getByText('claude-sonnet-5-5 · 28.8k in · 51 out')).toBeInTheDocument()
-    expect(screen.getByText('ok')).toBeInTheDocument()
+    expect(screen.getByText('OK')).toBeInTheDocument()
     expect(screen.getByText('−₹4.20')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(c => String(c[0]).includes('/topup/ledger'))).toBe(false)
   })
