@@ -3587,6 +3587,10 @@
       "loadFailed": "Could not load FBA inventory",
       "note": "Units in Amazon's warehouses, for information only: they never change your stock. Updated {time}.",
       "empty": "No FBA stock found. This is read every 6 hours, or when you collect reports (top right)."
+    },
+    "severity": {
+      "error": "Error",
+      "warning": "Warning"
     }
   },
   "amazonAds": {
@@ -3715,6 +3719,16 @@
       "budget": "budget",
       "bid": "bid",
       "preview": "Preview"
+    },
+    "profileType": {
+      "seller": "Seller",
+      "vendor": "Vendor",
+      "agency": "Agency"
+    },
+    "state": {
+      "enabled": "Enabled",
+      "paused": "Paused",
+      "archived": "Archived"
     }
   },
   "metaAds": {

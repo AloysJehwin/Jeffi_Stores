@@ -1167,5 +1167,39 @@
     "badLink": "আপনার স্টোরের কোনও পেজ ব্যবহার করুন: / দিয়ে (যেমন /products) বা # দিয়ে শুরু করুন।",
     "reading": "সেকশন পড়া হচ্ছে…",
     "nothing": "এই সেকশনের নিজস্ব কোনও লেখা, লিঙ্ক বা ছবি নেই: এটি আপনার স্টোরের ডেটা দেখায়। এটি বদলাতে AI-কে বলুন।"
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "অপেক্ষমাণ",
+      "confirmed": "নিশ্চিত হয়েছে",
+      "processing": "প্রক্রিয়া চলছে",
+      "shipped": "পাঠানো হয়েছে",
+      "outForDelivery": "ডেলিভারির জন্য বেরিয়েছে",
+      "delivered": "ডেলিভারি হয়েছে",
+      "granted": "অ্যাক্সেস দেওয়া হয়েছে",
+      "cancelRequested": "বাতিলের অনুরোধ",
+      "cancelled": "বাতিল",
+      "returned": "ফেরত এসেছে",
+      "refunded": "রিফান্ড হয়েছে",
+      "cancelRejected": "বাতিলের অনুরোধ প্রত্যাখ্যাত",
+      "returnRequested": "রিটার্নের অনুরোধ",
+      "returnApproved": "রিটার্ন অনুমোদিত",
+      "returnReceived": "রিটার্ন পাওয়া গেছে",
+      "returnRejected": "রিটার্ন প্রত্যাখ্যাত",
+      "draft": "খসড়া"
+    },
+    "paymentStatus": {
+      "paid": "পরিশোধিত",
+      "codCollected": "COD আদায় হয়েছে",
+      "partial": "আংশিক পরিশোধিত",
+      "pending": "অপেক্ষমাণ",
+      "cod": "COD",
+      "codPending": "COD বাকি",
+      "unpaid": "অপরিশোধিত",
+      "failed": "ব্যর্থ",
+      "refunded": "রিফান্ড হয়েছে",
+      "cancelled": "বাতিল",
+      "completed": "সম্পন্ন"
+    }
   }
 }

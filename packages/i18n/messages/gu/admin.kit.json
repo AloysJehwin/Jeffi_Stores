@@ -1167,5 +1167,39 @@
     "badLink": "તમારા સ્ટોરનું પેજ વાપરો: / (જેમ કે /products) અથવા # થી શરૂ કરો.",
     "reading": "સેક્શન વંચાય છે…",
     "nothing": "આ સેક્શનમાં તેનું પોતાનું કોઈ લખાણ, લિંક કે ચિત્ર નથી: તે તમારા સ્ટોરનો ડેટા બતાવે છે. તેને બદલવા AI ને કહો."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "બાકી",
+      "confirmed": "કન્ફર્મ થયો",
+      "processing": "પ્રક્રિયા ચાલુ છે",
+      "shipped": "મોકલાયો",
+      "outForDelivery": "ડિલિવરી માટે નીકળ્યો",
+      "delivered": "ડિલિવર થયો",
+      "granted": "ઍક્સેસ આપ્યો",
+      "cancelRequested": "રદ કરવાની વિનંતી",
+      "cancelled": "રદ",
+      "returned": "પરત આવ્યો",
+      "refunded": "રિફંડ થયું",
+      "cancelRejected": "રદ કરવાનું નકાર્યું",
+      "returnRequested": "રિટર્નની વિનંતી",
+      "returnApproved": "રિટર્ન મંજૂર",
+      "returnReceived": "રિટર્ન મળ્યું",
+      "returnRejected": "રિટર્ન નકાર્યું",
+      "draft": "ડ્રાફ્ટ"
+    },
+    "paymentStatus": {
+      "paid": "ચૂકવાયું",
+      "codCollected": "COD વસૂલ થયું",
+      "partial": "આંશિક ચૂકવણી",
+      "pending": "બાકી",
+      "cod": "COD",
+      "codPending": "COD બાકી",
+      "unpaid": "ચૂકવાયું નથી",
+      "failed": "નિષ્ફળ",
+      "refunded": "રિફંડ થયું",
+      "cancelled": "રદ",
+      "completed": "પૂર્ણ થયું"
+    }
   }
 }

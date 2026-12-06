@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDate, formatNumber } from '@jeffi/i18n'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { CheckCircle, XCircle, Loader2, Code, Mail, Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -140,7 +141,7 @@ export default function ProposedToolsPage() {
                 </div>
                 <p className="text-sm text-foreground">{item.description}</p>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  {item.kind} · {formatDate(item.created_at, locale, CREATED_AT)}
+                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT)}
                   {item.status === 'approved' &&
                     ` · ${t('agent.proposed.invocations', { count: item.invocation_count, n: formatNumber(item.invocation_count) })}`}
                 </p>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Check, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -81,7 +82,7 @@ export function SuppressedView({ d }: { d: any }) {
               <ul className="min-w-[16rem] max-w-md space-y-0.5 whitespace-normal text-xs">
                 {(r.issues ?? []).slice(0, 4).map((i: any, n: number) => (
                   <li key={n}>
-                    <Badge tone={String(i.severity).toUpperCase() === 'ERROR' ? 'red' : 'amber'}>{i.severity}</Badge> {i.message}
+                    <Badge tone={String(i.severity).toUpperCase() === 'ERROR' ? 'red' : 'amber'}>{codeLabel(t, 'amazon.severity', i.severity)}</Badge> {i.message}
                   </li>
                 ))}
               </ul>

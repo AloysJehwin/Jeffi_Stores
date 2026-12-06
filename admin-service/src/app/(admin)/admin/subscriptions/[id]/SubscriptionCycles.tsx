@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import type { AdminSubscriptionCycle } from '@/lib/queries/subscriptions'
 import { formatters } from '../_status'
@@ -40,9 +41,9 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
                       {c.order.orderNumber}
                     </Link>
                   ) : (
-                    <span className="text-foreground-muted">{c.status}</span>
+                    <span className="text-foreground-muted">{codeLabel(t, 'orders.paymentStatus', c.status)}</span>
                   )}
-                  {c.order && <span className="ml-2 text-xs text-foreground-muted">{c.order.status}</span>}
+                  {c.order && <span className="ml-2 text-xs text-foreground-muted">{codeLabel(t, 'orders.status', c.order.status)}</span>}
                 </td>
               </tr>
             ))}

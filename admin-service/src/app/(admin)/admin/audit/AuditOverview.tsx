@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { PageInsights } from '@/components/admin/insights'
 import { auditInsights } from './audit-insights'
 import {
@@ -90,7 +91,7 @@ export default function AuditOverview() {
               <ul className="space-y-1.5 text-sm">
                 {data.by_action.map(r => (
                   <li key={r.action} className="flex justify-between gap-2">
-                    <span className="capitalize truncate" title={r.action.replace(/_/g, ' ')}>{r.action.replace(/_/g, ' ')}</span>
+                    <span className="truncate" title={codeLabel(t, 'audit.action', r.action)}>{codeLabel(t, 'audit.action', r.action)}</span>
                     <span className="shrink-0 tabular-nums text-foreground-muted">{count(r.actions)}</span>
                   </li>
                 ))}

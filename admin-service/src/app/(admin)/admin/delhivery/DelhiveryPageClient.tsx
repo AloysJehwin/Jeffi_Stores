@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { createFormatters } from '@jeffi/i18n'
 import { pickupStatusWord } from './_components/delhivery-insights'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -766,7 +767,7 @@ export default function DelhiveryPageClient({
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-block rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium capitalize text-blue-700 dark:text-blue-400">
-                          {order.status}
+                          {codeLabel(t, 'orders.status', order.status)}
                         </span>
                       </td>
                     </tr>

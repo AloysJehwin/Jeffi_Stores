@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { createFormatters } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -78,7 +79,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
                   #{order.order_number || order.id.slice(0, 8)}
                 </span>
                 <span className="shrink-0 rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium capitalize text-blue-700 dark:text-blue-400">
-                  {order.status}
+                  {codeLabel(t, 'orders.status', order.status)}
                 </span>
               </div>
               <div className="font-mono text-xs text-foreground">{order.awb_number}</div>
@@ -114,7 +115,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('delhivery.col.status')}</span>
-              <span className="text-foreground capitalize">{active.status}</span>
+              <span className="text-foreground ">{codeLabel(t, 'orders.status', active.status)}</span>
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-foreground-secondary shrink-0">{t('delhivery.col.destination')}</span>
