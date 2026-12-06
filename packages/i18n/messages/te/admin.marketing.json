@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen యాడ్‌లకు లోగో అవసరం: Site Controls లో స్టోర్ లోగో జోడించండి",
         "assetLogo": "Site Controls లో స్టోర్ లోగో జోడించండి, లేదా ప్రొడక్ట్ ఫీడ్ మాత్రమే వాడండి"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "సెర్చ్",
+        "shopping": "షాపింగ్",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "డిస్‌ప్లే",
+        "video": "వీడియో",
+        "local": "లోకల్",
+        "smart": "స్మార్ట్"
+      },
+      "bidding": {
+        "maximizeConversions": "కన్వర్షన్‌లు గరిష్ఠం",
+        "maximizeConversionValue": "కన్వర్షన్ విలువ గరిష్ఠం",
+        "manualCpc": "మాన్యువల్ CPC",
+        "maximizeClicks": "క్లిక్‌లు గరిష్ఠం",
+        "targetSpend": "క్లిక్‌లు గరిష్ఠం",
+        "targetCpa": "లక్ష్య CPA",
+        "targetRoas": "లక్ష్య ROAS",
+        "targetImpressionShare": "లక్ష్య ఇంప్రెషన్ షేర్",
+        "manualCpm": "మాన్యువల్ CPM",
+        "enhancedCpc": "ఎన్‌హాన్స్‌డ్ CPC",
+        "percentCpc": "శాతం CPC"
+      },
+      "experimentStatus": {
+        "setup": "సెటప్ అవుతోంది",
+        "initiated": "ప్రారంభమవుతోంది",
+        "enabled": "నడుస్తోంది",
+        "halted": "నిలిపివేయబడింది",
+        "removed": "తీసివేయబడింది",
+        "unspecified": "తెలియదు",
+        "graduated": "గ్రాడ్యుయేట్ అయింది",
+        "promoted": "ప్రమోట్ అయింది"
+      },
+      "promoteStatus": {
+        "notApplicable": "వర్తించదు",
+        "promoting": "ప్రమోట్ అవుతోంది",
+        "promoteFailed": "ప్రమోట్ విఫలమైంది",
+        "promoted": "ప్రమోట్ అయింది"
+      }
     }
   },
   "socialPosts": {

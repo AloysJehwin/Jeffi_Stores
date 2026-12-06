@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen പരസ്യങ്ങൾക്ക് ലോഗോ വേണം: Site Controls-ൽ സ്റ്റോർ ലോഗോ ചേർക്കുക",
         "assetLogo": "Site Controls-ൽ സ്റ്റോർ ലോഗോ ചേർക്കുക, അല്ലെങ്കിൽ ഉൽപ്പന്ന ഫീഡ് മാത്രം ഉപയോഗിക്കുക"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "തിരയൽ",
+        "shopping": "ഷോപ്പിംഗ്",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "ഡിസ്പ്ലേ",
+        "video": "വീഡിയോ",
+        "local": "ലോക്കൽ",
+        "smart": "സ്മാർട്ട്"
+      },
+      "bidding": {
+        "maximizeConversions": "കൺവേർഷനുകൾ പരമാവധിയാക്കുക",
+        "maximizeConversionValue": "കൺവേർഷൻ മൂല്യം പരമാവധിയാക്കുക",
+        "manualCpc": "മാനുവൽ CPC",
+        "maximizeClicks": "ക്ലിക്കുകൾ പരമാവധിയാക്കുക",
+        "targetSpend": "ക്ലിക്കുകൾ പരമാവധിയാക്കുക",
+        "targetCpa": "ടാർഗറ്റ് CPA",
+        "targetRoas": "ടാർഗറ്റ് ROAS",
+        "targetImpressionShare": "ടാർഗറ്റ് ഇംപ്രഷൻ ഷെയർ",
+        "manualCpm": "മാനുവൽ CPM",
+        "enhancedCpc": "മെച്ചപ്പെടുത്തിയ CPC",
+        "percentCpc": "ശതമാനം CPC"
+      },
+      "experimentStatus": {
+        "setup": "സജ്ജീകരിക്കുന്നു",
+        "initiated": "ആരംഭിക്കുന്നു",
+        "enabled": "പ്രവർത്തിക്കുന്നു",
+        "halted": "തടഞ്ഞുവച്ചു",
+        "removed": "നീക്കം ചെയ്തു",
+        "unspecified": "അജ്ഞാതം",
+        "graduated": "ഗ്രാജ്വേറ്റ് ചെയ്തു",
+        "promoted": "പ്രൊമോട്ട് ചെയ്തു"
+      },
+      "promoteStatus": {
+        "notApplicable": "ബാധകമല്ല",
+        "promoting": "പ്രൊമോട്ട് ചെയ്യുന്നു",
+        "promoteFailed": "പ്രൊമോട്ട് പരാജയപ്പെട്ടു",
+        "promoted": "പ്രൊമോട്ട് ചെയ്തു"
+      }
     }
   },
   "socialPosts": {

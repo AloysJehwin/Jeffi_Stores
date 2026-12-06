@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Lock, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
@@ -31,7 +32,6 @@ const fieldCls =
 const inputCls = `w-full h-control-sm ${fieldCls}`
 const fieldLabelCls = 'block mb-2 text-sm font-medium text-foreground-secondary'
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 IST` }))
-const ROLE_LABEL = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
 export default function OpsEmailCard({
   initial,
@@ -48,6 +48,7 @@ export default function OpsEmailCard({
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
+  const tk = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const [cfg, setCfg] = useState<OpsEmailConfig>(initial)
   const [extra, setExtra] = useState(initial.recipients.extra.join(', '))
@@ -171,7 +172,7 @@ export default function OpsEmailCard({
                       set({ recipients: { ...cfg.recipients, roles: e.target.checked ? [...cfg.recipients.roles, r] : cfg.recipients.roles.filter(x => x !== r) } })
                     }
                   />
-                  {ROLE_LABEL(r)}
+                  {codeLabel(tk, 'authPolicy.roles', r)}
                 </label>
               ))}
             </div>

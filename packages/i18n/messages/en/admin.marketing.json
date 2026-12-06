@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen ads need a logo: add a store logo in Site Controls",
         "assetLogo": "Add a store logo in Site Controls, or use the product feed only"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "Search",
+        "shopping": "Shopping",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "Display",
+        "video": "Video",
+        "local": "Local",
+        "smart": "Smart"
+      },
+      "bidding": {
+        "maximizeConversions": "Maximise conversions",
+        "maximizeConversionValue": "Maximise conversion value",
+        "manualCpc": "Manual CPC",
+        "maximizeClicks": "Maximise clicks",
+        "targetSpend": "Maximise clicks",
+        "targetCpa": "Target CPA",
+        "targetRoas": "Target ROAS",
+        "targetImpressionShare": "Target impression share",
+        "manualCpm": "Manual CPM",
+        "enhancedCpc": "Enhanced CPC",
+        "percentCpc": "Percent CPC"
+      },
+      "experimentStatus": {
+        "setup": "Setting up",
+        "initiated": "Starting",
+        "enabled": "Running",
+        "halted": "Halted",
+        "removed": "Removed",
+        "unspecified": "Unknown",
+        "graduated": "Graduated",
+        "promoted": "Promoted"
+      },
+      "promoteStatus": {
+        "notApplicable": "Not applicable",
+        "promoting": "Promoting",
+        "promoteFailed": "Promotion failed",
+        "promoted": "Promoted"
+      }
     }
   },
   "socialPosts": {

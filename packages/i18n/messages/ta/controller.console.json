@@ -5496,5 +5496,30 @@
       "followCurrent": "தற்போதையதைப் பின்பற்று",
       "pin": "{version} ஐப் பின் செய்"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "தொடக்கச் சோதனைகள்",
+    "createParamGroup": "தரவுத்தள அளவுருக்களை உருவாக்குதல்",
+    "createDbInstance": "தரவுத்தள சேவையகத்தை உருவாக்குதல்",
+    "waitDbAvailable": "தரவுத்தளம் தயாராகக் காத்திருத்தல்",
+    "loadSchema": "ஸ்கீமாவை ஏற்றுதல்",
+    "restoreData": "தரவை மீட்டமைத்தல்",
+    "seedData": "தொடக்கத் தரவை நிரப்புதல்",
+    "createBucket": "சேமிப்பு பக்கெட்டை உருவாக்குதல்",
+    "writeInfra": "உள்கட்டமைப்புப் பதிவைச் சேமித்தல்",
+    "generateLegals": "சட்டப் பக்கங்களை உருவாக்குதல்",
+    "activate": "கடையைச் செயல்படுத்துதல்",
+    "attachDbDisk": "தரவுத்தள வட்டை இணைத்தல்",
+    "buildSite": "தளத்தை உருவாக்குதல்",
+    "configureDns": "DNS அமைத்தல்",
+    "connectCrons": "திட்டமிட்ட பணிகளை இணைத்தல்",
+    "createDatabase": "தரவுத்தளத்தை உருவாக்குதல்",
+    "ensureCompute": "சேவையகத்தைத் தயார்செய்தல்",
+    "issueOwnerCertificate": "உரிமையாளர் சான்றிதழை வழங்குதல்",
+    "launchServer": "சேவையகத்தைத் தொடங்குதல்",
+    "seedSettings": "தொடக்க அமைப்புகளை நிரப்புதல்",
+    "setupDelhivery": "Delhivery அமைத்தல்",
+    "startPostgres": "தரவுத்தளத்தைத் தொடங்குதல்",
+    "verifyServing": "கடை இயங்குவதைச் சரிபார்த்தல்"
   }
 }

@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen বিজ্ঞাপনের জন্য লোগো দরকার: Site Controls-এ স্টোরের লোগো যোগ করুন",
         "assetLogo": "Site Controls-এ স্টোরের লোগো যোগ করুন, অথবা শুধু পণ্যের ফিড ব্যবহার করুন"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "সার্চ",
+        "shopping": "কেনাকাটা",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "ডিসপ্লে",
+        "video": "ভিডিও",
+        "local": "লোকাল",
+        "smart": "স্মার্ট"
+      },
+      "bidding": {
+        "maximizeConversions": "কনভার্সন সর্বাধিক",
+        "maximizeConversionValue": "কনভার্সন মূল্য সর্বাধিক",
+        "manualCpc": "ম্যানুয়াল CPC",
+        "maximizeClicks": "ক্লিক সর্বাধিক",
+        "targetSpend": "ক্লিক সর্বাধিক",
+        "targetCpa": "টার্গেট CPA",
+        "targetRoas": "টার্গেট ROAS",
+        "targetImpressionShare": "টার্গেট ইম্প্রেশন শেয়ার",
+        "manualCpm": "ম্যানুয়াল CPM",
+        "enhancedCpc": "এনহান্সড CPC",
+        "percentCpc": "শতাংশ CPC"
+      },
+      "experimentStatus": {
+        "setup": "সেট আপ হচ্ছে",
+        "initiated": "শুরু হচ্ছে",
+        "enabled": "চলছে",
+        "halted": "থেমে আছে",
+        "removed": "সরানো হয়েছে",
+        "unspecified": "অজানা",
+        "graduated": "গ্র্যাজুয়েট হয়েছে",
+        "promoted": "প্রমোট হয়েছে"
+      },
+      "promoteStatus": {
+        "notApplicable": "প্রযোজ্য নয়",
+        "promoting": "প্রমোট হচ্ছে",
+        "promoteFailed": "প্রমোট ব্যর্থ হয়েছে",
+        "promoted": "প্রমোট হয়েছে"
+      }
     }
   },
   "socialPosts": {

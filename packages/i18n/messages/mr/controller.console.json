@@ -5496,5 +5496,30 @@
       "followCurrent": "सध्याची आवृत्ती वापरा",
       "pin": "{version} पिन करा"
     }
+  },
+  "provisioningSteps": {
+    "preflight": "सुरुवातीच्या तपासण्या",
+    "createParamGroup": "डेटाबेस पॅरामीटर तयार करणे",
+    "createDbInstance": "डेटाबेस सर्व्हर तयार करणे",
+    "waitDbAvailable": "डेटाबेस तयार होण्याची प्रतीक्षा",
+    "loadSchema": "स्कीमा लोड करणे",
+    "restoreData": "डेटा पुनर्संचयित करणे",
+    "seedData": "सुरुवातीचा डेटा भरणे",
+    "createBucket": "स्टोरेज बकेट तयार करणे",
+    "writeInfra": "इन्फ्रा नोंद जतन करणे",
+    "generateLegals": "कायदेशीर पाने तयार करणे",
+    "activate": "स्टोअर सुरू करणे",
+    "attachDbDisk": "डेटाबेस डिस्क जोडणे",
+    "buildSite": "साइट तयार करणे",
+    "configureDns": "DNS सेट करणे",
+    "connectCrons": "शेड्यूल केलेली कामे जोडणे",
+    "createDatabase": "डेटाबेस तयार करणे",
+    "ensureCompute": "सर्व्हर तयार करणे",
+    "issueOwnerCertificate": "मालकाचे प्रमाणपत्र जारी करणे",
+    "launchServer": "सर्व्हर सुरू करणे",
+    "seedSettings": "सुरुवातीच्या सेटिंग्ज भरणे",
+    "setupDelhivery": "Delhivery सेट करणे",
+    "startPostgres": "डेटाबेस सुरू करणे",
+    "verifyServing": "स्टोअर चालू असल्याची खात्री करणे"
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Play, Power, PowerOff, RotateCcw, Server, Square } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import DeprovisionDialog from './DeprovisionDialog'
@@ -61,7 +62,7 @@ export default function TenantActions({
   // A live, half-built or rolled-back store can be torn down; a build still going is stopped first.
   const canDeprovision = status === 'active' || status === 'provisioning' || status === 'suspended'
   const base = `/api/admin/ecom/customers/${tenantId}`
-  const progress = jobStep ? t('tenantDetail.actions.provisioningStep', { step: jobStep }) : t('tenantDetail.actions.provisioning')
+  const progress = jobStep ? t('tenantDetail.actions.provisioningStep', { step: codeLabel(t, 'provisioningSteps', jobStep) }) : t('tenantDetail.actions.provisioning')
 
   return (
     <>

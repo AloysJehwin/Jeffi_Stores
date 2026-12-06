@@ -1344,6 +1344,47 @@
         "demandGenLogo": "Demand Gen ऐड के लिए लोगो ज़रूरी है: Site Controls में स्टोर लोगो जोड़ें",
         "assetLogo": "Site Controls में स्टोर लोगो जोड़ें, या सिर्फ़ प्रोडक्ट फ़ीड इस्तेमाल करें"
       }
+    },
+    "enums": {
+      "campaignType": {
+        "search": "खोज",
+        "shopping": "खरीदारी",
+        "performanceMax": "Performance Max",
+        "demandGen": "Demand Gen",
+        "display": "डिस्प्ले",
+        "video": "वीडियो",
+        "local": "लोकल",
+        "smart": "स्मार्ट"
+      },
+      "bidding": {
+        "maximizeConversions": "कन्वर्ज़न अधिकतम करें",
+        "maximizeConversionValue": "कन्वर्ज़न वैल्यू अधिकतम करें",
+        "manualCpc": "मैनुअल CPC",
+        "maximizeClicks": "क्लिक अधिकतम करें",
+        "targetSpend": "क्लिक अधिकतम करें",
+        "targetCpa": "टारगेट CPA",
+        "targetRoas": "टारगेट ROAS",
+        "targetImpressionShare": "टारगेट इंप्रेशन शेयर",
+        "manualCpm": "मैनुअल CPM",
+        "enhancedCpc": "एन्हांस्ड CPC",
+        "percentCpc": "प्रतिशत CPC"
+      },
+      "experimentStatus": {
+        "setup": "सेटअप जारी",
+        "initiated": "शुरू हो रहा है",
+        "enabled": "चल रहा है",
+        "halted": "रुका हुआ",
+        "removed": "हटाया गया",
+        "unspecified": "अज्ञात",
+        "graduated": "अलग कैंपेन बना",
+        "promoted": "प्रमोट किया गया"
+      },
+      "promoteStatus": {
+        "notApplicable": "लागू नहीं",
+        "promoting": "प्रमोट हो रहा है",
+        "promoteFailed": "प्रमोट नहीं हो सका",
+        "promoted": "प्रमोट किया गया"
+      }
     }
   },
   "socialPosts": {
