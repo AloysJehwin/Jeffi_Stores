@@ -1,6 +1,6 @@
 // Reads: translated values laid over source rows in one query per call, falling back to the source.
 // Run it outside cachedStoreRead loaders: their keys hold no language and they may not read headers.
-import { cache } from 'react'
+import * as React from 'react'
 import { LOCALE_HEADER, isLocale, type Locale } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 import { currentApp } from '@/lib/service-routing'
@@ -113,7 +113,9 @@ async function fetchTranslationsUncached(locale: Locale, request: string): Promi
 }
 
 // One round trip per distinct request within a render (metadata and the page body ask for the same row).
-const fetchTranslations = cache(fetchTranslationsUncached)
+// React's client build has no cache (tests, scripts, message sends from a cron): there each call reads.
+const memo = (React as unknown as { cache?: <F>(fn: F) => F }).cache ?? (<F>(fn: F) => fn)
+const fetchTranslations = memo(fetchTranslationsUncached)
 
 function serializeWanted(wanted: Map<ContentEntityName, Set<string>>): string {
   return JSON.stringify([...wanted.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([e, ids]) => [e, [...ids].sort()]))
