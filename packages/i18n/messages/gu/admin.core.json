@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "સાઇન ઇન થયેલા સભ્યો",
       "actions": "ક્રિયાઓ"
+    },
+    "zod": {
+      "gstUsername": "API યુઝરનેમ દાખલ કરો",
+      "gstPassword": "API પાસવર્ડ દાખલ કરો",
+      "gstClientId": "ક્લાયન્ટ ID દાખલ કરો",
+      "gstClientSecret": "ક્લાયન્ટ સીક્રેટ દાખલ કરો",
+      "adsClientSecret": "OAuth ક્લાયન્ટ સીક્રેટ પેસ્ટ કરો",
+      "adsRefreshToken": "OAuth રિફ્રેશ ટોકન પેસ્ટ કરો",
+      "adsAccountName": "ખાતાને નામ આપો",
+      "amazonAdsBoth": "તમારી Amazon Ads એપનો ક્લાયન્ટ ID અને ક્લાયન્ટ સીક્રેટ, બંને દાખલ કરો.",
+      "amazonAdsProfile": "Amazon Ads પ્રોફાઇલ ID આપો (હાથે દાખલ કરતી વખતે રિફ્રેશ ટોકન સાથે)."
     }
   },
   "nav": {

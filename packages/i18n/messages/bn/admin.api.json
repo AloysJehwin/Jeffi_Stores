@@ -80,7 +80,7 @@
   "missingRequiredHeader": "প্রয়োজনীয় হেডার নেই",
   "noAwbNumberForThisOrder": "এই অর্ডারের জন্য AWB নম্বর নেই",
   "variantIdRequired": "variant_id প্রয়োজন",
-  "already": "ইতিমধ্যে {status}",
+  "already": "{status, select, approved {ইতিমধ্যে অনুমোদিত} rejected {ইতিমধ্যে প্রত্যাখ্যাত} retired {ইতিমধ্যে বন্ধ} failed {ইতিমধ্যে ব্যর্থ} proposed {ইতিমধ্যে প্রস্তাবিত} other {ইতিমধ্যে {status}}}",
   "ruleNotFound": "নিয়ম পাওয়া যায়নি",
   "digitalProductsCannotHaveVariants": "ডিজিটাল পণ্যের ভ্যারিয়েন্ট থাকতে পারে না",
   "factorMustBeAPositiveNumber": "factor একটি ধনাত্মক সংখ্যা হতে হবে",

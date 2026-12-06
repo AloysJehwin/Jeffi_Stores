@@ -80,7 +80,7 @@
   "missingRequiredHeader": "ಅಗತ್ಯ ಹೆಡರ್ ಇಲ್ಲ",
   "noAwbNumberForThisOrder": "ಈ ಆರ್ಡರ್‌ಗೆ AWB ಸಂಖ್ಯೆ ಇಲ್ಲ",
   "variantIdRequired": "variant_id ಅಗತ್ಯವಿದೆ",
-  "already": "ಈಗಾಗಲೇ {status}",
+  "already": "{status, select, approved {ಈಗಾಗಲೇ ಅನುಮೋದಿಸಲಾಗಿದೆ} rejected {ಈಗಾಗಲೇ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ} retired {ಈಗಾಗಲೇ ನಿವೃತ್ತಗೊಳಿಸಲಾಗಿದೆ} failed {ಈಗಾಗಲೇ ವಿಫಲವಾಗಿದೆ} proposed {ಈಗಾಗಲೇ ಪ್ರಸ್ತಾಪಿಸಲಾಗಿದೆ} other {ಈಗಾಗಲೇ {status}}}",
   "ruleNotFound": "ನಿಯಮ ಕಂಡುಬಂದಿಲ್ಲ",
   "digitalProductsCannotHaveVariants": "ಡಿಜಿಟಲ್ ಉತ್ಪನ್ನಗಳಿಗೆ ವೇರಿಯಂಟ್‌ಗಳಿರಲು ಸಾಧ್ಯವಿಲ್ಲ",
   "factorMustBeAPositiveNumber": "factor ಧನ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು",

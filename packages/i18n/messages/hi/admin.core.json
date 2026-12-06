@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "साइन इन करने वाले सदस्य",
       "actions": "कार्रवाइयाँ"
+    },
+    "zod": {
+      "gstUsername": "API यूज़रनेम दर्ज करें",
+      "gstPassword": "API पासवर्ड दर्ज करें",
+      "gstClientId": "क्लाइंट ID दर्ज करें",
+      "gstClientSecret": "क्लाइंट सीक्रेट दर्ज करें",
+      "adsClientSecret": "OAuth क्लाइंट सीक्रेट पेस्ट करें",
+      "adsRefreshToken": "OAuth रिफ़्रेश टोकन पेस्ट करें",
+      "adsAccountName": "खाते का नाम दें",
+      "amazonAdsBoth": "अपने Amazon Ads ऐप की क्लाइंट ID और क्लाइंट सीक्रेट, दोनों दर्ज करें।",
+      "amazonAdsProfile": "Amazon Ads प्रोफ़ाइल ID दें (हाथ से दर्ज करते समय रिफ़्रेश टोकन भी)।"
     }
   },
   "nav": {

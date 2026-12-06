@@ -80,7 +80,7 @@
   "missingRequiredHeader": "தேவையான தலைப்பு இல்லை",
   "noAwbNumberForThisOrder": "இந்த ஆர்டருக்கு AWB எண் இல்லை",
   "variantIdRequired": "variant_id தேவை",
-  "already": "ஏற்கெனவே {status}",
+  "already": "{status, select, approved {ஏற்கெனவே அங்கீகரிக்கப்பட்டது} rejected {ஏற்கெனவே நிராகரிக்கப்பட்டது} retired {ஏற்கெனவே நீக்கப்பட்டது} failed {ஏற்கெனவே தோல்வியடைந்தது} proposed {ஏற்கெனவே முன்மொழியப்பட்டது} other {ஏற்கெனவே {status}}}",
   "ruleNotFound": "விதி கிடைக்கவில்லை",
   "digitalProductsCannotHaveVariants": "டிஜிட்டல் தயாரிப்புகளுக்கு வகைகள் இருக்க முடியாது",
   "factorMustBeAPositiveNumber": "factor ஒரு நேர்மறை எண்ணாக இருக்க வேண்டும்",

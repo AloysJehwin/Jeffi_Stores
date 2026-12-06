@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "Members signed in",
       "actions": "Actions"
+    },
+    "zod": {
+      "gstUsername": "Enter the API username",
+      "gstPassword": "Enter the API password",
+      "gstClientId": "Enter the client ID",
+      "gstClientSecret": "Enter the client secret",
+      "adsClientSecret": "Paste the OAuth client secret",
+      "adsRefreshToken": "Paste the OAuth refresh token",
+      "adsAccountName": "Name the account",
+      "amazonAdsBoth": "Enter both the Client ID and the Client Secret of your Amazon Ads app.",
+      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand)."
     }
   },
   "nav": {

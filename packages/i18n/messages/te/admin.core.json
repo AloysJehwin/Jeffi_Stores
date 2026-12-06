@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "సైన్ ఇన్ చేసిన సభ్యులు",
       "actions": "చర్యలు"
+    },
+    "zod": {
+      "gstUsername": "API యూజర్‌నేమ్ నమోదు చేయండి",
+      "gstPassword": "API పాస్‌వర్డ్ నమోదు చేయండి",
+      "gstClientId": "క్లయింట్ ID నమోదు చేయండి",
+      "gstClientSecret": "క్లయింట్ సీక్రెట్ నమోదు చేయండి",
+      "adsClientSecret": "OAuth క్లయింట్ సీక్రెట్‌ను పేస్ట్ చేయండి",
+      "adsRefreshToken": "OAuth రిఫ్రెష్ టోకెన్‌ను పేస్ట్ చేయండి",
+      "adsAccountName": "ఖాతాకు పేరు పెట్టండి",
+      "amazonAdsBoth": "మీ Amazon Ads యాప్ క్లయింట్ ID మరియు క్లయింట్ సీక్రెట్ రెండింటినీ నమోదు చేయండి.",
+      "amazonAdsProfile": "Amazon Ads ప్రొఫైల్ ID ఇవ్వండి (చేతితో నమోదు చేసేటప్పుడు రిఫ్రెష్ టోకెన్ కూడా)."
     }
   },
   "nav": {

@@ -548,6 +548,17 @@
     "teamInsights": {
       "members": "സൈൻ ഇൻ ചെയ്ത അംഗങ്ങൾ",
       "actions": "പ്രവർത്തനങ്ങൾ"
+    },
+    "zod": {
+      "gstUsername": "API യൂസർനെയിം നൽകുക",
+      "gstPassword": "API പാസ്‌വേഡ് നൽകുക",
+      "gstClientId": "ക്ലയന്റ് ID നൽകുക",
+      "gstClientSecret": "ക്ലയന്റ് സീക്രട്ട് നൽകുക",
+      "adsClientSecret": "OAuth ക്ലയന്റ് സീക്രട്ട് പേസ്റ്റ് ചെയ്യുക",
+      "adsRefreshToken": "OAuth റിഫ്രഷ് ടോക്കൺ പേസ്റ്റ് ചെയ്യുക",
+      "adsAccountName": "അക്കൗണ്ടിന് പേര് നൽകുക",
+      "amazonAdsBoth": "നിങ്ങളുടെ Amazon Ads ആപ്പിന്റെ ക്ലയന്റ് ID, ക്ലയന്റ് സീക്രട്ട് എന്നിവ രണ്ടും നൽകുക.",
+      "amazonAdsProfile": "Amazon Ads പ്രൊഫൈൽ ID നൽകുക (കൈകൊണ്ട് നൽകുമ്പോൾ റിഫ്രഷ് ടോക്കണും)."
     }
   },
   "nav": {
