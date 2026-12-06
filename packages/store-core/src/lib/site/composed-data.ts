@@ -3,6 +3,10 @@ import { getProductCards } from '@/lib/catalog/product-cards'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
 import { VARIANT_STOCK_TOTAL_SQL } from '@/lib/queries'
 import { walkTree, type ComposedNode, type NodeOf, type ProductQuery } from './composed'
+import type { Locale } from '@jeffi/i18n'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
+import { localizeReviews, readerLocale, withLinkSlugs } from '@/lib/i18n/content/entities/catalog-read'
 
 // Live data for a composed block's data nodes, keyed by node path. Queries are built here from the node's small query
 // language with bound parameters; nothing the AI or owner writes reaches SQL as text. Also the AI's read-only tools.
@@ -55,6 +59,8 @@ export interface CategoryTile {
   name: string
   slug: string
   image_url: string | null
+  /** The visitor language's own slug, when it differs: links use it, filters keep `slug`. */
+  link_slug?: string
 }
 export function categoriesFor(q: NodeOf<'categories'>['query']): Promise<CategoryTile[]> {
   if (q.slugs?.length)
@@ -93,12 +99,13 @@ export interface ReviewQuote {
   title: string | null
   comment: string
   author: string
+  productId: string
   productName: string
   productSlug: string
 }
 export async function reviewsFor(q: NodeOf<'review'>['query']): Promise<ReviewQuote[]> {
-  const rows = await queryMany<{ id: string; rating: number; title: string | null; comment: string; product_name: string; product_slug: string; first_name: string | null; last_name: string | null }>(
-    `SELECT r.id, r.rating, r.title, r.comment, p.name AS product_name, p.slug AS product_slug, u.first_name, u.last_name
+  const rows = await queryMany<{ id: string; rating: number; title: string | null; comment: string; product_id: string; product_name: string; product_slug: string; first_name: string | null; last_name: string | null }>(
+    `SELECT r.id, r.rating, r.title, r.comment, p.id::text AS product_id, p.name AS product_name, p.slug AS product_slug, u.first_name, u.last_name
        FROM product_reviews r
        JOIN products p ON p.id = r.product_id AND p.is_active = true
        LEFT JOIN users u ON u.id = r.user_id
@@ -112,9 +119,26 @@ export async function reviewsFor(q: NodeOf<'review'>['query']): Promise<ReviewQu
     title: r.title?.trim() || null,
     comment: r.comment.trim(),
     author: [r.first_name?.trim(), r.last_name?.trim()?.[0] ? `${r.last_name.trim()[0]}.` : ''].filter(Boolean).join(' ') || 'A customer',
+    productId: r.product_id,
     productName: r.product_name,
     productSlug: r.product_slug,
   }))
+}
+
+/** A review quote's product name in the visitor's language (its link keeps the store's slug). */
+export const REVIEW_QUOTE_PRODUCT: LocalizeSpec[] = [{ entity: 'product', id: 'productId', columns: { name: 'productName' }, fields: ['name'] }]
+
+type Langs = { locale: Locale | null; reader: Locale | null }
+
+/** A data node's rows in the visitor's language: cards with their own slugs, categories with a `link_slug`. */
+async function inLanguage(kind: ComposedNode['kind'], rows: unknown, langs: () => Promise<Langs>): Promise<unknown> {
+  if (!Array.isArray(rows) || !rows.length) return rows
+  const { locale, reader } = await langs()
+  if (kind === 'products') return localizeRows(rows, locale, PRODUCT_CARD)
+  if (kind === 'categories') return withLinkSlugs('category', await localizeRows(rows as CategoryTile[], locale, CATEGORY), locale)
+  if (kind === 'review') return localizeRows(await localizeReviews(rows as ReviewQuote[], reader), locale, REVIEW_QUOTE_PRODUCT)
+  if (kind === 'offers') return localizeRows(rows, locale, OFFER)
+  return rows
 }
 
 export type ComposedData = Record<string, unknown>
@@ -122,6 +146,12 @@ export type ComposedData = Record<string, unknown>
 /** Every data node's results, by path. A failing node gets an empty list. */
 export async function loadComposedData(tree: ComposedNode | null, gstEnabled?: boolean): Promise<ComposedData> {
   const jobs: Promise<readonly [string, unknown]>[] = []
+  // The visitor's language, read once for all nodes (none in admin, previews or a one-language store).
+  let langs: Promise<Langs> | null = null
+  const lang = () =>
+    (langs ??= Promise.all([contentLocaleForRequest(), readerLocale()])
+      .then(([locale, reader]) => ({ locale, reader }))
+      .catch(() => ({ locale: null, reader: null })))
   walkTree(tree, (n, path) => {
     const load: (() => Promise<unknown>) | null =
       n.kind === 'products'
@@ -137,7 +167,7 @@ export async function loadComposedData(tree: ComposedNode | null, gstEnabled?: b
                 : null
     if (load)
       jobs.push(
-        load().then(
+        load().then(rows => inLanguage(n.kind, rows, lang)).then(
           r => [path, r] as const,
           err => (console.error('[composed]', n.kind, err), [path, []] as const)
         )
