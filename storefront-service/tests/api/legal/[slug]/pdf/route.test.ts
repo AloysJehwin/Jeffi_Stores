@@ -1,7 +1,9 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+const shopperPolicyBySlug = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/i18n/content/site-content', () => ({ shopperPolicyBySlug }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en', 'hi'] }) }))
 vi.mock('@/lib/legals/store-policies', () => ({
-  getStorePolicyBySlug: vi.fn(),
   getStoreLegalContext: vi.fn(async () => ({ slug: null, info: null })),
   storeSealForPdf: vi.fn(async () => undefined),
   policyPdfName: (store: string | null, slug: string) => `${store || 'jeffistores'}-${slug}.pdf`,
@@ -11,16 +13,16 @@ vi.mock('@/lib/documents/policy-pdf', () => ({
 }))
 
 import { GET } from '@storefront/app/api/(public)/legal/[slug]/pdf/route'
-import { getStorePolicyBySlug, getStoreLegalContext, storeSealForPdf } from '@/lib/legals/store-policies'
+import { getStoreLegalContext, storeSealForPdf } from '@/lib/legals/store-policies'
 import { generatePolicyPDF } from '@/lib/documents/policy-pdf'
 
-const mockGetPolicy = vi.mocked(getStorePolicyBySlug)
+const mockGetPolicy = shopperPolicyBySlug
 const mockGeneratePDF = vi.mocked(generatePolicyPDF)
 
 const params = { params: Promise.resolve({ slug: 'privacy-policy' }) }
 
-function makeRequest() {
-  return new Request('http://localhost/api/legal/privacy-policy/pdf')
+function makeRequest(query = '') {
+  return new Request(`http://localhost/api/legal/privacy-policy/pdf${query}`)
 }
 
 const mockPolicy = {
@@ -79,6 +81,19 @@ describe('GET /api/legal/[slug]/pdf', () => {
 
     await GET(makeRequest() as any, params as any)
     expect(mockGeneratePDF).toHaveBeenCalledWith(mockPolicy, undefined, 'en')
+  })
+
+  it('follows the language the app names in ?locale=, when the store offers it', async () => {
+    mockGetPolicy.mockResolvedValueOnce(mockPolicy as any).mockResolvedValueOnce(mockPolicy as any)
+    mockGeneratePDF.mockResolvedValueOnce(Buffer.from('pdf') as any).mockResolvedValueOnce(Buffer.from('pdf') as any)
+
+    await GET(makeRequest('?locale=hi') as any, params as any)
+    expect(mockGetPolicy).toHaveBeenCalledWith('privacy-policy', 'hi')
+    expect(mockGeneratePDF).toHaveBeenLastCalledWith(mockPolicy, undefined, 'hi')
+
+    // A language the store does not offer reads in the request's own.
+    await GET(makeRequest('?locale=te') as any, params as any)
+    expect(mockGeneratePDF).toHaveBeenLastCalledWith(mockPolicy, undefined, 'en')
   })
 
   it("names a tenant's PDF after the store and stamps no platform seal", async () => {
