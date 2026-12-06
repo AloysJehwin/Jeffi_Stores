@@ -22,9 +22,9 @@ export async function listActiveOffers(): Promise<ProductOffer[]> {
 }
 
 /** Live offers holding at least one active product, for the product listing's filter. */
-export async function listFilterOffers(): Promise<Pick<ProductOffer, 'slug' | 'title'>[]> {
-  return queryMany<Pick<ProductOffer, 'slug' | 'title'>>(
-    `SELECT o.slug, o.title FROM product_offers o
+export async function listFilterOffers(): Promise<Pick<ProductOffer, 'id' | 'slug' | 'title'>[]> {
+  return queryMany<Pick<ProductOffer, 'id' | 'slug' | 'title'>>(
+    `SELECT o.id, o.slug, o.title FROM product_offers o
       WHERE ${LIVE_WINDOW}
         AND EXISTS (SELECT 1 FROM product_offer_items i
                       JOIN products p ON p.id = i.product_id AND p.is_active = true

@@ -4,7 +4,7 @@ import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, hasDynamicFields, idColum
 describe('content registry', () => {
   it('registers products, categories and site content', () => {
     expect(CONTENT_ENTITY_NAMES.slice(0, 2)).toEqual(['product', 'category'])
-    expect(CONTENT_ENTITY_NAMES).toEqual(expect.arrayContaining(['product', 'category', 'site_page', 'homepage_section', 'hero_slide', 'store_text', 'store_policy']))
+    expect(CONTENT_ENTITY_NAMES).toEqual(expect.arrayContaining(['product', 'category', 'site_page', 'homepage_section', 'hero_slide', 'store_text', 'store_policy', 'coupon', 'offer', 'payment_offer']))
     expect(isContentEntity('product')).toBe(true)
     expect(isContentEntity('brands')).toBe(false)
     expect(isContentEntity('toString')).toBe(false)

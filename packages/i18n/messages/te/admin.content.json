@@ -43,7 +43,8 @@
       "badge_text": "బ్యాడ్జ్",
       "meta_tagline": "ట్యాగ్‌లైన్",
       "about_copy": "స్టోర్ గురించి",
-      "business_hours": "తెరిచి ఉండే సమయం"
+      "business_hours": "తెరిచి ఉండే సమయం",
+      "title_override": "ఆఫర్ శీర్షిక"
     },
     "footer": {
       "pending": "{count, plural, one {{count} అనువాదం జరుగుతోంది} other {{count} అనువాదాలు జరుగుతున్నాయి}}",

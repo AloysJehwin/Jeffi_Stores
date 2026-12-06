@@ -6,6 +6,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { ORDER_ADDRESS_SELECT, submitAddressChange } from '@/lib/orders/address-change-request'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +32,7 @@ async function loadOwnedOrder(request: NextRequest, orderId: string, userId: str
 }
 
 // POST /api/orders/[id]/address-change — customer asks to deliver a confirmed order elsewhere.
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
   try {
     const { id: orderId } = await params
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 }
 
 // DELETE /api/orders/[id]/address-change — customer withdraws their own pending request.
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
   try {
     const { id: orderId } = await params
@@ -75,3 +76,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: err?.message || t('errors.orders.addressWithdrawFailed') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)
+export const DELETE = withApiErrors(handleDelete)

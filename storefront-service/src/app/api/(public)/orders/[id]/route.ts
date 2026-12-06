@@ -38,6 +38,7 @@ import {
 } from '@/lib/shared/notify'
 import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { getTranslations } from 'next-intl/server'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -63,7 +64,7 @@ const OrderPatchSchema = z.object({
   override_reason: z.string().trim().min(10).max(500).nullish(),
 })
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
   try {
@@ -338,7 +339,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   try {
     const admin = await requireAdminScope(request, 'orders:write')
@@ -741,7 +742,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
   try {
@@ -826,3 +827,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: t('errors.orders.deleteFailed') }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(handleGet)
+export const PATCH = withApiErrors(patch)
+export const DELETE = withApiErrors(handleDelete)

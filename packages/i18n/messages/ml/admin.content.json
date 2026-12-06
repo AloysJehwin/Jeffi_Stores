@@ -43,7 +43,8 @@
       "badge_text": "ബാഡ്ജ്",
       "meta_tagline": "ടാഗ്‌ലൈൻ",
       "about_copy": "സ്റ്റോറിനെക്കുറിച്ച്",
-      "business_hours": "പ്രവർത്തന സമയം"
+      "business_hours": "പ്രവർത്തന സമയം",
+      "title_override": "ഓഫർ തലക്കെട്ട്"
     },
     "footer": {
       "pending": "{count, plural, one {{count} വിവർത്തനം നടക്കുന്നു} other {{count} വിവർത്തനങ്ങൾ നടക്കുന്നു}}",

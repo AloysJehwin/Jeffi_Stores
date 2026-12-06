@@ -5751,7 +5751,8 @@
       "overrideWording": "Override wording",
       "reset": "Reset to Razorpay wording",
       "order": "Order",
-      "terms": "Terms from Razorpay"
+      "terms": "Terms from Razorpay",
+      "translations": "Translations"
     },
     "list": {
       "loadFailed": "Could not load offers",

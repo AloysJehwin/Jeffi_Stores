@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
+import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
+import { COUPON } from '@/lib/i18n/content/entities/commerce'
 
 export async function GET(request: NextRequest) {
   const authUser = await authenticateUser(request)
@@ -31,5 +33,6 @@ export async function GET(request: NextRequest) {
       [authUser.userId]
     ))
 
-  return NextResponse.json({ coupon: coupon || null })
+  const locale = coupon ? await contentLocaleForRequest(new URL(request.url).searchParams.get('locale')) : null
+  return NextResponse.json({ coupon: (await localizeOne(coupon, locale, COUPON)) || null })
 }

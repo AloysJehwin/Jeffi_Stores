@@ -9,12 +9,13 @@ import { uploadAvatarImage } from '@/lib/shared/s3'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
 import { formatDob } from '@/lib/shared/format'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('auth')
   try {
     const { idToken, accessToken } = await request.json()
@@ -157,3 +158,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.authFailed'), detail: err?.message }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

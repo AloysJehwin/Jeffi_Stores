@@ -43,7 +43,8 @@
       "badge_text": "ব্যাজ",
       "meta_tagline": "ট্যাগলাইন",
       "about_copy": "স্টোর সম্পর্কে",
-      "business_hours": "খোলার সময়"
+      "business_hours": "খোলার সময়",
+      "title_override": "অফারের শিরোনাম"
     },
     "footer": {
       "pending": "{count, plural, one {{count} টি অনুবাদ চলছে} other {{count} টি অনুবাদ চলছে}}",

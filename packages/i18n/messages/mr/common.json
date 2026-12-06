@@ -66,6 +66,33 @@
     "invalidRequest": "अवैध विनंती",
     "validationFailed": "तपासणी अयशस्वी",
     "notAvailable": "उपलब्ध नाही",
-    "logoutFailed": "लॉगआउट झाले नाही"
+    "logoutFailed": "लॉगआउट झाले नाही",
+    "drive": {
+      "notAllowed": "या प्रकारच्या फाइलला परवानगी नाही",
+      "empty": "फाइल रिकामी आहे",
+      "tooBig": "फाइल जास्तीत जास्त {mb} MB ची असू शकते",
+      "mismatch": "फाइलमधील मजकूर तिच्या प्रकाराशी जुळत नाही",
+      "heic": "ही HEIC इमेज वाचता आली नाही; कृपया JPEG पाठवा",
+      "unreadable": "इमेज वाचता आली नाही",
+      "quota": "स्टोरेजची मर्यादा ओलांडली"
+    },
+    "fields": {
+      "sixDigits": "बरोबर 6 अंकी असावे",
+      "notEmpty": "रिकामे असू नये",
+      "mobile": "10 अंकी भारतीय मोबाइल नंबर असावा",
+      "productOrVariant": "एखादे उत्पादन किंवा व्हेरिएंट निवडा",
+      "product": "एखादे उत्पादन निवडा",
+      "autoDebitTerms": "कृपया ऑटो-डेबिटच्या अटी स्वीकारा",
+      "messageOrFile": "संदेश लिहा किंवा फाइल जोडा",
+      "atLeastOne": "किमान एक फील्ड भरा"
+    }
+  },
+  "apiMessages": {
+    "loginSuccessful": "लॉगिन झाले",
+    "loggedOut": "तुम्ही लॉग आउट झाला आहात",
+    "accountCreated": "खाते तयार झाले",
+    "businessAccountCreated": "व्यवसाय खाते तयार झाले",
+    "otpSent": "OTP पाठवला",
+    "mobileVerified": "मोबाइल नंबर पडताळला"
   }
 }

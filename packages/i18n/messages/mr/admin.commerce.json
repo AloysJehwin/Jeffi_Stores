@@ -5751,7 +5751,8 @@
       "overrideWording": "स्वतःचा मजकूर लिहा",
       "reset": "Razorpay चा मजकूर परत आणा",
       "order": "क्रम",
-      "terms": "Razorpay च्या अटी"
+      "terms": "Razorpay च्या अटी",
+      "translations": "भाषांतरे"
     },
     "list": {
       "loadFailed": "ऑफर लोड करता आले नाहीत",

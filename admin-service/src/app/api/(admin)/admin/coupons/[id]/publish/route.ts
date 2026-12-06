@@ -27,6 +27,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   try {
     const r = await publishCouponDraft(draftId, { actor: actorOf(admin), resolutions: body?.resolutions, epoch: epochFrom(req) })
+    await (await import('@/lib/i18n/content/job')).translateAfterSave('coupon', [id])
     return NextResponse.json({ success: true, couponId: id, revision: r.revision })
   } catch (err: unknown) {
     const handled = draftLockResponse(err) ?? draftConflictResponse(err)

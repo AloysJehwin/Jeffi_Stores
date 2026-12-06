@@ -1544,5 +1544,17 @@
     "legal": {
       "pdfFailed": "Failed to generate PDF"
     }
+  },
+  "unsubscribe": {
+    "invalidLink": "Invalid unsubscribe link.",
+    "pageTitle": "Unsubscribed — {brand}",
+    "you": "You",
+    "doneTitle": "You've been unsubscribed",
+    "doneBody": "{who} will no longer receive marketing emails from {brand}.",
+    "transactional": "You'll still get transactional emails (order confirmations, OTPs, etc.).",
+    "returnTo": "Return to {brand}",
+    "badTitle": "Link not recognised",
+    "badBody": "This unsubscribe link is invalid or expired. {signIn} to manage email preferences.",
+    "signIn": "Sign in"
   }
 }

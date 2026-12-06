@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { redeemPoints, type RedeemFailure } from '@/lib/loyalty/redeem'
 import { parseBody } from '@/lib/shared/validate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ const FAILURE_STATUS: Record<RedeemFailure, number> = {
   insufficient_points: 400,
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('account')
   const authUser = await authenticateUser(request)
   if (!authUser) return NextResponse.json({ error: t('errors.account.unauthorized') }, { status: 401 })
@@ -50,3 +51,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

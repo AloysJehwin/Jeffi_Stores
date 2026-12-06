@@ -6,6 +6,10 @@ vi.mock('@/lib/auth/jwt', () => ({
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
 }))
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  contentLocaleForRequest: async () => null,
+  localizeOne: async (row: unknown) => row ?? null,
+}))
 
 import { GET } from '@storefront/app/api/(public)/user/review-coupons/route'
 import * as jwt from '@/lib/auth/jwt'

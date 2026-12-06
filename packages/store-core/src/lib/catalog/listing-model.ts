@@ -11,8 +11,9 @@ import { positiveInt, productOrderBy, productSortSql } from '@/lib/catalog/produ
 import { publicProducts } from '@/lib/catalog/public-product'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { OFFERS, SHELL, cachedFacets, cachedListingPage } from '@/lib/catalog/catalog-cache'
-import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
+import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 import { labelFacets } from '@/lib/i18n/content/entities/catalog-read'
+import { OFFER } from '@/lib/i18n/content/entities/commerce'
 
 // The storefront /products listing: everything app/(storefront)/products/(index)/page.tsx reads before it
 // renders, built once for the page and for GET /api/products/listing (the mobile app).
@@ -296,8 +297,8 @@ export async function buildListingModel(
 
   // Offers shown between the products come from the admin's listing sections (Settings → Homepage).
   const [liveOffers, activeOffer] = await Promise.all([
-    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers),
-    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)) : Promise.resolve(null),
+    cachedStoreRead('listing.offers', {}, OFFERS, listFilterOffers).then(rows => localizeRows(rows, locale, OFFER)),
+    resolvedSearchParams.offer ? getOfferBySlug(String(resolvedSearchParams.offer)).then(o => localizeOne(o, locale, OFFER)) : Promise.resolve(null),
   ])
   // A selected offer that has ended or emptied stays listed so the shopper can see and clear it.
   const filterOffers =

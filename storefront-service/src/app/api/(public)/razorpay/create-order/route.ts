@@ -9,13 +9,14 @@ import { checkoutStockError } from '@/lib/orders/placement'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateRazorpayOrderSchema = z.object({
   draftToken: z.string().nullish(),
   orderId: zNonEmpty.nullish(),
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -208,3 +209,5 @@ async function handleLegacyOrderId(orderId: string, userId: string, isBusiness: 
     key_id: creds.key_id,
   })
 }
+
+export const POST = withApiErrors(post)

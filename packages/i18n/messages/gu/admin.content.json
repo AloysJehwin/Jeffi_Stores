@@ -43,7 +43,8 @@
       "badge_text": "બેજ",
       "meta_tagline": "ટેગલાઇન",
       "about_copy": "સ્ટોર વિશે",
-      "business_hours": "ખુલવાનો સમય"
+      "business_hours": "ખુલવાનો સમય",
+      "title_override": "ઑફરનું શીર્ષક"
     },
     "footer": {
       "pending": "{count, plural, one {{count} અનુવાદ ચાલુ છે} other {{count} અનુવાદો ચાલુ છે}}",

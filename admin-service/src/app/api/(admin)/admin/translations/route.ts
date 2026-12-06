@@ -21,6 +21,9 @@ const READ_SCOPE: Record<ContentEntityName, string> = {
   hero_slide: 'settings:read',
   store_text: 'settings:read',
   store_policy: 'settings:read',
+  coupon: 'coupons:read',
+  offer: 'coupons:read',
+  payment_offer: 'coupons:read',
 }
 const WRITE_SCOPE: Record<ContentEntityName, string> = {
   product: 'products:write',
@@ -36,6 +39,9 @@ const WRITE_SCOPE: Record<ContentEntityName, string> = {
   hero_slide: 'settings:write',
   store_text: 'settings:write',
   store_policy: 'settings:write',
+  coupon: 'coupons:write',
+  offer: 'coupons:write',
+  payment_offer: 'coupons:write',
 }
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 })

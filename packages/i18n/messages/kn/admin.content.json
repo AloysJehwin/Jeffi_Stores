@@ -43,7 +43,8 @@
       "badge_text": "ಬ್ಯಾಡ್ಜ್",
       "meta_tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
       "about_copy": "ಅಂಗಡಿಯ ಬಗ್ಗೆ",
-      "business_hours": "ತೆರೆದಿರುವ ಸಮಯ"
+      "business_hours": "ತೆರೆದಿರುವ ಸಮಯ",
+      "title_override": "ಆಫರ್ ಶೀರ್ಷಿಕೆ"
     },
     "footer": {
       "pending": "{count, plural, one {{count} ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {{count} ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",

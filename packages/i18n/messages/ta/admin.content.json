@@ -43,7 +43,8 @@
       "badge_text": "பேட்ஜ்",
       "meta_tagline": "டேக்லைன்",
       "about_copy": "கடையைப் பற்றி",
-      "business_hours": "திறந்திருக்கும் நேரம்"
+      "business_hours": "திறந்திருக்கும் நேரம்",
+      "title_override": "சலுகைத் தலைப்பு"
     },
     "footer": {
       "pending": "{count, plural, one {{count} மொழிபெயர்ப்பு நடக்கிறது} other {{count} மொழிபெயர்ப்புகள் நடக்கின்றன}}",

@@ -5,6 +5,7 @@ import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zNonEmpty, zPhone, zIndianPin } from '@/lib/shared/validate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateAddressSchema = z.object({
   address_type: z.string().optional().default('shipping'),
@@ -20,7 +21,7 @@ const CreateAddressSchema = z.object({
   is_default: z.boolean().optional().default(false),
 })
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('account')
   try {
     const user = await authenticateUser(request)
@@ -125,3 +126,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)
+export const POST = withApiErrors(post)

@@ -43,7 +43,8 @@
       "badge_text": "Badge",
       "meta_tagline": "Tagline",
       "about_copy": "About the store",
-      "business_hours": "Opening hours"
+      "business_hours": "Opening hours",
+      "title_override": "Offer title"
     },
     "footer": {
       "pending": "{count, plural, one {{count} translation in progress} other {{count} translations in progress}}",

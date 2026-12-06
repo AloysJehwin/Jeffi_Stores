@@ -16,6 +16,11 @@ vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn().mockResolvedValue(null),
 }))
 
+vi.mock('@/lib/i18n/content/overlay', () => ({
+  contentLocaleForRequest: async () => null,
+  localizeOne: async (row: unknown) => row ?? null,
+}))
+
 vi.mock('next/headers', () => ({
   cookies: vi.fn().mockResolvedValue({
     get: (_key: string) => undefined,

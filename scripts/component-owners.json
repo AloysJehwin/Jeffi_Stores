@@ -1386,6 +1386,7 @@
   "packages/store-core/src/lib/i18n/content/entities/catalog-slugs.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/entities/catalog-terms.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/entities/catalog.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/i18n/content/entities/commerce.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/entities/mobile.ts": ["storefront"],
   "packages/store-core/src/lib/i18n/content/entities/site.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/job.ts": ["controller","storefront","admin","business","showcase"],

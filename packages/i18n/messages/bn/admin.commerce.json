@@ -5751,7 +5751,8 @@
       "overrideWording": "নিজের লেখা দিন",
       "reset": "Razorpay-এর লেখায় ফিরে যান",
       "order": "ক্রম",
-      "terms": "Razorpay-এর শর্তাবলি"
+      "terms": "Razorpay-এর শর্তাবলি",
+      "translations": "অনুবাদ"
     },
     "list": {
       "loadFailed": "অফার লোড করা যায়নি",

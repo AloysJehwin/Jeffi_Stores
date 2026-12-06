@@ -5,6 +5,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zNonEmpty, zPhone, zIndianPin } from '@/lib/shared/validate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const UpdateAddressSchema = z.object({
   full_name: zNonEmpty.optional(),
@@ -17,7 +18,7 @@ const UpdateAddressSchema = z.object({
   postal_code: zIndianPin.optional(),
 })
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function patch(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
   const { id } = await params
   try {
@@ -106,7 +107,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDelete(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
   const { id } = await params
   try {
@@ -153,3 +154,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
+
+export const PATCH = withApiErrors(patch)
+export const DELETE = withApiErrors(handleDelete)

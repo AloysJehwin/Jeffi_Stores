@@ -21,6 +21,7 @@ import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -38,7 +39,7 @@ const CreateOrderSchema = z.object({
   codFeeAmount: z.number().nonnegative().nullish(),
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const flags = await getFeatureFlags()
@@ -633,3 +634,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

@@ -43,7 +43,8 @@
       "badge_text": "बॅज",
       "meta_tagline": "टॅगलाइन",
       "about_copy": "स्टोअरबद्दल",
-      "business_hours": "उघडण्याची वेळ"
+      "business_hours": "उघडण्याची वेळ",
+      "title_override": "ऑफरचे शीर्षक"
     },
     "footer": {
       "pending": "{count, plural, one {{count} भाषांतर सुरू आहे} other {{count} भाषांतरे सुरू आहेत}}",

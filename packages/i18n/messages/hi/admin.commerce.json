@@ -5751,7 +5751,8 @@
       "overrideWording": "अपने शब्द लिखें",
       "reset": "Razorpay के शब्द वापस लाएँ",
       "order": "क्रम",
-      "terms": "Razorpay की शर्तें"
+      "terms": "Razorpay की शर्तें",
+      "translations": "अनुवाद"
     },
     "list": {
       "loadFailed": "ऑफ़र लोड नहीं हो सके",

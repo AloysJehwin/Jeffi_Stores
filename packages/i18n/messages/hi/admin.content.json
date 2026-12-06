@@ -43,7 +43,8 @@
       "badge_text": "बैज",
       "meta_tagline": "टैगलाइन",
       "about_copy": "स्टोर के बारे में",
-      "business_hours": "खुलने का समय"
+      "business_hours": "खुलने का समय",
+      "title_override": "ऑफ़र का शीर्षक"
     },
     "footer": {
       "pending": "{count, plural, one {{count} अनुवाद जारी है} other {{count} अनुवाद जारी हैं}}",

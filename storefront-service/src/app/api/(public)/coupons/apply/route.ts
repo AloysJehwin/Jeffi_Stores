@@ -6,13 +6,16 @@ import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { parseBody, zNonEmpty, zCurrency } from '@/lib/shared/validate'
 import { round2 } from '@/lib/catalog/gst'
+import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
+import { COUPON } from '@/lib/i18n/content/entities/commerce'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const ApplyCouponSchema = z.union([
   z.object({ code: zNonEmpty, subtotal: zCurrency, couponId: z.string().uuid().optional() }),
   z.object({ couponId: z.string().uuid(), subtotal: zCurrency, code: zNonEmpty.optional() }),
 ])
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('checkout')
   try {
     const authUser = await authenticateUser(request)
@@ -114,10 +117,11 @@ export async function POST(request: NextRequest) {
     discountAmount = Math.min(discountAmount, orderSubtotal)
     discountAmount = round2(discountAmount)
 
+    const shown = await localizeOne({ id: coupon.id, description: coupon.description }, await contentLocaleForRequest(new URL(request.url).searchParams.get('locale')), COUPON)
     return NextResponse.json({
       couponId: coupon.id,
       code: coupon.code,
-      description: coupon.description,
+      description: shown?.description ?? coupon.description,
       discountType: coupon.discount_type,
       discountValue: Number(coupon.discount_value),
       discountAmount,
@@ -127,3 +131,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.checkout.serverError') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

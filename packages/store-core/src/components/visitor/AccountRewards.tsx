@@ -74,6 +74,12 @@ const money = (amount: number) => formatMoney(amount, { fractionDigits: Number.i
 
 const dayOf = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
+// i18n-keys: account.rewards.tierNames.*
+function tierLabel(tier: { key: string; name: string }, t: ReturnType<typeof useTranslations>): string {
+  const key = `rewards.tierNames.${tier.key}`
+  return t.has(key) ? t(key) : tier.name
+}
+
 function historyLabel(entry: HistoryEntry, t: ReturnType<typeof useTranslations>): string {
   const number = entry.orderNumber
   const code = entry.couponCode
@@ -110,7 +116,7 @@ function TierCard({ data }: { data: RewardsData }) {
       <div className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <span className="ui-badge inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white/60 dark:bg-black/30">
-            {t('rewards.tierBadge', { name: data.tier.name })}
+            {t('rewards.tierBadge', { name: tierLabel(data.tier, t) })}
           </span>
           {data.tier.multiplier > 1 && (
             <span className="text-xs font-medium opacity-80">{t('rewards.multiplierPoints', { multiplier: String(data.tier.multiplier) })}</span>
@@ -128,7 +134,7 @@ function TierCard({ data }: { data: RewardsData }) {
           </div>
           <p className="mt-2 text-sm opacity-80">
             {data.nextTier
-              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: data.nextTier.name })
+              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
               : t('rewards.highest')}
           </p>
         </div>
@@ -261,7 +267,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
               <tr key={tier.key} className="border-t border-border-default text-foreground-secondary">
                 <td className="py-2 pr-4">
                   <span className={`ui-badge inline-block px-2 py-0.5 rounded-full text-xs font-medium ${TIER_BADGE[tier.key] ?? TIER_BADGE.bronze}`}>
-                    {tier.name}
+                    {tierLabel(tier, t)}
                   </span>
                 </td>
                 <td className="py-2 pr-4">{formatNumber(tier.minPoints)}</td>

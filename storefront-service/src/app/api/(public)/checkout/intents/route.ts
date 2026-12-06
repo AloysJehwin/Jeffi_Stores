@@ -8,6 +8,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { buyNowMoqProblem, cartMoqProblem } from '@/lib/orders/moq-check'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 // Business buyers (business session or portal) must meet each product's MOQ; retail never does.
 const isBusinessBuyer = (req: NextRequest, auth: { isBusiness?: boolean } | null) =>
@@ -27,7 +28,7 @@ const IntentSchema = z.object({
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const parsed = parseBody(IntentSchema, body)
   if (!parsed.ok) return parsed.response
@@ -91,3 +92,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ intent: token })
 }
+
+export const POST = withApiErrors(post)

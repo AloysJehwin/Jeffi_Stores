@@ -2,6 +2,7 @@
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
 import { CATALOG_ENTITIES } from './entities/catalog'
 import { SITE_ENTITIES } from './entities/site'
+import { COMMERCE_ENTITIES } from './entities/commerce'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
 /** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept; lines: a text[] column, one item a line. */
@@ -86,6 +87,7 @@ export const CONTENT_ENTITIES = {
   },
   ...CATALOG_ENTITIES,
   ...SITE_ENTITIES,
+  ...COMMERCE_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES

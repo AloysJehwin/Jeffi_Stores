@@ -16,7 +16,7 @@ import ContentBackfill from './ContentBackfill'
 
 const KNOWN_FIELDS = new Set([
   'name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content',
-  'title', 'subtitle', 'eyebrow', 'cta_label', 'badge_text', 'meta_tagline', 'about_copy', 'business_hours', 'story', 'warranty_terms', 'return_policy_note',
+  'title', 'subtitle', 'eyebrow', 'cta_label', 'badge_text', 'meta_tagline', 'about_copy', 'business_hours', 'story', 'warranty_terms', 'return_policy_note', 'title_override',
 ])
 // Parts of a page-builder block, section or policy (FieldLabel.part) with a name of their own.
 const KNOWN_PARTS = new Set([
@@ -26,7 +26,7 @@ const KNOWN_PARTS = new Set([
 ])
 const OWN_GROUPS = new Set(['page', 'store', 'slide'])
 // Write scope domain per entity (site content is Settings).
-const WRITE_DOMAIN: Partial<Record<ContentEntityName, string>> = { product: 'products', category: 'categories', brand: 'brands' }
+const WRITE_DOMAIN: Partial<Record<ContentEntityName, string>> = { product: 'products', category: 'categories', brand: 'brands', coupon: 'coupons', offer: 'coupons', payment_offer: 'coupons' }
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 const humanize = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 

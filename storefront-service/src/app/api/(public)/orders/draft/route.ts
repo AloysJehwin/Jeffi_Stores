@@ -23,6 +23,7 @@ import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -35,7 +36,7 @@ const DraftSchema = z.object({
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const t = await getTranslations('checkout')
   const authUser = await authenticateUser(req)
   if (!authUser) return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
@@ -225,3 +226,5 @@ export async function POST(req: NextRequest) {
     codFeeAmount,
   })
 }
+
+export const POST = withApiErrors(post)

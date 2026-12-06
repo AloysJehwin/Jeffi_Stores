@@ -68,6 +68,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     throw err
   }
   if (!result.length) return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
+  await (await import('@/lib/i18n/content/job')).translateAfterSave('coupon', [id])
   return NextResponse.json({ coupon: result[0] })
 }
 
