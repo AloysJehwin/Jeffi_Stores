@@ -558,7 +558,9 @@
       "adsRefreshToken": "OAuth रिफ्रेश टोकन पेस्ट करा",
       "adsAccountName": "खात्याला नाव द्या",
       "amazonAdsBoth": "तुमच्या Amazon Ads अ‍ॅपचा क्लायंट ID आणि क्लायंट सीक्रेट, दोन्ही टाका.",
-      "amazonAdsProfile": "Amazon Ads प्रोफाइल ID द्या (हाताने टाकताना रिफ्रेश टोकनसह)."
+      "amazonAdsProfile": "Amazon Ads प्रोफाइल ID द्या (हाताने टाकताना रिफ्रेश टोकनसह).",
+      "subVariantName": "सब-व्हेरिएंटचे नाव आवश्यक आहे",
+      "subVariantId": "सब-व्हेरिएंट आयडी आवश्यक आहे"
     }
   },
   "nav": {

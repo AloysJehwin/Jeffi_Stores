@@ -558,7 +558,9 @@
       "adsRefreshToken": "OAuth ರಿಫ್ರೆಶ್ ಟೋಕನ್ ಅನ್ನು ಅಂಟಿಸಿ",
       "adsAccountName": "ಖಾತೆಗೆ ಹೆಸರಿಡಿ",
       "amazonAdsBoth": "ನಿಮ್ಮ Amazon Ads ಆ್ಯಪ್‌ನ ಕ್ಲೈಂಟ್ ID ಮತ್ತು ಕ್ಲೈಂಟ್ ಸೀಕ್ರೆಟ್ ಎರಡನ್ನೂ ನಮೂದಿಸಿ.",
-      "amazonAdsProfile": "Amazon Ads ಪ್ರೊಫೈಲ್ ID ನೀಡಿ (ಕೈಯಾರೆ ನಮೂದಿಸುವಾಗ ರಿಫ್ರೆಶ್ ಟೋಕನ್ ಸಹ)."
+      "amazonAdsProfile": "Amazon Ads ಪ್ರೊಫೈಲ್ ID ನೀಡಿ (ಕೈಯಾರೆ ನಮೂದಿಸುವಾಗ ರಿಫ್ರೆಶ್ ಟೋಕನ್ ಸಹ).",
+      "subVariantName": "ಸಬ್-ವೇರಿಯಂಟ್ ಹೆಸರು ಅಗತ್ಯವಿದೆ",
+      "subVariantId": "ಸಬ್-ವೇರಿಯಂಟ್ ಐಡಿ ಅಗತ್ಯವಿದೆ"
     }
   },
   "nav": {

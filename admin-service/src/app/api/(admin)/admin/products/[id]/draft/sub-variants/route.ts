@@ -7,7 +7,7 @@ import { isDigitalProduct } from '@/lib/catalog/digital-guard'
 import { priceErrors, roundMoneyFields } from '@/lib/catalog/product-validation'
 import { actorOf, assertDraftHolder, draftLockResponse, epochFrom, type DraftActor } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
-import { adminApi } from '@/lib/i18n/api-text'
+import { adminApi, adminZod } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +18,7 @@ interface Params {
 const amount = z.union([z.number(), z.string(), z.null()]).optional()
 const SubVariantFields = z
   .object({
-    sub_variant_name: z.string().trim().min(1, 'Sub-variant name is required').max(255).optional(),
+    sub_variant_name: z.string().trim().min(1, 'subVariantName').max(255).optional(),
     sku: z.string().trim().max(100).nullable().optional(),
     price: amount,
     mrp: amount,
@@ -33,15 +33,18 @@ const SubVariantFields = z
   })
   .passthrough()
 const PostSchema = SubVariantFields.extend({
-  sub_variant_name: z.string().trim().min(1, 'Sub-variant name is required').max(255),
+  sub_variant_name: z.string().trim().min(1, 'subVariantName').max(255),
 })
-const PatchSchema = SubVariantFields.extend({ id: z.string().min(1, 'Sub-variant id is required') })
-const DeleteSchema = z.object({ id: z.string().min(1, 'Sub-variant id is required') })
+const PatchSchema = SubVariantFields.extend({ id: z.string().min(1, 'subVariantId') })
+const DeleteSchema = z.object({ id: z.string().min(1, 'subVariantId') })
 
 class RouteError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    /** An `admin.api` key (and its values) wording the message in the caller's language; `message` is the English. */
+    public key?: string,
+    public values?: Record<string, string | number>
   ) {
     super(message)
   }
@@ -49,12 +52,12 @@ class RouteError extends Error {
 
 async function readBody<T>(req: NextRequest, schema: z.ZodType<T>): Promise<T> {
   const raw = await req.json().catch(() => null)
-  if (!raw || typeof raw !== 'object') throw new RouteError('Invalid JSON body', 400)
+  if (!raw || typeof raw !== 'object') throw new RouteError('Invalid JSON body', 400, 'invalidJsonBody')
   const parsed = schema.safeParse(raw)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
     const where = issue.path.length ? `${issue.path.join('.')}: ` : ''
-    throw new RouteError(`${where}${issue.message}`, 400)
+    throw new RouteError(`${where}${await adminZod(parsed.error)}`, 400)
   }
   return parsed.data
 }
@@ -85,13 +88,13 @@ function nameClash(all: any[], variantId: string | null, name: unknown, exceptId
         .trim()
         .toLowerCase() === n
   )
-  if (clash) throw new RouteError(`A sub-variant named "${String(name).trim()}" already exists for this variant.`, 409)
+  if (clash) throw new RouteError(`A sub-variant named "${String(name).trim()}" already exists for this variant.`, 409, 'subVariantClash', { name: String(name).trim() })
 }
 
-function errorResponse(err: any, productId: string, action: string) {
+async function errorResponse(err: any, productId: string, action: string) {
   const locked = draftLockResponse(err)
   if (locked) return locked
-  if (err instanceof RouteError) return NextResponse.json({ error: err.message }, { status: err.status })
+  if (err instanceof RouteError) return NextResponse.json({ error: err.key ? await adminApi(err.key, err.values) : err.message }, { status: err.status })
   console.error(`[draft-sub-variants] ${action} failed for`, productId, err)
   return NextResponse.json({ error: err?.message || `Failed to ${action} sub-variant` }, { status: 500 })
 }
@@ -121,7 +124,7 @@ async function mutateSubVariants<T>(
 ): Promise<T> {
   return withTransaction(async client => {
     const r = draftId ? await client.query(`SELECT sub_variants FROM product_drafts WHERE id = $1 FOR UPDATE`, [draftId]) : { rows: [] }
-    if (!r.rows[0]) throw new RouteError('No draft exists for this product. Reload the edit page and try again.', 404)
+    if (!r.rows[0]) throw new RouteError('No draft exists for this product. Reload the edit page and try again.', 404, 'noDraftForProduct')
     const all = Array.isArray(r.rows[0].sub_variants) ? r.rows[0].sub_variants : []
     const { next, result } = await fn(all, client)
     await client.query(`UPDATE product_drafts SET sub_variants = $2::jsonb, updated_at = NOW() WHERE id = $1`, [
@@ -194,8 +197,8 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   try {
     const variantId = req.nextUrl.searchParams.get('variant_id')
-    if (!variantId) throw new RouteError('variant_id required', 400)
-    if (await isDigitalProduct(id)) throw new RouteError('Digital products cannot have variants', 409)
+    if (!variantId) throw new RouteError('variant_id required', 400, 'variantIdRequired')
+    if (await isDigitalProduct(id)) throw new RouteError('Digital products cannot have variants', 409, 'digitalProductsCannotHaveVariants')
     const body = await readBody(req, PostSchema)
     priceCheck(body)
 

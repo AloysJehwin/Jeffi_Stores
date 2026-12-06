@@ -128,5 +128,11 @@
   "dimensionMustBeOneOf": "dimension must be one of {value}",
   "aUnitWithThisNameAlreadyExists2": "A unit with this name already exists for this sub-variant",
   "failedToCreateUnit": "Failed to create unit",
-  "codeRequired": "code required"
+  "codeRequired": "code required",
+  "loyaltyDisabled": "Loyalty is switched off",
+  "loyaltyNotEligible": "This account cannot earn points",
+  "loyaltyInvalidDelta": "Enter a whole number of points other than zero",
+  "loyaltyNoteRequired": "A note is required",
+  "subVariantClash": "A sub-variant named \"{name}\" already exists for this variant.",
+  "noDraftForProduct": "No draft exists for this product. Reload the edit page and try again."
 }

@@ -128,5 +128,11 @@
   "dimensionMustBeOneOf": "dimension यापैकी एक असले पाहिजे: {value}",
   "aUnitWithThisNameAlreadyExists2": "या सब-व्हेरिएंटसाठी या नावाचे युनिट आधीच आहे",
   "failedToCreateUnit": "युनिट तयार करता आले नाही",
-  "codeRequired": "code आवश्यक आहे"
+  "codeRequired": "code आवश्यक आहे",
+  "loyaltyDisabled": "लॉयल्टी बंद आहे",
+  "loyaltyNotEligible": "हे खाते पॉइंट मिळवू शकत नाही",
+  "loyaltyInvalidDelta": "शून्य वगळता पॉइंटची पूर्ण संख्या टाका",
+  "loyaltyNoteRequired": "नोंद आवश्यक आहे",
+  "subVariantClash": "या व्हेरिएंटसाठी \"{name}\" नावाचा सब-व्हेरिएंट आधीच आहे.",
+  "noDraftForProduct": "या उत्पादनाचा ड्राफ्ट नाही. एडिट पेज पुन्हा लोड करून पुन्हा प्रयत्न करा."
 }

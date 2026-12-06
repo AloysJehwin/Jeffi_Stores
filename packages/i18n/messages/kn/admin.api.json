@@ -128,5 +128,11 @@
   "dimensionMustBeOneOf": "dimension ಇವುಗಳಲ್ಲಿ ಒಂದಾಗಿರಬೇಕು: {value}",
   "aUnitWithThisNameAlreadyExists2": "ಈ ಉಪ-ವೇರಿಯಂಟ್‌ಗೆ ಈ ಹೆಸರಿನ ಘಟಕ ಈಗಾಗಲೇ ಇದೆ",
   "failedToCreateUnit": "ಘಟಕ ರಚಿಸಲು ವಿಫಲವಾಗಿದೆ",
-  "codeRequired": "code ಅಗತ್ಯವಿದೆ"
+  "codeRequired": "code ಅಗತ್ಯವಿದೆ",
+  "loyaltyDisabled": "ಲಾಯಲ್ಟಿ ಆಫ್ ಆಗಿದೆ",
+  "loyaltyNotEligible": "ಈ ಖಾತೆ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಗಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ",
+  "loyaltyInvalidDelta": "ಶೂನ್ಯವಲ್ಲದ ಪೂರ್ಣ ಸಂಖ್ಯೆಯ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ನಮೂದಿಸಿ",
+  "loyaltyNoteRequired": "ಟಿಪ್ಪಣಿ ಅಗತ್ಯವಿದೆ",
+  "subVariantClash": "ಈ ವೇರಿಯಂಟ್‌ಗೆ \"{name}\" ಹೆಸರಿನ ಸಬ್-ವೇರಿಯಂಟ್ ಈಗಾಗಲೇ ಇದೆ.",
+  "noDraftForProduct": "ಈ ಉತ್ಪನ್ನಕ್ಕೆ ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ. ಎಡಿಟ್ ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 }

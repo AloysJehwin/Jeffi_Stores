@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { normalizeDob } from '@/lib/shared/format'
 
 const DEV_LOG_START = Date.now()
@@ -27,6 +28,96 @@ export const zDob = z
   .transform(v => normalizeDob(v))
   .refine((v): v is string => v !== null, { message: 'Enter a valid date of birth' })
 
+// i18n-keys: common.validation.*
+// i18n-keys: common.apiErrors.validationFailed
+type Issue = { code: string; message: string; origin?: string; minimum?: number | bigint; maximum?: number | bigint; inclusive?: boolean; format?: string }
+type Say = ((key: string, values?: Record<string, string | number>) => string) & { has: (key: string) => boolean }
+
+/** English messages the shared schemas above write; the catalog words them under `common.validation`. */
+const KNOWN_MESSAGES: Record<string, string> = {
+  'Must be exactly 6 digits': 'pin',
+  'Must be a 10-digit Indian mobile number': 'phoneIndian',
+  'Must not be empty': 'notEmpty',
+  'Enter a valid date of birth': 'dob',
+  'A note is required': 'noteRequired',
+}
+
+/** True when the message is zod's own wording (a schema's hand-written message shows as written). */
+function isZodDefault(issue: Issue): boolean {
+  if (issue.code === 'invalid_type') return issue.message.startsWith('Invalid input: expected ')
+  try {
+    const out = z.locales.en().localeError(issue as never)
+    return (typeof out === 'string' ? out : out?.message) === issue.message
+  } catch {
+    return false
+  }
+}
+
+/** One issue in the caller's language: a code a schema wrote or a message the helpers know, else zod's default by its code. */
+function issueText(say: Say, issue: Issue): string {
+  const known = KNOWN_MESSAGES[issue.message]
+  if (known) return say(`validation.${known}`)
+  if (!issue.message.includes('.') && say.has(`validation.${issue.message}`)) return say(`validation.${issue.message}`)
+  if (!isZodDefault(issue)) return issue.message
+  const sized = (origin: string | undefined) => (origin === 'string' ? 'string' : origin === 'array' || origin === 'set' ? 'items' : origin === 'number' || origin === 'int' || origin === 'bigint' ? 'number' : null)
+  switch (issue.code) {
+    case 'invalid_type':
+      return say(/received undefined$/.test(issue.message) ? 'validation.required' : 'validation.invalidValue')
+    case 'too_small': {
+      const min = Number(issue.minimum)
+      const kind = sized(issue.origin)
+      if (kind === 'string') return say('validation.tooShort', { min })
+      if (kind === 'items') return say('validation.tooFew', { min })
+      if (kind === 'number') return say(issue.inclusive === false ? 'validation.tooSmallExclusive' : 'validation.tooSmall', { min })
+      return issue.message
+    }
+    case 'too_big': {
+      const max = Number(issue.maximum)
+      const kind = sized(issue.origin)
+      if (kind === 'string') return say('validation.tooLong', { max })
+      if (kind === 'items') return say('validation.tooMany', { max })
+      if (kind === 'number') return say(issue.inclusive === false ? 'validation.tooLargeExclusive' : 'validation.tooLarge', { max })
+      return issue.message
+    }
+    case 'invalid_format':
+      return say(issue.format === 'email' ? 'validation.email' : issue.format === 'uuid' || issue.format === 'guid' ? 'validation.invalidId' : issue.format === 'url' ? 'validation.invalidUrl' : 'validation.invalidFormat')
+    case 'invalid_value':
+      return say('validation.invalidOption')
+    default:
+      return issue.message
+  }
+}
+
+type FailBody = { error: string; fields?: Record<string, string> }
+
+function failBody(issues: readonly Issue[], text: (issue: Issue) => string, error: string): FailBody {
+  const fields: Record<string, string> = {}
+  for (const issue of issues as readonly (Issue & { path?: readonly PropertyKey[] })[]) {
+    const key = (issue.path ?? []).join('.')
+    if (key) fields[key] = text(issue)
+  }
+  return Object.keys(fields).length > 0 ? { error, fields } : { error }
+}
+
+/** The 400 response. Its body is written when it is read, so the texts come in the caller's language and
+ *  every caller keeps using `parseBody` synchronously; where no catalog is loaded the English shows. */
+function failure(issues: readonly Issue[]): NextResponse {
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let payload: FailBody
+      try {
+        const t = (await getTranslations('common')) as unknown as Say
+        payload = t.has('apiErrors.validationFailed') ? failBody(issues, issue => issueText(t, issue), t('apiErrors.validationFailed')) : failBody(issues, issue => issue.message, 'Validation failed')
+      } catch {
+        payload = failBody(issues, issue => issue.message, 'Validation failed')
+      }
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(payload)))
+      controller.close()
+    },
+  })
+  return new NextResponse(body, { status: 400, headers: { 'content-type': 'application/json' } })
+}
+
 type ParseOk<T> = { ok: true; data: T }
 type ParseFail = { ok: false; response: NextResponse }
 type ParseResult<T> = ParseOk<T> | ParseFail
@@ -53,16 +144,5 @@ export function parseBody<T>(schema: z.ZodType<T>, data: unknown, context?: stri
     )
   }
 
-  const body: { error: string; fields?: Record<string, string> } = {
-    error: 'Validation failed',
-  }
-
-  if (Object.keys(fields).length > 0) {
-    body.fields = fields
-  }
-
-  return {
-    ok: false,
-    response: NextResponse.json(body, { status: 400 }),
-  }
+  return { ok: false, response: failure(result.error.issues as readonly Issue[]) }
 }

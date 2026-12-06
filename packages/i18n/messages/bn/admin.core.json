@@ -558,7 +558,9 @@
       "adsRefreshToken": "OAuth রিফ্রেশ টোকেন পেস্ট করুন",
       "adsAccountName": "অ্যাকাউন্টের নাম দিন",
       "amazonAdsBoth": "আপনার Amazon Ads অ্যাপের ক্লায়েন্ট ID ও ক্লায়েন্ট সিক্রেট, দুটোই লিখুন।",
-      "amazonAdsProfile": "Amazon Ads প্রোফাইল ID দিন (হাতে লিখলে রিফ্রেশ টোকেনসহ)।"
+      "amazonAdsProfile": "Amazon Ads প্রোফাইল ID দিন (হাতে লিখলে রিফ্রেশ টোকেনসহ)।",
+      "subVariantName": "সাব-ভ্যারিয়েন্টের নাম আবশ্যক",
+      "subVariantId": "সাব-ভ্যারিয়েন্ট আইডি আবশ্যক"
     }
   },
   "nav": {

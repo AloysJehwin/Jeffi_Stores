@@ -321,4 +321,43 @@ describe('parseBody', () => {
     expect(parseBody(strSchema, 'hello').ok).toBe(true)
     expect(parseBody(strSchema, 'hi').ok).toBe(false)
   })
+
+  // The test mock answers in English from the real catalogs, so these assert the catalog wording of each issue.
+  const fieldsOf = async (s: z.ZodType, input: unknown) => {
+    const result = parseBody(s, input)
+    if (result.ok) throw new Error('expected a failure')
+    expect(result.response.headers.get('content-type')).toContain('application/json')
+    return (await result.response.json()) as { error: string; fields?: Record<string, string> }
+  }
+
+  it('words zod default issues from the common catalog', async () => {
+    const body = await fieldsOf(schema, { name: '', age: -1 })
+    expect(body.error).toBe('Validation failed')
+    expect(body.fields).toEqual({ name: 'Enter at least 1 characters', age: 'Must be at least 0' })
+  })
+
+  it('words a missing field as required and a wrong type as invalid', async () => {
+    expect((await fieldsOf(schema, { name: 'Alice' })).fields).toEqual({ age: 'This field is required' })
+    expect((await fieldsOf(schema, { name: 'Alice', age: 'x' })).fields).toEqual({ age: 'Invalid value' })
+  })
+
+  it('words the shared schemas by their catalog keys', async () => {
+    const body = await fieldsOf(z.object({ phone: zPhone, pin: zIndianPin, who: zNonEmpty, mail: zEmail }), { phone: '123', pin: '12', who: ' ', mail: 'nope' })
+    expect(body.fields).toEqual({
+      phone: 'Must be a 10-digit Indian mobile number',
+      pin: 'Must be exactly 6 digits',
+      who: 'Must not be empty',
+      mail: 'Enter a valid email address',
+    })
+  })
+
+  it('shows a hand-written message as written and joins nested paths with dots', async () => {
+    const nested = z.object({ lines: z.array(z.object({ qty: z.number().min(1, 'Quantity needed') })) })
+    expect((await fieldsOf(nested, { lines: [{ qty: 0 }] })).fields).toEqual({ 'lines.0.qty': 'Quantity needed' })
+  })
+
+  it('has no fields when the issue has no path', async () => {
+    const body = await fieldsOf(z.string().min(3), 'hi')
+    expect(body).toEqual({ error: 'Validation failed' })
+  })
 })

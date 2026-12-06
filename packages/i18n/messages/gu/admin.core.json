@@ -558,7 +558,9 @@
       "adsRefreshToken": "OAuth રિફ્રેશ ટોકન પેસ્ટ કરો",
       "adsAccountName": "ખાતાને નામ આપો",
       "amazonAdsBoth": "તમારી Amazon Ads એપનો ક્લાયન્ટ ID અને ક્લાયન્ટ સીક્રેટ, બંને દાખલ કરો.",
-      "amazonAdsProfile": "Amazon Ads પ્રોફાઇલ ID આપો (હાથે દાખલ કરતી વખતે રિફ્રેશ ટોકન સાથે)."
+      "amazonAdsProfile": "Amazon Ads પ્રોફાઇલ ID આપો (હાથે દાખલ કરતી વખતે રિફ્રેશ ટોકન સાથે).",
+      "subVariantName": "સબ-વેરિએન્ટનું નામ જરૂરી છે",
+      "subVariantId": "સબ-વેરિએન્ટ આઈડી જરૂરી છે"
     }
   },
   "nav": {

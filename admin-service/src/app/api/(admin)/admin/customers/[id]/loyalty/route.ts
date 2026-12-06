@@ -16,11 +16,11 @@ const AdjustSchema = z.object({
   note: z.string().trim().min(1, 'A note is required').max(500),
 })
 
-const FAILURES: Record<AdjustFailure, { status: number; error: string }> = {
-  disabled: { status: 409, error: 'Loyalty is switched off' },
-  not_eligible: { status: 400, error: 'This account cannot earn points' },
-  invalid_delta: { status: 400, error: 'Enter a whole number of points other than zero' },
-  note_required: { status: 400, error: 'A note is required' },
+const FAILURES: Record<AdjustFailure, { status: number; key: string }> = {
+  disabled: { status: 409, key: 'loyaltyDisabled' },
+  not_eligible: { status: 400, key: 'loyaltyNotEligible' },
+  invalid_delta: { status: 400, key: 'loyaltyInvalidDelta' },
+  note_required: { status: 400, key: 'loyaltyNoteRequired' },
 }
 
 async function loadView(userId: string) {
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const result = await adjustPoints({ userId: id, ...parsed.data, adminId: admin.adminId })
     if (!result.ok) {
       const failure = FAILURES[result.reason]
-      return NextResponse.json({ error: failure.error, reason: result.reason }, { status: failure.status })
+      return NextResponse.json({ error: await adminApi(failure.key), reason: result.reason }, { status: failure.status })
     }
     return NextResponse.json(await loadView(id))
   } catch {

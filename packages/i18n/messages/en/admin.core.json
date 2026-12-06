@@ -558,7 +558,9 @@
       "adsRefreshToken": "Paste the OAuth refresh token",
       "adsAccountName": "Name the account",
       "amazonAdsBoth": "Enter both the Client ID and the Client Secret of your Amazon Ads app.",
-      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand)."
+      "amazonAdsProfile": "Give an Amazon Ads profile id (and a refresh token when entering by hand).",
+      "subVariantName": "Sub-variant name is required",
+      "subVariantId": "Sub-variant id is required"
     }
   },
   "nav": {

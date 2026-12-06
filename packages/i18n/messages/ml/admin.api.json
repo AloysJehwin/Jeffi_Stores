@@ -128,5 +128,11 @@
   "dimensionMustBeOneOf": "dimension ഇവയിലൊന്നായിരിക്കണം: {value}",
   "aUnitWithThisNameAlreadyExists2": "ഈ സബ്-വേരിയന്റിന് ഈ പേരിൽ യൂണിറ്റ് ഇതിനകം ഉണ്ട്",
   "failedToCreateUnit": "യൂണിറ്റ് സൃഷ്ടിക്കാനായില്ല",
-  "codeRequired": "code ആവശ്യമാണ്"
+  "codeRequired": "code ആവശ്യമാണ്",
+  "loyaltyDisabled": "ലോയൽറ്റി ഓഫ് ആണ്",
+  "loyaltyNotEligible": "ഈ അക്കൗണ്ടിന് പോയിന്റുകൾ നേടാൻ കഴിയില്ല",
+  "loyaltyInvalidDelta": "പൂജ്യമല്ലാത്ത പൂർണ്ണസംഖ്യ പോയിന്റുകൾ നൽകുക",
+  "loyaltyNoteRequired": "കുറിപ്പ് ആവശ്യമാണ്",
+  "subVariantClash": "ഈ വേരിയന്റിന് \"{name}\" എന്ന സബ്-വേരിയന്റ് ഇതിനകം ഉണ്ട്.",
+  "noDraftForProduct": "ഈ ഉൽപ്പന്നത്തിന് ഡ്രാഫ്റ്റ് ഇല്ല. എഡിറ്റ് പേജ് വീണ്ടും ലോഡ് ചെയ്ത് ശ്രമിക്കുക."
 }

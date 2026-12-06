@@ -128,5 +128,11 @@
   "dimensionMustBeOneOf": "dimension આમાંથી એક હોવું જોઈએ: {value}",
   "aUnitWithThisNameAlreadyExists2": "આ સબ-વેરિએન્ટ માટે આ નામનું યુનિટ પહેલેથી છે",
   "failedToCreateUnit": "યુનિટ બનાવી શકાયું નથી",
-  "codeRequired": "code જરૂરી છે"
+  "codeRequired": "code જરૂરી છે",
+  "loyaltyDisabled": "લૉયલ્ટી બંધ છે",
+  "loyaltyNotEligible": "આ ખાતું પૉઇન્ટ મેળવી શકતું નથી",
+  "loyaltyInvalidDelta": "શૂન્ય સિવાયની પૂર્ણ સંખ્યામાં પૉઇન્ટ દાખલ કરો",
+  "loyaltyNoteRequired": "નોંધ જરૂરી છે",
+  "subVariantClash": "આ વેરિએન્ટ માટે \"{name}\" નામનો સબ-વેરિએન્ટ પહેલેથી છે.",
+  "noDraftForProduct": "આ ઉત્પાદનનો કોઈ ડ્રાફ્ટ નથી. એડિટ પેજ ફરી લોડ કરીને ફરી પ્રયાસ કરો."
 }
