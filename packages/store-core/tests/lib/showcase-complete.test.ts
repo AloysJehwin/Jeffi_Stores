@@ -347,6 +347,36 @@ describe('the Showcase lint', () => {
   })
 })
 
+describe('the Showcase lint with real facts', () => {
+  const FACTS = { rating: 4.6, reviewCount: 312, yearsRunning: 12, city: 'Madurai' }
+  const lint = (jsx: string, facts?: typeof FACTS) => {
+    const r = checkSection(`export default function S() { return ${jsx} }`, { page: 'showcase' })
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    return studioLint(r.ast, 'showcase', { facts })
+  }
+
+  it('lets the real numbers through exactly as given', () => {
+    expect(lint('<section><p>4.6★ on Google</p><p>312 Google reviews</p><p>12+ years in Madurai</p></section>', FACTS)).toEqual([])
+    expect(lint('<section><p>Rated 4.6/5 by our guests</p></section>', FACTS)).toEqual([])
+  })
+
+  it('still rejects numbers nobody gave', () => {
+    expect(lint('<section><p>10 years of trust</p></section>', FACTS)).toContain(LINT.numbers)
+    expect(lint('<section><p>500+ happy clients</p></section>', FACTS)).toContain(LINT.numbers)
+    expect(lint('<section><p>5 stars from our guests</p></section>', FACTS)).toContain(LINT.quotes)
+    expect(lint('<section><p>★★★★★ from our guests</p></section>', { yearsRunning: 12, city: 'Madurai' } as typeof FACTS)).toContain(LINT.quotes)
+  })
+
+  it('rejects the same sentences when there are no facts', () => {
+    expect(lint('<section><p>312 Google reviews</p></section>')).toContain(LINT.numbers)
+    expect(lint('<section><p>12+ years in Madurai</p></section>')).toContain(LINT.numbers)
+  })
+
+  it('does not show a weak figure: a low rating or a handful of reviews is not a fact to state', () => {
+    expect(lint('<section><p>3.8★ on Google</p></section>', { rating: 3.8, reviewCount: 4, yearsRunning: 1, city: 'Madurai' })).toContain(LINT.numbers)
+  })
+})
+
 describe('writing order', () => {
   it('writes the header, opening, contact and footer first and the sections that may stay hidden last', () => {
     const sections = ['Business', 'Business', 'Work', 'Services', 'Testimonials', 'Faqs', 'LeadForm', 'Business'].map((p, i) => ({ id: `s${i}`, label: p, intent: p, layout: '', parts: [p] }))

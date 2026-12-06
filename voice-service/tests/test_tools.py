@@ -1,8 +1,10 @@
 import asyncio
 from typing import Any
 
+import httpx
+
 from voice_service.controller import ControllerError, ToolResult
-from voice_service.tools import ToolDispatcher, tool_schemas
+from voice_service.tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 
 
 class Backend:
@@ -163,3 +165,53 @@ async def test_a_tool_that_does_not_answer_is_reported() -> None:
     d.on_failed = lambda tool, why: failed.append((tool, why))
     await d.dispatch("optOut", {})
     assert failed == [("optOut", "ControllerError")]
+
+
+async def test_turn_cap_stops_chained_tools_until_the_caller_speaks() -> None:
+    rec = Recorder()
+    b = Backend(ToolResult(ok=True))
+    d = dispatcher(b, rec)
+    d.max_per_turn = 2
+    await d.dispatch("addDetails", {"a": 1})
+    await d.dispatch("addDetails", {"a": 2})
+    over = await d.dispatch("addDetails", {"a": 3})
+    assert len(b.calls) == 2 and over.result["ok"] is False and over.run_llm is True
+    d.new_turn()
+    await d.dispatch("addDetails", {"a": 4})
+    assert len(b.calls) == 3
+
+
+async def test_a_timed_out_tool_is_still_working_and_not_counted_as_a_failure() -> None:
+    rec = Recorder()
+    failed: list[tuple[str, str]] = []
+    b = Backend(httpx.ReadTimeout("slow"))
+    d = dispatcher(b, rec)
+    d.on_failed = lambda tool, why: failed.append((tool, why))
+    for _ in range(3):
+        out = await d.dispatch("publishSite", {"a": 1})
+        assert out.result["ok"] is False and out.result["error"] == "still_working" and "Do not call it again" in out.result["note"]
+        assert out.run_llm is True and out.say is None and out.end is False
+    # Never blocked as a repeated failure: every call still reached the backend.
+    assert len(b.calls) == 3
+    assert failed[0] == ("publishSite", "timeout")
+    assert rec.spoken == [] and rec.ended == []
+
+
+async def test_a_timeout_after_the_filler_is_still_working() -> None:
+    rec = Recorder()
+    out = await dispatcher(Backend(httpx.ReadTimeout("slow"), delay_s=0.1), rec, filler_after_s=0.02).dispatch("x", {})
+    assert len(rec.spoken) == 1 and rec.spoken[0][1] is False
+    assert out.result["error"] == "still_working"
+
+
+def test_tool_meta_and_turn_cap_parsing() -> None:
+    meta = tool_meta([
+        {"name": "startPreview", "timeoutS": 30, "filler": " One moment. ", "cancelOnInterrupt": False},
+        {"name": "addDetails", "timeoutS": 500, "cancelOnInterrupt": "no"},
+        {"name": "plain"},
+    ])
+    assert meta["startPreview"].timeout_s == 30 and meta["startPreview"].filler == "One moment."
+    assert meta["startPreview"].cancel_on_interrupt is False
+    assert "addDetails" not in meta and "plain" not in meta
+    assert max_tool_calls(3) == 3 and max_tool_calls(50) == 10
+    assert max_tool_calls(0) is None and max_tool_calls(True) is None and max_tool_calls(None) is None

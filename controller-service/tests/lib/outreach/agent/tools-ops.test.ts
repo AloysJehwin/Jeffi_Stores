@@ -23,6 +23,7 @@ import { handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from '
 import { endCall, switchLanguage } from '@controller/lib/outreach/agent/tools/voice'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
+import { InvalidTransitionError } from '@controller/lib/outreach/state'
 
 // 11:30 IST
 const NOW = new Date('2026-11-27T06:00:00Z')
@@ -123,6 +124,47 @@ describe('scheduleCallback', () => {
     expect(r).toMatchObject({ ok: true, end: true })
     expect(h.transition.mock.calls[0][1]).toBe('callback')
     expect(h.scheduleTask).not.toHaveBeenCalled()
+  })
+})
+
+describe('scheduleCallback in a workflow job and on a refused move', () => {
+  const wfJob = { id: 'j1', source_ref: 'workflow:r1:n:3' }
+  const when = '2026-11-27T17:00:00+05:30'
+
+  it('a workflow job only records the time on the call: no task, no dialler retry, no state move', async () => {
+    const r = await scheduleCallback.run({ ...voice({ status: 'new' }), job: wfJob }, { when })
+    expect(r).toMatchObject({ ok: true, end: true, detail: { callbackAt: '2026-11-27T11:30:00.000Z' } })
+    const upd = h.query.mock.calls.find(c => String(c[0]).startsWith('UPDATE outreach_calls'))!
+    expect(upd[1][0]).toBe('c1')
+    expect(h.scheduleTask).not.toHaveBeenCalled()
+    expect(h.transition).not.toHaveBeenCalled()
+    expect(h.agentCallQuota).not.toHaveBeenCalled()
+  })
+
+  it('a workflow job with no call to record it on, or a time it cannot read, answers not ok', async () => {
+    expect(await scheduleCallback.run({ ...ctx({}, { status: 'interested' }), job: wfJob }, { when })).toEqual({ ok: false, error: 'no_call' })
+    expect(await scheduleCallback.run({ ...voice(), job: wfJob }, { when: 'soonish' })).toMatchObject({ ok: false, error: 'bad_time' })
+  })
+
+  it('another job keeps the task path even with a job attached', async () => {
+    await scheduleCallback.run({ ...voice(), job: { id: 'j2', source_ref: null } }, { when })
+    expect(h.scheduleTask).toHaveBeenCalled()
+  })
+
+  it('never answers ok after the state machine refuses the move', async () => {
+    h.transition.mockRejectedValueOnce(new InvalidTransitionError('published' as any, 'callback'))
+    h.query.mockImplementation(async (sql: string) => (String(sql).startsWith('SELECT status') ? { rows: [{ status: 'published' }] } : { rows: [], rowCount: 1 }))
+    const r = await scheduleCallback.run(voice({ status: 'new' }), { when })
+    expect(r).toMatchObject({ ok: false, error: 'not_allowed' })
+    expect(h.query.mock.calls.some(c => String(c[0]).startsWith('UPDATE outreach_calls'))).toBe(false)
+  })
+
+  it('a contact already in callback only gets the new time', async () => {
+    h.transition.mockRejectedValueOnce(new InvalidTransitionError('callback' as any, 'callback'))
+    h.query.mockImplementation(async (sql: string) => (String(sql).startsWith('SELECT status') ? { rows: [{ status: 'callback' }] } : { rows: [], rowCount: 1 }))
+    const r = await scheduleCallback.run(voice({ status: 'callback' }), { when })
+    expect(r).toMatchObject({ ok: true, end: true })
+    expect(h.query.mock.calls.some(c => String(c[0]).startsWith('UPDATE outreach_contacts SET next_attempt_at'))).toBe(true)
   })
 })
 

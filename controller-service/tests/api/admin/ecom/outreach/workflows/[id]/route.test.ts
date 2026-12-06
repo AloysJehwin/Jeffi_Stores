@@ -64,12 +64,28 @@ describe('GET/PATCH/DELETE /workflows/[id]', () => {
     expect(m.update).toHaveBeenCalledWith(ID, { name: 'New', graph }, actor, { rev: undefined, force: undefined })
   })
 
+  it('PATCH keeps sub-node edge kinds, onError and sticky notes', async () => {
+    const full = {
+      nodes: [
+        { id: 'c', type: 'call.place', config: {}, position: { x: 0, y: 0 }, settings: { onError: 'continue' } },
+        { id: 'a', type: 'agent.voice', config: {}, position: { x: 0, y: 0 } },
+      ],
+      edges: [{ id: 'a.agent>c', from: 'a', fromPort: 'agent', to: 'c', kind: 'agent' }],
+      notes: [{ id: 'n1', text: 'hi', position: { x: 0, y: 0 } }],
+    }
+    expect((await PATCH(req('PATCH', { graph: full }), ctx())).status).toBe(200)
+    expect(m.update).toHaveBeenLastCalledWith(ID, { graph: full }, actor, { rev: undefined, force: undefined })
+  })
+
   it('PATCH passes settings through and refuses a bad one', async () => {
     expect((await PATCH(req('PATCH', { settings: { retentionDays: 0 } }), ctx())).status).toBe(400)
     expect((await PATCH(req('PATCH', { settings: { variables: { 'bad name': 'x' } } }), ctx())).status).toBe(400)
     expect(m.update).not.toHaveBeenCalled()
     expect((await PATCH(req('PATCH', { settings: { retentionDays: 7, alertOnFailure: null } }), ctx())).status).toBe(200)
     expect(m.update).toHaveBeenCalledWith(ID, { settings: { retentionDays: 7, alertOnFailure: null } }, actor, { rev: undefined, force: undefined })
+    expect((await PATCH(req('PATCH', { settings: { testNumbers: ['+919876543210'] } }), ctx())).status).toBe(200)
+    expect(m.update).toHaveBeenLastCalledWith(ID, { settings: { testNumbers: ['+919876543210'] } }, actor, { rev: undefined, force: undefined })
+    expect((await PATCH(req('PATCH', { settings: { testNumbers: Array(21).fill('+919876543210') } }), ctx())).status).toBe(400)
   })
 
   it('PATCH passes the edited revision and the force flag, which alone are not an update', async () => {

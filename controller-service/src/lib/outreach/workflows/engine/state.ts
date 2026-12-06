@@ -10,6 +10,7 @@ import { currentRunLog, logRunEvent, type LogLine } from '../run-log'
 import { toRun } from '../runs'
 import { getVersion, getWorkflowRow } from '../store'
 import { renderTemplateAsync, type ExpressionFailure } from '../template'
+import { isTestRecipient } from '../test-numbers'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowRunRow, WorkflowStepStatus } from '../types'
 import { cancelRunBranches, type Q } from './branches'
 import { emitWorkflowEvent } from './events'
@@ -74,7 +75,7 @@ export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: Workflow
   for (const f of failed) await runLog(run, { level: 'warn', kind: 'node', message: `${f.field}: the expression failed and rendered empty (${f.message})`, data: { field: f.field, expression: f.expression, error: f.message } })
   return {
     run,
-    workflow: { id: l.wf.id, slug: l.wf.slug },
+    workflow: { id: l.wf.id, slug: l.wf.slug, testNumbers: l.wf.settings?.testNumbers ?? [] },
     graph: l.graph,
     node,
     config,
@@ -83,6 +84,7 @@ export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: Workflow
     allowedTools: l.tools,
     now,
     signal,
+    testRecipient: contact !== NO_CONTACT && (await isTestRecipient(contact.phone, l.wf.settings)),
   }
 }
 

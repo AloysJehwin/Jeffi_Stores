@@ -29,7 +29,7 @@ export default function CartLink({ count, showCount = true, className = HEADER_C
       </svg>
       {showCount && count > 0 && (
         <span
-          className={`absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
+          className={`ui-badge absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
         >
           {count}
         </span>

@@ -5,7 +5,9 @@ Rules (plan §2, §8):
 - a filler plays if the controller takes longer than `filler_after_s`;
 - `end` hangs up after the speech; `redialLanguage` ends the call too and is reported in the terminal event so the
   controller rings back in that language;
-- no false success: when the controller fails or times out, the LLM sees ok=false and is told not to claim success;
+- no false success: when the controller fails, the LLM sees ok=false and is told not to claim success;
+- a tool that times out may still finish on the controller: the LLM is told it is in progress and must not call it
+  again, and that does not count toward the repeated-failure block;
 - no loops: a tool that fails the same way again is not spoken twice, and after two such failures the same call
   (same arguments) is not made again; changed arguments go through.
 """
@@ -17,6 +19,8 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+import httpx
 
 from . import phrases
 from .controller import ToolResult
@@ -33,7 +37,27 @@ BLOCKED_RESULT = {
     "ok": False,
     "error": "This failed twice already on this call. Do not call it again; say briefly our team will sort it out, and carry on.",
 }
+STILL_WORKING_RESULT = {
+    "ok": False,
+    "error": "still_working",
+    "note": "That action is still in progress and may complete on its own. Do not call it again; carry on and tell the caller it is being done.",
+}
 MAX_SAME_FAILURES = 2
+TURN_LIMIT_RESULT = {
+    "ok": False,
+    "error": "No more tools this turn. Answer the caller now with what you have.",
+}
+
+
+class _TimedOut:
+    """A tool call that outlived its limit; the controller's handler may still finish."""
+
+
+TIMED_OUT = _TimedOut()
+
+
+def _is_timeout(e: BaseException) -> bool:
+    return isinstance(e, (httpx.TimeoutException, TimeoutError))
 
 
 class ToolBackend(Protocol):
@@ -65,14 +89,25 @@ class ToolDispatcher:
     timeout_s: float = 20.0
     filler_override: list[str] | None = None
     filler: Callable[[str], Awaitable[None]] | None = None  # how a filler is spoken (default: speak, not in context)
+    meta: dict[str, ToolMeta] = field(default_factory=dict)  # per tool, from a workflow's tool nodes
+    max_per_turn: int | None = None  # tool calls the model may chain before the caller speaks again
     on_started: Hook | None = None
     on_finished: Hook | None = None
     on_failed: Callable[[str, str], None] | None = None  # (tool, why) for the call's trace
     _fillers_played: int = field(default=0, init=False)
     # tool -> (failure, times in a row, the last failed arguments)
     _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
+    _turn_calls: int = field(default=0, init=False)
+
+    def new_turn(self) -> None:
+        self._turn_calls = 0
 
     async def dispatch(self, name: str, args: dict[str, Any]) -> ToolOutcome:
+        if self.max_per_turn and self._turn_calls >= self.max_per_turn:
+            log.info("tool over turn limit", callId=self.call_id, tool=name)
+            self._failed(name, "turn_limit")
+            return ToolOutcome(result=dict(TURN_LIMIT_RESULT))
+        self._turn_calls += 1
         key = _args_key(args)
         last = self._failures.get(name)
         if last and last[1] >= MAX_SAME_FAILURES and last[2] == key:
@@ -86,6 +121,10 @@ class ToolDispatcher:
         finally:
             if self.on_finished:
                 self.on_finished()
+        if isinstance(res, _TimedOut):
+            # Not a failure to count: the action may still happen, so the model must not run it again.
+            log.warning("tool timed out", callId=self.call_id, tool=name)
+            return ToolOutcome(result=dict(STILL_WORKING_RESULT), run_llm=True)
         outcome = self._unrepeat(name, key, to_outcome(res))
         log.info("tool", callId=self.call_id, tool=name, ok=bool(res and res.ok), end=outcome.end,
                  redial=bool(outcome.redial_language))
@@ -110,26 +149,38 @@ class ToolDispatcher:
         result["note"] = REPEAT_NOTE
         return ToolOutcome(result=result, run_llm=True)
 
-    async def _call(self, name: str, args: dict[str, Any]) -> ToolResult | None:
+    async def _call(self, name: str, args: dict[str, Any]) -> ToolResult | None | _TimedOut:
         # Shielded: an interruption that cancels this handler must not abort a controller action half-way.
-        task = asyncio.ensure_future(self.backend.call_tool(self.call_id, name, args, timeout_s=self.timeout_s))
+        meta = self.meta.get(name)
+        timeout_s = meta.timeout_s if meta and meta.timeout_s else self.timeout_s
+        task = asyncio.ensure_future(self.backend.call_tool(self.call_id, name, args, timeout_s=timeout_s))
         try:
             return await asyncio.wait_for(asyncio.shield(task), self.filler_after_s)
         except TimeoutError:
-            pass
+            # The filler's wait ran out, unless the call itself raised it.
+            if task.done() and not task.cancelled() and task.exception() is not None and _is_timeout(task.exception()):
+                return self._timed_out(name)
         except Exception as e:  # noqa: BLE001
+            if _is_timeout(e):
+                return self._timed_out(name)
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
             self._failed(name, type(e).__name__)
             return None
-        line = phrases.filler(self.language, self._fillers_played, self.filler_override)
+        line = meta.filler if meta and meta.filler else phrases.filler(self.language, self._fillers_played, self.filler_override)
         await (self.filler(line) if self.filler else self.speak(line, False))
         self._fillers_played += 1
         try:
             return await asyncio.shield(task)
         except Exception as e:  # noqa: BLE001
+            if _is_timeout(e):
+                return self._timed_out(name)
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
             self._failed(name, type(e).__name__)
             return None
+
+    def _timed_out(self, name: str) -> _TimedOut:
+        self._failed(name, "timeout")
+        return TIMED_OUT
 
     def _failed(self, name: str, why: str) -> None:
         if self.on_failed:
@@ -160,6 +211,35 @@ def to_outcome(res: ToolResult | None) -> ToolOutcome:
     redial = (res.redialLanguage or "").strip() or None
     ends = bool(res.end) or redial is not None
     return ToolOutcome(result=result, say=say, end=bool(res.end), redial_language=redial, run_llm=not say and not ends)
+
+
+@dataclass(frozen=True)
+class ToolMeta:
+    timeout_s: float | None = None
+    filler: str | None = None
+    cancel_on_interrupt: bool | None = None
+
+
+def tool_meta(tools: list[dict[str, Any]]) -> dict[str, ToolMeta]:
+    """Session tools' optional timeoutS / filler / cancelOnInterrupt (set on a workflow's tool nodes), by tool name."""
+    out: dict[str, ToolMeta] = {}
+    for t in tools:
+        if not isinstance(t, dict) or not isinstance(t.get("name"), str):
+            continue
+        raw = t.get("timeoutS")
+        timeout = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and 0 < raw <= 120 else None
+        filler = t["filler"].strip()[:200] if isinstance(t.get("filler"), str) and t["filler"].strip() else None
+        cancel = t["cancelOnInterrupt"] if isinstance(t.get("cancelOnInterrupt"), bool) else None
+        if timeout or filler or cancel is not None:
+            out[t["name"]] = ToolMeta(timeout_s=timeout, filler=filler, cancel_on_interrupt=cancel)
+    return out
+
+
+def max_tool_calls(raw: Any) -> int | None:
+    """The session's maxToolCallsPerTurn (1-10), or None for no cap."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)) or raw < 1:
+        return None
+    return min(int(raw), 10)
 
 
 def tool_schemas(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:

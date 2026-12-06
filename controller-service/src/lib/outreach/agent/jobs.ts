@@ -287,11 +287,13 @@ export async function phoneHolder(phone: string, exceptJobId: string, db: Querya
 
 export const phoneBusy = async (phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<boolean> => !!(await phoneHolder(phone, exceptJobId, db))
 
-/** Ends the job's open run, drops the contact's pending tasks and frees a shopper contact for the next job. */
+/** Ends the job's open run, drops its pending tasks (a non-workflow job: the contact's) and frees a shopper contact for the next job. */
 async function endJobRun(job: JobRow, runStatus: 'completed' | 'stopped', reason: string, now: Date): Promise<void> {
   const pool = outreachPool()
   await pool.query(`UPDATE outreach_agent_runs SET status = $2, updated_at = $3, ended_at = $3 WHERE job_id = $1 AND status IN ('active', 'handed_off')`, [job.id, runStatus, now])
-  await runs.cancelTasks(job.contact_id, reason)
+  // A workflow's job owns only its own tasks: a callback another job booked for the contact stays.
+  if (job.source_ref?.startsWith('workflow:')) await runs.cancelJobTasks(job.id, reason)
+  else await runs.cancelTasks(job.contact_id, reason)
   const c = await pool.query(`SELECT kind, status FROM outreach_contacts WHERE id = $1`, [job.contact_id])
   if ((c.rows[0]?.kind === 'shopper' || c.rows[0]?.kind === 'owner') && ['interested', 'calling'].includes(c.rows[0].status)) {
     await transition({ id: job.contact_id }, 'queued', { actor: 'outreach:jobs', data: { reason: 'job_ended', jobId: job.id } }).catch(e => {

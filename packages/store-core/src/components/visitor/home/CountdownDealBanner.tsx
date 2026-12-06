@@ -38,7 +38,7 @@ export default function CountdownDealBanner({
   return (
     <section className="py-10 md:py-14 bg-surface">
       <div className="container mx-auto px-4">
-        <div className="overflow-hidden rounded-2xl border border-border-default bg-gradient-to-br from-primary-500/10 via-surface-elevated to-accent-500/10">
+        <div className="ui-card overflow-hidden rounded-2xl border border-border-default bg-gradient-to-br from-primary-500/10 via-surface-elevated to-accent-500/10">
           <div className="grid md:grid-cols-2 items-center gap-6 md:gap-10 p-5 md:p-10">
             <Link
               href={href}
@@ -59,7 +59,7 @@ export default function CountdownDealBanner({
                 </div>
               )}
               {product.mrpDiscount > 0 && (
-                <span className="absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
+                <span className="ui-badge absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
                   {t('product.price.off', { percent: product.mrpDiscount })}
                 </span>
               )}
@@ -69,7 +69,7 @@ export default function CountdownDealBanner({
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
                 {eyebrow ?? t('home.countdownDeal.eyebrow')}
               </p>
-              <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('home.countdownDeal.title')}</h2>
+              <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('home.countdownDeal.title')}</h2>
               {product.brandName && (
                 <p className="text-xs font-medium uppercase tracking-wide text-accent-600 dark:text-accent-400">
                   {product.brandName}
@@ -101,7 +101,7 @@ export default function CountdownDealBanner({
               )}
               <Link
                 href={href}
-                className="mt-2 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary-500/20"
+                className="ui-btn mt-2 inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary-500/20"
               >
                 {ctaLabel ?? t('home.countdownDeal.cta')}
               </Link>

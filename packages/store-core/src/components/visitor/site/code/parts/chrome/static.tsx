@@ -61,7 +61,7 @@ export function FooterColumns({ columns, items, className }: { columns: FooterCo
           <div key={`${c.title}:${ci}`}>{items[ci]}</div>
         ) : (
           <nav key={`${c.title}:${ci}`} aria-label={c.title || t('links')} className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider opacity-70 mb-2">{c.title}</p>
+            <p className="ui-heading text-xs font-semibold uppercase tracking-wider opacity-70 mb-2">{c.title}</p>
             <ul className="space-y-1.5">
               {c.links.map((l, li) => (
                 <li key={`${l.href}:${li}`}>
@@ -120,7 +120,7 @@ function SocialGlyph({ network }: { network: SocialNetwork }) {
   )
 }
 
-const SOCIAL_ICON = 'inline-flex w-9 h-9 items-center justify-center rounded-full border border-current opacity-80 hover:opacity-100 hover:text-accent-500 transition-colors'
+const SOCIAL_ICON = 'ui-btn inline-flex w-9 h-9 items-center justify-center rounded-full border border-current opacity-80 hover:opacity-100 hover:text-accent-500 transition-colors'
 
 /** `inert`: the studio preview's stand-ins for a store that has not added its profiles yet (icons, no links). */
 export function SocialIcons({ links, items, className, inert = false }: { links: { network: SocialNetwork; href: string }[]; items?: ReactNode[]; className?: string; inert?: boolean }) {

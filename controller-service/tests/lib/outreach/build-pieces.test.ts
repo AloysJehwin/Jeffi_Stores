@@ -4,6 +4,8 @@ import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuil
 import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
 import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
 import { routeByWords } from '@controller/lib/outreach/build/change'
+import { stylesFor } from '@controller/lib/outreach/build/sketch-copy'
+import { contactFacts, factStatsOf, mergeFacts, mergeStats, readFacts, studioFactsOf } from '@controller/lib/outreach/build/facts'
 import { templateReady } from '@/lib/site/themes/pages'
 
 // The build's pure parts: the progressive brief, the one-run-plus-one-queued rule, the sketch's theme pick, and
@@ -55,6 +57,56 @@ describe('the progressive brief', () => {
   })
 })
 
+describe('a look for the kind of business', () => {
+  const brief = { whatTheyDo: 'Wedding photography studio' }
+  it('sets uiStyle from the kind, fixed per lead and varied across leads', () => {
+    const fits = stylesFor('Photographer Wedding photography studio')
+    expect(fits.length).toBeGreaterThanOrEqual(2)
+    const pick = (seed: string) => studioAnswersOf(brief, { seed, category: 'Photographer' }).uiStyle
+    expect(pick('lead-1')).toBe(pick('lead-1'))
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => pick(`lead-${i}`)))
+    expect(seen.size).toBeGreaterThan(1)
+    for (const st of seen) expect(fits).toContain(st)
+  })
+
+  it('takes the look the owner names, and sets none without a seed (the old callers)', () => {
+    expect(studioAnswersOf({ ...brief, style: 'something playful and colourful' }, { seed: 'lead-1' }).uiStyle).toBe('playful')
+    expect(studioAnswersOf(brief).uiStyle).toBeUndefined()
+  })
+})
+
+describe('real data from the lead', () => {
+  it('reads either spelling and drops what is not a sensible number', () => {
+    expect(readFacts({ google_rating: '4.6', review_count: '1,312', years_running: 12, address: ' 12  Anna Salai ', google_maps_url: 'https://maps.google.com/?cid=1', notes: 'Family run' })).toEqual({
+      rating: 4.6, reviewCount: 1312, yearsRunning: 12, address: '12 Anna Salai', mapsUrl: 'https://maps.google.com/?cid=1', notes: 'Family run',
+    })
+    expect(readFacts({ rating: 9, reviewCount: 0, yearsRunning: 'many', google_maps_url: 'javascript:alert(1)' })).toEqual({})
+  })
+
+  it('merges a contact: the lead row, then what was stored, then the seed on top', () => {
+    const c = { address: 'Old Rd', extra: { google_rating: 4.2, notes: 'raw note', facts: { rating: 4.7, reviewCount: 80 } } }
+    expect(contactFacts(c)).toEqual({ address: 'Old Rd', rating: 4.7, reviewCount: 80, notes: 'raw note' })
+    expect(mergeFacts(contactFacts(c), { rating: 4.9, address: '' })).toMatchObject({ rating: 4.9, address: 'Old Rd' })
+  })
+
+  it('writes the numbers as stats, only the ones worth showing', () => {
+    expect(factStatsOf({ rating: 4.6, reviewCount: 312, yearsRunning: 12 }, 'Madurai')).toEqual([
+      { value: '4.6★', label: 'on Google' },
+      { value: '312', label: 'Google reviews' },
+      { value: '12+', label: 'years in Madurai' },
+    ])
+    expect(factStatsOf({ rating: 3.2, reviewCount: 4, yearsRunning: 1 })).toEqual([])
+    expect(studioFactsOf({ rating: 4.6 }, 'Madurai')).toMatchObject({ rating: 4.6, city: 'Madurai' })
+  })
+
+  it('puts the listing’s numbers first and keeps no second years line', () => {
+    const facts = factStatsOf({ rating: 4.6, yearsRunning: 12 }, 'Madurai')
+    const own = [{ value: '10+', label: 'years of experience' }, { value: '500', label: 'weddings shot' }]
+    expect(mergeStats(facts, own)).toEqual([...facts, { value: '500', label: 'weddings shot' }])
+    expect(mergeStats([], own)).toEqual(own)
+  })
+})
+
 describe('one generation at a time, one follow-up queued', () => {
   const NOW = Date.parse('2026-11-24T10:00:00Z')
   const idle: BuildState = { state: 'idle', builds: 0 }
@@ -86,6 +138,7 @@ describe('one generation at a time, one follow-up queued', () => {
     const dead: BuildState = { state: 'running', builds: 1, hash: 'h1', runId: 'r', startedAt: new Date(NOW - RUN_STALE_MS - 1).toISOString() }
     expect(planRun(dead, 'h1', NOW).action).toBe('start')
     expect(planRun({ ...failed, builds: MAX_BUILDS }, 'h2', NOW).action).toBe('none')
+    expect(planRun({ ...failed, builds: MAX_BUILDS }, 'h2', NOW, false, Infinity).action).toBe('start')
     expect(readBuild({ build: { state: 'weird', builds: '2' } })).toEqual({ state: 'idle', builds: 2 })
   })
 })

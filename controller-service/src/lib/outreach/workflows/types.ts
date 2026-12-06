@@ -43,6 +43,8 @@ export interface NodeSettings {
   timeoutSeconds?: number
   /** After retries: 'stop' fails the run, 'continue' takes the first regular exit with { error } in the output, 'errorOutput' (default) takes the error exit if the node has one. */
   onError?: NodeOnError
+  /** Longest a channel node may stay held back by the dialler (busy phone, caps, program off) before it takes its error exit: 1 to 43200 minutes; default 1440. */
+  maxBlockedMinutes?: number
 }
 
 export const NODE_ON_ERROR = ['stop', 'continue', 'errorOutput'] as const
@@ -87,15 +89,26 @@ export interface WorkflowSettings {
   runTimeoutMinutes?: number | null
   /** {{env.NAME}} in any node. Not for secrets: those are {{secrets.NAME}}. */
   variables?: Record<string, string>
+  /** Numbers this workflow treats as tests: their runs skip every limit (window, caps, quotas, dedupe, lead status). */
+  testNumbers?: string[]
 }
+
+/** main carries the run from a port to the next node; agent and tool attach a sub-node to its parent (from = sub-node). */
+export const EDGE_KINDS = ['main', 'agent', 'tool'] as const
+export type EdgeKind = (typeof EDGE_KINDS)[number]
 
 export interface WorkflowEdge {
   id: string
   from: string
-  /** One of the source node's ports ('out' for single-exit nodes). */
+  /** One of the source node's ports ('out' for single-exit nodes); on a sub-node edge, its kind. */
   fromPort: string
   to: string
+  /** Absent means main. */
+  kind?: EdgeKind
 }
+
+export const edgeKind = (e: Pick<WorkflowEdge, 'kind'>): EdgeKind => e.kind ?? 'main'
+export const isMainEdge = (e: Pick<WorkflowEdge, 'kind'>): boolean => edgeKind(e) === 'main'
 
 export interface WorkflowGraph {
   nodes: WorkflowNode[]
@@ -266,7 +279,7 @@ export interface WorkflowGlobalSettings {
   updatedAt: string | null
 }
 
-export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
+export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'call.ringback', 'call.incoming', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
 export type WorkflowEventKind = (typeof WORKFLOW_EVENT_KINDS)[number]
 
 export interface WorkflowEvent {

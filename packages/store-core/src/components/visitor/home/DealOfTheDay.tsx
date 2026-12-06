@@ -34,7 +34,7 @@ export default function DealOfTheDay({
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
                 {eyebrow ?? t('eyebrow')}
               </p>
-              <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
+              <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
             </div>
           </div>
           {endsAt && <DealCountdown endsAt={endsAt} />}

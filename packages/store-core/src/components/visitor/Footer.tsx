@@ -10,7 +10,7 @@ import PhotoCredits from './site/PhotoCredits'
 import type { StockCredit } from '@/lib/ai/stock-credits'
 
 const link =
-  'flex items-center min-h-[24px] sm:min-h-0 sm:py-0.5 text-xs sm:text-[13px] text-gray-300 hover:text-accent-400 transition-colors'
+  'flex items-center min-h-[24px] sm:min-h-0 sm:py-0.5 text-xs sm:text-[13px] text-secondary-200 hover:text-accent-400 transition-colors'
 
 /** Storefront footer: links, contact, policies and copyright. Pads itself for the home indicator and any fixed bottom bar. */
 export default function Footer({ cookieConsent = false, photoCredits }: { cookieConsent?: boolean; photoCredits?: StockCredit[] }) {
@@ -43,11 +43,11 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
                 </div>
               )}
               <span className="font-bold text-[13px] sm:text-sm truncate">{identity.name}</span>
-              {storefront.metaTagline && <span className="sm:hidden truncate text-[11px] text-gray-400">· {storefront.metaTagline}</span>}
+              {storefront.metaTagline && <span className="sm:hidden truncate text-[11px] text-secondary-400">· {storefront.metaTagline}</span>}
             </div>
-            {storefront.metaTagline && <p className="hidden sm:block mt-1.5 text-xs text-gray-400">{storefront.metaTagline}</p>}
+            {storefront.metaTagline && <p className="hidden sm:block mt-1.5 text-xs text-secondary-400">{storefront.metaTagline}</p>}
             {identity.email && (
-              <div className="sm:mt-2 text-xs sm:text-sm text-gray-300">
+              <div className="sm:mt-2 text-xs sm:text-sm text-secondary-200">
                 <a href={`mailto:${identity.email}`} className={`${link} break-all`}>
                   {identity.email}
                 </a>
@@ -58,7 +58,7 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
           <div className={`grid gap-3 sm:gap-12 ${groups.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {groups.map((g, gi) => (
               <nav key={`${g.title}:${gi}`} aria-label={g.title || t('footer.links')} className="min-w-0">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:mb-1">{g.title}</p>
+                <p className="ui-heading text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-secondary-400 sm:mb-1">{g.title}</p>
                 <ul>
                   {g.links.map((l, li) => (
                     <li key={`${l.href}:${li}`}>
@@ -78,11 +78,11 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
           </div>
         </div>
 
-        <div className="border-t border-gray-700 mt-2 pt-2 sm:mt-5 sm:pt-3">
-          <p className="text-gray-400 text-[10px] sm:text-xs text-center lg:text-left">
+        <div className="border-t border-secondary-500 mt-2 pt-2 sm:mt-5 sm:pt-3">
+          <p className="text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left">
             {chrome?.footer?.note ?? t('footer.rights', { year: new Date().getFullYear(), name: identity.name })}
           </p>
-          <PhotoCredits credits={photoCredits} className="mt-1 text-gray-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
+          <PhotoCredits credits={photoCredits} className="mt-1 text-secondary-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
         </div>
       </div>
     </footer>

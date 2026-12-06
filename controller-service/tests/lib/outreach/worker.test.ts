@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
+  emit: vi.fn(),
   query: vi.fn(),
   transition: vi.fn(),
   placeCall: vi.fn(),
@@ -8,6 +9,7 @@ const h = vi.hoisted(() => ({
   readVoiceSettings: vi.fn(),
   planFirstTouch: vi.fn(),
 }))
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({ emitWorkflowEvent: (...a: unknown[]) => h.emit(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.getProgramState, WINDOW_MIN: '09:30', WINDOW_MAX: '20:30' }))
@@ -159,6 +161,14 @@ describe('sweepStaleCalls', () => {
     })
     expect(await sweepStaleCalls(NOW)).toBe(1)
     expect(h.transition.mock.calls[0][1]).toBe('no_answer')
+  })
+
+  it('ends the workflow step waiting on the call, as a failed call that stale, with the same key a late error event would use', async () => {
+    h.emit.mockResolvedValue({ resumed: 1 })
+    h.query.mockImplementation(async (s: string) => (s.startsWith("UPDATE outreach_calls SET status = 'failed', ended_at = $1") ? { rows: [{ id: 'c1', contact_id: 'k1', answered_at: '2026-11-25T05:50:00Z' }, { id: 'c2', contact_id: 'k2', answered_at: null }] } : { rows: [] }))
+    await sweepStaleCalls(NOW)
+    expect(h.emit).toHaveBeenCalledWith({ kind: 'call.ended', subjectType: 'contact', subjectId: 'k1', data: { callId: 'c1', answered: true, outcome: null, status: 'failed', endReason: 'stale' }, dedupeKey: 'call:c1:error' })
+    expect(h.emit.mock.calls[1][0]).toMatchObject({ subjectId: 'k2', data: { callId: 'c2', answered: false } })
   })
 })
 

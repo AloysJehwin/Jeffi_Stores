@@ -52,6 +52,7 @@ export function cleanBusiness(input: unknown): ShowcaseBusiness {
       hours: text(b.hours, 160),
       socials: Object.keys(socials).length ? socials : undefined,
       mapUrl: https(b.mapUrl),
+      language: /^[a-z]{2}$/.test(text(b.language, 2)) && text(b.language, 2) !== 'en' ? text(b.language, 2) : '',
     }),
   }
 }
@@ -92,7 +93,7 @@ export function cleanContent(input: unknown): ShowcaseContent {
   // A credit stays only while the picture is still the stock file it names (a replaced picture loses it).
   const pictures: ShowcasePagePicture[] = list(c.pictures)
     .map(rec)
-    .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), credit: isStockImageUrl(x.image) ? cleanStockCredit(x.credit) : null }) as ShowcasePagePicture)
+    .map(x => opt({ image: https(x.image), alt: text(x.alt, 120), ...ai(x), ...(x.sketch === true ? { sketch: true as const } : {}), credit: isStockImageUrl(x.image) ? cleanStockCredit(x.credit) : null }) as ShowcasePagePicture)
     .filter(x => x.image)
     .slice(0, SHOWCASE_LIMITS.pictures)
   return { services, work, reviews, stats, faqs, ...(pictures.length ? { pictures } : {}) }

@@ -22,7 +22,7 @@ function Stars({ rating }: { rating: number }) {
 function TestimonialCard({ t }: { t: Testimonial }) {
   const tr = useTranslations('storefront.home.testimonials')
   return (
-    <figure className="h-full flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-elevated p-5">
+    <figure className="ui-card h-full flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-elevated p-5">
       <Stars rating={t.rating} />
       {t.title && <p className="font-semibold text-foreground">{t.title}</p>}
       <blockquote className="flex-1 text-sm text-foreground-secondary leading-relaxed line-clamp-6">
@@ -59,7 +59,7 @@ export default function TestimonialWall({ items, eyebrow, title, carousel = fals
           <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
             {eyebrow ?? tr('eyebrow')}
           </p>
-          <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
+          <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
         </div>
         {carousel ? (
           <SectionCarousel ariaLabel={heading}>

@@ -61,7 +61,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
             <motion.div style={driven ? { scale, rotate } : undefined} className="mx-auto w-full max-w-md md:max-w-none">
               <Link
                 href={href}
-                className="relative block aspect-square overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated shadow-xl"
+                className="ui-card relative block aspect-square overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated shadow-xl"
               >
                 {image ? (
                   <StoreImage
@@ -77,7 +77,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                   </div>
                 )}
                 {product.mrpDiscount > 0 && (
-                  <span className="absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
+                  <span className="ui-badge absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
                     {off}
                   </span>
                 )}
@@ -86,7 +86,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
 
             <div className="flex flex-col items-start gap-4 md:gap-5">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500">{eyebrow ?? t('home.spotlight.eyebrow')}</p>
-              <h2 className="text-3xl font-black leading-[1.05] tracking-tight text-foreground md:text-5xl">
+              <h2 className="ui-heading text-3xl font-black leading-[1.05] tracking-tight text-foreground md:text-5xl">
                 {headline ?? product.name}
               </h2>
               {headline && (
@@ -104,7 +104,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 {mrp != null && (
                   <>
                     <span className="text-base text-foreground-muted line-through">{formatMoney(mrp)}</span>
-                    <span className="rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-bold text-accent-600 dark:text-accent-400">
+                    <span className="ui-badge rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-bold text-accent-600 dark:text-accent-400">
                       {off}
                     </span>
                   </>
@@ -141,7 +141,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 reduced={reduced}
                 className="mt-2 flex flex-wrap items-center gap-3"
               >
-                <div className="inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 pl-1.5 pr-4 shadow-sm">
+                <div className="ui-btn inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 pl-1.5 pr-4 shadow-sm">
                   <QuickAddButton
                     productId={product.id}
                     productName={product.name}

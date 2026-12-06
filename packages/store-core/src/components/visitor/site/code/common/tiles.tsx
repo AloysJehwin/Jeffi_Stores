@@ -153,7 +153,7 @@ export function ProductTile({ product, aspect, deferred }: { product: ProductVie
 export function CategoryTile({ c, priority, fill = false, className = '' }: { c: CategoryView; priority: boolean; fill?: boolean; className?: string }) {
   if (fill)
     return (
-      <Link href={c.url} className={`group relative block h-full min-h-[8rem] overflow-hidden rounded-[var(--radius-card,0.75rem)] ${className}`}>
+      <Link href={c.url} className={`ui-card group relative block h-full min-h-[8rem] overflow-hidden rounded-[var(--radius-card,0.75rem)] ${className}`}>
         <CodeImage src={c.image} alt={c.name} sizes="(min-width: 1024px) 50vw, 100vw" priority={priority} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105" />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
         <span className="absolute inset-x-0 bottom-0 p-4 font-display text-lg font-semibold text-white md:text-xl">{c.name}</span>
@@ -169,7 +169,7 @@ export function CategoryTile({ c, priority, fill = false, className = '' }: { c:
 
 export function BrandTile({ b, className = '' }: { b: BrandView; className?: string }) {
   return (
-    <Link href={b.url} className={`flex h-20 items-center justify-center rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface px-3 ${className}`}>
+    <Link href={b.url} className={`ui-card flex h-20 items-center justify-center rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface px-3 ${className}`}>
       {b.logo && safeSrc(b.logo) ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img {...responsiveImg(b.logo, '160px')} loading="lazy" decoding="async" alt={b.name} className="max-h-12 max-w-full object-contain" />
@@ -183,7 +183,7 @@ export function BrandTile({ b, className = '' }: { b: BrandView; className?: str
 export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: string }) {
   const t = useTranslations('storefront.siteContent')
   return (
-    <figure className={`h-full rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface p-5 text-foreground ${className}`}>
+    <figure className={`ui-card h-full rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface p-5 text-foreground ${className}`}>
       <div className="flex gap-0.5 text-accent-500" aria-label={t('ratingOutOf', { rating: r.rating })}>
         {Array.from({ length: 5 }, (_, i) => (
           <Star key={i} className={`h-4 w-4 ${i < r.rating ? 'fill-current' : 'opacity-30'}`} />
@@ -207,11 +207,11 @@ export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: s
 /** An offer's picture card; `fill` covers its cell (a mosaic's fixed rows). */
 export function OfferCard({ o, priority, fill = false, className = '' }: { o: OfferView; priority: boolean; fill?: boolean; className?: string }) {
   return (
-    <Link href={o.url} className={`group relative block overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-secondary ${fill ? 'h-full min-h-[8rem]' : ''} ${className}`}>
+    <Link href={o.url} className={`ui-card group relative block overflow-hidden rounded-[var(--radius-card,0.75rem)] bg-surface-secondary ${fill ? 'h-full min-h-[8rem]' : ''} ${className}`}>
       <CodeImage src={o.image} alt={o.title} aspect={fill ? 'auto' : '4:5'} sizes="(min-width: 768px) 33vw, 100vw" priority={priority} className={fill ? 'absolute inset-0 h-full w-full' : ''} />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        {o.badge && <span className="mb-2 inline-block rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold">{o.badge}</span>}
+        {o.badge && <span className="ui-badge mb-2 inline-block rounded-full bg-accent-500 px-2 py-0.5 text-xs font-semibold">{o.badge}</span>}
         <p className="font-display text-xl">{o.title}</p>
         {o.subtitle && <p className="text-sm opacity-90">{o.subtitle}</p>}
       </div>

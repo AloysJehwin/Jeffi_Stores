@@ -104,6 +104,16 @@ export async function cancelTasks(contactId: string, reason: string, kind?: Agen
   return r.rowCount ?? 0
 }
 
+/** Cancels the pending tasks of one job's runs only, leaving what other jobs booked for the contact. */
+export async function cancelJobTasks(jobId: string, reason: string): Promise<number> {
+  const r = await outreachPool().query(
+    `UPDATE outreach_agent_tasks SET status = 'cancelled', result = $2::jsonb, done_at = now()
+      WHERE status = 'pending' AND run_id IN (SELECT id FROM outreach_agent_runs WHERE job_id = $1)`,
+    [jobId, JSON.stringify({ reason })]
+  )
+  return r.rowCount ?? 0
+}
+
 /** Due pending tasks, claimed for this process (SKIP LOCKED): status running, attempts + 1. */
 export async function claimDueTasks(now: Date, limit: number): Promise<AgentTaskRow[]> {
   const r = await outreachPool().query(

@@ -52,6 +52,8 @@ class Settings:
     test_numbers: frozenset[str] = field(default_factory=frozenset)
     # Telephony timing.
     ring_timeout_s: int = 35
+    # How long to wait for the controller's call session; a dev server compiling the route needs longer.
+    session_timeout_s: float = 5.0
     max_call_ceiling_s: int = 900
     # Speech + LLM.
     sarvam_api_key: str = ""
@@ -143,6 +145,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_concurrent_calls=max(1, _int(e, "MAX_CONCURRENT_CALLS", 2)),
         test_numbers=parse_numbers(e.get("TEST_NUMBERS", "")),
         ring_timeout_s=_int(e, "VOICE_RING_TIMEOUT_S", 35),
+        session_timeout_s=float(max(1, _int(e, "VOICE_SESSION_TIMEOUT_S", 5))),
         max_call_ceiling_s=_int(e, "VOICE_MAX_CALL_S", 900),
         sarvam_api_key=e.get("SARVAM_API_KEY", ""),
         azure_speech_key=e.get("AZURE_SPEECH_KEY", "").strip(),

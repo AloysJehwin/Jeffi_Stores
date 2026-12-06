@@ -46,7 +46,7 @@ export default function CouponNudge({ subtotal, signedIn, applying, onApply }: C
   }
 
   return (
-    <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-3 py-2">
+    <div className="ui-card mt-2 flex items-center justify-between gap-3 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-3 py-2">
       {nudge.shortfall > 0 ? (
         <p className="text-xs text-foreground-secondary">
           {t.rich('couponNudge.unlock', {

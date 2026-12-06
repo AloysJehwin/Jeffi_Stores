@@ -313,6 +313,10 @@
         "instruction": {
           "label": "Instruction",
           "help": "Added to the agent's prompt for this call."
+        },
+        "callbackWorkflowId": {
+          "label": "When they call back",
+          "help": "A workflow that starts with \"Called by another workflow\" and answers the call. An \"Incoming call\" workflow can hand a returning caller to it ('{{trigger.data.lastCall.callbackWorkflowId}}')."
         }
       },
       "outputs": {
@@ -331,6 +335,16 @@
         "hasRecording": "True when a recording was stored."
       }
     },
+    "callAnswer": {
+      "label": "Answer call",
+      "description": "Answers an incoming call with the attached Agent and waits for the call to end. The call comes from an \"Incoming call\" trigger, or from the workflow that handed it over.",
+      "fields": {
+        "callId": {
+          "label": "Call",
+          "help": "The incoming call. In a workflow another one hands calls to, a '{{trigger.data.<input>}}' carrying it."
+        }
+      }
+    },
     "waitReply": {
       "label": "Wait for WhatsApp reply",
       "description": "Parks the run until the contact replies on WhatsApp, or the time runs out.",
@@ -346,6 +360,7 @@
           "options": {
             "whatsappReply": "WhatsApp reply",
             "callEnded": "Call ended",
+            "callIncoming": "They call in",
             "siteReady": "Showcase site ready",
             "sitePublished": "Showcase site published",
             "agentFinished": "AI agent finished",
@@ -389,6 +404,7 @@
           "options": {
             "whatsappReply": "WhatsApp reply",
             "callEnded": "Call ended",
+            "callIncoming": "They call in",
             "siteReady": "Showcase site ready",
             "sitePublished": "Showcase site published",
             "agentFinished": "AI agent finished",
@@ -1753,6 +1769,24 @@
         }
       }
     },
+    "triggerCall": {
+      "label": "Incoming call",
+      "description": "Runs when someone calls your number. A run of that caller that waits for a call takes it first. Answer it with \"Answer call\" (or hand it to the workflow that should) within a few seconds; otherwise the caller hears that you will call back.",
+      "fields": {
+        "number": {
+          "label": "Number called",
+          "help": "Only calls to this number (its last 10 digits); empty: any of your numbers."
+        }
+      },
+      "outputs": {
+        "callId": "The incoming call; give it to \"Answer call\", or as an input to the workflow that answers it.",
+        "from": "The caller, masked (the run is about them).",
+        "to": "The number they called, masked.",
+        "provider": "twilio or exotel.",
+        "contact": "'{ id, known, name, business, language, kind }': known is false for a first-time caller.",
+        "lastCall": "Our latest workflow call to them in the last 7 days, else null: '{ callId, at, answered, status, outcome, runId, nodeId, workflowId, workflowName, callbackWorkflowId }'."
+      }
+    },
     "triggerError": {
       "label": "On workflow error",
       "description": "Runs when another workflow fails. Set it as a workflow's error workflow, or as the platform default in the workflow settings.",
@@ -1979,7 +2013,8 @@
     "store": "Store",
     "showcase": "Showcase",
     "contact": "Contact",
-    "integration": "Integrations"
+    "integration": "Integrations",
+    "tool": "Tools"
   },
   "ports": {
     "found": "found",
@@ -2025,6 +2060,20 @@
     "spam": "spam"
   },
   "palette": {
+    "agentsAndTools": "Agents and tools",
+    "customTools": "Custom tools",
+    "toolArea": {
+      "core": "Core",
+      "messaging": "Messaging",
+      "orders": "Orders",
+      "reviews": "Reviews",
+      "checkout": "Checkout",
+      "catalog": "Catalog",
+      "support": "Support",
+      "showcase": "Showcase",
+      "voice": "Voice",
+      "owner": "Owner"
+    },
     "searchAria": "Search nodes",
     "searchPlaceholder": "Search nodes…",
     "stickyNote": "Sticky note",
@@ -2043,6 +2092,12 @@
     }
   },
   "inspector": {
+    "attached": {
+      "title": "Attached",
+      "parent": "Attached to",
+      "none": "Nothing attached",
+      "detached": "Not attached to anything"
+    },
     "paths": {
       "previousStep": "Previous step: {key}",
       "output": "{node}: output",
@@ -2086,6 +2141,17 @@
     }
   },
   "canvas": {
+    "slot": {
+      "agent": "Agent",
+      "tool": "Tools"
+    },
+    "connect": {
+      "self": "A node cannot attach to itself.",
+      "kind": "That does not fit there: an agent goes under a call, a tool under an agent.",
+      "main": "Agents and tools attach by their top dot to a slot; they do not join the flow.",
+      "full": "That slot is already taken.",
+      "attached": "This node is already attached somewhere else."
+    },
     "search": {
       "addNode": "Add a node",
       "placeholder": "{where}… type to search",
@@ -2211,6 +2277,19 @@
     "valuePlaceholder": "value",
     "removeVariable": "Remove variable {number}",
     "variablesHelp": "Use as '{{env.NAME}}' in any node. Not for secrets.",
+    "testNumbers": "Test numbers",
+    "testNumbersHelp": "One number per line, with the country code. Runs for these numbers skip the calling window, call and message caps, dedupe and lead-status blocks. The shared list in Executions › Settings also counts.",
+    "testNumbersBad": "Test numbers need the country code, like +919876543210 ({number})",
+    "testNumbersMax": "At most {max} test numbers",
+    "resetHistory": "Reset history",
+    "resetHelp": "Erases everything kept about a test number: its lead record, runs, calls, messages, Showcase site, memory and any block on it, so the next test starts fresh.",
+    "resetRow": "Reset history for {number}",
+    "resetOther": "Another test number",
+    "resetOtherAction": "Reset history for this number",
+    "resetConfirmYes": "Erase everything",
+    "resetKeep": "Keep",
+    "resetDone": "Reset {number}: {contacts, plural, one {{contacts} lead} other {{contacts} leads}} and {runs, plural, one {{runs} run} other {{runs} runs}} erased. Showcase site: {site, select, yes {deleted} other {none}}. Block: {suppression, select, yes {lifted} other {none}}.",
+    "resetFailed": "Could not reset the history",
     "saved": "Saved"
   },
   "triggerListen": {
@@ -3464,5 +3543,39 @@
     "resultStatus": "{result}: HTTP {status}",
     "resultStatusTime": "{result}: HTTP {status} in {ms} ms",
     "resultTime": "{result} in {ms} ms"
+  },
+  "assistant": {
+    "title": "Ask AI",
+    "close": "Close assistant",
+    "scope": "Scope",
+    "scopeNode": "This node: {name}",
+    "scopeWorkflow": "Whole workflow",
+    "requestLabel": "What should change?",
+    "placeholder": "Describe the change or ask a question, e.g. \"Wait two days before the reminder\"",
+    "useErrors": "Use recent run errors",
+    "ask": "Ask",
+    "asking": "Thinking…",
+    "askFailed": "The assistant could not answer",
+    "answerTitle": "Answer",
+    "summaryTitle": "Proposed changes",
+    "noChanges": "No changes proposed",
+    "nodeAdded": "Add: {name}",
+    "nodeRemoved": "Remove: {name}",
+    "nodeUpdated": "Change: {name}",
+    "fieldChange": "{field}: {before} → {after}",
+    "edgeAdded": "Connect {from} ({port}) to {to}",
+    "edgeRemoved": "Disconnect {from} ({port}) from {to}",
+    "rejectedTitle": "Not applied",
+    "errorsTitle": "Problems after this change",
+    "warningsTitle": "Warnings",
+    "apply": "Apply",
+    "discard": "Discard",
+    "applied": "Applied — use Undo to revert",
+    "stale": "The workflow changed since you asked. Ask again so the edit applies to the current version.",
+    "followUp": "Refine the proposal",
+    "followUpPlaceholder": "Ask for a change to this proposal",
+    "refine": "Refine",
+    "empty": "(empty)",
+    "askAboutNode": "Ask AI about this node"
   }
 }

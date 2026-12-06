@@ -9,7 +9,7 @@ import type { NodeContext } from './nodes/types'
 import { NO_CONTACT, recipientScope } from './recipient'
 import { redact, redactHeaders } from './redact'
 import { RunLogger, withRunLog, type LogLine } from './run-log'
-import type { NodeResult, WorkflowRunRow } from './types'
+import { isMainEdge, type NodeResult, type WorkflowRunRow } from './types'
 
 // Dry runs (WP3.2, contract C8): `run.is_dry` / `ctx.dry` mean "send nothing". The engine's dry branch (engine/execute.ts) calls
 // dryNode() before a node's executor, so no channel node or request node needs a check of its own. What each node would
@@ -179,7 +179,7 @@ export async function testStep(input: { workflowId: string; nodeId: string; runI
       trigger: (input.scope?.trigger ? { kind: base?.context.trigger?.kind ?? 'manual', data: input.scope.trigger } : row ? { kind: base?.context.trigger?.kind ?? 'manual', data: row } : base?.context.trigger) ?? { kind: 'manual', data: {} },
       vars: input.scope?.vars ?? base?.context.vars ?? {},
       nodes: input.scope?.nodes ?? base?.context.nodes ?? {},
-      prev: base?.context.prev ?? graph.edges.find(e => e.to === node.id)?.from ?? null,
+      prev: base?.context.prev ?? graph.edges.find(e => isMainEdge(e) && e.to === node.id)?.from ?? null,
     },
     is_dry: true,
     lease_token: null,

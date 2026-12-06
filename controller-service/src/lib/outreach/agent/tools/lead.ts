@@ -176,6 +176,7 @@ export const markOutcome: ToolDef<typeof markOutcomeArgs> = {
     required: ['outcome'],
   },
   async run({ call, contact, language, actor, channel }, a) {
+    // What they said is a fact about the call, kept (and a workflow exits on it) even when the lead's state refuses the move.
     if (call) await setCall(call.id, { outcome: a.outcome, summary: a.note ?? null })
     await tryMove(contact.id, a.outcome === 'wrong_number' ? 'wrong_number' : 'not_interested', call?.id ?? null, { data: { outcome: a.outcome, note: a.note ?? null } }, actor)
     return { ok: true, say: a.outcome === 'wrong_number' ? LINES[language].wrongNumber : LINES[language].notInterested, end: true, ...nv({ channel }, { outcome: a.outcome }) }

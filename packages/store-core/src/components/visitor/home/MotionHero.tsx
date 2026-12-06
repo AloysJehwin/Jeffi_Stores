@@ -23,6 +23,7 @@ import {
 import type { FgFrame, MotionHeroSlide, SectionSides } from '@/lib/catalog/homepage-sections'
 
 const FG_FRAME_CLASS: Record<FgFrame, string> = {
+  // theme-exempt: frame over the photo; its corner has an md: variant and its shadow and ring are black and white
   rounded: 'rounded-2xl md:rounded-3xl shadow-2xl shadow-black/60 ring-1 ring-white/15',
   fade: '',
   none: 'drop-shadow-2xl',
@@ -30,7 +31,8 @@ const FG_FRAME_CLASS: Record<FgFrame, string> = {
 // Feathers all four edges: two linear masks multiplied.
 const FEATHER = 'transparent, #000 14%, #000 86%, transparent'
 const STAGE =
-  'relative isolate w-full touch-pan-y touch-pinch-zoom select-none overflow-hidden rounded-2xl bg-gray-950 text-white shadow-2xl'
+  // theme-exempt: dark stage under the photo
+  'ui-card relative isolate w-full touch-pan-y touch-pinch-zoom select-none overflow-hidden rounded-2xl bg-gray-950 text-white shadow-2xl'
 const FG_FADE = {
   maskImage: `linear-gradient(to right, ${FEATHER}), linear-gradient(to bottom, ${FEATHER})`,
   WebkitMaskImage: `linear-gradient(to right, ${FEATHER}), linear-gradient(to bottom, ${FEATHER})`,
@@ -96,7 +98,8 @@ export default function MotionHero({ slides, intervalMs, aspect, sides = 'plain'
           className={
             aspect
               ? `${STAGE} shape-box`
-              : 'relative isolate h-[clamp(20rem,56svh,36rem)] w-full touch-pan-y touch-pinch-zoom select-none overflow-hidden rounded-2xl bg-gray-950 text-white shadow-2xl md:h-[clamp(26rem,64vh,46rem)]'
+              // theme-exempt: dark stage under the photo
+              : 'ui-card relative isolate h-[clamp(20rem,56svh,36rem)] w-full touch-pan-y touch-pinch-zoom select-none overflow-hidden rounded-2xl bg-gray-950 text-white shadow-2xl md:h-[clamp(26rem,64vh,46rem)]'
           }
           style={aspect ? bannerShape(aspect) : undefined}
           {...swipe.bind}
@@ -230,7 +233,7 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
         )}
         <motion.h1
           variants={headlineVariants(reduced)}
-          className="shape-short-title text-[clamp(2rem,6vw,4.5rem)] font-black leading-[0.95] tracking-tight"
+          className="ui-heading shape-short-title text-[clamp(2rem,6vw,4.5rem)] font-black leading-[0.95] tracking-tight"
         >
           <RevealWords text={slide.headline} reduced={reduced} />
         </motion.h1>
@@ -247,7 +250,8 @@ function Slide({ slide, index, count, active, reduced, progress, fgX, fgY }: Sli
             <Link
               href={slide.url}
               tabIndex={active ? 0 : -1}
-              className="shape-short-cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              // theme-exempt: white CTA pill over the dark photo scrim
+              className="ui-btn shape-short-cta inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             >
               {slide.ctaLabel ?? t('shopNow')}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

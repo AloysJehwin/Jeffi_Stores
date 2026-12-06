@@ -1,19 +1,21 @@
-import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
+import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import { nodeSummary } from '@controller/lib/outreach/workflows/library/summaries'
 import { humanize, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
-import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
+import { isMainEdge, type EdgeKind, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import { textKey, type NodeText } from './node-text'
+import { nodeHeight } from './canvas/layout'
 import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
-  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations',
+  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations', tool: 'Tools',
 }
 
 export const CATEGORY_ICON: Record<NodeCategory, LucideIcon> = {
-  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug,
+  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug, tool: Wrench,
 }
 
 // Literal class strings so Tailwind sees them: a stripe/border colour, a soft icon tile.
@@ -31,6 +33,7 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   showcase: { stripe: 'border-l-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
   contact: { stripe: 'border-l-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
   integration: { stripe: 'border-l-orange-500', tile: 'bg-orange-500/15 text-orange-700 dark:text-orange-400' },
+  tool: { stripe: 'border-l-sky-500', tile: 'bg-sky-500/15 text-sky-700 dark:text-sky-400' },
 }
 
 export const GRID = 16
@@ -47,7 +50,7 @@ function upstreamOf(graph: WorkflowGraph, nodeId: string): string[] {
   let layer = [nodeId]
   while (layer.length) {
     const next: string[] = []
-    for (const id of layer) for (const e of graph.edges) if (e.to === id && !seen.has(e.from)) {
+    for (const id of layer) for (const e of graph.edges) if (isMainEdge(e) && e.to === id && !seen.has(e.from)) {
       seen.add(e.from)
       order.push(e.from)
       next.push(e.from)
@@ -79,7 +82,7 @@ export function inputPaths(graph: WorkflowGraph, nodeId?: string, words: PathWor
     const byId = new Map(graph.nodes.map(n => [n.id, n]))
     const up = upstreamOf(graph, nodeId)
     for (const e of graph.edges) {
-      if (e.to !== nodeId) continue
+      if (!isMainEdge(e) || e.to !== nodeId) continue
       const from = byId.get(e.from)
       for (const o of (from && nodeSpec(from.type)?.outputs) || []) out.push({ label: words.previousStep(o.key), path: `{{json.${o.key}}}` })
     }
@@ -121,13 +124,13 @@ export const edgeId = (from: string, port: string, to: string) => `e_${from}_${p
 /** Replaces any edge leaving the same port (one edge per source port), then adds this one. */
 export function connectEdge(edges: WorkflowEdge[], from: string, fromPort: string, to: string): WorkflowEdge[] {
   if (from === to) return edges
-  return [...edges.filter(e => !(e.from === from && e.fromPort === fromPort)), { id: edgeId(from, fromPort, to), from, fromPort, to }]
+  return [...edges.filter(e => !(isMainEdge(e) && e.from === from && e.fromPort === fromPort)), { id: edgeId(from, fromPort, to), from, fromPort, to }]
 }
 
 /** Drops edges whose source port no longer exists after a config edit (switch cases, classify labels). */
 export function pruneEdges(graph: WorkflowGraph): WorkflowGraph {
   const ports = new Map(graph.nodes.map(n => [n.id, new Set(nodePorts(n))]))
-  const edges = graph.edges.filter(e => ports.get(e.from)?.has(e.fromPort) && ports.has(e.to))
+  const edges = graph.edges.filter(e => (isMainEdge(e) ? ports.get(e.from)?.has(e.fromPort) : ports.has(e.from)) && ports.has(e.to))
   return edges.length === graph.edges.length ? graph : { ...graph, edges }
 }
 
@@ -227,7 +230,7 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
   for (const e of fragment.edges) {
     const from = map.get(e.from)
     const to = map.get(e.to)
-    if (from && to) edges.push({ id: edgeId(from, e.fromPort, to), from, fromPort: e.fromPort, to })
+    if (from && to) edges.push({ id: edgeId(from, e.fromPort, to), from, fromPort: e.fromPort, to, ...(e.kind ? { kind: e.kind } : {}) })
   }
   const noteTaken = new Set((graph.notes ?? []).map(n => n.id))
   const notes: StickyNote[] = []
@@ -244,7 +247,7 @@ export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, off
 /** Puts `node` on an existing edge: from -> node -> to, the node's first exit going on to the old target. */
 export function insertOnEdge(graph: WorkflowGraph, edgeId_: string, node: WorkflowNode): WorkflowGraph {
   const e = graph.edges.find(x => x.id === edgeId_)
-  if (!e) return graph
+  if (!e || !isMainEdge(e)) return graph
   const a = graph.nodes.find(n => n.id === e.from)
   const b = graph.nodes.find(n => n.id === e.to)
   const at = a && b ? { x: snap((a.position.x + b.position.x) / 2), y: snap((a.position.y + b.position.y) / 2) } : node.position
@@ -252,7 +255,7 @@ export function insertOnEdge(graph: WorkflowGraph, edgeId_: string, node: Workfl
   const out = nodePorts(placed)[0]
   const edges = graph.edges.filter(x => x.id !== edgeId_)
   edges.push({ id: edgeId(e.from, e.fromPort, placed.id), from: e.from, fromPort: e.fromPort, to: placed.id })
-  if (out && !isTrigger(placed)) edges.push({ id: edgeId(placed.id, out, e.to), from: placed.id, fromPort: out, to: e.to })
+  if (out && !isTrigger(placed) && !nodeSpec(placed.type)?.subNode) edges.push({ id: edgeId(placed.id, out, e.to), from: placed.id, fromPort: out, to: e.to })
   return { ...graph, nodes: [...graph.nodes, placed], edges }
 }
 
@@ -262,7 +265,7 @@ export function downstreamOf(graph: Pick<WorkflowGraph, 'edges'>, ids: Iterable<
   const queue = [...out]
   while (queue.length) {
     const cur = queue.pop()!
-    for (const e of graph.edges) if (e.from === cur && !out.has(e.to)) {
+    for (const e of graph.edges) if (isMainEdge(e) && e.from === cur && !out.has(e.to)) {
       out.add(e.to)
       queue.push(e.to)
     }
@@ -281,6 +284,8 @@ export function changedNodeIds(prev: WorkflowGraph, next: WorkflowGraph): Set<st
     const was = before.get(n.id)
     if (!was || sig(was) !== sig(n) || into(prev, n.id) !== into(next, n.id)) changed.push(n.id)
   }
+  // A changed sub-node changes what its parent does: the agent, then the call, count as changed too.
+  for (let i = 0; i < changed.length; i++) for (const e of next.edges) if (!isMainEdge(e) && e.from === changed[i] && !changed.includes(e.to)) changed.push(e.to)
   return changed.length ? downstreamOf(next, changed) : new Set()
 }
 
@@ -288,5 +293,73 @@ export function changedNodeIds(prev: WorkflowGraph, next: WorkflowGraph): Set<st
 export function freePort(graph: WorkflowGraph, id: string): string | null {
   const n = graph.nodes.find(x => x.id === id)
   if (!n) return null
-  return nodePorts(n).find(p => !graph.edges.some(e => e.from === id && e.fromPort === p)) ?? null
+  return nodePorts(n).find(p => !graph.edges.some(e => isMainEdge(e) && e.from === id && e.fromPort === p)) ?? null
+}
+
+// ---- sub-nodes: agents and tools that attach to a parent (docs/plans/WORKFLOW_CALL_AGENT_TOOLS.md) ----
+
+export type SubKind = Exclude<EdgeKind, 'main'>
+export const SUB_PREFIX = 'sub:'
+export const SLOT_PREFIX = 'slot:'
+/** What a sub-node's Inspector summary and a refused connection need to say. */
+export type ConnectRefusal = 'self' | 'kind' | 'main' | 'full' | 'attached'
+
+export const subKindOf = (type: string): SubKind | null => nodeSpec(type)?.subNode ?? null
+export const slotsOf = (type: string): [SubKind, number | null][] => Object.entries(nodeSpec(type)?.slots ?? {}) as [SubKind, number | null][]
+export const subEdges = (edges: readonly WorkflowEdge[]) => edges.filter(e => !isMainEdge(e))
+
+/** Card height: a sub-node is compact; a node with slots has a footer row for them. */
+export const SUB_HEIGHT = 56
+export const cardHeight = (n: Pick<WorkflowNode, 'type' | 'config'>) => (subKindOf(n.type) ? SUB_HEIGHT : nodeHeight(nodePorts(n).length) + (slotsOf(n.type).length ? 20 : 0))
+
+/** Why dragging `c` is refused, or null when it is fine. Main-to-main connections are not judged here. */
+export function connectRefusal(graph: WorkflowGraph, c: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }): ConnectRefusal | null {
+  if (!c.source || !c.target) return null
+  if (c.source === c.target) return 'self'
+  const fromSub = !!c.sourceHandle?.startsWith(SUB_PREFIX)
+  const toSlot = !!c.targetHandle?.startsWith(SLOT_PREFIX)
+  if (fromSub !== toSlot) return 'main'
+  if (!fromSub) return null
+  const kind = c.sourceHandle!.slice(SUB_PREFIX.length) as SubKind
+  const source = graph.nodes.find(n => n.id === c.source)
+  const target = graph.nodes.find(n => n.id === c.target)
+  if (kind !== c.targetHandle!.slice(SLOT_PREFIX.length) || !source || !target || subKindOf(source.type) !== kind) return 'kind'
+  const slots = nodeSpec(target.type)?.slots
+  if (!slots || !(kind in slots)) return 'kind'
+  if (subEdges(graph.edges).some(e => e.from === c.source)) return 'attached'
+  const max = slots[kind]
+  if (max != null && graph.edges.filter(e => e.kind === kind && e.to === c.target).length >= max) return 'full'
+  return null
+}
+
+export const connectSubEdge = (edges: WorkflowEdge[], from: string, kind: SubKind, to: string): WorkflowEdge[] => [...edges, { id: edgeId(from, kind, to), from, fromPort: kind, to, kind }]
+
+/** The sub-nodes attached to `parentId` (of `kind`, when given), in edge order. */
+export const attachedTo = (graph: WorkflowGraph, parentId: string, kind?: SubKind): WorkflowNode[] =>
+  graph.edges.filter(e => !isMainEdge(e) && e.to === parentId && (!kind || e.kind === kind)).map(e => graph.nodes.find(n => n.id === e.from)).filter((n): n is WorkflowNode => !!n)
+
+/** The parent a sub-node hangs under. */
+export const parentOf = (graph: WorkflowGraph, id: string): WorkflowNode | undefined => {
+  const e = graph.edges.find(x => !isMainEdge(x) && x.from === id)
+  return e && graph.nodes.find(n => n.id === e.to)
+}
+
+/** A sub-node's title: its saved name, the configured `name` of an http or workflow tool, else the manifest label. */
+export function subNodeTitle(n: Pick<WorkflowNode, 'type' | 'label' | 'config'>, words: Pick<NodeText, 'name'>): string {
+  const saved = n.label?.trim()
+  const spec = nodeSpec(n.type)
+  const named = spec?.subNode === 'tool' && !spec.builtinTool && typeof n.config?.name === 'string' ? n.config.name.trim() : ''
+  return saved && saved !== spec?.label ? saved : named || words.name(n.type, n.label)
+}
+
+/** Edge props React Flow needs for a sub-node edge: dashed, muted, no arrowhead, no label. */
+export const subEdgeProps = (e: WorkflowEdge) => ({
+  id: e.id, source: e.from, sourceHandle: `${SUB_PREFIX}${e.kind}`, target: e.to, targetHandle: `${SLOT_PREFIX}${e.kind}`,
+  style: { stroke: '#94a3b8', strokeWidth: 1.5, strokeDasharray: '5 4' }, selectable: true,
+})
+
+/** Palette groups for the tool nodes: the catalog area of the built-in tool a node offers. */
+export const toolArea = (type: string): string | null => {
+  const name = nodeSpec(type)?.builtinTool
+  return name ? TOOL_MANIFEST[name]?.group ?? null : null
 }

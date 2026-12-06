@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import quote
 
@@ -65,6 +65,19 @@ class Runtime:
     session_task: asyncio.Task[Session] | None = None
     pipeline_rt: Any = None  # pipeline.CallRuntime while the media socket is up
     answered_sent: bool = False
+
+
+# Said when no workflow takes an incoming call and the controller gave no line of its own (unreachable, at capacity).
+INBOUND_SORRY = "Thanks for calling. We can't take your call right now. We'll call you back soon."
+
+
+@dataclass
+class InboundAnswer:
+    """A call coming in: the reserved call to stream (Twilio: to `stream_url`), or the line to say before hanging up."""
+
+    call: Call | None
+    say: str = INBOUND_SORRY
+    stream_url: str = ""
 
 
 TransportFactory = Callable[[VoiceConfig, httpx.AsyncClient], Transport]
@@ -231,6 +244,67 @@ class CallService:
             await rt.transport.hangup(call.provider_call_id)
         return {"ok": True}
 
+    # ── someone calls us ──
+
+    async def accept_inbound(self, provider: str, provider_call_id: str, from_: str, to: str) -> InboundAnswer:
+        """A call to one of our numbers. The controller decides whether a workflow answers it; a yes reserves the call
+        as answered (no ringing, no voicemail check) and prefetches its session, so the media stream then runs it like
+        a placed call. A provider's retry of the same call gets the same answer."""
+        existing = self.registry.by_provider_id(provider_call_id)
+        if existing is not None:
+            return self._inbound_answer(existing)
+        caller = normalize_number(from_)
+        if not caller or self.draining or self.settings.missing_base():
+            return InboundAnswer(None)
+        if self.registry.active_count() >= self.registry.max_concurrent:
+            log.warning("inbound call refused: at capacity", provider=provider, from_=mask_phone(caller))
+            return InboundAnswer(None)
+        cfg = replace(await self.provider_config.get(), provider=provider)
+        decision = await self.controller.inbound(provider, provider_call_id, caller, normalize_number(to))
+        call_id = str(decision.get("callId") or "") if decision.get("action") == "connect" else ""
+        if not call_id:
+            say = decision.get("say")
+            log.info("inbound call not taken", provider=provider, reason=decision.get("reason"), from_=mask_phone(caller))
+            return InboundAnswer(None, say if isinstance(say, str) and say.strip() else INBOUND_SORRY)
+        try:
+            call, created = self.registry.reserve(call_id, caller, normalize_number(to), "en", provider)
+        except Exception as e:  # noqa: BLE001
+            # The controller bound the call to a workflow: end it there too, or the run waits out its timeout.
+            log.warning("inbound call refused after routing", callId=call_id, error=str(e))
+            self._spawn(self.controller.post_event(call_id, "error", {"reason": "at_capacity", "terminal": True}))
+            return InboundAnswer(None)
+        if created:
+            call.inbound = True
+            rt = Runtime(transport=self.transport_factory(cfg, self.http), cfg=cfg)
+            rt.placed.set()
+            self.runtimes[call_id] = rt
+            self.registry.bind_provider_id(call, provider_call_id)
+            rt.session_task = asyncio.ensure_future(self.controller.get_session(call_id))
+            rt.session_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+            await self.mark_answered(call, self.clock())
+            log.info("inbound call taken", callId=call_id, provider=provider, from_=mask_phone(caller))
+        return self._inbound_answer(call)
+
+    def _inbound_answer(self, call: Call) -> InboundAnswer:
+        token = callback_token(self.settings.service_secret, call.call_id)
+        return InboundAnswer(call, "", f"{self.settings.ws_base_url}/ws/twilio/{quote(call.call_id)}/{token}")
+
+    async def refuse_inbound_stream(self, websocket: Any, provider: str, stream_id: str, provider_call_id: str, say: str) -> None:
+        """An incoming call's media stream no workflow took: say `say` with the default voice, then close."""
+        from . import pipeline as pl
+
+        try:
+            cfg = replace(await self.provider_config.get(), provider=provider)
+            serializer = self.transport_factory(cfg, self.http).serializer(stream_id, provider_call_id)
+            await pl.run_apology_only(websocket, serializer, cfg, self.settings, "en", text=say or INBOUND_SORRY)
+        except Exception:  # noqa: BLE001
+            log.exception("inbound refusal failed")
+        finally:
+            try:
+                await websocket.close()
+            except Exception:  # noqa: BLE001
+                pass
+
     # ── provider -> voice-service ──
 
     async def on_status(self, call_id: str, payload: dict[str, Any]) -> None:
@@ -283,7 +357,7 @@ class CallService:
         self.registry.mark_terminal(call)
         self.runtimes.pop(call.call_id, None)
         log.info("call finished", callId=call.call_id, event=type_, durationS=data.get("durationS"))
-        await self.controller.post_event(call.call_id, type_, {**data, "terminal": True}, attempts=5)
+        await self.controller.post_event(call.call_id, type_, {**data, "terminal": True})
 
     # ── media socket ──
 
@@ -300,7 +374,7 @@ class CallService:
     async def run_stream(self, websocket: Any, call: Call, stream_id: str) -> None:
         from . import pipeline as pl
         from .conversation import ProviderWatch, TurnState
-        from .voicemail import VoicemailDetector
+        from .voicemail import Verdict, VoicemailDetector
 
         rt = self.runtimes.get(call.call_id)
         if rt is None or call.stream_started_at is not None or call.terminal_sent:
@@ -338,7 +412,8 @@ class CallService:
                 cfg=rt.cfg,
                 deps=deps,
                 turn=TurnState(silence_s=float(session.silenceS or 14), dead_air_s=s.dead_air_s),
-                voicemail=VoicemailDetector(window_s=s.voicemail_window_s),
+                # They rang us: a person is on the line, so no voicemail window.
+                voicemail=VoicemailDetector(verdict=Verdict.HUMAN, reason="inbound") if call.inbound else VoicemailDetector(window_s=s.voicemail_window_s),
                 watch=ProviderWatch(stt_miss_speech_s=s.stt_miss_speech_s, llm_first_token_s=s.llm_first_token_s),
             )
             rt.pipeline_rt = prt
@@ -351,6 +426,9 @@ class CallService:
             rt.pipeline_rt = None
             call.stream_ended_at = self.clock()
             call.pipeline_done = True
+            if call.inbound and call.provider_status is None:
+                # An incoming call has no status callback: the stream closing is the end of the call.
+                call.provider_status, call.provider_terminal_at = CallStatus.COMPLETED, call.stream_ended_at
             if call.provider_call_id and call.outcome in (Outcome.VOICEMAIL, Outcome.ERROR):
                 try:
                     await rt.transport.hangup(call.provider_call_id)

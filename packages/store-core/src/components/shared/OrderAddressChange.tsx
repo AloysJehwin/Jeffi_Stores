@@ -166,7 +166,7 @@ export default function OrderAddressChange({
   return (
     <div className="mt-4 pt-4 border-t border-border-default">
       {pending && request ? (
-        <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
+        <div className="ui-card rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
           <p className="text-sm font-semibold text-amber-900 dark:text-amber-300">{t('requested')}</p>
           <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5 mb-2">
             {t('waiting')}
@@ -255,16 +255,16 @@ export default function OrderAddressChange({
                         <div className="flex-1 text-foreground-secondary">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
                             {current && (
-                              <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded">
+                              <span className="ui-badge text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded">
                                 {t('current')}
                               </span>
                             )}
                             {address.is_default && (
-                              <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
+                              <span className="ui-badge text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-0.5 rounded">
                                 {ta('defaultTag')}
                               </span>
                             )}
-                            <span className="text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
+                            <span className="ui-badge text-xs bg-surface-secondary text-foreground-secondary px-2 py-0.5 rounded capitalize">
                               {/* i18n-keys: ui.address.typeTag.* */}
                               {ta.has(`typeTag.${address.address_type}`) ? ta(`typeTag.${address.address_type}`) : address.address_type}
                             </span>

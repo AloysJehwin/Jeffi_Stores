@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
 
-const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
+const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 
 /** /products/[slug]: breadcrumb, gallery and info columns, then the description card. */
 export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' | 'business' }) {
@@ -43,7 +43,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                     </div>
                   ))}
                 </div>
-                <div className="p-3 rounded-xl border border-border-default bg-surface-elevated">
+                <div className="ui-card p-3 rounded-xl border border-border-default bg-surface-elevated">
                   <p className="text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('product.delivery.checkTitle')}</p>
                   <div className="flex gap-2">
                     <div className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground-muted">
@@ -83,7 +83,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
           </div>
         </div>
         <div className={`${CARD} p-6 sm:p-8 mb-8`}>
-          <h2 className="text-2xl font-bold text-foreground mb-4">{t('product.description.title')}</h2>
+          <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('product.description.title')}</h2>
           <div className="space-y-2.5">
             {['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-2/3'].map((w, i) => (
               <Sk key={i} className={`h-4 ${w}`} />

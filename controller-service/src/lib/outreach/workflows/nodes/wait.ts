@@ -39,14 +39,14 @@ export const waitEvent: NodeExecutor = {
 export const delay: NodeExecutor = {
   async execute(ctx) {
     let until = at(ctx.now, minutesOf(ctx.config.minutes, 60))
-    if (ctx.config.callingHoursOnly === true || ctx.config.callingHoursOnly === 'true') {
+    // Test numbers are called at any hour, so nothing waits for the window.
+    if (!ctx.testRecipient && (ctx.config.callingHoursOnly === true || ctx.config.callingHoursOnly === 'true')) {
       try {
         const { getProgramState } = await import('../../program-state')
         const { inCallingWindow, nextWindowTime } = await import('../../worker')
         const { settingsProgram } = await import('../../agent/runtime')
         const { isTestNumber } = await import('../../reach')
         const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
-        // Test numbers are called at any hour, so nothing waits for the window.
         if (!inCallingWindow(until, state) && !isTestNumber(state, ctx.contact.phone)) until = nextWindowTime(until, state)
       } catch {
         // The window could not be read: the plain delay still holds the run; the dialler enforces its own window.

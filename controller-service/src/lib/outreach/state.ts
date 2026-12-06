@@ -5,14 +5,15 @@ import type { ContactStatus, OutreachContact } from './types'
 export const MAX_ATTEMPTS = 3
 export const RETRY_AFTER_HOURS = 4
 
+// A workflow's call does not move the contact to `calling`, so a call outcome can land on any of these.
 const BASE: Record<ContactStatus, ContactStatus[]> = {
-  new: ['queued', 'dnd', 'failed'],
-  queued: ['calling', 'interested', 'dnd', 'failed'],
+  new: ['queued', 'dnd', 'failed', 'callback', 'not_interested', 'wrong_number'],
+  queued: ['calling', 'interested', 'dnd', 'failed', 'callback', 'not_interested', 'wrong_number'],
   calling: ['no_answer', 'callback', 'not_interested', 'wrong_number', 'interested', 'failed', 'dnd', 'queued'],
-  no_answer: ['calling', 'queued', 'failed', 'dnd'],
-  callback: ['calling', 'queued', 'failed', 'not_interested', 'dnd'],
-  not_interested: ['queued'],
-  wrong_number: ['queued'],
+  no_answer: ['calling', 'queued', 'failed', 'dnd', 'callback', 'not_interested', 'wrong_number'],
+  callback: ['calling', 'queued', 'failed', 'not_interested', 'wrong_number', 'dnd'],
+  not_interested: ['queued', 'callback', 'wrong_number'],
+  wrong_number: ['queued', 'not_interested'],
   opted_out: [],
   interested: ['building', 'preview_sent', 'published', 'callback', 'not_interested', 'queued', 'failed', 'calling'],
   building: ['preview_sent', 'published', 'interested', 'callback', 'failed'],
@@ -20,7 +21,7 @@ const BASE: Record<ContactStatus, ContactStatus[]> = {
   published: ['claimed', 'building'],
   claimed: [],
   dnd: [],
-  failed: ['queued'],
+  failed: ['queued', 'callback', 'not_interested', 'wrong_number'],
   suppressed: [],
 }
 

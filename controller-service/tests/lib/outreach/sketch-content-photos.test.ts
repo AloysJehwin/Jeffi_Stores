@@ -62,6 +62,8 @@ describe('fetchPhotos', () => {
     expect(h.pictureFor).not.toHaveBeenCalled()
     expect(saved()).toHaveLength(1)
     expect(saved()[0]).toHaveLength(4)
+    // Marked as the sketch's, so the full build replaces them with pictures from the art direction.
+    expect(saved()[0].every((p: any) => p.sketch === true)).toBe(true)
   })
 
   it('makes up to 3 platform-funded draft pictures for empty slots, saved as ai without a credit, never twice', async () => {
@@ -74,7 +76,7 @@ describe('fetchPhotos', () => {
     expect(first.ai).toMatchObject({ feature: AI_FEATURE, quality: 'draft', skipGallery: true, width: 1344, height: 768 })
     expect(first.ai.prompt).toMatch(/bakery in Pune, India/)
     expect(first.ai.prompt).toMatch(/No people's faces, no text, no logos/)
-    expect(saved()).toEqual([[{ image: 'https://ai/1344x768.jpg', ai: true }, { image: 'https://ai/768x1024.jpg', ai: true }, { image: 'https://ai/1024x768.jpg', ai: true }]])
+    expect(saved()).toEqual([[{ image: 'https://ai/1344x768.jpg', ai: true, sketch: true }, { image: 'https://ai/768x1024.jpg', ai: true, sketch: true }, { image: 'https://ai/1024x768.jpg', ai: true, sketch: true }]])
     expect(h.extra.sketchAi).toEqual({ n: 3, failed: false })
     // A retry or restart generates nothing more.
     h.pictureFor.mockClear()

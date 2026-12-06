@@ -2,7 +2,9 @@
 
 controller -> here (service token):  POST /calls, POST /calls/{callId}/hangup
 provider -> here (per-call token):   POST /telephony/{provider}/status/{callId}?t=..
-media streams:                       WS /ws/exotel?k=..   (Exotel Voicebot applet)
+provider -> here (signed):           POST /telephony/twilio/incoming   (the number's Voice webhook: someone calls us)
+media streams:                       WS /ws/exotel?k=..   (Exotel Voicebot applet; a stream for no call we placed is
+                                     an incoming one)
                                      WS /ws/twilio/{callId}/{token}   (Twilio <Connect><Stream>, test calls only)
 health:                              GET /healthz (liveness), GET /readyz (503 until the models are preloaded,
                                      and while draining)
@@ -33,7 +35,7 @@ from .controller import ControllerClient
 from .log import get_logger, setup_logging
 from .provider_config import ProviderConfigSource
 from .service import CallService, ServiceError
-from .transports.twilio import valid_signature
+from .transports.twilio import say_twiml, twiml, valid_signature
 
 log = get_logger("voice.app")
 
@@ -79,7 +81,7 @@ def build_service(settings: Settings) -> CallService:
     from .recording import s3_uploader
 
     uploader = s3_uploader(settings.aws_region) if settings.s3_bucket else None
-    controller = ControllerClient(settings.controller_url, settings.service_secret)
+    controller = ControllerClient(settings.controller_url, settings.service_secret, session_timeout_s=settings.session_timeout_s)
     return CallService(settings, controller, ProviderConfigSource(settings), uploader=uploader)
 
 
@@ -214,6 +216,24 @@ def create_app(
         await svc.on_status(call_id, payload)
         return Response(status_code=204)
 
+    @app.post("/telephony/twilio/incoming")
+    async def twilio_incoming(request: Request) -> Response:
+        # Signed like the status callback, with the account's auth token; no token configured fails closed.
+        raw = await request.body()
+        payload = dict(parse_qsl(raw.decode(errors="replace"), keep_blank_values=True))
+        cfg = await svc.provider_config.get()
+        query = f"?{request.url.query}" if request.url.query else ""
+        public_url = f"{settings.public_base_url}{request.url.path}{query}"
+        if not valid_signature(cfg.twilio_auth_token, public_url, payload, request.headers.get("x-twilio-signature")):
+            log.warning("twilio incoming: signature mismatch")
+            return _unauthorized()
+        sid, caller = payload.get("CallSid") or "", payload.get("From") or ""
+        if not sid or not caller:
+            return JSONResponse({"error": "CallSid and From are required"}, status_code=400)
+        answer = await svc.accept_inbound("twilio", sid, caller, payload.get("To") or "")
+        body = twiml(answer.stream_url, answer.call.call_id) if answer.call else say_twiml(answer.say)
+        return Response(body, media_type="text/xml")
+
     @app.websocket("/ws/exotel")
     async def exotel_stream(websocket: WebSocket) -> None:
         if settings.ws_key and websocket.query_params.get("k") != settings.ws_key:
@@ -240,6 +260,13 @@ def create_app(
         provider_call_id = str(data.get("call_id") or "")
         stream_id = str(data.get("stream_id") or "")
         call = await svc.find_streamed_call(provider_call_id) if provider_call_id else None
+        if call is None and expect_call_id is None and provider_call_id:
+            # Exotel: a stream for no call we placed is someone calling one of our numbers.
+            answer = await svc.accept_inbound("exotel", provider_call_id, str(data.get("from") or ""), str(data.get("to") or ""))
+            if answer.call is None:
+                await svc.refuse_inbound_stream(websocket, "exotel", stream_id, provider_call_id, answer.say)
+                return
+            call = answer.call
         if call is None or (expect_call_id and call.call_id != expect_call_id):
             log.warning("stream for an unknown call refused", callId=expect_call_id)
             await websocket.close(code=1008)

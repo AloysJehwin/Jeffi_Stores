@@ -12,7 +12,7 @@ import type { ShowcaseLeadInput } from '@/lib/showcase/types'
 export type LeadField = 'name' | 'phone' | 'email' | 'message'
 
 const input =
-  'ui-input w-full rounded-lg border border-border-secondary bg-surface px-4 py-3 text-base text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500'
+  'w-full rounded-lg border border-border-secondary bg-surface px-4 py-3 text-base text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function LeadFormPart({
@@ -98,7 +98,7 @@ export default function LeadFormPart({
         <label key={k} htmlFor={`${id}-${k}`} className={`flex flex-col gap-1.5 ${k === 'message' ? 'sm:col-span-2' : ''}`}>
           <span id={`${id}-${k}-label`} className="text-sm font-medium text-foreground-secondary">{t(k)}</span>
           {k === 'message' ? (
-            <textarea id={`${id}-${k}`} name={k} rows={4} maxLength={2000} placeholder={messagePlaceholder ?? t('messagePlaceholder')} className={`${input} min-h-[7rem]`} {...aria(k)} />
+            <textarea id={`${id}-${k}`} name={k} rows={4} maxLength={2000} placeholder={messagePlaceholder ?? t('messagePlaceholder')} className={`ui-input ${input} min-h-[7rem]`} {...aria(k)} />
           ) : (
             <input
               id={`${id}-${k}`}
@@ -108,7 +108,7 @@ export default function LeadFormPart({
               autoComplete={k === 'name' ? 'name' : k === 'phone' ? 'tel' : 'email'}
               maxLength={k === 'name' ? 120 : 200}
               required={k === 'name'}
-              className={input}
+              className={`ui-input ${input}`}
               {...aria(k)}
             />
           )}
@@ -119,7 +119,7 @@ export default function LeadFormPart({
           )}
         </label>
       ))}
-      {/* Hidden from people; a bot fills it. */}
+      {/* Hidden from people; a bot fills it. theme-exempt: never drawn */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {error && !error.field && (
         <p role="alert" className="text-sm text-red-600 sm:col-span-2">

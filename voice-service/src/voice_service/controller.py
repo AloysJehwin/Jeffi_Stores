@@ -18,6 +18,8 @@ log = get_logger("voice.controller")
 
 EVENT_TYPES = ("ringing", "answered", "no_answer", "busy", "voicemail", "transcript", "activity", "ended", "error")
 TERMINAL_EVENTS = ("no_answer", "busy", "voicemail", "ended", "error")
+TERMINAL_RETRY_S = 120.0
+TERMINAL_RETRY_MAX_DELAY_S = 30.0
 
 
 class Persona(BaseModel):
@@ -61,10 +63,12 @@ def iso_now() -> str:
 
 
 class ControllerClient:
-    def __init__(self, base_url: str, secret: str, http: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, base_url: str, secret: str, http: httpx.AsyncClient | None = None, session_timeout_s: float = 5.0) -> None:
         self._base = base_url.rstrip("/")
         self._secret = secret
+        self._session_timeout_s = session_timeout_s
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=3.0))
+        self._bg: set[asyncio.Task[Any]] = set()
 
     def _url(self, call_id: str, *rest: str) -> str:
         tail = "/".join(quote(p, safe="") for p in rest)
@@ -73,11 +77,33 @@ class ControllerClient:
     def _headers(self, call_id: str) -> dict[str, str]:
         return {"authorization": f"Bearer {outbound_token(self._secret, call_id)}", "content-type": "application/json"}
 
-    async def get_session(self, call_id: str, timeout_s: float = 5.0) -> Session:
-        r = await self._http.get(self._url(call_id, "session"), headers=self._headers(call_id), timeout=timeout_s)
+    async def get_session(self, call_id: str, timeout_s: float | None = None) -> Session:
+        r = await self._http.get(self._url(call_id, "session"), headers=self._headers(call_id), timeout=timeout_s or self._session_timeout_s)
         if r.status_code != 200:
             raise ControllerError(f"session {r.status_code}")
         return Session.model_validate(r.json())
+
+    async def inbound(self, provider: str, provider_call_id: str, from_: str, to: str, timeout_s: float = 10.0) -> dict[str, Any]:
+        """POST /api/internal/outreach/calls/inbound, with a token bound to no call. {action: connect, callId} once a
+        workflow took the call, else {action: reject, reason, say}; a failure reads as a reject with no line."""
+        try:
+            r = await self._http.post(
+                f"{self._base}/api/internal/outreach/calls/inbound",
+                headers={"authorization": f"Bearer {outbound_token(self._secret)}", "content-type": "application/json"},
+                json={"provider": provider, "providerCallId": provider_call_id, "from": from_, "to": to},
+                timeout=timeout_s,
+            )
+        except httpx.HTTPError as e:
+            log.warning("inbound routing failed", error=type(e).__name__)
+            return {"action": "reject", "reason": "controller_unreachable"}
+        try:
+            body = r.json() if r.status_code == 200 else None
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or body.get("action") not in ("connect", "reject"):
+            log.warning("inbound routing refused", status=r.status_code)
+            return {"action": "reject", "reason": f"controller_{r.status_code}"}
+        return body
 
     async def call_tool(self, call_id: str, tool: str, args: dict[str, Any], timeout_s: float = 20.0) -> ToolResult:
         r = await self._http.post(
@@ -104,29 +130,63 @@ class ControllerClient:
         at: str | None = None,
         attempts: int = 3,
         backoff_s: float = 0.5,
+        retry_for_s: float = TERMINAL_RETRY_S,
+        retry_base_s: float = 2.0,
     ) -> bool:
+        """Posts an event. A terminal one that is not delivered is kept trying in the background (backoff, `retry_for_s`
+        in all) so a controller restart does not leave the call open; the others keep the short retry."""
         if type_ not in EVENT_TYPES:
             raise ValueError(f"unknown event type {type_}")
         body = {"type": type_, "at": at or iso_now(), "data": data or {}}
+        terminal = type_ in TERMINAL_EVENTS
+        ok, last, final = await self._try_post(call_id, body, attempts, backoff_s)
+        if ok:
+            return True
+        if terminal and not final:
+            task = asyncio.ensure_future(self._retry_terminal(call_id, type_, body, last, retry_for_s, retry_base_s))
+            self._bg.add(task)
+            task.add_done_callback(self._bg.discard)
+            return False
+        log.warning("event not delivered", callId=call_id, type=type_, reason=last)
+        return False
+
+    async def _try_post(self, call_id: str, body: dict[str, Any], attempts: int, backoff_s: float) -> tuple[bool, str, bool]:
+        """(delivered, last failure, the controller refused it for good)."""
         last = ""
         for i in range(attempts):
             try:
-                r = await self._http.post(
-                    self._url(call_id, "events"), headers=self._headers(call_id), json=body, timeout=5.0
-                )
+                r = await self._http.post(self._url(call_id, "events"), headers=self._headers(call_id), json=body, timeout=5.0)
                 if r.status_code < 300:
-                    return True
+                    return True, "", False
                 last = str(r.status_code)
                 if 400 <= r.status_code < 500 and r.status_code not in (408, 429):
-                    break
+                    return False, last, True
             except httpx.HTTPError as e:
                 last = type(e).__name__
             if i + 1 < attempts:
                 await asyncio.sleep(backoff_s * (2**i))
+        return False, last, False
+
+    async def _retry_terminal(self, call_id: str, type_: str, body: dict[str, Any], last: str, retry_for_s: float, base_s: float) -> None:
+        deadline = time.monotonic() + retry_for_s
+        delay = base_s
+        while time.monotonic() < deadline:
+            await asyncio.sleep(min(delay, TERMINAL_RETRY_MAX_DELAY_S, max(0.0, deadline - time.monotonic())))
+            ok, last, final = await self._try_post(call_id, body, 1, 0)
+            if ok:
+                log.info("terminal event delivered late", callId=call_id, type=type_)
+                return
+            if final:
+                break
+            delay *= 2
         log.warning("event not delivered", callId=call_id, type=type_, reason=last)
-        return False
 
     async def aclose(self) -> None:
+        # A terminal event still being retried gets a moment to land before the client closes.
+        if self._bg:
+            _, pending = await asyncio.wait(list(self._bg), timeout=5.0)
+            for t in pending:
+                t.cancel()
         await self._http.aclose()
 
 

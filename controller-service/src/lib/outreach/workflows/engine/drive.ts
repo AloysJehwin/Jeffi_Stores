@@ -29,6 +29,7 @@ import { claim, finish, freshContact, HEARTBEAT_MS, load, log, MAX_CONTEXT_BYTES
 
 const MAX_RETRY_DELAY_S = 86_400
 const ERROR_PORTS = new Set(['error', 'failed'])
+const DEFAULT_MAX_BLOCKED_MINUTES = 1440
 const errText = (e: unknown) => ((e as Error)?.message || 'error').slice(0, 300)
 
 const labelOf = (node: WorkflowNode) => node.label || nodeSpec(node.type)?.label || node.type
@@ -406,6 +407,18 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
     if (!result || !['next', 'wait', 'delay', 'end', 'fail'].includes((result as NodeResult).kind)) result = { kind: 'fail', error: 'invalid_result' }
     const took = Date.now() - now.getTime()
 
+    // Held back by the dialler for longer than the node allows: its error path, not another delay.
+    if (result.kind === 'delay' && result.blocked && !pinned) {
+      const prior = run.context.nodes[node.id] as { blocked?: string; blockedSince?: string } | undefined
+      const since = prior?.blocked && prior.blockedSince ? Date.parse(prior.blockedSince) : now.getTime()
+      const limitMin = node.settings?.maxBlockedMinutes ?? DEFAULT_MAX_BLOCKED_MINUTES
+      if (now.getTime() - since > limitMin * 60_000) {
+        const error = `blocked_too_long:${result.reason ?? 'blocked'}`
+        const ports = nodePorts(node)
+        result = ports.includes('failed') ? { kind: 'next', port: 'failed', output: { error } } : ports.includes('error') ? { kind: 'next', port: 'error', output: { ok: false, error } } : { kind: 'fail', error }
+      }
+    }
+
     const failedWith = result.kind === 'fail' ? result.error : result.kind === 'next' && ERROR_PORTS.has(result.port) ? String(result.output?.error ?? result.port) : null
     const retry = node.settings?.retry
     if (failedWith !== null && !pinned && retry && retry.maxAttempts >= 2 && attempt < retry.maxAttempts && retryable(failedWith)) {
@@ -464,13 +477,14 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
       case 'delay': {
         if (result.blocked) {
           // One step per reason, not one per retry.
-          const prior = run.context.nodes[node.id] as { blocked?: string } | undefined
+          const prior = run.context.nodes[node.id] as { blocked?: string; blockedSince?: string; blockedN?: number } | undefined
           if (prior?.blocked !== result.reason) {
             const held = { reason: result.reason, until: result.until, ...(result.heldBy ? { heldBy: result.heldBy } : {}) }
             await recordStep(run, node, 'blocked', null, ctx.config, held, null, now, attempt, bid)
             A({ level: 'warn', kind: 'wait', message: heldMessage(result.reason, result.until, result.heldBy), data: held })
           }
-          run.context.nodes[node.id] = { blocked: result.reason }
+          // blockedN keys the next try's job; blockedSince is when the node first got stuck, across reasons.
+          run.context.nodes[node.id] = { blocked: result.reason, blockedSince: prior?.blocked && prior.blockedSince ? prior.blockedSince : now.toISOString(), blockedN: (prior?.blockedN ?? 0) + 1 }
           return park(null, result.until)
         }
         const until = Date.parse(result.until)

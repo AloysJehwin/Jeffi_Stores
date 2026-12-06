@@ -16,7 +16,7 @@ export default function BrandCarousel({ brands, title, eyebrow, carousel = false
     <Link
       key={brand.id}
       href={`/brands/${brand.slug}`}
-      className="flex flex-col items-center gap-2 p-3 rounded-xl bg-surface border border-border-default hover:border-accent-500/40 hover:bg-surface-secondary transition-all group"
+      className="ui-card flex flex-col items-center gap-2 p-3 rounded-xl bg-surface border border-border-default hover:border-accent-500/40 hover:bg-surface-secondary transition-all group"
     >
       {brand.logo_url ? (
         <div className="w-10 h-10 rounded-full bg-surface-elevated border border-border-default overflow-hidden flex items-center justify-center">
@@ -44,7 +44,7 @@ export default function BrandCarousel({ brands, title, eyebrow, carousel = false
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-0.5">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-xl md:text-2xl font-black text-foreground tracking-tight">{heading}</h2>
+            <h2 className="ui-heading text-xl md:text-2xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <Link
             href="/brands"

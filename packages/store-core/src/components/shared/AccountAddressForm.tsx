@@ -172,7 +172,7 @@ export default function AccountAddressForm({
               value={formData.city}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
-              className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -189,7 +189,7 @@ export default function AccountAddressForm({
               value={formData.state}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
-              className={`w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -258,7 +258,7 @@ export default function AccountAddressForm({
           >
             {isSaving ? (
               <>
-                <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
                 {tc('status.saving')}
               </>
             ) : editing ? (
@@ -271,7 +271,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>

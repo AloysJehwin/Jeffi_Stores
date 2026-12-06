@@ -35,7 +35,7 @@ interface ReferralsData {
   friends: { items: Friend[]; total: number; page: number; pageSize: number }
 }
 
-const CARD = 'bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
+const CARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
 function statusChip(friend: Friend, t: ReturnType<typeof useTranslations>): { label: string; className: string } {
   switch (friend.status) {
@@ -113,8 +113,8 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
   }
 
   return (
-    <div className="rounded-xl border border-border-default shadow-sm bg-gradient-to-br from-accent-100 to-accent-50 dark:from-accent-900/40 dark:to-accent-800/20 p-4 sm:p-6">
-      <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">{t('referrals.eyebrow')}</p>
+    <div className="ui-card rounded-xl border border-border-default shadow-sm bg-gradient-to-br from-accent-100 to-accent-50 dark:from-accent-900/40 dark:to-accent-800/20 p-4 sm:p-6">
+      <p className="ui-heading text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">{t('referrals.eyebrow')}</p>
       <h1 className="ui-heading mt-1 text-lg sm:text-2xl font-bold leading-snug text-foreground">
         {t('referrals.title', { points })}
       </h1>
@@ -161,7 +161,7 @@ function ShareCard({ data, storeName }: { data: ReferralsData; storeName: string
         {t.rich('referrals.orCode', {
           code: data.code,
           box: chunks => (
-            <span className="inline-block px-1.5 py-0.5 rounded bg-surface-elevated border border-border-default font-mono font-semibold text-foreground">
+            <span className="ui-badge inline-block px-1.5 py-0.5 rounded bg-surface-elevated border border-border-default font-mono font-semibold text-foreground">
               {chunks}
             </span>
           ),
@@ -182,7 +182,7 @@ function Stats({ data }: { data: ReferralsData }) {
   ]
   return (
     // A 1px gap over the border colour draws the dividers for both the 2x2 and 4-across layouts.
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl border border-border-default bg-border-default overflow-hidden">
+    <div className="ui-card grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl border border-border-default bg-border-default overflow-hidden">
       {tiles.map(tile => (
         <div key={tile.label} className="bg-surface-elevated px-4 py-3">
           <p className="text-xl font-bold tabular-nums text-foreground">{formatNumber(tile.value)}</p>

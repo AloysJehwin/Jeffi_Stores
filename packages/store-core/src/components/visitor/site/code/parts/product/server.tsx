@@ -48,7 +48,7 @@ export async function renderTitle(ctx: RenderCtx, props: Record<string, unknown>
   const p = await currentProduct(ctx)
   if (!p) return null
   const Tag = props.as === 'h2' ? 'h2' : 'h1'
-  return <Tag className={own(props.className, 'text-2xl sm:text-3xl font-bold text-foreground')}>{p.name}</Tag>
+  return <Tag className={own(props.className, 'ui-heading text-2xl sm:text-3xl font-bold text-foreground')}>{p.name}</Tag>
 }
 
 export async function renderDescription(ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
@@ -111,7 +111,7 @@ export async function renderReviews(ctx: RenderCtx, props: Record<string, unknow
   return (
     <div id={PDP_REVIEWS_ID} className={cx('space-y-4', props.className)}>
       {reviews.map(r => (
-        <div key={r.id} className="rounded-lg border border-border-default p-4">
+        <div key={r.id} className="ui-card rounded-lg border border-border-default p-4">
           <p className="text-yellow-500" aria-label={t('outOfFive', { rating: r.rating })}>{r.stars}</p>
           {r.title && <p className="font-semibold text-foreground">{r.title}</p>}
           <p className="text-sm text-foreground-secondary">{r.comment}</p>
@@ -171,7 +171,7 @@ export async function renderRelated(ctx: RenderCtx, props: Record<string, unknow
 
 // Off a product page the interactive parts have no product to act on; the preview shows what they look like.
 
-const PREVIEW_BTN = 'w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
+const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
 
 export async function renderPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const p = await currentProduct(ctx)
@@ -240,11 +240,11 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
     case 'WishlistButton':
       return (
         <div role="presentation" className={cx('flex items-center gap-2', className)}>
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
+          <span className="ui-btn flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
             <Heart aria-hidden className="h-5 w-5" />
           </span>
           {props.share === true && (
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
+            <span className="ui-btn flex h-11 w-11 items-center justify-center rounded-full border border-border-default bg-surface text-foreground-muted">
               <Share2 aria-hidden className="h-5 w-5" />
             </span>
           )}
@@ -256,7 +256,7 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
           {props.policies !== false && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {POLICY_TILES.map(({ Icon, key }) => (
-                <span key={key} className="flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
+                <span key={key} className="ui-btn flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
                   <Icon aria-hidden className="h-5 w-5 text-accent-600" />
                   {t(`preview.policy.${key}`)}
                 </span>
@@ -264,8 +264,8 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
             </div>
           )}
           <div className="flex gap-2">
-            <span className="flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
-            <span className="flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
+            <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
+            <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
           </div>
         </div>
       )
@@ -296,7 +296,7 @@ function VariantPreview({
     return (
       <div role="presentation" className={cx('space-y-2', className)}>
         <p className="text-sm font-medium text-foreground">{labels.size}</p>
-        <span className="flex h-11 w-full max-w-xs items-center justify-between rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground">
+        <span className="ui-input flex h-11 w-full max-w-xs items-center justify-between rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground">
           M <span className="text-foreground-muted">▾</span>
         </span>
       </div>
@@ -317,7 +317,7 @@ function VariantPreview({
       <p className="text-sm font-medium text-foreground">{labels.size}</p>
       <div className="flex flex-wrap gap-2">
         {['S', 'M', 'L', 'XL'].map((s, i) => (
-          <span key={s} className={`flex h-11 min-w-[2.75rem] items-center justify-center rounded-lg border px-3 text-sm font-medium ${i === 0 ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-border-default text-foreground'}`}>
+          <span key={s} className={`ui-btn flex h-11 min-w-[2.75rem] items-center justify-center rounded-lg border px-3 text-sm font-medium ${i === 0 ? 'border-accent-500 bg-accent-50 text-accent-700' : 'border-border-default text-foreground'}`}>
             {s}
           </span>
         ))}

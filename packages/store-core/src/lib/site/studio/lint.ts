@@ -3,7 +3,9 @@ import { CARD_PRODUCT, carouselList, type CodeNode, type CodeValue } from '../co
 import { splitClasses, taxonomyOf } from '../code/allow'
 import { checkGrid, gridTrouble, PHONE as PHONE_WIDTH } from '../code/grid'
 import { placeholderRows } from '../code/placeholders'
+import { factNumbers } from './facts'
 import { lintSlide } from './slide-rules'
+import type { StudioFacts } from './types'
 
 // What a studio section must not hard-code. It is written against a sample catalogue but goes live on the store's own,
 // which starts empty and later has its own categories, brands and products: names, slugs, prices and contact details
@@ -38,6 +40,8 @@ export const LINT = {
   showcaseHero: "The opening section needs a picture that is always there: <BusinessPicture> (the owner's work photo, else a picture made for this page, else a designed fill). The business may have no work photos yet, so never take the opening's only picture from <Work>.",
   standIn:
     'A detail the business did not give has no row at all: drop the typed stand-ins ("Call for today\'s hours", "In your neighbourhood", b.hours || "…", b.hours ? … : "…") and guard the row instead (b.hours && …), or draw the rows from b.facts.',
+  numbers:
+    'Do not type numbers you were not given (years, clients, projects, orders, ratings, reviews): state only the real facts the brief lists, exactly as written there, or draw numbers with <Stats>.',
   quotes: 'Do not type client quotes, names or star ratings: what clients say comes only from <Testimonials>, so a reviews section shows real reviews or nothing.',
   anchor: 'Link only to the page\'s own sections: #top, #about, #services, #work, #reviews, #faq or #contact.',
   navMenu:
@@ -50,7 +54,9 @@ export const LINT = {
 export const SHOWCASE_ANCHORS = new Set(['top', 'about', 'services', 'work', 'reviews', 'faq', 'contact'])
 // Stand-ins for a missing detail, as models write them.
 const STAND_IN = /\b(in your neighbou?rhood|(call|message|whatsapp|ask|ring) (us )?(for|about) (today['’]?s |our |the )?(hours|timings|timing|address|location)|address (available )?on request|hours (vary|on request)|coming soon|lorem ipsum|your (address|city|area) here)\b/i
-const STARS = /★{3,}|\b[45](\.\d)?\s*(\/\s*5|stars?)\b/i
+const STARS = /★{3,}|\b([45](?:\.\d)?)\s*(?:\/\s*5|stars?)\b/gi
+// A number set against what a business claims: years, clients, projects, reviews. Up to two words may sit between ("312 Google reviews").
+const CLAIMED = /(\d[\d,]*(?:\.\d+)?)\s*(?:\+|%|k\b)?\s*(?:[a-z]+\s+){0,2}?(?:★|stars?\b|years?\b|yrs?\b|decades?\b|clients?\b|customers?\b|patients?\b|students?\b|families\b|projects?\b|orders?\b|weddings?\b|events?\b|reviews?\b|ratings?\b|branches\b|members\b|products\b)/gi
 const QUOTE_KEYS = /^(quote|review|testimonial|rating|stars|said)$/i
 
 const DATA_LISTS = new Set(['Products', 'Categories', 'Brands', 'Reviews', 'Offers', 'SubCategories', 'AllCategories', 'AllBrands', 'Services', 'Work', 'Testimonials', 'Stats'])
@@ -105,8 +111,10 @@ const SHOWCASE_LINT: Partial<Record<string, string>> = {
  * break for some number of items, and layouts that squeeze cards or working parts, cut a carousel's last card or
  * strand the header's menu button (layoutNotes).
  */
-export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: boolean } = {}): string[] {
+export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: boolean; facts?: StudioFacts } = {}): string[] {
   const found = new Set<string>()
+  const allowed = factNumbers(opts.facts)
+  const rating = opts.facts?.rating
   let h1 = false
   let picture = false
   let businessPicture = false
@@ -195,7 +203,14 @@ export function studioLint(ast: unknown, page?: PageKey | null, opts: { first?: 
     if (PRICE.test(text)) found.add(LINT.price)
     if (PHONE.test(text) || EMAIL.test(text)) found.add(LINT.contact)
     if (showcase && STAND_IN.test(text)) found.add(LINT.standIn)
-    if (showcase && STARS.test(text)) found.add(LINT.quotes)
+    if (showcase) {
+      for (const m of text.matchAll(STARS)) {
+        // A real rating may be written as it is given, and as at most that many stars.
+        const ok = m[1] ? allowed.has(m[1]) : rating !== undefined && m[0].length <= Math.round(rating)
+        if (!ok) found.add(LINT.quotes)
+      }
+      for (const m of text.matchAll(CLAIMED)) if (!allowed.has(m[1].replace(/,/g, ''))) found.add(LINT.numbers)
+    }
   }
   walk(ast)
   layoutNotes(ast, page, found)

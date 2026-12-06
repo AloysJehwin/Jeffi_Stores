@@ -122,7 +122,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
     return (
       <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title={t('upi.notedTitle')}>
         <p className="text-sm text-foreground-secondary">{orderNo ? t('upi.notedBodyOrder', { order: orderNo }) : t('upi.notedBody')}</p>
-        <LocaleLink href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+        <LocaleLink href={dest} className="ui-btn inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
           {view?.result?.orderId ? t('upi.viewOrder') : t('upi.continue')}
         </LocaleLink>
       </Panel>
@@ -139,7 +139,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
     return (
       <Panel icon={<XCircle className="h-6 w-6 text-red-500" aria-hidden />} title={f.title}>
         <p className="text-sm text-foreground-secondary">{f.body}</p>
-        <LocaleLink href={again} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+        <LocaleLink href={again} className="ui-btn inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
           {t('upi.tryAgain')}
         </LocaleLink>
       </Panel>
@@ -159,11 +159,11 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
             setAttempt(a => a + 1)
             setPhase('checking')
           }}
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
+          className="ui-btn inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
         >
           {t('upi.checkAgain')}
         </button>
-        <LocaleLink href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <LocaleLink href={dest} className="ui-btn inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           {t('upi.continue')}
         </LocaleLink>
       </div>
@@ -173,9 +173,9 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
 
 function Panel({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-live="polite">
+    <div className="ui-card mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-live="polite">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">{icon}</div>
-      <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+      <h1 className="ui-heading text-lg font-semibold text-foreground">{title}</h1>
       {children}
     </div>
   )
@@ -185,11 +185,11 @@ function Panel({ icon, title, children }: { icon: React.ReactNode; title: string
 export function UpiReturnLoading() {
   const t = useTranslations('checkout')
   return (
-    <div className="mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-busy="true">
+    <div className="ui-card mx-auto w-full max-w-md space-y-4 rounded-xl border border-border-default bg-surface-elevated p-6 text-center sm:p-8" role="status" aria-busy="true">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">
         <Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />
       </div>
-      <h1 className="text-lg font-semibold text-foreground">{t('upi.confirming')}</h1>
+      <h1 className="ui-heading text-lg font-semibold text-foreground">{t('upi.confirming')}</h1>
       <p className="text-sm text-foreground-secondary">{t('upi.checkingBankHint')}</p>
     </div>
   )

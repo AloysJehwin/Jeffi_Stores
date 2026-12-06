@@ -25,7 +25,7 @@ type Prizes = RewardsGamePublic['prizes']
 type PlayResponse = { ok: boolean; play: GamePlay; repeated: boolean }
 
 const CTA =
-  'inline-flex items-center justify-center rounded-xl bg-primary-500 px-8 py-3 font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60'
+  'ui-btn inline-flex items-center justify-center rounded-xl bg-primary-500 px-8 py-3 font-bold text-white shadow-lg shadow-primary-500/20 transition-all hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60'
 
 const WHEN_FORMAT: Intl.DateTimeFormatOptions = {
   weekday: 'short',
@@ -189,7 +189,7 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
+            <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
             <p className="text-sm text-foreground-secondary">
               {/* i18n-keys: storefront.home.rewards.intro.* */}
               {t(`intro.${game.playLimit}`)}
@@ -274,12 +274,12 @@ function SignInOverlay({ round }: { round: boolean }) {
     <div
       className={`absolute inset-0 flex items-center justify-center bg-secondary-900/40 backdrop-blur-[1px] ${round ? 'rounded-full' : 'rounded-2xl'}`}
     >
-      <div className="mx-4 rounded-2xl border border-border-default bg-surface-elevated px-5 py-4 text-center shadow-xl">
+      <div className="ui-raised mx-4 rounded-2xl border border-border-default bg-surface-elevated px-5 py-4 text-center shadow-xl">
         <p className="text-sm font-bold text-foreground">{t('signInTitle')}</p>
         <p className="mt-0.5 text-xs text-foreground-muted">{t('signInSaved')}</p>
         <Link
           href="/login?redirect=/"
-          className="mt-3 inline-flex items-center justify-center rounded-xl bg-primary-500 px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-600"
+          className="ui-btn mt-3 inline-flex items-center justify-center rounded-xl bg-primary-500 px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-600"
         >
           {t('signIn')}
         </Link>
@@ -317,7 +317,7 @@ function ResultCard({
           ? t('againTomorrow')
           : t('againWeek')
   return (
-    <div className="mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-left shadow-sm">
+    <div className="ui-card mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-left shadow-sm">
       <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
         {fresh ? (coupon ? t('won') : t('thisTime')) : t('lastPlay')}
       </p>
@@ -334,7 +334,7 @@ function ResultCard({
               <button
                 type="button"
                 onClick={() => onCopy(coupon.code)}
-                className="shrink-0 rounded-lg border border-border-default px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-accent-400 hover:text-accent-600 dark:hover:border-accent-500 dark:hover:text-accent-400"
+                className="ui-btn shrink-0 rounded-lg border border-border-default px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-accent-400 hover:text-accent-600 dark:hover:border-accent-500 dark:hover:text-accent-400"
               >
                 {t('copy')}
               </button>
@@ -354,7 +354,7 @@ function ResultCard({
             {status === 'usable' && (
               <Link
                 href={cartCount > 0 ? cartCouponHref(coupon.code) : '/products'}
-                className="inline-flex items-center justify-center rounded-xl bg-accent-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-accent-600"
+                className="ui-btn inline-flex items-center justify-center rounded-xl bg-accent-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-accent-600"
               >
                 {cartCount > 0 ? t('applyInCart') : th('shopNow')} &rarr;
               </Link>
@@ -514,6 +514,7 @@ function Wheel({
           )}
         </svg>
       </motion.div>
+      {/* theme-exempt: the wheel hub is part of the drawing, not a card */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-surface-elevated bg-primary-500 shadow-md" />
       <svg
         viewBox="0 0 24 28"
@@ -715,7 +716,7 @@ function ScratchCard({
       <div
         role="img"
         aria-label={prize && foilGone ? t('scratchCardPrize', { prize: prize.prizeLabel }) : t('scratchCard')}
-        className="relative aspect-[8/5] w-full select-none overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-lg"
+        className="ui-card relative aspect-[8/5] w-full select-none overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-lg"
       >
         <span ref={swatchA} aria-hidden="true" className="absolute h-0 w-0 overflow-hidden text-accent-400" />
         <span ref={swatchB} aria-hidden="true" className="absolute h-0 w-0 overflow-hidden text-accent-600" />
@@ -758,7 +759,7 @@ function ScratchCard({
         <button
           type="button"
           onClick={onReveal}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-default bg-surface-elevated px-5 py-2.5 text-sm font-bold text-foreground shadow-lg transition-colors hover:border-accent-400"
+          className="ui-btn absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-default bg-surface-elevated px-5 py-2.5 text-sm font-bold text-foreground shadow-lg transition-colors hover:border-accent-400"
         >
           {t('reveal')}
         </button>

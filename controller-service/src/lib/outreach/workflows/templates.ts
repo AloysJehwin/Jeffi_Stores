@@ -1,5 +1,5 @@
 import { nodeSpec } from './node-manifest'
-import type { WorkflowGraph, WorkflowNode } from './types'
+import { isMainEdge, type WorkflowGraph, type WorkflowNode } from './types'
 import showcaseWhatsapp from './templates/showcase-whatsapp.json'
 import showcaseCall from './templates/showcase-call.json'
 import reviewAfterDelivery from './templates/review-after-delivery.json'
@@ -30,6 +30,8 @@ import workflowFailureAlerts from './templates/workflow-failure-alerts.json'
 import dailyOpsDigest from './templates/daily-ops-digest.json'
 import newSignupCrmSync from './templates/new-signup-crm-sync.json'
 import supportSlaEscalation from './templates/support-sla-escalation.json'
+import showcaseCallback from './templates/showcase-callback.json'
+import inboundCallRouter from './templates/inbound-call-router.json'
 
 // Builtin starting graphs. Each is an export file (portable.ts, format jeffi-workflow v1) with a `template` block: the
 // category and what the sample needs from an installation. Agents are named by slug in the files; the JSON is imported
@@ -87,7 +89,8 @@ export function detectRequirements(graph: WorkflowGraph): TemplateRequirement[] 
       if (f.kind === 'skill') add('agent', str(v))
       else if (f.kind === 'agents') for (const a of Array.isArray(v) ? v : []) add('agent', str(a))
       else if (f.kind === 'list') add('list', str(v))
-      else if (f.kind === 'workflow') add('workflow', str(v))
+      // A {{template}} picks the workflow at run time (an inbound call router): nothing to install.
+      else if (f.kind === 'workflow') add('workflow', str(v).includes('{{') ? '' : str(v))
       else if (f.kind === 'workflows') for (const w of Array.isArray(v) ? v : []) add('workflow', str(w))
       else if (f.kind === 'template') add('whatsapp_template', str(v))
       else if (f.kind === 'sms_template') add('sms_template', str(v))
@@ -121,7 +124,13 @@ function materialize(file: TemplateFile, ids: TemplateIds): WorkflowGraph {
     const reach = new Set<string>(graph.nodes.filter(n => nodeSpec(n.type)?.trigger).map(n => n.id))
     for (let grew = true; grew; ) {
       grew = false
-      for (const e of graph.edges) if (reach.has(e.from) && !reach.has(e.to)) grew = !!reach.add(e.to)
+      // Main edges carry the run; a sub-node stays while its parent does.
+      for (const e of graph.edges) {
+        if (isMainEdge(e) ? reach.has(e.from) && !reach.has(e.to) : reach.has(e.to) && !reach.has(e.from)) {
+          reach.add(isMainEdge(e) ? e.to : e.from)
+          grew = true
+        }
+      }
     }
     graph.nodes = graph.nodes.filter(n => reach.has(n.id))
     graph.edges = graph.edges.filter(e => reach.has(e.from) && reach.has(e.to))
@@ -160,6 +169,8 @@ const FILES = [
   dailyOpsDigest,
   newSignupCrmSync,
   supportSlaEscalation,
+  showcaseCallback,
+  inboundCallRouter,
 ] as unknown as TemplateFile[]
 
 export const TEMPLATE_FILES: readonly TemplateFile[] = FILES

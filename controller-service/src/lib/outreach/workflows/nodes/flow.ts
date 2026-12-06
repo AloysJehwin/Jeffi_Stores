@@ -5,13 +5,16 @@ import { nextTimeOfDay, parseWhen } from './time'
 import type { NodeExecutor } from './types'
 
 const MAX_DEPTH = 3
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const truthy = (v: unknown) => v !== false && v !== 'false' && v !== 0 && v !== '0'
 const nodeOut = (o: unknown): Record<string, unknown> => (o && typeof o === 'object' ? (o as Record<string, unknown>) : {})
 
 /**
- * Starts another workflow for the same subject. It is started without advancing, so the cron takes it up a moment later,
- * after this run has parked: its 'workflow.finished' event can never arrive before the parent waits. The source_ref's
- * 'sub:' prefix is what makes the engine send that event.
+ * Starts another workflow for the same subject. A waited-for child is started without advancing, so the cron takes it up
+ * a moment later, after this run has parked: its 'workflow.finished' event can never arrive before the parent waits. The
+ * source_ref's 'sub:' prefix is what makes the engine send that event. A child nobody waits for advances at once (an
+ * inbound call handed over must be answered within seconds). A workflow id from a {{template}} must name a published
+ * callable workflow.
  */
 export const flowSubworkflow: NodeExecutor = {
   async execute(ctx) {
@@ -19,12 +22,15 @@ export const flowSubworkflow: NodeExecutor = {
     const workflowId = String(ctx.config.workflowId ?? '').trim()
     if (!workflowId) return failed('no_workflow')
     if (workflowId === ctx.workflow.id) return failed('same_workflow')
+    const templated = String((ctx.node?.config as Record<string, unknown> | undefined)?.workflowId ?? '').includes('{{')
+    if (templated && !UUID.test(workflowId)) return failed('bad_workflow_id')
     const trigger = ctx.run.context.trigger.data ?? {}
     const depth = Number(trigger._depth ?? 0) || 0
     if (depth >= MAX_DEPTH) return failed('too_deep')
     try {
       // A child that declares inputs (trigger.workflow) gets exactly those, checked before it starts; any other child keeps this run's trigger data.
       const contract = await childContract(workflowId)
+      if (templated && !contract) return failed('not_callable')
       let childData: Record<string, unknown> = trigger
       if (contract) {
         const built = buildInputs(contract.inputs, ctx.config.inputs && typeof ctx.config.inputs === 'object' ? (ctx.config.inputs as Record<string, unknown>) : {})
@@ -40,7 +46,7 @@ export const flowSubworkflow: NodeExecutor = {
         dry: !!ctx.run.is_dry,
         sourceRef,
         triggerData: { ...childData, parentRunId: ctx.run.id, _depth: depth + 1 },
-        advance: false,
+        advance: !truthy(ctx.config.wait),
       })
       let runId: string
       if ('skipped' in r) {

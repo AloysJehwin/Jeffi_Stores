@@ -4,6 +4,7 @@ import { SHOWCASE_PAGE_KEY, type ShowcaseBusiness, type ShowcaseFaq, type Showca
 import { cleanStarter, reachText } from '../../showcase/starter'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
 import { cleanAnswers, readRefs } from './brief'
+import { factsText, shownFacts } from './facts'
 import type { StudioAnswers, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
 
@@ -32,7 +33,7 @@ Be specific to this business; never generic.`,
 ${a.tagline ? `Their tagline: ${a.tagline}\n` : ''}${a.about ? `About the business, in their words: ${a.about}\n` : ''}What they do: ${a.sell || '(not given)'}
 Their clients: ${a.audience || '(not given)'}
 Mood: ${a.mood || '(not given)'}
-${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
+${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n` : ''}${a.notes ? `Notes: ${a.notes}\n` : ''}${factsText(a.facts) ? `${factsText(a.facts)}\n` : ''}${references.length ? `Sites they like (their feel only, never their words):\n${references.map(r => `- ${r.url}: ${r.feel} Density ${r.density}${r.imageLed ? ', image-led' : ''}. Sections: ${r.patterns.slice(0, 10).join(', ')}`).join('\n')}` : ''}`,
     { maxTokens: 1200, temperature: 0.6 }
   ).catch(orNull)
   const vocab = Array.isArray(out?.vocabulary) ? out.vocabulary : typeof out?.vocabulary === 'string' ? out.vocabulary.split(',') : []
@@ -55,6 +56,8 @@ ${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n
     contact: a.contact,
     socials: a.socials,
     seed: newSeed(),
+    ...(shownFacts(a.facts) ? { facts: shownFacts(a.facts) } : {}),
+    ...(a.language ? { language: a.language } : {}),
     ...(stockQueries.length ? { stockQueries } : {}),
     kind: 'showcase',
   }
@@ -124,8 +127,8 @@ export async function showcasePictures(b: StudioBrief, max: number): Promise<{ p
               width: 1024,
               height: 1024,
               feature: 'homepage_image',
-              // Site generation always uses the cheapest image model.
-              quality: 'draft',
+              // The opening picture is the one people judge the site by: standard quality. The rest use the cheapest model.
+              quality: i === 0 ? 'standard' : 'draft',
               ref: 'site-studio:showcase-mood',
               skipGallery: true,
             },

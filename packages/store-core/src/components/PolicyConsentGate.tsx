@@ -68,15 +68,15 @@ export default function PolicyConsentGate() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-surface-elevated rounded-2xl shadow-2xl w-full max-w-md max-md:max-h-full max-md:overflow-y-auto p-6 border border-border-default">
-        <h2 className="text-lg font-bold text-foreground mb-1">
+      <div className="ui-raised bg-surface-elevated rounded-2xl shadow-2xl w-full max-w-md max-md:max-h-full max-md:overflow-y-auto p-6 border border-border-default">
+        <h2 className="ui-heading text-lg font-bold text-foreground mb-1">
           {isLegacy ? t('consent.updatedTitle') : t('consent.firstTitle')}
         </h2>
         <p className="text-sm text-foreground-secondary mb-4">
           {isLegacy ? t('consent.updatedBody') : t('consent.firstBody')}
         </p>
 
-        <div className="bg-surface rounded-lg border border-border-default p-3 mb-4 text-xs text-foreground-secondary space-y-2">
+        <div className="ui-card bg-surface rounded-lg border border-border-default p-3 mb-4 text-xs text-foreground-secondary space-y-2">
           <p>{t.rich('consent.collect', { b })}</p>
           <p>{t.rich('consent.why', { b })}</p>
           <p>{t.rich('consent.sharing', { b })}</p>
@@ -102,10 +102,10 @@ export default function PolicyConsentGate() {
         <button
           onClick={submit}
           disabled={!accepted || submitting}
-          className="w-full px-4 py-2.5 bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
+          className="ui-btn w-full px-4 py-2.5 bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
         >
           {submitting && (
-            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
           )}
           {submitting ? t('consent.recording') : t('consent.accept')}
         </button>

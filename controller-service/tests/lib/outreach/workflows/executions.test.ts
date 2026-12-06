@@ -187,20 +187,25 @@ describe('createExecution: what is refused', () => {
     h.isTest.mockImplementation(async (p: string) => p === '+919876543210')
     const bad = { kind: 'rows' as const, rows: [row(), row({ phone: '9876543211' })] }
     const err = await createExecution({ workflowId: 'w1', mode: 'test', source: bad }, actor).catch(e => e)
-    expect(err.message).toBe('Row 2: +919876543211 is not a test number (Settings › Test numbers)')
-    expect(err.rows).toEqual([{ row: 1, missing: [], problems: [], error: '+919876543211 is not a test number (Settings › Test numbers)' }])
-    expect(h.refusal).toHaveBeenCalledTimes(2)
+    expect(err.message).toBe(`Row 2: +919876543211 is not a test number (the workflow's Settings › Test numbers)`)
+    expect(err.rows).toEqual([{ row: 1, missing: [], problems: [], error: `+919876543211 is not a test number (the workflow's Settings › Test numbers)` }])
+    // The test number is never refused, so only the other one is checked.
+    expect(h.refusal).toHaveBeenCalledTimes(1)
     await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: bad }, actor)
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
   })
 
-  it('an opted-out number is refused for a real run, but not for a dry one', async () => {
+  it('an opted-out number is refused for a real run, but not for a dry one or a test number', async () => {
+    h.isTest.mockResolvedValue(false)
     h.refusal.mockResolvedValueOnce('opted_out')
     const err = await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor).catch(e => e)
     expect(err.rows[0].error).toBe('Opted out or suppressed')
     h.refusal.mockResolvedValue('suppressed')
     await createExecution({ workflowId: 'w1', mode: 'test', dry: true, source: { kind: 'rows', rows: [row()] } }, actor)
     expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(1)
+    h.isTest.mockResolvedValue(true)
+    await createExecution({ workflowId: 'w1', mode: 'production', source: { kind: 'rows', rows: [row()] } }, actor)
+    expect(sqlCalls('INSERT INTO workflow_executions')).toHaveLength(2)
   })
 
   it('a test never repeats', async () => {

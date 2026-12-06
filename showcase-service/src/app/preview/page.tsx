@@ -75,6 +75,7 @@ export default async function PreviewPage({ searchParams }: Props) {
 
   return (
     <>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       <link rel="stylesheet" href={googleFontsHref(theme)} />
       <style dangerouslySetInnerHTML={{ __html: css }} />

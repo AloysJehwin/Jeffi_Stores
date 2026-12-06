@@ -39,9 +39,9 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const btnPrimary = 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
-const frame = 'mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
+const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
+const frame = 'ui-card mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
 
 /** Deep links that open a UPI app with the payment filled in, from the status `upiUri`. */
 export function upiAppLinks(upiUri: string, ios: boolean): { key: string; label: string; href: string }[] {
@@ -237,7 +237,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
     </p>
   )
   const errorNote = actionError && (
-    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+    <p role="alert" className="ui-card rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
       {actionError}
     </p>
   )
@@ -298,13 +298,13 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
         <div className="flex items-center justify-between gap-3 border-b border-border-default px-4 py-3 sm:px-6">
           <span className="flex min-w-0 items-center gap-2">
             <UpiMark className="h-6 w-auto shrink-0 text-foreground" />
-            <h1 className="truncate text-sm font-semibold text-foreground">{t('upi.payTitle')}</h1>
+            <h1 className="ui-heading truncate text-sm font-semibold text-foreground">{t('upi.payTitle')}</h1>
           </span>
           {left !== null && (
             <span
               role="timer"
               aria-label={t('upi.timeLeft', { time: clock(left) })}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums ${
+              className={`ui-badge inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums ${
                 low ? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-surface-secondary text-foreground'
               }`}
             >
@@ -330,7 +330,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   type="button"
                   onClick={() => copyVpa(vpa)}
                   aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                  className="ui-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
@@ -340,13 +340,13 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
 
           {phone.mobile && links.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('upi.payWith')}</p>
+              <p className="ui-heading mb-2 text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('upi.payWith')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {links.map(l => (
                   <a
                     key={l.key}
                     href={l.href}
-                    className="flex h-12 min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
+                    className="ui-btn flex h-12 min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
                   >
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${APP_DOT[l.key]}`} aria-hidden />
                     <span className="truncate">{l.key === 'other' ? t('upi.otherApp') : l.label}</span>
@@ -369,7 +369,8 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                 alt={amount && vpa ? t('upi.qrAltAmountPayee', { amount, vpa }) : amount ? t('upi.qrAltAmount', { amount }) : vpa ? t('upi.qrAltPayee', { vpa }) : t('upi.qrAlt')}
                 width={256}
                 height={256}
-                className="h-52 w-52 rounded-lg border border-border-default bg-white p-2 sm:h-64 sm:w-64"
+                // theme-exempt: a QR code needs a white ground to scan
+                className="ui-media h-52 w-52 rounded-lg border border-border-default bg-white p-2 sm:h-64 sm:w-64"
               />
               <p className="text-xs text-foreground-muted">{t('upi.scanHint')}</p>
             </div>
@@ -473,7 +474,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
             placeholder={t('upi.utrPlaceholder')}
             aria-invalid={utrTouched && !utrOk ? true : undefined}
             aria-describedby={`${uid}-utr-hint`}
-            className="h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input h-10 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
           />
           <p id={`${uid}-utr-hint`} className={`text-xs ${utrTouched && !utrOk ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
             {utrTouched && !utrOk ? t('upi.utrInvalid') : t('upi.utrHint')}
@@ -496,7 +497,7 @@ function Panel({ icon, title, children }: { icon: React.ReactNode; title: string
   return (
     <div className={`${frame} space-y-4 p-4 text-center sm:p-8`}>
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">{icon}</div>
-      <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+      <h1 className="ui-heading text-lg font-semibold text-foreground">{title}</h1>
       {children}
     </div>
   )

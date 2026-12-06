@@ -131,5 +131,6 @@ export function withTimeout<T>(p: Promise<T>, ms: number, onTimeout?: () => void
   return Promise.race([p, limit]).finally(() => clearTimeout(timer))
 }
 
-// An error worth trying again: not a send whose delivery is unknown, not a bad configuration.
-export const retryable = (error: string) => !/^(send_unconfirmed|missing_secret|bad_header|invalid_result|unknown_node|node_missing)/.test(error)
+// An error worth trying again: not a send whose delivery is unknown, not a bad configuration, not a refusal that will not change.
+export const retryable = (error: string) =>
+  !/^(send_unconfirmed|missing_secret|bad_header|invalid_result|unknown_node|node_missing|blocked_too_long|dnd|suppressed|opted_out|program_disabled|call_limit|not_test_number|no_recipient)/.test(error)

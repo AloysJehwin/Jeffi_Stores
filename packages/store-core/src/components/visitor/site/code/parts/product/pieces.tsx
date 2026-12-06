@@ -159,7 +159,7 @@ export function DeliveryCheckPart({ policies = true, className }: Cls & { polici
   if (page.isDigital) {
     return (
       <div className={className}>
-        <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-4 text-sm text-foreground-secondary">
+        <div className="ui-card rounded-lg border border-border-default bg-surface-secondary/40 p-4 text-sm text-foreground-secondary">
           {t('delivery.digitalNote')}
         </div>
       </div>

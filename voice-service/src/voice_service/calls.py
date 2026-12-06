@@ -65,6 +65,8 @@ class Call:
     redial_language: str | None = None
     hangup_requested: bool = False
     terminal_sent: bool = False
+    # They called us (CallService.accept_inbound): answered on arrival, no voicemail check, no status callback.
+    inbound: bool = False
     # For tracing a failed call: the provider's last word, who ended the call (caller|agent|system|operator) and why.
     provider_raw: str | None = None
     provider_code: str | None = None

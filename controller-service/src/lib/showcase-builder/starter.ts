@@ -17,12 +17,14 @@ const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').s
 
 // A list already holding something stays as it is.
 const filled = (key: string) => `(CASE WHEN jsonb_typeof(content->'${key}') = 'array' THEN jsonb_array_length(content->'${key}') ELSE 0 END) > 0`
+// Pictures an outreach sketch put there (marked sketch) do not count: the design's own pictures replace them.
+const ownPictures = `(CASE WHEN jsonb_typeof(content->'pictures') = 'array' THEN (SELECT count(*) FROM jsonb_array_elements(content->'pictures') e WHERE e->>'sketch' IS DISTINCT FROM 'true') ELSE 0 END) > 0`
 
 export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrief): Promise<{ services: number; faqs: number; pictures: number }> {
   try {
     const c = site.content
     const wantText = !c.services?.length || !c.faqs?.length
-    const wantPictures = MOOD_PICTURES > 0 && !c.pictures?.length && workViews(c).length < 2
+    const wantPictures = MOOD_PICTURES > 0 && (!c.pictures?.length || c.pictures.every(p => p.sketch)) && workViews(c).length < 2
     const [suggested, moods] = await Promise.all([
       wantText
         ? showcaseStarter(brief, site.business).catch(err => {
@@ -40,7 +42,7 @@ export async function addStarterContent(site: ShowcaseSiteRow, brief: StudioBrie
       `UPDATE showcase_sites SET content = COALESCE(content, '{}'::jsonb)
          || CASE WHEN $2::jsonb IS NULL OR ${filled('services')} THEN '{}'::jsonb ELSE jsonb_build_object('services', $2::jsonb) END
          || CASE WHEN $3::jsonb IS NULL OR ${filled('faqs')} THEN '{}'::jsonb ELSE jsonb_build_object('faqs', $3::jsonb) END
-         || CASE WHEN $4::jsonb IS NULL OR ${filled('pictures')} THEN '{}'::jsonb ELSE jsonb_build_object('pictures', $4::jsonb) END,
+         || CASE WHEN $4::jsonb IS NULL OR ${ownPictures} THEN '{}'::jsonb ELSE jsonb_build_object('pictures', $4::jsonb) END,
          updated_at = now()
        WHERE id = $1`,
       [site.id, fill.services ? JSON.stringify(fill.services) : null, fill.faqs ? JSON.stringify(fill.faqs) : null, pictures.length ? JSON.stringify(pictures) : null]

@@ -9,14 +9,15 @@ export type ArrowsVariant = 'overlay' | 'rail'
 const ARROW: Record<ArrowsVariant, { base: string; prev: string; next: string; icon: string }> = {
   // Glass chevrons over imagery, md and up.
   overlay: {
-    base: 'absolute top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/25 bg-black/30 p-3 text-white backdrop-blur-sm transition-colors hover:bg-black/50 disabled:pointer-events-none disabled:opacity-0 md:inline-flex',
+    // theme-exempt: glass chevrons over photos
+    base: 'ui-btn absolute top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/25 bg-black/30 p-3 text-white backdrop-blur-sm transition-colors hover:bg-black/50 disabled:pointer-events-none disabled:opacity-0 md:inline-flex',
     prev: 'left-4',
     next: 'right-4',
     icon: 'h-5 w-5',
   },
   // Partly outside a row of cards on the page surface, sm and up; 16px out stays inside the page gutter.
   rail: {
-    base: 'hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center rounded-full bg-surface-elevated border border-border-default shadow-sm text-foreground disabled:opacity-0 transition-opacity',
+    base: 'ui-btn hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-11 h-11 items-center justify-center rounded-full bg-surface-elevated border border-border-default shadow-sm text-foreground disabled:opacity-0 transition-opacity',
     prev: 'left-0 -translate-x-4',
     next: 'right-0 translate-x-4',
     icon: 'w-4 h-4',
@@ -75,8 +76,8 @@ export type DotsSize = 'md' | 'sm'
 
 const DOT: Record<DotsTone, Record<DotsSize, [active: string, idle: string]>> = {
   light: {
-    md: ['bg-white w-5 h-2', 'bg-white/35 hover:bg-white/60 w-2 h-2'],
-    sm: ['bg-white w-3 h-1', 'bg-white/40 w-1 h-1'],
+    md: ['bg-white w-5 h-2', 'bg-white/35 hover:bg-white/60 w-2 h-2'], // theme-exempt: white dots over photos
+    sm: ['bg-white w-3 h-1', 'bg-white/40 w-1 h-1'], // theme-exempt: white dots over photos
   },
   brand: {
     // `foreground` is a bare CSS variable, so an opacity modifier on it renders nothing.
@@ -141,8 +142,10 @@ export function Segment({ index, active, progress, onSelect, label }: SegmentPro
   const fill = useTransform(progress, v => (index < active ? 1 : index === active ? v : 0))
   const bar = (
     <span
+      // theme-exempt: white progress bar over photos
       className={`block h-0.5 overflow-hidden rounded-full bg-white/30 ${onSelect ? 'w-full transition-colors group-hover:bg-white/50' : 'flex-1'}`}
     >
+      {/* theme-exempt: white progress fill over photos */}
       <motion.span className="block h-full w-full origin-left bg-white" style={{ scaleX: fill }} />
     </span>
   )

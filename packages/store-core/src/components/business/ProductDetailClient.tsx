@@ -260,7 +260,7 @@ const DeliveryInfo = ({
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
+            className="ui-card flex items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
@@ -279,7 +279,7 @@ const DeliveryInfo = ({
         href="/legal/faq"
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
+        className="ui-card flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
       >
         <svg
           className="w-4 h-4 text-green-600 shrink-0"
@@ -302,13 +302,13 @@ const DeliveryInfo = ({
           {['upi', 'cards', 'netBanking', 'wallets'].map(m => (
             <span
               key={m}
-              className="text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
+              className="ui-badge text-[9px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
             >
               {t(`payment.${m}`)}
             </span>
           ))}
           {isCodAllowed && (
-            <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
+            <span className="ui-badge text-[9px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1 py-0.5 rounded whitespace-nowrap">
               {t('payment.cashOnDelivery')}
             </span>
           )}
@@ -467,12 +467,12 @@ export default function ProductDetailClient({
       {/* Product info column — order-2 on mobile, natural on desktop */}
       <div className="order-2 lg:order-none lg:pl-4 min-w-0">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0">{product.name}</h1>
+          <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0">{product.name}</h1>
           <div className="flex items-center gap-2 shrink-0 mt-1">
             <button
               onClick={handleShare}
               aria-label={t('share')}
-              className="w-10 h-10 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+              className="ui-btn w-10 h-10 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path
@@ -557,7 +557,7 @@ export default function ProductDetailClient({
                   businessDiscountPct: businessDiscountPct > 0 ? businessDiscountPct : undefined,
                 },
               ]}
-              className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
               unitMeta={selectedUnit}
               productUnits={product.product_units ?? []}
             />

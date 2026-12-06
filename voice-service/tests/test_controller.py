@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import Any
 
@@ -86,6 +87,42 @@ async def test_event_4xx_not_retried_and_unknown_type_rejected() -> None:
     assert len(seen) == 1
     with pytest.raises(ValueError):
         await c.post_event("c1", "made_up")
+
+
+async def test_terminal_event_keeps_retrying_in_the_background() -> None:
+    codes = iter([500, 500, 500, 500, 200])
+    c, seen = client(lambda r: httpx.Response(next(codes)))
+    ok = await c.post_event("c1", "ended", {}, attempts=1, backoff_s=0, retry_for_s=5, retry_base_s=0.01)
+    # Not blocked on the retries: the caller gets False now, the event lands later.
+    assert ok is False and len(seen) == 1
+    for _ in range(200):
+        if len(seen) == 5:
+            break
+        await asyncio.sleep(0.01)
+    assert len(seen) == 5
+    await c.aclose()
+
+
+async def test_terminal_retry_gives_up_after_its_window_and_stops_on_4xx() -> None:
+    c, seen = client(lambda r: httpx.Response(503))
+    assert await c.post_event("c1", "error", {}, attempts=1, backoff_s=0, retry_for_s=0.05, retry_base_s=0.01) is False
+    await asyncio.sleep(0.2)
+    n = len(seen)
+    assert n >= 2
+    await asyncio.sleep(0.1)
+    assert len(seen) == n
+    c2, seen2 = client(lambda r: httpx.Response(400))
+    await c2.post_event("c2", "ended", {}, attempts=1, backoff_s=0, retry_for_s=5, retry_base_s=0.01)
+    await asyncio.sleep(0.05)
+    assert len(seen2) == 1
+    await c.aclose()
+
+
+async def test_non_terminal_event_keeps_the_short_retry_only() -> None:
+    c, seen = client(lambda r: httpx.Response(500))
+    assert await c.post_event("c1", "transcript", {}, attempts=3, backoff_s=0) is False
+    await asyncio.sleep(0.05)
+    assert len(seen) == 3
 
 
 def test_transcript_batches() -> None:

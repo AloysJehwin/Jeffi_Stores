@@ -36,6 +36,14 @@ describe('contact.check', () => {
     expect(await contactCheck.execute(ctx({}))).toMatchObject({ port: 'blocked', output: { reason: 'suppressed' } })
   })
 
+  it('a test number is reachable whatever its status, consent or the hour', async () => {
+    h.gate.mockResolvedValue('opted_out')
+    h.window.mockReturnValue(false)
+    const r: any = await contactCheck.execute({ ...ctx({ channel: 'call' }, { handoff_at: '2026-12-01', dnd_status: 'dnd' }), testRecipient: true })
+    expect(r).toMatchObject({ port: 'ok', output: { ok: true, testNumber: true, reasons: [] } })
+    expect(h.gate).not.toHaveBeenCalled()
+  })
+
   it('is blocked for a contact handed to a person', async () => {
     expect(await contactCheck.execute(ctx({}, { handoff_at: '2026-12-01' }))).toMatchObject({ port: 'blocked', output: { reason: 'handed_off' } })
   })

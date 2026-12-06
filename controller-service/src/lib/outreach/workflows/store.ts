@@ -3,6 +3,7 @@ import { getAgent } from '../agent/skill/store'
 import { TOOL_NAMES } from '../agent/catalog'
 import { istDayStart } from '../agent/guards'
 import { outreachPool } from '../db'
+import { normalizePhone } from '../phone'
 import { recordEvent } from '../events'
 import { graphAgentIds, graphListedAgents, triggerNode } from './graph'
 import { resolveAgent } from './nodes/agent-pick'
@@ -101,7 +102,13 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       position: { x: Number(n?.position?.x) || 0, y: Number(n?.position?.y) || 0 },
       ...nodeExtras(n),
     })),
-    edges: edges.map(e => ({ id: String(e?.id ?? ''), from: String(e?.from ?? ''), fromPort: String(e?.fromPort ?? ''), to: String(e?.to ?? '') })),
+    edges: edges.map(e => ({
+      id: String(e?.id ?? ''),
+      from: String(e?.from ?? ''),
+      fromPort: String(e?.fromPort ?? ''),
+      to: String(e?.to ?? ''),
+      ...(e?.kind === 'agent' || e?.kind === 'tool' ? { kind: e.kind } : {}),
+    })),
     ...cleanNotes(g.notes),
   }
 }
@@ -143,6 +150,7 @@ function nodeExtras(n: unknown): Pick<WorkflowNode, 'settings' | 'disabled' | 'p
       settings.retry = { maxAttempts: Math.trunc(Number(r.maxAttempts) || 0), delaySeconds: Math.trunc(Number(r.delaySeconds) || 0), backoff: r.backoff === 'exponential' ? 'exponential' : 'fixed' }
     }
     if (st.timeoutSeconds != null && st.timeoutSeconds !== '') settings.timeoutSeconds = Math.trunc(Number(st.timeoutSeconds) || 0)
+    if (st.maxBlockedMinutes != null && st.maxBlockedMinutes !== '') settings.maxBlockedMinutes = Math.trunc(Number(st.maxBlockedMinutes) || 0)
     if (typeof st.onError === 'string' && (NODE_ON_ERROR as readonly string[]).includes(st.onError)) settings.onError = st.onError as NodeOnError
     if (Object.keys(settings).length) out.settings = settings
   }
@@ -198,6 +206,16 @@ export function cleanSettings(raw: unknown, workflowId?: string): WorkflowSettin
       vars[k] = String(v ?? '').slice(0, 2000)
     }
     if (Object.keys(vars).length) out.variables = vars
+  }
+  if (Array.isArray(raw.testNumbers)) {
+    const nums = new Set<string>()
+    for (const entry of raw.testNumbers) {
+      const n = normalizePhone(entry)
+      if (!n) throw new WorkflowError(`Test numbers need the country code, like +919876543210 (${String(entry).slice(0, 20)})`)
+      nums.add(n)
+    }
+    if (nums.size > 20) throw new WorkflowError('A workflow can have at most 20 test numbers')
+    if (nums.size) out.testNumbers = [...nums]
   }
   return out
 }

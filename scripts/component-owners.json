@@ -1978,6 +1978,7 @@
   "packages/store-core/src/lib/site/studio/context.ts": ["controller","admin"],
   "packages/store-core/src/lib/site/studio/directions.ts": ["controller","admin"],
   "packages/store-core/src/lib/site/studio/element-ai.ts": ["controller","admin"],
+  "packages/store-core/src/lib/site/studio/facts.ts": ["controller","admin"],
   "packages/store-core/src/lib/site/studio/generate.ts": ["controller","admin"],
   "packages/store-core/src/lib/site/studio/index.ts": ["controller"],
   "packages/store-core/src/lib/site/studio/install.ts": ["controller","admin"],

@@ -100,7 +100,8 @@ function Face({
 
 const CtaPill = ({ label, className }: { label: string; className: string }) => (
   <span
-    className={`inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-sm sm:text-sm ${className}`}
+    // theme-exempt: white CTA pill over the photo scrim
+    className={`ui-btn inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-sm sm:text-sm ${className}`}
   >
     {label}
     <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
@@ -115,6 +116,7 @@ export function PromoCard({ surface = 'bg-[#0d0d0d]', ...p }: PromoFaceProps) {
       label={p.label}
       tabIndex={p.tabIndex}
       action={p.action}
+      // theme-exempt: the face carries the focus ring as a box-shadow, which ui-card's shadow would replace
       className={`group relative block h-full w-full overflow-hidden rounded-2xl ${surface} shadow-md transition-[transform,box-shadow] duration-300 ease-out hover:shadow-lg motion-safe:hover:-translate-y-1 motion-reduce:transition-none`}
     >
       {p.backdrop}
@@ -125,7 +127,7 @@ export function PromoCard({ surface = 'bg-[#0d0d0d]', ...p }: PromoFaceProps) {
       <div className="shape-short-tight absolute inset-x-0 bottom-0 flex flex-col items-start p-5 md:p-6">
         {p.badge && (
           <span
-            className={`shape-tiny-hide mb-3 text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded-full ${p.badgeClass || 'bg-primary-500'}`}
+            className={`ui-badge shape-tiny-hide mb-3 text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded-full ${p.badgeClass || 'bg-primary-500'}`}
           >
             {p.badge}
           </span>
@@ -133,7 +135,7 @@ export function PromoCard({ surface = 'bg-[#0d0d0d]', ...p }: PromoFaceProps) {
         {p.eyebrow && (
           <p className="shape-short-hide mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-white/70">{p.eyebrow}</p>
         )}
-        <h3 className="shape-short-title line-clamp-3 text-[clamp(1.25rem,1rem+1vw,1.75rem)] font-black leading-[1.1] tracking-tight text-white">
+        <h3 className="ui-heading shape-short-title line-clamp-3 text-[clamp(1.25rem,1rem+1vw,1.75rem)] font-black leading-[1.1] tracking-tight text-white">
           {p.title}
         </h3>
         {p.sub && <p className="shape-short-hide mt-1.5 line-clamp-2 text-sm leading-snug text-white/75">{p.sub}</p>}
@@ -156,7 +158,7 @@ export function PromoBanner({
   return (
     <Face href={p.href} label={p.label} tabIndex={p.tabIndex} action={p.action} className="group block rounded-2xl">
       <div
-        className={`relative w-full overflow-hidden rounded-2xl ${surface} ${aspectRatio ? 'shape-box' : BANNER_H} shadow-2xl`}
+        className={`ui-card relative w-full overflow-hidden rounded-2xl ${surface} ${aspectRatio ? 'shape-box' : BANNER_H} shadow-2xl`}
         style={aspectRatio ? bannerShape(aspectRatio) : undefined}
       >
         {p.backdrop}
@@ -170,7 +172,7 @@ export function PromoBanner({
         <div className="shape-short-tight absolute inset-x-0 bottom-0 pointer-events-none p-6 sm:p-10 lg:p-14">
           {p.badge && (
             <span
-              className={`shape-tiny-hide inline-block text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded-full mb-3 ${p.badgeClass || 'bg-primary-500'}`}
+              className={`ui-badge shape-tiny-hide inline-block text-white text-[10px] sm:text-xs font-black uppercase tracking-[0.15em] px-3 py-1.5 rounded-full mb-3 ${p.badgeClass || 'bg-primary-500'}`}
             >
               {p.badge}
             </span>
@@ -180,7 +182,7 @@ export function PromoBanner({
               {p.eyebrow}
             </p>
           )}
-          <h3 className="shape-short-title max-w-2xl font-black text-white leading-[1.05] tracking-tight text-[clamp(1.75rem,4.4vw,3.75rem)]">
+          <h3 className="ui-heading shape-short-title max-w-2xl font-black text-white leading-[1.05] tracking-tight text-[clamp(1.75rem,4.4vw,3.75rem)]">
             {p.title}
           </h3>
           {p.sub && <p className="shape-short-hide mt-2 max-w-md leading-relaxed text-white/80 text-sm sm:text-base">{p.sub}</p>}
@@ -203,7 +205,7 @@ export function PromoHeading({ eyebrow, title }: { eyebrow?: string | null; titl
   return (
     <div className="mb-5 md:mb-7 px-1">
       {eyebrow && <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{eyebrow}</p>}
-      {title && <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title}</h2>}
+      {title && <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title}</h2>}
     </div>
   )
 }

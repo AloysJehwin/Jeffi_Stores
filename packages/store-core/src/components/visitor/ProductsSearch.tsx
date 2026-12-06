@@ -191,7 +191,7 @@ export default function ProductsSearch({
             }}
             placeholder={t('placeholder')}
             autoComplete="off"
-            className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
           />
           {loading && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -201,20 +201,20 @@ export default function ProductsSearch({
         </div>
         <button
           type="submit"
-          className="mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+          className="ui-btn mt-2 w-full bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
         >
           {tc('actions.search')}
         </button>
       </form>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-surface-elevated rounded-xl shadow-xl border border-border-default z-50 overflow-hidden">
+        <div className="ui-raised absolute left-0 right-0 top-full mt-1 bg-surface-elevated rounded-xl shadow-xl border border-border-default z-50 overflow-hidden">
           <div className="max-h-72 overflow-y-auto" role="listbox">
             {hasResults ? (
               <div className="py-1">
                 {categories.length > 0 && (
                   <>
-                    <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                    <p className="ui-heading px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                       {t('categories')}
                     </p>
                     {categories.map((cat, idx) => (
@@ -249,7 +249,7 @@ export default function ProductsSearch({
 
                 {brands.length > 0 && (
                   <>
-                    <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                    <p className="ui-heading px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                       {t('brands')}
                     </p>
                     {brands.map((brand, idx) => (
@@ -276,7 +276,7 @@ export default function ProductsSearch({
 
                 {products.length > 0 && (
                   <>
-                    <p className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+                    <p className="ui-heading px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                       {t('products')}
                     </p>
                     {products.map((product, idx) => {

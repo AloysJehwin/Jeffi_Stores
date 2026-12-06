@@ -97,6 +97,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.error': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.schedule': { config: { mode: 'daily', time: '09:00' }, happy: out('out'), trigger: { scheduledFor: '2026-12-05T03:30:00.000Z', firedAt: '2026-12-05T03:30:05.000Z', timezone: 'Asia/Kolkata' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.call': { config: {}, happy: out('out'), trigger: { callId: '55555555-5555-4555-8555-555555555555', from: '+919800000001', to: '', provider: 'exotel', contact: { id: 'c1', known: true }, lastCall: null }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.message': { config: { match: 'contains', pattern: 'hello' }, happy: out('out'), trigger: { text: 'hello there', messageId: 'wamid.1', hasMedia: false, buttonId: null }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'wait.webhook': {
     config: { timeoutMinutes: 30 },
@@ -154,6 +155,15 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     resume: { event: ev('call.ended', { callId: 'call1', answered: true }), port: 'answered' },
     // Outside the calling window the dialler reschedules (the run waits, blocked); inside it the call is placed (voice client mocked) and it waits for the end.
     e2e: { agents: true, outcomes: portOut('failed', 'no_answer'), status: ['waiting', 'completed'] },
+  },
+
+  'call.answer': {
+    config: { callId: '55555555-5555-4555-8555-555555555555', skillId: IDS.agent },
+    happy: { kind: 'wait' },
+    prior: { callId: '55555555-5555-4555-8555-555555555555', jobId: 'job1' },
+    resume: { event: ev('call.ended', { callId: '55555555-5555-4555-8555-555555555555', answered: true }), port: 'answered' },
+    // No inbound call row under that id in the test DB: the node leaves by failed (no_inbound_call) and dials nothing.
+    e2e: { agents: true, outcomes: portOut('failed'), status: ['completed'] },
   },
 
   'wait.reply': {

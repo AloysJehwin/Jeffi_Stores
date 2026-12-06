@@ -68,6 +68,7 @@ def service_env() -> dict[str, str]:
             env[k] = files[k]
     env.setdefault("PORT", "8091")
     env.setdefault("CONTROLLER_URL", "http://localhost:3013")
+    env.setdefault("VOICE_SESSION_TIMEOUT_S", "20")  # next dev compiles the session route on its first call
     env.setdefault("TELEPHONY_PROVIDER", "twilio")
     env.setdefault("ANTHROPIC_IDENTITY_TOKEN_FILE", str(TOKEN_FILE))
     env.setdefault("VOICE_WS_KEY", secrets.token_urlsafe(24))

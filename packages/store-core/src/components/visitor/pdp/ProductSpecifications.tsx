@@ -23,7 +23,7 @@ const HANDLING: Record<HandlingFlag, { Icon: LucideIcon; tone: string }> = {
 }
 
 const CHIP =
-  'px-2 py-1 rounded-md text-xs font-medium bg-surface-secondary border border-border-default text-foreground'
+  'ui-badge px-2 py-1 rounded-md text-xs font-medium bg-surface-secondary border border-border-default text-foreground'
 
 function RowValue({ row }: { row: SpecRow }) {
   if (row.chips?.length) {
@@ -53,8 +53,8 @@ export default function ProductSpecifications({ product }: { product: SpecSource
   if (groups.length === 0 && handling.length === 0) return null
 
   return (
-    <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
-      <h2 className="text-xl font-bold text-foreground mb-6">{t('title')}</h2>
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('title')}</h2>
 
       <div className="space-y-6">
         {handling.length > 0 && (
@@ -64,7 +64,7 @@ export default function ProductSpecifications({ product }: { product: SpecSource
               return (
                 <li
                   key={flag}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${tone}`}
+                  className={`ui-badge inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${tone}`}
                 >
                   <Icon aria-hidden="true" className="w-3.5 h-3.5" />
                   {/* i18n-keys: storefront.product.specs.flags.* */}
@@ -77,7 +77,7 @@ export default function ProductSpecifications({ product }: { product: SpecSource
 
         {groups.map((group, i) => (
           <div key={group.id} className={i > 0 ? 'border-t border-border-default pt-6' : undefined}>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-3">{group.title}</h3>
+            <h3 className="ui-heading text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-3">{group.title}</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-4">
               {group.rows.map((row, j) => (
                 <div key={`${row.label}:${j}`}>

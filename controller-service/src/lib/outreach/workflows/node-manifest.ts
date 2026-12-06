@@ -6,6 +6,7 @@ import { CONNECTOR_NODES } from './node-manifest/connectors'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { FLOW_NODES } from './node-manifest/flow'
+import { INBOUND_NODES } from './node-manifest/inbound'
 import { INTEGRATION_NODES } from './node-manifest/integration'
 import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
@@ -20,6 +21,7 @@ import { TRIGGER_NODES } from './node-manifest/triggers'
 import { VOICE_NODES } from './node-manifest/voice'
 import { WAIT_NODES } from './node-manifest/wait'
 import { WEBHOOK_NODES } from './node-manifest/webhook'
+import { ATTACH_NODES } from './node-manifest/attach'
 
 // Every node type a workflow can use: palette, inspector form, ports and validation read this; the engine maps each
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
@@ -32,6 +34,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...TRIGGER_NODES,
   ...MESSAGE_NODES,
   ...VOICE_NODES,
+  ...INBOUND_NODES,
   ...WAIT_NODES,
   ...LOGIC_NODES,
   ...FLOW_NODES,
@@ -49,6 +52,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...CALLABLE_NODES,
   ...WEBHOOK_NODES,
   ...RUN_META_NODES,
+  ...ATTACH_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

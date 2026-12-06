@@ -149,7 +149,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     !fromUrl || authLoading || (user && cartItems.length > 0) ? null : (
       <div
         role="status"
-        className="mb-4 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-4 py-3 text-sm text-foreground-secondary"
+        className="ui-card mb-4 rounded-lg border border-dashed border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 px-4 py-3 text-sm text-foreground-secondary"
       >
         {user ? (
           <>{urlCode ? t.rich('cartScreen.coupon.savedCode', { code: urlCode, b: codeTag }) : t('cartScreen.coupon.savedYour')}</>

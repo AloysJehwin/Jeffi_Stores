@@ -10,11 +10,11 @@ import { AccountNavBar } from '@/components/visitor/AccountSidebar'
 
 type Portal = 'store' | 'business'
 
-const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
-const TILE = 'bg-surface-elevated rounded-xl border border-border-default'
-const XCARD = 'bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
-const PILL_ON = 'px-3 py-1 rounded-full text-xs font-medium bg-accent-500 text-white'
-const PILL = 'px-3 py-1 rounded-full text-xs font-medium bg-surface-elevated border border-border-default text-foreground-secondary'
+const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
+const TILE = 'ui-card bg-surface-elevated rounded-xl border border-border-default'
+const XCARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
+const PILL_ON = 'ui-badge px-3 py-1 rounded-full text-xs font-medium bg-accent-500 text-white'
+const PILL = 'ui-badge px-3 py-1 rounded-full text-xs font-medium bg-surface-elevated border border-border-default text-foreground-secondary'
 
 export function AccountHeader({ portal = 'store' }: { portal?: Portal }) {
   return portal === 'business' ? <BusinessAccountMobileHeader /> : <AccountMobileHeader />
@@ -45,7 +45,9 @@ function Frame({ portal, label, className, children }: { portal: Portal; label: 
 
 function HeroStat({ label, wide }: { label: string; wide?: boolean }) {
   return (
+    // theme-exempt: translucent white tint on the brand-filled hero
     <div className="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-center">
+      {/* theme-exempt: same tint */}
       <span aria-hidden className={`sk block rounded bg-white/25 h-5 mx-auto ${wide ? 'w-14' : 'w-8'}`} />
       <p className="text-[10px] text-white/70 mt-1">{label}</p>
     </div>
@@ -121,11 +123,15 @@ export function AccountHomeSkeleton({ portal = 'store' }: { portal?: Portal }) {
     <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('loading')}>
       <div className="bg-gradient-to-br from-accent-600 to-accent-500 dark:from-accent-700 dark:to-accent-600 px-4 pt-8 pb-14 lg:hidden">
         <div className="flex items-center gap-4">
+          {/* theme-exempt: translucent white tints on the brand-filled hero */}
           <span aria-hidden className="sk block w-16 h-16 rounded-2xl bg-white/20 flex-shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
+            {/* theme-exempt: same tints */}
             <span aria-hidden className="sk block rounded bg-white/25 h-5 w-40" />
+            {/* theme-exempt: same tints */}
             <span aria-hidden className="sk block rounded bg-white/20 h-4 w-48 max-w-full" />
           </div>
+          {/* theme-exempt: same tints */}
           <span className="flex-shrink-0 w-8 h-8 rounded-xl bg-white/10" />
         </div>
         <div className="grid grid-cols-3 gap-2 mt-5">
@@ -356,7 +362,7 @@ export function AddressesSkeleton({ portal = 'store' }: { portal?: Portal }) {
     <Frame portal={portal} label={t('loading')} className="pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <Pills labels={[t('all'), t('shipping'), t('billing')]} />
-        <span className="px-5 py-2 bg-accent-600 text-white rounded-lg font-semibold text-sm">{t('addNew')}</span>
+        <span className="ui-btn px-5 py-2 bg-accent-600 text-white rounded-lg font-semibold text-sm">{t('addNew')}</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {Array.from({ length: 2 }).map((_, i) => (
@@ -369,7 +375,7 @@ export function AddressesSkeleton({ portal = 'store' }: { portal?: Portal }) {
               <Sk className="h-4 w-28 mt-2" />
             </div>
             <div className="flex gap-2">
-              <span className="px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg text-sm font-medium">{tc('actions.edit')}</span>
+              <span className="ui-btn px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg text-sm font-medium">{tc('actions.edit')}</span>
               <span className="px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg text-sm font-medium">
                 {tc('actions.delete')}
               </span>
@@ -578,7 +584,7 @@ export function ReferralsBodySkeleton() {
       <div className="min-w-0 space-y-4 lg:col-span-2">
         <div className="rounded-xl border border-border-default shadow-sm bg-gradient-to-br from-accent-100 to-accent-50 dark:from-accent-900/40 dark:to-accent-800/20 p-4 sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">{t('eyebrow')}</p>
-          <span aria-hidden className="sk block rounded bg-white/60 dark:bg-white/10 h-7 w-72 max-w-full mt-2" />
+          <span aria-hidden className="sk block rounded bg-surface-elevated opacity-60 h-7 w-72 max-w-full mt-2" />
           <p className="mt-2 text-sm text-foreground-secondary">
             {t('subtitle')}
           </p>
@@ -592,7 +598,7 @@ export function ReferralsBodySkeleton() {
             <span className="inline-flex items-center justify-center px-3 py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium">
               WhatsApp
             </span>
-            <span className="inline-flex items-center justify-center px-3 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium">
+            <span className="ui-btn inline-flex items-center justify-center px-3 py-2.5 rounded-lg bg-accent-500 text-white text-sm font-medium">
               {t('share')}
             </span>
           </div>

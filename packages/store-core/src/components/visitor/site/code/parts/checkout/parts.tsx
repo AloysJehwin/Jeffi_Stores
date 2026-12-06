@@ -73,11 +73,11 @@ export function AddressFormPart({ className, demo = false }: { className?: strin
     <div className={className}>
       <div className="flex justify-between items-center mb-4">
         {/* i18n-ignore */}
-        <h2 className="text-xl font-bold text-foreground">Delivery Address</h2>
+        <h2 className="ui-heading text-xl font-bold text-foreground">Delivery Address</h2>
         {/* i18n-ignore */}
         <span className="text-accent-600 dark:text-accent-400 text-sm font-medium">Change</span>
       </div>
-      <div className="bg-surface p-4 rounded-lg">
+      <div className="ui-card bg-surface p-4 rounded-lg">
         <p className="font-semibold text-foreground">{DEMO_ADDRESS.name}</p>
         <p className="text-foreground-secondary mt-2">{DEMO_ADDRESS.line1}</p>
         <p className="text-foreground-secondary">{DEMO_ADDRESS.city}</p>
@@ -115,8 +115,8 @@ export function DeliveryOptionsPart({ notes = true, className, demo = false }: {
         ) : (
           <div className="mt-4">
             {/* i18n-ignore */}
-            <h2 className="text-xl font-bold text-foreground mb-4">Order Notes (Optional)</h2>
-            <div className="w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
+            <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Order Notes (Optional)</h2>
+            <div className="ui-input w-full h-24 px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
               {/* i18n-ignore */}
               Any special instructions or requests...
             </div>
@@ -147,14 +147,14 @@ export function OrderSummaryPart({ items = true, className, demo = [] }: { items
         <div className="space-y-4 mb-6">
           {demo.map(l => (
             <div key={l.id} className="flex gap-4 pb-4 border-b border-border-default last:border-b-0">
-              <div className="w-20 h-20 bg-surface-secondary rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
+              <div className="ui-media w-20 h-20 bg-surface-secondary rounded-lg overflow-hidden flex-shrink-0 border border-border-default">
                 {l.image && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={l.image} alt={l.name} className="w-full h-full object-cover" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-foreground">{l.name}</h3>
+                <h3 className="ui-heading font-semibold text-foreground">{l.name}</h3>
                 <p className="text-sm text-foreground-secondary mt-1">
                   {money(l.price)} × {l.qty}
                 </p>
@@ -176,7 +176,7 @@ export function CheckoutCoupon({ c, className }: { c: CheckoutParts; className?:
   if (c.couponCode && c.discountAmount > 0)
     return (
       <div className={className}>
-        <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
+        <div className="ui-card flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg px-3 py-2">
           <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: c.couponCode })}</p>
           <span className="text-sm font-medium text-green-700 dark:text-green-400">−{money(c.discountAmount)}</span>
         </div>
@@ -225,7 +225,7 @@ export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
   return (
     <div data-payment-step aria-hidden>
       {/* i18n-ignore */}
-      <h2 className="text-xl font-bold text-foreground mb-4">Payment Method</h2>
+      <h2 className="ui-heading text-xl font-bold text-foreground mb-4">Payment Method</h2>
       <div className="space-y-3">
         {['UPI', 'Cards, netbanking and wallets', 'Cash on delivery'].map((label, i) => (
           <div key={label} className={`flex items-center gap-3 rounded-lg border px-4 py-3 ${i === 0 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20' : 'border-border-default'}`}>
@@ -234,7 +234,7 @@ export function PaymentStepPart({ demo = [] }: { demo?: DemoLine[] }) {
           </div>
         ))}
       </div>
-      <span className="mt-6 w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center justify-center">
+      <span className="ui-btn mt-6 w-full bg-accent-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center justify-center">
         {total > 0 ? `Pay ${money(total)}` : 'Place Order'}
       </span>
     </div>

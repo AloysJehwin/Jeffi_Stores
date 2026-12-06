@@ -14,7 +14,7 @@ export default function CartInsightPanel({ items }: { items: CartLine[] }) {
   if (!enabled || off || !text) return null
 
   return (
-    <div className="flex items-start gap-2.5 px-4 py-3 mt-4 mb-4 bg-surface-elevated rounded-xl border border-border-default">
+    <div className="ui-card flex items-start gap-2.5 px-4 py-3 mt-4 mb-4 bg-surface-elevated rounded-xl border border-border-default">
       <svg
         className="w-4 h-4 text-accent-500 flex-shrink-0 mt-0.5"
         fill="none"

@@ -1,0 +1,346 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "showcase-callback",
+    "name": "Showcase callback",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Phone call step's \"When they call back\".",
+    "category": "Sales",
+    "trigger": "trigger.workflow",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "showcase-offer"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Showcase callback",
+    "description": "Answers a lead who calls back after a showcase call. An \"Inbound call router\" hands the call over with its call id; the showcase agent picks up where the first call left off and can start the preview, make changes, put the site live or book another time. Link it from a Phone call step's \"When they call back\".",
+    "settings": {
+      "alertOnFailure": true,
+      "runTimeoutMinutes": 180
+    },
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.workflow",
+          "label": "Called back",
+          "config": {
+            "inputs": [
+              {
+                "name": "callId",
+                "label": "Incoming call",
+                "type": "text",
+                "required": true,
+                "description": "The call to answer, handed over by the workflow that took it."
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "answer",
+          "type": "call.answer",
+          "label": "Answer the call",
+          "config": {
+            "callId": "{{trigger.data.callId}}",
+            "skillId": "showcase-offer",
+            "exits": "classic",
+            "context": {},
+            "timeoutMinutes": 60
+          },
+          "position": {
+            "x": 260,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_answer",
+          "type": "agent.voice",
+          "label": "Showcase agent",
+          "config": {
+            "skillId": "showcase-offer",
+            "greeting": "Hello, thanks for calling us back. How can I help?",
+            "instruction": "They are calling back after we called them about a free website preview for their business. Use getSiteStatus to see where things stand before you promise anything. If they want the preview, confirm the business name and call startPreview; make changes they ask for with requestChange, and put the site live with publishSite once they agree. If they want another time, book it with scheduleCallback. Before the call ends, record how it went with markOutcome.",
+            "maxToolCallsPerTurn": 3
+          },
+          "position": {
+            "x": 260,
+            "y": 520
+          }
+        },
+        {
+          "id": "talked",
+          "type": "end",
+          "config": {
+            "outcome": "talked"
+          },
+          "position": {
+            "x": 520,
+            "y": 160
+          }
+        },
+        {
+          "id": "hung_up",
+          "type": "end",
+          "config": {
+            "outcome": "caller_hung_up"
+          },
+          "position": {
+            "x": 520,
+            "y": 300
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "config": {
+            "title": "Returning call not answered",
+            "message": "A lead called back and the call could not be taken: {{nodes.answer.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 520,
+            "y": 440
+          }
+        },
+        {
+          "id": "failed",
+          "type": "end",
+          "config": {
+            "outcome": "not_answered"
+          },
+          "position": {
+            "x": 780,
+            "y": 440
+          }
+        },
+        {
+          "id": "agent_answer_getSiteStatus",
+          "type": "tool.getSiteStatus",
+          "config": {},
+          "position": {
+            "x": -600,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_recordConsent",
+          "type": "tool.recordConsent",
+          "config": {},
+          "position": {
+            "x": -410,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_startPreview",
+          "type": "tool.startPreview",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "One moment, I am setting up your preview."
+          },
+          "position": {
+            "x": -220,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_addDetails",
+          "type": "tool.addDetails",
+          "config": {},
+          "position": {
+            "x": -30,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_setAccountEmail",
+          "type": "tool.setAccountEmail",
+          "config": {},
+          "position": {
+            "x": 160,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_requestChange",
+          "type": "tool.requestChange",
+          "config": {},
+          "position": {
+            "x": 350,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_publishSite",
+          "type": "tool.publishSite",
+          "config": {
+            "timeoutSeconds": 30,
+            "filler": "Putting it live now, one moment."
+          },
+          "position": {
+            "x": 540,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_sendLink",
+          "type": "tool.sendLink",
+          "config": {},
+          "position": {
+            "x": 730,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_scheduleCallback",
+          "type": "tool.scheduleCallback",
+          "config": {},
+          "position": {
+            "x": 920,
+            "y": 720
+          }
+        },
+        {
+          "id": "agent_answer_markOutcome",
+          "type": "tool.markOutcome",
+          "config": {},
+          "position": {
+            "x": 1110,
+            "y": 720
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>answer",
+          "from": "start",
+          "fromPort": "out",
+          "to": "answer"
+        },
+        {
+          "id": "agent_answer.agent>answer",
+          "from": "agent_answer",
+          "fromPort": "agent",
+          "to": "answer",
+          "kind": "agent"
+        },
+        {
+          "id": "agent_answer_getSiteStatus.tool>agent_answer",
+          "from": "agent_answer_getSiteStatus",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_recordConsent.tool>agent_answer",
+          "from": "agent_answer_recordConsent",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_startPreview.tool>agent_answer",
+          "from": "agent_answer_startPreview",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_addDetails.tool>agent_answer",
+          "from": "agent_answer_addDetails",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_setAccountEmail.tool>agent_answer",
+          "from": "agent_answer_setAccountEmail",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_requestChange.tool>agent_answer",
+          "from": "agent_answer_requestChange",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_publishSite.tool>agent_answer",
+          "from": "agent_answer_publishSite",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_sendLink.tool>agent_answer",
+          "from": "agent_answer_sendLink",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_scheduleCallback.tool>agent_answer",
+          "from": "agent_answer_scheduleCallback",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "agent_answer_markOutcome.tool>agent_answer",
+          "from": "agent_answer_markOutcome",
+          "fromPort": "tool",
+          "to": "agent_answer",
+          "kind": "tool"
+        },
+        {
+          "id": "answer.answered>talked",
+          "from": "answer",
+          "fromPort": "answered",
+          "to": "talked"
+        },
+        {
+          "id": "answer.no_answer>hung_up",
+          "from": "answer",
+          "fromPort": "no_answer",
+          "to": "hung_up"
+        },
+        {
+          "id": "answer.failed>alert",
+          "from": "answer",
+          "fromPort": "failed",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>failed",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "failed"
+        },
+        {
+          "id": "alert.error>failed",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "failed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "showcase-offer"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

@@ -37,7 +37,7 @@ export default function ReviewSummaryLink({ summary, className = '' }: { summary
         className="group inline-flex items-center gap-2 text-sm rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         <span className="relative inline-flex" aria-hidden="true">
-          <StarRow className="text-gray-300 dark:text-gray-600" />
+          <StarRow className="text-border-default" />
           <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill}%` }}>
             <StarRow className="text-yellow-400" />
           </span>

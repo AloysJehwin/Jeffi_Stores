@@ -30,10 +30,10 @@ function gridFor(props: Record<string, unknown>, fallback: string) {
 function Empty({ basePath, text }: { basePath: string; text: string }) {
   const t = useTranslations('storefront.listing')
   return (
-    <div className="col-span-full bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
-      <h3 className="text-xl font-semibold text-foreground mb-2">{t('noProductsFound')}</h3>
+    <div className="ui-card col-span-full bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
+      <h3 className="ui-heading text-xl font-semibold text-foreground mb-2">{t('noProductsFound')}</h3>
       <p className="text-foreground-secondary mb-6">{text}</p>
-      <Link href={basePath} className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+      <Link href={basePath} className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
         {t('clearFilters')}
       </Link>
     </div>
@@ -84,7 +84,7 @@ async function previewResults(ctx: RenderCtx, props: Record<string, unknown>): P
   )
 }
 
-const CHIP = 'inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
+const CHIP = 'ui-btn inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
 
 /** Off a listing page: what Filters, SortMenu and ResultCount look like. */
 export async function renderListingPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {

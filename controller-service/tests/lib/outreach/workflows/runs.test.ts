@@ -61,7 +61,7 @@ beforeEach(() => {
   h.suppressed.mockResolvedValue(false)
   h.advance.mockResolvedValue({ status: 'waiting' })
   h.refusal.mockResolvedValue(null)
-  h.isTest.mockResolvedValue(true)
+  h.isTest.mockResolvedValue(false)
   h.upsert.mockImplementation(async (phone: string) => ({ ...CONTACT, phone }))
 })
 
@@ -125,7 +125,26 @@ describe('startRun: a contact subject', () => {
     addWorkflow(g([node('t', 'trigger.manual')]), { status: 'draft' })
     h.query.mockResolvedValueOnce({ rows: [insertRow({ source: 'test' })] })
     expect(await startRun({ workflowId: 'w1', subject, source: 'test' })).toHaveProperty('run')
+  })
+
+  it("a test number (the workflow's list or the program's) skips the opt-out check and replaces an open run", async () => {
+    addWorkflow(g([node('t', 'trigger.manual')]), { settings: { testNumbers: [PHONE] } })
+    h.getContact.mockResolvedValue({ ...CONTACT, opted_out_at: '2026-12-01', status: 'not_interested' })
+    let n = 0
+    h.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('INSERT INTO workflow_runs')) return { rows: n++ === 0 ? [] : [insertRow({ id: 'new' })] }
+      if (String(sql).includes('(is_test OR $3) AND status')) return { rows: [{ id: 'old' }] }
+      if (String(sql).includes("SET status = 'cancelled'")) return { rows: [insertRow({ id: 'old', status: 'cancelled', prior_wait: null })] }
+      return { rows: [] }
+    })
+    const r: any = await startRun({ workflowId: 'w1', subject, source: 'manual' })
+    expect(r.run.id).toBe('new')
+    expect(h.query.mock.calls.find(c => String(c[0]).includes('(is_test OR $3) AND status'))![1]).toEqual(['w1', 'c1', true])
     expect(h.isTest).not.toHaveBeenCalled()
+    addWorkflow(g([node('t', 'trigger.manual')]))
+    h.isTest.mockResolvedValue(true)
+    n = 0
+    expect(await startRun({ workflowId: 'w1', subject, source: 'manual' })).toHaveProperty('run')
   })
 
   it('a test run is not allowed on an unpublished workflow, unless it names a version', async () => {
@@ -182,10 +201,10 @@ describe('startRun: a phone subject', () => {
     expect(h.upsert).not.toHaveBeenCalled()
     h.query.mockResolvedValueOnce({ rows: [insertRow()] })
     expect(await startRun({ workflowId: 'w1', subject: phoneSubject(), source: 'manual', isTest: true, dry: true })).toHaveProperty('run')
-    expect(h.isTest).toHaveBeenCalledTimes(1)
   })
 
   it('overwrites the recipient display only for a non-dry test', async () => {
+    h.isTest.mockResolvedValue(true)
     h.query.mockResolvedValue({ rows: [insertRow()] })
     await startRun({ workflowId: 'w1', subject: phoneSubject(), source: 'manual', isTest: true })
     expect(h.upsert).toHaveBeenLastCalledWith(PHONE, expect.objectContaining({ overwrite: true }))
@@ -202,17 +221,18 @@ describe('startRun: a phone subject', () => {
   })
 
   it('a new test replaces the older open test run of the same number, once', async () => {
+    h.isTest.mockResolvedValue(true)
     let n = 0
     h.query.mockImplementation(async (sql: string) => {
       if (String(sql).includes('INSERT INTO workflow_runs')) return { rows: n++ === 0 ? [] : [insertRow({ id: 'new' })] } // the first hits the open-run index
-      if (String(sql).includes('is_test AND status')) return { rows: [{ id: 'old' }] }
+      if (String(sql).includes('(is_test OR $3) AND status')) return { rows: [{ id: 'old' }] }
       if (String(sql).includes("SET status = 'cancelled'")) return { rows: [insertRow({ id: 'old', status: 'cancelled', prior_wait: null })] }
       return { rows: [] }
     })
     const r: any = await startRun({ workflowId: 'w1', subject: phoneSubject(), source: 'manual', isTest: true, executionId: 'e1', sourceRef: 'exec:e1:0' })
     expect(r.run.id).toBe('new')
     expect(inserts()).toHaveLength(2)
-    expect(h.query.mock.calls.find(c => String(c[0]).includes('is_test AND status'))![1]).toEqual(['w1', 'c1'])
+    expect(h.query.mock.calls.find(c => String(c[0]).includes('(is_test OR $3) AND status'))![1]).toEqual(['w1', 'c1', true])
     expect(h.query.mock.calls.find(c => String(c[0]).includes("SET status = 'cancelled'"))![1]).toEqual(['old', 'replaced_by_new_test'])
   })
 
@@ -221,6 +241,7 @@ describe('startRun: a phone subject', () => {
     expect(await startRun({ workflowId: 'w1', subject: phoneSubject(), source: 'manual' })).toEqual({ skipped: 'already_running' })
     expect(inserts()).toHaveLength(1)
     h.query.mockReset()
+    h.isTest.mockResolvedValue(true)
     h.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] })
     expect(await startRun({ workflowId: 'w1', subject: phoneSubject(), source: 'manual', isTest: true })).toEqual({ skipped: 'already_running' })
     expect(inserts()).toHaveLength(1)

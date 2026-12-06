@@ -152,3 +152,11 @@ describe('validateGraph: trigger inputs and the run phone', () => {
     expect(v.errors).toEqual([])
   })
 })
+
+describe('validateGraph: maxBlockedMinutes', () => {
+  const withSetting = (v: unknown) => g([n('t', 'trigger.manual'), { ...n('w', 'whatsapp.text', { text: 'hi' }), settings: { maxBlockedMinutes: v as number } }, n('x', 'end', {})], [e('t', 'out', 'w'), e('w', 'ok', 'x')])
+  it('takes 1 to 43200 whole minutes', () => {
+    expect(msgs(validateGraph(withSetting(1440)))).not.toContain('The longest hold-back must be 1 to 43200 minutes')
+    for (const bad of [0, -5, 43201, 1.5]) expect(msgs(validateGraph(withSetting(bad)))).toContain('The longest hold-back must be 1 to 43200 minutes')
+  })
+})

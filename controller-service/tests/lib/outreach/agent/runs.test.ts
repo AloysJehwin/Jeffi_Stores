@@ -89,6 +89,14 @@ describe('runs', () => {
     expect(sqls()[1]).not.toContain('kind = $3')
   })
 
+  it('cancelJobTasks cancels only the pending tasks of the job\'s runs', async () => {
+    h.query.mockResolvedValueOnce({ rows: [], rowCount: 1 })
+    expect(await runs.cancelJobTasks('j1', 'job_completed')).toBe(1)
+    expect(sqls()[0]).toContain('run_id IN (SELECT id FROM outreach_agent_runs WHERE job_id = $1)')
+    expect(sqls()[0]).not.toContain('contact_id')
+    expect(h.query.mock.calls[0][1]).toEqual(['j1', JSON.stringify({ reason: 'job_completed' })])
+  })
+
   it('claimDueTasks claims with SKIP LOCKED and returns them due-first', async () => {
     h.query.mockResolvedValueOnce({ rows: [{ id: 'b', due_at: '2026-11-27T07:00:00Z' }, { id: 'a', due_at: '2026-11-27T05:00:00Z' }] })
     const t = await runs.claimDueTasks(NOW, 5)

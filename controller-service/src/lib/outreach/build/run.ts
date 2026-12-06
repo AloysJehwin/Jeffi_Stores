@@ -3,6 +3,7 @@ import { AI_UNAVAILABLE_MESSAGE } from '@/lib/site/ai-status'
 import { getShowcaseById, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { runShowcaseBuild } from '@controller/lib/showcase-builder/build'
+import { qaShowcasePage } from '@controller/lib/showcase-builder/qa'
 import { copyStudioPage, publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { detailsAnswers, startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { runPageRebuild } from '@controller/lib/site-studio/build'
@@ -16,6 +17,7 @@ import { recordEvent } from '../events'
 import { briefHash, readBrief, studioAnswersOf } from './brief'
 import { finishRun, readBuild, withContact, writeExtra } from './state'
 import { directionOf, pickTheme, wornTheme } from './sketch'
+import { contactFacts, factStatsOf, studioFactsOf, writeFactStats } from './facts'
 
 // The full generation, run in the background while the call goes on (never awaited by a tool). It is the studio's own
 // Showcase generation, the ecom studio's own: the first is the site's free one (runShowcaseBuild: claimed, counted,
@@ -67,7 +69,12 @@ async function runOnce(contactId: string): Promise<RunResult> {
   if (site.ownerId !== (await siteHolderId(contact)) || contact.status === 'claimed') return { ok: false, kind: 'first', error: 'the site was claimed' }
   const brief = readBrief(contact.extra)
   const session = (await getStudioSession(site.ownerId, 'showcase', site.id)) ?? (await startShowcaseStudio(site.ownerId, site))
-  const answers = cleanAnswers({ ...session.answers, ...detailsAnswers(site), ...studioAnswersOf(brief) }) as unknown as Record<string, unknown>
+  // The lead's real numbers and the look for its kind of business, fixed per lead (an earlier choice stays across runs).
+  const city = site.business.city ?? contact.city
+  const facts = contactFacts(contact)
+  const own = studioAnswersOf(brief, { seed: contactId, category: contact.category, facts: studioFactsOf(facts, city) })
+  const kept = typeof session.answers?.uiStyle === 'string' && session.answers.uiStyle ? { uiStyle: session.answers.uiStyle } : {}
+  const answers = cleanAnswers({ ...session.answers, ...detailsAnswers(site), ...own, ...kept, ...(brief.style && own.uiStyle ? { uiStyle: own.uiStyle } : {}) }) as unknown as Record<string, unknown>
   // The theme the sketch wears, unless the owner asked for another look or colour. A direction the studio offered
   // (not a ready-made theme) stays across follow-ups.
   const worn = wornTheme(session.direction)
@@ -83,7 +90,8 @@ async function runOnce(contactId: string): Promise<RunResult> {
         const b = await showcaseBrief(answers)
         const p = await planShowcase(b)
         // The first direction the studio offers, steered by the style they named; the ready-made theme if it can't.
-        const list = await directions(b, 3, { ask: brief.style ? `A look like: ${brief.style}` : undefined }).catch(err => {
+        // One direction is enough: it is the one used, and each extra costs a model call's output.
+        const list = await directions(b, 1, { ask: brief.style ? `A look like: ${brief.style}` : undefined }).catch(err => {
           if (err instanceof StudioAiDownError) throw err
           return [] as DesignDirection[]
         })
@@ -93,8 +101,21 @@ async function runOnce(contactId: string): Promise<RunResult> {
       await updateStudioSession(session.id, { answers, brief: b, plan: p, direction, theme: direction.theme, ...(list.length ? { directions: list } : {}) })
       const claimed = await waitFor(() => claimBuild(session.id))
       if (!claimed) return { ok: false, kind, error: 'the studio was busy' }
-      const done = await runShowcaseBuild(claimed, (await getShowcaseById(site.id)) ?? site, quiet)
+      await writeFactStats(site.id, factStatsOf(facts, city)).catch(() => {})
+      let done = await runShowcaseBuild(claimed, (await getShowcaseById(site.id)) ?? site, quiet)
       const ok = done?.status === 'ready' && !!done.pages?.[SHOWCASE_PAGE_KEY]
+      if (ok && done) {
+        // Deterministic checks (no AI); a fixed page goes onto the site the same way the build's own did.
+        const qa = await qaShowcasePage(done)
+        if (qa) {
+          if (qa.report.found) await recordEvent(contactId, 'build_qa', { actor: 'build', data: { ...qa.report } }).catch(() => {})
+          if (qa.report.fixed) {
+            const fresh = await getShowcaseById(site.id)
+            if (fresh) await pushPage(fresh, qa.session)
+            done = qa.session
+          }
+        }
+      }
       return { ok, kind, spentInr: await spent(), ...(ok ? {} : { error: done?.error ?? 'the generation stopped' }) }
     }
     // The brief again from what is known now; "design this page again" plans the page afresh from it.

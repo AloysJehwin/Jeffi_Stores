@@ -35,7 +35,7 @@ export default function BlogTeaser({ items, eyebrow, title, ctaLabel, ctaUrl, as
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
+            <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
           </div>
           {ctaUrl && ctaLabel && (
             <Link
@@ -52,7 +52,7 @@ export default function BlogTeaser({ items, eyebrow, title, ctaLabel, ctaUrl, as
               key={`${item.url}-${i}`}
               href={item.url}
               {...(isExternal(item.url) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              className="group flex flex-col rounded-2xl border border-border-default bg-surface-elevated overflow-hidden hover:shadow-md hover:border-accent-300 transition-all"
+              className="ui-card group flex flex-col rounded-2xl border border-border-default bg-surface-elevated overflow-hidden hover:shadow-md hover:border-accent-300 transition-all"
             >
               <div
                 className={aspect ? IMAGE_BOX : 'relative aspect-[16/9] bg-surface-secondary overflow-hidden'}
@@ -73,7 +73,7 @@ export default function BlogTeaser({ items, eyebrow, title, ctaLabel, ctaUrl, as
                 )}
               </div>
               <div className="flex-1 flex flex-col gap-2 p-5">
-                <h3 className="font-bold text-foreground group-hover:text-accent-600 transition-colors line-clamp-2">
+                <h3 className="ui-heading font-bold text-foreground group-hover:text-accent-600 transition-colors line-clamp-2">
                   {item.title}
                 </h3>
                 {item.excerpt && <p className="text-sm text-foreground-secondary line-clamp-3">{item.excerpt}</p>}

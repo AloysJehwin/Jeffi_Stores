@@ -9,7 +9,7 @@ import { useBusinessHome } from './BusinessHomeProvider'
 import { SectionHeading, SignInPrompt, SkeletonBlocks } from './parts'
 import type { BusinessSection } from './business-home'
 
-const TILE = 'bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-col'
+const TILE = 'ui-card bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-col'
 const TILE_LINK = 'mt-auto pt-4 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors'
 
 /** Company, recent orders, payments due, open quotes and the sales contact. */
@@ -119,7 +119,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
           </div>
         ) : (
           <div className="space-y-5">
-            <div className="bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="text-lg font-bold text-foreground">{data?.company.name || t('account.company')}</p>
               {data?.company.gstNumber && (
                 <p className="text-sm text-foreground-secondary">{t('account.gstin', { number: data.company.gstNumber })}</p>
@@ -130,7 +130,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
               <div className={`grid grid-cols-1 gap-5 ${cols}`}>
                 {tiles.map(kind => (
                   <div key={kind} className={TILE}>
-                    <h3 className="text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-3">
+                    <h3 className="ui-heading text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-3">
                       {tileTitles[kind]}
                     </h3>
                     {tile(kind)}
@@ -140,8 +140,8 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
             )}
 
             {contact && (
-              <div className="bg-surface-elevated rounded-2xl border border-border-default p-5">
-                <h3 className="text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-2">
+              <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default p-5">
+                <h3 className="ui-heading text-xs font-black uppercase tracking-[0.15em] text-foreground-muted mb-2">
                   {t('account.contact')}
                 </h3>
                 {contact.name && <p className="font-bold text-foreground">{contact.name}</p>}

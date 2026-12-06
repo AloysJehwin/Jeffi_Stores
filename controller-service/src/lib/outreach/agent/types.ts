@@ -136,6 +136,47 @@ export interface JobContext {
   facts: Record<string, string | number | boolean>
   instruction?: string
   language?: string
+  /** The agent and tools attached to the workflow's call node, compiled at dial time; absent: the skill's own tools. */
+  agent?: AgentAttachment
+  /** Set by a workflow for one of its test numbers: no limit applies to this job's calls and tools. */
+  testRecipient?: boolean
+}
+
+/** Per tool, how the voice-service runs it. */
+export interface ToolMeta {
+  /** Said while the tool runs. */
+  filler?: string
+  timeoutS?: number
+  /** The caller talking over the agent cancels the tool (reads); writes and sends complete. */
+  cancelOnInterrupt?: boolean
+}
+
+/** A tool built on the canvas rather than taken from the catalog. */
+export interface CustomToolSpec {
+  nodeId: string
+  kind: 'http' | 'workflow'
+  /** The name the model calls it by; unique per agent, never a catalog name. */
+  name: string
+  description: string
+  /** JSON Schema of the parameters the model fills; bound values stay in `config`. */
+  inputSchema: Record<string, unknown>
+  config: Record<string, unknown>
+}
+
+export interface AgentAttachment {
+  /** The agent.voice node. */
+  nodeId: string
+  skillId: string
+  greeting?: string
+  instruction?: string
+  language?: string
+  maxToolCallsPerTurn: number
+  /** Catalog tools from the attached tool.<name> nodes. */
+  tools: string[]
+  custom: CustomToolSpec[]
+  meta: Record<string, ToolMeta>
+  /** The call node's declared outcomes (exits: outcomes); setOutcome takes only these. */
+  outcomes?: string[]
 }
 
 export interface JobRow {
@@ -175,6 +216,8 @@ export interface ToolContext {
   /** 'voice' | 'outreach:whatsapp' | 'outreach:agent' | 'admin:<id>' */
   actor: string
   limits: AgentLimits
+  /** A workflow test number: quotas, budgets and the contact gate are skipped. */
+  unlimited?: boolean
   /** Skill ref for evidence ("showcase-offer/2026-11-24.1" for the builtin default). */
   scriptVersion: string
 }
@@ -214,6 +257,10 @@ export interface LlmToolSchema {
   name: string
   description: string
   input_schema: Record<string, unknown>
+  /** Voice only, from the attached tool node (see ToolMeta). */
+  timeoutS?: number
+  filler?: string
+  cancelOnInterrupt?: boolean
 }
 
 // Task agents (docs/plans/OUTREACH_AGENTS.md): a skill that declares inputs and a trigger runs as jobs.

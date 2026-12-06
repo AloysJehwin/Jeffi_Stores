@@ -17,7 +17,7 @@ const btn = 'ui-btn inline-flex items-center justify-center rounded-lg bg-accent
 const ghost = 'ui-btn inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-secondary bg-surface px-4 py-2.5 text-sm font-medium text-foreground'
 const field = 'ui-input block w-full rounded-lg border border-border-secondary bg-surface px-4 py-3 text-foreground-muted'
 const label = 'mb-2 block text-sm font-medium text-foreground-secondary'
-const h2 = 'ui-heading text-sm font-semibold text-foreground'
+const h2 = 'text-sm font-semibold text-foreground'
 
 const CUSTOMER = { name: 'Priya Sharma', initials: 'PS', email: 'priya.sharma@example.com', address: ['Flat 4B, Lotus Residency', '12 Gandhi Road, T. Nagar', 'Chennai, Tamil Nadu 600017'] }
 // i18n-keys: storefront.preview.status.*
@@ -33,7 +33,7 @@ const orderNo = (i: number) => `ORD${(48213 + i * 37).toString()}`
 
 function Thumb({ p, className = 'h-14 w-14' }: { p: ProductView; className?: string }) {
   return (
-    <div className={`${className} shrink-0 overflow-hidden rounded-lg border border-border-default bg-surface-secondary`}>
+    <div className={`${className} ui-media shrink-0 overflow-hidden rounded-lg border border-border-default bg-surface-secondary`}>
       {p.image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={p.image} alt="" className="h-full w-full object-cover" />
@@ -182,6 +182,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
     <div className="bg-surface">
       <div className="bg-gradient-to-br from-accent-600 to-accent-500 px-4 pb-8 pt-8 dark:from-accent-700 dark:to-accent-600 lg:hidden">
         <div className="flex items-center gap-4">
+          {/* theme-exempt: white tint over the accent header */}
           <Avatar className="h-14 w-14 bg-white/20 text-white" />
           <div className="min-w-0">
             <p className="truncate text-lg font-bold leading-tight text-white">{CUSTOMER.name}</p>
@@ -190,6 +191,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
           {stats.map(s => (
+            // theme-exempt: white tint over the accent header
             <div key={s.label} className="rounded-xl bg-white/15 p-3 text-center">
               <p className="text-sm font-bold text-white">{s.value}</p>
               <p className="mt-0.5 text-[10px] text-white/70">{s.label}</p>
@@ -218,7 +220,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
           <div className="grid gap-4 lg:grid-cols-3">
             <div className={`${card} p-4 sm:p-5 lg:col-span-2`}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className={h2}>{ts('account.recentOrders')}</h2>
+                <h2 className={`ui-heading ${h2}`}>{ts('account.recentOrders')}</h2>
                 <span className="text-xs font-semibold text-accent-600 dark:text-accent-400">{tc('actions.viewAll')}</span>
               </div>
               {orders.length ? (
@@ -245,12 +247,12 @@ export async function AccountPreview({ data }: { data: SiteData }) {
             </div>
             <div className="space-y-4">
               <div className={`${card} p-4 sm:p-5`}>
-                <h2 className={`${h2} mb-3`}>{ts('account.defaultAddress')}</h2>
+                <h2 className={`ui-heading ${h2} mb-3`}>{ts('account.defaultAddress')}</h2>
                 <Address />
               </div>
               <div className={`${card} flex items-center justify-between gap-3 p-4 sm:p-5`}>
                 <div>
-                  <h2 className={h2}>{ts('support.links.wishlist')}</h2>
+                  <h2 className={`ui-heading ${h2}`}>{ts('support.links.wishlist')}</h2>
                   <p className="mt-0.5 text-xs text-foreground-muted">{t('savedItems', { count: 4 })}</p>
                 </div>
                 <span className="text-xs font-semibold text-accent-600 dark:text-accent-400">{t('open')}</span>
@@ -299,7 +301,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
           <div className={`${card} p-4 sm:p-6 lg:col-span-2`}>
-            <h2 className={`${h2} mb-3`}>{t('items')}</h2>
+            <h2 className={`ui-heading ${h2} mb-3`}>{t('items')}</h2>
             <div className="divide-y divide-border-default">
               {lines.map(l => (
                 <div key={l.p.id} className="flex items-center gap-4 py-3">
@@ -319,11 +321,11 @@ export async function OrderPreview({ data }: { data: SiteData }) {
           </div>
           <div className="space-y-4">
             <div className={`${card} p-4 sm:p-5`}>
-              <h2 className={`${h2} mb-3`}>{t('deliveryAddress')}</h2>
+              <h2 className={`ui-heading ${h2} mb-3`}>{t('deliveryAddress')}</h2>
               <Address />
             </div>
             <div className={`${card} space-y-2 p-4 text-sm sm:p-5`}>
-              <h2 className={`${h2} mb-1`}>{t('payment')}</h2>
+              <h2 className={`ui-heading ${h2} mb-1`}>{t('payment')}</h2>
               <div className="flex justify-between text-foreground-secondary">
                 <span>{ts('subtotal')}</span>
                 <span>{total}</span>
@@ -536,7 +538,7 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
   const contact: [string, string][] = own.length ? own : [['phone', t('yourPhone')], ['email', tf('siteChrome.emailPlaceholder')]]
   const list = (title: string, items: string[]) => (
     <div className={`${card} p-5`}>
-      <h2 className="mb-3 text-sm font-bold text-foreground">{title}</h2>
+      <h2 className="ui-heading mb-3 text-sm font-bold text-foreground">{title}</h2>
       <div className="divide-y divide-border-default">
         {items.map(l => (
           <div key={l} className="flex items-center justify-between py-2 text-sm text-foreground-secondary">
@@ -551,7 +553,7 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3 md:mb-10">
         <div className={`${card} space-y-4 p-5`}>
-          <h2 className="text-sm font-bold text-foreground">{ts('contactUs')}</h2>
+          <h2 className="ui-heading text-sm font-bold text-foreground">{ts('contactUs')}</h2>
           {contact.map(([k, v]) => (
             <div key={k}>
               <p className="mb-1 text-xs text-foreground-muted">{ts(k)}</p>
@@ -562,9 +564,9 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
         {list(ts('quickLinks'), QUICK.map(k => ts(`links.${k}`)))}
         {list(ts('legalTitle'), LEGAL.map(k => ts(`policies.${k}`)))}
       </div>
-      <p className="mb-1 text-xs font-bold uppercase tracking-widest text-accent-500">{ts('chatEyebrow')}</p>
-      <h2 className="mb-4 text-xl font-extrabold text-foreground md:text-2xl">{ts('chatTitle')}</h2>
-      <div className="flex h-80 flex-col overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-sm">
+      <p className="ui-heading mb-1 text-xs font-bold uppercase tracking-widest text-accent-500">{ts('chatEyebrow')}</p>
+      <h2 className="ui-heading mb-4 text-xl font-extrabold text-foreground md:text-2xl">{ts('chatTitle')}</h2>
+      <div className="ui-card flex h-80 flex-col overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-sm">
         <div className="flex-1 space-y-3 p-4">
           <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-surface-secondary px-4 py-2.5 text-sm text-foreground">{t('chatGreeting')}</div>
           <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-accent-500 px-4 py-2.5 text-sm text-white">{tf('support.starters.order.label')}</div>

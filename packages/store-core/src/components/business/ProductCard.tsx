@@ -141,13 +141,13 @@ export default function ProductCard({
         }}
       >
         <div
-          className="relative bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden transition-all duration-300 ease-out hover:shadow-xl hover:-translate-y-1 hover:border-accent-300 dark:hover:border-accent-500 h-full flex flex-col"
+          className="ui-card relative bg-surface-elevated rounded-lg shadow-sm border border-border-default overflow-hidden transition-all duration-300 ease-out hover:shadow-xl hover:-translate-y-1 hover:border-accent-300 dark:hover:border-accent-500 h-full flex flex-col"
           onContextMenu={e => e.preventDefault()}
           style={{ WebkitTouchCallout: 'none', userSelect: 'none' } as React.CSSProperties}
         >
           {/* Image wrapper */}
           <div className="relative mx-3 mt-3">
-            <div className="relative aspect-[5/3] border-2 border-gray-300 dark:border-gray-600 overflow-hidden rounded-lg">
+            <div className="ui-media relative aspect-[5/3] border-2 border-border-default overflow-hidden rounded-lg">
               {primaryImage ? (
                 <>
                   <img
@@ -183,18 +183,18 @@ export default function ProductCard({
                 </div>
               )}
               {digital && (
-                <div className="absolute bottom-2 right-2 bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                <div className="ui-badge absolute bottom-2 right-2 bg-violet-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                   {t('digital')}
                 </div>
               )}
               {discountPct > 0 && (
-                <div className="absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10 overflow-hidden">
+                <div className="absolute top-5 right-[-22px] w-28 rotate-45 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-[8px] font-bold text-center py-0.5 ui-raised shadow-md pointer-events-none select-none z-10 overflow-hidden">
                   {t('businessOffer')}
                 </div>
               )}
 
               {shownDiscount > 0 && discountPct <= 0 && (
-                <div className="absolute top-2 left-2 bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
+                <div className="ui-badge absolute top-2 left-2 bg-accent-500 dark:bg-accent-600 text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                   {t('percentOff', { percent: shownDiscount })}
                 </div>
               )}
@@ -208,7 +208,7 @@ export default function ProductCard({
           {/* Info */}
           <div className="p-2.5 sm:p-5 flex flex-col flex-grow">
             <div className="flex items-start justify-between gap-2 mb-1.5 sm:mb-2">
-              <h3 className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent-600 transition-colors line-clamp-2 min-h-[2.5rem] sm:min-h-[3rem]">
+              <h3 className="ui-heading font-semibold text-sm sm:text-base text-foreground group-hover:text-accent-600 transition-colors line-clamp-2 min-h-[2.5rem] sm:min-h-[3rem]">
                 {name}
               </h3>
               <div className="flex-shrink-0 flex items-center gap-2 mt-0.5">
@@ -230,7 +230,7 @@ export default function ProductCard({
                 <button
                   onClick={handleShare}
                   aria-label={t('share')}
-                  className="hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
+                  className="ui-btn hit-44 relative hidden sm:flex w-7 h-7 rounded-full bg-surface-secondary border border-border-default items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
@@ -308,7 +308,7 @@ export default function ProductCard({
             onTouchMove={e => e.preventDefault()}
             onClick={() => setShowQuickView(false)}
           />
-          <div className="relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-8 animate-slide-up">
+          <div className="ui-raised relative bg-surface-elevated rounded-t-2xl shadow-2xl p-5 pb-8 animate-slide-up">
             <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-4" />
 
             <div className="flex gap-4 mb-4">
@@ -334,7 +334,7 @@ export default function ProductCard({
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-base text-foreground leading-snug mb-1">{name}</h3>
+                <h3 className="ui-heading font-semibold text-base text-foreground leading-snug mb-1">{name}</h3>
                 {brandName && <p className="text-xs text-foreground-muted">{brandName}</p>}
                 {categoryName && <p className="text-xs text-foreground-muted">{categoryName}</p>}
               </div>
@@ -362,7 +362,7 @@ export default function ProductCard({
                       maximumFractionDigits: 2,
                     })}
                   </span>
-                  <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
+                  <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: shownDiscount })}
                   </span>
                 </>
@@ -371,7 +371,7 @@ export default function ProductCard({
                   <span className="text-sm text-foreground-muted line-through">
                     &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
-                  <span className="text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
+                  <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: mrpDiscount })}
                   </span>
                 </>
@@ -380,7 +380,7 @@ export default function ProductCard({
 
             <div className="flex items-center gap-2 mb-5">
               <span
-                className={`inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-full ${
+                className={`ui-badge inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-full ${
                   inStock
                     ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
                     : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'
@@ -395,7 +395,7 @@ export default function ProductCard({
             <Link
               href={bp(`/business/products/${slug}`)}
               onClick={() => setShowQuickView(false)}
-              className="block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
+              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
             >
               {t('viewFull')}
             </Link>

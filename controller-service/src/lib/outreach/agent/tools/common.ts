@@ -60,6 +60,12 @@ export async function tryMove(contactId: string, to: ContactStatus, callId: stri
   }
 }
 
+/** Moves the contact; true when it moved or already is there, false when the state machine refuses (the tool must not answer ok then). */
+export async function moveOrAlready(contactId: string, to: ContactStatus, callId: string | null, opts: { data?: Record<string, unknown>; set?: Record<string, unknown> } = {}, actor = VOICE): Promise<boolean> {
+  if (await tryMove(contactId, to, callId, opts, actor)) return true
+  return (await currentStatus(contactId)) === to
+}
+
 export const setCall = (callId: string, cols: Record<string, unknown>) => {
   const keys = Object.keys(cols)
   return outreachPool().query(

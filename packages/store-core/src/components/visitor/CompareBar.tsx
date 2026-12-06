@@ -20,14 +20,14 @@ export default function CompareBar() {
   return (
     <div
       data-bottom-bar="compare"
-      className="fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default shadow-2xl pb-[env(safe-area-inset-bottom,0px)]"
+      className="ui-raised fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default shadow-2xl pb-[env(safe-area-inset-bottom,0px)]"
     >
       <div className="container mx-auto px-4 py-3 flex items-center gap-3">
         {/* Product thumbnails */}
         <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0">
           {compareList.map(p => (
             <div key={p.id} className="relative flex-shrink-0 group">
-              <div className="w-12 h-12 rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
+              <div className="ui-media w-12 h-12 rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
                 {p.image ? (
                   <img src={p.image} alt={p.name} className="w-full h-full object-contain p-1" />
                 ) : (
@@ -50,7 +50,7 @@ export default function CompareBar() {
               </div>
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 before:content-['']"
+                className="ui-btn absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 before:content-['']"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -60,7 +60,7 @@ export default function CompareBar() {
             </div>
           ))}
           {compareList.length < 4 && (
-            <div className="flex-shrink-0 w-12 h-12 rounded-lg border border-dashed border-border-default flex items-center justify-center text-foreground-muted">
+            <div className="ui-media flex-shrink-0 w-12 h-12 rounded-lg border border-dashed border-border-default flex items-center justify-center text-foreground-muted">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
@@ -79,7 +79,7 @@ export default function CompareBar() {
           </button>
           <button
             onClick={handleCompare}
-            className="bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
+            className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
           >
             {t('compareNow')}
           </button>

@@ -16,7 +16,7 @@ export default function AuthSplit({ props, form }: { props: Record<string, unkno
   const right = props.sidePosition === 'right'
   return (
     <section className="container mx-auto px-4 py-6 lg:py-12">
-      <div className="grid grid-cols-1 overflow-hidden rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated lg:grid-cols-2">
+      <div className="ui-card grid grid-cols-1 overflow-hidden rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated lg:grid-cols-2">
         <div className={`relative min-h-[200px] lg:min-h-[560px] bg-secondary-800 ${right ? 'lg:order-2' : ''}`}>
           {image && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -31,7 +31,7 @@ export default function AuthSplit({ props, form }: { props: Record<string, unkno
           )}
           {(heading || text) && (
             <div className={`absolute inset-0 flex flex-col justify-end gap-2 p-6 lg:p-10 text-white ${image ? 'bg-gradient-to-t from-black/70 via-black/20 to-transparent' : ''}`}>
-              {heading && <h2 className="font-display text-3xl lg:text-4xl leading-tight">{heading}</h2>}
+              {heading && <h2 className="ui-heading font-display text-3xl lg:text-4xl leading-tight">{heading}</h2>}
               {text && <p className="text-base opacity-90 whitespace-pre-line">{text}</p>}
             </div>
           )}

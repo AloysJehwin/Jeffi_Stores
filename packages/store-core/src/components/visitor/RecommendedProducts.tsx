@@ -45,8 +45,8 @@ export default function RecommendedProducts({ title, limit = 4 }: RecommendedPro
   if (products.length === 0) return null
 
   return (
-    <div className="mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-      <h3 className="text-lg font-bold text-foreground mb-4">{title ?? t('youMightAlsoLike')}</h3>
+    <div className="ui-card mt-8 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+      <h3 className="ui-heading text-lg font-bold text-foreground mb-4">{title ?? t('youMightAlsoLike')}</h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {products.map(product => {
           const primaryImage = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]

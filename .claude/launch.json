@@ -68,8 +68,11 @@
     },
     {
       "name": "controller-only",
-      "runtimeExecutable": "npx",
+      "runtimeExecutable": "/usr/bin/env",
       "runtimeArgs": [
+        "LOCAL_WORKFLOW_WORKER=1",
+        "AI_GATEWAY_URL=http://localhost:8090",
+        "npx",
         "concurrently",
         "-k",
         "npm:dev:router",

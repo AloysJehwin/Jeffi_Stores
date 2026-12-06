@@ -84,6 +84,8 @@ next-env.d.ts
 !/scripts/lib/
 !/scripts/component-tests-allowlist.json
 !/scripts/route-tests-allowlist.json
+!/scripts/check-theme-classes.mjs
+!/scripts/theme-classes-allowlist.json
 !/scripts/affected.mjs
 !/scripts/component-owners.mjs
 !/scripts/component-owners.json

@@ -29,6 +29,7 @@ const h = vi.hoisted(() => ({
   copyStudioPage: vi.fn(),
   recordShowcaseGeneration: vi.fn(),
   directions: vi.fn(),
+  qa: vi.fn(),
 }))
 
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
@@ -54,6 +55,7 @@ vi.mock('@controller/lib/outreach/build/state', async orig => ({
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById, recordShowcaseGeneration: h.recordShowcaseGeneration, checkShowcaseSlug: vi.fn(), createShowcaseDraft: vi.fn() }))
 vi.mock('@controller/lib/site-studio/themes', () => ({ applyTheme: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/build', () => ({ runShowcaseBuild: h.runShowcaseBuild }))
+vi.mock('@controller/lib/showcase-builder/qa', () => ({ qaShowcasePage: h.qa }))
 vi.mock('@controller/lib/showcase-builder/publish', () => ({ copyStudioPage: h.copyStudioPage, publishOwnerShowcase: vi.fn() }))
 vi.mock('@controller/lib/showcase-builder/studio', () => ({ detailsAnswers: () => ({ storeName: 'Lens & Light' }), startShowcaseStudio: vi.fn() }))
 vi.mock('@controller/lib/site-studio/build', () => ({ runPageRebuild: h.runPageRebuild }))
@@ -108,6 +110,7 @@ beforeEach(() => {
   h.showcaseBrief.mockResolvedValue({ storeName: 'Lens & Light', kind: 'showcase' })
   h.planShowcase.mockResolvedValue({ pages: [{ key: 'showcase:home' }] })
   h.directions.mockResolvedValue([])
+  h.qa.mockResolvedValue(null)
   h.claimBuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
   h.claimRebuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
   h.runShowcaseBuild.mockResolvedValue({ status: 'ready', pages: { 'showcase:home': { order: ['a'] } } })
@@ -132,6 +135,29 @@ describe('the background generation', () => {
     expect(h.events[0].data).toMatchObject({ kind: 'first', spent_inr: 42.5 })
     expect(h.contact.extra.build).toMatchObject({ state: 'done', queued: false, builds: 1 })
     expect(h.contact.extra.build.builtAt).toBeTruthy()
+  })
+
+  it('asks the studio for one direction, and gives the answers a look for the kind of business', async () => {
+    await runLoop(CONTACT, 'run-1')
+    expect(h.directions).toHaveBeenCalledWith(expect.anything(), 1, expect.anything())
+    expect(h.updateStudioSession).toHaveBeenCalledWith('sess-1', expect.objectContaining({ answers: expect.objectContaining({ uiStyle: expect.any(String) }) }))
+  })
+
+  it('checks the built page without AI, records what it found and puts a fixed page on the site again', async () => {
+    const fixed = { ...h.session, status: 'ready', pages: { 'showcase:home': { order: ['a', 'b'] } } }
+    h.qa.mockResolvedValue({ session: fixed, report: { found: 2, fixed: 1, left: ['a heading is long'] } })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.qa).toHaveBeenCalledTimes(1)
+    expect(h.events.map(e => e.kind)).toEqual(['build_qa', 'build_finished'])
+    expect(h.events[0].data).toMatchObject({ found: 2, fixed: 1, left: ['a heading is long'] })
+    expect(h.copyStudioPage).toHaveBeenCalledWith(site, fixed)
+  })
+
+  it('leaves the page alone when the checks fixed nothing', async () => {
+    h.qa.mockResolvedValue({ session: h.session, report: { found: 1, fixed: 0, left: ['x'] } })
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events.map(e => e.kind)).toEqual(['build_qa', 'build_finished'])
+    expect(h.copyStudioPage).not.toHaveBeenCalled()
   })
 
   it('honours OUTREACH_STUDIO_MODEL', async () => {

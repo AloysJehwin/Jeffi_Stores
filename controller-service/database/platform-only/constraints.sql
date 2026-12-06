@@ -20,6 +20,7 @@ ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_pkey PRIMAR
 ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_provider_call_id_key UNIQUE (provider_call_id);
 ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'ringing'::text, 'in_progress'::text, 'completed'::text, 'no_answer'::text, 'busy'::text, 'failed'::text, 'voicemail'::text])));
 ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_outcome_check CHECK (((outcome IS NULL) OR (outcome = ANY (ARRAY['interested'::text, 'not_interested'::text, 'callback'::text, 'wrong_number'::text, 'opted_out'::text, 'published'::text, 'incomplete'::text, 'other'::text]))));
+ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_direction_check CHECK ((direction = ANY (ARRAY['outbound'::text, 'inbound'::text])));
 ALTER TABLE ONLY public.outreach_messages ADD CONSTRAINT outreach_messages_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_messages ADD CONSTRAINT outreach_messages_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])));
 ALTER TABLE ONLY public.outreach_suppressions ADD CONSTRAINT outreach_suppressions_pkey PRIMARY KEY (phone);

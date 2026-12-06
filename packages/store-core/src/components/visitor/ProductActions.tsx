@@ -697,7 +697,7 @@ export type ProductPurchase = ReturnType<typeof useProductPurchase>
 export type VariantPickerStyle = 'buttons' | 'swatches' | 'dropdown'
 
 const OPTION_CLS = (selected: boolean, inStock: boolean) =>
-  `min-h-11 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+  `ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
     selected
       ? 'bg-accent-500 text-white border-accent-500'
       : inStock
@@ -706,7 +706,7 @@ const OPTION_CLS = (selected: boolean, inStock: boolean) =>
   }`
 
 const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
-  `inline-flex items-center gap-2 min-h-[44px] pl-1 pr-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
+  `ui-btn inline-flex items-center gap-2 min-h-[44px] pl-1 pr-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
     selected ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-secondary hover:border-accent-400'
   } ${inStock ? '' : 'opacity-60'}`
 
@@ -741,7 +741,7 @@ function OptionChoices({
   const t = useTranslations('storefront.product.options')
   if (style === 'dropdown') {
     return (
-      <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={SELECT_CLS}>
+      <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={`ui-input ${SELECT_CLS}`}>
         {items.map(o => (
           <option key={o.id} value={o.id}>
             {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
@@ -833,7 +833,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
                 key={pt}
                 type="button"
                 onClick={() => s.setSelectedMode(pt)}
-                className={`min-h-11 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                className={`ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                   selectedMode === pt
                     ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -900,7 +900,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
         <span className="text-xl text-foreground-muted line-through">{t('rupees', { amount: rs(effectiveMrp) })}</span>
       )}
       {compact && mrpDiscount > 0 && (
-        <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+        <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
           {t('off', { percent: mrpDiscount })}
         </span>
       )}
@@ -908,7 +908,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   )
   if (compact) return priceLine
   return (
-    <div className="bg-surface rounded-lg p-6">
+    <div className="ui-card bg-surface rounded-lg p-6">
       {/* Big orange = base unit price (per m, per kg, per pc etc.) */}
       {priceLine}
       {/* Selling unit price (e.g. per pair/box) on its own line */}
@@ -937,7 +937,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
 
       {mrpDiscount > 0 && (
         <div className="flex items-center gap-2 mb-2">
-          <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+          <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
             {t('off', { percent: mrpDiscount })}
           </span>
           <span className="text-sm text-foreground-secondary">
@@ -988,7 +988,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                   <span className="text-green-700 dark:text-green-400 font-semibold">{t('stock.inStock')}</span>
                 </div>
                 {s.isCodAllowed && (
-                  <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
+                  <span className="ui-badge text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                     COD
                   </span>
                 )}
@@ -1031,7 +1031,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 {s.showAddressPicker && (
                   <div
                     ref={s.addressPickerRef}
-                    className="absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1"
+                    className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1"
                   >
                     {addresses.map((a, i) => (
                       <button
@@ -1087,7 +1087,7 @@ export function PurchaseNotices({ s }: { s: ProductPurchase }) {
         </div>
       )}
       {s.isDiscontinued && (
-        <div className="text-sm text-gray-500 dark:text-gray-400 font-medium py-2 px-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <div className="text-sm text-foreground-muted font-medium py-2 px-3 bg-surface-secondary rounded-lg">
           {t('discontinued')}
         </div>
       )}
@@ -1123,9 +1123,9 @@ export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
 }
 
 const BUY_CLS =
-  'w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const ADD_CLS =
-  'w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const CART_PATH =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
 
@@ -1139,7 +1139,7 @@ export function BuyNowButton({ s, label }: { s: ProductPurchase; label?: string 
     >
       {s.isBuyingNow ? (
         <>
-          <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
           {t('processing')}
         </>
       ) : (
@@ -1164,7 +1164,7 @@ export function AddToCartButton({ s, label }: { s: ProductPurchase; label?: stri
     >
       {s.isAddingToCart ? (
         <>
-          <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
           {t('adding')}
         </>
       ) : (
@@ -1185,7 +1185,7 @@ export function ViewCartLink() {
   return (
     <a
       href={localize('/cart')}
-      className="w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+      className="ui-btn w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={CART_PATH} />
@@ -1221,7 +1221,7 @@ export function PurchaseButtons({
           href={s.vaultUrl || '/api/vault/handoff'}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+          className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           {t('openVault')}
         </a>

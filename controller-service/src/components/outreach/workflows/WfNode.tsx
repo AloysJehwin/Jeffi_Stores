@@ -1,11 +1,11 @@
 'use client'
 
-import { Clock, Pin, TriangleAlert } from 'lucide-react'
+import { Bot, Clock, Pin, TriangleAlert, Wrench } from 'lucide-react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, portName } from './graph-utils'
+import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, portName, slotsOf, SLOT_PREFIX, SUB_PREFIX, subNodeTitle } from './graph-utils'
 import { useNodeText, type NodeText } from './node-text'
 import type { NodeRun } from './canvas/RunOverlay'
 
@@ -29,6 +29,9 @@ export interface WfNodeData extends Record<string, unknown> {
 }
 
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-slate-400' }
+// i18n-keys: controller.workflows.canvas.slot.*
+// Literal class strings so Tailwind sees them.
+const SUB_STRIPE = { agent: 'border-t-fuchsia-500', tool: 'border-t-sky-500' }
 type Tw = ReturnType<typeof useTranslations<'controller.workflows'>>
 
 // i18n-keys: controller.workflows.canvas.runStatus.*
@@ -73,9 +76,35 @@ export default function WfNode({ data, selected }: NodeProps) {
   const category = spec?.category ?? 'logic'
   const Icon = CATEGORY_ICON[category]
   const ports = nodePorts(n)
+  const sub = spec?.subNode
+  const slots = slotsOf(n.type)
   const ring = d.run ? RUN_RING[d.run.status] ?? '' : d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
-  const name = words.name(n.type, n.label)
+  const name = sub ? subNodeTitle(n, words) : words.name(n.type, n.label)
   const subtitle = d.summary ? summaryText(n, d.summary, tw, words) : words.label(n.type)
+  if (sub) {
+    const SubIcon = sub === 'agent' ? Bot : Wrench
+    const hint = spec?.builtinTool ?? subtitle
+    return (
+      <div
+        data-testid={`wf-node-${n.id}`}
+        data-sub={sub}
+        data-invalid={d.invalid ? 'true' : undefined}
+        className={`${n.disabled ? 'opacity-50 ' : ''}relative w-[168px] rounded-md border border-dashed border-border-default border-t-2 bg-surface-elevated text-foreground shadow-sm ${SUB_STRIPE[sub]} ${d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''}`}
+      >
+        <Handle type="source" position={Position.Top} id={`${SUB_PREFIX}${sub}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
+        <div className="flex items-center gap-1.5 px-2 py-1.5">
+          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[category].tile}`}>
+            <SubIcon size={12} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold" title={name}>{name}</p>
+            <p className="truncate text-[10px] text-foreground-muted" title={hint}>{hint}</p>
+          </div>
+          {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-[10px] text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       data-testid={`wf-node-${n.id}`}
@@ -120,6 +149,16 @@ export default function WfNode({ data, selected }: NodeProps) {
             </li>
           ))}
         </ul>
+      )}
+      {slots.length > 0 && (
+        <div className="flex h-5 border-t border-dashed border-border-default" data-testid={`wf-slots-${n.id}`}>
+          {slots.map(([kind]) => (
+            <span key={kind} className="relative flex h-full flex-1 items-center justify-center text-[10px] text-foreground-muted">
+              {tw(`canvas.slot.${kind}`)}
+              <Handle type="target" position={Position.Bottom} id={`${SLOT_PREFIX}${kind}`} className="!h-2.5 !w-2.5 !rounded-sm !border-2 !border-border-default !bg-fuchsia-500" />
+            </span>
+          ))}
+        </div>
       )}
     </div>
   )

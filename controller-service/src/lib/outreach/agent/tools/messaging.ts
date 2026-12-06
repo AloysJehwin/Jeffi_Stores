@@ -14,17 +14,29 @@ import { advance, ALL, isPublished, lastMessages, linkFor, liveUrlOf, refusal, s
 const isShopperContact = (c: { program?: string; kind?: string }) => c.program === 'store' || c.kind === 'shopper'
 const LEAD_TEMPLATES = ['details_needed', 'callback', 'trial_ending'] as const
 
-const sendLinkArgs = z.object({ kind: z.enum(['preview', 'live', 'claim']) })
+/** True when a preview_ready message to this contact was sent (not failed) since the site was made. */
+async function previewSent(contactId: string, since?: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' AND template_slug = 'outreach/preview_ready' AND COALESCE(status, '') <> 'failed'${since ? ' AND created_at >= $2' : ''} LIMIT 1`,
+    since ? [contactId, since] : [contactId]
+  )
+  return (r?.rows?.length ?? 0) > 0
+}
+
+const sendLinkArgs = z.object({ kind: z.enum(['preview', 'live', 'claim']), resend: z.boolean().optional() })
 export const sendLink: ToolDef<typeof sendLinkArgs> = {
   name: 'sendLink',
   description:
-    'Send them a link on WhatsApp: the preview of their draft, the live site, or the link to claim it. The address is added by the system; you never see it. Needs their WhatsApp consent.',
+    'Send them a link on WhatsApp: the preview of their draft, the live site, or the link to claim it. The address is added by the system; you never see it. Needs their WhatsApp consent. The preview link is sent once per site: asked again it says alreadySent (pass resend true only when they say they cannot find it).',
   channels: ALL,
   effect: 'send',
   args: sendLinkArgs,
   inputSchema: {
     type: 'object',
-    properties: { kind: { type: 'string', enum: ['preview', 'live', 'claim'], description: 'which link to send' } },
+    properties: {
+      kind: { type: 'string', enum: ['preview', 'live', 'claim'], description: 'which link to send' },
+      resend: { type: 'boolean', description: 'send the preview again although it was sent (they lost it)' },
+    },
     required: ['kind'],
   },
   async run(ctx, a) {
@@ -39,6 +51,13 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
     if (a.kind === 'preview') {
       if (!contact.showcase_site_id) return refusal('no_draft', ctx)
       if (published) return refusal('already_published', ctx)
+      // The preview link of this site already went to this contact: no second message (it is the same site), unless asked to resend.
+      // A test number: only a link sent during this job (this run's step or call) counts, so every test run gets one.
+      const siteAt = (await siteOf(contact))?.createdAt
+      const jobAt = ctx.unlimited && ctx.job?.created_at ? new Date(ctx.job.created_at).toISOString() : null
+      const since = jobAt && (!siteAt || Date.parse(jobAt) > Date.parse(siteAt)) ? jobAt : siteAt
+      if (!a.resend && (await previewSent(contact.id, since)))
+        return { ok: true, data: { sent: false, alreadySent: true, kind: 'preview' }, detail: { alreadySent: true } }
       template = 'preview_ready'
       // build.startDraft is idempotent and mints a fresh preview link each time.
       url = (await build.startDraft(contact.id, { businessName: contact.business_name, language })).previewUrl

@@ -19,7 +19,8 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 // A clip whose metadata hasn't loaded by then falls back to the slide's timer.
 const CLIP_WAIT_MS = 4000
 const ARROW =
-  'absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:inline-flex'
+  // theme-exempt: white glass arrows on the black story stage
+  'ui-btn absolute top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-white/20 bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:inline-flex'
 
 interface StoryViewerProps {
   groups: StoryGroup[]
@@ -148,6 +149,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
       role="dialog"
       aria-modal="true"
       aria-label={t('stories.dialog', { title: group.title })}
+      // theme-exempt: the story viewer is a black full-screen stage
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -155,6 +157,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
       transition={{ duration: reduced ? 0 : 0.2 }}
     >
       <motion.div
+        // theme-exempt: dark story frame on the black stage
         className="relative h-full w-full overflow-hidden bg-gray-900 md:h-[min(92svh,56rem)] md:w-[min(100vw,calc(min(92svh,56rem)*9/16))] md:rounded-2xl"
         initial={reduced ? false : { scale: 0.92, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -203,6 +206,7 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
               src={group.cover}
               alt=""
               sizes="32px"
+              // theme-exempt: white ring on the black story stage
               wrapperClassName="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-2 ring-white/60"
               className="h-full w-full object-cover"
             />
@@ -212,7 +216,8 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
               type="button"
               onClick={onClose}
               aria-label={t('stories.close')}
-              className="rounded-full p-2 text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              // theme-exempt: white hover tint and focus ring on the black story stage
+              className="ui-btn rounded-full p-2 text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -230,7 +235,8 @@ export default function StoryViewer({ groups, startIndex, onClose, onGroupOpen }
             {slide.url && (
               <Link
                 href={slide.url}
-                className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90"
+                // theme-exempt: white CTA pill over the story photo
+                className="ui-btn pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-gray-900 shadow-lg transition-colors hover:bg-white/90"
               >
                 {slide.ctaLabel ?? t('shopNow')}
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

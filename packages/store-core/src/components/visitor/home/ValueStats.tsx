@@ -72,7 +72,7 @@ export default function ValueStats({ stats, eyebrow, title }: ValueStatsProps) {
           <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
             {eyebrow ?? t('eyebrow')}
           </p>
-          <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
+          <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{title ?? t('title')}</h2>
         </div>
         <dl
           className={`grid gap-4 grid-cols-2 ${stats.length >= 4 ? 'md:grid-cols-4' : stats.length === 3 ? 'md:grid-cols-3' : ''}`}
@@ -80,7 +80,7 @@ export default function ValueStats({ stats, eyebrow, title }: ValueStatsProps) {
           {stats.map(s => (
             <div
               key={s.metric}
-              className="flex flex-col-reverse rounded-2xl border border-border-default bg-surface-elevated p-5 md:p-6 text-center"
+              className="ui-card flex flex-col-reverse rounded-2xl border border-border-default bg-surface-elevated p-5 md:p-6 text-center"
             >
               <dt className="mt-2 text-xs md:text-sm font-semibold uppercase tracking-wide text-foreground-secondary">
                 {labelFor(s)}

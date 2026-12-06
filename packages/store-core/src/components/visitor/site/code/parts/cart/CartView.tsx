@@ -46,7 +46,7 @@ function BuiltInCart() {
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('cartScreen.title')}</h1>
+        <h1 className="ui-heading text-3xl font-bold text-foreground mb-4 sm:mb-6 lg:mb-8">{t('cartScreen.title')}</h1>
         {couponNotice}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
@@ -74,8 +74,8 @@ function BuiltInCart() {
           {/* Order Summary */}
           {cartItems.length > 0 && (
             <div className="lg:col-span-1 lg:self-start lg:sticky lg:top-24">
-              <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-foreground mb-6">{t('cartScreen.orderSummary')}</h2>
+              <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6">
+                <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('cartScreen.orderSummary')}</h2>
 
                 {/* Coupon Input */}
                 <div className="mb-5">

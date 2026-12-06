@@ -1,4 +1,5 @@
 import { outreachPool } from '../../db'
+import { isTestRecipient } from '../test-numbers'
 import type { WorkflowRowFull, WorkflowRunRow } from '../types'
 
 const HELD_RETRY_MS = 60_000
@@ -10,7 +11,7 @@ export async function admit(run: WorkflowRunRow, wf: WorkflowRowFull): Promise<{
   if (run.admitted_at) return null
   const maxC = wf.settings?.maxConcurrentRuns ?? null
   const maxH = wf.settings?.maxRunsPerHour ?? null
-  if (run.steps > 0 || run.is_dry || (!maxC && !maxH)) {
+  if (run.steps > 0 || run.is_dry || (!maxC && !maxH) || (await forTestNumber(run, wf))) {
     run.admitted_at = new Date().toISOString()
     return null
   }
@@ -44,4 +45,11 @@ export async function admit(run: WorkflowRunRow, wf: WorkflowRowFull): Promise<{
   } finally {
     client.release()
   }
+}
+
+/** A run for one of the test numbers is never held by the workflow's limits. */
+async function forTestNumber(run: WorkflowRunRow, wf: WorkflowRowFull): Promise<boolean> {
+  if (run.subject_type !== 'contact' || !run.subject_id) return false
+  const r = await outreachPool().query(`SELECT phone FROM outreach_contacts WHERE id = $1`, [run.subject_id])
+  return isTestRecipient(r.rows?.[0]?.phone, wf.settings)
 }

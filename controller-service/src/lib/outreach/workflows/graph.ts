@@ -1,6 +1,6 @@
 import { hooksOf } from './library/hooks'
 import { nodeSpec } from './node-manifest'
-import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from './types'
+import { isMainEdge, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Small readers over a graph, shared by the store, the runs and the engine. Import-free.
 
@@ -9,7 +9,7 @@ export const nodeById = (graph: WorkflowGraph): Map<string, WorkflowNode> => new
 export const triggerNode = (graph: WorkflowGraph): WorkflowNode | null => graph.nodes.find(n => nodeSpec(n.type)?.trigger) ?? null
 
 /** The edge leaving `nodeId` by `port`, if connected. */
-export const edgeFrom = (graph: WorkflowGraph, nodeId: string, port: string): WorkflowEdge | null => graph.edges.find(e => e.from === nodeId && e.fromPort === port) ?? null
+export const edgeFrom = (graph: WorkflowGraph, nodeId: string, port: string): WorkflowEdge | null => graph.edges.find(e => isMainEdge(e) && e.from === nodeId && e.fromPort === port) ?? null
 
 /** Every tool the graph's nodes can run: what `invokeTool` is allowed to execute for its runs. */
 export function graphTools(graph: WorkflowGraph): string[] {

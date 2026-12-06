@@ -186,7 +186,8 @@ export function fromPortable(graph: WorkflowGraph, maps: RefMaps): { graph: Work
         if (!id) miss('list', name)
       } else if (kind === 'workflow') {
         const name = str(v)
-        if (!name) continue
+        // A {{template}} picks the workflow at run time.
+        if (!name || name.includes('{{')) continue
         const id = maps.workflowIdBySlug.get(name) ?? (maps.workflowSlugById.has(name) ? name : '')
         config[key] = id
         if (!id) miss('workflow', name)
@@ -214,7 +215,8 @@ export async function exportWorkflow(id: string, opts: { includePinned?: boolean
   if (!w) throw new WorkflowError('Workflow not found', 404)
   const maps = await loadRefMaps()
   const { graph, requires } = toPortable(w.draft_graph, maps, opts)
-  const { errorWorkflowId, ...rest } = w.settings ?? {}
+  const { errorWorkflowId, testNumbers: _tests, ...rest } = w.settings ?? {}
+  void _tests
   const settings: ExportSettings = { ...rest }
   if (errorWorkflowId) {
     const slug = maps.workflowSlugById.get(errorWorkflowId)
@@ -261,8 +263,9 @@ export async function importWorkflow(file: ImportInput, actor: WorkflowActor): P
   const maps = await loadRefMaps()
   const { graph, unresolved } = fromPortable(cleaned, maps)
   const raw = (src.settings && typeof src.settings === 'object' && !Array.isArray(src.settings) ? src.settings : {}) as Record<string, unknown>
-  const { errorWorkflow, errorWorkflowId: _drop, ...rest } = raw
+  const { errorWorkflow, errorWorkflowId: _drop, testNumbers: _tests, ...rest } = raw
   void _drop
+  void _tests
   const settings = cleanSettings(rest)
   if (typeof errorWorkflow === 'string' && errorWorkflow) {
     const wid = maps.workflowIdBySlug.get(errorWorkflow)

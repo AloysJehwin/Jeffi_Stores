@@ -57,14 +57,14 @@ describe('library boundary', () => {
   })
 
   it('NODE_LIBRARY has a spec, an executor and hooks for every manifest type', () => {
-    for (const type of Object.keys(NODE_MANIFEST)) {
+    for (const type of Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode)) {
       const m = NODE_LIBRARY[type]
       expect(m, `${type} is not in the library`).toBeTruthy()
       expect(m.spec, `${type} spec`).toBe(NODE_MANIFEST[type])
       expect(typeof m.executor?.execute, `${type} executor`).toBe('function')
       expect(m.hooks, `${type} hooks`).toBe(hooksOf(type))
     }
-    expect(Object.keys(NODE_LIBRARY).sort()).toEqual(Object.keys(NODE_MANIFEST).sort())
+    expect(Object.keys(NODE_LIBRARY).sort()).toEqual(Object.keys(NODE_MANIFEST).filter(t => !NODE_MANIFEST[t].subNode).sort())
   })
 
   it('every hooks row names a real node type', () => {

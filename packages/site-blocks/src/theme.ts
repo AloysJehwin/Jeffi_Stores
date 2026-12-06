@@ -43,7 +43,10 @@ export interface ThemeTokens extends Partial<ThemeStyle> {
   density: Density
 }
 
-export const FONT_CHOICES: { name: string; kind: 'sans' | 'serif' | 'display'; weights: string }[] = [
+/** The script a font covers beyond Latin (Indic fonts), for picking type by the site's language. */
+export type FontScript = 'devanagari' | 'tamil' | 'telugu' | 'kannada' | 'malayalam' | 'bengali' | 'gujarati' | 'gurmukhi'
+
+export const FONT_CHOICES: { name: string; kind: 'sans' | 'serif' | 'display'; weights: string; script?: FontScript }[] = [
   { name: 'Inter', kind: 'sans', weights: '400;500;600;700' },
   { name: 'Poppins', kind: 'sans', weights: '400;500;600;700' },
   { name: 'Montserrat', kind: 'sans', weights: '400;500;600;700' },
@@ -69,6 +72,24 @@ export const FONT_CHOICES: { name: string; kind: 'sans' | 'serif' | 'display'; w
   { name: 'Bebas Neue', kind: 'display', weights: '400' },
   { name: 'Oswald', kind: 'display', weights: '400;500;600;700' },
   { name: 'Archivo Black', kind: 'display', weights: '400' },
+  // Indic scripts (Google Fonts names); each also draws Latin, for names and numbers on the same page.
+  { name: 'Noto Sans Devanagari', kind: 'sans', weights: '400;500;600;700', script: 'devanagari' },
+  { name: 'Noto Serif Devanagari', kind: 'serif', weights: '400;500;600;700', script: 'devanagari' },
+  { name: 'Mukta', kind: 'sans', weights: '400;500;600;700', script: 'devanagari' },
+  { name: 'Hind', kind: 'sans', weights: '400;500;600;700', script: 'devanagari' },
+  { name: 'Baloo 2', kind: 'display', weights: '400;500;600;700', script: 'devanagari' },
+  { name: 'Noto Sans Tamil', kind: 'sans', weights: '400;500;600;700', script: 'tamil' },
+  { name: 'Noto Serif Tamil', kind: 'serif', weights: '400;500;600;700', script: 'tamil' },
+  { name: 'Noto Sans Telugu', kind: 'sans', weights: '400;500;600;700', script: 'telugu' },
+  { name: 'Noto Serif Telugu', kind: 'serif', weights: '400;500;600;700', script: 'telugu' },
+  { name: 'Noto Sans Kannada', kind: 'sans', weights: '400;500;600;700', script: 'kannada' },
+  { name: 'Noto Serif Kannada', kind: 'serif', weights: '400;500;600;700', script: 'kannada' },
+  { name: 'Noto Sans Malayalam', kind: 'sans', weights: '400;500;600;700', script: 'malayalam' },
+  { name: 'Noto Serif Malayalam', kind: 'serif', weights: '400;500;600;700', script: 'malayalam' },
+  { name: 'Noto Sans Bengali', kind: 'sans', weights: '400;500;600;700', script: 'bengali' },
+  { name: 'Noto Serif Bengali', kind: 'serif', weights: '400;500;600;700', script: 'bengali' },
+  { name: 'Noto Sans Gujarati', kind: 'sans', weights: '400;500;600;700', script: 'gujarati' },
+  { name: 'Noto Sans Gurmukhi', kind: 'sans', weights: '400;500;600;700', script: 'gurmukhi' },
 ]
 
 export const DEFAULT_THEME: ThemeTokens = {

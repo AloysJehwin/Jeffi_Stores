@@ -30,7 +30,7 @@ from .log import get_logger, mask_text
 from .provider_config import VoiceConfig
 from .recording import CallRecorder, RecordingGate, Uploader, store_recording
 from .speech import build_stt, build_tts
-from .tools import ToolDispatcher, tool_schemas
+from .tools import ToolDispatcher, max_tool_calls, tool_meta, tool_schemas
 from .voicemail import Verdict, VoicemailDetector, is_beep
 
 log = get_logger("voice.pipeline")
@@ -108,6 +108,7 @@ class CallRuntime:
     audiobuffer: Any = None
     llm: Any = None
     tts: Any = None
+    dispatcher: Any = None
     watch: ProviderWatch = field(default_factory=ProviderWatch)
     failed: bool = False
     fillers: int = 0
@@ -253,6 +254,8 @@ class CallObserver:
                     rt.watch.on_interrupted()
                 elif isinstance(f, TranscriptionFrame):
                     rt.watch.on_transcript()
+                    if rt.dispatcher is not None:
+                        rt.dispatcher.new_turn()
                     rt.transcript.add("user", f.text)
                     log.debug("user said", callId=rt.call.call_id, text=f.text)
                     if rt.voicemail.on_transcript(f.text, now) == Verdict.MACHINE:
@@ -483,6 +486,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         recorder.add(audio, sample_rate, num_channels)
 
     rt.llm, rt.tts = llm, tts
+    meta = tool_meta(session.tools)
     dispatcher = ToolDispatcher(
         call_id=call.call_id,
         backend=rt.deps.controller,
@@ -493,6 +497,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         filler_after_s=s.filler_after_s,
         timeout_s=s.tool_timeout_s,
         filler_override=session.extra("fillers"),
+        meta=meta,
+        max_per_turn=max_tool_calls(session.extra("maxToolCallsPerTurn")),
         on_started=lambda: rt.turn.on_tool_started(time.monotonic()),
         on_finished=lambda: rt.turn.on_tool_finished(time.monotonic()),
         on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
@@ -503,6 +509,11 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         await params.result_callback(outcome.result, properties=FunctionCallResultProperties(run_llm=outcome.run_llm))
 
     llm.register_function(None, on_tool)
+    # A tool node may opt out of barge-in cancelling it; Pipecat then runs it async and injects the result later.
+    for name, m in meta.items():
+        if m.cancel_on_interrupt is False:
+            llm.register_function(name, on_tool, cancel_on_interruption=False)
+    rt.dispatcher = dispatcher
 
     pipeline = Pipeline(
         [
@@ -614,8 +625,8 @@ async def run_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> None
             await rt.deps.post_event("activity", {"items": items})
 
 
-async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, settings: Any, language: str) -> None:
-    """The session couldn't be fetched: say the apology with the default voice and hang up (no dead air)."""
+async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, settings: Any, language: str, text: str | None = None) -> None:
+    """The session couldn't be fetched: say the apology (or `text`) with the default voice and hang up (no dead air)."""
     from pipecat.frames.frames import EndFrame, TTSSpeakFrame
     from pipecat.pipeline.pipeline import Pipeline
     from pipecat.workers.runner import WorkerRunner
@@ -636,7 +647,7 @@ async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, se
 
     @transport.event_handler("on_client_connected")
     async def _go(_t: Any, _ws: Any) -> None:
-        await worker.queue_frames([TTSSpeakFrame(text=phrases.apology(language), append_to_context=False), EndFrame()])
+        await worker.queue_frames([TTSSpeakFrame(text=text or phrases.apology(language), append_to_context=False), EndFrame()])
 
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)

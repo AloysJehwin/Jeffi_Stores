@@ -6,7 +6,7 @@ import BannerSides from '@/components/visitor/home/BannerSides'
 import type { SectionSides } from '@/lib/catalog/homepage-sections'
 
 const MEDIA = 'absolute inset-0 w-full h-full object-cover object-center'
-const BOX = 'group relative rounded-2xl overflow-hidden shadow-xl'
+const BOX = 'ui-card group relative rounded-2xl overflow-hidden shadow-xl'
 
 interface PromoBannerProps {
   title?: string | null
@@ -57,6 +57,7 @@ export default function PromoBanner({
               <Link
                 href={ctaUrl}
                 aria-label={ctaLabel}
+                // theme-exempt: white focus ring over the dark photo
                 className="absolute inset-0 z-20 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               />
             )}
@@ -82,7 +83,7 @@ export default function PromoBanner({
                 <p className="shape-short-hide text-white/70 text-[10px] font-black uppercase tracking-[0.2em]">{eyebrow}</p>
               )}
               {title && (
-                <h2 className="shape-short-title font-black text-white leading-[1.05] tracking-tight text-[clamp(1.5rem,4vw,3rem)]">
+                <h2 className="ui-heading shape-short-title font-black text-white leading-[1.05] tracking-tight text-[clamp(1.5rem,4vw,3rem)]">
                   {title}
                 </h2>
               )}
@@ -92,7 +93,8 @@ export default function PromoBanner({
               {showCta && (
                 <span
                   aria-hidden="true"
-                  className="shape-shorter-hide inline-flex self-start items-center gap-2 mt-2 bg-white group-hover:bg-white/90 text-[#0d0d0d] px-6 py-3 rounded-xl font-bold transition-all shadow-lg text-sm md:text-base"
+                  // theme-exempt: white CTA over the dark photo
+                  className="ui-btn shape-shorter-hide inline-flex self-start items-center gap-2 mt-2 bg-white group-hover:bg-white/90 text-[#0d0d0d] px-6 py-3 rounded-xl font-bold transition-all shadow-lg text-sm md:text-base"
                 >
                   {ctaLabel}
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

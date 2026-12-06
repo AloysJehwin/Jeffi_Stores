@@ -48,7 +48,7 @@ export default function AboutSection({
       <div className="container mx-auto px-4">
         <div className={image || video ? 'grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-20 items-center' : 'max-w-3xl'}>
           {(image || video) && (
-          <div className="relative rounded-2xl overflow-hidden shadow-2xl">
+          <div className="ui-card relative rounded-2xl overflow-hidden shadow-2xl">
             <StoreMedia image={image} video={video} className="absolute inset-0 h-full w-full object-cover">
               <img
                 {...responsiveImg(image ?? '', '(min-width: 768px) 50vw, 100vw')}
@@ -61,6 +61,7 @@ export default function AboutSection({
               {stats.map((s, i) => (
                 <div
                   key={i}
+                  // theme-exempt: white glass tile over the photo
                   className="bg-white/10 backdrop-blur-md rounded-xl px-4 py-3 border border-white/15 flex-1"
                 >
                   <p className="text-white font-black text-2xl">{s.value}</p>
@@ -79,7 +80,7 @@ export default function AboutSection({
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">
                 {eyebrow || (flagshipCopy ? t('home.about.eyebrow') : t('home.about.tenantEyebrow'))}
               </p>
-              <h2 className="text-2xl md:text-5xl font-black text-foreground leading-tight text-balance">
+              <h2 className="ui-heading text-2xl md:text-5xl font-black text-foreground leading-tight text-balance">
                 {title || (flagshipCopy ? t('home.about.title') : t('home.about.tenantTitle'))}
               </h2>
             </div>
@@ -89,7 +90,7 @@ export default function AboutSection({
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href={ctaUrl || COPY.ctaUrl || '/about'}
-                className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-xl font-bold transition-all text-sm shadow-lg shadow-primary-500/20"
+                className="ui-btn inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-xl font-bold transition-all text-sm shadow-lg shadow-primary-500/20"
               >
                 {ctaLabel || (flagshipCopy ? t('home.learnMore') : t('home.about.tenantCta'))}
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -98,7 +99,7 @@ export default function AboutSection({
               </Link>
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 border border-border-default hover:border-primary-400 text-foreground px-6 py-3 rounded-xl font-bold transition-all text-sm"
+                className="ui-btn inline-flex items-center gap-2 border border-border-default hover:border-primary-400 text-foreground px-6 py-3 rounded-xl font-bold transition-all text-sm"
               >
                 {t('listing.browseProducts')}
               </Link>

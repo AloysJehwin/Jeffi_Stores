@@ -1,7 +1,8 @@
 import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
-import { sketchCopy } from './sketch-copy'
+import type { StudioFacts } from '@/lib/site/studio'
+import { sketchCopy, uiStyleFor } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
 // redial or a WhatsApp follow-up carries it over. Pure: merging, what is still missing, and what the sketch and the
@@ -96,9 +97,31 @@ export function siteLanguage(b: OutreachBrief): string | null {
   return LANGUAGE_NAMES[l.slice(0, 2)] ?? Object.values(LANGUAGE_NAMES).find(n => n.toLowerCase() === l) ?? null
 }
 
-/** The studio's answers from the brief (merged over what the Details already give). */
-export function studioAnswersOf(b: StoredBrief): Record<string, unknown> {
+/** The locale code of the site's language ('hi', 'ta'), null for English. */
+export function siteLanguageCode(b: OutreachBrief): string | null {
+  const name = siteLanguage(b)
+  return name ? (Object.entries(LANGUAGE_NAMES).find(([, n]) => n === name)?.[0] ?? null) : null
+}
+
+// A look the owner names, as the design style that matches it.
+const NAMED_STYLE: [RegExp, string][] = [
+  [/\b(luxur\w*|premium|elegant|classy|royal|upscale)\b/i, 'luxury'],
+  [/\b(raw|brutal\w*|street)\b/i, 'brutalist'],
+  [/\b(bold|loud|bright|vibrant|colou?rful|fun|playful|young|energetic)\b/i, 'playful'],
+  [/\b(simple|clean|minimal\w*|plain|subtle|understated)\b/i, 'minimalist'],
+  [/\b(modern|sleek|tech|futuristic|glass|glossy|trendy|stylish)\b/i, 'glass'],
+  [/\b(warm|traditional|heritage|homely|cosy|cozy|rustic|handmade|welcoming)\b/i, 'crafted'],
+]
+
+/**
+ * The studio's answers from the brief (merged over what the Details already give). With `o` (the lead's id as the seed,
+ * its category, the real facts) the design style is set too: the one the owner's words name, else one of those that suit
+ * the kind of business, fixed per lead.
+ */
+export function studioAnswersOf(b: StoredBrief, o?: { seed?: string; category?: string | null; facts?: StudioFacts }): Record<string, unknown> {
   const lang = siteLanguage(b)
+  const code = siteLanguageCode(b)
+  const style = o?.seed ? (NAMED_STYLE.find(([re]) => re.test(b.style ?? ''))?.[1] ?? uiStyleFor(`${o.category ?? ''} ${b.whatTheyDo ?? ''}`, o.seed)) : null
   const notes = [
     b.highlights?.length ? `What stands out, in the owner's words: ${b.highlights.join('; ')}.` : '',
     b.changes?.length ? `The owner asked for: ${b.changes.join('; ')}.` : '',
@@ -108,6 +131,9 @@ export function studioAnswersOf(b: StoredBrief): Record<string, unknown> {
     ...(b.whatTheyDo ? { sell: b.whatTheyDo } : {}),
     ...(b.audience ? { audience: b.audience } : {}),
     ...(b.style ? { mood: b.style } : {}),
+    ...(style ? { uiStyle: style } : {}),
+    ...(o?.facts ? { facts: o.facts } : {}),
+    ...(code ? { language: code } : {}),
     ...(notes.length ? { notes: notes.join(' ').slice(0, 800) } : {}),
   }
 }
@@ -126,5 +152,6 @@ export function businessWith(current: ShowcaseBusiness, b: OutreachBrief, catego
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),
     ...(b.hours ? { hours: b.hours } : {}),
     ...(b.address ? { address: b.address } : {}),
+    ...(siteLanguageCode(b) ? { language: siteLanguageCode(b)! } : {}),
   })
 }

@@ -33,7 +33,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
   const percent = unlocked ? 100 : Math.min(100, (subtotal / rule.freeThreshold) * 100)
 
   return (
-    <div className="mb-4 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
+    <div className="ui-card mb-4 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
       <p className="text-sm text-foreground" aria-live="polite">
         {unlocked ? (
           <span className="font-semibold text-green-700 dark:text-green-400">{t('freeShipping.unlocked')}</span>

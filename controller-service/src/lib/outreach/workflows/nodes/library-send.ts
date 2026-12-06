@@ -32,10 +32,12 @@ export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms'
   if (isShopper(ctx.contact)) return { ok: false, status: 403, error: 'not_for_this_contact' }
   let out: Awaited<ReturnType<typeof import('../../whatsapp').sendLibraryTemplate>>
   try {
-    // The same per-contact template quota the outreach tools keep.
-    const [{ sendQuota }, { effectiveLimits }] = await Promise.all([import('../../agent/guards'), import('../../agent/limits')])
-    const quota = await sendQuota(ctx.contact.id, 'template', effectiveLimits(), ctx.now)
-    if (quota) return { ok: false, status: 403, error: quota }
+    // The same per-contact template quota the outreach tools keep; a test number has none.
+    if (!ctx.testRecipient) {
+      const [{ sendQuota }, { effectiveLimits }] = await Promise.all([import('../../agent/guards'), import('../../agent/limits')])
+      const quota = await sendQuota(ctx.contact.id, 'template', effectiveLimits(), ctx.now)
+      if (quota) return { ok: false, status: 403, error: quota }
+    }
     const { sendLibraryTemplate } = await import('../../whatsapp')
     const button = typeof buttonUrl === 'string' && buttonUrl.trim() ? buttonUrl.trim() : undefined
     out = await sendLibraryTemplate(ctx.contact.id, { channel, slug, variables: vars, actor: actorOf(ctx), ...(button ? { buttonUrl: button } : {}) }, ctx.now)

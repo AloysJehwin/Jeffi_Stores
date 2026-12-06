@@ -46,7 +46,7 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
             <p className="text-accent-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">
               {eyebrow ?? t('eyebrow')}
             </p>
-            <h2 className="text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
+            <h2 className="ui-heading text-2xl md:text-4xl font-black text-foreground tracking-tight">{heading}</h2>
           </div>
           <div
             role="tablist"
@@ -66,7 +66,7 @@ export default function CategoryTabs({ tabs, eyebrow, title, portal }: CategoryT
                   aria-controls={panelId(tab.id)}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActive(i)}
-                  className={`shrink-0 min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                  className={`ui-btn shrink-0 min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
                     selected
                       ? 'bg-accent-500 border-accent-500 text-white'
                       : 'bg-surface-elevated border-border-default text-foreground hover:border-accent-400'

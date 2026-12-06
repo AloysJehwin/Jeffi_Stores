@@ -12,6 +12,12 @@ async function metaOf(job: NonNullable<ToolContext['job']>) {
   return (await loadJobSkill(job))?.skill.meta ?? null
 }
 
+/** The outcomes a workflow's call node declared (exits: outcomes); they replace the agent's own list for that call. */
+const attachedOutcomes = (job: NonNullable<ToolContext['job']>): string[] | null => {
+  const o = (job.context as { agent?: { outcomes?: string[] } } | undefined)?.agent?.outcomes
+  return Array.isArray(o) && o.length ? o : null
+}
+
 /** An input as the LLM may see it: phone numbers and emails are masked. */
 function show(spec: InputSpec | undefined, v: unknown): unknown {
   if (typeof v !== 'string') return v
@@ -41,7 +47,7 @@ export const getJob: ToolDef<typeof getJobArgs> = {
         attempts: job.attempts,
         inputs,
         refs: job.refs,
-        outcomes: meta?.outcomes ?? [],
+        outcomes: attachedOutcomes(job) ?? meta?.outcomes ?? [],
         contact: { name: contact.owner_name, language: contact.language, phone: maskPhone(contact.phone), whatsappConsent: !!contact.consent_whatsapp_at },
       },
     }
@@ -63,7 +69,7 @@ export const setOutcome: ToolDef<typeof setOutcomeArgs> = {
   },
   async run({ job, call, language, actor, channel, now }, a): Promise<ToolResult> {
     if (!job) return { ok: false, error: 'no_job' }
-    const outcomes = (await metaOf(job))?.outcomes ?? []
+    const outcomes = attachedOutcomes(job) ?? (await metaOf(job))?.outcomes ?? []
     if (outcomes.length && !outcomes.includes(a.outcome)) return { ok: false, error: 'unknown_outcome', data: { allowed: outcomes } }
     if (job.outcome === a.outcome && job.status === 'completed') return { ok: true, data: { outcome: a.outcome } }
     const { completeJob } = await import('../jobs')

@@ -75,6 +75,7 @@ vi.mock('@controller/lib/outreach/agent/skill/store', async orig => ({
 import {
   buildVoiceSession,
   dialAgentCall,
+  dialJobCall,
   ensureRun,
   onCallEnded,
   planFirstTouch,
@@ -591,6 +592,32 @@ describe('dialAgentCall', () => {
     h.agentCallQuota.mockResolvedValue('call_limit')
     expect(await dial()).toEqual({ fail: 'call_limit' })
     expect(h.agentCallQuota).toHaveBeenCalledWith('k1', expect.objectContaining({ maxAgentCalls: HARD_LIMITS.maxAgentCalls }), NOW)
+  })
+
+  it("holds a workflow's call over today's cap until tomorrow's window; a test number is not capped", async () => {
+    const base = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.startsWith('SELECT count(*)::int AS n FROM outreach_calls') ? { rows: [{ n: 2 }] } : base(sql, p)))
+    const job = { id: 'j1' } as any
+    const link = { runId: 'r1', nodeId: 'call', seq: 1 } as any
+    const held = await dialJobCall(contactRow() as any, job, NOW, link)
+    expect(held).toMatchObject({ reason: 'call_limit' })
+    expect((held as { reschedule: Date }).reschedule.getTime()).toBeGreaterThan(NOW.getTime())
+    expect(await dialJobCall(contactRow() as any, job, NOW)).toEqual({ fail: 'call_limit' })
+    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
+    expect(await dialJobCall(contactRow() as any, job, NOW, link)).toEqual({ callId: expect.any(String) })
+  })
+
+  it('an unlimited dial, or a job for a workflow test number, skips the window, the day cap and a missing program state', async () => {
+    const base = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, p?: unknown[]) => (sql.startsWith('SELECT count(*)::int AS n FROM outreach_calls') ? { rows: [{ n: 2 }] } : base(sql, p)))
+    h.getProgramState.mockResolvedValue(state({ window_start: '03:00', window_end: '03:01' }))
+    const link = { runId: 'r1', nodeId: 'call', seq: 1 } as any
+    expect(await dialJobCall(contactRow() as any, { id: 'j1' } as any, NOW, link)).toMatchObject({ reason: 'outside_window' })
+    expect(await dialJobCall(contactRow() as any, { id: 'j1' } as any, NOW, link, { unlimited: true })).toEqual({ callId: expect.any(String) })
+    expect(await dialJobCall(contactRow() as any, { id: 'j1', context: { facts: {}, testRecipient: true } } as any, NOW, link)).toEqual({ callId: expect.any(String) })
+    h.getProgramState.mockResolvedValue(null)
+    expect(await dialJobCall(contactRow() as any, { id: 'j1' } as any, NOW)).toEqual({ fail: 'program_disabled' })
+    expect(await dialJobCall(contactRow() as any, { id: 'j1' } as any, NOW, undefined, { unlimited: true })).toEqual({ callId: expect.any(String) })
   })
 
   it('a refused dial reschedules in 10 minutes; an unconfirmed one counts as placed', async () => {

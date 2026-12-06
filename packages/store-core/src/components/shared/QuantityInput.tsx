@@ -97,7 +97,7 @@ function CountStepper({
               const clamped = isNaN(v) || v < qtyMin ? qtyMin : Math.min(ceiling, v)
               onChange(clamped, String(clamped))
             }}
-            className="w-12 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-12 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep
             label={t('increase')}
@@ -140,7 +140,7 @@ function RoundStep({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="w-11 h-11 xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="ui-btn w-11 h-11 xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {children}
     </button>
@@ -543,7 +543,7 @@ function SliderInput({
               clamped = Math.max(qtyMin, Math.min(ceiling, parseFloat(clamped.toFixed(6))))
               onChange(clamped, fmtQty(clamped))
             }}
-            className="w-16 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-16 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep label={t('increase')} disabled={quantity >= ceiling} onClick={inc}>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -609,7 +609,7 @@ function DimStepper({
   return (
     <div className="space-y-1">
       <label className="text-xs text-foreground-muted">{label}</label>
-      <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden bg-surface">
+      <div className="ui-input flex items-center border border-border-secondary rounded-lg overflow-hidden bg-surface">
         <button
           type="button"
           onClick={() => onChange(snap(value - step))}
@@ -627,7 +627,7 @@ function DimStepper({
           onKeyDown={e => {
             if (e.key === 'Enter') commit((e.target as HTMLInputElement).value)
           }}
-          className="flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] focus:outline-none min-w-0"
+          className="ui-input flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] focus:outline-none min-w-0"
         />
         <button
           type="button"

@@ -35,7 +35,7 @@ export default function FeaturedProducts() {
 
   return (
     <div className="mt-8">
-      <h2 className="text-base font-semibold text-foreground mb-3">{t('discovery.alsoLike')}</h2>
+      <h2 className="ui-heading text-base font-semibold text-foreground mb-3">{t('discovery.alsoLike')}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {products.map(p => {
           const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
@@ -46,7 +46,7 @@ export default function FeaturedProducts() {
             <Link
               key={p.id}
               href={`/products/${p.slug}`}
-              className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden hover:shadow-md transition-shadow group"
+              className="ui-card bg-surface-elevated rounded-xl border border-border-default overflow-hidden hover:shadow-md transition-shadow group"
             >
               <div className="relative aspect-square bg-surface overflow-hidden">
                 {image ? (
@@ -74,7 +74,7 @@ export default function FeaturedProducts() {
                   </div>
                 )}
                 {discount > 0 && (
-                  <span className="absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  <span className="ui-badge absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                     {t('product.price.off', { percent: discount })}
                   </span>
                 )}

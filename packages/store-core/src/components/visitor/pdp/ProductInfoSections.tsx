@@ -18,7 +18,7 @@ const lines = (v?: string | null) =>
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold text-foreground">{title}</h3>
+      <h3 className="ui-heading mb-2 text-sm font-semibold text-foreground">{title}</h3>
       {children}
     </div>
   )
@@ -47,7 +47,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
   if (!hasUsage && legalShown.length === 0 && faqs.length === 0) return null
 
   return (
-    <div className="bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8 space-y-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8 space-y-8">
       {hasUsage ? (
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {box.length > 0 && (
@@ -79,8 +79,8 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
 
       {faqs.length > 0 && (
         <section>
-          <h2 className="mb-3 text-xl font-bold text-foreground">{t('faqs')}</h2>
-          <div className="divide-y divide-border-default rounded-lg border border-border-default">
+          <h2 className="ui-heading mb-3 text-xl font-bold text-foreground">{t('faqs')}</h2>
+          <div className="ui-card divide-y divide-border-default rounded-lg border border-border-default">
             {faqs.map((f, i) => (
               <details key={f.id ?? i} className="group px-4 py-3">
                 <summary className="cursor-pointer list-none text-sm font-medium text-foreground marker:hidden">
@@ -95,7 +95,7 @@ export default function ProductInfoSections({ product, faqs = [] }: { product: R
 
       {legalShown.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold text-foreground">{t('legal')}</h3>
+          <h3 className="ui-heading mb-2 text-sm font-semibold text-foreground">{t('legal')}</h3>
           <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
             {legalShown.map(([k, v]) => (
               <div key={k}>

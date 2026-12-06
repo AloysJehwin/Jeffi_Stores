@@ -1,4 +1,6 @@
 import * as build from '../../build'
+import { readBrief } from '../../build/brief'
+import { contactFacts, readFacts } from '../../build/facts'
 import { readBuild, isRunning } from '../../build/state'
 import { getContact } from '../../contacts'
 import { InvalidTransitionError, transition } from '../../state'
@@ -34,19 +36,41 @@ function seedOf(config: Record<string, unknown>): build.BuildSeed {
   return seed
 }
 
+/** Items joined as sentences, each once: one that another already contains (any case) is dropped. At most `max` characters. */
+export function composeAbout(items: unknown[], max = 600): string {
+  const clean = items.map(i => (typeof i === 'string' ? i.replace(/\s+/g, ' ').trim() : '')).filter(Boolean)
+  const kept = clean.filter((t, i) => !clean.some((o, j) => j !== i && o.toLowerCase().includes(t.toLowerCase()) && (o.length > t.length || j < i)))
+  const out = kept.map(t => (/[.!?]$/.test(t) ? t : `${t}.`)).join(' ')
+  return out.length > max ? out.slice(0, max).replace(/\s+\S*$/, '').trim() : out
+}
+
+/** The listing's numbers from the run's trigger data (google_rating, review_count, years_running), as the build's seed takes them. */
+const triggerFacts = (data: unknown): build.BuildSeed => {
+  const r = readFacts(data && typeof data === 'object' ? data : {})
+  return { ...(r.rating !== undefined ? { rating: r.rating } : {}), ...(r.reviewCount !== undefined ? { reviewCount: r.reviewCount } : {}), ...(r.yearsRunning !== undefined ? { yearsRunning: r.yearsRunning } : {}) }
+}
+
 /** Starts the preview from the node's business details (else what is on the contact) and waits for the build to end. */
 export const showcaseBuild: NodeExecutor = {
   async execute(ctx) {
     const actor = `workflow:${ctx.workflow.id}`
     try {
       await engage(ctx.contact.id, ctx.contact.status, actor)
-      const seed = seedOf(ctx.config)
-      const whatTheyDo = seed.whatTheyDo || ctx.contact.category || undefined
-      const r = await build.mergeBrief(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed)
+      const seed = { ...seedOf(ctx.config), ...triggerFacts(ctx.run.context?.trigger?.data) }
+      // The category, the lead's notes and what the call learned, as one account of the business (the planner reads it all).
+      // seed.whatTheyDo stays the short kind of business: it is the draft's profession line.
+      const kind = seed.whatTheyDo || ctx.contact.category || ''
+      const learned = readBrief(ctx.contact.extra).whatTheyDo
+      const whatTheyDo = composeAbout([kind, seed.notes || contactFacts(ctx.contact).notes, learned]) || undefined
+      if (kind) seed.whatTheyDo = kind.slice(0, 120)
+      else delete seed.whatTheyDo
+      const r = await build.mergeBrief(ctx.contact.id, whatTheyDo ? { whatTheyDo } : {}, seed, { unlimited: !!ctx.testRecipient })
       const fresh = await getContact(ctx.contact.id)
       const state = readBuild(fresh?.extra)
       if (!r.building && !isRunning(state)) {
         if (state.builtAt) return { kind: 'next', port: 'ready', output: { siteId: fresh?.showcase_site_id ?? null, alreadyBuilt: true } }
+        // No full design is coming (it failed, the site AI is down, or the budget is spent): the sketch is a complete site.
+        if (!r.missing.length && fresh?.showcase_site_id && build.sketchWillDo(state, ctx.testRecipient ? Infinity : undefined)) return { kind: 'next', port: 'ready', output: { siteId: fresh.showcase_site_id, design: 'sketch' } }
         return { kind: 'next', port: 'failed', output: { error: r.missing.length ? 'brief_incomplete' : 'not_started', missing: r.missing } }
       }
       return {

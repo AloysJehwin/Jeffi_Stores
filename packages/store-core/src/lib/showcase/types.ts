@@ -26,6 +26,8 @@ export interface ShowcaseBusiness {
   socials?: Partial<Record<SocialNetwork, string>>
   /** A map link for the address. */
   mapUrl?: string
+  /** The language the site's words are written in, as a locale code ('hi', 'ta'); unset for English. It picks the script font. */
+  language?: string
 }
 
 export interface ShowcaseService {
@@ -69,6 +71,8 @@ export interface ShowcasePagePicture {
   image: string
   alt?: string
   ai?: boolean
+  /** Put there by an outreach sketch (not the owner's); a full design replaces it. */
+  sketch?: boolean
   /** A stock photo's photographer and library; the page's footer credits it. */
   credit?: StockCredit
 }

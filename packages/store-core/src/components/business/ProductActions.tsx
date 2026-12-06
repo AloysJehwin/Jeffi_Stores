@@ -582,7 +582,7 @@ export default function ProductActions({
                     key={pt}
                     type="button"
                     onClick={() => setSelectedMode(pt)}
-                    className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                    className={`ui-btn px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       selectedMode === pt
                         ? 'bg-primary-600 text-white border-primary-600'
                         : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -619,7 +619,7 @@ export default function ProductActions({
                         key={variant.id}
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                        className={`ui-btn px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                           selectedVariantId === variant.id
                             ? 'bg-accent-500 text-white border-accent-500'
                             : variant.stock_status !== 'Out of Stock'
@@ -675,7 +675,7 @@ export default function ProductActions({
                           key={sv.id}
                           type="button"
                           onClick={() => setSelectedSubVariantId(sv.id)}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                          className={`ui-btn px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                             selectedSubVariantId === sv.id
                               ? 'bg-accent-500 text-white border-accent-500'
                               : sv.stock_status !== 'Out of Stock'
@@ -717,7 +717,7 @@ export default function ProductActions({
 
       {hasVariants && (
         <>
-          <div className="bg-surface rounded-lg p-6">
+          <div className="ui-card bg-surface rounded-lg p-6">
             {businessDiscountPct > 0 ? (
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
@@ -771,7 +771,7 @@ export default function ProductActions({
                 </div>
                 {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+                    <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
@@ -839,7 +839,7 @@ export default function ProductActions({
                 </div>
                 {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+                    <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
@@ -890,7 +890,7 @@ export default function ProductActions({
                       <span className="text-green-700 dark:text-green-400 font-semibold">{t('inStock')}</span>
                     </div>
                     {isCodAllowed && (
-                      <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
+                      <span className="ui-badge text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                         {t('cod')}
                       </span>
                     )}
@@ -920,7 +920,7 @@ export default function ProductActions({
                       )}
                     </p>
                     {showAddressPicker && (
-                      <div className="absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
+                      <div className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
                         {addresses.map((a, i) => (
                           <button
                             key={i}
@@ -981,7 +981,7 @@ export default function ProductActions({
 
       {!hasVariants && (
         <>
-          <div className="bg-surface rounded-lg p-6">
+          <div className="ui-card bg-surface rounded-lg p-6">
             {businessDiscountPct > 0 ? (
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
@@ -1033,7 +1033,7 @@ export default function ProductActions({
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+                    <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
@@ -1099,7 +1099,7 @@ export default function ProductActions({
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
+                    <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
@@ -1147,7 +1147,7 @@ export default function ProductActions({
                       <span className="text-green-700 dark:text-green-400 font-semibold">{t('inStock')}</span>
                     </div>
                     {isCodAllowed && (
-                      <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
+                      <span className="ui-badge text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                         {t('cod')}
                       </span>
                     )}
@@ -1177,7 +1177,7 @@ export default function ProductActions({
                       )}
                     </p>
                     {showAddressPicker && (
-                      <div className="absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
+                      <div className="ui-raised absolute right-0 mt-1 w-64 bg-surface border border-border rounded-lg shadow-lg z-10 py-1">
                         {addresses.map((a, i) => (
                           <button
                             key={i}
@@ -1263,11 +1263,11 @@ export default function ProductActions({
           <button
             onClick={handleBuyNow}
             disabled={!is_active || effectiveStock === 0 || isBuyingNow}
-            className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
           >
             {isBuyingNow ? (
               <>
-                <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
+                <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
                 {t('processing')}
               </>
             ) : (
@@ -1284,11 +1284,11 @@ export default function ProductActions({
             <button
               onClick={handleAddToCart}
               disabled={!is_active || effectiveStock === 0 || isAddingToCart || addBlocked}
-              className="w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+              className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
             >
               {isAddingToCart ? (
                 <>
-                  <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
+                  <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
                   {t('adding')}
                 </>
               ) : (

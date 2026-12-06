@@ -1,5 +1,6 @@
 import { readReferenceProfile } from '../reference'
 import { cleanSocials, whatsappDigits } from '@/lib/catalog/store-socials'
+import { cleanFacts } from './facts'
 import { askJson, newSeed, orNull, str, studioBudgetLeft } from './ai'
 import type { BriefReference, StudioAnswers, StudioBrief, StudioContact } from './types'
 import { uiStyle } from './ui-styles'
@@ -44,6 +45,8 @@ export function cleanAnswers(a: StudioAnswers | Record<string, unknown>): Studio
     about: s('about')?.trim().slice(0, 600),
     contact: cleanContact(r.contact),
     socials: Object.keys(socials).length ? socials : undefined,
+    facts: cleanFacts(r.facts),
+    language: typeof r.language === 'string' && /^[a-z]{2}$/.test(r.language.trim().toLowerCase()) && r.language.trim().toLowerCase() !== 'en' ? r.language.trim().toLowerCase() : undefined,
   }
 }
 

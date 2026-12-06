@@ -5,7 +5,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 // Loading screens for the product listings: the real headings and labels, shimmer where data goes.
 // Server-safe so loading.tsx and client components can both render them.
 
-const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default'
+const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 const CHIP = 'shrink-0 flex items-center gap-1.5 px-3 h-11 lg:h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
 
 export const LISTING_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6'
@@ -14,8 +14,8 @@ export const LISTING_GRID_WIDE = 'grid grid-flow-row-dense grid-cols-2 md:grid-c
 export function ProductCardSkeleton() {
   const t = useTranslations('storefront')
   return (
-    <div className="bg-surface-elevated rounded-[20px] sm:rounded-lg shadow sm:shadow-sm border border-transparent dark:border-border-default sm:border-border-default overflow-hidden h-full flex flex-col">
-      <div className="aspect-[5/3] border-2 border-gray-300 dark:border-gray-600 overflow-hidden rounded-lg mx-3 mt-3">
+    <div className="ui-card bg-surface-elevated rounded-[20px] sm:rounded-lg shadow sm:shadow-sm border border-transparent dark:border-border-default sm:border-border-default overflow-hidden h-full flex flex-col">
+      <div className="ui-media aspect-[5/3] border-2 border-border-default overflow-hidden rounded-lg mx-3 mt-3">
         <Sk className="h-full w-full" />
       </div>
       <div className="p-2.5 sm:p-5 flex flex-col flex-grow">
@@ -150,7 +150,7 @@ export function FilterSidebarSkeleton({ categories = true }: { categories?: bool
   return (
     <div className={`${CARD} p-4 sm:p-6`}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-bold text-lg text-foreground">{t('filters')}</h2>
+        <h2 className="ui-heading font-bold text-lg text-foreground">{t('filters')}</h2>
       </div>
       {categories && (
         <FilterSection title={t('sections.categories')}>
@@ -167,7 +167,7 @@ export function FilterSidebarSkeleton({ categories = true }: { categories?: bool
           <Sk className="h-8 flex-1 rounded-lg" />
           <span className="text-foreground-muted text-sm">–</span>
           <Sk className="h-8 flex-1 rounded-lg" />
-          <span className="shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 text-white rounded-lg">{t('go')}</span>
+          <span className="ui-btn shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 text-white rounded-lg">{t('go')}</span>
         </div>
       </FilterSection>
       <FilterSection title={t('sections.availability')}>
@@ -211,14 +211,14 @@ export function ProductsListingSkeleton({
                 <div className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground-muted">
                   {t('search.placeholder')}
                 </div>
-                <div className="mt-2 w-full bg-accent-500 text-white px-4 py-2 rounded-lg font-medium text-center">{tc('actions.search')}</div>
+                <div className="ui-btn mt-2 w-full bg-accent-500 text-white px-4 py-2 rounded-lg font-medium text-center">{tc('actions.search')}</div>
               </div>
             )}
             <FilterSidebarSkeleton />
           </aside>
           <div className="lg:col-span-3 py-6">
             <div className="mb-4">
-              <h1 className="text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('listing.allProducts')}</h1>
+              <h1 className="ui-heading text-2xl md:text-3xl font-bold text-secondary-500 dark:text-foreground">{t('listing.allProducts')}</h1>
               {subtitle && <p className="text-foreground-secondary text-sm mt-1">{subtitle}</p>}
             </div>
             <ListingToolbarSkeleton />
@@ -237,7 +237,7 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
     <div className="bg-surface min-h-screen" role="status" aria-busy="true" aria-label={t('skeleton.loadingNamed', { title })}>
       <div className="bg-surface-elevated border-b border-border-default">
         <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{title}</h1>
+          <h1 className="ui-heading text-3xl md:text-4xl font-bold text-secondary-500 dark:text-foreground mb-2">{title}</h1>
           <p className="text-foreground-secondary">{subtitle}</p>
         </div>
       </div>
@@ -330,10 +330,10 @@ export function TaxonomyDetailSkeleton({
       <div className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
         {kind === 'category' && (
           <div className="mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">{t('categories.subcategories')}</h2>
+            <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('categories.subcategories')}</h2>
             <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="bg-surface-elevated rounded-xl shadow-sm border border-border-default p-2 sm:p-3 flex flex-col items-center gap-1.5">
+                <div key={i} className="ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-2 sm:p-3 flex flex-col items-center gap-1.5">
                   <span aria-hidden className="sk block w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-accent-100 dark:bg-accent-900/30" />
                   <div className="min-h-[2rem] flex items-center w-full">
                     <Sk className="h-3 w-full" />
@@ -344,7 +344,7 @@ export function TaxonomyDetailSkeleton({
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h2 className="flex items-center gap-1 text-xl font-bold text-foreground">
+          <h2 className="ui-heading flex items-center gap-1 text-xl font-bold text-foreground">
             {t.rich('skeleton.listing.productsCount', { count: () => <Sk className="inline-block h-5 w-8" /> })}
           </h2>
           {!toolbar && <SortDropdownSkeleton />}

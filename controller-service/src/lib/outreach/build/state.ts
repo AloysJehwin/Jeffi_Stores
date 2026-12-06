@@ -58,14 +58,14 @@ export const designOf = (b: BuildState, now = Date.now()): DesignState => (isRun
  * What a brief with `hash` does to the build: start a generation, queue one behind the running one, or nothing.
  * `aiDown` (the site AI is known down) never starts a doomed run: with no design yet the build waits on the AI instead.
  */
-export function planRun(b: BuildState, hash: string, now = Date.now(), aiDown = false): RunPlan {
+export function planRun(b: BuildState, hash: string, now = Date.now(), aiDown = false, maxBuilds = MAX_BUILDS): RunPlan {
   const running = isRunning(b, now)
   const none = { action: 'none' as const, next: b }
   // The same brief again: nothing new to design, unless the last try failed (then it is tried again).
   if (b.hash === hash && (running || b.state === 'done' || b.queued)) return none
-  if (running) return b.queued || b.builds >= MAX_BUILDS ? none : { action: 'queue', next: { ...b, queued: true } }
+  if (running) return b.queued || b.builds >= maxBuilds ? none : { action: 'queue', next: { ...b, queued: true } }
   if (aiDown) return b.builtAt ? none : { action: 'none', next: { ...b, state: 'failed', waitingOnAi: true, error: WAITING_ON_AI_ERROR } }
-  if (b.builds >= MAX_BUILDS) return none
+  if (b.builds >= maxBuilds) return none
   const at = new Date(now).toISOString()
   return { action: 'start', next: { ...b, state: 'running', runId: randomUUID(), startedAt: at, queued: false, builds: b.builds + 1, hash, error: undefined, waitingOnAi: undefined } }
 }

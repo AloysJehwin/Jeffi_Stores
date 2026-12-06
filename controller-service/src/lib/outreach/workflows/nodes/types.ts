@@ -4,7 +4,7 @@ import type { NodeResult, WaitSpec, WorkflowEvent, WorkflowGraph, WorkflowNode, 
 
 export interface NodeContext {
   run: WorkflowRunRow
-  workflow: { id: string; slug: string }
+  workflow: { id: string; slug: string; /** settings.testNumbers */ testNumbers?: string[] }
   graph: WorkflowGraph
   node: WorkflowNode
   /** The node's config with defaults filled in and {{templates}} rendered. */
@@ -20,6 +20,8 @@ export interface NodeContext {
   signal: AbortSignal
   /** Dry run (contract C8): send nothing. Defaults to the run's `is_dry`. */
   dry?: boolean
+  /** The recipient is a test number (test-numbers.ts): no limit applies. */
+  testRecipient?: boolean
 }
 
 const signals = new AsyncLocalStorage<AbortSignal>()

@@ -132,7 +132,7 @@ export default function BusinessHeader() {
                 </svg>
                 {cartCount > 0 && (
                   <span
-                    className={`absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
+                    className={`ui-badge absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
                   >
                     {cartCount}
                   </span>
@@ -143,7 +143,7 @@ export default function BusinessHeader() {
               <div className="hidden sm:block relative" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen(o => !o)}
-                  className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-secondary transition-colors"
+                  className="ui-btn flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-secondary transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-accent-500 flex items-center justify-center text-white text-sm font-bold">
                     {user?.firstName?.[0]?.toUpperCase() || 'B'}
@@ -153,7 +153,7 @@ export default function BusinessHeader() {
                   </span>
                 </button>
                 {userMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-surface-elevated border border-border-default rounded-xl shadow-lg py-1 z-50">
+                  <div className="ui-raised absolute right-0 top-full mt-2 w-48 bg-surface-elevated border border-border-default rounded-xl shadow-lg py-1 z-50">
                     <Link
                       href={bp('/business/account')}
                       className="block px-4 py-2.5 text-sm text-foreground hover:bg-surface-secondary transition-colors"
@@ -212,7 +212,7 @@ export default function BusinessHeader() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <div
-            className={`fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`ui-raised fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
           >
             <div className="flex items-center justify-between p-4 border-b border-border-default">
               <Link href={bp('/business')} className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
@@ -225,7 +225,7 @@ export default function BusinessHeader() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn p-2 text-foreground-muted hover:text-foreground rounded-lg"
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -239,7 +239,7 @@ export default function BusinessHeader() {
                 <Link
                   key={href}
                   href={bp(href)}
-                  className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                  className={`ui-btn px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                     isActive(href)
                       ? 'bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400'
                       : 'text-foreground-secondary hover:bg-surface-secondary'
@@ -256,12 +256,12 @@ export default function BusinessHeader() {
             <div className="flex flex-col p-4 gap-1">
               <Link
                 href={bp('/business/cart')}
-                className="flex items-center justify-between px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                className="ui-btn flex items-center justify-between px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <span className="font-medium">{t('cart')}</span>
                 {cartCount > 0 && (
-                  <span className="bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                  <span className="ui-badge bg-accent-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
                     {cartCount}
                   </span>
                 )}
@@ -293,19 +293,19 @@ export default function BusinessHeader() {
               )}
               <Link
                 href={bp('/business/account')}
-                className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
+                className="ui-btn px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
                 {t('profile')}
               </Link>
               <Link
                 href={bp('/business/account/orders')}
-                className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
+                className="ui-btn px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
                 {t('orders')}
               </Link>
               <Link
                 href={bp('/business/quotes')}
-                className="px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
+                className="ui-btn px-4 py-3 rounded-lg text-foreground-secondary hover:bg-surface-secondary font-medium transition-colors text-sm"
               >
                 {t('quotes')}
               </Link>
@@ -315,7 +315,7 @@ export default function BusinessHeader() {
                   logout()
                   setMobileMenuOpen(false)
                 }}
-                className="px-4 py-3 rounded-lg text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium transition-colors text-sm"
+                className="ui-btn px-4 py-3 rounded-lg text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium transition-colors text-sm"
               >
                 {t('signOut')}
               </button>

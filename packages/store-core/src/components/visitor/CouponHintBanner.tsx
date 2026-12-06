@@ -51,7 +51,7 @@ export default function CouponHintBanner() {
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 text-sm">
+    <div className="ui-card flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 text-sm">
       <p className="text-amber-800">
         {t.rich('couponHint.earned', {
           c: chunks => <span className="font-mono font-bold">{chunks}</span>,

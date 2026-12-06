@@ -12,7 +12,7 @@ export function TabPanel({ children }: { label: string; children?: ReactNode }) 
 
 const STYLES: Record<string, { list: string; tab: string; on: string; off: string }> = {
   underline: { list: 'flex gap-6 overflow-x-auto border-b border-border-default', tab: '-mb-px whitespace-nowrap border-b-2 pb-3 text-sm font-semibold transition-colors', on: 'border-accent-500 text-foreground', off: 'border-transparent text-foreground-muted hover:text-foreground' },
-  pills: { list: 'flex gap-2 overflow-x-auto', tab: 'whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors', on: 'bg-foreground text-surface', off: 'bg-surface-secondary text-foreground-secondary hover:text-foreground' },
+  pills: { list: 'flex gap-2 overflow-x-auto', tab: 'ui-btn whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors', on: 'bg-foreground text-surface', off: 'bg-surface-secondary text-foreground-secondary hover:text-foreground' },
   boxed: { list: 'inline-flex gap-1 overflow-x-auto rounded-[var(--radius-button,0.5rem)] bg-surface-secondary p-1', tab: 'whitespace-nowrap rounded-[var(--radius-button,0.5rem)] px-4 py-2 text-sm font-semibold transition-colors', on: 'bg-surface text-foreground shadow-sm', off: 'text-foreground-muted hover:text-foreground' },
 }
 

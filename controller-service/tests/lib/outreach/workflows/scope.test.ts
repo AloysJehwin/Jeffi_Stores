@@ -118,9 +118,9 @@ describe('scope names', () => {
     expect(seen.config.values).toMatchObject({ p: '', c: '+919000000012', x: 'hello' })
   })
 
-  it('the node context carries only the workflow id and slug', async () => {
+  it('the node context carries only the workflow id, slug and test numbers', async () => {
     run({ a: '1' })
     await advanceRun('r1')
-    expect(seen.workflow).toEqual({ id: 'w1', slug: 'w1' })
+    expect(seen.workflow).toEqual({ id: 'w1', slug: 'w1', testNumbers: [] })
   })
 })

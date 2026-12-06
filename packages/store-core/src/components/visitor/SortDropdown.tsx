@@ -115,9 +115,9 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
             }
           }}
           onKeyDown={handleKeyDown}
-          className={`px-3 py-1.5 h-9 bg-surface-elevated border rounded-lg text-sm text-left transition-all cursor-pointer flex items-center gap-2 w-44
+          className={`ui-input px-3 py-1.5 h-9 bg-surface-elevated border rounded-lg text-sm text-left transition-all cursor-pointer flex items-center gap-2 w-44
             ${isPending ? 'opacity-60' : ''}
-            ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-gray-400'}
+            ${isOpen ? 'border-accent-500 ring-2 ring-accent-500/20' : 'border-border-secondary hover:border-foreground-muted'}
           `}
         >
           <span className="text-foreground flex-1">{sortLabel(selectedOption.value, selectedOption.label)}</span>
@@ -134,7 +134,7 @@ export default function SortDropdown({ basePath = '/products' }: { basePath?: st
 
         {isOpen && (
           <div
-            className="absolute z-50 right-0 mt-1 w-full min-w-[210px] bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
+            className="ui-raised absolute z-50 right-0 mt-1 w-full min-w-[210px] bg-surface-elevated border border-border-default rounded-lg shadow-lg overflow-hidden"
             style={{ animation: 'sortFadeIn 0.15s ease-out' }}
           >
             <ul ref={listRef} role="listbox" className="py-1">

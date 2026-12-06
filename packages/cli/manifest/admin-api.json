@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "20727bec9b3ca75b4e48c3af9501ffaa4f390a5eaa99632d9cce84a8ebc7679d",
+ "manifestHash": "d21d1691c98f9c12e53ac179eb564070a080edce7488b05fdb14ddc553ade36b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -59970,6 +59970,19 @@
              "type": "integer",
              "minimum": 1,
              "maximum": 600
+            },
+            "maxBlockedMinutes": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 43200
+            },
+            "onError": {
+             "type": "string",
+             "enum": [
+              "stop",
+              "continue",
+              "errorOutput"
+             ]
             }
            }
           },
@@ -60035,6 +60048,14 @@
            "type": "string",
            "minLength": 1,
            "maxLength": 64
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "main",
+            "agent",
+            "tool"
+           ]
           }
          },
          "required": [
@@ -60045,6 +60066,14 @@
          ]
         },
         "maxItems": 600
+       },
+       "notes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 100
        }
       },
       "required": [
@@ -60061,6 +60090,7 @@
        "maxConcurrentRuns": {},
        "maxRunsPerHour": {},
        "runTimeoutMinutes": {},
+       "testNumbers": {},
        "variables": {}
       },
       "required": [
@@ -60070,6 +60100,7 @@
        "maxConcurrentRuns",
        "maxRunsPerHour",
        "runTimeoutMinutes",
+       "testNumbers",
        "variables"
       ]
      },
@@ -60112,6 +60143,267 @@
    "noBody": true,
    "summary": "DELETE → archives the workflow.",
    "command": "platform outreach-workflows delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/assistant",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/assistant",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/assistant",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/assistant/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     },
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "type": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "config": {
+           "type": "object",
+           "additionalProperties": {}
+          },
+          "position": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "x",
+            "y"
+           ]
+          },
+          "settings": {
+           "type": "object",
+           "properties": {
+            "retry": {
+             "type": "object",
+             "properties": {
+              "maxAttempts": {
+               "type": "integer",
+               "minimum": 2,
+               "maximum": 10
+              },
+              "delaySeconds": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 86400
+              },
+              "backoff": {
+               "type": "string",
+               "enum": [
+                "fixed",
+                "exponential"
+               ]
+              }
+             },
+             "required": [
+              "maxAttempts",
+              "delaySeconds",
+              "backoff"
+             ]
+            },
+            "timeoutSeconds": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 600
+            },
+            "maxBlockedMinutes": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 43200
+            },
+            "onError": {
+             "type": "string",
+             "enum": [
+              "stop",
+              "continue",
+              "errorOutput"
+             ]
+            }
+           }
+          },
+          "disabled": {
+           "type": "boolean"
+          },
+          "pinned": {
+           "type": "object",
+           "properties": {
+            "port": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "output": {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            "runId": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "pinnedAt": {
+             "type": "string",
+             "maxLength": 40
+            }
+           },
+           "required": [
+            "port",
+            "output"
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "type",
+          "config",
+          "position"
+         ]
+        },
+        "maxItems": 200
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          },
+          "from": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "fromPort": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "main",
+            "agent",
+            "tool"
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "from",
+          "fromPort",
+          "to"
+         ]
+        },
+        "maxItems": 600
+       },
+       "notes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": {}
+        },
+        "maxItems": 100
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     },
+     "selectedNodeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "history": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "request": {
+         "type": "string",
+         "maxLength": 2000
+        },
+        "summary": {
+         "type": "string",
+         "maxLength": 2000
+        }
+       },
+       "required": [
+        "request",
+        "summary"
+       ]
+      },
+      "maxItems": 6
+     },
+     "includeErrors": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "request",
+     "graph"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { request, graph, selectedNodeId?, history?, includeErrors? } → { proposal }. Spends AI credits; saves nothing: the editor applies the graph and saves it as a draft.",
+   "command": "platform outreach-workflows assistant"
   },
   {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/duplicate",
@@ -60556,6 +60848,45 @@
    "command": "platform outreach-workflows status"
   },
   {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/test-numbers/reset",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/test-numbers/reset",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/test-numbers/reset",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/test-numbers/reset/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "phone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+     }
+    },
+    "required": [
+     "phone"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { phone } → erases everything kept about a test number (workflow's or program's list): leads, runs, calls, Showcase, memory, suppression.",
+   "command": "platform outreach-workflows-test-numbers reset"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/versions/{versionId}/restore",
    "host": "platform",
    "method": "POST",
@@ -60972,6 +61303,7 @@
          "maxConcurrentRuns": {},
          "maxRunsPerHour": {},
          "runTimeoutMinutes": {},
+         "testNumbers": {},
          "variables": {},
          "errorWorkflow": {
           "type": "string",
@@ -60984,6 +61316,7 @@
          "maxConcurrentRuns",
          "maxRunsPerHour",
          "runTimeoutMinutes",
+         "testNumbers",
          "variables"
         ]
        },
@@ -61062,6 +61395,19 @@
                "type": "integer",
                "minimum": 1,
                "maximum": 600
+              },
+              "maxBlockedMinutes": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 43200
+              },
+              "onError": {
+               "type": "string",
+               "enum": [
+                "stop",
+                "continue",
+                "errorOutput"
+               ]
               }
              }
             },
@@ -61127,6 +61473,14 @@
              "type": "string",
              "minLength": 1,
              "maxLength": 64
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "main",
+              "agent",
+              "tool"
+             ]
             }
            },
            "required": [
@@ -61137,6 +61491,14 @@
            ]
           },
           "maxItems": 600
+         },
+         "notes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": {}
+          },
+          "maxItems": 100
          }
         },
         "required": [

@@ -173,10 +173,10 @@ export async function sweepStaleCalls(now: Date): Promise<number> {
       WHERE ended_at IS NULL
         AND ((answered_at IS NULL AND created_at < $1::timestamptz - interval '20 minutes')
           OR (answered_at IS NOT NULL AND answered_at < $1::timestamptz - interval '40 minutes'))
-      RETURNING id, contact_id`,
+      RETURNING id, contact_id, answered_at`,
     [now]
   )
-  for (const row of r.rows as { id: string; contact_id: string }[]) {
+  for (const row of r.rows as { id: string; contact_id: string; answered_at: string | null }[]) {
     await recordEvent(row.contact_id, 'call_stale', { callId: row.id, actor: 'worker' })
     await appendCallLog(row.id, [{ stage: 'stale', key: `stale:${row.id}`, level: 'error', message: 'No result ever came back from the voice service: marked failed' }])
     const c = await pool.query(`SELECT id, status, attempts, last_call_id FROM outreach_contacts WHERE id = $1`, [row.contact_id])
@@ -184,6 +184,10 @@ export async function sweepStaleCalls(now: Date): Promise<number> {
     if (contact?.status === 'calling' && contact.last_call_id === row.id) {
       await retryOrFail(contact, now, { actor: 'worker', callId: row.id, reason: 'stale' })
     }
+    // A workflow step waiting on this call ends with it, same event as a real error end (a late real one dedupes against it).
+    await import('./workflows/engine')
+      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId: row.id, answered: !!row.answered_at, outcome: null, status: 'failed', endReason: 'stale' }, dedupeKey: `call:${row.id}:error` }))
+      .catch(() => {})
   }
   return r.rows.length
 }

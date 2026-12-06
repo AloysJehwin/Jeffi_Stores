@@ -9,9 +9,10 @@ export default function ThemeToggle({ variant = 'header' }: { variant?: 'header'
   const isDark = mounted && resolvedTheme === 'dark'
 
   const baseClasses =
-    'inline-flex items-center justify-center rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500'
+    'ui-btn inline-flex items-center justify-center rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500'
   const variantClasses =
     variant === 'admin'
+      // theme-exempt: the admin variant sits on the dark admin bar, outside the storefront theme
       ? 'h-9 w-9 text-white/70 hover:bg-white/10 hover:text-white'
       : 'p-2.5 min-w-[44px] min-h-[44px] text-foreground-secondary hover:bg-surface-secondary'
 

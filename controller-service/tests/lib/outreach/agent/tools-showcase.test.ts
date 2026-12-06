@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), startDraft: vi.fn(), mergeBrief: vi.fn(), send: vi.fn(), getShowcaseById: vi.fn(), publishOrQueue: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -12,11 +12,11 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 vi.mock('@controller/lib/outreach/session', () => ({ knownBrief: vi.fn(), readVoiceSettings: vi.fn() }))
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, windowOpen: vi.fn() }))
-vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: vi.fn(), publish: vi.fn() }))
+vi.mock('@controller/lib/outreach/build', () => ({ OutreachBuildError: class extends Error {}, startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: vi.fn(), publish: vi.fn(), publishOrQueue: h.publishOrQueue }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
 
-import { addDetails, getSiteStatus, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
+import { addDetails, getSiteStatus, previewSeed, publishSite, startPreview } from '@controller/lib/outreach/agent/tools/showcase'
 import { HARD_LIMITS } from '@controller/lib/outreach/agent/limits'
 import { LINES } from '@controller/lib/outreach/prompt'
 
@@ -61,6 +61,66 @@ describe('startPreview off a call', () => {
   })
 })
 
+describe('startPreview twice', () => {
+  it('answers ok without a second build or link once the preview was sent or the site is live', async () => {
+    for (const st of ['preview_sent', 'published', 'claimed']) {
+      const r = await startPreview.run(ctx({}, { status: st, showcase_site_id: 's1' }), { business_name: 'Ravi Stores' })
+      expect(r).toMatchObject({ ok: true, say: LINES.en.previewSent, data: { sent: false, alreadySent: true, kind: 'preview' } })
+    }
+    expect(h.startDraft).not.toHaveBeenCalled()
+    expect(h.send).not.toHaveBeenCalled()
+  })
+
+  it('answers ok to a second call while the first is still making the draft', async () => {
+    let release!: (v: unknown) => void
+    h.startDraft.mockImplementation(() => new Promise(res => (release = res)))
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    const first = startPreview.run(ctx(), { business_name: 'Ravi Stores' })
+    await new Promise(r => setTimeout(r, 0))
+    const second = await startPreview.run(ctx(), { business_name: 'Ravi Stores' })
+    expect(second).toMatchObject({ ok: true, data: { alreadySent: true } })
+    release({ siteId: 's1', previewUrl: 'https://site-x/preview?t=abc' })
+    await first
+    expect(h.startDraft).toHaveBeenCalledTimes(1)
+    expect(h.send).toHaveBeenCalledTimes(1)
+  })
+
+  it('hands the build the job’s listing numbers, city and category', async () => {
+    h.startDraft.mockResolvedValue({ siteId: 's1', previewUrl: 'u' })
+    h.send.mockResolvedValue({ ok: true, mode: 'captured', messageId: 'm1', providerMessageId: null })
+    const job = { inputs: { google_rating: '4.6', review_count: 312, years_running: '12', city: 'Madurai', category: 'Bakery', business_name: 'Ravi Stores' } }
+    await startPreview.run(ctx({ job }), { business_name: 'Ravi Stores' })
+    expect(h.startDraft).toHaveBeenCalledWith('k1', { businessName: 'Ravi Stores', language: 'en' }, { rating: 4.6, reviewCount: 312, yearsRunning: 12, city: 'Madurai', whatTheyDo: 'Bakery' })
+    expect(previewSeed(null)).toBeUndefined()
+    expect(previewSeed({ inputs: { phone: '1' } } as any)).toBeUndefined()
+  })
+})
+
+describe('publishSite twice', () => {
+  it('answers ok when the site is already live', async () => {
+    const r = await publishSite.run(ctx({}, { status: 'published' }), {})
+    expect(r).toMatchObject({ ok: true, data: { published: true, alreadyPublished: true } })
+    expect(h.publishOrQueue).not.toHaveBeenCalled()
+  })
+
+  it('answers ok when the publish is already queued for the end of the design', async () => {
+    const r = await publishSite.run(ctx({}, { extra: { build: { state: 'running', builds: 1, publishWhenReady: true } } }), {})
+    expect(r).toMatchObject({ ok: true, data: { publishQueued: true, alreadyQueued: true } })
+    expect(h.publishOrQueue).not.toHaveBeenCalled()
+  })
+
+  it('answers ok to a second call while the first is publishing', async () => {
+    let release!: (v: unknown) => void
+    h.publishOrQueue.mockImplementation(() => new Promise(res => (release = res)))
+    const first = publishSite.run(ctx(), {})
+    await new Promise(r => setTimeout(r, 0))
+    expect(await publishSite.run(ctx(), {})).toMatchObject({ ok: true, data: { alreadyQueued: true } })
+    release({ queued: true, started: false })
+    await first
+    expect(h.publishOrQueue).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('addDetails data', () => {
   it('gives the LLM what is still missing and the design state off voice, nothing extra on voice', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: ['hours', 'address'] })
@@ -81,11 +141,11 @@ describe('addDetails data', () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
     const called = { phone: '+919840012345' }
     await addDetails.run(ctx({}, called), { contact: { phone: 'this number, the one called (WhatsApp number on this call)' } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, { unlimited: undefined })
     await addDetails.run(ctx({}, called), { contact: { use_called_number: true } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } }, undefined, { unlimited: undefined })
     await addDetails.run(ctx({}, called), { contact: { whatsapp: 'same number', email: 'a@b.in' } })
-    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } }, undefined, { unlimited: undefined })
   })
 
   it('never lets a dropped number look saved: it asks again', async () => {

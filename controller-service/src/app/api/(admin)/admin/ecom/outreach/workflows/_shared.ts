@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { serverError } from '@controller/lib/outreach/guard'
+import { NODE_ON_ERROR } from '@controller/lib/outreach/workflows/types'
 
 export const UUID = /^[0-9a-f-]{36}$/i
 export type IdCtx = { params: Promise<{ id: string }> }
@@ -25,13 +26,17 @@ const Node = z.object({
     .object({
       retry: z.object({ maxAttempts: z.number().int().min(2).max(10), delaySeconds: z.number().int().min(1).max(86400), backoff: z.enum(['fixed', 'exponential']) }).optional(),
       timeoutSeconds: z.number().int().min(1).max(600).optional(),
+      maxBlockedMinutes: z.number().int().min(1).max(43200).optional(),
+      onError: z.enum(NODE_ON_ERROR).optional(),
     })
     .optional(),
   disabled: z.boolean().optional(),
   pinned: z.object({ port: z.string().max(40), output: z.record(z.string(), z.unknown()), runId: z.string().max(40).optional(), pinnedAt: z.string().max(40).optional() }).optional(),
 })
-const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64) })
-export const GraphSchema = z.object({ nodes: z.array(Node).max(200), edges: z.array(Edge).max(600) })
+// zod drops keys it doesn't list: a sub-node edge without its kind would turn into a main edge on save.
+const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64), kind: z.enum(['main', 'agent', 'tool']).optional() })
+// Sticky notes are checked by the store.
+export const GraphSchema = z.object({ nodes: z.array(Node).max(200), edges: z.array(Edge).max(600), notes: z.array(z.record(z.string(), z.unknown())).max(100).optional() })
 
 const nullable = <T extends z.ZodTypeAny>(t: T) => t.nullable().optional()
 // Every key optional; null clears it.
@@ -42,6 +47,7 @@ export const SettingsSchema = z.object({
   maxConcurrentRuns: nullable(z.number().int().min(1).max(10000)),
   maxRunsPerHour: nullable(z.number().int().min(1).max(100000)),
   runTimeoutMinutes: nullable(z.number().int().min(1).max(43200)),
+  testNumbers: nullable(z.array(z.string().max(30)).max(20)),
   variables: nullable(
     z
       .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/, 'Invalid variable name'), z.string().max(2000))

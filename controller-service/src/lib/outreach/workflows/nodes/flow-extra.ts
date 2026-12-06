@@ -20,6 +20,8 @@ export const flowDedupe: NodeExecutor = {
     const subject = ctx.run.subject_id ?? ctx.run.id
     // A dry run never counts (and is never counted): it always comes through as the first.
     if (ctx.run.is_dry || ctx.dry) return { kind: 'next', port: 'first', output: { key, windowDays: days, first: true, dry: true } }
+    // Nor does a test number: it can go through again and again.
+    if (ctx.testRecipient) return { kind: 'next', port: 'first', output: { key, windowDays: days, first: true, testNumber: true } }
     const since = days > 0 ? new Date(ctx.now.getTime() - days * DAY_MS) : null
     try {
       const r = await outreachPool().query(
