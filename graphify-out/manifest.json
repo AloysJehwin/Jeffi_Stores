@@ -36625,8 +36625,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-integrations/OwnAppPanel.test.tsx": {
-    "mtime": 1795512132.6728413,
-    "ast_hash": "a66d8f52a7af8fe4ecfc9b76fb26a398",
+    "mtime": 1796543236.2884645,
+    "ast_hash": "a71046ad3be4acdf0555565701e79697",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin-marketplace/ConnectPanel.test.tsx": {
