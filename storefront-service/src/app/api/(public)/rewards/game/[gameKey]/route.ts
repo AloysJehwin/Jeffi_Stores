@@ -19,7 +19,7 @@ async function get(request: NextRequest, { params }: { params: Promise<{ gameKey
   const game = await findLiveGame(gameKey.toLowerCase())
   if (!game) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const [state, locale] = await Promise.all([getGameState(game, user.userId), contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))])
-  return NextResponse.json(await localizeGameState(state, game.gameKey, locale))
+  return NextResponse.json(await localizeGameState(state, game.gameKey ?? gameKey.toLowerCase(), locale))
 }
 
 export const GET = withApiErrors(get)

@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
     entity_type?: string
     entity_id?: string | null
     summary?: string
+    i18n?: unknown
     diff?: Record<string, { from: unknown; to: unknown }> | null
     metadata?: Record<string, unknown>
   }
