@@ -9,7 +9,7 @@ async function get(request: NextRequest, { params }: { params: Promise<{ id: str
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const rfq = await queryOne<any>(`SELECT id FROM business_rfqs WHERE id = $1 AND user_id = $2`, [id, user.userId])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
 
   const messages = await queryMany<any>(
     `SELECT id, sender, message, counter_items, created_at FROM rfq_messages
@@ -29,7 +29,7 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
     id,
     user.userId,
   ])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (['converted', 'rejected'].includes(rfq.status)) {
     return NextResponse.json({ error: 'Cannot message on a closed quote' }, { status: 400 })
   }

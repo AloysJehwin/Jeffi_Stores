@@ -132,5 +132,6 @@
   "dimensionMustBeOneOf": "dimension must be one of {value}",
   "aUnitWithThisNameAlreadyExists2": "A unit with this name already exists for this sub-variant",
   "failedToCreateUnit": "Failed to create unit",
-  "codeRequired": "code required"
+  "codeRequired": "code required",
+  "translateFailed": "Couldn't translate this text"
 }

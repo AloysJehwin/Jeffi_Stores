@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ae7ea7ba3d0601f4080d331999f48277b0868c3d57c582b2e8a73153908b67e4",
+ "manifestHash": "c4f2c67d575de964476773fd2b8e4e1e1034f760d16567a3f7547ad8f50708c9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -4996,6 +4996,56 @@
    "body": null,
    "summary": "Get overview (business RFQs)",
    "command": "business-rfqs overview"
+  },
+  {
+   "id": "admin GET /api/admin/business/translate",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/business/translate",
+   "gatewayPath": "/v1/admin/business/translate",
+   "file": "admin-service/src/app/api/(admin)/admin/business/translate/route.ts",
+   "pathParams": [],
+   "query": [
+    "id",
+    "kind",
+    "locale"
+   ],
+   "queryParams": [
+    {
+     "name": "id",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "kind",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "rfq_note",
+       "rfq_admin_note",
+       "rfq_item_note",
+       "rfq_message",
+       "quotation_note"
+      ]
+     }
+    },
+    {
+     "name": "locale",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET ?kind=&id=&locale= : a buyer's note or message in the staff member's language, when they ask for it.",
+   "command": "business translate"
   },
   {
    "id": "admin GET /api/admin/campaigns",
@@ -22721,8 +22771,20 @@
      "optional": false
     }
    ],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
    "scope": "inventory:read",
    "scopeSource": "literal",
    "scopes": [
@@ -34907,8 +34969,20 @@
      "optional": false
     }
    ],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
    "scope": "products:read",
    "scopeSource": "literal",
    "scopes": [

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { trafficReport } from '@/lib/traffic/report'
+import { staffProductRefs } from '@/lib/i18n/content/staff-lists'
 import { trafficPeriod } from '@/lib/traffic/period'
 import { selfHostsFor } from '@/lib/traffic/channels'
 import { TRAFFIC_TABS, type TrafficTab } from '@/lib/traffic/types'
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
 
   try {
-    const data = await trafficReport(tab, period, { selfHosts: selfHostsFor(host, process.env.NEXT_PUBLIC_BASE_URL) })
+    const data = await staffProductRefs(await trafficReport(tab, period, { selfHosts: selfHostsFor(host, process.env.NEXT_PUBLIC_BASE_URL) }))
     return NextResponse.json({ tab, ...data })
   } catch (err) {
     console.error('[admin/traffic]', tab, err)

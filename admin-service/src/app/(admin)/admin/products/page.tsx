@@ -20,6 +20,8 @@ import {
   getFeaturedProductCount,
 } from '@/lib/queries'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { localizeForStaff } from '@/lib/i18n/content/staff'
+import { STAFF_PRODUCT_LIST } from '@/lib/i18n/content/staff-lists'
 import CopySku from '@/components/ui/CopySku'
 import ProductsTableClient from './ProductsTableClient'
 import DraftRowActions from '@/components/admin/DraftRowActions'
@@ -102,13 +104,13 @@ async function ProductsListContent({
       sort,
       dir,
     })
-    return { rows: res.products || [], total: res.total }
+    return { rows: await localizeForStaff(res.products || [], STAFF_PRODUCT_LIST), total: res.total }
   }
 
   return (
     <ProductsTableClient
       loadPage={loadPage}
-      products={products || []}
+      products={await localizeForStaff(products || [], STAFF_PRODUCT_LIST)}
       featuredCount={featuredCount}
       total={total}
       page={page}

@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
+import { localizeListsForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
 
@@ -100,8 +101,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       supplier: { ...supplier, ...stats },
       pos: pos || [],
       expenses: expenses || [],
-      linkedProducts: linkedProducts || [],
-      purchasedProducts: purchasedProducts || [],
+      ...(await localizeListsForStaff({ linkedProducts: linkedProducts || [], purchasedProducts: purchasedProducts || [] }, STAFF_PRODUCT_LINE)),
     })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

@@ -92,7 +92,8 @@
       "autoDebitTerms": "કૃપા કરીને ઑટો-ડેબિટની શરતો સ્વીકારો",
       "messageOrFile": "સંદેશ લખો અથવા ફાઇલ જોડો",
       "atLeastOne": "ઓછામાં ઓછું એક ફીલ્ડ ભરો"
-    }
+    },
+    "translateFailed": "આ લખાણનો અનુવાદ થઈ શક્યો નહીં"
   },
   "apiMessages": {
     "loginSuccessful": "લૉગિન થઈ ગયું",
@@ -101,5 +102,11 @@
     "businessAccountCreated": "બિઝનેસ ખાતું બની ગયું",
     "otpSent": "OTP મોકલાયો",
     "mobileVerified": "મોબાઇલ નંબર ચકાસાયો"
+  },
+  "translateText": {
+    "translate": "અનુવાદ કરો",
+    "showOriginal": "મૂળ બતાવો",
+    "translating": "અનુવાદ થઈ રહ્યો છે…",
+    "failed": "અનુવાદ થઈ શક્યો નહીં. ફરી પ્રયાસ કરો"
   }
 }

@@ -132,5 +132,6 @@
   "dimensionMustBeOneOf": "dimension ഇവയിലൊന്നായിരിക്കണം: {value}",
   "aUnitWithThisNameAlreadyExists2": "ഈ സബ്-വേരിയന്റിന് ഈ പേരിൽ യൂണിറ്റ് ഇതിനകം ഉണ്ട്",
   "failedToCreateUnit": "യൂണിറ്റ് സൃഷ്ടിക്കാനായില്ല",
-  "codeRequired": "code ആവശ്യമാണ്"
+  "codeRequired": "code ആവശ്യമാണ്",
+  "translateFailed": "ഈ വാചകം വിവർത്തനം ചെയ്യാനായില്ല"
 }

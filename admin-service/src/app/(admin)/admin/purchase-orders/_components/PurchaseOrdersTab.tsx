@@ -440,7 +440,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }, [])
 
   async function openPO(id: string) {
-    const res = await fetch(`/api/admin/inventory/po/${id}`)
+    const res = await fetch(`/api/admin/inventory/po/${id}?view=1`)
     const json = await res.json()
     setViewPO({ po: json.purchase_order, items: json.items || [], grns: json.grns || [] })
   }
@@ -733,7 +733,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     })
     load()
     if (viewPO?.po.id === id) {
-      const res = await fetch(`/api/admin/inventory/po/${id}`)
+      const res = await fetch(`/api/admin/inventory/po/${id}?view=1`)
       const json = await res.json()
       setViewPO({ po: json.purchase_order, items: json.items || [], grns: json.grns || [] })
     }

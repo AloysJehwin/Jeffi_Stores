@@ -487,6 +487,15 @@ ALTER TABLE ONLY public.content_slugs
 
 
 --
+-- Name: text_translations text_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.text_translations
+    ADD CONSTRAINT text_translations_pkey PRIMARY KEY (source_hash, locale);
+
+
+
+--
 -- Name: coupon_eligible_users coupon_eligible_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

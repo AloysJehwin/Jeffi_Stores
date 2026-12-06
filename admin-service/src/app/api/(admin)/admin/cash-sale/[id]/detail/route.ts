@@ -5,6 +5,7 @@ import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { logStockMovement } from '@/lib/orders/inventory'
 import { syncPerishableStock } from '@/lib/catalog/shelf'
 import { adminApi } from '@/lib/i18n/api-text'
+import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!sale) return NextResponse.json({ error: await adminApi('saleNotFound') }, { status: 404 })
 
-    return NextResponse.json({ sale, items: items || [] })
+    return NextResponse.json({ sale, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

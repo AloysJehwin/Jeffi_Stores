@@ -18,6 +18,7 @@ import { assertDraftResponse } from '@/lib/client/draft-lock-client'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import DetailLoading from './view/loading'
+import TranslatableText from '@/components/shared/TranslatableText'
 
 interface RFQMessage {
   id: string
@@ -753,7 +754,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                             {/* Item notes */}
                             {item.notes && (
                               <p className="text-xs text-foreground-muted italic mt-1.5 border-l-2 border-accent-500/40 pl-2">
-                                {item.notes}
+                                <TranslatableText text={item.notes} kind="rfq_item_note" id={item.id} endpoint="/api/admin/business/translate" />
                               </p>
                             )}
                           </div>
@@ -974,7 +975,9 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {rfq.notes && (
             <Card title={t('business.rfqs.detail.customerNote')}>
-              <p className="whitespace-pre-line text-sm text-foreground">{rfq.notes}</p>
+              <p className="whitespace-pre-line text-sm text-foreground">
+                <TranslatableText text={rfq.notes} kind="rfq_note" id={rfq.id} endpoint="/api/admin/business/translate" />
+              </p>
             </Card>
           )}
 
@@ -1045,7 +1048,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           <div
                             className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm [overflow-wrap:anywhere] ${isAdmin ? 'bg-accent-500/10 border border-accent-500/30 text-foreground rounded-br-sm' : 'bg-surface border border-border-default text-foreground rounded-bl-sm'}`}
                           >
-                            {msg.message}
+                            {isAdmin ? msg.message : <TranslatableText text={msg.message} kind="rfq_message" id={msg.id} endpoint="/api/admin/business/translate" />}
                           </div>
                         </div>
                         {/* Counter items card */}

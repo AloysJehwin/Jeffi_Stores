@@ -24,7 +24,7 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
     `SELECT id, rfq_number, status, notes FROM business_rfqs WHERE id = $1 AND user_id = $2`,
     [id, user.userId]
   )
-  if (!source) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!source) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (source.status !== 'rejected') {
     return NextResponse.json({ error: 'Only rejected RFQs can be resubmitted' }, { status: 400 })
   }
