@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "3ea21b14e78f239af69b0ab68c991e11e44e13035fecd15e1224e6c4977569fc",
+ "manifestHash": "20727bec9b3ca75b4e48c3af9501ffaa4f390a5eaa99632d9cce84a8ebc7679d",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3553,6 +3553,17 @@
      "summary": {
       "type": "string"
      },
+     "i18n": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "params": {
+        "type": "object"
+       }
+      }
+     },
      "diff": {
       "type": [
        "object",
@@ -3577,17 +3588,6 @@
      "metadata": {
       "type": "object",
       "additionalProperties": {}
-     },
-     "i18n": {
-      "type": "object",
-      "properties": {
-       "key": {
-        "type": "string"
-       },
-       "params": {
-        "type": "object"
-       }
-      }
      }
     },
     "required": [
