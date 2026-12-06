@@ -62,7 +62,7 @@ describe('GlossaryEditor', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(true))
     expect(JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'PUT')![1].body)).toMatchObject({ id: 'blue', text: 'नीला', locale: 'hi' })
     fetchMock.mockClear()
-    fetchMock.mockResolvedValue(ok({ queued: 1 }))
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => ok(init?.method === 'POST' ? { queued: 1 } : page()))
     fireEvent.click(within(rowOf('Matte')).getByRole('button', { name: 'Re-translate' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
     expect(JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body)).toEqual({ entity: 'catalog_term', id: 'matte', field: 'text', locale: 'hi' })

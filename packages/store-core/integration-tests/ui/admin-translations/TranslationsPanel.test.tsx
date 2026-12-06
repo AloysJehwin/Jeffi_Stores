@@ -85,7 +85,7 @@ describe('TranslationsPanel', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
     expect(JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body)).toEqual({ entity: 'category', id: 'c1', locale: 'hi', field: 'name' })
     fetchMock.mockClear()
-    fetchMock.mockResolvedValue(ok({ queued: 2 }))
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => ok(init?.method === 'POST' ? { queued: 2 } : panel()))
     fireEvent.click(screen.getByRole('button', { name: 'Re-translate all' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true))
     expect(JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body)).toEqual({ entity: 'category', id: 'c1', locale: 'hi' })
