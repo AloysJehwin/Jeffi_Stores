@@ -74,7 +74,8 @@ describe('AccountReferrals', () => {
     render(<AccountReferrals />)
     await screen.findByText('ASHA10')
     const link = `${window.location.origin}/r/ASHA10`
-    expect(screen.getByText(link)).toBeInTheDocument()
+    // The link is set in an effect after the code renders.
+    expect(await screen.findByText(link)).toBeInTheDocument()
     const wa = screen.getByRole('link', { name: 'WhatsApp' })
     expect(wa.getAttribute('href')).toContain('https://wa.me/?text=')
     expect(decodeURIComponent(wa.getAttribute('href')!)).toContain(`I shop at Halo. Create your account with my link: ${link}`)
@@ -83,7 +84,7 @@ describe('AccountReferrals', () => {
   it('copies the link and toasts, or toasts an error when the clipboard fails', async () => {
     reply(payload())
     render(<AccountReferrals />)
-    await screen.findByText('ASHA10')
+    await screen.findByText(/\/r\/ASHA10$/)
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Link copied', 'success'))
     expect((navigator.clipboard.writeText as any).mock.calls[0][0]).toContain('/r/ASHA10')
@@ -95,7 +96,7 @@ describe('AccountReferrals', () => {
   it('Share uses the native share sheet when there is one, else copies', async () => {
     reply(payload())
     render(<AccountReferrals />)
-    await screen.findByText('ASHA10')
+    await screen.findByText(/\/r\/ASHA10$/)
     const share = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'share', { configurable: true, value: share })
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))

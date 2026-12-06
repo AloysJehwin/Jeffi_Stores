@@ -29630,8 +29630,8 @@
     "semantic_hash": ""
   },
   "oss/secret-scan-allow.txt": {
-    "mtime": 1795690637.5387604,
-    "ast_hash": "31f0bf49fd927a5d40bf57c9b984973c",
+    "mtime": 1796529103.1859627,
+    "ast_hash": "335c9c2312f34bbe767e91e52ce89b28",
     "semantic_hash": ""
   },
   "oss/templates/org/.github/ISSUE_TEMPLATE/bug_report.yml": {
@@ -29870,8 +29870,8 @@
     "semantic_hash": ""
   },
   "ai-platform/paddleocr/requirements.txt": {
-    "mtime": 1795334783.1267934,
-    "ast_hash": "245fa44033d80522e85a481c8a1bf6d8",
+    "mtime": 1796529094.6788568,
+    "ast_hash": "e409d1cd7f3566ed7849e0470833eee0",
     "semantic_hash": ""
   },
   "docs/KYB.md": {
@@ -37790,8 +37790,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/visitor/AccountReferrals.test.tsx": {
-    "mtime": 1795508434.1812015,
-    "ast_hash": "1fe8cb6e99f1e0f006ebcd718bcf601c",
+    "mtime": 1796529161.5002575,
+    "ast_hash": "eebc35e0222381b8868feb50c45345c0",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/visitor/AccountRewards.test.tsx": {
@@ -38370,8 +38370,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796483233.5287623,
-    "ast_hash": "83123c4289300506ebf5088f7ba487d4",
+    "mtime": 1796494630.531501,
+    "ast_hash": "ab5ad04b143e0cee195eccdfe29b9703",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -53565,8 +53565,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/architecture-pages.yml": {
-    "mtime": 1796489923.0608237,
-    "ast_hash": "3b1624e75f8928193df7f41b310ee98b",
+    "mtime": 1796529111.660835,
+    "ast_hash": "f2210589d999feb11b5151e4be62061e",
     "semantic_hash": ""
   },
   "architecture/README.md": {
