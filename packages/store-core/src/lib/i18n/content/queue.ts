@@ -2,7 +2,8 @@
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { CONTENT_ENTITY_NAMES, contentEntity, idColumnOf, queuedFields, type ContentEntityName } from './registry'
-import { getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
+import { detectScriptLocale } from './language'
+import { entityTargets, getContentLocales, loadSources, sourceHash, type SourceRow } from './source'
 
 export type TranslationStatus = 'pending' | 'ready' | 'stale' | 'failed'
 export type TranslationOrigin = 'machine' | 'human'
@@ -31,15 +32,27 @@ export type QueuePlan = {
 
 const keyOf = (entityId: string, field: string, locale: string) => `${entityId}\u0000${field}\u0000${locale}`
 
-export function planQueue(input: { sources: SourceRow[]; existing: ExistingRow[]; fields: string[]; targets: readonly Locale[] }): QueuePlan {
+export function planQueue(input: {
+  sources: SourceRow[]
+  existing: ExistingRow[]
+  fields: string[]
+  targets: readonly Locale[]
+  /** The language a row is written in (per-row-language entities): never translated into itself. */
+  sourceLocale?: (source: SourceRow) => string | null
+}): QueuePlan {
   const plan: QueuePlan = { insert: [], requeue: [], stale: [], restore: [], remove: [] }
   const existing = new Map(input.existing.map(r => [keyOf(r.entity_id, r.field, r.locale), r]))
   for (const source of input.sources) {
+    const own = input.sourceLocale?.(source) ?? null
     for (const field of input.fields) {
       const text = source.values[field] ?? ''
       const hash = text ? sourceHash(text) : null
       for (const locale of input.targets) {
         const row = existing.get(keyOf(source.id, field, locale))
+        if (locale === own) {
+          if (row?.origin === 'machine') plan.remove.push(row.id)
+          continue
+        }
         if (!text) {
           if (row?.origin === 'machine') plan.remove.push(row.id)
           else if (row?.origin === 'human' && row.status !== 'stale') plan.stale.push(row.id)
@@ -93,7 +106,7 @@ const planSize = (p: QueuePlan) => p.insert.length + p.requeue.length
 export async function queueTranslations(entity: ContentEntityName, ids: readonly string[]): Promise<number> {
   const unique = [...new Set(ids.map(String))].filter(Boolean)
   if (!unique.length) return 0
-  const { targets } = await getContentLocales()
+  const targets = entityTargets(entity, await getContentLocales())
   if (!targets.length) return 0
   const [sources, existing] = await Promise.all([
     loadSources(entity, unique),
@@ -103,7 +116,10 @@ export async function queueTranslations(entity: ContentEntityName, ids: readonly
       [entity, unique]
     ),
   ])
-  const plan = planQueue({ sources, existing, fields: queuedFields(entity), targets })
+  const sourceLocale = contentEntity(entity).perRowLanguage
+    ? (s: SourceRow) => detectScriptLocale(Object.values(s.values).join(' '), targets)
+    : undefined
+  const plan = planQueue({ sources, existing, fields: queuedFields(entity), targets, sourceLocale })
   await applyPlan(entity, plan)
   return planSize(plan)
 }

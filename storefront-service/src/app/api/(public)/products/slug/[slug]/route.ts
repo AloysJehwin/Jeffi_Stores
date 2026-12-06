@@ -4,9 +4,11 @@ import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_S
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
+import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+  // Listings link a translated slug in the reader's language.
+  const slug = await storeSlug('product', (await params).slug)
   try {
     const { gstEnabled } = await getFeatureFlags()
     const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL

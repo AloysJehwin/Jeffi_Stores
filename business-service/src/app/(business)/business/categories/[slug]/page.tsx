@@ -21,11 +21,12 @@ import { round2 } from '@/lib/catalog/gst'
 import { positiveInt, productOrderBy, type ProductSortQuery } from '@/lib/catalog/product-sort'
 import SortDropdown from '@/components/visitor/SortDropdown'
 import { publicProducts } from '@/lib/catalog/public-product'
+import { storeSlug } from '@/lib/i18n/content/entities/catalog-slugs'
 
 const PAGE_SIZE = 24
 
 async function getCategoryBySlug(slug: string) {
-  return queryOne('SELECT * FROM categories WHERE slug = $1 AND is_active = true LIMIT 1', [slug])
+  return queryOne('SELECT * FROM categories WHERE slug = $1 AND is_active = true LIMIT 1', [await storeSlug('category', slug)])
 }
 
 async function getSubcategories(parentId: string) {

@@ -2,6 +2,7 @@
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
 import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
+import { detectScriptLocale } from './language'
 import { getContentLocales, loadSources, sourceHash } from './source'
 import { batchItems, translateBatch, type TranslateItem } from './translate'
 
@@ -99,7 +100,7 @@ async function dropRows(ids: string[]): Promise<void> {
 }
 
 /** Pairs each claimed row with its current source. Rows whose source is gone or empty are dropped. */
-async function prepare(rows: Claimed[]): Promise<Job[]> {
+async function prepare(rows: Claimed[], locales: Locale[]): Promise<Job[]> {
   const jobs: Job[] = []
   const drop: string[] = []
   const byEntity = new Map<ContentEntityName, Claimed[]>()
@@ -113,8 +114,11 @@ async function prepare(rows: Claimed[]): Promise<Job[]> {
   for (const [entity, list] of byEntity) {
     const sources = new Map((await loadSources(entity, list.map(r => r.entity_id))).map(s => [s.id, s.values]))
     list.forEach((row, i) => {
-      const text = sources.get(row.entity_id)?.[row.field] ?? ''
+      const values = sources.get(row.entity_id)
+      const text = values?.[row.field] ?? ''
       if (!text) return void drop.push(row.id)
+      // A review edited into this very language needs no translation.
+      if (contentEntity(entity).perRowLanguage && detectScriptLocale(Object.values(values!).join(' '), locales) === row.locale) return void drop.push(row.id)
       jobs.push({ key: `k${i}`, text, kind: fieldOf(entity, row.field)!.kind, row, hash: sourceHash(text) })
     })
   }
@@ -133,8 +137,10 @@ export async function drainTranslationQueue(opts: {
   ids?: string[]
 }): Promise<DrainResult> {
   const result: DrainResult = { calls: 0, translated: 0, failed: 0, stoppedBy: 'empty' }
-  const { targets } = await getContentLocales()
-  if (!targets.length) return { ...result, stoppedBy: 'off' }
+  const { source, targets: storeTargets } = await getContentLocales()
+  if (!storeTargets.length) return { ...result, stoppedBy: 'off' }
+  // Per-row-language rows (reviews) are also translated into the content language.
+  const targets = [source, ...storeTargets]
   const maxCalls = opts.maxCalls ?? defaultMaxCalls()
   const glossary = await brandGlossary()
   const { AiWalletError } = await import('@/lib/ai/billing')
@@ -142,7 +148,7 @@ export async function drainTranslationQueue(opts: {
   while (result.calls < maxCalls) {
     const claimed = await claim(targets, opts)
     if (!claimed.length) return result
-    const jobs = await prepare(claimed)
+    const jobs = await prepare(claimed, targets)
     // Same entity, language and policy share a prompt.
     const groups = new Map<string, Job[]>()
     for (const job of jobs) {

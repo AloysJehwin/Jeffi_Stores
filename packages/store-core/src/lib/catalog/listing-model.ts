@@ -12,6 +12,7 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { cachedStoreRead } from '@/lib/cache/scope'
 import { OFFERS, SHELL, cachedFacets, cachedListingPage } from '@/lib/catalog/catalog-cache'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
+import { labelFacets } from '@/lib/i18n/content/entities/catalog-read'
 
 // The storefront /products listing: everything app/(storefront)/products/(index)/page.tsx reads before it
 // renders, built once for the page and for GET /api/products/listing (the mobile app).
@@ -287,8 +288,10 @@ export async function buildListingModel(
     facetBaseConditions.push(`p.brand_id IN (SELECT id FROM brands WHERE ${parts.join(' OR ')})`)
     facetBaseParams.push(...brandVals)
   }
-  const facets = await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () =>
-    getFilterFacets(facetBaseConditions, facetBaseParams)
+  // Cached counts hold the raw values; labels in the shopper's language go beside them.
+  const facets = await labelFacets(
+    await cachedFacets(resolvedSearchParams, facetBaseConditions, facetBaseParams, () => getFilterFacets(facetBaseConditions, facetBaseParams)),
+    locale
   )
 
   // Offers shown between the products come from the admin's listing sections (Settings → Homepage).

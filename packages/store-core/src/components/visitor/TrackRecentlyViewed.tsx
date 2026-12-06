@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useLocale } from 'next-intl'
 import { trackRecentlyViewed } from './RecentlyViewed'
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function TrackRecentlyViewed({ id, name, slug, price, mrp, brand, inStock, image, categoryId }: Props) {
+  const locale = useLocale()
   useEffect(() => {
     trackRecentlyViewed({
       id,
@@ -27,8 +29,8 @@ export default function TrackRecentlyViewed({ id, name, slug, price, mrp, brand,
       inStock: inStock ?? true,
       image,
       categoryId: categoryId ?? null,
-    })
-  }, [id, name, slug, price, mrp, brand, inStock, image, categoryId])
+    }, locale)
+  }, [id, name, slug, price, mrp, brand, inStock, image, categoryId, locale])
 
   return null
 }

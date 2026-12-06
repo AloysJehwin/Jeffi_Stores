@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { getProductCardsByIds, cardPropsFor } from '@/lib/catalog/product-cards'
+import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 
 export const dynamic = 'force-dynamic'
@@ -29,10 +30,10 @@ export async function GET(request: NextRequest) {
     if (rows.length === 0) return NextResponse.json({ products: [] })
 
     const { gstEnabled } = await getFeatureFlags()
-    const cards = await getProductCardsByIds(
+    const cards = await localizedCards(await getProductCardsByIds(
       rows.map(r => r.product_id),
       gstEnabled
-    )
+    ))
     return NextResponse.json({ products: cardPropsFor(cards, gstEnabled) })
   } catch (err) {
     console.error('[account/buy-again]', err)

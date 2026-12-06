@@ -6,8 +6,8 @@ import { estimateBackfill, setTranslationPaused, startBackfill, storeSummary, Tr
 export const dynamic = 'force-dynamic'
 
 // The store-wide job touches every content entity: it needs each one's scope. A test pins these to the registry.
-const READ_SCOPES = ['products:read', 'categories:read']
-const WRITE_SCOPES = ['products:write', 'categories:write']
+const READ_SCOPES = ['products:read', 'categories:read', 'brands:read', 'reviews:read']
+const WRITE_SCOPES = ['products:write', 'categories:write', 'brands:write', 'reviews:write']
 
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req)

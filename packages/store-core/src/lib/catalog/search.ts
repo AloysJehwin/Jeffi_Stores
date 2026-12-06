@@ -1,5 +1,6 @@
 import { prefixTsQuery as tsQuery, type SearchClause } from '@jeffi/list-filters'
 import { hasNonAsciiWord, translationMatchClause } from '@/lib/i18n/content/search'
+import { termMatchClause } from '@/lib/i18n/content/entities/catalog'
 
 export type { SearchClause }
 // Shared with document-service; the substring part escapes LIKE wildcards.
@@ -25,7 +26,10 @@ function searchWords(raw: string): string[] {
     .filter(Boolean)
 }
 
-/** `idCol` (the product id as text, e.g. 'p.id::text') also matches the product's names in the store's other languages. */
+/**
+ * `idCol` (the product id as text, e.g. 'p.id::text') also matches the product's names in the store's other languages,
+ * and its material, finish, colour and spec values by their translations.
+ */
 export function buildProductSearchClause(
   raw: string,
   nameCol: string,
@@ -77,6 +81,12 @@ export function buildProductSearchClause(
       parts.push(translated.clause)
       params.push(...translated.params)
       i = translated.nextIdx
+    }
+    const terms = termMatchClause(opts.idCol, q, i)
+    if (terms) {
+      parts.push(terms.clause)
+      params.push(...terms.params)
+      i = terms.nextIdx
     }
   }
 

@@ -460,6 +460,33 @@ ALTER TABLE ONLY public.content_translations
 
 
 --
+-- Name: catalog_terms catalog_terms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.catalog_terms
+    ADD CONSTRAINT catalog_terms_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_slugs content_slugs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_slugs
+    ADD CONSTRAINT content_slugs_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: content_slugs content_slugs_entity_locale_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_slugs
+    ADD CONSTRAINT content_slugs_entity_locale_slug_key UNIQUE (entity, locale, slug);
+
+
+
+--
 -- Name: coupon_eligible_users coupon_eligible_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

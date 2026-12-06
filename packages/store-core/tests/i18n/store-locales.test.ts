@@ -8,7 +8,7 @@ vi.mock('next/headers', () => ({ headers: m.headers }))
 vi.mock('@/app-shell/site-origin', () => ({ siteOrigin: m.siteOrigin }))
 
 import { getStoreLocales, invalidateStoreLocales, parseStoreLocales, setStoreLocales } from '@/lib/i18n/store-locales'
-import { languageAlternates, localizeSitemap, storeAlternates } from '@/lib/i18n/alternates'
+import { languageAlternates, localizeSitemap, requestLocalePath, storeAlternates } from '@/lib/i18n/alternates'
 
 const ORIGIN = 'https://shop.example'
 const TAMIL = { defaultLocale: 'en' as const, enabled: ['en' as const, 'ta' as const] }
@@ -76,5 +76,24 @@ describe('hreflang', () => {
     m.queryMany.mockResolvedValue(rows('en', 'en,ta'))
     m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'ta' }))
     expect((await storeAlternates('/cart')).canonical).toBe(`${ORIGIN}/ta/cart`)
+  })
+
+  it('uses a translated slug in the languages that have one', async () => {
+    const paths = { ta: '/products/neela-koppai' }
+    const languages = { en: `${ORIGIN}/products/blue-mug`, ta: `${ORIGIN}/ta/products/neela-koppai`, 'x-default': `${ORIGIN}/products/blue-mug` }
+    expect(languageAlternates(ORIGIN, '/products/blue-mug', TAMIL, paths)).toEqual(languages)
+    expect(localizeSitemap([{ url: `${ORIGIN}/products/blue-mug`, paths }], ORIGIN, TAMIL)).toEqual([
+      { url: `${ORIGIN}/products/blue-mug`, alternates: { languages } },
+      { url: `${ORIGIN}/ta/products/neela-koppai`, alternates: { languages } },
+    ])
+    m.queryMany.mockResolvedValue(rows('en', 'en,ta'))
+    m.headers.mockResolvedValue(new Headers({ 'x-jeffi-locale': 'ta' }))
+    expect((await storeAlternates('/products/blue-mug', paths)).canonical).toBe(`${ORIGIN}/ta/products/neela-koppai`)
+    expect(await requestLocalePath('/products/neela-koppai')).toBe('/ta/products/neela-koppai')
+  })
+
+  it('drops slug paths from a one-language sitemap', () => {
+    const one = { defaultLocale: 'en' as const, enabled: ['en' as const] }
+    expect(localizeSitemap([{ url: `${ORIGIN}/products/a`, paths: { ta: '/products/b' } }], ORIGIN, one)).toEqual([{ url: `${ORIGIN}/products/a` }])
   })
 })

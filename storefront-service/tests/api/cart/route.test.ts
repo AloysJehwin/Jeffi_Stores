@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // Expose the spies via vi.mocked() after import instead.
 // ---------------------------------------------------------------------------
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-read', () => ({ localizeLineItems: async (rows: unknown) => rows }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
   queryOne: vi.fn().mockResolvedValue(null),

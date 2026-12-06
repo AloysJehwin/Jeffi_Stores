@@ -25,6 +25,7 @@ vi.mock('@/lib/i18n/content/queue', () => ({
   writeJobState: (...a: unknown[]) => writeJobState(...a),
 }))
 vi.mock('@/lib/i18n/content/worker', () => ({ drainTranslationQueue: vi.fn(async () => ({})) }))
+vi.mock('@/lib/i18n/content/entities/catalog-terms', () => ({ harvestCatalogTerms: vi.fn(async () => 0) }))
 
 import {
   TranslationInputError,

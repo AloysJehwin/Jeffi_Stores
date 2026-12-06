@@ -7,8 +7,10 @@ import { getTranslationPanel, retranslate, saveHumanTranslation, TranslationInpu
 export const dynamic = 'force-dynamic'
 
 // Literal scopes per entity (the static scope audit reads them); a test pins them to the registry.
-const READ_SCOPE: Record<ContentEntityName, string> = { product: 'products:read', category: 'categories:read' }
-const WRITE_SCOPE: Record<ContentEntityName, string> = { product: 'products:write', category: 'categories:write' }
+const READ_SCOPE: Record<ContentEntityName, string> = { product: 'products:read', category: 'categories:read',
+  brand: 'brands:read', catalog_term: 'products:read', product_faq: 'products:read', category_faq: 'categories:read', product_media: 'products:read', review: 'reviews:read' }
+const WRITE_SCOPE: Record<ContentEntityName, string> = { product: 'products:write', category: 'categories:write',
+  brand: 'brands:write', catalog_term: 'products:write', product_faq: 'products:write', category_faq: 'categories:write', product_media: 'products:write', review: 'reviews:write' }
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 })
 

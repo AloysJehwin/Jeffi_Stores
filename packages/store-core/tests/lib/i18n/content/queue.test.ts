@@ -58,6 +58,20 @@ describe('planQueue', () => {
   })
 })
 
+describe('planQueue with per-row languages', () => {
+  const tamil = (values: Record<string, string>, existing: ExistingRow[]) =>
+    planQueue({ sources: [{ id: 'p1', values }], existing, fields: ['name'], targets: ['en', 'hi', 'ta'], sourceLocale: () => 'ta' })
+
+  it('never translates a row into its own language', () => {
+    expect(tamil({ name: 'Hammer' }, []).insert.map(r => r.locale)).toEqual(['en', 'hi'])
+  })
+
+  it('drops a machine row in the language the row is now written in, keeping a human one', () => {
+    expect(tamil({ name: 'Hammer' }, [row({ id: 'm', locale: 'ta' })]).remove).toEqual(['m'])
+    expect(tamil({ name: 'Hammer' }, [row({ id: 'h', locale: 'ta', origin: 'human' })]).remove).toEqual([])
+  })
+})
+
 describe('mergeRunState', () => {
   const backfill = { status: 'running' as const, startedAt: 't1', by: null, estimateInr: 5, after: {}, done: {} }
 

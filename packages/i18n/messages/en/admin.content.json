@@ -32,7 +32,10 @@
       "meta_description": "SEO description",
       "short_name": "Short name",
       "tagline": "Tagline",
-      "seo_content": "SEO content"
+      "seo_content": "SEO content",
+      "story": "Story",
+      "warranty_terms": "Warranty terms",
+      "return_policy_note": "Return policy note"
     },
     "footer": {
       "pending": "{count, plural, one {# translation in progress} other {# translations in progress}}",

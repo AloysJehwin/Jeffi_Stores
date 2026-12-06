@@ -32,7 +32,10 @@
       "meta_description": "SEO ವಿವರಣೆ",
       "short_name": "ಸಣ್ಣ ಹೆಸರು",
       "tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
-      "seo_content": "SEO ವಿಷಯ"
+      "seo_content": "SEO ವಿಷಯ",
+      "story": "ಕಥೆ",
+      "warranty_terms": "ವಾರಂಟಿ ನಿಯಮಗಳು",
+      "return_policy_note": "ಹಿಂತಿರುಗಿಸುವ ನೀತಿ ಟಿಪ್ಪಣಿ"
     },
     "footer": {
       "pending": "{count, plural, one {# ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {# ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",

@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} நட்சத்திர} other {{stars} நட்சத்திர}} {count, plural, one {{count} மதிப்புரை} other {{count} மதிப்புரைகள்}} காட்டப்படுகின்றன",
     "verified": "சரிபார்க்கப்பட்டது",
     "readMore": "மேலும் படிக்க",
+    "translatedFrom": "{language} மொழியிலிருந்து மொழிபெயர்க்கப்பட்டது",
+    "showOriginal": "மூலத்தைக் காட்டு",
+    "showTranslation": "மொழிபெயர்ப்பைக் காட்டு",
     "noneWithStars": "{stars} நட்சத்திர மதிப்புரைகள் இல்லை",
     "showMore": "மேலும் மதிப்புரைகளைக் காட்டு (இன்னும் {count})",
     "words": {

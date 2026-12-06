@@ -13,7 +13,9 @@ import ContentBackfill from './ContentBackfill'
 
 // Per-record translations: pick a language, read the original, edit or re-translate each field.
 
-const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content'])
+const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content', 'story', 'warranty_terms', 'return_policy_note'])
+// Admin scope resource of each entity with a panel.
+const RESOURCE = { product: 'products', category: 'categories', brand: 'brands' } as const
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
 function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
@@ -24,10 +26,10 @@ function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machi
   return row.origin === 'human' ? { key: 'human', tone: 'green' } : { key: 'machine', tone: 'muted' }
 }
 
-export default function TranslationsPanel({ entity, id }: { entity: 'product' | 'category'; id: string }) {
+export default function TranslationsPanel({ entity, id }: { entity: keyof typeof RESOURCE; id: string }) {
   const t = useTranslations('admin.content.translations')
   const toast = useActionToast()
-  const canWrite = useCanWrite(entity === 'product' ? 'products' : 'categories')
+  const canWrite = useCanWrite(RESOURCE[entity])
   const [panel, setPanel] = useState<TranslationPanel | null>(null)
   const [error, setError] = useState(false)
   const [locale, setLocale] = useState<Locale | null>(null)

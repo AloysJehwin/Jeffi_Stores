@@ -1,5 +1,6 @@
 import type { useTranslations } from 'next-intl'
 import { humanizeLabel } from '@/lib/shared/format'
+import { termId } from '@/lib/i18n/content/entities/catalog'
 import {
   ALIASED_SPEC_KEYS,
   COLUMN_SPEC_ALIASES,
@@ -60,6 +61,8 @@ type SpecColumn =
 export type SpecSource = Partial<Record<SpecColumn, string | number | boolean | string[] | null>> & {
   brands?: { name?: string | null } | null
   specifications?: unknown
+  /** Spec names and values in the visitor's language, by termId (catalog-read.ts); the specifications stay raw. */
+  term_labels?: Record<string, string> | null
 }
 
 /** A translator for `storefront.product.specs`. */
@@ -135,7 +138,8 @@ function shelfLife(t: SpecTranslator, days: number | null): string {
 
 const regionNames = new Map<string, Intl.DisplayNames>()
 
-function countryName(code: string, locale: string): string {
+/** A country code's name in `locale`; other text as it is. */
+export function countryName(code: string, locale: string): string {
   if (!/^[a-z]{2}$/i.test(code)) return code
   try {
     let names = regionNames.get(locale)
@@ -189,8 +193,11 @@ export function buildSpecGroups(
   const p = product
   const specs = readSpecifications(p.specifications)
   const byKey = new Map(specs.map(entry => [entry.key, entry]))
+  const labels = p.term_labels ?? null
+  const term = (...texts: string[]): string | undefined => (labels ? texts.map(x => labels[termId(x)]).find(Boolean) : undefined)
+  const tl = (value: string): string => term(value) ?? value
   const aliased = (column: AliasedColumn): string[] =>
-    specValues(COLUMN_SPEC_ALIASES[column].flatMap(key => byKey.get(key)?.values ?? []))
+    specValues(COLUMN_SPEC_ALIASES[column].flatMap(key => byKey.get(key)?.values ?? [])).map(tl)
   const columnOrSpec = (column: AliasedColumn): string => text(p[column]) || aliased(column).join(', ')
 
   const partNumber = columnOrSpec('brand_part_number') || text(p.mpn)
@@ -234,7 +241,7 @@ export function buildSpecGroups(
         .filter(
           entry => !ALIASED_SPEC_KEYS.has(entry.key) && !INTERNAL_SPEC_KEYS.has(entry.key) && entry.key !== 'dimensions'
         )
-        .map(entry => row(entry.label, entry.values.join(', ')))
+        .map(entry => row(term(entry.label, entry.key) ?? entry.label, entry.values.map(tl).join(', ')))
     ),
     group('standards', t('groups.standards'), [
       row(t('labels.compliance'), compliance.join(', '), { chips: compliance }),

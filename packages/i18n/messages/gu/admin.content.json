@@ -32,7 +32,10 @@
       "meta_description": "SEO વર્ણન",
       "short_name": "ટૂંકું નામ",
       "tagline": "ટેગલાઇન",
-      "seo_content": "SEO સામગ્રી"
+      "seo_content": "SEO સામગ્રી",
+      "story": "કથા",
+      "warranty_terms": "વોરંટી શરતો",
+      "return_policy_note": "રિટર્ન નીતિ નોંધ"
     },
     "footer": {
       "pending": "{count, plural, one {# અનુવાદ ચાલુ છે} other {# અનુવાદો ચાલુ છે}}",

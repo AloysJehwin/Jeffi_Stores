@@ -39,11 +39,13 @@ change sweep watches (`updated_at`), which rows are live, the admin scopes, a on
 | `transliterate` | names people say aloud (a person, a place, a brand shown in the local script) | written in the target script, meaning unchanged |
 | `keep` | brand names, people's names, addresses, codes that must stay as written | never queued; listed so the choice is explicit |
 
-Field `kind` (`short`, `long`, `html`) sets the prompt: `html` keeps every tag and attribute.
+Field `kind` (`short`, `long`, `html`, `lines`) sets the prompt: `html` keeps every tag and attribute; `lines` is a
+`text[]` column sent one item a line and accepted only with the same number of lines.
 
-Products: `name`, `short_description`, `description` (html), `meta_title`, `meta_description` translate.
+Products: `name`, `short_description`, `description` (html), `meta_title`, `meta_description`, the in-the-box, usage,
+care, safety, best-before and replacement texts and the AI copy (`ai_features`, `ai_use_cases` as lines) translate.
 Categories: `name`, `short_name`, `tagline`, `description`, `meta_title`, `meta_description`, `seo_content` translate.
-Brands stay as written (brand text is a phase-2 entity).
+The catalog entities (`entities/catalog.ts`, spread into the registry) are under "Catalog" below.
 
 ## Writes
 
@@ -100,7 +102,8 @@ const one = await localizeOne(product, locale, PRODUCT_PAGE)
 - Serves `ready` and `stale` rows. Anything else falls back to the source text.
 - A spec says where the entity sits: the row itself, a nested object (`at: 'categories'`), or flat joined columns
   (`id: 'category_id', columns: { name: 'category_name' }`). Presets: `PRODUCT_CARD`, `PRODUCT_PAGE`, `CATEGORY`,
-  `CATEGORY_PAGE`. `localizeGroups` does a list of groups with child rows (a category and its products) in two
+  `CATEGORY_LINK`, `CATEGORY_PAGE`. `slug: true` also lays the language's own slug over `slug` (links only; filter
+  rows such as `CATEGORY` keep the store's). `localizeGroups` does a list of groups with child rows (a category and its products) in two
   lookups.
 - A failed read (the table missing on a store not yet released, a timeout) serves the source.
 - Must run **outside** `cachedStoreRead` loaders: those keys hold no locale and their loaders may not read headers.
@@ -137,6 +140,38 @@ pause, resume, progress); it takes no props, so a Settings page can mount it on 
 re-translate) and `/api/admin/translations/backfill` (GET estimate and progress, POST start or pause). Reading needs
 the entity's read scope, every change its write scope.
 
+## Catalog
+
+Entities in `entities/catalog.ts`; runtime helpers in `catalog-terms.ts`, `catalog-slugs.ts`, `catalog-read.ts` and
+the job steps in `catalog-jobs.ts`.
+
+- **Brands** (`brand`): tagline, description, story, warranty and return notes, SEO text. The name is `keep`, and so
+  is the slug. Brand pages and the brands index read them; the brand edit page has the panel.
+- **Attribute, spec and option texts** (`catalog_term`): material, finish, colour, size, grade, pack size, safety
+  rating, target audience, spec names and values, variant types and names, sub-variant names and attributes. Each
+  distinct text is one `catalog_terms` row (id = `termId`: lower case, `_` and spaces folded), translated once for
+  every product. The job harvests them before each sweep (changed products; a full pass a day drops unused texts).
+  Codes and numbers (`M6`, `40mm`) are left out. Reads: `localizeProductPage` translates the columns and option names
+  and passes `term_labels` for the spec table; `labelFacets` adds a `label` beside each facet `value`, so filters,
+  URLs and counts keep the raw value; cart and wishlist lines, the variants API and compare cards translate theirs.
+- **FAQs and media** (`product_faq`, `category_faq`, `product_media`): staff questions and answers, photo alt text and
+  captions, on the product and category pages.
+- **Reviews** (`review`, `perRowLanguage`): each review is in its author's language (`detectScriptLocale`, by
+  script), so it is translated into every store language but its own, the content language included. The reviews
+  API (`?locale=`) returns `original_title`, `original_comment` and `translated_from`; `ProductReviews` shows
+  "Translated from Tamil · Show original". Homepage testimonials show the translation.
+- **Slugs** (`content_slugs`, products and categories): after each drain a translated name gets its own slug in that
+  language (`unicodeSlug`: letters and marks of any script, never another record's slug in any language, `-2` ...
+  on a clash). A changed name gets a new slug and the old one stays as history. A page reached by any slug of a
+  record, the store's own included, permanently redirects to the request language's slug (query kept); APIs and the
+  business pages resolve any slug to the store's (`storeSlug`). hreflang alternates, the canonical and the sitemap
+  use each language's slug. Category filter values (`?category=`) stay the store's slug. Brands keep one slug.
+- **Search**: a query with a non-Latin word also finds products whose material, finish, colour or a spec value
+  matches a translated term (`termMatchClause`).
+- Product rails that load their own rows (frequently bought together, also viewed, for you, buy again, business
+  home), homepage extras (testimonials, countdown, spotlight, bundles, back in stock, tabs, slides), compare and
+  recently viewed (which keeps each language's name and slug as viewed) read in the visitor's language.
+
 ## Cost
 
 Every call is an `ai_usage` row with feature `content_translation` (label "Content translation"), billed to the
@@ -163,13 +198,11 @@ store's wallet like any AI feature, so Finance's AI costs show it per store. The
    `await localizeRows(rows, await contentLocaleForRequest(), [{ entity: 'banner' }])`. Nested or joined columns use
    `at` or `id`/`columns`. Add a preset to `overlay.ts` when more than one place needs it.
 3. Writes: call `queueTranslations('banner', [id])` after the save (optional, the sweep finds it within 5 minutes).
-4. Admin: `<TranslationsPanel entity="banner" id={id} />` on its edit page.
+4. Admin: `<TranslationsPanel entity="banner" id={id} />` on its edit page (add the entity's scope resource to the
+   panel's `RESOURCE`), and its scopes to the two translations routes.
 5. Search, only if shoppers search it: `translationMatchClause('banner', ['title'], 'b.id::text', q, idx)`.
 6. Tests: a registry entry is covered by `registry.test.ts`; add an overlay test for a new spec shape.
 
-Not covered yet (phase 2): CMS and homepage blocks, banners, collections, brand text, policy pages, shipping and
-payment method labels, notifications and emails (they use the recipient's language), B2B, homepage extras (category
-tabs, spotlight, countdown deals) and the PDP's own widgets that load their rows separately (frequently bought
-together, customers also viewed, featured for you), attribute and facet values (`material`, `finish`, `color`:
-filters match the raw value), reviews, translated slugs. A Settings control for `content_locale` (the content
+Not covered yet (phase 2): CMS and homepage blocks, banners, collections, policy pages, shipping and
+payment method labels, notifications and emails (they use the recipient's language), B2B. A Settings control for `content_locale` (the content
 language when it is not the store default) belongs to the language settings work.

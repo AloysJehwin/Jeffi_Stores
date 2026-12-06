@@ -12,6 +12,7 @@ import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-u
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 
 const AddCartSchema = z
   .object({
@@ -184,7 +185,7 @@ export async function GET(request: NextRequest) {
       [userId]
     )
 
-    return NextResponse.json({ items: cartItems || [] })
+    return NextResponse.json({ items: await localizeLineItems(cartItems || [], request.nextUrl.searchParams.get('locale')) })
   } catch (err) {
     console.error('[cart] GET failed:', err)
     const t = await getTranslations('checkout')

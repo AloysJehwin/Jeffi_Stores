@@ -5,6 +5,8 @@ const { queryOneMock } = vi.hoisted(() => ({
   queryOneMock: vi.fn(),
 }))
 
+// Catalog translation is covered by its own tests.
+vi.mock('@/lib/i18n/content/entities/catalog-slugs', () => ({ storeSlug: async (_entity: string, slug: string) => slug }))
 vi.mock('@/lib/catalog/product-media', () => ({ loadProductMedia: vi.fn().mockResolvedValue([]), loadProductFaqs: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),

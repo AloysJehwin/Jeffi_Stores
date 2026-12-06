@@ -2,15 +2,17 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
+import { countryName } from '@/components/visitor/pdp/spec-groups'
 
-type FacetValue = { value: string; count: number }
+// `label` is the value in the shopper's language; filters and URLs use `value`.
+type FacetValue = { value: string; count: number; label?: string }
 
 type CategoryItem = { id: string; name: string; slug: string; parent_category_id: string | null }
-type ColorFacet = { value: string; hex: string | null; count: number }
+type ColorFacet = { value: string; hex: string | null; count: number; label?: string }
 type BrandFacet = { id: string; name: string; count: number }
 
 interface FilterSidebarProps {
@@ -33,7 +35,7 @@ interface FilterSidebarProps {
     priceMax: number
     variantTypes: FacetValue[]
     variantValues: FacetValue[]
-    specFacets: { key: string; values: FacetValue[] }[]
+    specFacets: { key: string; label?: string; values: FacetValue[] }[]
   }
 }
 
@@ -135,6 +137,7 @@ export default function FilterSidebar({
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
+  const locale = useLocale()
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''
@@ -283,7 +286,7 @@ export default function FilterSidebar({
           {visible.map(v => (
             <CheckboxRow
               key={v.value}
-              label={v.value}
+              label={v.label ?? v.value}
               count={v.count}
               active={selected.includes(v.value)}
               onToggle={() => toggleInList(param, v.value)}
@@ -573,7 +576,7 @@ export default function FilterSidebar({
                     const next = active ? selectedColors.filter(v => v !== c.value) : [...selectedColors, c.value]
                     apply({ color: next.length ? next.join(',') : null })
                   }}
-                  title={`${c.value} (${c.count})`}
+                  title={`${c.label ?? c.value} (${c.count})`}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
                 >
                   {c.hex && (
@@ -582,7 +585,7 @@ export default function FilterSidebar({
                       style={{ background: c.hex }}
                     />
                   )}
-                  {c.value}
+                  {c.label ?? c.value}
                 </button>
               )
             })}
@@ -597,7 +600,7 @@ export default function FilterSidebar({
       <FacetCheckboxSection id="Material" title={t('sections.material')} param="material" values={facets.materials} />
       <FacetCheckboxSection id="Finish" title={t('sections.finish')} param="finish" values={facets.finishes} />
       <FacetCheckboxSection id="Compliance Standard" title={t('sections.compliance')} param="compliance" values={facets.compliances} />
-      <FacetCheckboxSection id="Country of Origin" title={t('sections.origin')} param="origin" values={facets.origins} />
+      <FacetCheckboxSection id="Country of Origin" title={t('sections.origin')} param="origin" values={facets.origins.map(o => ({ ...o, label: o.label ?? countryName(o.value, locale) }))} />
 
       {/* 10. Variant Dimensions */}
       {facets.variantTypes.length > 0 && (
@@ -626,7 +629,7 @@ export default function FilterSidebar({
                       : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                   }`}
                 >
-                  {humanizeLabel(vt.value)}
+                  {vt.label ?? humanizeLabel(vt.value)}
                   {typeof vt.count === 'number' && <span className="ml-1 text-foreground-muted">{vt.count}</span>}
                 </button>
               )
@@ -647,7 +650,7 @@ export default function FilterSidebar({
                         : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                     }`}
                   >
-                    {humanizeLabel(vv.value)}
+                    {vv.label ?? humanizeLabel(vv.value)}
                     {typeof vv.count === 'number' && <span className="ml-1 text-foreground-muted">{vv.count}</span>}
                   </button>
                 )
@@ -665,7 +668,7 @@ export default function FilterSidebar({
             return (
               <Section
                 key={spec.key}
-                title={humanizeLabel(spec.key)}
+                title={spec.label ?? humanizeLabel(spec.key)}
                 open={sectionOpen(spec.key)}
                 onToggle={() => toggleSection(spec.key)}
               >
@@ -688,7 +691,7 @@ export default function FilterSidebar({
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                         }`}
                       >
-                        {humanizeLabel(sv.value)}
+                        {sv.label ?? humanizeLabel(sv.value)}
                         {typeof sv.count === 'number' && <span className="ml-1 text-foreground-muted">{sv.count}</span>}
                       </button>
                     )

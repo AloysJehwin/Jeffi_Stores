@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} స్టార్} other {{stars} స్టార్ల}} {count, plural, one {{count} సమీక్ష} other {{count} సమీక్షలు}} చూపిస్తున్నాం",
     "verified": "ధృవీకరించబడింది",
     "readMore": "మరింత చదవండి",
+    "translatedFrom": "{language} భాష నుండి అనువదించబడింది",
+    "showOriginal": "అసలును చూపించు",
+    "showTranslation": "అనువాదాన్ని చూపించు",
     "noneWithStars": "{stars} స్టార్ సమీక్షలు లేవు",
     "showMore": "మరిన్ని సమీక్షలు చూపించు (ఇంకా {count})",
     "words": {

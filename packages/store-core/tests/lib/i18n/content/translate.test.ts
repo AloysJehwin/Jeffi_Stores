@@ -41,6 +41,11 @@ describe('systemPrompt', () => {
   it('protects tags for html values', () => {
     expect(systemPrompt({ ...base, policy: 'translate', html: true })).toMatch(/keep every tag/)
   })
+
+  it('keeps the line count of list values', () => {
+    expect(systemPrompt({ ...base, policy: 'translate', lines: true })).toMatch(/same number of lines/)
+    expect(systemPrompt({ ...base, policy: 'translate' })).not.toMatch(/same number of lines/)
+  })
 })
 
 describe('acceptTranslation', () => {
@@ -62,6 +67,11 @@ describe('acceptTranslation', () => {
   it('needs the same tags for html', () => {
     expect(acceptTranslation('<p>Strong <b>steel</b></p>', 'html', '<p>मज़बूत <b>स्टील</b></p>')).toBe(true)
     expect(acceptTranslation('<p>Strong <b>steel</b></p>', 'html', '<p>मज़बूत स्टील</p>')).toBe(false)
+  })
+
+  it('needs one line per item for lists', () => {
+    expect(acceptTranslation('Strong\nLight', 'lines', 'मज़बूत\nहल्का')).toBe(true)
+    expect(acceptTranslation('Strong\nLight', 'lines', 'मज़बूत और हल्का')).toBe(false)
   })
 })
 

@@ -15,6 +15,9 @@ async function storeNamespace(): Promise<string> {
 export async function runContentTranslationJob(opts: { maxCalls?: number } = {}): Promise<JobRun> {
   let state = await readJobState()
   if (state.paused) return { paused: true, queued: 0, orphans: 0, drain: null }
+  const catalog = await import('./entities/catalog-jobs')
+  // Attribute and option texts become catalog_terms rows before the sweep looks for changes.
+  await catalog.beforeSweep()
   const swept = await sweepChanges(state)
   state = swept.state
   const filled = await backfillStep(state)
@@ -27,6 +30,8 @@ export async function runContentTranslationJob(opts: { maxCalls?: number } = {})
   }
   await writeJobState(mergeRunState(await readJobState(), state))
   const drain = await drainTranslationQueue({ cacheNamespace: await storeNamespace(), maxCalls: opts.maxCalls })
+  // Translated names get their URL slugs.
+  await catalog.afterDrain()
   return { paused: false, queued: swept.queued + filled.queued, orphans, drain }
 }
 

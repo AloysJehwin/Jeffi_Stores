@@ -13,6 +13,7 @@ vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: () => getStoreLoca
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => headerGet(k) }) }))
 
 import {
+  CATEGORY,
   CATEGORY_PAGE,
   PRODUCT_CARD,
   PRODUCT_PAGE,
@@ -34,7 +35,7 @@ beforeEach(() => {
   headerGet.mockReturnValue(null)
 })
 
-const card = { id: 'p1', name: 'Hammer', sku: 'HM-500', base_price: 250, short_description: '', categories: { id: 'c1', name: 'Tools', slug: 'tools' } }
+const card = { id: 'p1', name: 'Hammer', slug: 'hammer', sku: 'HM-500', base_price: 250, short_description: '', categories: { id: 'c1', name: 'Tools', slug: 'tools' } }
 
 describe('wantedIds', () => {
   it('collects the ids of each entity, nested ones included', () => {
@@ -81,18 +82,50 @@ describe('applyTranslations', () => {
   it('falls back to the source when nothing was found', () => {
     expect(applyTranslations([card], PRODUCT_CARD, new Map())[0]).toBe(card)
   })
+
+  it('lays the language slug over link rows only', () => {
+    const slugs = new Map([[key('product', 'p1', 'slug'), 'हथौड़ा'], [key('category', 'c1', 'slug'), 'औज़ार']])
+    const [out] = applyTranslations([card], PRODUCT_CARD, slugs)
+    expect(out.slug).toBe('हथौड़ा')
+    expect(out.categories.slug).toBe('tools')
+    expect(applyTranslations([{ id: 'c1', name: 'Tools', slug: 'tools' }], CATEGORY, slugs)[0].slug).toBe('tools')
+  })
+
+  it('lays a lines field over item by item, keeping the source when the count differs', () => {
+    const row = { id: 'p1', ai_features: ['Strong', 'Light'] }
+    const spec = [{ entity: 'product' as const, fields: ['ai_features'] }]
+    expect(applyTranslations([row], spec, new Map([[key('product', 'p1', 'ai_features'), 'मज़बूत\nहल्का']]))[0].ai_features).toEqual(['मज़बूत', 'हल्का'])
+    expect(applyTranslations([row], spec, new Map([[key('product', 'p1', 'ai_features'), 'मज़बूत']]))[0]).toBe(row)
+  })
 })
 
 describe('localizeRows', () => {
-  it('reads served translations in one query', async () => {
-    queryMany.mockResolvedValue([{ entity: 'product', entity_id: 'p1', field: 'name', text: 'हथौड़ा' }])
+  it('reads served translations in one query and the language slugs in another', async () => {
+    queryMany.mockImplementation(async (sql: string) =>
+      sql.includes('content_slugs')
+        ? [{ entity: 'product', entity_id: 'p1', slug: 'हथौड़ा' }]
+        : [{ entity: 'product', entity_id: 'p1', field: 'name', text: 'हथौड़ा' }]
+    )
     const [out] = await localizeRows([card], 'hi', PRODUCT_CARD)
-    expect(out.name).toBe('हथौड़ा')
-    expect(queryMany).toHaveBeenCalledTimes(1)
-    const [sql, params] = queryMany.mock.calls[0]
-    expect(sql).toContain('content_translations')
+    expect(out).toMatchObject({ name: 'हथौड़ा', slug: 'हथौड़ा' })
+    expect(queryMany).toHaveBeenCalledTimes(2)
+    const [sql, params] = queryMany.mock.calls.find(c => String(c[0]).includes('content_translations'))!
     expect(params[0]).toBe('hi')
     expect(params[3]).toEqual(['ready', 'stale'])
+  })
+
+  it('reads no slugs for filter rows', async () => {
+    queryMany.mockResolvedValue([])
+    await localizeRows([{ id: 'c1', name: 'Tools', slug: 'tools' }], 'hi', CATEGORY)
+    expect(queryMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('still serves translated text when the slug read fails', async () => {
+    queryMany.mockImplementation(async (sql: string) => {
+      if (sql.includes('content_slugs')) throw new Error('relation does not exist')
+      return [{ entity: 'product', entity_id: 'p1', field: 'name', text: 'हथौड़ा' }]
+    })
+    expect((await localizeRows([card], 'hi', PRODUCT_CARD))[0]).toMatchObject({ name: 'हथौड़ा', slug: 'hammer' })
   })
 
   it('skips the query with no language or no rows', async () => {
@@ -109,7 +142,7 @@ describe('localizeRows', () => {
 })
 
 describe('localizeGroups', () => {
-  it('localizes groups and their children with two lookups', async () => {
+  it('localizes groups and their children with a lookup per level, plus the children slugs', async () => {
     queryMany.mockImplementation(async (_sql: string, params: unknown[]) =>
       (params[1] as string[]).includes('category')
         ? [{ entity: 'category', entity_id: 'c1', field: 'name', text: 'औज़ार' }]
@@ -119,7 +152,7 @@ describe('localizeGroups', () => {
     const [g] = await localizeGroups(groups, 'hi', [{ entity: 'category' }], 'products', PRODUCT_CARD)
     expect(g.name).toBe('औज़ार')
     expect(g.products[0].name).toBe('हथौड़ा')
-    expect(queryMany).toHaveBeenCalledTimes(2)
+    expect(queryMany).toHaveBeenCalledTimes(3)
   })
 })
 

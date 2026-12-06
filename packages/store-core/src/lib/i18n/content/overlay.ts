@@ -18,18 +18,23 @@ export type LocalizeSpec = {
   columns?: Record<string, string>
   /** Only these fields (defaults to every registered one). */
   fields?: string[]
+  /** Also lay the language's own URL slug over `slug`: for links only, never for filter values. */
+  slug?: boolean
 }
 
 /** A product card or listing row: p.* plus categories { id, name, slug }. */
-export const PRODUCT_CARD: LocalizeSpec[] = [{ entity: 'product' }, { entity: 'category', at: 'categories', fields: ['name'] }]
+export const PRODUCT_CARD: LocalizeSpec[] = [{ entity: 'product', slug: true }, { entity: 'category', at: 'categories', fields: ['name'] }]
 /** The product page row: its category and the parent's name too. */
 export const PRODUCT_PAGE: LocalizeSpec[] = [
   ...PRODUCT_CARD,
   { entity: 'category', at: 'categories', id: 'parent_id', columns: { name: 'parent_name' }, fields: ['name'] },
 ]
+/** Categories as filter values (the listing sidebar): the slug stays the store's own. */
 export const CATEGORY: LocalizeSpec[] = [{ entity: 'category' }]
+/** Categories linked to their own page. */
+export const CATEGORY_LINK: LocalizeSpec[] = [{ entity: 'category', slug: true }]
 /** A category page row: c.* plus parent_name. */
-export const CATEGORY_PAGE: LocalizeSpec[] = [...CATEGORY, { entity: 'category', id: 'parent_category_id', columns: { name: 'parent_name' }, fields: ['name'] }]
+export const CATEGORY_PAGE: LocalizeSpec[] = [...CATEGORY_LINK, { entity: 'category', id: 'parent_category_id', columns: { name: 'parent_name' }, fields: ['name'] }]
 
 /** Rows served for a language: ready, and human rows whose source changed since (still the owner's words). */
 const SERVED = ['ready', 'stale']
@@ -47,7 +52,15 @@ function holder(row: Row, spec: LocalizeSpec): Row | null {
 }
 
 function specFields(spec: LocalizeSpec): string[] {
-  return spec.fields ?? queuedFields(spec.entity)
+  const fields = spec.fields ?? queuedFields(spec.entity)
+  return spec.slug ? [...fields, 'slug'] : fields
+}
+
+/** A lines field (a text[] column) comes back one item a line; a reply with another count keeps the source. */
+function overlayValue(current: unknown, text: string): unknown {
+  if (!Array.isArray(current)) return text
+  const items = text.split('\n').map(s => s.trim()).filter(Boolean)
+  return items.length === current.length ? items : current
 }
 
 /** Which ids of which entity a set of rows refers to. */
@@ -85,10 +98,13 @@ export function applyTranslations<T extends Row>(rows: readonly T[], specs: read
         if (!(column in source)) continue
         const current = source[column]
         if (current === null || current === undefined || (typeof current === 'string' && !current.trim())) continue
+        if (Array.isArray(current) && !current.length) continue
         const text = found.get(lookupKey(spec.entity, String(id), field))
         if (text === undefined || text === current) continue
+        const value = overlayValue(current, text)
+        if (value === current) continue
         changed ??= { ...source }
-        changed[column] = text
+        changed[column] = value
       }
       if (!changed) continue
       out = spec.at ? { ...out, [spec.at]: changed } : changed
@@ -115,6 +131,31 @@ async function fetchTranslationsUncached(locale: Locale, request: string): Promi
 // One round trip per distinct request within a render (metadata and the page body ask for the same row).
 const fetchTranslations = cache(fetchTranslationsUncached)
 
+/** The language's current URL slugs (content_slugs), keyed like translations under the field 'slug'. */
+async function fetchSlugsUncached(locale: Locale, request: string): Promise<Map<string, string>> {
+  const wanted = JSON.parse(request) as [ContentEntityName, string[]][]
+  if (!wanted.length) return new Map()
+  const rows = await queryMany<{ entity: string; entity_id: string; slug: string }>(
+    `SELECT cs.entity, cs.entity_id, cs.slug
+       FROM content_slugs cs
+       JOIN UNNEST($2::text[], $3::text[]) AS w(entity, entity_id) ON w.entity = cs.entity AND w.entity_id = cs.entity_id
+      WHERE cs.locale = $1 AND cs.is_current`,
+    [locale, wanted.flatMap(([entity, ids]) => ids.map(() => entity)), wanted.flatMap(([, list]) => list)]
+  )
+  return new Map(rows.map(r => [lookupKey(r.entity, r.entity_id, 'slug'), r.slug]))
+}
+
+const fetchSlugs = cache(fetchSlugsUncached)
+
+async function slugsFor(locale: Locale, rows: readonly Row[], specs: readonly LocalizeSpec[]): Promise<Map<string, string>> {
+  const withSlug = specs.filter(s => s.slug)
+  if (!withSlug.length) return new Map()
+  const wanted = wantedIds(rows, withSlug)
+  if (!wanted.size) return new Map()
+  // Its own catch: a store without the table still gets its translated text.
+  return fetchSlugs(locale, serializeWanted(wanted)).catch(() => new Map<string, string>())
+}
+
 function serializeWanted(wanted: Map<ContentEntityName, Set<string>>): string {
   return JSON.stringify([...wanted.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([e, ids]) => [e, [...ids].sort()]))
 }
@@ -124,7 +165,8 @@ export async function localizeRows<T extends Row>(rows: readonly T[], locale: Lo
   const wanted = wantedIds(rows, specs)
   if (!wanted.size) return rows as T[]
   try {
-    return applyTranslations(rows, specs, await fetchTranslations(locale, serializeWanted(wanted)))
+    const [found, slugs] = await Promise.all([fetchTranslations(locale, serializeWanted(wanted)), slugsFor(locale, rows, specs)])
+    return applyTranslations(rows, specs, slugs.size ? new Map([...found, ...slugs]) : found)
   } catch (err) {
     // A missing table or a slow query must never take a page down: the source text is a valid answer.
     console.warn('[content-translation] overlay read failed:', (err as Error).message)

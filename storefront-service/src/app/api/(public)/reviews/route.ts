@@ -10,6 +10,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { getTranslations } from 'next-intl/server'
+import { localizeReviews, readerLocale } from '@/lib/i18n/content/entities/catalog-read'
 
 const CreateReviewSchema = z.object({
   productId: zUuid,
@@ -55,7 +56,8 @@ export async function GET(request: NextRequest) {
       [productId]
     )
 
-    return NextResponse.json({ reviews: reviews || [] })
+    const shown = await localizeReviews(reviews || [], await readerLocale(searchParams.get('locale'))).catch(() => reviews || [])
+    return NextResponse.json({ reviews: shown })
   } catch {
     return NextResponse.json({ error: t('errors.reviews.fetchFailed') }, { status: 500 })
   }

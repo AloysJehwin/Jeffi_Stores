@@ -23,6 +23,8 @@ vi.mock('@/lib/i18n/content/queue', async () => ({
   queueTranslations: (...a: unknown[]) => q.queueTranslations(...a),
 }))
 vi.mock('@/lib/i18n/content/worker', () => ({ drainTranslationQueue: (o: unknown) => drainTranslationQueue(o) }))
+const catalog = { beforeSweep: vi.fn(async () => 0), afterDrain: vi.fn(async () => 0) }
+vi.mock('@/lib/i18n/content/entities/catalog-jobs', () => ({ beforeSweep: () => catalog.beforeSweep(), afterDrain: () => catalog.afterDrain() }))
 
 import { runContentTranslationJob, translateAfterSave } from '@/lib/i18n/content/job'
 
@@ -47,6 +49,16 @@ describe('runContentTranslationJob', () => {
     expect(run).toMatchObject({ paused: false, queued: 5, orphans: 1 })
     expect(q.writeJobState).toHaveBeenCalledWith(expect.objectContaining({ cursors: { product: 'c1' }, orphansAt: expect.any(String) }))
     expect(drainTranslationQueue).toHaveBeenCalledWith({ cacheNamespace: 't1', maxCalls: 4 })
+  })
+
+  it('harvests catalog terms before the sweep and syncs slugs after the drain', async () => {
+    const order: string[] = []
+    catalog.beforeSweep.mockImplementationOnce(async () => (order.push('terms'), 0))
+    q.sweepChanges.mockImplementationOnce(async (s: any) => (order.push('sweep'), { state: s, queued: 0 }))
+    drainTranslationQueue.mockImplementationOnce(async () => (order.push('drain'), { calls: 0, translated: 0, failed: 0, stoppedBy: 'empty' }))
+    catalog.afterDrain.mockImplementationOnce(async () => (order.push('slugs'), 0))
+    await runContentTranslationJob()
+    expect(order).toEqual(['terms', 'sweep', 'drain', 'slugs'])
   })
 
   it('skips the clean-up within a day of the last one', async () => {

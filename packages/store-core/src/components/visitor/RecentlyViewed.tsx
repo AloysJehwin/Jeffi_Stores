@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
@@ -18,16 +18,20 @@ interface RecentProduct {
   inStock?: boolean
   image: string | null
   categoryId?: string | null
+  /** Name and slug as seen in each language, so a list built in one language reads in another. */
+  names?: Record<string, { name: string; slug: string }>
 }
 
 const STORAGE_KEY = 'jeffi_recently_viewed'
 const MAX_ITEMS = 7
 
-export function trackRecentlyViewed(product: RecentProduct) {
+export function trackRecentlyViewed(product: RecentProduct, locale?: string) {
   try {
     const existing: RecentProduct[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    const prior = existing.find(p => p.id === product.id)
     const filtered = existing.filter(p => p.id !== product.id)
-    const updated = [product, ...filtered].slice(0, MAX_ITEMS)
+    const names = locale ? { ...prior?.names, [locale]: { name: product.name, slug: product.slug } } : prior?.names
+    const updated = [names ? { ...product, names } : product, ...filtered].slice(0, MAX_ITEMS)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
   } catch {}
 }
@@ -49,6 +53,7 @@ export default function RecentlyViewed({
 }) {
   const { user } = useAuth()
   const t = useTranslations('storefront')
+  const locale = useLocale()
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -57,9 +62,9 @@ export default function RecentlyViewed({
   useEffect(() => {
     try {
       const stored: RecentProduct[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
-      setProducts(stored.filter(p => p.id !== excludeId).slice(0, limit))
+      setProducts(stored.filter(p => p.id !== excludeId).slice(0, limit).map(p => ({ ...p, ...p.names?.[locale] })))
     } catch {}
-  }, [excludeId, limit])
+  }, [excludeId, limit, locale])
 
   useEffect(() => {
     if (!quickView) return

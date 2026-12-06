@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getProductCardsByIds, cardPropsFor } from '@/lib/catalog/product-cards'
+import { localizedCards } from '@/lib/i18n/content/entities/catalog-read'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getHomepagePlan } from '@/lib/catalog/homepage-plan'
 import { businessOffersConfig, type HomepageSection } from '@/lib/catalog/homepage-sections'
@@ -21,7 +22,7 @@ const intParam = (raw: string | null, fallback: number, max: number) => {
 async function cardsFor(ids: string[], gstEnabled: boolean): Promise<CardProps[]> {
   if (ids.length === 0) return []
   const order = new Map(ids.map((id, i) => [id, i]))
-  const cards = cardPropsFor(await getProductCardsByIds(ids, gstEnabled), gstEnabled)
+  const cards = cardPropsFor(await localizedCards(await getProductCardsByIds(ids, gstEnabled)), gstEnabled)
   return cards.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 

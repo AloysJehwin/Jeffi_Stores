@@ -28,3 +28,39 @@ CREATE TABLE public.content_translations (
     translated_by uuid,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: catalog_terms; Type: TABLE; Schema: public; Owner: -
+-- Attribute, spec and variant option names and values (material, finish, "Thread Size", "Large"), one row per distinct
+-- text, so each is translated once for the whole catalog. id is the text in lower case with single spaces. Harvested
+-- from live products by the content_translation job (catalog-terms.ts); codes and numbers are left out.
+--
+
+CREATE TABLE public.catalog_terms (
+    id character varying(100) NOT NULL,
+    text character varying(255) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    seen_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: content_slugs; Type: TABLE; Schema: public; Owner: -
+-- A product's, category's or brand's URL slug in one of the store's other languages, made from its translated name.
+-- Old slugs stay (is_current false) so their links redirect to the current one. name_hash is the sha256 of the name it
+-- was made from.
+--
+
+CREATE TABLE public.content_slugs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    entity character varying(40) NOT NULL,
+    entity_id character varying(100) NOT NULL,
+    locale character varying(10) NOT NULL,
+    slug character varying(200) NOT NULL,
+    name_hash character varying(64),
+    is_current boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

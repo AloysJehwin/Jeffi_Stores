@@ -32,7 +32,10 @@
       "meta_description": "SEO விளக்கம்",
       "short_name": "சுருக்கப் பெயர்",
       "tagline": "டேக்லைன்",
-      "seo_content": "SEO உள்ளடக்கம்"
+      "seo_content": "SEO உள்ளடக்கம்",
+      "story": "கதை",
+      "warranty_terms": "உத்தரவாத நிபந்தனைகள்",
+      "return_policy_note": "திருப்பி அனுப்பும் கொள்கைக் குறிப்பு"
     },
     "footer": {
       "pending": "{count, plural, one {# மொழிபெயர்ப்பு நடக்கிறது} other {# மொழிபெயர்ப்புகள் நடக்கின்றன}}",

@@ -32,7 +32,10 @@
       "meta_description": "SEO वर्णन",
       "short_name": "छोटे नाव",
       "tagline": "टॅगलाइन",
-      "seo_content": "SEO मजकूर"
+      "seo_content": "SEO मजकूर",
+      "story": "कथा",
+      "warranty_terms": "वॉरंटी अटी",
+      "return_policy_note": "परतावा धोरण टीप"
     },
     "footer": {
       "pending": "{count, plural, one {# भाषांतर सुरू आहे} other {# भाषांतरे सुरू आहेत}}",

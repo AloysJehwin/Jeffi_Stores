@@ -700,6 +700,9 @@
     "showing": "{stars, plural, one {{stars} स्टार} other {{stars} स्टार}} असलेली {count, plural, one {{count} पुनरावलोकन} other {{count} पुनरावलोकने}} दाखवत आहे",
     "verified": "सत्यापित",
     "readMore": "अधिक वाचा",
+    "translatedFrom": "{language} भाषेतून अनुवादित",
+    "showOriginal": "मूळ दाखवा",
+    "showTranslation": "अनुवाद दाखवा",
     "noneWithStars": "{stars} स्टार पुनरावलोकने नाहीत",
     "showMore": "आणखी पुनरावलोकने दाखवा ({count} शिल्लक)",
     "words": {
