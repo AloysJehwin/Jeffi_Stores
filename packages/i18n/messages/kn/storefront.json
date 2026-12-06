@@ -555,7 +555,26 @@
       "new": "ಹೊಸದು",
       "featured": "ವಿಶೇಷ"
     },
-    "relatedProducts": "ಸಂಬಂಧಿತ ಉತ್ಪನ್ನಗಳು"
+    "relatedProducts": "ಸಂಬಂಧಿತ ಉತ್ಪನ್ನಗಳು",
+    "preview": {
+      "outOfFive": "5ರಲ್ಲಿ {rating}",
+      "imageAlt": "{name} - ಚಿತ್ರ {number}",
+      "ratingLine": "{rating} · {count} ವಿಮರ್ಶೆಗಳು",
+      "addToCart": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ",
+      "buyNow": "ಈಗಲೇ ಖರೀದಿಸಿ",
+      "quantity": "ಪ್ರಮಾಣ",
+      "outOfStock": "ಸ್ಟಾಕ್‌ನಲ್ಲಿ ಇಲ್ಲ",
+      "enterPincode": "ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ",
+      "check": "ಪರಿಶೀಲಿಸಿ",
+      "size": "ಗಾತ್ರ",
+      "colour": "ಬಣ್ಣ",
+      "policy": {
+        "delivery": "ಡೆಲಿವರಿ",
+        "returns": "ರಿಟರ್ನ್ಸ್",
+        "genuine": "ಅಸಲಿ ಉತ್ಪನ್ನಗಳು",
+        "securePayment": "ಸುರಕ್ಷಿತ ಪಾವತಿ"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಯಾವುದೂ ಹೊಂದುತ್ತಿಲ್ಲ. ಅವುಗಳನ್ನು ಬದಲಾಯಿಸಿ ನೋಡಿ.",
@@ -1511,5 +1530,16 @@
     "yourPhone": "ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ",
     "chatGreeting": "ನಮಸ್ಕಾರ! ಇಂದು ನಾವು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
     "typeMessage": "ನಿಮ್ಮ ಸಂದೇಶ ಟೈಪ್ ಮಾಡಿ…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "ಅಮಾನ್ಯ ರೇಟಿಂಗ್",
+      "commentRequired": "ಅಭಿಪ್ರಾಯ ಅಗತ್ಯ",
+      "tokenExpired": "ಟೋಕನ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಅಮಾನ್ಯವಾಗಿದೆ",
+      "alreadyReviewed": "ಈಗಾಗಲೇ ವಿಮರ್ಶಿಸಲಾಗಿದೆ"
+    },
+    "legal": {
+      "pdfFailed": "PDF ರಚಿಸಲಾಗಲಿಲ್ಲ"
+    }
   }
 }

@@ -886,7 +886,10 @@
       "pending": "pending",
       "failed": "failed",
       "refunded": "refunded",
-      "partial": "partial"
+      "partial": "partial",
+      "cod_pending": "COD pending",
+      "cod_collected": "COD collected",
+      "cancelled": "cancelled"
     },
     "detail": {
       "payment": "Payment: {status}",

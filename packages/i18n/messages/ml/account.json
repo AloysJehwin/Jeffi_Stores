@@ -459,6 +459,38 @@
       "addFailed": "വിഷ്‌ലിസ്റ്റിൽ ചേർക്കാനായില്ല",
       "removed": "ഇനം വിഷ്‌ലിസ്റ്റിൽ നിന്ന് നീക്കി",
       "removeFailed": "വിഷ്‌ലിസ്റ്റിൽ നിന്ന് നീക്കാനായില്ല"
+    },
+    "sessions": {
+      "notFound": "സെഷൻ കണ്ടെത്തിയില്ല"
+    },
+    "notifications": {
+      "notFound": "അറിയിപ്പ് കണ്ടെത്തിയില്ല"
+    },
+    "aiAssistant": {
+      "invalidSignal": "അസാധുവായ സിഗ്നൽ",
+      "queryIdRequired": "aiQueryId ആവശ്യമാണ്",
+      "queryNotFound": "AI ചോദ്യം കണ്ടെത്തിയില്ല"
+    },
+    "businessHome": {
+      "loadFailed": "നിങ്ങളുടെ ബിസിനസ് ഹോം ലോഡ് ചെയ്യാനായില്ല"
+    },
+    "quotes": {
+      "pendingApproval": "അക്കൗണ്ട് അംഗീകാരത്തിനായി കാത്തിരിക്കുന്നു",
+      "itemRequired": "കുറഞ്ഞത് ഒരു ഇനമെങ്കിലും ആവശ്യമാണ്",
+      "cannotEdit": "ഈ ക്വട്ടേഷൻ മാറ്റാനാകില്ല",
+      "closed": "അടച്ച ക്വട്ടേഷനിൽ സന്ദേശം അയയ്ക്കാനാകില്ല",
+      "messageRequired": "സന്ദേശം ആവശ്യമാണ്",
+      "counterNotArray": "counter_items ഒരു array ആയിരിക്കണം",
+      "counterInvalid": "ഓരോ കൗണ്ടർ ഇനത്തിനും rfq_item_id-ഉം നെഗറ്റീവ് അല്ലാത്ത offered_price-ഉം വേണം",
+      "counterNotYours": "ഒന്നോ അതിലധികമോ കൗണ്ടർ ഇനങ്ങൾ ഈ RFQ-യുടേതല്ല",
+      "onlyRejectedResubmit": "നിരസിച്ച RFQ-കൾ മാത്രമേ വീണ്ടും സമർപ്പിക്കാനാകൂ",
+      "noItems": "ഉറവിട RFQ-യിൽ ഇനങ്ങളൊന്നുമില്ല"
+    },
+    "vault": {
+      "invalidFile": "അസാധുവായ ഫയൽ",
+      "downloadUnavailable": "ഡൗൺലോഡ് ലഭ്യമല്ല",
+      "openFailed": "ഫയൽ തുറക്കാനായില്ല",
+      "invalidProduct": "അസാധുവായ productId"
     }
   },
   "sidebar": {
@@ -546,7 +578,9 @@
       "pending": "തീർപ്പാക്കാനുണ്ട്",
       "reviewed": "പരിശോധിച്ചു",
       "converted": "ക്വട്ടേഷനാക്കി",
-      "rejected": "നിരസിച്ചു"
+      "rejected": "നിരസിച്ചു",
+      "negotiating": "വിലപേശലിൽ",
+      "offerAccepted": "ഓഫർ സ്വീകരിച്ചു"
     },
     "items": "{count, plural, one {{count} ഇനം} other {{count} ഇനങ്ങൾ}}",
     "submitted": "{date}-ന് സമർപ്പിച്ചു",

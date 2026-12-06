@@ -555,7 +555,26 @@
       "new": "New",
       "featured": "Featured"
     },
-    "relatedProducts": "Related products"
+    "relatedProducts": "Related products",
+    "preview": {
+      "outOfFive": "{rating} out of 5",
+      "imageAlt": "{name} - Image {number}",
+      "ratingLine": "{rating} · {count, plural, one {{count} review} other {{count} reviews}}",
+      "addToCart": "Add to Cart",
+      "buyNow": "Buy Now",
+      "quantity": "Quantity",
+      "outOfStock": "Out of stock",
+      "enterPincode": "Enter pincode",
+      "check": "Check",
+      "size": "Size",
+      "colour": "Colour",
+      "policy": {
+        "delivery": "Delivery",
+        "returns": "Returns",
+        "genuine": "Genuine products",
+        "securePayment": "Secure payment"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "Nothing matches these filters. Try adjusting them.",
@@ -1511,5 +1530,16 @@
     "yourPhone": "Your phone number",
     "chatGreeting": "Hi! How can we help you today?",
     "typeMessage": "Type your message…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "Invalid rating",
+      "commentRequired": "Comment required",
+      "tokenExpired": "Token expired or invalid",
+      "alreadyReviewed": "Already reviewed"
+    },
+    "legal": {
+      "pdfFailed": "Failed to generate PDF"
+    }
   }
 }

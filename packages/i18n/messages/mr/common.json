@@ -47,5 +47,17 @@
     "title": "इथे अजून काहीही नाही",
     "noResults": "कोणतेही निकाल सापडले नाहीत",
     "error": "काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा."
+  },
+  "apiErrors": {
+    "unauthorized": "अनधिकृत",
+    "forbidden": "परवानगी नाही",
+    "notFound": "सापडले नाही",
+    "internalError": "सर्व्हरमध्ये अंतर्गत त्रुटी",
+    "failed": "अयशस्वी",
+    "missingToken": "टोकन नाही",
+    "invalidRequest": "अवैध विनंती",
+    "validationFailed": "तपासणी अयशस्वी",
+    "notAvailable": "उपलब्ध नाही",
+    "logoutFailed": "लॉगआउट झाले नाही"
   }
 }

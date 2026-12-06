@@ -886,7 +886,10 @@
       "pending": "நிலுவையில்",
       "failed": "தோல்வியடைந்தது",
       "refunded": "பணம் திருப்பியளிக்கப்பட்டது",
-      "partial": "பகுதியளவு"
+      "partial": "பகுதியளவு",
+      "cod_pending": "COD நிலுவையில்",
+      "cod_collected": "COD பெறப்பட்டது",
+      "cancelled": "ரத்து"
     },
     "detail": {
       "payment": "கட்டணம்: {status}",

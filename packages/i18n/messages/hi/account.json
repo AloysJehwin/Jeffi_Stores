@@ -459,6 +459,38 @@
       "addFailed": "विशलिस्ट में जोड़ा नहीं जा सका",
       "removed": "आइटम विशलिस्ट से हटाया गया",
       "removeFailed": "विशलिस्ट से हटाया नहीं जा सका"
+    },
+    "sessions": {
+      "notFound": "सेशन नहीं मिला"
+    },
+    "notifications": {
+      "notFound": "सूचना नहीं मिली"
+    },
+    "aiAssistant": {
+      "invalidSignal": "अमान्य संकेत",
+      "queryIdRequired": "aiQueryId ज़रूरी है",
+      "queryNotFound": "AI प्रश्न नहीं मिला"
+    },
+    "businessHome": {
+      "loadFailed": "आपका बिज़नेस होम लोड नहीं हो सका"
+    },
+    "quotes": {
+      "pendingApproval": "खाता मंज़ूरी के लिए बाकी है",
+      "itemRequired": "कम से कम एक आइटम ज़रूरी है",
+      "cannotEdit": "यह कोटेशन बदला नहीं जा सकता",
+      "closed": "बंद कोटेशन पर संदेश नहीं भेजा जा सकता",
+      "messageRequired": "संदेश ज़रूरी है",
+      "counterNotArray": "counter_items एक array होना चाहिए",
+      "counterInvalid": "हर काउंटर आइटम में rfq_item_id और शून्य या अधिक offered_price होना चाहिए",
+      "counterNotYours": "एक या अधिक काउंटर आइटम इस RFQ के नहीं हैं",
+      "onlyRejectedResubmit": "सिर्फ़ अस्वीकार किए गए RFQ दोबारा भेजे जा सकते हैं",
+      "noItems": "मूल RFQ में कोई आइटम नहीं है"
+    },
+    "vault": {
+      "invalidFile": "अमान्य फ़ाइल",
+      "downloadUnavailable": "डाउनलोड उपलब्ध नहीं है",
+      "openFailed": "फ़ाइल खोली नहीं जा सकी",
+      "invalidProduct": "अमान्य productId"
     }
   },
   "sidebar": {
@@ -546,7 +578,9 @@
       "pending": "लंबित",
       "reviewed": "देखा गया",
       "converted": "कोटेशन बना",
-      "rejected": "अस्वीकृत"
+      "rejected": "अस्वीकृत",
+      "negotiating": "मोलभाव जारी",
+      "offerAccepted": "ऑफ़र स्वीकार"
     },
     "items": "{count, plural, one {{count} आइटम} other {{count} आइटम}}",
     "submitted": "{date} को भेजा गया",

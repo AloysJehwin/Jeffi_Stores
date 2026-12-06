@@ -47,5 +47,17 @@
     "title": "Nothing here yet",
     "noResults": "No results found",
     "error": "Something went wrong. Please try again."
+  },
+  "apiErrors": {
+    "unauthorized": "Unauthorized",
+    "forbidden": "Forbidden",
+    "notFound": "Not found",
+    "internalError": "Internal server error",
+    "failed": "Failed",
+    "missingToken": "Missing token",
+    "invalidRequest": "Invalid request",
+    "validationFailed": "Validation failed",
+    "notAvailable": "Not available",
+    "logoutFailed": "Logout failed"
   }
 }

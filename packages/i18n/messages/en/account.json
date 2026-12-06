@@ -459,6 +459,38 @@
       "addFailed": "Failed to add to wishlist",
       "removed": "Item removed from wishlist",
       "removeFailed": "Failed to remove from wishlist"
+    },
+    "sessions": {
+      "notFound": "Session not found"
+    },
+    "notifications": {
+      "notFound": "Notification not found"
+    },
+    "aiAssistant": {
+      "invalidSignal": "Invalid signal",
+      "queryIdRequired": "aiQueryId is required",
+      "queryNotFound": "AI query not found"
+    },
+    "businessHome": {
+      "loadFailed": "Failed to load your business home"
+    },
+    "quotes": {
+      "pendingApproval": "Account pending approval",
+      "itemRequired": "At least one item is required",
+      "cannotEdit": "Cannot edit this quote",
+      "closed": "Cannot message on a closed quote",
+      "messageRequired": "Message is required",
+      "counterNotArray": "counter_items must be an array",
+      "counterInvalid": "Each counter item needs rfq_item_id and a non-negative offered_price",
+      "counterNotYours": "One or more counter items do not belong to this RFQ",
+      "onlyRejectedResubmit": "Only rejected RFQs can be resubmitted",
+      "noItems": "Source RFQ has no items"
+    },
+    "vault": {
+      "invalidFile": "Invalid file",
+      "downloadUnavailable": "Download not available",
+      "openFailed": "Failed to open file",
+      "invalidProduct": "Invalid productId"
     }
   },
   "sidebar": {
@@ -546,7 +578,9 @@
       "pending": "Pending",
       "reviewed": "Reviewed",
       "converted": "Converted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "negotiating": "Negotiating",
+      "offerAccepted": "Offer Accepted"
     },
     "items": "{count, plural, one {{count} item} other {{count} items}}",
     "submitted": "Submitted {date}",

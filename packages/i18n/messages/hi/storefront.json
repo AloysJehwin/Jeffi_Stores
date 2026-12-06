@@ -555,7 +555,26 @@
       "new": "नया",
       "featured": "चुनिंदा"
     },
-    "relatedProducts": "मिलते-जुलते प्रोडक्ट"
+    "relatedProducts": "मिलते-जुलते प्रोडक्ट",
+    "preview": {
+      "outOfFive": "5 में से {rating}",
+      "imageAlt": "{name} - चित्र {number}",
+      "ratingLine": "{rating} · {count} समीक्षाएँ",
+      "addToCart": "कार्ट में डालें",
+      "buyNow": "अभी खरीदें",
+      "quantity": "मात्रा",
+      "outOfStock": "स्टॉक में नहीं",
+      "enterPincode": "पिनकोड डालें",
+      "check": "जाँचें",
+      "size": "साइज़",
+      "colour": "रंग",
+      "policy": {
+        "delivery": "डिलीवरी",
+        "returns": "रिटर्न",
+        "genuine": "असली उत्पाद",
+        "securePayment": "सुरक्षित भुगतान"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "इन फ़िल्टर से कुछ भी मेल नहीं खाता। इन्हें बदलकर देखें।",
@@ -1511,5 +1530,16 @@
     "yourPhone": "आपका फ़ोन नंबर",
     "chatGreeting": "नमस्ते! आज हम आपकी क्या मदद कर सकते हैं?",
     "typeMessage": "अपना संदेश लिखें…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "अमान्य रेटिंग",
+      "commentRequired": "टिप्पणी ज़रूरी है",
+      "tokenExpired": "टोकन की अवधि खत्म हो गई है या अमान्य है",
+      "alreadyReviewed": "समीक्षा पहले ही दी जा चुकी है"
+    },
+    "legal": {
+      "pdfFailed": "PDF नहीं बन सका"
+    }
   }
 }

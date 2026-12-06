@@ -47,5 +47,17 @@
     "title": "ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ",
     "noResults": "ಯಾವುದೇ ಫಲಿತಾಂಶಗಳು ಸಿಗಲಿಲ್ಲ",
     "error": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  },
+  "apiErrors": {
+    "unauthorized": "ಅನಧಿಕೃತ",
+    "forbidden": "ಅನುಮತಿ ಇಲ್ಲ",
+    "notFound": "ಸಿಗಲಿಲ್ಲ",
+    "internalError": "ಸರ್ವರ್‌ನಲ್ಲಿ ಆಂತರಿಕ ದೋಷ",
+    "failed": "ವಿಫಲವಾಗಿದೆ",
+    "missingToken": "ಟೋಕನ್ ಇಲ್ಲ",
+    "invalidRequest": "ಅಮಾನ್ಯ ವಿನಂತಿ",
+    "validationFailed": "ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ",
+    "notAvailable": "ಲಭ್ಯವಿಲ್ಲ",
+    "logoutFailed": "ಲಾಗ್ ಔಟ್ ಆಗಲಿಲ್ಲ"
   }
 }

@@ -167,5 +167,18 @@
     "savedProfileShared": "નોંધ હવે {name}ની પ્રોફાઇલ પર છે અને તેમની સાથે શેર કરાઈ છે.",
     "addAnother": "{name} માટે બીજી ઉમેરો",
     "newCustomer": "નવો ગ્રાહક"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "ફૉર્મ મળ્યું નહીં",
+      "closed": "આ ફૉર્મ હવે જવાબ સ્વીકારતું નથી",
+      "invalidData": "અમાન્ય ફૉર્મ ડેટા",
+      "emailRequired": "માન્ય ઇમેઇલ સરનામું જરૂરી છે",
+      "screenshotRequired": "સ્ક્રીનશૉટ છબી જરૂરી છે",
+      "screenshotTooLarge": "સ્ક્રીનશૉટ 5MBથી ઓછો હોવો જોઈએ",
+      "fieldRequired": "\"{label}\" જરૂરી છે",
+      "alreadySubmitted": "આ ઇમેઇલથી આ ફૉર્મ માટે સમીક્ષા પહેલેથી મોકલાઈ છે",
+      "uploadFailed": "સ્ક્રીનશૉટ અપલોડ થઈ શક્યો નહીં, કૃપા કરીને ફરી પ્રયાસ કરો"
+    }
   }
 }

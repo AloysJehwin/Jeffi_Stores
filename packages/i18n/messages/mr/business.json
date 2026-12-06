@@ -886,7 +886,10 @@
       "pending": "प्रलंबित",
       "failed": "अयशस्वी",
       "refunded": "परतावा दिला",
-      "partial": "अंशतः"
+      "partial": "अंशतः",
+      "cod_pending": "COD बाकी",
+      "cod_collected": "COD मिळाले",
+      "cancelled": "रद्द"
     },
     "detail": {
       "payment": "पेमेंट: {status}",

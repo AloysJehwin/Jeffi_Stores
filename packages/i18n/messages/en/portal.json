@@ -167,5 +167,18 @@
     "savedProfileShared": "The note is now on {name}'s profile and shared with them.",
     "addAnother": "Add another for {name}",
     "newCustomer": "New customer"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "Form not found",
+      "closed": "This form is no longer accepting submissions",
+      "invalidData": "Invalid form data",
+      "emailRequired": "A valid email address is required",
+      "screenshotRequired": "A screenshot image is required",
+      "screenshotTooLarge": "Screenshot must be under 5MB",
+      "fieldRequired": "\"{label}\" is required",
+      "alreadySubmitted": "This email has already submitted a review for this form",
+      "uploadFailed": "Failed to upload screenshot, please try again"
+    }
   }
 }

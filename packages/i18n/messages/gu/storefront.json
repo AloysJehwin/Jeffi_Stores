@@ -555,7 +555,26 @@
       "new": "નવું",
       "featured": "ખાસ"
     },
-    "relatedProducts": "સંબંધિત પ્રોડક્ટ"
+    "relatedProducts": "સંબંધિત પ્રોડક્ટ",
+    "preview": {
+      "outOfFive": "5માંથી {rating}",
+      "imageAlt": "{name} - ચિત્ર {number}",
+      "ratingLine": "{rating} · {count} સમીક્ષાઓ",
+      "addToCart": "કાર્ટમાં ઉમેરો",
+      "buyNow": "હમણાં ખરીદો",
+      "quantity": "જથ્થો",
+      "outOfStock": "સ્ટૉકમાં નથી",
+      "enterPincode": "પિનકોડ દાખલ કરો",
+      "check": "તપાસો",
+      "size": "સાઇઝ",
+      "colour": "રંગ",
+      "policy": {
+        "delivery": "ડિલિવરી",
+        "returns": "રિટર્ન",
+        "genuine": "અસલ ઉત્પાદનો",
+        "securePayment": "સુરક્ષિત ચુકવણી"
+      }
+    }
   },
   "siteListing": {
     "emptyFallback": "આ ફિલ્ટર સાથે કંઈ મેળ ખાતું નથી. તેને બદલીને જુઓ.",
@@ -1511,5 +1530,16 @@
     "yourPhone": "તમારો ફોન નંબર",
     "chatGreeting": "નમસ્તે! આજે અમે તમારી શું મદદ કરી શકીએ?",
     "typeMessage": "તમારો સંદેશ લખો…"
+  },
+  "errors": {
+    "reviews": {
+      "invalidRating": "અમાન્ય રેટિંગ",
+      "commentRequired": "ટિપ્પણી જરૂરી છે",
+      "tokenExpired": "ટોકનની મુદત પૂરી થઈ છે અથવા અમાન્ય છે",
+      "alreadyReviewed": "પહેલેથી સમીક્ષા કરી છે"
+    },
+    "legal": {
+      "pdfFailed": "PDF બનાવી શકાઈ નહીં"
+    }
   }
 }
