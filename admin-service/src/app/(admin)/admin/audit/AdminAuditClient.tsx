@@ -1457,7 +1457,7 @@ export default function AdminAuditClient() {
                       if (c.entity_type !== r.parentTable) acc[c.entity_type] = (acc[c.entity_type] || 0) + 1
                       return acc
                     }, {})
-                    Object.entries(childCounts).forEach(([k, v]) => tally.push(`${v} ${codeLabel(t, 'audit.entity', k)}`))
+                    Object.entries(childCounts).forEach(([k, v]) => tally.push(`${v} ${codeLabel(t, 'audit.entity', k).toLowerCase()}`))
                   }
                   return (
                     <div key={r.id} className="bg-surface-elevated border border-border-default rounded-lg p-3">

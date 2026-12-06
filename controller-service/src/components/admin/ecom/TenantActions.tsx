@@ -74,7 +74,7 @@ export default function TenantActions({
       )}
 
       {canResume && (
-        <ActionButton variant="primary" action={{ label: jobStep != null ? t('tenantDetail.actions.retryFrom', { step: jobStep }) : t('tenantDetail.actions.retryFromLast'), icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
+        <ActionButton variant="primary" action={{ label: jobStep != null ? t('tenantDetail.actions.retryFrom', { step: codeLabel(t, 'provisioningSteps', jobStep) }) : t('tenantDetail.actions.retryFromLast'), icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
       )}
 
       {(status === 'provisioning' || (status === 'suspended' && rolledBack)) && !inFlight && (
