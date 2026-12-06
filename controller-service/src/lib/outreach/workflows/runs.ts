@@ -458,7 +458,11 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
   )
   if (!r.rows[0]) return null
   const run = toRun(r.rows[0])
-  const jobId = (r.rows[0].prior_wait as { match?: { jobId?: unknown } } | null)?.match?.jobId
+  const prior = r.rows[0].prior_wait as { nodeId?: string; match?: { jobId?: unknown } } | null
+  // An agent node waits on its job; a call node waits on its call, with the job in its output. Either way the job ends,
+  // or its open AI conversation keeps the phone busy for the next run.
+  const waited = prior?.nodeId ? (run.context?.nodes?.[prior.nodeId] as { jobId?: unknown } | undefined) : undefined
+  const jobId = prior?.match?.jobId ?? waited?.jobId
   if (typeof jobId === 'string') {
     const { cancelJob } = await import('../agent/jobs')
     await cancelJob(jobId, actor.label, 'workflow_cancelled').catch(() => {})
@@ -475,6 +479,24 @@ export async function cancelRun(runId: string, actor: WorkflowActor, reason?: st
     } catch {}
   }
   return run
+}
+
+/**
+ * Advances a run parked on a hold (a busy phone, the calling hours, a cap) or a pause now, instead of at its wake time:
+ * the node's checks run again. For the run page's "Try again now"; a local dev server runs no workflow worker, so a
+ * held test run otherwise never moves. Null when the run is not parked that way.
+ */
+export async function continueRun(runId: string, actor: WorkflowActor): Promise<{ status: WorkflowRunStatus } | null> {
+  const r = await outreachPool().query(
+    `UPDATE workflow_runs SET wake_at = now(), updated_at = now()
+      WHERE id = $1 AND status = 'waiting' AND wait IS NULL AND wake_at IS NOT NULL AND (lease_until IS NULL OR lease_until < now()) RETURNING workflow_id`,
+    [runId]
+  )
+  if (!r.rows[0]) return null
+  const { logRunEvent } = await import('./run-log')
+  await logRunEvent(runId, r.rows[0].workflow_id, { kind: 'run', message: `Continued now by ${actor.label}`, nodeId: null }).catch(() => {})
+  const { advanceRun } = await import('./engine')
+  return (await advanceRun(runId)) ?? { status: 'waiting' }
 }
 
 // ---- WP3.4: annotations ----

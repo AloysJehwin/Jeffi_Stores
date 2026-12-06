@@ -8,17 +8,17 @@ const m = vi.hoisted(() => {
       super(message)
     }
   }
-  return { listRuns: vi.fn(), create: vi.fn(), getRun: vi.fn(), cancel: vi.fn(), ExecutionInputError }
+  return { listRuns: vi.fn(), create: vi.fn(), getRun: vi.fn(), cancel: vi.fn(), cont: vi.fn(), ExecutionInputError }
 })
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({
-  listRuns: m.listRuns, getRun: m.getRun, cancelRun: m.cancel,
+  listRuns: m.listRuns, getRun: m.getRun, cancelRun: m.cancel, continueRun: m.cont,
 }))
 vi.mock('@controller/lib/outreach/workflows/executions', () => ({ createExecution: m.create, ExecutionInputError: m.ExecutionInputError, ROWS_MAX: 5000 }))
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/route'
-import { GET as RUN, DELETE as CANCEL } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/route'
+import { GET as RUN, DELETE as CANCEL, POST as CONTINUE } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 
@@ -94,5 +94,19 @@ describe('GET/DELETE /workflows/runs/[runId]', () => {
     expect((await CANCEL(req('DELETE'), rctx())).status).toBe(200)
     expect(m.cancel).toHaveBeenCalledWith(RUN_ID, actor)
     expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:write')
+  })
+
+  it('continues a held run now under :write, 409 when it is not held, 400 without the action', async () => {
+    m.cont.mockResolvedValueOnce({ status: 'waiting' })
+    const ok = await CONTINUE(req('POST', { action: 'continue' }), rctx())
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({ status: 'waiting' })
+    expect(m.cont).toHaveBeenCalledWith(RUN_ID, actor)
+    expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:write')
+    m.cont.mockResolvedValueOnce(null)
+    expect((await CONTINUE(req('POST', { action: 'continue' }), rctx())).status).toBe(409)
+    expect((await CONTINUE(req('POST', {}), rctx())).status).toBe(400)
+    expect((await CONTINUE(req('POST', { action: 'continue' }), rctx('nope'))).status).toBe(400)
+    expect(m.cont).toHaveBeenCalledTimes(2)
   })
 })

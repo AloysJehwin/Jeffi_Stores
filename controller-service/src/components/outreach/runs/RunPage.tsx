@@ -18,6 +18,7 @@ import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from 
 import RunExtras from './RunExtras'
 import RunGraph from './RunGraph'
 import RunLogStream from './RunLogStream'
+import RunNotice from './RunNotice'
 import RunTimeline from './RunTimeline'
 import { useRunText } from './run-text'
 
@@ -187,6 +188,7 @@ export default function RunPage({ runId }: { runId: string }) {
       </div>
       {actionError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
 
+      <RunNotice runId={run.id} run={run} steps={d.steps} labelOf={labelOf} onChanged={load} />
       <ApprovalBar run={run} onDecided={load} />
       {graph && (
         <Card title={tp('flow')} hint={open ? tp('flowOpen') : tp('flowDone')}>

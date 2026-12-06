@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { edgeFrom, withDefaults } from '../graph'
+import { heldMessage } from '../hold-text'
 import { installHttpCapture } from '../http-capture'
 import { nodePorts, nodeSpec } from '../node-manifest'
 import { specNeedsContact } from '../node-manifest/types'
@@ -466,9 +467,8 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
           const prior = run.context.nodes[node.id] as { blocked?: string } | undefined
           if (prior?.blocked !== result.reason) {
             const held = { reason: result.reason, until: result.until, ...(result.heldBy ? { heldBy: result.heldBy } : {}) }
-            const by = result.heldBy ? ` by ${result.heldBy.kind} ${result.heldBy.id}${result.heldBy.what ? ` (${result.heldBy.what})` : ''} open since ${result.heldBy.since}` : ''
             await recordStep(run, node, 'blocked', null, ctx.config, held, null, now, attempt, bid)
-            A({ level: 'warn', kind: 'wait', message: `Held (${result.reason})${by} until ${result.until}`, data: held })
+            A({ level: 'warn', kind: 'wait', message: heldMessage(result.reason, result.until, result.heldBy), data: held })
           }
           run.context.nodes[node.id] = { blocked: result.reason }
           return park(null, result.until)
