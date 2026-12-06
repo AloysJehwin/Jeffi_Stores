@@ -162,6 +162,13 @@ describe('Redis path — over limit returns 429', () => {
     expect(Number(reset)).toBeGreaterThan(Date.now() / 1000)
   })
 
+  it('returns 429 with Cache-Control: no-store so a CDN never keeps it', async () => {
+    vi.stubGlobal('fetch', makeRedisFetch(100))
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    const res = await applyRateLimit(makeRequest('/api/admin/login'))
+    expect(res!.headers.get('Cache-Control')).toBe('no-store')
+  })
+
   it('response body contains expected error message', async () => {
     vi.stubGlobal('fetch', makeRedisFetch(100))
     const { applyRateLimit } = await import('@/lib/shared/rate-limit')
@@ -306,6 +313,23 @@ describe('IP extraction', () => {
     }
     const over = await applyRateLimit(makeRequest(path, { xRealIp: '77.77.77.77' }))
     expect(over!.status).toBe(429)
+  })
+
+  it('keys on the CloudFront viewer address once the edge secret matches', async () => {
+    process.env.EDGE_ORIGIN_SECRET = 'edge-secret'
+    try {
+      const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+      const from = (viewer: string) =>
+        new NextRequest('https://example.com/api/admin/login', {
+          headers: { 'x-jeffi-edge': 'edge-secret', 'cloudfront-viewer-address': `${viewer}:4000`, 'x-forwarded-for': '8.8.8.8' },
+        })
+      for (let i = 0; i < 5; i++) await applyRateLimit(from('203.0.113.9'))
+      expect((await applyRateLimit(from('203.0.113.9')))!.status).toBe(429)
+      // The same x-forwarded-for from another viewer is a different caller.
+      expect(await applyRateLimit(from('203.0.113.10'))).toBeNull()
+    } finally {
+      delete process.env.EDGE_ORIGIN_SECRET
+    }
   })
 
   it('falls back to 127.0.0.1 when no IP headers are present', async () => {
