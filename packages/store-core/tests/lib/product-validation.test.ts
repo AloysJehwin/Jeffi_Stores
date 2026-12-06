@@ -8,6 +8,8 @@ import {
   parseJsonField,
   pickUniqueSlug,
   priceErrors,
+  priceIssues,
+  priceIssueText,
   productErrorMessage,
   publishShippingError,
   roundMoneyFields,
@@ -86,6 +88,23 @@ describe('prices', () => {
     ])
     expect(priceErrors('P', { price: '0' }, { requirePrice: true })).toHaveLength(1)
     expect(priceErrors('P', { price: '' }, { requirePrice: false })).toEqual([])
+  })
+
+  it('reports price issues as data and words them like priceErrors', () => {
+    expect(priceIssues({ price: '-1', cost: 'abc', discountPct: '150' })).toEqual([
+      { code: 'negative', field: 'price' },
+      { code: 'notNumber', field: 'cost' },
+      { code: 'discountRange' },
+    ])
+    expect(priceIssues({ price: '120', mrp: '100', priceExGst: '110', mrpExGst: '100' })).toEqual([
+      { code: 'aboveMrp', price: 120, mrp: 100 },
+      { code: 'exGstAboveMrp', price: 110, mrp: 100 },
+    ])
+    expect(priceIssues({ price: '' }, { requirePrice: true })).toEqual([{ code: 'priceRequired' }])
+    expect(priceIssues({ price: '120', mrp: '100' }, { skipMrpCheck: true })).toEqual([])
+    const p = { price: '120', mrp: '100', cost: '-5' }
+    expect(priceErrors('P', p)).toEqual(priceIssues(p).map(i => `P: ${priceIssueText(i)}`))
+    expect(priceIssueText({ code: 'exGstAboveMrp', price: 110, mrp: 100 })).toBe('selling price ex. GST (₹110) cannot be higher than MRP ex. GST (₹100).')
   })
 
   it('validates GST against the allowed slabs', () => {

@@ -139,5 +139,11 @@
   "loyaltyInvalidDelta": "പൂജ്യമല്ലാത്ത പൂർണ്ണസംഖ്യ പോയിന്റുകൾ നൽകുക",
   "loyaltyNoteRequired": "കുറിപ്പ് ആവശ്യമാണ്",
   "subVariantClash": "ഈ വേരിയന്റിന് \"{name}\" എന്ന സബ്-വേരിയന്റ് ഇതിനകം ഉണ്ട്.",
-  "noDraftForProduct": "ഈ ഉൽപ്പന്നത്തിന് ഡ്രാഫ്റ്റ് ഇല്ല. എഡിറ്റ് പേജ് വീണ്ടും ലോഡ് ചെയ്ത് ശ്രമിക്കുക."
+  "noDraftForProduct": "ഈ ഉൽപ്പന്നത്തിന് ഡ്രാഫ്റ്റ് ഇല്ല. എഡിറ്റ് പേജ് വീണ്ടും ലോഡ് ചെയ്ത് ശ്രമിക്കുക.",
+  "subVariantPriceNotNumber": "സബ്-വേരിയന്റ് \"{name}\": {field, select, price {വിൽപ്പന വില} mrp {MRP} priceExGst {വിൽപ്പന വില (GST ഒഴികെ)} mrpExGst {MRP (GST ഒഴികെ)} cost {ചെലവ് വില} other {ചെലവ് വില}} ഒരു സംഖ്യയായിരിക്കണം.",
+  "subVariantPriceNegative": "സബ്-വേരിയന്റ് \"{name}\": {field, select, price {വിൽപ്പന വില} mrp {MRP} priceExGst {വിൽപ്പന വില (GST ഒഴികെ)} mrpExGst {MRP (GST ഒഴികെ)} cost {ചെലവ് വില} other {ചെലവ് വില}} നെഗറ്റീവ് ആകരുത്.",
+  "subVariantPriceTooLarge": "സബ്-വേരിയന്റ് \"{name}\": {field, select, price {വിൽപ്പന വില} mrp {MRP} priceExGst {വിൽപ്പന വില (GST ഒഴികെ)} mrpExGst {MRP (GST ഒഴികെ)} cost {ചെലവ് വില} other {ചെലവ് വില}} വളരെ വലുതാണ്.",
+  "subVariantDiscountRange": "സബ്-വേരിയന്റ് \"{name}\": കിഴിവ് 0 മുതൽ 100% വരെ ആയിരിക്കണം.",
+  "subVariantPriceAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": വിൽപ്പന വില (₹{price}) MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്.",
+  "subVariantPriceExGstAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": GST ഒഴികെയുള്ള വിൽപ്പന വില (₹{price}) GST ഒഴികെയുള്ള MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്."
 }

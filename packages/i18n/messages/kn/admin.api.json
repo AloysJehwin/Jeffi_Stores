@@ -139,5 +139,11 @@
   "loyaltyInvalidDelta": "ಶೂನ್ಯವಲ್ಲದ ಪೂರ್ಣ ಸಂಖ್ಯೆಯ ಪಾಯಿಂಟ್‌ಗಳನ್ನು ನಮೂದಿಸಿ",
   "loyaltyNoteRequired": "ಟಿಪ್ಪಣಿ ಅಗತ್ಯವಿದೆ",
   "subVariantClash": "ಈ ವೇರಿಯಂಟ್‌ಗೆ \"{name}\" ಹೆಸರಿನ ಸಬ್-ವೇರಿಯಂಟ್ ಈಗಾಗಲೇ ಇದೆ.",
-  "noDraftForProduct": "ಈ ಉತ್ಪನ್ನಕ್ಕೆ ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ. ಎಡಿಟ್ ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  "noDraftForProduct": "ಈ ಉತ್ಪನ್ನಕ್ಕೆ ಡ್ರಾಫ್ಟ್ ಇಲ್ಲ. ಎಡಿಟ್ ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "subVariantPriceNotNumber": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": {field, select, price {ಮಾರಾಟ ಬೆಲೆ} mrp {MRP} priceExGst {ಮಾರಾಟ ಬೆಲೆ (GST ಇಲ್ಲದೆ)} mrpExGst {MRP (GST ಇಲ್ಲದೆ)} cost {ವೆಚ್ಚದ ಬೆಲೆ} other {ವೆಚ್ಚದ ಬೆಲೆ}} ಒಂದು ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು.",
+  "subVariantPriceNegative": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": {field, select, price {ಮಾರಾಟ ಬೆಲೆ} mrp {MRP} priceExGst {ಮಾರಾಟ ಬೆಲೆ (GST ಇಲ್ಲದೆ)} mrpExGst {MRP (GST ಇಲ್ಲದೆ)} cost {ವೆಚ್ಚದ ಬೆಲೆ} other {ವೆಚ್ಚದ ಬೆಲೆ}} ಋಣಾತ್ಮಕವಾಗಿರಬಾರದು.",
+  "subVariantPriceTooLarge": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": {field, select, price {ಮಾರಾಟ ಬೆಲೆ} mrp {MRP} priceExGst {ಮಾರಾಟ ಬೆಲೆ (GST ಇಲ್ಲದೆ)} mrpExGst {MRP (GST ಇಲ್ಲದೆ)} cost {ವೆಚ್ಚದ ಬೆಲೆ} other {ವೆಚ್ಚದ ಬೆಲೆ}} ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ.",
+  "subVariantDiscountRange": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": ರಿಯಾಯಿತಿ 0 ರಿಂದ 100% ರ ನಡುವೆ ಇರಬೇಕು.",
+  "subVariantPriceAboveMrp": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": ಮಾರಾಟ ಬೆಲೆ (₹{price}) MRP (₹{mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು.",
+  "subVariantPriceExGstAboveMrp": "ಸಬ್-ವೇರಿಯಂಟ್ \"{name}\": GST ಇಲ್ಲದ ಮಾರಾಟ ಬೆಲೆ (₹{price}) GST ಇಲ್ಲದ MRP (₹{mrp}) ಗಿಂತ ಹೆಚ್ಚಿರಬಾರದು."
 }

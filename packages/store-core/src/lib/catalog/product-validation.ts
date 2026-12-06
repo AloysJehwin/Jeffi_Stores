@@ -121,47 +121,78 @@ export interface PriceSet {
   discountPct?: AmountInput
 }
 
+/** One thing wrong with a price set, as data: a route words it in the caller's language, `priceIssueText` in English. */
+export type PriceIssue =
+  | { code: 'notNumber' | 'negative' | 'tooLarge'; field: keyof PriceSet }
+  | { code: 'discountRange' | 'priceRequired' }
+  | { code: 'aboveMrp' | 'exGstAboveMrp'; price: number; mrp: number }
+
+const PRICE_FIELD_NAMES: Record<keyof PriceSet, string> = {
+  price: 'selling price',
+  mrp: 'MRP',
+  priceExGst: 'selling price (ex. GST)',
+  mrpExGst: 'MRP (ex. GST)',
+  cost: 'cost price',
+  discountPct: 'discount',
+}
+
+/** The English sentence for one issue, without the label prefix. */
+export function priceIssueText(i: PriceIssue): string {
+  switch (i.code) {
+    case 'notNumber':
+      return `${PRICE_FIELD_NAMES[i.field]} must be a number.`
+    case 'negative':
+      return `${PRICE_FIELD_NAMES[i.field]} cannot be negative.`
+    case 'tooLarge':
+      return `${PRICE_FIELD_NAMES[i.field]} is too large.`
+    case 'discountRange':
+      return 'discount must be between 0 and 100%.'
+    case 'priceRequired':
+      return 'selling price is required to publish.'
+    case 'aboveMrp':
+      return `selling price (₹${i.price}) cannot be higher than MRP (₹${i.mrp}).`
+    case 'exGstAboveMrp':
+      return `selling price ex. GST (₹${i.price}) cannot be higher than MRP ex. GST (₹${i.mrp}).`
+  }
+}
+
+/** Issues for one product / variant / sub-variant price set. */
+export function priceIssues(p: PriceSet, opts: { requirePrice?: boolean; skipMrpCheck?: boolean } = {}): PriceIssue[] {
+  const issues: PriceIssue[] = []
+  const fields: (keyof PriceSet)[] = ['price', 'mrp', 'priceExGst', 'mrpExGst', 'cost']
+  const vals: Partial<Record<keyof PriceSet, number | null>> = {}
+  for (const field of fields) {
+    const n = toAmount(p[field])
+    vals[field] = n
+    if (n == null) continue
+    if (Number.isNaN(n)) issues.push({ code: 'notNumber', field })
+    else if (n < 0) issues.push({ code: 'negative', field })
+    else if (n > MAX_AMOUNT) issues.push({ code: 'tooLarge', field })
+  }
+  const disc = toAmount(p.discountPct)
+  if (disc != null && (Number.isNaN(disc) || disc < 0 || disc > 100)) issues.push({ code: 'discountRange' })
+  if (issues.length > 0) return issues
+
+  const price = vals.price ?? null
+  const mrp = vals.mrp ?? null
+  if (opts.requirePrice && !(price != null && price > 0)) issues.push({ code: 'priceRequired' })
+  // Stored prices the admin did not touch are not re-judged against MRP (see samePrices).
+  if (opts.skipMrpCheck) return issues
+  if (price != null && mrp != null && mrp > 0 && price - mrp > 0.005) issues.push({ code: 'aboveMrp', price, mrp })
+  const pex = vals.priceExGst ?? null
+  const mex = vals.mrpExGst ?? null
+  if (pex != null && mex != null && mex > 0 && pex - mex > 0.005) issues.push({ code: 'exGstAboveMrp', price: pex, mrp: mex })
+  return issues
+}
+
 /** Errors for one product / variant / sub-variant price set. `label` prefixes each message. */
 export function priceErrors(
   label: string,
   p: PriceSet,
   opts: { requirePrice?: boolean; skipMrpCheck?: boolean } = {}
 ): string[] {
-  const errors: string[] = []
   const prefix = label ? `${label}: ` : ''
-  const fields: [keyof PriceSet, string][] = [
-    ['price', 'selling price'],
-    ['mrp', 'MRP'],
-    ['priceExGst', 'selling price (ex. GST)'],
-    ['mrpExGst', 'MRP (ex. GST)'],
-    ['cost', 'cost price'],
-  ]
-  const vals: Partial<Record<keyof PriceSet, number | null>> = {}
-  for (const [key, name] of fields) {
-    const n = toAmount(p[key])
-    vals[key] = n
-    if (n == null) continue
-    if (Number.isNaN(n)) errors.push(`${prefix}${name} must be a number.`)
-    else if (n < 0) errors.push(`${prefix}${name} cannot be negative.`)
-    else if (n > MAX_AMOUNT) errors.push(`${prefix}${name} is too large.`)
-  }
-  const disc = toAmount(p.discountPct)
-  if (disc != null && (Number.isNaN(disc) || disc < 0 || disc > 100))
-    errors.push(`${prefix}discount must be between 0 and 100%.`)
-  if (errors.length > 0) return errors
-
-  const price = vals.price ?? null
-  const mrp = vals.mrp ?? null
-  if (opts.requirePrice && !(price != null && price > 0)) errors.push(`${prefix}selling price is required to publish.`)
-  // Stored prices the admin did not touch are not re-judged against MRP (see samePrices).
-  if (opts.skipMrpCheck) return errors
-  if (price != null && mrp != null && mrp > 0 && price - mrp > 0.005)
-    errors.push(`${prefix}selling price (₹${price}) cannot be higher than MRP (₹${mrp}).`)
-  const pex = vals.priceExGst ?? null
-  const mex = vals.mrpExGst ?? null
-  if (pex != null && mex != null && mex > 0 && pex - mex > 0.005)
-    errors.push(`${prefix}selling price ex. GST (₹${pex}) cannot be higher than MRP ex. GST (₹${mex}).`)
-  return errors
+  return priceIssues(p, opts).map(i => `${prefix}${priceIssueText(i)}`)
 }
 
 type StoredPrices = { price?: AmountInput; mrp?: AmountInput; price_ex_gst?: AmountInput; mrp_ex_gst?: AmountInput }

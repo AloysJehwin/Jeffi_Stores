@@ -139,5 +139,11 @@
   "loyaltyInvalidDelta": "शून्य वगळता पॉइंटची पूर्ण संख्या टाका",
   "loyaltyNoteRequired": "नोंद आवश्यक आहे",
   "subVariantClash": "या व्हेरिएंटसाठी \"{name}\" नावाचा सब-व्हेरिएंट आधीच आहे.",
-  "noDraftForProduct": "या उत्पादनाचा ड्राफ्ट नाही. एडिट पेज पुन्हा लोड करून पुन्हा प्रयत्न करा."
+  "noDraftForProduct": "या उत्पादनाचा ड्राफ्ट नाही. एडिट पेज पुन्हा लोड करून पुन्हा प्रयत्न करा.",
+  "subVariantPriceNotNumber": "सब-व्हेरिएंट \"{name}\": {field, select, price {विक्री किंमत} mrp {MRP} priceExGst {विक्री किंमत (GST वगळून)} mrpExGst {MRP (GST वगळून)} cost {खरेदी किंमत} other {खरेदी किंमत}} एक संख्या असली पाहिजे.",
+  "subVariantPriceNegative": "सब-व्हेरिएंट \"{name}\": {field, select, price {विक्री किंमत} mrp {MRP} priceExGst {विक्री किंमत (GST वगळून)} mrpExGst {MRP (GST वगळून)} cost {खरेदी किंमत} other {खरेदी किंमत}} ऋण असू शकत नाही.",
+  "subVariantPriceTooLarge": "सब-व्हेरिएंट \"{name}\": {field, select, price {विक्री किंमत} mrp {MRP} priceExGst {विक्री किंमत (GST वगळून)} mrpExGst {MRP (GST वगळून)} cost {खरेदी किंमत} other {खरेदी किंमत}} खूप मोठा आहे.",
+  "subVariantDiscountRange": "सब-व्हेरिएंट \"{name}\": सवलत 0 ते 100% दरम्यान असली पाहिजे.",
+  "subVariantPriceAboveMrp": "सब-व्हेरिएंट \"{name}\": विक्री किंमत (₹{price}) MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही.",
+  "subVariantPriceExGstAboveMrp": "सब-व्हेरिएंट \"{name}\": GST वगळून विक्री किंमत (₹{price}) GST वगळून MRP (₹{mrp}) पेक्षा जास्त असू शकत नाही."
 }
