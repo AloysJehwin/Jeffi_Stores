@@ -31,6 +31,7 @@ import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/Product
 import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
+import { PRODUCT_CARD, contentLocaleForRequest, localizeOne, localizeRows } from '@/lib/i18n/content/overlay'
 
 const getProductBySlug = cache(async (slug: string) => {
   const product = await getProductRowBySlug(slug)
@@ -114,7 +115,7 @@ async function getProductRowBySlug(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const product = await getProductBySlug(slug)
+  const product = await localizeOne(await getProductBySlug(slug), await contentLocaleForRequest(), PRODUCT_CARD)
   const t = await getTranslations('business.product.page')
   if (!product) return { title: t('notFound') }
 
@@ -345,11 +346,14 @@ export default async function ProductDetailPage({
 }) {
   const { slug } = await params
   const resolvedSearchParams = await searchParams
-  const product = await getProductBySlug(slug)
+  const source = await getProductBySlug(slug)
 
-  if (!product) {
+  if (!source) {
     notFound()
   }
+  // Related products dedupe on the source name; everything shown is in the visitor's language.
+  const locale = await contentLocaleForRequest()
+  const product = (await localizeOne(source, locale, PRODUCT_CARD)) ?? source
 
   const hdrs = await headers()
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? ''
@@ -357,7 +361,7 @@ export default async function ProductDetailPage({
   const { gstEnabled } = await getFeatureFlags()
 
   const [relatedProducts, deliverySettings] = await Promise.all([
-    getRelatedProducts(product.id, product.category_id, product.name),
+    getRelatedProducts(product.id, product.category_id, source.name).then(rows => localizeRows(rows, locale, PRODUCT_CARD)),
     // Use the authoritative delivery setting (same one checkout uses), not the
     // stale separate 'free_shipping_threshold' key.
     (await import('@/lib/shipping/delivery-settings')).getDeliverySettings(),
