@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { parseBody } from '@/lib/shared/validate'
 import { NOTIFICATION_CATEGORIES, getPreferences, savePreferences } from '@/lib/push/preferences'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +27,7 @@ async function reply(userId: string) {
   return NextResponse.json({ categories: p.categories, marketing_opt_out: p.marketingOptOut })
 }
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function put(request: NextRequest) {
   try {
     const user = await authenticateAnyUser(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -48,3 +49,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+export const GET = withApiErrors(get)
+
+export const PUT = withApiErrors(put)

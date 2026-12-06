@@ -3,6 +3,7 @@ import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryMany, queryCount, query, queryOne } from '@/lib/shared/db'
 import { sendRfqSubmittedEmail } from '@/lib/shared/email-business'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 function buildRfqNumber(now: Date, seq: number): string {
   const month = now.getMonth()
@@ -13,7 +14,7 @@ function buildRfqNumber(now: Date, seq: number): string {
   return `RFQ/${fy}/${mon}/${seq}`
 }
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (user.approvalStatus !== 'approved')
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ rfqs, total, page, pageSize: PAGE_SIZE })
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (user.approvalStatus !== 'approved')
@@ -118,3 +119,7 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ rfq }, { status: 201 })
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

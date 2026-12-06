@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function get(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return NextResponse.json({ messages })
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await authenticateBusiness(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -71,3 +72,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   return NextResponse.json({ message: msg })
 }
+
+export const GET = withApiErrors(get)
+
+export const POST = withApiErrors(post)

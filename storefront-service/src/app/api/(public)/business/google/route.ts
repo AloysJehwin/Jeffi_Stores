@@ -6,10 +6,11 @@ import { cookies } from 'next/headers'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   try {
     const { idToken, accessToken } = await request.json()
     if (!idToken && !accessToken)
@@ -99,3 +100,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Authentication failed', detail: err?.message }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)
