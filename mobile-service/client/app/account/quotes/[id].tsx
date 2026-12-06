@@ -529,6 +529,7 @@ export default function QuoteDetailScreen() {
   if (!ready || rfqQ.isLoading) return <Screen title={title} loading skeleton={<DetailLoading />} />
 
   const data: RfqDetail | undefined = rfqQ.data
+  const rfqError = rfqQ.error as (Error & { status?: number; code?: string }) | null
   if (rfqQ.isError || !data?.rfq) {
     return (
       <Screen title={title} onRefresh={onRefresh} refreshing={refreshing}>
@@ -536,7 +537,7 @@ export default function QuoteDetailScreen() {
           fill
           icon={FileText}
           title={tr('detail.notFound')}
-          message={(rfqQ.error as Error)?.message && (rfqQ.error as Error).message !== 'Not found' ? (rfqQ.error as Error).message : undefined}
+          message={rfqError?.message && rfqError.code !== 'NOT_FOUND' && rfqError.status !== 404 ? rfqError.message : undefined}
           actionLabel={tr('detail.backToQuotes')}
           onAction={() => router.replace('/account/quotes')}
         />

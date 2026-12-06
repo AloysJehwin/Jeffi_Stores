@@ -74,6 +74,14 @@ export function errorText(body: unknown, status: number): string {
   return getTranslations('mobile.errors')(status >= 500 ? 'server' : 'request', { status })
 }
 
+/** A failure's machine code, upper case (ACCOUNT_EXISTS): `code`, or a snake-case `error` beside a message. */
+export function errorCode(body: unknown): string | undefined {
+  const b = (body ?? {}) as { error?: unknown; message?: unknown; code?: unknown }
+  if (typeof b.code === 'string' && b.code) return b.code.toUpperCase()
+  if (typeof b.error === 'string' && /^[a-z]+(_[a-z]+)*$/.test(b.error) && typeof b.message === 'string' && b.message) return b.error.toUpperCase()
+  return undefined
+}
+
 /** For helpers that hand the body back: on a failure, a coded `error` gives way to the server's message. */
 export function readableBody<T extends object>(data: T, ok: boolean): T {
   const b = data as { error?: unknown; message?: unknown }
@@ -111,7 +119,7 @@ export async function api<T>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw Object.assign(new Error(errorText(err, res.status)), { status: res.status })
+    throw Object.assign(new Error(errorText(err, res.status)), { status: res.status, code: errorCode(err) })
   }
 
   return res.json()

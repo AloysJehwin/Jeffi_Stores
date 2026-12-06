@@ -1,4 +1,4 @@
-import { getTranslations } from '../i18n'
+import { currentLocale, getTranslations } from '../i18n'
 import { BASE_URL, api, appHeaders, authHeaders } from './client'
 import type { SupportMessage, SupportSession, SupportUpload } from '../types/support'
 
@@ -26,12 +26,15 @@ export interface Policy extends PolicySummary {
   sections: Array<{ heading: string; body: string | string[] }>
 }
 
+// Policies in the app's language; ?locale= also keeps a cached answer from serving another language.
+const inAppLanguage = () => `?locale=${encodeURIComponent(currentLocale())}`
+
 export function listPolicies(): Promise<PolicySummary[]> {
-  return api<{ policies: PolicySummary[] }>('/api/legal', { token: null }).then(d => d.policies)
+  return api<{ policies: PolicySummary[] }>(`/api/legal${inAppLanguage()}`, { token: null }).then(d => d.policies)
 }
 
 export function getPolicy(slug: string): Promise<Policy> {
-  return api<{ policy: Policy }>(`/api/legal/${encodeURIComponent(slug)}`, { token: null }).then(d => d.policy)
+  return api<{ policy: Policy }>(`/api/legal/${encodeURIComponent(slug)}${inAppLanguage()}`, { token: null }).then(d => d.policy)
 }
 
 // ── Support chat (Support 2.0: controller-service lib/support; ?v=2 asks for the new shapes) ──

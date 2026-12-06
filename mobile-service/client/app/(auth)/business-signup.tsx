@@ -5,6 +5,7 @@ import { useTranslations } from 'use-intl'
 import { googleSignInIdToken, GOOGLE_WEB_CLIENT_ID, requestOtp, verifyEmailOtp } from '../../src/api/auth'
 import { lookupPincode } from '../../src/api/addresses'
 import { businessGoogle, businessGoogleComplete, businessSignup, type BusinessDetails } from '../../src/api/business'
+import { errorCode } from '../../src/api/client'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { showToast } from '../../src/stores/toastStore'
 import { useAuthStore } from '../../src/stores/authStore'
@@ -265,7 +266,7 @@ export default function BusinessSignupScreen() {
       if (googleIdToken) {
         const res = await businessGoogleComplete({ ...details, idToken: googleIdToken })
         if (!res.ok) {
-          if (res.status === 409) return alreadyRegistered()
+          if (errorCode(res.data) === 'ACCOUNT_EXISTS' || res.status === 409) return alreadyRegistered()
           throw new Error(res.data.error || tr('errors.signUpFailed'))
         }
         setPendingGoogle(null)
@@ -278,7 +279,8 @@ export default function BusinessSignupScreen() {
       }
       const res = await businessSignup({ ...details, email: email.trim() })
       if (!res.ok) {
-        if (res.status === 400 && res.data.error?.includes('already exists')) return alreadyRegistered()
+        // The server's code, else a 409 as on the Google path; the message itself is in the shopper's language.
+        if (errorCode(res.data) === 'ACCOUNT_EXISTS' || res.status === 409) return alreadyRegistered()
         throw new Error(res.data.error || tr('errors.signUpFailed'))
       }
       toPending()
