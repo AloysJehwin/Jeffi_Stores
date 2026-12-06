@@ -11,11 +11,12 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import QuantityInput from '@/components/shared/QuantityInput'
-import InCartQtyHint from '@/components/shared/InCartQtyHint'
-import { inCartQuantity, pickerQtyCap, unitCapError } from '@/lib/catalog/cart-unit-cap'
+import InCartQtyHint, { useUnitCapMessage } from '@/components/shared/InCartQtyHint'
+import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface VariantImage {
   id: string
@@ -111,19 +112,6 @@ const MODE_KEYS: Record<string, string> = {
   length: 'mode.length',
 }
 
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
-
 function getPerUnitRate(price: number, numeric_value: number, unit: string): string {
   if (!price || !numeric_value || numeric_value === 0) return ''
   let rate = price / numeric_value
@@ -165,6 +153,7 @@ export default function ProductActions({
   subscriptionIntervals = null,
 }: ProductActionsProps) {
   const t = useTranslations('business.product')
+  const capMessage = useUnitCapMessage()
   const locale = useLocale()
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
@@ -519,7 +508,7 @@ export default function ProductActions({
 
   const handleAddToCart = async () => {
     if (addBlocked) {
-      showToast(unitCapError(qtyMax, cartCap.inCart, quantity) ?? t('maxInCart'), 'error')
+      showToast(capMessage(qtyMax, cartCap.inCart, quantity) ?? t('maxInCart'), 'error')
       return
     }
     setIsAddingToCart(true)

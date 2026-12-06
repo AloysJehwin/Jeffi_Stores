@@ -4,6 +4,7 @@ import { use, useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { applyDiscount } from '@/lib/catalog/pricing'
@@ -114,6 +115,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
   const { id } = use(params)
   const t = useTranslations('business')
   const tc = useTranslations('common')
+  const unitWord = useUnitWord()
   const locale = useLocale()
   // i18n-keys: business.quote.status.*
   const statusText = (s: string) => (KNOWN_STATUSES.includes(s) ? t(`quote.status.${s}`) : s)
@@ -594,7 +596,7 @@ export default function BusinessRFQDetail({ params }: { params: Promise<{ id: st
                               )}
                               {/* Qty badge */}
                               <span className="text-[11px] font-semibold text-foreground-secondary bg-surface-secondary px-2 py-0.5 rounded-full">
-                                {fmtQty(item.quantity)} {item.unit}
+                                {fmtQty(item.quantity)} {unitWord(item.unit)}
                               </span>
                               {/* Offer badge */}
                               {hasOffer && (

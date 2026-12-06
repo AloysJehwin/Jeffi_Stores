@@ -11,24 +11,12 @@ import YourCoupons from '@/components/visitor/cart/YourCoupons'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
 import type { CartLine, CartParts } from './context'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
 export const SUMMARY_CTA_ID = 'cart-summary-cta'
 const money = (n: number) => formatMoney(Number(n))
-
-// Render unit labels with proper superscripts: "ft2" → "ft²", "m2" → "m²"
-export function UnitLabel({ label }: { label: string }) {
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
 
 const cartIcon =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'

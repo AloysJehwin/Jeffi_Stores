@@ -17,6 +17,7 @@ import InCartQtyHint from '@/components/shared/InCartQtyHint'
 import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 interface VariantImage {
   id: string
@@ -178,19 +179,6 @@ export function QuickAddHeaderActions({
       </button>
     </div>
   )
-}
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
 }
 
 export default function QuickAddPicker({

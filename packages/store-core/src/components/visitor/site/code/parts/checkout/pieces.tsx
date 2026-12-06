@@ -10,24 +10,12 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
+import UnitLabel from '@/components/shared/UnitLabel'
 
 // The checkout's markup, cut from the old CheckoutClient into pieces the built-in checkout and the AI parts both place.
 
 type P = { c: CheckoutParts }
 export const CARD = 'bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6'
-
-function UnitLabel({ label }: { label: string | null | undefined }) {
-  if (!label) return null
-  const match = label.match(/^(.+?)2$/)
-  if (match)
-    return (
-      <>
-        {match[1]}
-        <sup>2</sup>
-      </>
-    )
-  return <>{label}</>
-}
 
 /** The order could not start: the message, and for a pending earlier order, go to it or cancel it. */
 export function CheckoutError({ c }: P) {

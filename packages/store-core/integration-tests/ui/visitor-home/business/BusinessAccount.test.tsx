@@ -39,7 +39,7 @@ describe('BusinessAccount', () => {
     expect(screen.getByText('Acme Ltd')).toBeInTheDocument()
     expect(screen.getByText('GSTIN 29ABCDE1234F1Z5')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /ORD-1/ })).toHaveAttribute('href', '/business/account/orders/o1')
-    expect(screen.getByText('Out For Delivery · 05 Mar 2026')).toBeInTheDocument()
+    expect(screen.getByText('Out for Delivery · 05 Mar 2026')).toBeInTheDocument()
     expect(screen.getByText(/2,500/)).toBeInTheDocument()
     expect(screen.getByText(/12,000/)).toBeInTheDocument()
     expect(screen.getByText('2 unpaid orders')).toBeInTheDocument()

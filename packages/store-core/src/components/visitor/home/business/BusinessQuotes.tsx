@@ -20,7 +20,13 @@ const STATUS_STYLES: Record<string, string> = {
 /** Request-a-quote card, and the business's open quotes beside it once signed in. */
 export default function BusinessQuotes({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business.quotes')
+  const ta = useTranslations('account')
   const locale = useLocale()
+  // i18n-keys: account.quotes.status.*
+  const statusLabel = (s: string) => {
+    const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
+    return ta.has(key) ? ta(key) : humanizeLabel(s)
+  }
   const { status, data, href } = useBusinessHome()
   const pub = businessSectionPublic(section)
   if (!pub) return null
@@ -94,7 +100,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                       <span
                         className={`px-2 py-0.5 text-xs font-semibold rounded-full shrink-0 ${STATUS_STYLES[q.status] || STATUS_STYLES.pending}`}
                       >
-                        {humanizeLabel(q.status)}
+                        {statusLabel(q.status)}
                       </span>
                     </Link>
                   ))

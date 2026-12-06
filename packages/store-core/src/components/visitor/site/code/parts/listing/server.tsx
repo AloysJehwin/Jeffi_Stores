@@ -90,12 +90,13 @@ const CHIP = 'inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-
 export async function renderListingPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   if (listingParts()) return null
   const className = own(props.className) ?? undefined
+  const t = await getTranslations('storefront')
   switch (name) {
     case 'Filters':
       return (
         <div className={className}>
           <span role="presentation" className={CHIP}>
-            Filters
+            {t('listing.filters')}
           </span>
         </div>
       )
@@ -103,13 +104,13 @@ export async function renderListingPreview(name: string, ctx: RenderCtx, props: 
       return (
         <div className={className}>
           <span role="presentation" className={CHIP}>
-            Sort by: Featured
+            {t('listing.sort.label')} {t('listing.sort.featured')}
           </span>
         </div>
       )
     case 'ResultCount': {
       const n = (await ctx.data.products({ sort: 'featured', limit: 24 })).length
-      return <p className={className ?? 'text-sm text-foreground-muted'}>{`${n} ${own(props.noun) ?? 'products'}`}</p>
+      return <p className={className ?? 'text-sm text-foreground-muted'}>{t('siteListing.count', { total: n, noun: (own(props.noun) ?? 'products') === 'products' ? t('listing.productsNoun') : own(props.noun) })}</p>
     }
     default:
       return null
