@@ -19,7 +19,7 @@ async function post(request: NextRequest, { params }: { params: Promise<{ gameKe
   const game = await findLiveGame(gameKey.toLowerCase())
   if (!game) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const result = await playGame(game, user.userId)
-  const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+  const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
   return NextResponse.json(await localizePlayResult(result, game.gameKey, locale))
 }
 

@@ -18,7 +18,7 @@ async function get(request: NextRequest, { params }: { params: Promise<{ gameKey
   if (!(await customerProgramsAllowed())) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const game = await findLiveGame(gameKey.toLowerCase())
   if (!game) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  const [state, locale] = await Promise.all([getGameState(game, user.userId), contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))])
+  const [state, locale] = await Promise.all([getGameState(game, user.userId), contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))])
   return NextResponse.json(await localizeGameState(state, game.gameKey, locale))
 }
 

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
     const usableOnly = request.nextUrl.searchParams.get('status') === 'usable'
-    const locale = await contentLocaleForRequest(request.nextUrl.searchParams.get('locale'))
+    const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
     const coupons = await listAccountCoupons(auth.userId, { usableOnly, locale })
     return NextResponse.json({ coupons }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (err) {
