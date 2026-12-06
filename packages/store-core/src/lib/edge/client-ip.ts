@@ -8,7 +8,8 @@ type HeaderBag = { get(name: string): string | null }
 
 const UNKNOWN = '127.0.0.1'
 
-function fromEdge(headers: HeaderBag): boolean {
+/** Whether the request carries the origin secret CloudFront adds; false while EDGE_ORIGIN_SECRET is unset. */
+export function isEdgeRequest(headers: HeaderBag): boolean {
   const secret = process.env.EDGE_ORIGIN_SECRET
   const got = headers.get('x-jeffi-edge')
   if (!secret || !got) return false
@@ -32,5 +33,5 @@ export function clientIp(headers: HeaderBag): string {
   if (!process.env.EDGE_ORIGIN_SECRET) return xff?.split(',')[0]?.trim() || headers.get('x-real-ip') || UNKNOWN
   // x-real-ip is set from the socket by Traefik, which drops a client's copy; the right-most entry is the one it appended.
   const last = xff?.split(',').map(s => s.trim()).filter(Boolean).pop()
-  return (fromEdge(headers) ? viewerAddress(headers) : null) || headers.get('x-real-ip') || last || UNKNOWN
+  return (isEdgeRequest(headers) ? viewerAddress(headers) : null) || headers.get('x-real-ip') || last || UNKNOWN
 }

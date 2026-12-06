@@ -24,6 +24,7 @@ import type { PageKey } from '@jeffi/site-blocks'
 import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
 import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
 import { applyEdgeCache } from './lib/edge/page-cache'
+import { originLockRefuses } from './lib/edge/origin-lock'
 
 // Same rule as admin-principal's normaliseCertSerial (kept inline: that module is loaded lazily): lowercase hex, no leading zeros.
 const normaliseCertSerial = (raw: string | null | undefined): string | null => {
@@ -157,6 +158,10 @@ const VAULT_BLOCKED_STATIC_RE = /\.(?:mp4|webm|pdf)$/i
 
 // Every response carries the request's trace id: quote it to find the request's logs/trace in Coroot.
 export async function middleware(request: NextRequest) {
+  // First, before any lookup: a fronted host reached round the edge. The matcher skips static files and /_next/image.
+  if (originLockRefuses(request.headers)) {
+    return new NextResponse('Forbidden', { status: 403, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } })
+  }
   // Storefront language prefix: everything below sees the path without it.
   const i18n = await storefrontLocale(request, pinnedHost(resolveTrustedHost(request)))
   if (i18n?.redirectTo) {
