@@ -23,6 +23,7 @@ import { GATEWAY_HEADER } from '@jeffi/service-auth'
 import type { PageKey } from '@jeffi/site-blocks'
 import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
 import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
+import { applyEdgeCache } from './lib/edge/page-cache'
 
 // Same rule as admin-principal's normaliseCertSerial (kept inline: that module is loaded lazily): lowercase hex, no leading zeros.
 const normaliseCertSerial = (raw: string | null | undefined): string | null => {
@@ -166,6 +167,8 @@ export async function middleware(request: NextRequest) {
   }
   const routed = i18n?.request ?? request
   const handled = await handle(routed, i18n)
+  // Before finish(): that turns a prefixed pass-through into a rewrite. i18n is set on storefront hosts only.
+  if (handled) applyEdgeCache(routed, handled, i18n !== null)
   const response = i18n && handled ? i18n.finish(handled) : handled
   // Next hands the route its copy of the body before the upload ends (finalize() not awaited), so bytes arriving
   // in between are lost. Reading our copy to the end makes the route's copy complete before we return.
