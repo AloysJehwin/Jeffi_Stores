@@ -499,7 +499,7 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
 
   const job: SendJob = {
     id, tenantId: ctx.tenantId, payer, channel: req.channel, to: req.to, from, template: req.template, subject, body, preheader, layout,
-    brand: req.brand, kicker: req.kicker, footerContact: req.footer_contact, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
+    brand: req.brand, kicker: req.kicker, lang: locale ?? null, footerContact: req.footer_contact, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
     bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)),
     providerRef, dlt, waHeader, metaHeader, space: ctx.space, audience: req.audience ?? 'customer',
     // A raw content SID (no template) gets the caller's numbered variables as given.

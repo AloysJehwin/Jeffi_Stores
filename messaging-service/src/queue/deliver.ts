@@ -9,7 +9,7 @@ import * as meta from '../providers/meta.js'
 import { messagingProvider } from '../providers/policy.js'
 import type { SenderAudience, TenantSender } from '../providers/senders.js'
 import type { Space } from '../templates-v2.js'
-import { wrapEmail } from '../mail-shell.js'
+import { shellIn, wrapEmail } from '../mail-shell.js'
 
 // The provider call and what it writes, shared by sendMessage and the retry worker.
 
@@ -29,6 +29,8 @@ export interface SendJob {
   layout: 'store' | 'none'
   brand?: string
   kicker?: string
+  /** The language the template went out in. */
+  lang?: string | null
   footerContact?: string
   accent?: string
   replyTo?: string
@@ -57,7 +59,7 @@ export async function callProvider(job: SendJob, sender: TenantSender | null): P
   const { id, to, body, template, providerRef, variables, dlt } = job
   if (job.channel === 'email') {
     // layout 'none': the template's HTML exactly as written, no store header/footer.
-    const html = job.layout === 'none' ? body : wrapEmail(body, { brand: job.brand, kicker: job.kicker, footerContact: job.footerContact, accent: job.accent, replyHint: !!job.replyTo, preheader: job.preheader })
+    const html = job.layout === 'none' ? body : wrapEmail(body, { brand: job.brand, footerContact: job.footerContact, accent: job.accent, replyHint: !!job.replyTo, preheader: job.preheader, ...(await shellIn(job.lang, job.kicker)) })
     const ref = await sendEmail({ to, from: job.from!, subject: job.subject!, html, replyTo: job.replyTo, inReplyTo: job.inReplyTo, bulk: job.bulk })
     return { provider: 'ses', ref }
   }
