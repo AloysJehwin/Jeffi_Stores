@@ -2,13 +2,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createHash } from 'node:crypto'
 
 vi.mock('@jeffi/tenancy', () => ({ queryMany: vi.fn() }))
+// Fonts for every script unless a test takes them away.
+const fonts = vi.hoisted(() => ({ missing: false }))
+vi.mock('../../src/lib/doc-fonts.js', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  scriptFonts: async (scripts: string[]) => (fonts.missing ? [] : scripts.map(script => ({ script, family: script, regular: 'r.ttf', bold: 'b.ttf' }))),
+}))
 
 import { queryMany } from '@jeffi/tenancy'
 import { inDocumentLanguage, nameTranslations } from '../../src/lib/item-names.js'
 
 const hash = (s: string) => createHash('sha256').update(s.trim()).digest('hex')
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  fonts.missing = false
+})
 
 describe('nameTranslations', () => {
   it('looks up the exact names sold, by source hash, in the given language', async () => {
@@ -45,5 +54,13 @@ describe('inDocumentLanguage', () => {
     vi.mocked(queryMany).mockResolvedValueOnce([{ source_hash: hash('Brass Hook'), text: 'पीतल का हुक' }] as any)
     const out = await inDocumentLanguage([{ description: 'Brass Hook' }], { recipient_locale: 'hi' }, 'description', 'replace')
     expect(out).toEqual([{ description: 'पीतल का हुक' }])
+  })
+
+  it("without the script's font the names stay as sold, so a PDF never prints them blank", async () => {
+    fonts.missing = true
+    vi.mocked(queryMany).mockResolvedValueOnce([] as any)
+    const out = await inDocumentLanguage([{ description: 'Brass Hook' }], { recipient_locale: 'hi' }, 'description', 'replace')
+    expect(out).toEqual([{ description: 'Brass Hook' }])
+    expect(vi.mocked(queryMany).mock.calls[0]?.[1]?.[0]).toBe('en')
   })
 })

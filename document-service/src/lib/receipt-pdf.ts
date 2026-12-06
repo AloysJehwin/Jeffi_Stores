@@ -1,6 +1,6 @@
 import { fmtQty } from './number-display'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
-import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 import PDFDocument from 'pdfkit'
 
 export interface ReceiptBusinessSettings {
@@ -101,9 +101,11 @@ export async function generateReceiptPDF(
   const LINE_H = 9
   const FS = 7
   const FS_SM = 6.5
-  const text = await docText(documentLocale(order))
+  const wanted = documentLocale(order)
+  const fonts = await scriptFonts(scriptsIn(wanted, [order, items, business]))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(wanted, fonts))
   const { t, local } = text
-  const fonts = await scriptFonts(scriptsIn(text.locale, [order, items, business]))
   // Indian scripts stand about this much taller than Latin at the same size.
   const tall = local ? 1.7 : 1
 

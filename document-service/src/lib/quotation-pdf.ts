@@ -4,7 +4,7 @@ import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
 import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
 import { docText, documentLocale, type LocaleFields } from './doc-text'
-import { applyScriptFonts, scriptFonts, scriptsIn } from './doc-fonts'
+import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn } from './doc-fonts'
 
 export interface QuotationBusiness {
   gstin: string
@@ -139,9 +139,11 @@ export async function generateQuotationPDF(
   business: QuotationBusiness
 ): Promise<Buffer> {
   const logoBuf = await tenantLogoBuffer()
-  const text = await docText(documentLocale(data))
+  const wanted = documentLocale(data)
+  const fonts = await scriptFonts(scriptsIn(wanted, [data, items, business]))
+  // Without its script's font the document's own words stay English: readable, where they would print blank.
+  const text = await docText(drawableLocale(wanted, fonts))
   const { t, both, local } = text
-  const fonts = await scriptFonts(scriptsIn(text.locale, [data, items, business]))
   return new Promise((resolve, reject) => {
     const fontsDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'fonts')
     const F = path.join(fontsDir, 'NotoSans-Regular.ttf')
