@@ -7,6 +7,7 @@ import { verifyDraftToken } from '@/lib/orders/order-draft'
 import { commitDraftFromCapture } from '@/lib/payments/capture'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const Schema = z.object({
   razorpayOrderId: zNonEmpty,
@@ -20,7 +21,7 @@ const orderFor = (rzpOrderId: string) =>
     [rzpOrderId]
   )
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -76,3 +77,5 @@ async function handlePost(request: NextRequest) {
     return NextResponse.json({ error: err?.message || 'Could not check payment status' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

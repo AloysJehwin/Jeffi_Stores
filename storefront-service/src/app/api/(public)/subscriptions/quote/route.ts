@@ -6,6 +6,7 @@ import { deriveSubscriptionOffer } from '@/lib/subscriptions/offer'
 import { SubscriptionError } from '@/lib/subscriptions/types'
 import { autopayAvailable } from '@/lib/subscriptions/autopay'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const QuoteSchema = z.object({
   productId: zUuid,
@@ -16,7 +17,7 @@ const QuoteSchema = z.object({
   addressId: zUuid.nullish(),
 })
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -62,3 +63,5 @@ async function handlePost(request: NextRequest) {
     return NextResponse.json({ error: 'Could not quote subscription' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

@@ -6,6 +6,7 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zNonEmpty, zPhone, zDob } from '@/lib/shared/validate'
 import { formatDob } from '@/lib/shared/format'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const UpdateUserSchema = z
   .object({
@@ -25,7 +26,7 @@ const UpdateUserSchema = z
     { message: 'At least one field must be provided' }
   )
 
-export async function PATCH(request: NextRequest) {
+async function patch(request: NextRequest) {
   const t = await getTranslations('account')
   try {
     const authUser = await authenticateUser(request)
@@ -106,3 +107,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: t('errors.account.server') }, { status: 500 })
   }
 }
+
+export const PATCH = withApiErrors(patch)

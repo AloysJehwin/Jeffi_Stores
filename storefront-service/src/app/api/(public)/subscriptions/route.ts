@@ -6,6 +6,7 @@ import { createCustomerSubscription } from '@/lib/subscriptions/create'
 import { createAutopaySubscription } from '@/lib/subscriptions/autopay'
 import { SubscriptionError } from '@/lib/subscriptions/types'
 import { translateError } from '@storefront/lib/payment-messages'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const CreateSchema = z.object({
   productId: zUuid,
@@ -26,7 +27,7 @@ function originOf(request: NextRequest): string {
   return `${proto}://${host}`
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   return translateError(await handlePost(request))
 }
 
@@ -71,3 +72,5 @@ async function handlePost(request: NextRequest) {
     return NextResponse.json({ error: 'Could not start subscription' }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

@@ -6,6 +6,7 @@ import { ASSISTANT_UNAVAILABLE } from '@/lib/shared/ai-unavailable'
 import { CUSTOMER_TOOLS, getCustomerTool, type CustomerToolContext } from '@/lib/customer-agent/tools'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 export const dynamic = 'force-dynamic'
 
@@ -143,7 +144,7 @@ async function unavailable(query: string, ctx: CustomerToolContext): Promise<Nex
   return NextResponse.json({ unavailable: true, message: ASSISTANT_UNAVAILABLE, searchResults }, { status: 503 })
 }
 
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   const user = await authenticateUser(req)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -254,3 +255,5 @@ export async function POST(req: NextRequest) {
     model,
   })
 }
+
+export const POST = withApiErrors(post)

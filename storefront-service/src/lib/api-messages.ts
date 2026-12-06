@@ -1,6 +1,8 @@
 // Customer-facing API routes answer in English (store-core and the routes share these texts), so each route is wrapped
-// to translate its JSON `error` by exact text. An unknown text passes through; non-JSON bodies are never read.
+// to translate its JSON `error`, success `message` and per-field `fields` texts by exact text. An unknown text passes
+// through; non-JSON bodies are never read.
 // i18n-keys: common.apiErrors.*
+// i18n-keys: common.apiMessages.*
 // i18n-keys: auth.errors.business.*
 // i18n-keys: account.errors.sessions.*
 // i18n-keys: account.errors.notifications.*
@@ -28,6 +30,29 @@ const MESSAGES: Record<string, string> = {
   'Validation failed': 'common.apiErrors.validationFailed',
   'Not available': 'common.apiErrors.notAvailable',
   'Logout failed': 'common.apiErrors.logoutFailed',
+
+  'This file type is not allowed': 'common.apiErrors.drive.notAllowed',
+  'The file is empty': 'common.apiErrors.drive.empty',
+  'The file content does not match its type': 'common.apiErrors.drive.mismatch',
+  'This HEIC image could not be read; please send a JPEG': 'common.apiErrors.drive.heic',
+  'The image could not be read': 'common.apiErrors.drive.unreadable',
+  'Storage quota exceeded': 'common.apiErrors.drive.quota',
+
+  'Must be exactly 6 digits': 'common.apiErrors.fields.sixDigits',
+  'Must not be empty': 'common.apiErrors.fields.notEmpty',
+  'Must be a 10-digit Indian mobile number': 'common.apiErrors.fields.mobile',
+  'productId or variantId is required': 'common.apiErrors.fields.productOrVariant',
+  'productId is required': 'common.apiErrors.fields.product',
+  'Please accept the auto-debit terms': 'common.apiErrors.fields.autoDebitTerms',
+  'Write a message or attach a file': 'common.apiErrors.fields.messageOrFile',
+  'At least one field must be provided': 'common.apiErrors.fields.atLeastOne',
+
+  'Login successful': 'common.apiMessages.loginSuccessful',
+  'Logged out successfully': 'common.apiMessages.loggedOut',
+  'Account created successfully': 'common.apiMessages.accountCreated',
+  'Business account created successfully': 'common.apiMessages.businessAccountCreated',
+  'OTP sent': 'common.apiMessages.otpSent',
+  'Mobile number verified': 'common.apiMessages.mobileVerified',
 
   'idToken or accessToken required': 'auth.errors.business.tokenRequired',
   'No business account found. Please sign up.': 'auth.errors.business.noAccount',
@@ -98,7 +123,10 @@ const MESSAGES: Record<string, string> = {
   'Failed to generate PDF': 'storefront.errors.legal.pdfFailed',
 }
 
-const PATTERNS: [RegExp, string, string[]][] = [[/^"(.+)" is required$/, 'portal.errors.forms.fieldRequired', ['label']]]
+const PATTERNS: [RegExp, string, string[]][] = [
+  [/^"(.+)" is required$/, 'portal.errors.forms.fieldRequired', ['label']],
+  [/^Files can be up to (\d+) MB$/, 'common.apiErrors.drive.tooBig', ['mb']],
+]
 
 export function apiMessage(message: string, t: Translate): string {
   if (Object.hasOwn(MESSAGES, message)) return t(MESSAGES[message])
@@ -109,14 +137,27 @@ export function apiMessage(message: string, t: Translate): string {
   return message
 }
 
-/** Puts a JSON response's `error` into the shopper's language; status, other fields and headers stay. */
+/** Puts a JSON response's `error`, `message` and `fields` texts into the shopper's language; status, the rest and headers stay. */
 export async function translateApiError(response: Response): Promise<Response> {
   if (!response.headers.get('content-type')?.includes('application/json')) return response
   const body = await response.clone().json().catch(() => null)
-  if (typeof body?.error !== 'string') return response
-  const error = apiMessage(body.error, await getTranslations())
-  if (error === body.error) return response
-  return NextResponse.json({ ...body, error }, { status: response.status, headers: response.headers })
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return response
+  const fields = body.fields && typeof body.fields === 'object' && !Array.isArray(body.fields) ? (body.fields as Record<string, unknown>) : null
+  if (typeof body.error !== 'string' && typeof body.message !== 'string' && !fields) return response
+  const t = await getTranslations()
+  let changed = false
+  const swap = (text: unknown) => {
+    if (typeof text !== 'string') return text
+    const out = apiMessage(text, t)
+    if (out !== text) changed = true
+    return out
+  }
+  const next = { ...body, error: swap(body.error), message: swap(body.message) }
+  if (body.error === undefined) delete next.error
+  if (body.message === undefined) delete next.message
+  if (fields) next.fields = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, swap(v)]))
+  if (!changed) return response
+  return NextResponse.json(next, { status: response.status, headers: response.headers })
 }
 
 export function withApiErrors<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {

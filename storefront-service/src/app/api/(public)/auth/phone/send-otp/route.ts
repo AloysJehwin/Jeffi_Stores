@@ -4,6 +4,7 @@ import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { generateOTP, storePhoneOTP, checkSendPhoneOtpRateLimit, recordSendPhoneOtp } from '@/lib/auth/otp'
 import { deliverPhoneOtp } from '@/lib/auth/phone-otp-delivery'
 import { queryOne } from '@/lib/shared/db'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 function normalizeIndianPhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, '')
@@ -11,7 +12,7 @@ function normalizeIndianPhone(raw: string): string | null {
   return cleaned.length === 10 ? cleaned : null
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('auth')
   try {
     const authUser = await authenticateAnyUser(request)
@@ -66,3 +67,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.sendFailed') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

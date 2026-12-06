@@ -12,6 +12,7 @@ import {
   pauseSubscription,
   resumeSubscription,
 } from '@/lib/subscriptions/service'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 const ActionSchema = z.object({
   action: z.enum(['cancel', 'pause', 'resume', 'address']),
@@ -43,7 +44,7 @@ async function subscriptionErrorText(message: string): Promise<string> {
   return fixed[message]?.() ?? message
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations('account')
   try {
     const user = await authenticateAnyUser(request)
@@ -77,3 +78,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: t('errors.user.subscription.updateFailed') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)

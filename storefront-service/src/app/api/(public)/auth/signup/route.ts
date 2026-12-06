@@ -11,12 +11,13 @@ import { POLICY_VERSION } from '@/lib/legals/policies'
 import { normalizeDob } from '@/lib/shared/format'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
+import { withApiErrors } from '@storefront/lib/api-messages'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
 }
 
-export async function POST(request: NextRequest) {
+async function post(request: NextRequest) {
   const t = await getTranslations('auth')
   try {
     const body = await request.json()
@@ -140,3 +141,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t('errors.createFailed') }, { status: 500 })
   }
 }
+
+export const POST = withApiErrors(post)
