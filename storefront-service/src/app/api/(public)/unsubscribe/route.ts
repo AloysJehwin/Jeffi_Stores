@@ -48,6 +48,7 @@ async function unsubscribe(token: string, campaignKind: string | null): Promise<
 
 // Text nodes only: apostrophes stay as typed.
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const attr = (s: string) => esc(s).replace(/"/g, '&quot;')
 
 async function get(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
@@ -65,7 +66,7 @@ async function get(req: NextRequest) {
   const who = result.email ? `<strong>${esc(result.email)}</strong>` : esc(t('you'))
   const html = `
 <!DOCTYPE html>
-<html lang="${esc(locale)}">
+<html lang="${attr(locale)}">
 <head>
   <meta charset="utf-8">
   <title>${esc(t('pageTitle', { brand }))}</title>

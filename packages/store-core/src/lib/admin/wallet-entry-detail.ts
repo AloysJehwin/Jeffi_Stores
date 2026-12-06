@@ -1,5 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import { aiFeatureLabel, aiLedgerNote } from '@/lib/ai/feature-labels'
+import { kilo, num } from '@/lib/admin/wallet-entry-text'
 
 // What each wallet_ledger entry paid for, from the store's own usage logs. One query per source per page.
 // ai_usage.cost_inr (the platform's cost) is never read: the ledger amount is what the store was charged.
@@ -42,8 +43,6 @@ export interface DetailInput {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const human = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
-export const kilo = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(Math.round(n)))
-export const num = (n: number) => String(Math.round(n * 10) / 10)
 
 const UNIT_TYPES = new Set(['token_1k_in', 'token_1k_out', 'image', 'video_second', 'audio_minute', 'tts_1k_chars', 'call'])
 

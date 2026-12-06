@@ -1,7 +1,11 @@
 // A wallet entry's detail in the reader's language: what it paid for and the units it used.
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
-import { kilo, num, type WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
+import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
+
+// Here, not in wallet-entry-detail (server code), so the admin's client wallet page can import them.
+export const kilo = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(Math.round(n)))
+export const num = (n: number) => String(Math.round(n * 10) / 10)
 
 type Translator = CodeTranslator & ((key: string, values?: Record<string, string | number>) => string)
 
