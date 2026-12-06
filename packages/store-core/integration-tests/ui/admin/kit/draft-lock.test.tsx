@@ -161,8 +161,8 @@ describe('DraftLockBanner', () => {
   })
 
   it('a closed draft shows the closing summary', () => {
-    render(<DraftLockBanner lock={mkLock({ closed: true, lock: view({ closedAt: now, closedReason: 'Published', closedByName: 'Ravi' }) })} scope="products" />)
-    expect(screen.getByText(/Published by Ravi/)).toBeInTheDocument()
+    render(<DraftLockBanner lock={mkLock({ closed: true, lock: view({ closedAt: now, closedReason: 'published', closedByName: 'Ravi' }) })} scope="products" />)
+    expect(screen.getByText(/Ravi published this draft/)).toBeInTheDocument()
   })
 
   it('offers to copy unsaved changes to the clipboard', async () => {

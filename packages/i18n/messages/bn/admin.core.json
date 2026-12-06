@@ -435,7 +435,11 @@
       "nobodyHolds": "এই ড্রাফট কারও কাছে নেই — বরং এটি নিজের দখলে নিন",
       "deleteFailed": "ড্রাফটটি মুছে ফেলা যায়নি",
       "invalidHeartbeat": "হার্টবিট সঠিক নয়",
-      "invalidType": "ধরন সঠিক নয়"
+      "invalidType": "ধরন সঠিক নয়",
+      "alreadyAsked": "আপনি এই ড্রাফট আগেই চেয়েছেন",
+      "requestNotFound": "অনুরোধ পাওয়া যায়নি",
+      "notYourRequest": "এই অনুরোধের উত্তর দেওয়ার অধিকার আপনার নেই",
+      "requestNotPending": "এই অনুরোধ আর অপেক্ষমাণ নেই"
     },
     "drive": {
       "documentUnavailable": "ডকুমেন্ট পাওয়া যাচ্ছে না",
@@ -615,7 +619,8 @@
       "inflationPricing": "মূল্যবৃদ্ধি অনুযায়ী দাম",
       "proposedTools": "প্রস্তাবিত টুল",
       "homepage": "হোমপেজ",
-      "glossary": "শব্দকোষ"
+      "glossary": "শব্দকোষ",
+      "myDrafts": "আমার ড্রাফট"
     },
     "groups": {
       "overview": "ওভারভিউ",
@@ -1023,7 +1028,12 @@
     "justNow": "এইমাত্র",
     "minutesAgo": "{count} মি. আগে",
     "hoursAgo": "{count} ঘ. আগে",
-    "daysAgo": "{count} দিন আগে"
+    "daysAgo": "{count} দিন আগে",
+    "handedOver": "হস্তান্তর করা হয়েছে",
+    "declined": "প্রত্যাখ্যান করা হয়েছে",
+    "failed": "ব্যর্থ",
+    "saving": "সেভ হচ্ছে…",
+    "myDrafts": "আমার ড্রাফট ও অনুরোধ"
   },
   "agent": {
     "assistant": "অ্যাডমিন সহকারী",
@@ -1281,7 +1291,10 @@
       "lockFailed": "ড্রাফট লক আপডেট করা যায়নি",
       "asked": "{name}-এর কাছে এই ড্রাফট চাওয়া হয়েছে",
       "theHolder": "যাঁর কাছে আছে",
-      "reasonRequired": "নিজের হাতে নেওয়ার কারণ লিখুন"
+      "reasonRequired": "নিজের হাতে নেওয়ার কারণ লিখুন",
+      "noteLabel": "যাঁর কাছে ড্রাফট আছে তাঁর জন্য নোট",
+      "notePlaceholder": "কেন দরকার (ঐচ্ছিক)",
+      "sendRequest": "অনুরোধ পাঠান"
     },
     "row": {
       "applyConfirm": "\"{name}\"-এর সব জমা রাখা পরিবর্তন লাইভ {entity}-এ প্রয়োগ করবেন?",
@@ -1372,6 +1385,23 @@
       "someone": "কেউ একজন",
       "editedBy": "{name} সম্পাদনা করছেন",
       "resume": "আবার শুরু করুন"
+    },
+    "mine": {
+      "askedOfYou": "আপনার কাছে চাওয়া",
+      "yourRequests": "আপনার অনুরোধ",
+      "youHold": "আপনার কাছে থাকা ড্রাফট",
+      "loading": "লোড হচ্ছে…",
+      "noneWaiting": "আপনার কাছে থাকা কোনও ড্রাফটের জন্য কেউ অপেক্ষা করছে না।",
+      "notAsked": "আপনি কোনও ড্রাফট চাননি। অন্য কেউ সম্পাদনা করছেন এমন ড্রাফটে “অ্যাক্সেস চান” ব্যবহার করুন।",
+      "draftFallback": "ড্রাফট",
+      "loadFailed": "অনুরোধ লোড করা যায়নি",
+      "updateFailed": "অনুরোধ আপডেট করা যায়নি",
+      "askedRow": "<b>{name}</b> {ago} চেয়েছেন · {expiry}",
+      "sentPending": "<b>{name}</b>-এর কাছে {ago} চাওয়া হয়েছে · {expiry}",
+      "sentAnswered": "<b>{name}</b>-এর কাছে {ago} চাওয়া হয়েছে · {answered} উত্তর এসেছে",
+      "sentPlain": "<b>{name}</b>-এর কাছে {ago} চাওয়া হয়েছে",
+      "you": "আপনি: “{message}”",
+      "replyFallback": "উত্তর"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} খসড়া ছেড়ে দেওয়া হয়েছে",
         "handedOver": "{entity} খসড়া হস্তান্তর করা হয়েছে: {owner}",
         "tookOver": "{entity} খসড়ার দায়িত্ব নিয়েছেন",
-        "requested": "{entity} খসড়ার জন্য অনুরোধ করেছেন ({owner})"
+        "requested": "{entity} খসড়ার জন্য অনুরোধ করেছেন ({owner})",
+        "requestApproved": "অনুরোধে {entity} খসড়া {owner}-কে হস্তান্তর করা হয়েছে",
+        "requestDeclined": "{entity} খসড়ার জন্য {owner}-এর অনুরোধ প্রত্যাখ্যান করা হয়েছে",
+        "requestCancelled": "{owner}-এর {entity} খসড়ার জন্য অনুরোধ প্রত্যাহার করা হয়েছে",
+        "requestExpired": "{entity} খসড়ার জন্য {owner}-এর অনুরোধের মেয়াদ শেষ হয়েছে"
       },
       "signIn": {
         "failed": "{surface}-এ সাইন-ইন করার সময় {factor} ব্যর্থ হয়েছে",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count}টি চেকআউট শুরু হয়েছিল কিন্তু কখনও অনুমোদিত হয়নি} other {{count}টি চেকআউট শুরু হয়েছিল কিন্তু কখনও অনুমোদিত হয়নি}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "আমার ড্রাফট",
+    "description": "আপনার কাছে থাকা ড্রাফট এবং ড্রাফট হস্তান্তরের অনুরোধ"
   }
 }

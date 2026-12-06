@@ -177,7 +177,39 @@
     "ownerLostAccess": "{name} अब यह ड्राफ़्ट संपादित नहीं कर सकते।",
     "theEditor": "संपादक",
     "noEditor": "कोई भी यह ड्राफ़्ट संपादित नहीं कर रहा है।",
-    "unsaved": "आपके पिछले बदलाव सहेजे नहीं जा सके — <btn>उन्हें कॉपी करें</btn>"
+    "unsaved": "आपके पिछले बदलाव सहेजे नहीं जा सके — <btn>उन्हें कॉपी करें</btn>",
+    "mineWithRequests": "आप यह ड्राफ़्ट संपादित कर रहे हैं · {count, plural, one {{count} अनुरोध} other {{count} अनुरोध}}",
+    "closedToast": "{name} ने यह ड्राफ़्ट {reason}",
+    "closedSummary": "{name} ने यह ड्राफ़्ट {reason} · {ago}",
+    "closedReason": {
+      "published": "प्रकाशित किया",
+      "discarded": "हटा दिया",
+      "finalized": "पूरा किया",
+      "sent": "भेज दिया",
+      "converted": "रूपांतरित किया",
+      "deleted": "मिटा दिया",
+      "other": "बंद किया"
+    },
+    "tookOverToast": "{name} ने यह ड्राफ़्ट अपने हाथ में ले लिया",
+    "tookOverReasonToast": "{name} ने यह ड्राफ़्ट अपने हाथ में ले लिया: {reason}",
+    "nowHolds": "अब यह ड्राफ़्ट {name} के पास है",
+    "lostHold": "यह ड्राफ़्ट अब आपके पास नहीं है",
+    "released": "ड्राफ़्ट छोड़ दिया गया",
+    "handedOver": "ड्राफ़्ट सौंप दिया गया",
+    "nowHold": "यह ड्राफ़्ट अब आपके पास है",
+    "lockFailed": "ड्राफ़्ट लॉक अपडेट नहीं हो सका",
+    "networkError": "नेटवर्क गड़बड़ी",
+    "askedToast": "{name} ने यह ड्राफ़्ट माँगा",
+    "askedToastWithNote": "{name} ने यह ड्राफ़्ट माँगा: “{note}”",
+    "requestSent": "{name} से यह ड्राफ़्ट माँगा गया",
+    "handedTo": "ड्राफ़्ट {name} को सौंपा गया",
+    "declined": "अनुरोध अस्वीकार किया गया",
+    "withdrawn": "अनुरोध वापस लिया गया",
+    "deleted": "ड्राफ़्ट हटा दिया गया",
+    "unclaimed": "बिना धारक का ड्राफ़्ट",
+    "draftBy": "{name} का ड्राफ़्ट · {ago} शुरू हुआ",
+    "someone": "कोई",
+    "anOwner": "कोई मालिक"
   },
   "form": {
     "show": "दिखाएँ",
@@ -1200,6 +1232,38 @@
       "refunded": "रिफ़ंड हो गया",
       "cancelled": "रद्द",
       "completed": "पूरा हुआ"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "नोट जोड़ें (वैकल्पिक)",
+    "cancel": "रद्द करें",
+    "sending": "भेजा जा रहा है…",
+    "status": {
+      "pending": "लंबित",
+      "approved": "मंज़ूर",
+      "declined": "अस्वीकृत",
+      "cancelled": "वापस लिया गया",
+      "expired": "समय समाप्त",
+      "superseded": "बंद"
+    },
+    "anAdmin": "एक एडमिन",
+    "theHolder": "ड्राफ़्ट रखने वाले",
+    "asked": "<b>{name}</b> ने यह ड्राफ़्ट माँगा · {ago}",
+    "approve": "मंज़ूर करें",
+    "approveHint": "आपके बदलाव सहेजता है, फिर ड्राफ़्ट सौंप देता है",
+    "decline": "अस्वीकार करें",
+    "declineTitle": "{name} को अस्वीकार करें",
+    "declineThisRequest": "इस अनुरोध को अस्वीकार करें",
+    "replyPlaceholder": "जवाब (वैकल्पिक)",
+    "requested": "{ago} अनुरोध किया · {expiry}",
+    "cancelRequest": "अनुरोध रद्द करें",
+    "askTitle": "{name} से यह ड्राफ़्ट माँगें",
+    "whyPlaceholder": "आपको यह क्यों चाहिए (वैकल्पिक)",
+    "sendRequest": "अनुरोध भेजें",
+    "expiry": {
+      "expired": "समय समाप्त",
+      "minutes": "{count} मिनट में समाप्त",
+      "hours": "{count} घंटे में समाप्त"
     }
   }
 }

@@ -435,7 +435,11 @@
       "nobodyHolds": "ఈ డ్రాఫ్ట్ ఎవరి దగ్గరా లేదు — బదులుగా క్లెయిమ్ చేయండి",
       "deleteFailed": "డ్రాఫ్ట్‌ను తొలగించలేకపోయాం",
       "invalidHeartbeat": "చెల్లని heartbeat",
-      "invalidType": "చెల్లని రకం"
+      "invalidType": "చెల్లని రకం",
+      "alreadyAsked": "మీరు ఈ డ్రాఫ్ట్‌ను ఇప్పటికే అడిగారు",
+      "requestNotFound": "అభ్యర్థన కనబడలేదు",
+      "notYourRequest": "ఈ అభ్యర్థనకు సమాధానం ఇవ్వడం మీ పని కాదు",
+      "requestNotPending": "ఈ అభ్యర్థన ఇక పెండింగ్‌లో లేదు"
     },
     "drive": {
       "documentUnavailable": "డాక్యుమెంట్ అందుబాటులో లేదు",
@@ -615,7 +619,8 @@
       "inflationPricing": "ద్రవ్యోల్బణ ధరలు",
       "proposedTools": "ప్రతిపాదిత టూల్స్",
       "homepage": "హోమ్‌పేజీ",
-      "glossary": "పదకోశం"
+      "glossary": "పదకోశం",
+      "myDrafts": "నా డ్రాఫ్ట్‌లు"
     },
     "groups": {
       "overview": "ఓవర్‌వ్యూ",
@@ -1023,7 +1028,12 @@
     "justNow": "ఇప్పుడే",
     "minutesAgo": "{count} ని. క్రితం",
     "hoursAgo": "{count} గం. క్రితం",
-    "daysAgo": "{count} రో. క్రితం"
+    "daysAgo": "{count} రో. క్రితం",
+    "handedOver": "అప్పగించారు",
+    "declined": "తిరస్కరించారు",
+    "failed": "విఫలమైంది",
+    "saving": "సేవ్ అవుతోంది…",
+    "myDrafts": "నా డ్రాఫ్ట్‌లు, అభ్యర్థనలు"
   },
   "agent": {
     "assistant": "అడ్మిన్ అసిస్టెంట్",
@@ -1281,7 +1291,10 @@
       "lockFailed": "డ్రాఫ్ట్ లాక్‌ను అప్‌డేట్ చేయలేకపోయాం",
       "asked": "ఈ డ్రాఫ్ట్ కోసం {name} ను అడిగారు",
       "theHolder": "ప్రస్తుతం దీన్ని పట్టుకున్నవారు",
-      "reasonRequired": "చేతిలోకి తీసుకోవడానికి కారణం చెప్పండి"
+      "reasonRequired": "చేతిలోకి తీసుకోవడానికి కారణం చెప్పండి",
+      "noteLabel": "కలిగి ఉన్నవారికి గమనిక",
+      "notePlaceholder": "ఎందుకు కావాలి (ఐచ్ఛికం)",
+      "sendRequest": "అభ్యర్థనను పంపండి"
     },
     "row": {
       "applyConfirm": "\"{name}\" కోసం ఉంచిన అన్ని మార్పులను లైవ్ {entity} కు వర్తింపజేయాలా?",
@@ -1372,6 +1385,23 @@
       "someone": "ఎవరో",
       "editedBy": "{name} సవరిస్తున్నారు",
       "resume": "కొనసాగించండి"
+    },
+    "mine": {
+      "askedOfYou": "మిమ్మల్ని అడిగినవి",
+      "yourRequests": "మీ అభ్యర్థనలు",
+      "youHold": "మీ దగ్గర ఉన్న డ్రాఫ్ట్‌లు",
+      "loading": "లోడ్ అవుతోంది…",
+      "noneWaiting": "మీ దగ్గర ఉన్న డ్రాఫ్ట్ కోసం ఎవరూ ఎదురుచూడటం లేదు.",
+      "notAsked": "మీరు ఏ డ్రాఫ్ట్‌ను అడగలేదు. వేరొకరు సవరిస్తున్న డ్రాఫ్ట్‌పై “యాక్సెస్ కోరండి” ఉపయోగించండి.",
+      "draftFallback": "డ్రాఫ్ట్",
+      "loadFailed": "అభ్యర్థనలను లోడ్ చేయలేకపోయాం",
+      "updateFailed": "అభ్యర్థనను అప్‌డేట్ చేయలేకపోయాం",
+      "askedRow": "<b>{name}</b> {ago} అడిగారు · {expiry}",
+      "sentPending": "<b>{name}</b> ను {ago} అడిగారు · {expiry}",
+      "sentAnswered": "<b>{name}</b> ను {ago} అడిగారు · {answered} సమాధానం వచ్చింది",
+      "sentPlain": "<b>{name}</b> ను {ago} అడిగారు",
+      "you": "మీరు: “{message}”",
+      "replyFallback": "ప్రత్యుత్తరం"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} డ్రాఫ్ట్‌ను విడుదల చేశారు",
         "handedOver": "{entity} డ్రాఫ్ట్ అప్పగించారు: {owner}",
         "tookOver": "{entity} డ్రాఫ్ట్‌ను స్వాధీనం చేసుకున్నారు",
-        "requested": "{entity} డ్రాఫ్ట్ కోసం అభ్యర్థించారు ({owner})"
+        "requested": "{entity} డ్రాఫ్ట్ కోసం అభ్యర్థించారు ({owner})",
+        "requestApproved": "అభ్యర్థన మేరకు {entity} డ్రాఫ్ట్‌ను {owner} కు అప్పగించారు",
+        "requestDeclined": "{entity} డ్రాఫ్ట్ కోసం {owner} అభ్యర్థనను తిరస్కరించారు",
+        "requestCancelled": "{owner} యొక్క {entity} డ్రాఫ్ట్ కోసం అభ్యర్థనను ఉపసంహరించారు",
+        "requestExpired": "{entity} డ్రాఫ్ట్ కోసం {owner} అభ్యర్థన గడువు ముగిసింది"
       },
       "signIn": {
         "failed": "{surface}కు సైన్-ఇన్ సమయంలో {factor} విఫలమైంది",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count} చెక్అవుట్‌లు ప్రారంభమయ్యాయి కానీ ఎప్పుడూ అధీకృతం కాలేదు} other {{count} చెక్అవుట్‌లు ప్రారంభమయ్యాయి కానీ ఎప్పుడూ అధీకృతం కాలేదు}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "నా డ్రాఫ్ట్‌లు",
+    "description": "మీ దగ్గర ఉన్న డ్రాఫ్ట్‌లు, డ్రాఫ్ట్‌ను అప్పగించమని అడిగే అభ్యర్థనలు"
   }
 }

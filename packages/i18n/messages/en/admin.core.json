@@ -619,7 +619,8 @@
       "inflationPricing": "Inflation pricing",
       "proposedTools": "Proposed tools",
       "homepage": "Homepage",
-      "glossary": "Glossary"
+      "glossary": "Glossary",
+      "myDrafts": "My drafts"
     },
     "groups": {
       "overview": "Overview",
@@ -1027,7 +1028,12 @@
     "justNow": "just now",
     "minutesAgo": "{count}m ago",
     "hoursAgo": "{count}h ago",
-    "daysAgo": "{count}d ago"
+    "daysAgo": "{count}d ago",
+    "handedOver": "Handed over",
+    "declined": "Declined",
+    "failed": "Failed",
+    "saving": "Saving…",
+    "myDrafts": "My drafts and requests"
   },
   "agent": {
     "assistant": "Admin Assistant",
@@ -1285,7 +1291,10 @@
       "lockFailed": "Could not update the draft lock",
       "asked": "Asked {name} for this draft",
       "theHolder": "the holder",
-      "reasonRequired": "Give a reason for taking over"
+      "reasonRequired": "Give a reason for taking over",
+      "noteLabel": "Note for the holder",
+      "notePlaceholder": "Why you need it (optional)",
+      "sendRequest": "Send request"
     },
     "row": {
       "applyConfirm": "Apply all staged changes for \"{name}\" to the live {entity}?",
@@ -1376,6 +1385,23 @@
       "someone": "someone",
       "editedBy": "being edited by {name}",
       "resume": "Resume"
+    },
+    "mine": {
+      "askedOfYou": "Asked of you",
+      "yourRequests": "Your requests",
+      "youHold": "Drafts you hold",
+      "loading": "Loading…",
+      "noneWaiting": "No one is waiting on a draft you hold.",
+      "notAsked": "You have not asked for a draft. Use Request access on a draft someone else is editing.",
+      "draftFallback": "Draft",
+      "loadFailed": "Could not load requests",
+      "updateFailed": "Could not update the request",
+      "askedRow": "<b>{name}</b> asked {ago} · {expiry}",
+      "sentPending": "Asked <b>{name}</b> {ago} · {expiry}",
+      "sentAnswered": "Asked <b>{name}</b> {ago} · answered {answered}",
+      "sentPlain": "Asked <b>{name}</b> {ago}",
+      "you": "You: “{message}”",
+      "replyFallback": "Reply"
     }
   },
   "changeLog": {
@@ -2065,7 +2091,11 @@
         "released": "Released {entity} draft",
         "handedOver": "Handed {entity} draft to {owner}",
         "tookOver": "Took over {entity} draft",
-        "requested": "Requested {owner}'s {entity} draft"
+        "requested": "Requested {owner}'s {entity} draft",
+        "requestApproved": "Handed {entity} draft to {owner} on request",
+        "requestDeclined": "Declined {owner}'s request for the {entity} draft",
+        "requestCancelled": "Withdrew the request for {owner}'s {entity} draft",
+        "requestExpired": "{owner}'s request for the {entity} draft expired"
       },
       "signIn": {
         "failed": "Failed {factor} at sign-in to {surface}",
@@ -7331,5 +7361,9 @@
         "title": "{count, plural, one {{count} checkout started but never authorised} other {{count} checkouts started but never authorised}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "My drafts",
+    "description": "Drafts you hold, and requests to hand one over"
   }
 }

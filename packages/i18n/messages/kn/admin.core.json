@@ -435,7 +435,11 @@
       "nobodyHolds": "ಈ ಡ್ರಾಫ್ಟ್ ಯಾರ ಬಳಿಯೂ ಇಲ್ಲ — ಬದಲಿಗೆ ನೀವೇ ಪಡೆದುಕೊಳ್ಳಿ",
       "deleteFailed": "ಡ್ರಾಫ್ಟ್ ಅಳಿಸಲಾಗಲಿಲ್ಲ",
       "invalidHeartbeat": "ಅಮಾನ್ಯ heartbeat",
-      "invalidType": "ಅಮಾನ್ಯ ಪ್ರಕಾರ"
+      "invalidType": "ಅಮಾನ್ಯ ಪ್ರಕಾರ",
+      "alreadyAsked": "ನೀವು ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಈಗಾಗಲೇ ಕೇಳಿದ್ದೀರಿ",
+      "requestNotFound": "ವಿನಂತಿ ಸಿಗಲಿಲ್ಲ",
+      "notYourRequest": "ಈ ವಿನಂತಿಗೆ ಉತ್ತರಿಸುವುದು ನಿಮ್ಮ ಕೆಲಸವಲ್ಲ",
+      "requestNotPending": "ಈ ವಿನಂತಿ ಇನ್ನು ಬಾಕಿ ಇಲ್ಲ"
     },
     "drive": {
       "documentUnavailable": "ಡಾಕ್ಯುಮೆಂಟ್ ಲಭ್ಯವಿಲ್ಲ",
@@ -615,7 +619,8 @@
       "inflationPricing": "ಹಣದುಬ್ಬರ ಬೆಲೆ ನಿಗದಿ",
       "proposedTools": "ಪ್ರಸ್ತಾವಿತ ಟೂಲ್‌ಗಳು",
       "homepage": "ಮುಖಪುಟ",
-      "glossary": "ಪದಕೋಶ"
+      "glossary": "ಪದಕೋಶ",
+      "myDrafts": "ನನ್ನ ಡ್ರಾಫ್ಟ್‌ಗಳು"
     },
     "groups": {
       "overview": "ಅವಲೋಕನ",
@@ -1023,7 +1028,12 @@
     "justNow": "ಈಗಷ್ಟೇ",
     "minutesAgo": "{count} ನಿ. ಹಿಂದೆ",
     "hoursAgo": "{count} ಗಂ. ಹಿಂದೆ",
-    "daysAgo": "{count} ದಿ. ಹಿಂದೆ"
+    "daysAgo": "{count} ದಿ. ಹಿಂದೆ",
+    "handedOver": "ಹಸ್ತಾಂತರಿಸಲಾಗಿದೆ",
+    "declined": "ನಿರಾಕರಿಸಲಾಗಿದೆ",
+    "failed": "ವಿಫಲವಾಯಿತು",
+    "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+    "myDrafts": "ನನ್ನ ಡ್ರಾಫ್ಟ್‌ಗಳು ಮತ್ತು ವಿನಂತಿಗಳು"
   },
   "agent": {
     "assistant": "ಅಡ್ಮಿನ್ ಸಹಾಯಕ",
@@ -1281,7 +1291,10 @@
       "lockFailed": "ಡ್ರಾಫ್ಟ್ ಲಾಕ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
       "asked": "ಈ ಡ್ರಾಫ್ಟ್ ಅನ್ನು {name} ಬಳಿ ಕೇಳಲಾಗಿದೆ",
       "theHolder": "ಹೊಂದಿರುವವರ",
-      "reasonRequired": "ವಹಿಸಿಕೊಳ್ಳಲು ಕಾರಣ ನೀಡಿ"
+      "reasonRequired": "ವಹಿಸಿಕೊಳ್ಳಲು ಕಾರಣ ನೀಡಿ",
+      "noteLabel": "ಹೊಂದಿರುವವರಿಗೆ ಟಿಪ್ಪಣಿ",
+      "notePlaceholder": "ಇದು ಏಕೆ ಬೇಕು (ಐಚ್ಛಿಕ)",
+      "sendRequest": "ವಿನಂತಿ ಕಳುಹಿಸಿ"
     },
     "row": {
       "applyConfirm": "\"{name}\" ಗಾಗಿ ಸ್ಟೇಜ್ ಮಾಡಿದ ಎಲ್ಲಾ ಬದಲಾವಣೆಗಳನ್ನು ಲೈವ್ {entity} ಗೆ ಅನ್ವಯಿಸಬೇಕೇ?",
@@ -1372,6 +1385,23 @@
       "someone": "ಯಾರೋ",
       "editedBy": "{name} ಸಂಪಾದಿಸುತ್ತಿದ್ದಾರೆ",
       "resume": "ಮುಂದುವರಿಸಿ"
+    },
+    "mine": {
+      "askedOfYou": "ನಿಮ್ಮಲ್ಲಿ ಕೇಳಿದ್ದು",
+      "yourRequests": "ನಿಮ್ಮ ವಿನಂತಿಗಳು",
+      "youHold": "ನಿಮ್ಮ ಬಳಿ ಇರುವ ಡ್ರಾಫ್ಟ್‌ಗಳು",
+      "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+      "noneWaiting": "ನಿಮ್ಮ ಬಳಿ ಇರುವ ಯಾವುದೇ ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ ಯಾರೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+      "notAsked": "ನೀವು ಯಾವುದೇ ಡ್ರಾಫ್ಟ್ ಕೇಳಿಲ್ಲ. ಬೇರೆಯವರು ಸಂಪಾದಿಸುತ್ತಿರುವ ಡ್ರಾಫ್ಟ್‌ನಲ್ಲಿ “ಪ್ರವೇಶ ಕೋರಿ” ಬಳಸಿ.",
+      "draftFallback": "ಡ್ರಾಫ್ಟ್",
+      "loadFailed": "ವಿನಂತಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+      "updateFailed": "ವಿನಂತಿಯನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
+      "askedRow": "<b>{name}</b> {ago} ಕೇಳಿದ್ದಾರೆ · {expiry}",
+      "sentPending": "<b>{name}</b> ಅವರನ್ನು {ago} ಕೇಳಲಾಗಿದೆ · {expiry}",
+      "sentAnswered": "<b>{name}</b> ಅವರನ್ನು {ago} ಕೇಳಲಾಗಿದೆ · {answered} ಉತ್ತರ ಬಂದಿದೆ",
+      "sentPlain": "<b>{name}</b> ಅವರನ್ನು {ago} ಕೇಳಲಾಗಿದೆ",
+      "you": "ನೀವು: “{message}”",
+      "replyFallback": "ಉತ್ತರ"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} ಡ್ರಾಫ್ಟ್ ಬಿಡುಗಡೆ ಮಾಡಲಾಯಿತು",
         "handedOver": "{entity} ಡ್ರಾಫ್ಟ್ ಹಸ್ತಾಂತರಿಸಲಾಯಿತು: {owner}",
         "tookOver": "{entity} ಡ್ರಾಫ್ಟ್ ಅನ್ನು ವಹಿಸಿಕೊಂಡರು",
-        "requested": "{entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ ವಿನಂತಿಸಿದರು ({owner})"
+        "requested": "{entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ ವಿನಂತಿಸಿದರು ({owner})",
+        "requestApproved": "ವಿನಂತಿಯ ಮೇರೆಗೆ {entity} ಡ್ರಾಫ್ಟ್ ಅನ್ನು {owner} ಅವರಿಗೆ ಹಸ್ತಾಂತರಿಸಲಾಯಿತು",
+        "requestDeclined": "{entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ {owner} ಅವರ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಯಿತು",
+        "requestCancelled": "{owner} ಅವರ {entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿನ ವಿನಂತಿಯನ್ನು ಹಿಂಪಡೆಯಲಾಯಿತು",
+        "requestExpired": "{entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ {owner} ಅವರ ವಿನಂತಿಯ ಅವಧಿ ಮುಗಿಯಿತು"
       },
       "signIn": {
         "failed": "{surface} ಗೆ ಸೈನ್-ಇನ್ ಮಾಡುವಾಗ {factor} ವಿಫಲವಾಯಿತು",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count} ಚೆಕ್‌ಔಟ್‌ಗಳು ಪ್ರಾರಂಭವಾದವು ಆದರೆ ಎಂದಿಗೂ ಅಧಿಕೃತಗೊಳ್ಳಲಿಲ್ಲ} other {{count} ಚೆಕ್‌ಔಟ್‌ಗಳು ಪ್ರಾರಂಭವಾದವು ಆದರೆ ಎಂದಿಗೂ ಅಧಿಕೃತಗೊಳ್ಳಲಿಲ್ಲ}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "ನನ್ನ ಡ್ರಾಫ್ಟ್‌ಗಳು",
+    "description": "ನಿಮ್ಮ ಬಳಿ ಇರುವ ಡ್ರಾಫ್ಟ್‌ಗಳು ಮತ್ತು ಡ್ರಾಫ್ಟ್ ಹಸ್ತಾಂತರಿಸುವ ವಿನಂತಿಗಳು"
   }
 }

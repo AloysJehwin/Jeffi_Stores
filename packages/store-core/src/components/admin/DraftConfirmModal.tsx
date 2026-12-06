@@ -274,8 +274,8 @@ export default function DraftConfirmModal({
                     rows={3}
                     maxLength={500}
                     autoFocus
-                    aria-label="Note for the holder"
-                    placeholder="Why you need it (optional)"
+                    aria-label={t('drafts.confirm.noteLabel')}
+                    placeholder={t('drafts.confirm.notePlaceholder')}
                     className="w-full resize-none rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted"
                   />
                   <div className="flex justify-end">
@@ -284,7 +284,7 @@ export default function DraftConfirmModal({
                       disabled={loading}
                       className="control-md whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
                     >
-                      Send request
+                      {t('drafts.confirm.sendRequest')}
                     </button>
                   </div>
                 </div>

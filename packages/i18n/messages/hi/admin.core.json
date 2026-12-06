@@ -435,7 +435,11 @@
       "nobodyHolds": "यह ड्राफ़्ट किसी के पास नहीं है — इसे खुद ले लें",
       "deleteFailed": "ड्राफ़्ट मिटाया नहीं जा सका",
       "invalidHeartbeat": "अमान्य heartbeat",
-      "invalidType": "अमान्य प्रकार"
+      "invalidType": "अमान्य प्रकार",
+      "alreadyAsked": "आप यह ड्राफ़्ट पहले ही माँग चुके हैं",
+      "requestNotFound": "अनुरोध नहीं मिला",
+      "notYourRequest": "इस अनुरोध का जवाब देना आपका काम नहीं है",
+      "requestNotPending": "यह अनुरोध अब लंबित नहीं है"
     },
     "drive": {
       "documentUnavailable": "डॉक्यूमेंट उपलब्ध नहीं है",
@@ -615,7 +619,8 @@
       "inflationPricing": "महंगाई प्राइसिंग",
       "proposedTools": "प्रस्तावित टूल",
       "homepage": "होमपेज",
-      "glossary": "शब्दावली"
+      "glossary": "शब्दावली",
+      "myDrafts": "मेरे ड्राफ़्ट"
     },
     "groups": {
       "overview": "ओवरव्यू",
@@ -1023,7 +1028,12 @@
     "justNow": "अभी-अभी",
     "minutesAgo": "{count} मिनट पहले",
     "hoursAgo": "{count} घंटे पहले",
-    "daysAgo": "{count} दिन पहले"
+    "daysAgo": "{count} दिन पहले",
+    "handedOver": "सौंप दिया गया",
+    "declined": "अस्वीकार किया गया",
+    "failed": "विफल",
+    "saving": "सहेजा जा रहा है…",
+    "myDrafts": "मेरे ड्राफ़्ट और अनुरोध"
   },
   "agent": {
     "assistant": "एडमिन असिस्टेंट",
@@ -1281,7 +1291,10 @@
       "lockFailed": "ड्राफ़्ट लॉक अपडेट नहीं हो सका",
       "asked": "{name} से यह ड्राफ़्ट माँगा गया",
       "theHolder": "ड्राफ़्ट रखने वाले",
-      "reasonRequired": "अपने हाथ में लेने का कारण बताएँ"
+      "reasonRequired": "अपने हाथ में लेने का कारण बताएँ",
+      "noteLabel": "धारक के लिए नोट",
+      "notePlaceholder": "आपको यह क्यों चाहिए (वैकल्पिक)",
+      "sendRequest": "अनुरोध भेजें"
     },
     "row": {
       "applyConfirm": "\"{name}\" के सभी रखे गए बदलाव लाइव {entity} पर लागू करें?",
@@ -1372,6 +1385,23 @@
       "someone": "किसी",
       "editedBy": "{name} संपादित कर रहे हैं",
       "resume": "जारी रखें"
+    },
+    "mine": {
+      "askedOfYou": "आपसे माँगे गए",
+      "yourRequests": "आपके अनुरोध",
+      "youHold": "आपके पास के ड्राफ़्ट",
+      "loading": "लोड हो रहा है…",
+      "noneWaiting": "आपके पास के किसी ड्राफ़्ट के लिए कोई इंतज़ार नहीं कर रहा।",
+      "notAsked": "आपने कोई ड्राफ़्ट नहीं माँगा है। जिस ड्राफ़्ट को कोई और संपादित कर रहा हो, उस पर “एक्सेस माँगें” का उपयोग करें।",
+      "draftFallback": "ड्राफ़्ट",
+      "loadFailed": "अनुरोध लोड नहीं हो सके",
+      "updateFailed": "अनुरोध अपडेट नहीं हो सका",
+      "askedRow": "<b>{name}</b> ने {ago} माँगा · {expiry}",
+      "sentPending": "<b>{name}</b> से {ago} माँगा · {expiry}",
+      "sentAnswered": "<b>{name}</b> से {ago} माँगा · {answered} जवाब मिला",
+      "sentPlain": "<b>{name}</b> से {ago} माँगा",
+      "you": "आप: “{message}”",
+      "replyFallback": "जवाब"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} ड्राफ़्ट छोड़ा",
         "handedOver": "{entity} ड्राफ़्ट {owner} को सौंपा",
         "tookOver": "{entity} ड्राफ़्ट अपने हाथ में लिया",
-        "requested": "{entity} ड्राफ़्ट के लिए अनुरोध किया ({owner} का)"
+        "requested": "{entity} ड्राफ़्ट के लिए अनुरोध किया ({owner} का)",
+        "requestApproved": "{entity} ड्राफ़्ट अनुरोध पर {owner} को सौंपा",
+        "requestDeclined": "{entity} ड्राफ़्ट के लिए {owner} का अनुरोध अस्वीकार किया",
+        "requestCancelled": "{owner} के {entity} ड्राफ़्ट के लिए अनुरोध वापस लिया",
+        "requestExpired": "{entity} ड्राफ़्ट के लिए {owner} के अनुरोध की समय सीमा समाप्त हो गई"
       },
       "signIn": {
         "failed": "{surface} में साइन-इन पर {factor} विफल रहा",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count} चेकआउट शुरू हुए पर कभी अधिकृत नहीं हुए} other {{count} चेकआउट शुरू हुए पर कभी अधिकृत नहीं हुए}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "मेरे ड्राफ़्ट",
+    "description": "आपके पास के ड्राफ़्ट, और किसी ड्राफ़्ट को सौंपने के अनुरोध"
   }
 }

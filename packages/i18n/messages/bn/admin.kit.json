@@ -177,7 +177,39 @@
     "ownerLostAccess": "{name} আর এই ড্রাফট সম্পাদনা করতে পারেন না।",
     "theEditor": "সম্পাদক",
     "noEditor": "কেউ এই ড্রাফট সম্পাদনা করছেন না।",
-    "unsaved": "আপনার শেষ সেভ না করা পরিবর্তনগুলো সেভ হয়নি — <btn>সেগুলো কপি করুন</btn>"
+    "unsaved": "আপনার শেষ সেভ না করা পরিবর্তনগুলো সেভ হয়নি — <btn>সেগুলো কপি করুন</btn>",
+    "mineWithRequests": "আপনি এই ড্রাফট সম্পাদনা করছেন · {count, plural, one {{count}টি অনুরোধ} other {{count}টি অনুরোধ}}",
+    "closedToast": "{name} এই ড্রাফট {reason}",
+    "closedSummary": "{name} এই ড্রাফট {reason} · {ago}",
+    "closedReason": {
+      "published": "প্রকাশ করেছেন",
+      "discarded": "বাতিল করেছেন",
+      "finalized": "চূড়ান্ত করেছেন",
+      "sent": "পাঠিয়েছেন",
+      "converted": "রূপান্তর করেছেন",
+      "deleted": "মুছে দিয়েছেন",
+      "other": "বন্ধ করেছেন"
+    },
+    "tookOverToast": "{name} এই ড্রাফট নিজের দখলে নিয়েছেন",
+    "tookOverReasonToast": "{name} এই ড্রাফট নিজের দখলে নিয়েছেন: {reason}",
+    "nowHolds": "এই ড্রাফট এখন {name}-এর কাছে",
+    "lostHold": "এই ড্রাফট আর আপনার কাছে নেই",
+    "released": "ড্রাফট ছেড়ে দেওয়া হয়েছে",
+    "handedOver": "ড্রাফট হস্তান্তর করা হয়েছে",
+    "nowHold": "এই ড্রাফট এখন আপনার কাছে",
+    "lockFailed": "ড্রাফট লক আপডেট করা যায়নি",
+    "networkError": "নেটওয়ার্ক ত্রুটি",
+    "askedToast": "{name} এই ড্রাফট চেয়েছেন",
+    "askedToastWithNote": "{name} এই ড্রাফট চেয়েছেন: “{note}”",
+    "requestSent": "{name}-এর কাছে এই ড্রাফট চাওয়া হয়েছে",
+    "handedTo": "ড্রাফট {name}-কে হস্তান্তর করা হয়েছে",
+    "declined": "অনুরোধ প্রত্যাখ্যান করা হয়েছে",
+    "withdrawn": "অনুরোধ প্রত্যাহার করা হয়েছে",
+    "deleted": "ড্রাফট মুছে ফেলা হয়েছে",
+    "unclaimed": "কারও দখলে নেই এমন ড্রাফট",
+    "draftBy": "{name}-এর ড্রাফট · {ago} শুরু হয়েছে",
+    "someone": "কেউ",
+    "anOwner": "একজন মালিক"
   },
   "form": {
     "show": "দেখান",
@@ -1200,6 +1232,38 @@
       "refunded": "রিফান্ড হয়েছে",
       "cancelled": "বাতিল",
       "completed": "সম্পন্ন"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "একটি নোট যোগ করুন (ঐচ্ছিক)",
+    "cancel": "বাতিল করুন",
+    "sending": "পাঠানো হচ্ছে…",
+    "status": {
+      "pending": "অপেক্ষমাণ",
+      "approved": "অনুমোদিত",
+      "declined": "প্রত্যাখ্যাত",
+      "cancelled": "প্রত্যাহার করা হয়েছে",
+      "expired": "মেয়াদ শেষ",
+      "superseded": "বন্ধ"
+    },
+    "anAdmin": "একজন অ্যাডমিন",
+    "theHolder": "যাঁর কাছে আছে",
+    "asked": "<b>{name}</b> এই ড্রাফট চেয়েছেন · {ago}",
+    "approve": "অনুমোদন করুন",
+    "approveHint": "আপনার পরিবর্তন সেভ করে, তারপর ড্রাফট হস্তান্তর করে",
+    "decline": "প্রত্যাখ্যান করুন",
+    "declineTitle": "{name}-কে প্রত্যাখ্যান করুন",
+    "declineThisRequest": "এই অনুরোধ প্রত্যাখ্যান করুন",
+    "replyPlaceholder": "উত্তর (ঐচ্ছিক)",
+    "requested": "{ago} অনুরোধ করা হয়েছে · {expiry}",
+    "cancelRequest": "অনুরোধ বাতিল করুন",
+    "askTitle": "{name}-এর কাছে এই ড্রাফট চান",
+    "whyPlaceholder": "কেন দরকার (ঐচ্ছিক)",
+    "sendRequest": "অনুরোধ পাঠান",
+    "expiry": {
+      "expired": "মেয়াদ শেষ",
+      "minutes": "{count} মিনিটে মেয়াদ শেষ",
+      "hours": "{count} ঘণ্টায় মেয়াদ শেষ"
     }
   }
 }

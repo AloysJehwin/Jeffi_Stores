@@ -76,6 +76,7 @@ export async function requestDraft(actor: RequestActor, type: DraftResourceType,
     entityType: type,
     entityId: id,
     summary: `Requested ${req.holderName ?? 'the holder'}'s ${entityLabel(type)} draft`,
+    i18n: { key: 'draft.requested', params: { owner: req.holderName } },
     metadata: { requestId: req.id, holderId: req.holderId, message: req.message },
     request: request as any,
   })
@@ -117,6 +118,7 @@ export async function decideDraftRequest(actor: RequestActor, requestId: string,
       decision === 'approve'
         ? `Handed the ${entityLabel(req.resourceType)} draft to ${req.requesterName ?? 'another admin'} on request`
         : `Declined ${req.requesterName ?? 'an admin'}'s request for the ${entityLabel(req.resourceType)} draft`,
+    i18n: { key: decision === 'approve' ? 'draft.requestApproved' : 'draft.requestDeclined', params: { owner: req.requesterName } },
     metadata: { requestId: req.id, requesterId: req.requesterId, response: req.response, epoch: res.lock?.lock?.epoch ?? null },
     request: request as any,
   })
@@ -134,6 +136,7 @@ export async function cancelDraftRequest(actor: RequestActor, requestId: string,
     entityType: req.resourceType,
     entityId: req.resourceId,
     summary: `Withdrew the request for ${req.holderName ?? 'the holder'}'s ${entityLabel(req.resourceType)} draft`,
+    i18n: { key: 'draft.requestCancelled', params: { owner: req.holderName } },
     metadata: { requestId: req.id },
     request: request as any,
   })
@@ -223,6 +226,7 @@ export async function settleDraftRequests(): Promise<number> {
         entityType: r.resourceType,
         entityId: r.resourceId,
         summary: `${r.requesterName ?? 'An admin'}'s request for the ${entityLabel(r.resourceType)} draft expired`,
+        i18n: { key: 'draft.requestExpired', params: { owner: r.requesterName } },
         metadata: { requestId: r.id, requesterId: r.requesterId, holderId: r.holderId },
       })
     } else {

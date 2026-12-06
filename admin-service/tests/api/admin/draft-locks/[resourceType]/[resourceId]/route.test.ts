@@ -215,7 +215,7 @@ describe('draft-locks/[resourceType]/[resourceId]', () => {
       vi.mocked(reqs.requestDraft).mockRejectedValueOnce(reqErr('ALREADY_PENDING', 409, { id: RID }))
       let res = await POST(req('POST', { action: 'request_access' }), ctx())
       expect(res.status).toBe(409)
-      expect(await res.json()).toMatchObject({ draftExists: true, me: 'a1', code: 'ALREADY_PENDING', request: { id: RID }, error: 'ALREADY_PENDING' })
+      expect(await res.json()).toMatchObject({ draftExists: true, me: 'a1', code: 'ALREADY_PENDING', request: { id: RID }, error: 'You already asked for this draft' })
       vi.mocked(reqs.getDraftRequest).mockResolvedValue({ id: RID, resourceType: 'product', resourceId: ID } as any)
       vi.mocked(reqs.decideDraftRequest).mockRejectedValueOnce(reqErr('FORBIDDEN', 403))
       res = await POST(req('POST', { action: 'approve', requestId: RID }), ctx())

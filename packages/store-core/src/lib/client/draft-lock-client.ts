@@ -77,7 +77,7 @@ export const NO_REQUESTS: DraftRequestsView = { incoming: [], mine: null }
 
 export type DraftRequestAction = 'approve' | 'decline' | 'cancel_request'
 
-/** Answer or withdraw a request away from its editor (bell, My drafts). Approve saves open editors first. */
+/** Answer or withdraw a request away from its editor (bell, My drafts). Approve saves open editors first. `error` is the server's text; none on a network failure, so the caller shows its own. */
 export async function actOnDraftRequest(
   req: Pick<DraftRequestView, 'id' | 'resourceType' | 'resourceId'>,
   action: DraftRequestAction,
@@ -92,19 +92,19 @@ export async function actOnDraftRequest(
     })
     if (r.ok) return { ok: true }
     const data = await r.json().catch(() => ({}))
-    return { ok: false, error: data.error || 'Could not update the request' }
+    return { ok: false, error: data.error || undefined }
   } catch {
-    return { ok: false, error: 'Network error' }
+    return { ok: false }
   }
 }
 
-/** "expires in 5h" for a pending request. */
-export function expiresIn(iso: string | null | undefined): string {
+/** "expires in 5h" for a pending request. `t` is the admin.kit translator. */
+export function expiresIn(iso: string | null | undefined, t: (key: string, values?: Record<string, number>) => string): string {
   if (!iso) return ''
   const s = (new Date(iso).getTime() - Date.now()) / 1000
-  if (s <= 0) return 'expired'
-  if (s < 3600) return `expires in ${Math.max(1, Math.floor(s / 60))}m`
-  return `expires in ${Math.floor(s / 3600)}h`
+  if (s <= 0) return t('draftRequest.expiry.expired')
+  if (s < 3600) return t('draftRequest.expiry.minutes', { count: Math.max(1, Math.floor(s / 60)) })
+  return t('draftRequest.expiry.hours', { count: Math.floor(s / 3600) })
 }
 
 const epochs = new Map<string, number>()

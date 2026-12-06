@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { expiresIn, timeAgo, type DraftRequestStatus, type DraftRequestView } from '@/lib/client/draft-lock-client'
 import { badgeCls, type Tone } from './tones'
 import { TextArea } from './form'
@@ -36,7 +37,8 @@ export const NOTE_PANEL_ATTR = 'data-note-panel'
  * A button with an attached panel: an optional note (500 chars) and a submit. The panel is
  * fixed to the button through a portal, so a scrolling table or the bell does not clip it.
  */
-export function NoteDropdown({ label, title, placeholder = 'Add a note (optional)', submitLabel, onSubmit, disabled, size = 'md', tone = 'ghost', align = 'right' }: NoteDropdownProps) {
+export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit, disabled, size = 'md', tone = 'ghost', align = 'right' }: NoteDropdownProps) {
+  const t = useTranslations('admin.kit')
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
@@ -123,7 +125,7 @@ export function NoteDropdown({ label, title, placeholder = 'Add a note (optional
               rows={3}
               maxLength={500}
               autoFocus
-              placeholder={placeholder}
+              placeholder={placeholder ?? t('draftRequest.notePlaceholder')}
               aria-label={title ?? label}
               onKeyDown={e => {
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void send()
@@ -132,10 +134,10 @@ export function NoteDropdown({ label, title, placeholder = 'Add a note (optional
             />
             <div className="flex items-center justify-end gap-2">
               <button type="button" className={ghostCls('sm')} onClick={() => setPos(null)}>
-                Cancel
+                {t('draftRequest.cancel')}
               </button>
               <button type="button" className={accentCls('sm')} disabled={sending || disabled} onClick={() => void send()}>
-                {sending ? 'Sending…' : (submitLabel ?? label)}
+                {sending ? t('draftRequest.sending') : (submitLabel ?? label)}
               </button>
             </div>
           </div>,
@@ -145,18 +147,19 @@ export function NoteDropdown({ label, title, placeholder = 'Add a note (optional
   )
 }
 
-const STATUS: Record<DraftRequestStatus, [string, Tone]> = {
-  pending: ['Pending', 'amber'],
-  approved: ['Approved', 'green'],
-  declined: ['Declined', 'red'],
-  cancelled: ['Withdrawn', 'muted'],
-  expired: ['Expired', 'muted'],
-  superseded: ['Closed', 'muted'],
+const STATUS_TONE: Record<DraftRequestStatus, Tone> = {
+  pending: 'amber',
+  approved: 'green',
+  declined: 'red',
+  cancelled: 'muted',
+  expired: 'muted',
+  superseded: 'muted',
 }
 
 export function DraftRequestStatusBadge({ status }: { status: DraftRequestStatus }) {
-  const [label, tone] = STATUS[status] ?? STATUS.pending
-  return <span className={badgeCls(tone)}>{label}</span>
+  const t = useTranslations('admin.kit')
+  const known = status in STATUS_TONE ? status : 'pending'
+  return <span className={badgeCls(STATUS_TONE[known])}>{t(`draftRequest.status.${known}`)}</span> // i18n-keys: admin.kit.draftRequest.status.*
 }
 
 export interface IncomingRequestsProps {
@@ -169,24 +172,29 @@ export interface IncomingRequestsProps {
 
 /** The holder's pending requests, each with Approve (saves and hands over) and Decline (optional reply). */
 export function IncomingRequests({ requests, busy, onApprove, onDecline, size = 'md' }: IncomingRequestsProps) {
+  const t = useTranslations('admin.kit')
   if (!requests.length) return null
   return (
     <ul className="space-y-2">
       {requests.map(r => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 text-foreground-secondary">
-            <span className="font-semibold text-foreground">{r.requesterName ?? 'An admin'}</span> asked for this draft · {timeAgo(r.createdAt)}
-            <span className="text-foreground-muted"> · {expiresIn(r.expiresAt)}</span>
+            {t.rich('draftRequest.asked', {
+              name: r.requesterName ?? t('draftRequest.anAdmin'),
+              ago: timeAgo(r.createdAt),
+              b: c => <span className="font-semibold text-foreground">{c}</span>,
+            })}
+            <span className="text-foreground-muted"> · {expiresIn(r.expiresAt, t)}</span>
             {r.message && <p className="mt-0.5 break-words text-foreground-muted">“{r.message}”</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" className={accentCls(size)} disabled={busy} onClick={() => void onApprove(r.id)} title="Saves your changes, then hands the draft over">
-              Approve
+            <button type="button" className={accentCls(size)} disabled={busy} onClick={() => void onApprove(r.id)} title={t('draftRequest.approveHint')}>
+              {t('draftRequest.approve')}
             </button>
             <NoteDropdown
-              label="Decline"
-              title={`Decline ${r.requesterName ?? 'this request'}`}
-              placeholder="Reply (optional)"
+              label={t('draftRequest.decline')}
+              title={r.requesterName ? t('draftRequest.declineTitle', { name: r.requesterName }) : t('draftRequest.declineThisRequest')}
+              placeholder={t('draftRequest.replyPlaceholder')}
               size={size}
               disabled={busy}
               onSubmit={note => onDecline(r.id, note)}
@@ -209,23 +217,24 @@ export interface RequestControlsProps {
 
 /** Not the holder: "Request access" with a note, or the pending request with "Cancel request". */
 export function RequestControls({ mine, holderName, busy, onRequest, onCancel, size = 'md' }: RequestControlsProps) {
+  const t = useTranslations('admin.kit')
   if (mine?.status === 'pending')
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span className="text-xs text-foreground-muted" title={mine.message ?? undefined}>
-          Requested {timeAgo(mine.createdAt)} · {expiresIn(mine.expiresAt)}
+          {t('draftRequest.requested', { ago: timeAgo(mine.createdAt), expiry: expiresIn(mine.expiresAt, t) })}
         </span>
         <button type="button" className={ghostCls(size)} disabled={busy} onClick={() => void onCancel()}>
-          Cancel request
+          {t('draftRequest.cancelRequest')}
         </button>
       </span>
     )
   return (
     <NoteDropdown
-      label="Request access"
-      title={`Ask ${holderName ?? 'the holder'} for this draft`}
-      placeholder="Why you need it (optional)"
-      submitLabel="Send request"
+      label={t('draftLock.requestAccess')}
+      title={t('draftRequest.askTitle', { name: holderName ?? t('draftRequest.theHolder') })}
+      placeholder={t('draftRequest.whyPlaceholder')}
+      submitLabel={t('draftRequest.sendRequest')}
       size={size}
       disabled={busy}
       onSubmit={onRequest}

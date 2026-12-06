@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "d21d1691c98f9c12e53ac179eb564070a080edce7488b05fdb14ddc553ade36b",
+ "manifestHash": "b8f5367ded6986b777fed6c9d217bdc3ede4ba8807319e7bc4de86aef4add685",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -11419,6 +11419,64 @@
       "required": [
        "action"
       ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "approve",
+        "type": "string"
+       },
+       "requestId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "response": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      "required": [
+       "action",
+       "requestId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "decline",
+        "type": "string"
+       },
+       "requestId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "response": {
+        "type": "string",
+        "maxLength": 500
+       }
+      },
+      "required": [
+       "action",
+       "requestId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "cancel_request",
+        "type": "string"
+       },
+       "requestId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "action"
+      ]
      }
     ]
    },
@@ -11514,6 +11572,47 @@
    "bodyContentType": "application/json",
    "summary": "Presence heartbeat from an open draft (every 20 s, on visibility change, and a sendBeacon with `leaving` on pagehide). Display only and passive: it never extends the admin's idle window.",
    "command": "draft-locks presence"
+  },
+  {
+   "id": "admin GET /api/admin/draft-locks/requests",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/draft-locks/requests",
+   "gatewayPath": "/v1/admin/draft-locks/requests",
+   "file": "admin-service/src/app/api/(admin)/admin/draft-locks/requests/route.ts",
+   "pathParams": [],
+   "query": [
+    "box",
+    "state"
+   ],
+   "queryParams": [
+    {
+     "name": "box",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "sent"
+      ]
+     }
+    },
+    {
+     "name": "state",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "all"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The caller's draft requests: ?box=received (asked of them, as holder) | sent (theirs), &state=pending|all. Only the caller's own rows, of draft types they can read.",
+   "command": "draft-locks requests"
   },
   {
    "id": "admin GET /api/admin/drive",

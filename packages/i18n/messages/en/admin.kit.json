@@ -178,7 +178,38 @@
     "theEditor": "The editor",
     "noEditor": "No one is editing this draft.",
     "unsaved": "Your last unsaved changes weren't saved — <btn>Copy them</btn>",
-    "mineWithRequests": "You are editing this draft · {count, plural, one {{count} request} other {{count} requests}}"
+    "mineWithRequests": "You are editing this draft · {count, plural, one {{count} request} other {{count} requests}}",
+    "closedToast": "{name} {reason} this draft",
+    "closedSummary": "{name} {reason} this draft · {ago}",
+    "closedReason": {
+      "published": "published",
+      "discarded": "discarded",
+      "finalized": "finalized",
+      "sent": "sent",
+      "converted": "converted",
+      "deleted": "deleted",
+      "other": "closed"
+    },
+    "tookOverToast": "{name} took over this draft",
+    "tookOverReasonToast": "{name} took over this draft: {reason}",
+    "nowHolds": "{name} now holds this draft",
+    "lostHold": "You no longer hold this draft",
+    "released": "Draft released",
+    "handedOver": "Draft handed over",
+    "nowHold": "You now hold this draft",
+    "lockFailed": "Could not update the draft lock",
+    "networkError": "Network error",
+    "askedToast": "{name} asked for this draft",
+    "askedToastWithNote": "{name} asked for this draft: “{note}”",
+    "requestSent": "Asked {name} for this draft",
+    "handedTo": "Draft handed to {name}",
+    "declined": "Request declined",
+    "withdrawn": "Request withdrawn",
+    "deleted": "Draft deleted",
+    "unclaimed": "Unclaimed draft",
+    "draftBy": "Draft by {name} · started {ago}",
+    "someone": "Someone",
+    "anOwner": "An owner"
   },
   "form": {
     "show": "Show",
@@ -1201,6 +1232,38 @@
       "refunded": "Refunded",
       "cancelled": "Cancelled",
       "completed": "Completed"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "Add a note (optional)",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "declined": "Declined",
+      "cancelled": "Withdrawn",
+      "expired": "Expired",
+      "superseded": "Closed"
+    },
+    "anAdmin": "An admin",
+    "theHolder": "the holder",
+    "asked": "<b>{name}</b> asked for this draft · {ago}",
+    "approve": "Approve",
+    "approveHint": "Saves your changes, then hands the draft over",
+    "decline": "Decline",
+    "declineTitle": "Decline {name}",
+    "declineThisRequest": "Decline this request",
+    "replyPlaceholder": "Reply (optional)",
+    "requested": "Requested {ago} · {expiry}",
+    "cancelRequest": "Cancel request",
+    "askTitle": "Ask {name} for this draft",
+    "whyPlaceholder": "Why you need it (optional)",
+    "sendRequest": "Send request",
+    "expiry": {
+      "expired": "expired",
+      "minutes": "expires in {count}m",
+      "hours": "expires in {count}h"
     }
   }
 }

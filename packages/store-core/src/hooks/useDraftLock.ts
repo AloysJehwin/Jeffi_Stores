@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { subscribeLockEvents } from '@/lib/client/admin-events-client'
 import { NO_REQUESTS, setLockEpoch, timeAgo, type DraftLockState, type DraftLockView, type DraftRequestsView } from '@/lib/client/draft-lock-client'
 import { flushOpenDrafts, registerDraftFlush } from '@/lib/client/draft-flush'
@@ -79,6 +80,7 @@ function newTabId() {
 /** Per-admin draft lock for an editor: live holder, presence, and the lock actions. */
 export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit', presence = true, onLost, flush, initialRequests }: UseDraftLockOptions): UseDraftLockResult {
   const toast = useActionToast()
+  const t = useTranslations('admin.kit')
   const [state, setState] = useState<DraftLockState | null>(initial ?? null)
   const [requests, setRequests] = useState<DraftRequestsView>(initialRequests ?? NO_REQUESTS)
   const [viewers, setViewers] = useState<DraftViewer[]>([])
@@ -113,16 +115,18 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
       if (wasMine.current && !next.isMine) {
         if (ownAction.current) {
           /* released or handed over from this tab */
-        } else if (l?.closedAt) toast.info(`${l.closedByName ?? 'Someone'} ${l.closedReason ?? 'closed'} this draft`)
-        else if (l?.via === 'takeover') toast.warning(`${l.ownerName ?? 'An owner'} took over this draft${l.reason ? `: ${l.reason}` : ''}`)
-        else if (l?.via === 'handover' && l.ownerName) toast.info(`${l.ownerName} now holds this draft`)
-        else toast.warning('You no longer hold this draft')
+        } else if (l?.closedAt) toast.info(t('draftLock.closedToast', { name: l.closedByName ?? t('draftLock.someone'), reason: closedReasonText(t, l.closedReason) }))
+        else if (l?.via === 'takeover') {
+          const name = l.ownerName ?? t('draftLock.anOwner')
+          toast.warning(l.reason ? t('draftLock.tookOverReasonToast', { name, reason: l.reason }) : t('draftLock.tookOverToast', { name }))
+        } else if (l?.via === 'handover' && l.ownerName) toast.info(t('draftLock.nowHolds', { name: l.ownerName }))
+        else toast.warning(t('draftLock.lostHold'))
         onLostRef.current?.(l)
       }
       wasMine.current = next.isMine
       if (resourceId) setLockEpoch(resourceType, resourceId, next.isMine && l ? l.epoch : null)
     },
-    [resourceId, resourceType, toast]
+    [resourceId, resourceType, toast, t]
   )
 
   const refresh = useCallback(async () => {
@@ -182,10 +186,13 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         if (frame.viewers) setViewers(frame.viewers as DraftViewer[])
         return
       }
-      if (frame.type === 'request' && wasMine.current) toast.info(`${frame.byName ?? 'An admin'} asked for this draft${frame.reason ? `: “${frame.reason}”` : ''}`)
+      if (frame.type === 'request' && wasMine.current) {
+        const name = frame.byName ?? t('draftRequest.anAdmin')
+        toast.info(frame.reason ? t('draftLock.askedToastWithNote', { name, note: frame.reason }) : t('draftLock.askedToast', { name }))
+      }
       void refresh()
     })
-  }, [resourceId, resourceType, refresh, toast])
+  }, [resourceId, resourceType, refresh, toast, t])
 
   // `null` payload = DELETE (discard the draft). `save`: flush open editors first (handover on request).
   const act = useCallback(
@@ -200,7 +207,7 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         )
         const data = await r.json().catch(() => ({}))
         if (!r.ok) {
-          toast.error(data.error || 'Could not update the draft lock')
+          toast.error(data.error || t('draftLock.lockFailed'))
           void refresh()
           return false
         }
@@ -213,13 +220,13 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         if (ok) toast.success(ok)
         return true
       } catch {
-        toast.error('Network error')
+        toast.error(t('draftLock.networkError'))
         return false
       } finally {
         setBusy(false)
       }
     },
-    [base, apply, refresh, toast]
+    [base, apply, refresh, toast, t]
   )
 
   const lock = state?.lock ?? null
@@ -271,18 +278,18 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
       refresh,
       markLocked,
       claim: () => act({ action: 'claim' }),
-      release: () => act({ action: 'release' }, 'Draft released'),
-      handover: (toAdminId: string) => act({ action: 'handover', toAdminId }, 'Draft handed over'),
-      takeover: (reason: string) => act({ action: 'takeover', reason }, 'You now hold this draft'),
+      release: () => act({ action: 'release' }, t('draftLock.released')),
+      handover: (toAdminId: string) => act({ action: 'handover', toAdminId }, t('draftLock.handedOver')),
+      takeover: (reason: string) => act({ action: 'takeover', reason }, t('draftLock.nowHold')),
       requests,
-      requestAccess: (message?: string) => act({ action: 'request_access', message: message?.trim() || undefined }, `Asked ${lock?.ownerName ?? 'the holder'} for this draft`),
+      requestAccess: (message?: string) => act({ action: 'request_access', message: message?.trim() || undefined }, t('draftLock.requestSent', { name: lock?.ownerName ?? t('draftRequest.theHolder') })),
       approve: (requestId: string, response?: string) => {
         const who = requests.incoming.find(r => r.id === requestId)?.requesterName
-        return act({ action: 'approve', requestId, response: response?.trim() || undefined }, `Draft handed to ${who ?? 'them'}`, true)
+        return act({ action: 'approve', requestId, response: response?.trim() || undefined }, who ? t('draftLock.handedTo', { name: who }) : t('draftLock.handedOver'), true)
       },
-      decline: (requestId: string, response?: string) => act({ action: 'decline', requestId, response: response?.trim() || undefined }, 'Request declined'),
-      cancelRequest: () => act({ action: 'cancel_request', requestId: requests.mine?.id }, 'Request withdrawn'),
-      discard: () => act(null, 'Draft deleted'),
+      decline: (requestId: string, response?: string) => act({ action: 'decline', requestId, response: response?.trim() || undefined }, t('draftLock.declined')),
+      cancelRequest: () => act({ action: 'cancel_request', requestId: requests.mine?.id }, t('draftLock.withdrawn')),
+      discard: () => act(null, t('draftLock.deleted')),
       candidates: async () => {
         if (!base) return []
         const r = await fetch(`${base}?candidates=1`, { cache: 'no-store' })
@@ -290,13 +297,22 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
         return Array.isArray(data.candidates) ? data.candidates : []
       },
     }),
-    [lock, state, isMine, claimable, readOnly, closed, viewers, me, busy, unsaved, refresh, markLocked, act, base, requests]
+    [lock, state, isMine, claimable, readOnly, closed, viewers, me, busy, unsaved, refresh, markLocked, act, base, requests, t]
   )
 }
 
-export function lockSummary(lock: DraftLockView | null): string {
+type Tr = (key: string, values?: Record<string, string | number>) => string
+
+/** The closed reason as a past-tense phrase ("published"); unknown codes read as "closed". */
+function closedReasonText(t: Tr, reason: string | null | undefined): string {
+  const known = ['published', 'discarded', 'finalized', 'sent', 'converted', 'deleted'].includes(reason ?? '') ? reason : 'other'
+  return t(`draftLock.closedReason.${known}`) // i18n-keys: admin.kit.draftLock.closedReason.*
+}
+
+/** `t` is the admin.kit translator. */
+export function lockSummary(lock: DraftLockView | null, t: Tr): string {
   if (!lock) return ''
-  if (lock.closedAt) return `${lock.closedReason ?? 'Closed'} by ${lock.closedByName ?? 'someone'} · ${timeAgo(lock.closedAt)}`
-  if (!lock.ownerId) return 'Unclaimed draft'
-  return `Draft by ${lock.ownerName ?? 'another admin'} · started ${timeAgo(lock.startedAt)}`
+  if (lock.closedAt) return t('draftLock.closedSummary', { name: lock.closedByName ?? t('draftLock.someone'), reason: closedReasonText(t, lock.closedReason), ago: timeAgo(lock.closedAt) })
+  if (!lock.ownerId) return t('draftLock.unclaimed')
+  return t('draftLock.draftBy', { name: lock.ownerName ?? t('draftLock.anotherAdmin'), ago: timeAgo(lock.startedAt) })
 }

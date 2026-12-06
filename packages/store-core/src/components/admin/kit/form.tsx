@@ -341,7 +341,7 @@ export function FormFooter({
       <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
           <AutosaveStatusPill status="locked" />
-          <span>{lockSummary(lock.lock) || t('form.lockedByOther')}</span>
+          <span>{lockSummary(lock.lock, t) || t('form.lockedByOther')}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {discard && lock.canDiscard && (

@@ -47,6 +47,7 @@ function relativeTime(iso: string, t: (key: string, values?: Record<string, numb
 
 export default function NotificationBell() {
   const t = useTranslations('admin.core')
+  const tk = useTranslations('admin.kit')
   const locale = useLocale()
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
@@ -215,14 +216,14 @@ export default function NotificationBell() {
       setAnswering(n.id)
       try {
         const r = await actOnDraftRequest({ id: n.type.slice(DRAFT_ASK.length), resourceType: n.entity_type, resourceId: n.entity_id }, action, response)
-        setAnswered(prev => ({ ...prev, [n.id]: r.ok ? { ok: true, text: action === 'approve' ? 'Handed over' : 'Declined' } : { ok: false, text: r.error ?? 'Failed' } }))
+        setAnswered(prev => ({ ...prev, [n.id]: r.ok ? { ok: true, text: action === 'approve' ? t('notifications.handedOver') : t('notifications.declined') } : { ok: false, text: r.error ?? t('notifications.failed') } }))
         if (r.ok) void markRead([n.id])
         return r.ok
       } finally {
         setAnswering(null)
       }
     },
-    [markRead]
+    [markRead, t]
   )
 
   const onRowClick = (n: Notification) => {
@@ -327,9 +328,9 @@ export default function NotificationBell() {
                                 onClick={() => void answer(n, 'approve')}
                                 className="control-sm inline-flex items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20 disabled:opacity-50"
                               >
-                                {busy ? 'Saving…' : 'Approve'}
+                                {busy ? t('notifications.saving') : tk('draftRequest.approve')}
                               </button>
-                              <NoteDropdown label="Decline" title="Decline this request" placeholder="Reply (optional)" size="sm" disabled={busy} onSubmit={note => answer(n, 'decline', note)} />
+                              <NoteDropdown label={tk('draftRequest.decline')} title={tk('draftRequest.declineThisRequest')} placeholder={tk('draftRequest.replyPlaceholder')} size="sm" disabled={busy} onSubmit={note => answer(n, 'decline', note)} />
                             </>
                           )}
                         </div>
@@ -353,7 +354,7 @@ export default function NotificationBell() {
               onClick={() => setOpen(false)}
               className="block border-t border-border-default px-4 py-2.5 text-center text-xs font-medium text-blue-600 hover:bg-surface-secondary dark:text-blue-400"
             >
-              My drafts and requests
+              {t('notifications.myDrafts')}
             </a>
           </div>,
           document.body

@@ -116,7 +116,7 @@ describe('DraftConfirmModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Request access' }))
       fireEvent.change(screen.getByLabelText('Note for the holder'), { target: { value: '  need it for the sale ' } })
       fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
-      expect(await screen.findByText('Asked Ravi for this draft. You will be notified when they answer.')).toBeInTheDocument()
+      expect(await screen.findByText('Asked Ravi for this draft')).toBeInTheDocument()
       const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST' && String(c[0]).includes('draft-locks'))!
       expect(JSON.parse(post[1].body)).toEqual({ action: 'request_access', message: 'need it for the sale' })
     })

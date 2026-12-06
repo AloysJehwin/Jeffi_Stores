@@ -435,7 +435,11 @@
       "nobodyHolds": "हा ड्राफ्ट कोणाकडेही नाही — त्याऐवजी त्याचा ताबा घ्या",
       "deleteFailed": "ड्राफ्ट हटवता आला नाही",
       "invalidHeartbeat": "अवैध हार्टबीट",
-      "invalidType": "अवैध प्रकार"
+      "invalidType": "अवैध प्रकार",
+      "alreadyAsked": "तुम्ही हा ड्राफ्ट आधीच मागितला आहे",
+      "requestNotFound": "विनंती सापडली नाही",
+      "notYourRequest": "या विनंतीला उत्तर देणे तुमचे काम नाही",
+      "requestNotPending": "ही विनंती आता प्रलंबित नाही"
     },
     "drive": {
       "documentUnavailable": "डॉक्युमेंट उपलब्ध नाही",
@@ -615,7 +619,8 @@
       "inflationPricing": "महागाईनुसार किंमत",
       "proposedTools": "प्रस्तावित टूल्स",
       "homepage": "होमपेज",
-      "glossary": "शब्दसूची"
+      "glossary": "शब्दसूची",
+      "myDrafts": "माझे ड्राफ्ट"
     },
     "groups": {
       "overview": "आढावा",
@@ -1023,7 +1028,12 @@
     "justNow": "आत्ताच",
     "minutesAgo": "{count} मि. पूर्वी",
     "hoursAgo": "{count} ता. पूर्वी",
-    "daysAgo": "{count} दि. पूर्वी"
+    "daysAgo": "{count} दि. पूर्वी",
+    "handedOver": "सुपूर्द केले",
+    "declined": "नाकारले",
+    "failed": "अयशस्वी",
+    "saving": "सेव्ह होत आहे…",
+    "myDrafts": "माझे ड्राफ्ट आणि विनंत्या"
   },
   "agent": {
     "assistant": "ॲडमिन सहाय्यक",
@@ -1281,7 +1291,10 @@
       "lockFailed": "ड्राफ्ट लॉक अपडेट करता आले नाही",
       "asked": "{name} यांच्याकडे हा ड्राफ्ट मागितला आहे",
       "theHolder": "ड्राफ्ट धारक",
-      "reasonRequired": "ताबा घेण्याचे कारण द्या"
+      "reasonRequired": "ताबा घेण्याचे कारण द्या",
+      "noteLabel": "ज्यांच्याकडे आहे त्यांच्यासाठी टीप",
+      "notePlaceholder": "तुम्हाला ते का हवे (ऐच्छिक)",
+      "sendRequest": "विनंती पाठवा"
     },
     "row": {
       "applyConfirm": "\"{name}\" चे सर्व साठवलेले बदल लाइव्ह {entity} वर लागू करायचे?",
@@ -1372,6 +1385,23 @@
       "someone": "कोणीतरी",
       "editedBy": "संपादन करणारे: {name}",
       "resume": "पुढे सुरू करा"
+    },
+    "mine": {
+      "askedOfYou": "तुमच्याकडे मागितलेले",
+      "yourRequests": "तुमच्या विनंत्या",
+      "youHold": "तुमच्याकडील ड्राफ्ट",
+      "loading": "लोड होत आहे…",
+      "noneWaiting": "तुमच्याकडील कोणत्याही ड्राफ्टसाठी कोणीही थांबलेले नाही.",
+      "notAsked": "तुम्ही कोणताही ड्राफ्ट मागितलेला नाही. दुसरे कोणी संपादित करत असलेल्या ड्राफ्टवर “अॅक्सेसची विनंती करा” वापरा.",
+      "draftFallback": "ड्राफ्ट",
+      "loadFailed": "विनंत्या लोड करता आल्या नाहीत",
+      "updateFailed": "विनंती अपडेट करता आली नाही",
+      "askedRow": "<b>{name}</b> यांनी {ago} मागितला · {expiry}",
+      "sentPending": "<b>{name}</b> यांच्याकडे {ago} मागितला · {expiry}",
+      "sentAnswered": "<b>{name}</b> यांच्याकडे {ago} मागितला · {answered} उत्तर मिळाले",
+      "sentPlain": "<b>{name}</b> यांच्याकडे {ago} मागितला",
+      "you": "तुम्ही: “{message}”",
+      "replyFallback": "उत्तर"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} मसुदा सोडला",
         "handedOver": "{entity} मसुदा सुपूर्द केला: {owner}",
         "tookOver": "{entity} मसुदा ताब्यात घेतला",
-        "requested": "{entity} मसुद्यासाठी विनंती केली ({owner})"
+        "requested": "{entity} मसुद्यासाठी विनंती केली ({owner})",
+        "requestApproved": "विनंतीनुसार {entity} मसुदा {owner} यांना सुपूर्द केला",
+        "requestDeclined": "{entity} मसुद्यासाठी {owner} यांची विनंती नाकारली",
+        "requestCancelled": "{owner} यांच्या {entity} मसुद्यासाठीची विनंती मागे घेतली",
+        "requestExpired": "{entity} मसुद्यासाठी {owner} यांच्या विनंतीची मुदत संपली"
       },
       "signIn": {
         "failed": "{surface} मध्ये साइन-इन करताना {factor} अयशस्वी झाले",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count} चेकआउट सुरू झाले पण कधीच अधिकृत झाले नाहीत} other {{count} चेकआउट सुरू झाले पण कधीच अधिकृत झाले नाहीत}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "माझे ड्राफ्ट",
+    "description": "तुमच्याकडील ड्राफ्ट आणि ड्राफ्ट सुपूर्द करण्याच्या विनंत्या"
   }
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { FileClock, Inbox, Send } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { subscribeAdminEvents } from '@/lib/client/admin-events-client'
@@ -20,7 +21,7 @@ const accent =
 
 async function load(box: 'received' | 'sent', state: 'pending' | 'all'): Promise<DraftRequestView[]> {
   const r = await fetch(`/api/admin/draft-locks/requests?box=${box}&state=${state}`, { cache: 'no-store' })
-  if (!r.ok) throw new Error('Could not load requests')
+  if (!r.ok) throw new Error('load failed')
   const data = await r.json()
   return Array.isArray(data.items) ? data.items : []
 }
@@ -39,9 +40,10 @@ function Panel({ icon, title, count, children }: { icon: ReactNode; title: strin
 }
 
 function DraftName({ r }: { r: DraftRequestView }) {
+  const t = useTranslations('admin.core')
   const name = (
     <>
-      <span className="font-medium text-foreground">{r.label ?? r.typeLabel ?? 'Draft'}</span>
+      <span className="font-medium text-foreground">{r.label ?? r.typeLabel ?? t('drafts.mine.draftFallback')}</span>
       {r.typeLabel && r.label !== r.typeLabel && <span className="text-foreground-muted"> · {r.typeLabel}</span>}
     </>
   )
@@ -57,7 +59,10 @@ function DraftName({ r }: { r: DraftRequestView }) {
 const rowCls = 'flex flex-wrap items-start justify-between gap-2 border-b border-border-default py-2.5 text-sm last:border-b-0'
 
 export default function MyDrafts() {
+  const t = useTranslations('admin.core')
+  const tk = useTranslations('admin.kit')
   const toast = useActionToast()
+  const bold = (c: ReactNode) => <span className="font-medium text-foreground">{c}</span>
   const [received, setReceived] = useState<DraftRequestView[] | null>(null)
   const [sent, setSent] = useState<DraftRequestView[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -70,10 +75,10 @@ export default function MyDrafts() {
       setReceived(a)
       setSent(b)
       setError(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load requests')
+    } catch {
+      setError(t('drafts.mine.loadFailed'))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void refresh()
@@ -98,17 +103,32 @@ export default function MyDrafts() {
     try {
       const res = await actOnDraftRequest(r, action, response)
       if (!res.ok) {
-        toast.error(res.error ?? 'Could not update the request')
+        toast.error(res.error ?? t('drafts.mine.updateFailed'))
         void refresh()
         return false
       }
-      toast.success(action === 'approve' ? `Draft handed to ${r.requesterName ?? 'them'}` : action === 'decline' ? 'Request declined' : 'Request withdrawn')
+      toast.success(
+        action === 'approve'
+          ? r.requesterName
+            ? tk('draftLock.handedTo', { name: r.requesterName })
+            : tk('draftLock.handedOver')
+          : action === 'decline'
+            ? tk('draftLock.declined')
+            : tk('draftLock.withdrawn')
+      )
       await refresh()
       if (action === 'approve') setTableKey(k => k + 1)
       return true
     } finally {
       setBusy(null)
     }
+  }
+
+  const sentLine = (r: DraftRequestView) => {
+    const base = { name: r.holderName ?? tk('draftRequest.theHolder'), ago: timeAgo(r.createdAt), b: bold }
+    if (r.status === 'pending') return t.rich('drafts.mine.sentPending', { ...base, expiry: expiresIn(r.expiresAt, tk) })
+    if (r.decidedAt) return t.rich('drafts.mine.sentAnswered', { ...base, answered: timeAgo(r.decidedAt) })
+    return t.rich('drafts.mine.sentPlain', base)
   }
 
   const pendingSent = (sent ?? []).filter(r => r.status === 'pending')
@@ -118,11 +138,11 @@ export default function MyDrafts() {
     <div className="space-y-4">
       {error && <p className="rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
-      <Panel icon={<Inbox className="h-4 w-4 shrink-0 text-accent-500" />} title="Asked of you" count={received?.length}>
+      <Panel icon={<Inbox className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.askedOfYou')} count={received?.length}>
         {received == null ? (
-          <p className="text-sm text-foreground-muted">Loading…</p>
+          <p className="text-sm text-foreground-muted">{t('drafts.mine.loading')}</p>
         ) : received.length === 0 ? (
-          <p className="text-sm text-foreground-muted">No one is waiting on a draft you hold.</p>
+          <p className="text-sm text-foreground-muted">{t('drafts.mine.noneWaiting')}</p>
         ) : (
           <ul>
             {received.map(r => (
@@ -130,15 +150,19 @@ export default function MyDrafts() {
                 <div className="min-w-0 text-foreground-secondary">
                   <DraftName r={r} />
                   <p className="text-xs">
-                    <span className="font-medium text-foreground">{r.requesterName ?? 'An admin'}</span> asked {timeAgo(r.createdAt)} · {expiresIn(r.expiresAt)}
+                    {t.rich('drafts.mine.askedRow', { name: r.requesterName ?? tk('draftRequest.anAdmin'), ago: timeAgo(r.createdAt), expiry: expiresIn(r.expiresAt, tk), b: bold })}
                   </p>
                   {r.message && <p className="mt-0.5 break-words text-xs text-foreground-muted">“{r.message}”</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" className={accent} disabled={busy === r.id} onClick={() => void act(r, 'approve')} title="Saves your open changes, then hands the draft over">
-                    Approve
+                  <button type="button" className={accent} disabled={busy === r.id} onClick={() => void act(r, 'approve')} title={tk('draftRequest.approveHint')}>
+                    {tk('draftRequest.approve')}
                   </button>
-                  <NoteDropdown label="Decline" title={`Decline ${r.requesterName ?? 'this request'}`} placeholder="Reply (optional)" size="sm" disabled={busy === r.id} onSubmit={note => act(r, 'decline', note)} />
+                  <NoteDropdown
+                    label={tk('draftRequest.decline')}
+                    title={r.requesterName ? tk('draftRequest.declineTitle', { name: r.requesterName }) : tk('draftRequest.declineThisRequest')}
+                    placeholder={tk('draftRequest.replyPlaceholder')}
+                    size="sm" disabled={busy === r.id} onSubmit={note => act(r, 'decline', note)} />
                 </div>
               </li>
             ))}
@@ -146,11 +170,11 @@ export default function MyDrafts() {
         )}
       </Panel>
 
-      <Panel icon={<Send className="h-4 w-4 shrink-0 text-accent-500" />} title="Your requests" count={pendingSent.length}>
+      <Panel icon={<Send className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.yourRequests')} count={pendingSent.length}>
         {sent == null ? (
-          <p className="text-sm text-foreground-muted">Loading…</p>
+          <p className="text-sm text-foreground-muted">{t('drafts.mine.loading')}</p>
         ) : sent.length === 0 ? (
-          <p className="text-sm text-foreground-muted">You have not asked for a draft. Use Request access on a draft someone else is editing.</p>
+          <p className="text-sm text-foreground-muted">{t('drafts.mine.notAsked')}</p>
         ) : (
           <ul>
             {[...pendingSent, ...pastSent].map(r => (
@@ -158,13 +182,12 @@ export default function MyDrafts() {
                 <div className="min-w-0 text-foreground-secondary">
                   <DraftName r={r} />
                   <p className="text-xs">
-                    Asked <span className="font-medium text-foreground">{r.holderName ?? 'the holder'}</span> {timeAgo(r.createdAt)}
-                    {r.status === 'pending' ? ` · ${expiresIn(r.expiresAt)}` : r.decidedAt ? ` · answered ${timeAgo(r.decidedAt)}` : ''}
+                    {sentLine(r)}
                   </p>
-                  {r.message && <p className="mt-0.5 break-words text-xs text-foreground-muted">You: “{r.message}”</p>}
+                  {r.message && <p className="mt-0.5 break-words text-xs text-foreground-muted">{t('drafts.mine.you', { message: r.message })}</p>}
                   {r.response && (
                     <p className="mt-0.5 break-words text-xs text-foreground-muted">
-                      {r.decidedByName ?? r.holderName ?? 'Reply'}: “{r.response}”
+                      {r.decidedByName ?? r.holderName ?? t('drafts.mine.replyFallback')}: “{r.response}”
                     </p>
                   )}
                 </div>
@@ -172,7 +195,7 @@ export default function MyDrafts() {
                   <DraftRequestStatusBadge status={r.status} />
                   {r.status === 'pending' && (
                     <button type="button" className={ghost} disabled={busy === r.id} onClick={() => void act(r, 'cancel_request')}>
-                      Cancel request
+                      {tk('draftRequest.cancelRequest')}
                     </button>
                   )}
                 </div>
@@ -182,7 +205,7 @@ export default function MyDrafts() {
         )}
       </Panel>
 
-      <Panel icon={<FileClock className="h-4 w-4 shrink-0 text-accent-500" />} title="Drafts you hold">
+      <Panel icon={<FileClock className="h-4 w-4 shrink-0 text-accent-500" />} title={t('drafts.mine.youHold')}>
         <DraftsTable key={tableKey} type="" scope="mine" showType onChanged={() => void refresh()} />
       </Panel>
     </div>

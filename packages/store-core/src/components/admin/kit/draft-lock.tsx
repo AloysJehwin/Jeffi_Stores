@@ -226,11 +226,11 @@ export function DraftLockBanner({ lock, scope, className = '' }: { lock: UseDraf
     }
   } else if (lock.closed) {
     tone = 'border-blue-500/30 bg-blue-500/5'
-    text = <span className="text-foreground-secondary">{lockSummary(l)}</span>
+    text = <span className="text-foreground-secondary">{lockSummary(l, t)}</span>
   } else if (l?.ownerId && !lock.claimable) {
     tone = 'border-amber-500/40 bg-amber-500/5'
     const parts = {
-      summary: lockSummary(l),
+      summary: lockSummary(l, t),
       when: timeAgo(l.lastActiveAt),
       b: (c: ReactNode) => <span className="font-semibold text-foreground">{c}</span>,
     }

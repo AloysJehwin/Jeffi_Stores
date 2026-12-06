@@ -435,7 +435,11 @@
       "nobodyHolds": "આ ડ્રાફ્ટ કોઈની પાસે નથી — તેના બદલે ક્લેમ કરો",
       "deleteFailed": "ડ્રાફ્ટ કાઢી શકાયો નહીં",
       "invalidHeartbeat": "અમાન્ય હાર્ટબીટ",
-      "invalidType": "અમાન્ય પ્રકાર"
+      "invalidType": "અમાન્ય પ્રકાર",
+      "alreadyAsked": "તમે આ ડ્રાફ્ટ પહેલેથી માગ્યો છે",
+      "requestNotFound": "વિનંતી મળી નથી",
+      "notYourRequest": "આ વિનંતીનો જવાબ આપવાનું તમારું કામ નથી",
+      "requestNotPending": "આ વિનંતી હવે બાકી નથી"
     },
     "drive": {
       "documentUnavailable": "ડોક્યુમેન્ટ ઉપલબ્ધ નથી",
@@ -615,7 +619,8 @@
       "inflationPricing": "મોંઘવારી પ્રાઇસિંગ",
       "proposedTools": "સૂચિત ટૂલ",
       "homepage": "હોમપેજ",
-      "glossary": "શબ્દકોશ"
+      "glossary": "શબ્દકોશ",
+      "myDrafts": "મારા ડ્રાફ્ટ"
     },
     "groups": {
       "overview": "ઓવરવ્યૂ",
@@ -1023,7 +1028,12 @@
     "justNow": "હમણાં જ",
     "minutesAgo": "{count} મિ. પહેલા",
     "hoursAgo": "{count} કલાક પહેલા",
-    "daysAgo": "{count} દિવસ પહેલા"
+    "daysAgo": "{count} દિવસ પહેલા",
+    "handedOver": "સોંપી દીધું",
+    "declined": "નકારી",
+    "failed": "નિષ્ફળ",
+    "saving": "સાચવી રહ્યું છે…",
+    "myDrafts": "મારા ડ્રાફ્ટ અને વિનંતીઓ"
   },
   "agent": {
     "assistant": "એડમિન સહાયક",
@@ -1281,7 +1291,10 @@
       "lockFailed": "ડ્રાફ્ટ લૉક અપડેટ કરી શકાયું નહીં",
       "asked": "આ ડ્રાફ્ટ માટે {name} ને પૂછ્યું",
       "theHolder": "ડ્રાફ્ટ ધરાવનાર",
-      "reasonRequired": "ટેકઓવર કરવાનું કારણ આપો"
+      "reasonRequired": "ટેકઓવર કરવાનું કારણ આપો",
+      "noteLabel": "ધારક માટે નોંધ",
+      "notePlaceholder": "તમને તે કેમ જોઈએ છે (વૈકલ્પિક)",
+      "sendRequest": "વિનંતી મોકલો"
     },
     "row": {
       "applyConfirm": "\"{name}\" ના બધા સ્ટેજ કરેલા ફેરફાર લાઇવ {entity} પર લાગુ કરવા છે?",
@@ -1372,6 +1385,23 @@
       "someone": "કોઈ",
       "editedBy": "{name} ફેરફાર કરી રહ્યા છે",
       "resume": "ફરી શરૂ કરો"
+    },
+    "mine": {
+      "askedOfYou": "તમારી પાસે માગેલા",
+      "yourRequests": "તમારી વિનંતીઓ",
+      "youHold": "તમારી પાસેના ડ્રાફ્ટ",
+      "loading": "લોડ થઈ રહ્યું છે…",
+      "noneWaiting": "તમારી પાસેના કોઈ ડ્રાફ્ટ માટે કોઈ રાહ જોઈ રહ્યું નથી.",
+      "notAsked": "તમે કોઈ ડ્રાફ્ટ માગ્યો નથી. જે ડ્રાફ્ટ બીજું કોઈ એડિટ કરતું હોય તેના પર “એક્સેસ માટે વિનંતી કરો” વાપરો.",
+      "draftFallback": "ડ્રાફ્ટ",
+      "loadFailed": "વિનંતીઓ લોડ થઈ શકી નહીં",
+      "updateFailed": "વિનંતી અપડેટ થઈ શકી નહીં",
+      "askedRow": "<b>{name}</b> એ {ago} માગ્યો · {expiry}",
+      "sentPending": "<b>{name}</b> ને {ago} પૂછ્યું · {expiry}",
+      "sentAnswered": "<b>{name}</b> ને {ago} પૂછ્યું · {answered} જવાબ મળ્યો",
+      "sentPlain": "<b>{name}</b> ને {ago} પૂછ્યું",
+      "you": "તમે: “{message}”",
+      "replyFallback": "જવાબ"
     }
   },
   "changeLog": {
@@ -2061,7 +2091,11 @@
         "released": "{entity} ડ્રાફ્ટ છોડ્યો",
         "handedOver": "{entity} ડ્રાફ્ટ સોંપ્યો: {owner}",
         "tookOver": "{entity} ડ્રાફ્ટ હાથમાં લીધો",
-        "requested": "{entity} ડ્રાફ્ટ માટે વિનંતી કરી ({owner})"
+        "requested": "{entity} ડ્રાફ્ટ માટે વિનંતી કરી ({owner})",
+        "requestApproved": "વિનંતી પર {entity} ડ્રાફ્ટ {owner} ને સોંપ્યો",
+        "requestDeclined": "{entity} ડ્રાફ્ટ માટે {owner} ની વિનંતી નકારી",
+        "requestCancelled": "{owner} ના {entity} ડ્રાફ્ટ માટેની વિનંતી પાછી ખેંચી",
+        "requestExpired": "{entity} ડ્રાફ્ટ માટે {owner} ની વિનંતીનો સમય સમાપ્ત થયો"
       },
       "signIn": {
         "failed": "{surface} માં સાઇન-ઇન વખતે {factor} નિષ્ફળ ગયું",
@@ -7327,5 +7361,9 @@
         "title": "{count, plural, one {{count} ચેકઆઉટ શરૂ થયા પણ ક્યારેય અધિકૃત થયા નથી} other {{count} ચેકઆઉટ શરૂ થયા પણ ક્યારેય અધિકૃત થયા નથી}}"
       }
     }
+  },
+  "draftsPage": {
+    "title": "મારા ડ્રાફ્ટ",
+    "description": "તમારી પાસેના ડ્રાફ્ટ અને ડ્રાફ્ટ સોંપવાની વિનંતીઓ"
   }
 }
