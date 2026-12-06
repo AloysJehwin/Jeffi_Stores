@@ -11,6 +11,12 @@ const state = (over: Record<string, unknown> = {}) => ({
   family: 'google', label: 'Google OAuth client', own: false, clientId: null, applicationId: null, platformReady: true, redirectUris: ['https://x/cb'], ...over,
 })
 const ok = (data: unknown) => ({ ok: true, json: async () => data })
+// The button renders disabled until the status loads; a click before that is lost on a slow runner.
+const openForm = async () => {
+  const use = await screen.findByRole('button', { name: 'Use your own' })
+  await waitFor(() => expect(use).toBeEnabled())
+  fireEvent.click(use)
+}
 
 describe('OwnAppPanel', () => {
   let fetchMock: ReturnType<typeof vi.fn<(...a: any[]) => any>>
@@ -33,7 +39,7 @@ describe('OwnAppPanel', () => {
   it('saves a new app with the write header and calls onChange', async () => {
     const onChange = vi.fn()
     render(<OwnAppPanel family="google" onChange={onChange} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Use your own' }))
+    await openForm()
     const [id, secret] = screen.getAllByRole('textbox').concat(Array.from(document.querySelectorAll('input[type=password]')) as never[])
     fireEvent.change(id, { target: { value: ' cid ' } })
     fireEvent.change(secret as Element, { target: { value: 'sec' } })
@@ -51,7 +57,7 @@ describe('OwnAppPanel', () => {
   it('requires an application id for Amazon Seller', async () => {
     fetchMock.mockResolvedValue(ok(state({ family: 'amazon_seller', label: 'Amazon Selling Partner app' })))
     render(<OwnAppPanel family="amazon_seller" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Use your own' }))
+    await openForm()
     expect(screen.getByPlaceholderText('amzn1.sp.solution…')).toBeInTheDocument()
   })
 
@@ -72,7 +78,7 @@ describe('OwnAppPanel', () => {
   it('shows a permission note without write access, and hides itself on insufficient permissions', async () => {
     canWrite = false
     const { container, unmount } = render(<OwnAppPanel family="google" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Use your own' }))
+    await openForm()
     expect(screen.getByText(/don't have permission to change this app/)).toBeInTheDocument()
     unmount()
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Insufficient permissions' }) })
