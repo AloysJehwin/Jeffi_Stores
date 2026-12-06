@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LOCALE_INFO, type Locale } from '@jeffi/i18n'
 import type { PanelRow, TranslationPanel } from '@/lib/i18n/content/admin'
+import type { ContentEntityName, FieldLabel } from '@/lib/i18n/content/registry'
 import { Badge, api, type Tone } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
@@ -13,8 +14,21 @@ import ContentBackfill from './ContentBackfill'
 
 // Per-record translations: pick a language, read the original, edit or re-translate each field.
 
-const KNOWN_FIELDS = new Set(['name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content'])
+const KNOWN_FIELDS = new Set([
+  'name', 'short_description', 'description', 'meta_title', 'meta_description', 'short_name', 'tagline', 'seo_content',
+  'title', 'subtitle', 'eyebrow', 'cta_label', 'badge_text', 'meta_tagline', 'about_copy', 'business_hours',
+])
+// Parts of a page-builder block, section or policy (FieldLabel.part) with a name of their own.
+const KNOWN_PARTS = new Set([
+  'title', 'subtitle', 'eyebrow', 'cta_label', 'ctaLabel', 'badge_text', 'badge', 'text', 'heading', 'subheading', 'body', 'description',
+  'label', 'caption', 'alt', 'question', 'answer', 'q', 'a', 'quote', 'note', 'message', 'placeholder', 'pageTitle', 'statLabel',
+  'meta_tagline', 'meta_description', 'about_copy', 'business_hours',
+])
+const OWN_GROUPS = new Set(['page', 'store', 'slide'])
+// Write scope domain per entity (site content is Settings).
+const WRITE_DOMAIN: Partial<Record<ContentEntityName, string>> = { product: 'products', category: 'categories' }
 const stripTags = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+const humanize = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
 
 function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machine' | 'human' | 'stale' | 'failed'; tone: Tone } {
   if (!row) return { key: 'none', tone: 'muted' }
@@ -24,10 +38,13 @@ function statusOf(row: PanelRow | undefined): { key: 'none' | 'pending' | 'machi
   return row.origin === 'human' ? { key: 'human', tone: 'green' } : { key: 'machine', tone: 'muted' }
 }
 
-export default function TranslationsPanel({ entity, id }: { entity: 'product' | 'category'; id: string }) {
+/** `header`: above the fields (a picker of which page or section); `title` replaces the card's. */
+export default function TranslationsPanel({ entity, id, title, header }: { entity: ContentEntityName; id: string; title?: string; header?: ReactNode }) {
   const t = useTranslations('admin.content.translations')
+  const tc = useTranslations('admin.core')
   const toast = useActionToast()
-  const canWrite = useCanWrite(entity === 'product' ? 'products' : 'categories')
+  const canWrite = useCanWrite(WRITE_DOMAIN[entity] ?? 'settings')
+  const cardTitle = title ?? t('title')
   const [panel, setPanel] = useState<TranslationPanel | null>(null)
   const [error, setError] = useState(false)
   const [locale, setLocale] = useState<Locale | null>(null)
@@ -56,21 +73,23 @@ export default function TranslationsPanel({ entity, id }: { entity: 'product' | 
 
   if (error && !panel) {
     return (
-      <Card title={t('title')}>
+      <Card title={cardTitle}>
+        {header}
         <p className="text-sm text-foreground-muted">{t('loadFailed')}</p>
       </Card>
     )
   }
   if (!panel) {
     return (
-      <Card title={t('title')}>
+      <Card title={cardTitle}>
+        {header}
         <p className="text-sm text-foreground-muted">{t('loading')}</p>
       </Card>
     )
   }
   if (!panel.locales.targets.length) {
     return (
-      <Card title={t('title')}>
+      <Card title={cardTitle}>
         <p className="text-sm text-foreground-muted">{t('noTargets')}</p>
       </Card>
     )
@@ -95,10 +114,28 @@ export default function TranslationsPanel({ entity, id }: { entity: 'product' | 
   const redo = (field?: string) =>
     send('POST', field ? `redo:${field}` : 'redo:all', { locale: active, ...(field ? { field } : {}) }, d => t('queued', { count: d?.queued ?? 0 }), field)
 
+  // i18n-keys: admin.content.translations.parts.*
+  // i18n-keys: admin.content.translations.groups.*
+  // i18n-keys: admin.core.siteBuilder.blocks.*
+  // i18n-keys: admin.core.homepage.sections.*
+  const groupName = (group: string) => {
+    if (OWN_GROUPS.has(group)) return t(`groups.${group}`)
+    const block = `siteBuilder.blocks.${group}.name`
+    const section = `homepage.sections.${group}.label`
+    return tc.has(block) ? tc(block) : tc.has(section) ? tc(section) : humanize(group)
+  }
+  const fieldName = (field: string, label?: FieldLabel) => {
+    if (!label) return KNOWN_FIELDS.has(field) ? t(`fields.${field}`) : humanize(field)
+    return `${KNOWN_PARTS.has(label.part) ? t(`parts.${label.part}`) : humanize(label.part)}${label.n ? ` ${label.n}` : ''}`
+  }
+  // A page's fields sit under their block's name, once per block (the walk lists a block's texts together).
+  const blockOf = (f?: { field: string; label?: FieldLabel }) =>
+    entity === 'site_page' && f?.label?.group ? (f.field.match(/^b\.([^.~]+)/)?.[1] ?? f.label.group) : null
+
   const { store } = panel
   return (
     <Card
-      title={t('title')}
+      title={cardTitle}
       action={
         canWrite ? (
           <FormButton type="button" variant="secondary" disabled={busy !== null} pending={busy === 'redo:all'} onClick={() => redo()}>
@@ -108,6 +145,7 @@ export default function TranslationsPanel({ entity, id }: { entity: 'product' | 
       }
     >
       <div className="space-y-4">
+        {header}
         <div role="group" aria-label={t('languages')} className="flex flex-wrap gap-2">
           {targets.map(l => (
             <button
@@ -122,16 +160,20 @@ export default function TranslationsPanel({ entity, id }: { entity: 'product' | 
           ))}
         </div>
 
-        {panel.fields.map(f => {
+        {!panel.fields.length && <p className="text-sm text-foreground-muted">{t('emptySource')}</p>}
+        {panel.fields.map((f, i) => {
           const row = rowOf(f.field)
           const st = statusOf(row)
           const shown = f.kind === 'html' ? stripTags(f.source) : f.source
           const key = dirtyKey(f.field)
           const value = drafts[key] ?? row?.text ?? ''
           const dirty = key in drafts && drafts[key] !== (row?.text ?? '')
-          const label = KNOWN_FIELDS.has(f.field) ? t(`fields.${f.field}`) : f.field
+          const label = fieldName(f.field, f.label)
+          const block = blockOf(f)
+          const newGroup = !!block && block !== blockOf(panel.fields[i - 1])
           return (
             <div key={f.field} className="space-y-2 border-t border-border-default pt-4 first:border-t-0 first:pt-0">
+              {newGroup && f.label?.group && <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{groupName(f.label.group)}</p>}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-foreground">{label}</span>
                 <span title={row?.lastError ?? undefined}>

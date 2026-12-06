@@ -1,5 +1,5 @@
 import { blockVisible, normalizeDoc, pageRefKey, topBlocks, type PageDoc, type PageRef, type SiteAudience, type SiteSurface } from '@jeffi/site-blocks'
-import { getPublishedPage, getSiteDraft, siteBuilderEnabled } from './store'
+import { getPublishedPage, getShopperPage, getSiteDraft, siteBuilderEnabled } from './store'
 import type { ChromeLink, SiteChrome } from './chrome-types'
 
 // The published header links, footer columns and announcements for a layout, or null while Site Builder is off (the
@@ -9,7 +9,8 @@ export async function getSiteChrome(audience: SiteAudience, surface: SiteSurface
   if (!draft && !(await siteBuilderEnabled())) return null
   const page = async (ref: PageRef): Promise<{ doc: PageDoc } | null> => {
     const own = draft?.docs.pages?.[pageRefKey(ref)]
-    return own ? { doc: normalizeDoc(own) } : getPublishedPage(ref)
+    // A draft's canvas shows the store's own words; shoppers read the published page in their language.
+    return own ? { doc: normalizeDoc(own) } : draft ? getPublishedPage(ref) : getShopperPage(ref)
   }
   const at = (p: 'header' | 'footer' | 'announcement') =>
     page({ audience, surface, page: p, slug: '' }).then(async x => x ?? (audience === 'business' ? page({ audience: 'store', surface, page: p, slug: '' }) : null))

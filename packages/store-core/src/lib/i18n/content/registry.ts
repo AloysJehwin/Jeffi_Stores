@@ -1,11 +1,27 @@
 // What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
+import { SITE_ENTITIES } from './entities/site'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
 /** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept. */
 export type FieldKind = 'short' | 'long' | 'html'
 
 export type ContentField = { policy: FieldPolicy; kind: FieldKind }
+
+/** Where a field sits, for the admin panel (dynamic fields): a group (block type, policy), a part and an item number. */
+export type FieldLabel = { group: string | null; part: string; n: number | null }
+export type LoadedSource = { id: string; values: Record<string, string>; labels?: Record<string, FieldLabel> }
+
+/**
+ * Text that is not one column per field: paths into a JSON document, key/value settings, generated text. `load` reads
+ * the source as the entity is now (labels optional); `field` resolves a dynamic field (absent: `fields` only); `all`
+ * lists every id of a small fixed set without a change column (the sweep then re-plans the ids it already translates).
+ */
+export type ContentSource = {
+  load(ids: readonly string[], opts: { liveOnly: boolean }): Promise<LoadedSource[]>
+  field?(field: string): ContentField | null
+  all?(): Promise<string[]>
+}
 
 export type ContentEntity = {
   table: string
@@ -19,6 +35,7 @@ export type ContentEntity = {
   /** One line for the prompt: what the text is. */
   context: string
   fields: Record<string, ContentField>
+  source?: ContentSource
 }
 
 const translate = (kind: FieldKind = 'short'): ContentField => ({ policy: 'translate', kind })
@@ -54,6 +71,7 @@ export const CONTENT_ENTITIES = {
       seo_content: translate('html'),
     },
   },
+  ...SITE_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES
@@ -78,8 +96,15 @@ export function queuedFields(name: ContentEntityName): string[] {
 }
 
 export function fieldOf(name: ContentEntityName, field: string): ContentField | null {
-  const fields = CONTENT_ENTITIES[name].fields as Record<string, ContentField>
-  return Object.prototype.hasOwnProperty.call(fields, field) ? fields[field] : null
+  const def = CONTENT_ENTITIES[name] as ContentEntity
+  const fields = def.fields as Record<string, ContentField>
+  if (Object.prototype.hasOwnProperty.call(fields, field)) return fields[field]
+  return def.source?.field?.(field) ?? null
+}
+
+/** Fields are paths found in each record, not a fixed list. */
+export function hasDynamicFields(name: ContentEntityName): boolean {
+  return !!(CONTENT_ENTITIES[name] as ContentEntity).source?.field
 }
 
 export const CONTENT_ENTITY_NAMES = Object.keys(CONTENT_ENTITIES) as ContentEntityName[]

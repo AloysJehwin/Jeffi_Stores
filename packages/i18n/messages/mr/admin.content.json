@@ -32,7 +32,15 @@
       "meta_description": "SEO वर्णन",
       "short_name": "छोटे नाव",
       "tagline": "टॅगलाइन",
-      "seo_content": "SEO मजकूर"
+      "seo_content": "SEO मजकूर",
+      "title": "शीर्षक",
+      "subtitle": "उपशीर्षक",
+      "eyebrow": "वरची छोटी ओळ",
+      "cta_label": "बटण लेबल",
+      "badge_text": "बॅज",
+      "meta_tagline": "टॅगलाइन",
+      "about_copy": "स्टोअरबद्दल",
+      "business_hours": "उघडण्याची वेळ"
     },
     "footer": {
       "pending": "{count, plural, one {# भाषांतर सुरू आहे} other {# भाषांतरे सुरू आहेत}}",
@@ -40,7 +48,51 @@
       "spend": "या महिन्यात {amount} खर्च",
       "paused": "संपूर्ण स्टोअरसाठी भाषांतर थांबवले आहे."
     },
-    "backfillToggle": "सध्याच्या मजकुराचे भाषांतर करा"
+    "backfillToggle": "सध्याच्या मजकुराचे भाषांतर करा",
+    "parts": {
+      "title": "शीर्षक",
+      "subtitle": "उपशीर्षक",
+      "eyebrow": "वरची छोटी ओळ",
+      "cta_label": "बटण लेबल",
+      "ctaLabel": "बटण लेबल",
+      "badge_text": "बॅज",
+      "badge": "बॅज",
+      "text": "मजकूर",
+      "heading": "हेडिंग",
+      "subheading": "सब-हेडिंग",
+      "body": "मजकूर",
+      "description": "वर्णन",
+      "label": "लेबल",
+      "caption": "कॅप्शन",
+      "alt": "चित्राचे वर्णन",
+      "question": "प्रश्न",
+      "answer": "उत्तर",
+      "q": "प्रश्न",
+      "a": "उत्तर",
+      "quote": "अवतरण",
+      "note": "टीप",
+      "message": "संदेश",
+      "placeholder": "प्लेसहोल्डर",
+      "pageTitle": "पानाचे शीर्षक",
+      "statLabel": "आकड्याचे लेबल",
+      "meta_tagline": "टॅगलाइन",
+      "meta_description": "स्टोअरचे वर्णन",
+      "about_copy": "स्टोअरबद्दल",
+      "business_hours": "उघडण्याची वेळ"
+    },
+    "groups": {
+      "page": "पान",
+      "store": "स्टोअर",
+      "slide": "स्लाइड"
+    },
+    "site": {
+      "pick": "भाषांतरासाठी मजकूर",
+      "storeTexts": "स्टोअरचा मजकूर (टॅगलाइन, परिचय, वेळ)",
+      "slide": "हिरो स्लाइड",
+      "pagesTitle": "पानांची भाषांतरे",
+      "homepageTitle": "होमपेजची भाषांतरे",
+      "storeTitle": "स्टोअरचा मजकूर आणि धोरणांची भाषांतरे"
+    }
   },
   "backfill": {
     "title": "सध्याच्या मजकुराचे भाषांतर करा",
@@ -54,7 +106,12 @@
     "maxCostNote": "वरची मर्यादा: सर्वात महाग मॉडेलच्या दराने. प्रत्यक्ष खर्च सहसा कमी असतो.",
     "entities": {
       "product": "उत्पादने",
-      "category": "श्रेणी"
+      "category": "श्रेणी",
+      "site_page": "साइट बिल्डर पाने",
+      "homepage_section": "होमपेज विभाग",
+      "hero_slide": "हिरो स्लाइड",
+      "store_text": "स्टोअरचा मजकूर",
+      "store_policy": "धोरणे"
     },
     "entityRow": "{strings, plural, one {# मजकूर} other {# मजकूर}}, {chars} अक्षरे",
     "nothingLeft": "सर्व काही आधीच भाषांतरित आहे.",

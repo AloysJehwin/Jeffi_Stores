@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import type { Block, PageKey } from '@jeffi/site-blocks'
-import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
+import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import { responsiveImg, srcSetFor } from '@/lib/shared/image-url'
 import ComposedBlock from './ComposedBlock'
@@ -130,7 +131,7 @@ function Faq({ p }: { p: P }) {
 }
 
 async function ContactDetails({ p }: { p: P }) {
-  const [identity, content, address] = await Promise.all([getStoreIdentity(), getStorefrontContent(), storeAddressLine().catch(() => '')])
+  const [identity, content, address] = await Promise.all([getStoreIdentity(), shopperStorefrontContent(), storeAddressLine().catch(() => '')])
   const t = await getTranslations('storefront.siteContent.contact')
   const hours = parseHours(content.businessHours || '')
   const rows = [

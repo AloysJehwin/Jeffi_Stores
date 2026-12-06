@@ -4,7 +4,8 @@ import SupportChat from '@/components/visitor/SupportChat'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { cookies } from 'next/headers'
 import { verifyUserToken } from '@/lib/auth/jwt'
-import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
+import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { shopperStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import type { Metadata } from 'next'
 import QRCode from 'qrcode'
@@ -52,7 +53,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
 async function SupportBody({ bare = false }: { bare?: boolean }) {
   const [storeIdentity, content, address, user, t] = await Promise.all([
     getStoreIdentity(),
-    getStorefrontContent(),
+    shopperStorefrontContent(),
     storeAddressLine(),
     getAuthUser(),
     getTranslations('marketing.support'),

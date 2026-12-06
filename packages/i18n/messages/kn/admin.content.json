@@ -32,7 +32,15 @@
       "meta_description": "SEO ವಿವರಣೆ",
       "short_name": "ಸಣ್ಣ ಹೆಸರು",
       "tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
-      "seo_content": "SEO ವಿಷಯ"
+      "seo_content": "SEO ವಿಷಯ",
+      "title": "ಶೀರ್ಷಿಕೆ",
+      "subtitle": "ಉಪಶೀರ್ಷಿಕೆ",
+      "eyebrow": "ಮೇಲಿನ ಸಣ್ಣ ಸಾಲು",
+      "cta_label": "ಬಟನ್ ಲೇಬಲ್",
+      "badge_text": "ಬ್ಯಾಡ್ಜ್",
+      "meta_tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
+      "about_copy": "ಅಂಗಡಿಯ ಬಗ್ಗೆ",
+      "business_hours": "ತೆರೆದಿರುವ ಸಮಯ"
     },
     "footer": {
       "pending": "{count, plural, one {# ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {# ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",
@@ -40,7 +48,51 @@
       "spend": "ಈ ತಿಂಗಳು {amount} ಖರ್ಚಾಗಿದೆ",
       "paused": "ಇಡೀ ಅಂಗಡಿಗೆ ಅನುವಾದವನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ."
     },
-    "backfillToggle": "ಈಗಿರುವ ವಿಷಯವನ್ನು ಅನುವಾದಿಸಿ"
+    "backfillToggle": "ಈಗಿರುವ ವಿಷಯವನ್ನು ಅನುವಾದಿಸಿ",
+    "parts": {
+      "title": "ಶೀರ್ಷಿಕೆ",
+      "subtitle": "ಉಪಶೀರ್ಷಿಕೆ",
+      "eyebrow": "ಮೇಲಿನ ಸಣ್ಣ ಸಾಲು",
+      "cta_label": "ಬಟನ್ ಲೇಬಲ್",
+      "ctaLabel": "ಬಟನ್ ಲೇಬಲ್",
+      "badge_text": "ಬ್ಯಾಡ್ಜ್",
+      "badge": "ಬ್ಯಾಡ್ಜ್",
+      "text": "ಪಠ್ಯ",
+      "heading": "ಹೆಡಿಂಗ್",
+      "subheading": "ಉಪ ಹೆಡಿಂಗ್",
+      "body": "ಪಠ್ಯ",
+      "description": "ವಿವರಣೆ",
+      "label": "ಲೇಬಲ್",
+      "caption": "ಚಿತ್ರದ ಅಡಿಬರಹ",
+      "alt": "ಚಿತ್ರದ ವಿವರಣೆ",
+      "question": "ಪ್ರಶ್ನೆ",
+      "answer": "ಉತ್ತರ",
+      "q": "ಪ್ರಶ್ನೆ",
+      "a": "ಉತ್ತರ",
+      "quote": "ಉಲ್ಲೇಖ",
+      "note": "ಟಿಪ್ಪಣಿ",
+      "message": "ಸಂದೇಶ",
+      "placeholder": "ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್",
+      "pageTitle": "ಪುಟದ ಶೀರ್ಷಿಕೆ",
+      "statLabel": "ಅಂಕಿಯ ಲೇಬಲ್",
+      "meta_tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
+      "meta_description": "ಅಂಗಡಿಯ ವಿವರಣೆ",
+      "about_copy": "ಅಂಗಡಿಯ ಬಗ್ಗೆ",
+      "business_hours": "ತೆರೆದಿರುವ ಸಮಯ"
+    },
+    "groups": {
+      "page": "ಪುಟ",
+      "store": "ಅಂಗಡಿ",
+      "slide": "ಸ್ಲೈಡ್"
+    },
+    "site": {
+      "pick": "ಅನುವಾದಿಸಬೇಕಾದ ಪಠ್ಯ",
+      "storeTexts": "ಅಂಗಡಿಯ ಪಠ್ಯಗಳು (ಟ್ಯಾಗ್‌ಲೈನ್, ಪರಿಚಯ, ಸಮಯ)",
+      "slide": "ಹೀರೋ ಸ್ಲೈಡ್",
+      "pagesTitle": "ಪುಟಗಳ ಅನುವಾದಗಳು",
+      "homepageTitle": "ಮುಖಪುಟದ ಅನುವಾದಗಳು",
+      "storeTitle": "ಅಂಗಡಿಯ ಪಠ್ಯ ಮತ್ತು ನೀತಿಗಳ ಅನುವಾದಗಳು"
+    }
   },
   "backfill": {
     "title": "ಈಗಿರುವ ವಿಷಯವನ್ನು ಅನುವಾದಿಸಿ",
@@ -54,7 +106,12 @@
     "maxCostNote": "ಮೇಲಿನ ಮಿತಿ: ಅತ್ಯಂತ ದುಬಾರಿ ಮಾದರಿಯ ದರದಲ್ಲಿ. ನಿಜವಾದ ವೆಚ್ಚ ಸಾಮಾನ್ಯವಾಗಿ ಕಡಿಮೆ.",
     "entities": {
       "product": "ಉತ್ಪನ್ನಗಳು",
-      "category": "ವರ್ಗಗಳು"
+      "category": "ವರ್ಗಗಳು",
+      "site_page": "ಸೈಟ್ ಬಿಲ್ಡರ್ ಪುಟಗಳು",
+      "homepage_section": "ಮುಖಪುಟದ ವಿಭಾಗಗಳು",
+      "hero_slide": "ಹೀರೋ ಸ್ಲೈಡ್‌ಗಳು",
+      "store_text": "ಅಂಗಡಿಯ ಪಠ್ಯಗಳು",
+      "store_policy": "ನೀತಿಗಳು"
     },
     "entityRow": "{strings, plural, one {# ಪಠ್ಯ} other {# ಪಠ್ಯಗಳು}}, {chars} ಅಕ್ಷರಗಳು",
     "nothingLeft": "ಎಲ್ಲವೂ ಈಗಾಗಲೇ ಅನುವಾದಗೊಂಡಿದೆ.",

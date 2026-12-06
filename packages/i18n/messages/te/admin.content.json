@@ -32,7 +32,15 @@
       "meta_description": "SEO వివరణ",
       "short_name": "చిన్న పేరు",
       "tagline": "ట్యాగ్‌లైన్",
-      "seo_content": "SEO కంటెంట్"
+      "seo_content": "SEO కంటెంట్",
+      "title": "శీర్షిక",
+      "subtitle": "ఉపశీర్షిక",
+      "eyebrow": "పై చిన్న లైన్",
+      "cta_label": "బటన్ లేబుల్",
+      "badge_text": "బ్యాడ్జ్",
+      "meta_tagline": "ట్యాగ్‌లైన్",
+      "about_copy": "స్టోర్ గురించి",
+      "business_hours": "తెరిచి ఉండే సమయం"
     },
     "footer": {
       "pending": "{count, plural, one {# అనువాదం జరుగుతోంది} other {# అనువాదాలు జరుగుతున్నాయి}}",
@@ -40,7 +48,51 @@
       "spend": "ఈ నెల {amount} ఖర్చు",
       "paused": "మొత్తం స్టోర్‌కు అనువాదం ఆపివేయబడింది."
     },
-    "backfillToggle": "ఉన్న కంటెంట్‌ను అనువదించు"
+    "backfillToggle": "ఉన్న కంటెంట్‌ను అనువదించు",
+    "parts": {
+      "title": "శీర్షిక",
+      "subtitle": "ఉపశీర్షిక",
+      "eyebrow": "పై చిన్న లైన్",
+      "cta_label": "బటన్ లేబుల్",
+      "ctaLabel": "బటన్ లేబుల్",
+      "badge_text": "బ్యాడ్జ్",
+      "badge": "బ్యాడ్జ్",
+      "text": "టెక్స్ట్",
+      "heading": "హెడింగ్",
+      "subheading": "సబ్‌హెడింగ్",
+      "body": "టెక్స్ట్",
+      "description": "వివరణ",
+      "label": "లేబుల్",
+      "caption": "క్యాప్షన్",
+      "alt": "చిత్ర వివరణ",
+      "question": "ప్రశ్న",
+      "answer": "సమాధానం",
+      "q": "ప్రశ్న",
+      "a": "సమాధానం",
+      "quote": "కోట్",
+      "note": "గమనిక",
+      "message": "సందేశం",
+      "placeholder": "ప్లేస్‌హోల్డర్",
+      "pageTitle": "పేజీ శీర్షిక",
+      "statLabel": "సంఖ్య లేబుల్",
+      "meta_tagline": "ట్యాగ్‌లైన్",
+      "meta_description": "స్టోర్ వివరణ",
+      "about_copy": "స్టోర్ గురించి",
+      "business_hours": "తెరిచి ఉండే సమయం"
+    },
+    "groups": {
+      "page": "పేజీ",
+      "store": "స్టోర్",
+      "slide": "స్లైడ్"
+    },
+    "site": {
+      "pick": "అనువదించాల్సిన టెక్స్ట్",
+      "storeTexts": "స్టోర్ టెక్స్ట్‌లు (ట్యాగ్‌లైన్, పరిచయం, సమయం)",
+      "slide": "హీరో స్లైడ్",
+      "pagesTitle": "పేజీ అనువాదాలు",
+      "homepageTitle": "హోమ్‌పేజీ అనువాదాలు",
+      "storeTitle": "స్టోర్ టెక్స్ట్ మరియు పాలసీ అనువాదాలు"
+    }
   },
   "backfill": {
     "title": "ఉన్న కంటెంట్‌ను అనువదించు",
@@ -54,7 +106,12 @@
     "maxCostNote": "ఎగువ పరిమితి: అత్యంత ఖరీదైన మోడల్ ధరతో. నిజమైన ఖర్చు సాధారణంగా తక్కువ.",
     "entities": {
       "product": "ఉత్పత్తులు",
-      "category": "వర్గాలు"
+      "category": "వర్గాలు",
+      "site_page": "సైట్ బిల్డర్ పేజీలు",
+      "homepage_section": "హోమ్‌పేజీ విభాగాలు",
+      "hero_slide": "హీరో స్లైడ్‌లు",
+      "store_text": "స్టోర్ టెక్స్ట్‌లు",
+      "store_policy": "పాలసీలు"
     },
     "entityRow": "{strings, plural, one {# పాఠ్యం} other {# పాఠ్యాలు}}, {chars} అక్షరాలు",
     "nothingLeft": "అన్నీ ఇప్పటికే అనువదించబడ్డాయి.",

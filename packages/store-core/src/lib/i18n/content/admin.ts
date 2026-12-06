@@ -2,7 +2,7 @@
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
-import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, idColumnOf, queuedFields, type ContentEntityName, type FieldKind, type FieldPolicy } from './registry'
+import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, hasDynamicFields, idColumnOf, queuedFields, type ContentEntityName, type FieldKind, type FieldLabel, type FieldPolicy } from './registry'
 import { getContentLocales, loadSources, sourceHash, type ContentLocales } from './source'
 import { queueTranslations, readJobState, writeJobState, type BackfillState, type TranslationOrigin, type TranslationStatus } from './queue'
 import { TRANSLATION_FEATURE } from './translate'
@@ -34,7 +34,8 @@ export type TranslationPanel = {
   entity: ContentEntityName
   id: string
   locales: ContentLocales
-  fields: { field: string; policy: FieldPolicy; kind: FieldKind; source: string }[]
+  /** label: where a dynamic field sits (a block's heading, a policy section). */
+  fields: { field: string; policy: FieldPolicy; kind: FieldKind; source: string; label?: FieldLabel }[]
   rows: PanelRow[]
   store: StoreSummary
 }
@@ -87,7 +88,10 @@ export async function getTranslationPanel(entity: ContentEntityName, id: string)
     ),
     storeSummary(),
   ])
-  const fields = queuedFields(entity).map(field => ({ field, ...fieldOf(entity, field)!, source: source.values[field] ?? '' }))
+  const names = hasDynamicFields(entity) ? [...queuedFields(entity), ...Object.keys(source.values).filter(f => !queuedFields(entity).includes(f))] : queuedFields(entity)
+  const fields = names
+    .filter(field => fieldOf(entity, field))
+    .map(field => ({ field, ...fieldOf(entity, field)!, source: source.values[field] ?? '', ...(source.labels?.[field] ? { label: source.labels[field] } : {}) }))
   const hashes = new Map(fields.map(f => [f.field, f.source ? sourceHash(f.source) : null]))
   return {
     entity,
@@ -217,8 +221,58 @@ export function estimateUnits(chars: number, strings: number): { type: 'token_1k
 
 const HASH_SQL = (col: string) => `encode(sha256(convert_to(${col}, 'UTF8')), 'hex')`
 
+const SOURCE_PAGE = 200
+
+/** The same count for an entity whose text is not columns: its live sources read page by page. */
+async function sourceWork(entity: ContentEntityName, targets: Locale[]) {
+  const def = contentEntity(entity)
+  const idCol = idColumnOf(entity)
+  let rows = 0
+  let strings = 0
+  let chars = 0
+  let after = ''
+  for (;;) {
+    const ids = def.source?.all
+      ? await def.source.all()
+      : (await queryMany<{ id: string }>(
+          `SELECT "${idCol}"::text AS id FROM ${def.table} WHERE (${def.liveWhere}) AND "${idCol}"::text > $1 ORDER BY "${idCol}"::text LIMIT ${SOURCE_PAGE}`,
+          [after]
+        )).map(r => r.id)
+    if (!ids.length) break
+    const [sources, done] = await Promise.all([
+      loadSources(entity, ids),
+      queryMany<{ entity_id: string; field: string; locale: string; source_hash: string | null; status: string; origin: string }>(
+        `SELECT entity_id, field, locale, source_hash, status, origin FROM content_translations WHERE entity = $1 AND entity_id = ANY($2::text[])`,
+        [entity, ids]
+      ),
+    ])
+    const have = new Map(done.map(r => [`${r.entity_id}\u0000${r.field}\u0000${r.locale}`, r]))
+    for (const src of sources) {
+      let counted = false
+      for (const [field, text] of Object.entries(src.values)) {
+        if (!text || !fieldOf(entity, field) || fieldOf(entity, field)!.policy === 'keep') continue
+        const hash = sourceHash(text)
+        for (const locale of targets) {
+          const row = have.get(`${src.id}\u0000${field}\u0000${locale}`)
+          const needs = !row || row.status === 'pending' || (row.origin === 'machine' && row.status === 'ready' && row.source_hash !== hash)
+          if (!needs) continue
+          strings++
+          chars += text.length
+          counted = true
+        }
+      }
+      if (counted) rows++
+    }
+    if (def.source?.all) break
+    after = ids[ids.length - 1]
+    if (ids.length < SOURCE_PAGE) break
+  }
+  return { entity, rows, strings, chars }
+}
+
 async function entityWork(entity: ContentEntityName, targets: Locale[]) {
   const def = contentEntity(entity)
+  if (def.source) return sourceWork(entity, targets)
   const idCol = idColumnOf(entity)
   const fields = queuedFields(entity)
   const values = fields.map((f, i) => `($${i + 3}::text, s."${f}"::text)`).join(', ')

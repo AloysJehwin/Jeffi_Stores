@@ -32,7 +32,15 @@
       "meta_description": "SEO description",
       "short_name": "Short name",
       "tagline": "Tagline",
-      "seo_content": "SEO content"
+      "seo_content": "SEO content",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "eyebrow": "Eyebrow",
+      "cta_label": "Button label",
+      "badge_text": "Badge",
+      "meta_tagline": "Tagline",
+      "about_copy": "About the store",
+      "business_hours": "Opening hours"
     },
     "footer": {
       "pending": "{count, plural, one {# translation in progress} other {# translations in progress}}",
@@ -40,7 +48,51 @@
       "spend": "{amount} spent this month",
       "paused": "Translation is paused for the whole store."
     },
-    "backfillToggle": "Translate existing content"
+    "backfillToggle": "Translate existing content",
+    "parts": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "eyebrow": "Eyebrow",
+      "cta_label": "Button label",
+      "ctaLabel": "Button label",
+      "badge_text": "Badge",
+      "badge": "Badge",
+      "text": "Text",
+      "heading": "Heading",
+      "subheading": "Subheading",
+      "body": "Text",
+      "description": "Description",
+      "label": "Label",
+      "caption": "Caption",
+      "alt": "Image description",
+      "question": "Question",
+      "answer": "Answer",
+      "q": "Question",
+      "a": "Answer",
+      "quote": "Quote",
+      "note": "Note",
+      "message": "Message",
+      "placeholder": "Placeholder",
+      "pageTitle": "Page title",
+      "statLabel": "Figure label",
+      "meta_tagline": "Tagline",
+      "meta_description": "Store description",
+      "about_copy": "About the store",
+      "business_hours": "Opening hours"
+    },
+    "groups": {
+      "page": "Page",
+      "store": "Store",
+      "slide": "Slide"
+    },
+    "site": {
+      "pick": "Text to translate",
+      "storeTexts": "Store texts (tagline, about, hours)",
+      "slide": "Hero slide",
+      "pagesTitle": "Page translations",
+      "homepageTitle": "Homepage translations",
+      "storeTitle": "Store text and policy translations"
+    }
   },
   "backfill": {
     "title": "Translate existing content",
@@ -54,7 +106,12 @@
     "maxCostNote": "An upper bound: priced at the dearest model. The real cost is usually lower.",
     "entities": {
       "product": "Products",
-      "category": "Categories"
+      "category": "Categories",
+      "site_page": "Site Builder pages",
+      "homepage_section": "Homepage sections",
+      "hero_slide": "Hero slides",
+      "store_text": "Store texts",
+      "store_policy": "Policies"
     },
     "entityRow": "{strings, plural, one {# string} other {# strings}}, {chars} characters",
     "nothingLeft": "Everything is already translated.",

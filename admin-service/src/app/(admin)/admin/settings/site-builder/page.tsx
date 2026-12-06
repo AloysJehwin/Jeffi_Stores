@@ -12,6 +12,7 @@ import SiteBuilderSwitch from '@/components/admin/site-builder/SiteBuilderSwitch
 import { storeHasApp } from '@/lib/site/app-surface'
 import SiteBuilderTabs from '@/components/admin/site-builder/SiteBuilderTabs'
 import AdminThemeToggle from '@/components/admin/site-builder/AdminThemeToggle'
+import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -82,6 +83,7 @@ export default async function SiteBuilderPage({ searchParams }: { searchParams: 
       ) : (
         <SiteBuilderSwitch target="site" live={false} setup />
       )}
+      {started && <SiteTranslationsCard scope="pages" />}
     </div>
   )
 }

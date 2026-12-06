@@ -4,7 +4,7 @@ import { isLocale, type Locale } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { contentEntity, idColumnOf, queuedFields, type ContentEntityName } from './registry'
+import { contentEntity, idColumnOf, queuedFields, type ContentEntityName, type FieldLabel } from './registry'
 
 /** Language the store writes its content in, when it differs from the storefront default. */
 export const CONTENT_LOCALE_KEY = 'content_locale'
@@ -48,12 +48,16 @@ export async function getContentLocales(): Promise<ContentLocales> {
   return pickContentLocales(await storedContentLocale(), store)
 }
 
-export type SourceRow = { id: string; values: Record<string, string> }
+export type SourceRow = { id: string; values: Record<string, string>; labels?: Record<string, FieldLabel> }
 
 /** Current source text of the given ids, live rows only. A missing id was deleted or is not live. */
 export async function loadSources(entity: ContentEntityName, ids: readonly string[], opts: { liveOnly?: boolean } = {}): Promise<SourceRow[]> {
   if (!ids.length) return []
   const def = contentEntity(entity)
+  if (def.source) {
+    const loaded = await def.source.load(ids, { liveOnly: opts.liveOnly !== false })
+    return loaded.map(r => ({ ...r, values: Object.fromEntries(Object.entries(r.values).map(([f, v]) => [f, normalizeSource(v)])) }))
+  }
   const idCol = idColumnOf(entity)
   const fields = queuedFields(entity)
   const cols = fields.map(f => `"${f}"`).join(', ')
