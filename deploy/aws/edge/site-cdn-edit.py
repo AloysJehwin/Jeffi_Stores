@@ -232,9 +232,12 @@ def secret(a):
     prod, az = load(a['aws']), load(a['az'])
     if prod is None or az is None:
         sys.exit('both jeffi/production (Secrets Manager) and jeffi-production (Key Vault) must exist and hold JSON')
-    val = prod.get(KEY) or az.get(KEY) or secrets.token_hex(32)
+    # mobile-service passes its own value on to the storefront, so a first run takes it over.
+    mob = [load(a.get(k, 'none')) or {} for k in ('mobile_aws', 'mobile_az')]
+    val = prod.get(KEY) or az.get(KEY) or next((m[KEY] for m in mob if m.get(KEY)), None) or secrets.token_hex(32)
     state = lambda d: 'kept' if d.get(KEY) == val else ('replaced' if d.get(KEY) else 'added')
-    res = f'aws={state(prod)} azure={state(az)}'
+    match = lambda d: 'same' if d.get(KEY) == val else ('differs' if d.get(KEY) else 'absent')
+    res = f'aws={state(prod)} azure={state(az)} mobile-aws={match(mob[0])} mobile-azure={match(mob[1])}'
     for d, p in ((prod, a['out_aws']), (az, a['out_az'])):
         d[KEY] = val
         json.dump(d, open(p, 'w'))

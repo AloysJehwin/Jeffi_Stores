@@ -30,11 +30,12 @@ Each step undoes on its own. Run `bash deploy/aws/edge/site-cdn.sh plan` first a
    request policy that forwards the CloudFront viewer headers, the S3 origin and the `/edge-errors/*` behaviour, the
    function on every behaviour that goes to the site origin, the ACL. The default behaviour keeps CachingDisabled. It
    prints the whole plan and asks before writing.
-3. **Restart the flagship storefront, admin and business pods** so they read `EDGE_ORIGIN_SECRET` (it arrives with
-   `jeffi/store`, `jeffi-store` in Key Vault). The limiter then keys on the real viewer address. Until then it behaves
-   as before.
-4. **Set `EDGE_ORIGIN_ENFORCE=1`** (storefront, admin, business) and release. Check that a request that skips
-   CloudFront is refused and the site still loads through it (Verifying, 3).
+3. **Restart the flagship storefront, admin, business and controller pods** so they read `EDGE_ORIGIN_SECRET` (it
+   arrives with `jeffi/store`, `jeffi-store` in Key Vault; the controller reads `jeffi/production`). The limiter then
+   keys on the real viewer address. Until then it behaves as before. If `stage` warned about the mobile secret, fix that
+   and restart mobile-service too.
+4. **Set `EDGE_ORIGIN_ENFORCE=1`** (storefront, admin, business, controller) and release. Check that a request that
+   skips CloudFront is refused, the site still loads through it (Verifying, 3) and the app's catalogue still loads.
 5. **Set `EDGE_PAGE_CACHE=1`**, release, then **`site-cdn.sh cache-on`**: default behaviour to `jeffi-site-pages`,
    `/_next/image*` to `jeffi-site-images`, 502/503/504 to `/edge-errors/503.html` (status kept, cached 10 s). All
    methods stay allowed on the default behaviour, which page server actions need.
@@ -88,13 +89,14 @@ positive to look for. A 429 from the WAF has `Retry-After: 300`.
 
 ## Origin lock
 
-**The lock is the app's check**, not Traefik's: with `EDGE_ORIGIN_ENFORCE=1`, storefront, admin and business refuse a
-request on a CloudFront host that does not carry `X-Jeffi-Edge` equal to `EDGE_ORIGIN_SECRET`. That identifies this
-distribution; an IP list cannot (it admits every CloudFront customer). Two limits:
+**The lock is the app's check**, not Traefik's: with `EDGE_ORIGIN_ENFORCE=1`, storefront, admin, business and the
+controller (which the apex routes `/ecom`, `/api/ecom`, `/api/internal`, `/api/certportal` and the platform webhooks to)
+refuse a request on a CloudFront host that does not carry `X-Jeffi-Edge` equal to `EDGE_ORIGIN_SECRET`. That identifies
+this distribution; an IP list cannot (it admits every CloudFront customer). Two limits:
 
-- **The controller is not covered by this flag.** The apex also routes `/ecom`, `/api/ecom`, `/api/internal`,
-  `/api/certportal` and the platform webhooks to the controller. Anything there is reachable around CloudFront until it
-  gets the same check.
+- **mobile-service calls the storefront as `jeffistores.in`**, so it sends the same header with its own
+  `EDGE_ORIGIN_SECRET` (`jeffi/mobile/production`, `jeffi-mobile-production`). The two values must match: `stage` takes
+  the mobile one on a first run and warns when they differ.
 - **A secret rotation is a window of 403s while enforcing** (see below).
 
 **`cf-only` (Traefik allow list) is defined in `30-edge.yaml` and attached to nothing.** It tests the connection's own
@@ -150,7 +152,9 @@ issuer serves only customer domains, so nothing here can break issuance.
 (Key Vault `jeffi-prod-kv`), the same two places as every platform key. `store-secret.sh` copies it to `jeffi/store`
 and `jeffi-store`, which the storefront, admin and business pods read; it also reaches tenant stores' copies, where
 nothing uses it. It is optional everywhere: pods start without it and fall back to today's address lookup.
-The same value is the `X-Jeffi-Edge` custom header on the distribution's origins.
+The same value is the `X-Jeffi-Edge` custom header on the distribution's origins, and the mobile distribution's secret:
+`stage` takes the mobile value when neither platform secret has one, so a rotation has to update
+`jeffi/mobile/production`, `jeffi-mobile-production` and the mobile distribution (`mobile-cloudfront.sh stage`) too.
 
 To rotate: set `EDGE_ORIGIN_ENFORCE=0` and release, remove the key from both secrets, run `site-cdn.sh stage` (generates
 a new one, writes both clouds, re-runs `store-secret.sh` and updates the header), restart the pods, then set

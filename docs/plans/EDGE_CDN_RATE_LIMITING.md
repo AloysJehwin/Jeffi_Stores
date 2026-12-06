@@ -103,10 +103,13 @@ a blocked client costs neither the cache nor the origin.
 
 ### D. Origin lock
 
-The lock is the secret header, checked in the store-core middleware behind `EDGE_ORIGIN_ENFORCE=1`. A request for a
-fronted host (`EDGE_FRONTED_HOSTS`: apex, www, forms) that came through Traefik without a valid `X-Jeffi-Edge` gets a
-403. In-cluster calls skip Traefik and are not affected. An IP allow list alone would not be enough: it admits every
-CloudFront customer, including an attacker's own distribution.
+The lock is the secret header, checked in the store-core middleware (storefront, admin, business, controller) behind
+`EDGE_ORIGIN_ENFORCE=1`. A request for a fronted host (`EDGE_FRONTED_HOSTS`: apex, www, forms) that carries
+`X-Forwarded-For` or `X-Real-IP` (Traefik adds both) without a valid `X-Jeffi-Edge` gets a 403. In-cluster calls without
+those headers are not affected. mobile-service is the exception: it proxies the app's API to the storefront as
+`jeffistores.in` with its own `X-Forwarded-For`, so it sends `X-Jeffi-Edge` too, and the site distribution shares the
+mobile distribution's secret. An IP allow list alone would not be enough: it admits every CloudFront customer,
+including an attacker's own distribution.
 
 A Traefik `cf-only` allow list (CloudFront ranges, checked by `deploy/aws/edge/cloudfront-ranges.sh`) is defined but not
 in any chain. It may go in only after a Traefik access log shows real CloudFront source addresses: if k3s ServiceLB

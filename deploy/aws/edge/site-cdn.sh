@@ -28,6 +28,8 @@ FUNCTION=jeffi-site-viewer
 FN_CODE=$HERE/../cloudfront-www-to-apex.js
 SECRET_AWS=jeffi/production
 SECRET_AZ=jeffi-production
+MOBILE_AWS=jeffi/mobile/production
+MOBILE_AZ=jeffi-mobile-production
 KV=${AZ_KEY_VAULT:-jeffi-prod-kv}
 KEY=EDGE_ORIGIN_SECRET
 CMD=${1:-}; SUB=''; YES=false
@@ -91,18 +93,32 @@ ensure_bucket() { # private, readable only by this distribution through OAC
   aws s3 cp "$HERE/pages/503.html" "s3://$BUCKET/edge-errors/503.html" --only-show-errors \
     --content-type 'text/html; charset=utf-8' --cache-control 'public, max-age=300'
 }
+kv_json() { # <name> <file>: the Key Vault secret's value, written to the file
+  az keyvault secret show --vault-name "$KV" --name "$1" --query value -o json \
+    | python3 -I -c 'import json, sys; open(sys.argv[1], "w").write(json.load(sys.stdin) or "")' "$2"
+}
 read_secrets() {
   aws secretsmanager get-secret-value --region us-east-1 --secret-id $SECRET_AWS --query SecretString --output text > "$TMP/prod-aws.json"
-  az keyvault secret show --vault-name "$KV" --name $SECRET_AZ --query value -o json \
-    | python3 -I -c 'import json, sys; open(sys.argv[1], "w").write(json.load(sys.stdin) or "")' "$TMP/prod-az.json"
+  kv_json $SECRET_AZ "$TMP/prod-az.json"
+  # The mobile distribution's secret (deploy/k8s/bootstrap/mobile-cloudfront.sh); either copy may be missing.
+  aws secretsmanager get-secret-value --region us-east-1 --secret-id $MOBILE_AWS --query SecretString --output text \
+    > "$TMP/mobile-aws.json" 2>/dev/null || : > "$TMP/mobile-aws.json"
+  kv_json $MOBILE_AZ "$TMP/mobile-az.json" 2>/dev/null || : > "$TMP/mobile-az.json"
 }
-merge_secret() { "${PY[@]}" secret --aws "$TMP/prod-aws.json" --az "$TMP/prod-az.json" --out-aws "$TMP/out-aws.json" --out-az "$TMP/out-az.json" --value-out "$TMP/edge-secret"; }
+merge_secret() {
+  "${PY[@]}" secret --aws "$TMP/prod-aws.json" --az "$TMP/prod-az.json" --mobile-aws "$TMP/mobile-aws.json" \
+    --mobile-az "$TMP/mobile-az.json" --out-aws "$TMP/out-aws.json" --out-az "$TMP/out-az.json" --value-out "$TMP/edge-secret"
+}
 ensure_secret() {
   local state
   need az; az account show >/dev/null 2>&1 || die "az login first"
   read_secrets
   state=$(merge_secret)
   echo "  $KEY: $state"
+  case $state in *mobile-azure=same*) ;; *)
+    echo "  warning: mobile-service (it reads $MOBILE_AZ on Azure) does not hold this value, so its storefront calls would be"
+    echo "  refused under EDGE_ORIGIN_ENFORCE=1. Put the same value in $MOBILE_AWS and $MOBILE_AZ and restart it first." ;;
+  esac
   case $state in *aws=kept*) ;; *) aws secretsmanager put-secret-value --region us-east-1 --secret-id $SECRET_AWS --secret-string "file://$TMP/out-aws.json" >/dev/null ;; esac
   case $state in *azure=kept*) ;; *) az keyvault secret set --vault-name "$KV" --name $SECRET_AZ --file "$TMP/out-az.json" --encoding utf-8 --output none ;; esac
   # The storefront pods read jeffi/store (jeffi-store in Key Vault), which store-secret.sh copies from these.

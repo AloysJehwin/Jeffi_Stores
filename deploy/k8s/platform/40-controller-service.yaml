@@ -57,6 +57,9 @@ spec:
             - { name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio }
             - { name: OTEL_TRACES_SAMPLER_ARG, value: '1.0' }
             - { name: NODE_OPTIONS, value: --max-old-space-size=1024 }
+            # It serves /api/ecom, /api/internal and the webhooks on the apex, so the origin lock covers it too
+            # (40-store-services.yaml, deploy/aws/edge/README.md); EDGE_ORIGIN_SECRET comes with jeffi/production.
+            - { name: EDGE_ORIGIN_ENFORCE, value: '0' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
             - { name: REDIS_URL, value: 'redis://:$(REDIS_PASSWORD)@redis:6379' }

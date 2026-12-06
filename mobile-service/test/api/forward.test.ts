@@ -22,6 +22,7 @@ describe('ALL /api/* (forwarded to the storefront)', () => {
     expect(opts.method).toBe('GET')
     expect(opts.headers).toMatchObject({ authorization: 'Bearer user-token', host: 'shop.test', 'x-forwarded-host': 'shop.test', 'x-forwarded-proto': 'https', 'x-jeffi-client': 'mobile' })
     expect(opts.headers['x-request-id']).toBeTruthy()
+    expect(opts.headers).toMatchObject({ 'x-jeffi-edge': 'edge-secret', 'x-real-ip': opts.headers['x-forwarded-for'] })
   })
 
   it('passes a JSON body to the storefront on POST and relays its status', async () => {
