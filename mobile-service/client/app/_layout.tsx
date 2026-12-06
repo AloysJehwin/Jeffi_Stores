@@ -2,7 +2,7 @@ import '../global.css'
 import { useEffect, useRef } from 'react'
 import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { QueryClient, QueryClientProvider, dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, dehydrate, hydrate, useQuery, type DehydratedState } from '@tanstack/react-query'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -15,6 +15,7 @@ import { useHomeLayoutStore } from '../src/stores/homeLayoutStore'
 import { useSiteThemeStore } from '../src/stores/siteThemeStore'
 import { getStoredToken, loadAuthPortal } from '../src/api/client'
 import { getMe } from '../src/api/auth'
+import { appConfigQuery } from '../src/api/appConfig'
 import { getCart } from '../src/api/cart'
 import { loadPendingUpi } from '../src/components/checkout/upiPending'
 import Toast from '../src/ui/Toast'
@@ -30,6 +31,7 @@ import { MenuSheetHost } from '../src/components/layout/MenuSheet'
 import { useTokens } from '../src/theme'
 import { I18nProvider, useLocaleStore } from '../src/i18n'
 import { syncAccountLocale } from '../src/i18n/account'
+import { parseOffered } from '../src/i18n/store'
 import { renamePushChannels, syncPushDevice } from '../src/lib/push'
 
 const queryClient = new QueryClient({
@@ -128,9 +130,17 @@ function LocaleSync() {
   const userId = useAuthStore(s => s.user?.id ?? null)
   const hydrated = useLocaleStore(s => s.hydrated)
   const locale = useLocaleStore(s => s.locale)
+  const { data: config } = useQuery(appConfigQuery)
   useEffect(() => {
     useLocaleStore.getState().hydrate()
   }, [])
+  // The store's languages: a pick it no longer offers falls back until it does again.
+  const offered = parseOffered(config?.locales)
+  const offeredKey = offered ? `${offered.default}:${offered.enabled.join(',')}` : ''
+  useEffect(() => {
+    if (offered) useLocaleStore.getState().offer(offered)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offeredKey])
   useEffect(() => {
     if (hydrated && userId) void syncAccountLocale(userId)
   }, [hydrated, userId])

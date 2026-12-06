@@ -1,4 +1,4 @@
-import { api, appHeaders, authHeaders, BASE_URL } from './client'
+import { api, appFetch, appHeaders, authHeaders, BASE_URL, errorText, readableBody } from './client'
 import type { User } from '../types'
 import { getMe } from './auth'
 import type { CardProduct } from '../types/home'
@@ -105,13 +105,13 @@ export const getMeFull = () => getMe() as Promise<AccountUser | null>
 
 /** POST helper that keeps the status and body on failure (cooldowns, flags). */
 export async function postJson<T = any>(path: string, body: unknown, method = 'POST'): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await appFetch(`${BASE_URL}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...appHeaders(), ...(await authHeaders()) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  return { ok: res.ok, status: res.status, data }
+  return { ok: res.ok, status: res.status, data: readableBody(data, res.ok) }
 }
 
 export const phoneSendOtp = (phone: string) =>
@@ -365,13 +365,13 @@ export const getTracking = (orderId: string, trackPath = 'track') =>
 
 /** Multipart POST/PATCH (reviews): the shared api() always sends JSON. */
 export async function postForm<T = any>(path: string, form: FormData, method = 'POST'): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await appFetch(`${BASE_URL}${path}`, {
     method,
     headers: { ...appHeaders(), ...(await authHeaders()) },
     body: form,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error((data as any).error || `HTTP ${res.status}`)
+  if (!res.ok) throw Object.assign(new Error(errorText(data, res.status)), { status: res.status })
   return data as T
 }
 

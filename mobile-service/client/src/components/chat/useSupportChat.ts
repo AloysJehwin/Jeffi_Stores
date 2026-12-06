@@ -121,7 +121,8 @@ export function useSupportChat({ sessionId: id, focused }: { sessionId: string |
       })
       setError(null)
     } catch (e) {
-      setError(e instanceof Error && e.message === 'Session not found' ? 'gone' : 'load')
+      // The server's words come in the app's language, so tell a missing chat by its status.
+      setError((e as { status?: number } | null)?.status === 404 ? 'gone' : 'load')
     } finally {
       setLoadedId(id)
     }

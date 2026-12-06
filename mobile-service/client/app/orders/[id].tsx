@@ -56,6 +56,7 @@ export default function OrderDetailScreen() {
   const resetCart = useCartStore(s => s.reset)
   const tr = useTranslations('mobile.orders')
   const trReturns = useTranslations('mobile.returns')
+  const trPay = useTranslations('mobile.payment')
   const title = tr('detail.title')
 
   const orderQ = useQuery({ queryKey: ['order', id], queryFn: () => getOrderDetails(id), enabled: !!user && !!id, retry: 0 })
@@ -194,7 +195,7 @@ export default function OrderDetailScreen() {
     try {
       const rzp = await createRazorpayOrder({ orderId: order.id })
       const paymentData = await RazorpayCheckout.open({
-        description: `Order #${order.orderNumber}`,
+        description: tr('header.orderNumber', { number: order.orderNumber }),
         currency: rzp.currency,
         key: rzp.key_id,
         amount: String(rzp.amount),
@@ -228,7 +229,7 @@ export default function OrderDetailScreen() {
   }
 
   // Confirm a proposed change; when extra is due, pay it in Checkout and verify.
-  // `label` only goes into the Razorpay description (stored with the payment), so it stays English.
+  // `label` goes into the Razorpay description, stored with the payment in the shopper's language.
   const confirmChange = async (path: string, label: string) => {
     if (!order) return
     setVcrBusy(true)
@@ -237,7 +238,7 @@ export default function OrderDetailScreen() {
       if (data.settlement === 'collect' && data.razorpayOrderId) {
         try {
           const r = await RazorpayCheckout.open({
-            description: `${label} — Order #${order.orderNumber}`,
+            description: trPay('razorpay.withLabel', { label, number: order.orderNumber }),
             currency: data.currency || 'INR',
             key: data.key_id || '',
             amount: String(data.amount ?? 0),
@@ -331,7 +332,7 @@ export default function OrderDetailScreen() {
                 <AdjustmentNotice
                   order={order}
                   busy={vcrBusy}
-                  onConfirm={() => confirmChange(`/api/orders/${order.id}/adjustments/${a.id}/confirm`, 'Order changes')}
+                  onConfirm={() => confirmChange(`/api/orders/${order.id}/adjustments/${a.id}/confirm`, trPay('razorpay.orderChanges'))}
                   onDecline={() => reject(() => rejectAdjustment(order.id, a.id), tr('errors.declineChanges'))}
                 />
               )}
@@ -340,7 +341,7 @@ export default function OrderDetailScreen() {
                 <VariantChangeNotice
                   order={order}
                   busy={vcrBusy}
-                  onConfirm={() => confirmChange(`/api/orders/${order.id}/variant-change/confirm`, 'Variant change')}
+                  onConfirm={() => confirmChange(`/api/orders/${order.id}/variant-change/confirm`, trPay('razorpay.variantChange'))}
                   onDecline={() => reject(() => rejectVariantChange(order.id), tr('errors.declineChange'))}
                 />
               )}
