@@ -1235,7 +1235,49 @@
       "userAgent": "ইউজার এজেন্ট",
       "eventId": "ইভেন্ট ID"
     },
-    "atIst": "{time} IST"
+    "atIst": "{time} IST",
+    "factor": {
+      "passkey": "পাসকি",
+      "totp": "অথেনটিকেটর অ্যাপ",
+      "phone": "টেক্সট বা WhatsApp কোড",
+      "email_otp": "ইমেইল কোড",
+      "recovery_code": "রিকভারি কোড"
+    },
+    "surface": {
+      "admin": "অ্যাডমিন প্যানেল",
+      "controller": "কন্ট্রোলার"
+    },
+    "summary": {
+      "signIn": {
+        "failed": "{surface}-এ সাইন-ইন করার সময় {factor} ব্যর্থ হয়েছে",
+        "stepUpFailed": "{factor} স্টেপ-আপ ব্যর্থ হয়েছে",
+        "stepUp": "{factor} দিয়ে নিশ্চিত করা হয়েছে (স্টেপ-আপ)",
+        "order": "সাইন-ইনের ক্রম: {order}",
+        "orderDefault": "সাইন-ইনের ক্রম: ডিফল্ট",
+        "passkeyAdded": "পাসকি \"{name}\" যোগ করা হয়েছে",
+        "passkeyRenamed": "একটি পাসকির নাম পরিবর্তন করা হয়েছে",
+        "passkeyRemoved": "পাসকি \"{name}\" সরানো হয়েছে",
+        "totpReplaced": "অথেনটিকেটর অ্যাপ বদলানো হয়েছে",
+        "totpSetUp": "অথেনটিকেটর অ্যাপ সেট আপ করা হয়েছে",
+        "totpRemoved": "অথেনটিকেটর অ্যাপ সরানো হয়েছে",
+        "recoveryCodes": "নতুন রিকভারি কোড তৈরি করা হয়েছে",
+        "reset": "{target}-এর সাইন-ইন পদ্ধতি রিসেট করা হয়েছে",
+        "signedIn": "{factors} দিয়ে {surface}-এ সাইন ইন করা হয়েছে",
+        "reviewCode": "রিভিউ কোড দিয়ে অ্যাডমিন প্যানেলে সাইন ইন করা হয়েছে",
+        "recoveryUsed": "সাইন ইন করতে রিকভারি কোড ব্যবহার করা হয়েছে",
+        "passkeyAddedAtSignIn": "সাইন-ইনের সময় পাসকি \"{name}\" যোগ করা হয়েছে",
+        "totpSetUpAtSignIn": "সাইন-ইনের সময় অথেনটিকেটর অ্যাপ সেট আপ করা হয়েছে"
+      },
+      "adsAccountUnlinked": "Google Ads {account} প্ল্যাটফর্ম ম্যানেজার থেকে আনলিঙ্ক করা হয়েছে",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} প্ল্যাটফর্ম ম্যানেজার থেকে আনলিঙ্ক করা হয়েছে; সংযোগ বিচ্ছিন্ন: {names}",
+      "certIssued": "{tenant}-এর জন্য অ্যাডমিন সার্টিফিকেট {serial} {email}-কে ইস্যু করা হয়েছে",
+      "certIssuedRevoked": "{tenant}-এর জন্য অ্যাডমিন সার্টিফিকেট {serial} {email}-কে ইস্যু করা হয়েছে; বাতিল করা হয়েছে: {revoked}",
+      "billingReconciled": "{tenant}-এর জন্য Delhivery বিলিং মিলানো হয়েছে ({period}): {summary}",
+      "walletCredited": "{tenant} স্টোরের ওয়ালেটে ₹{amount} জমা করা হয়েছে",
+      "walletUnlimitedOn": "{tenant} স্টোরকে সীমাহীন ওয়ালেট দেওয়া হয়েছে",
+      "walletUnlimitedOff": "{tenant} স্টোর থেকে সীমাহীন ওয়ালেট প্রত্যাহার করা হয়েছে",
+      "anotherAdmin": "অন্য একজন অ্যাডমিন"
+    }
   },
   "storeStatus": {
     "title": "স্টোরের অবস্থা",

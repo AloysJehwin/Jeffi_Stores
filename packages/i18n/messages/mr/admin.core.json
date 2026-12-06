@@ -2059,7 +2059,56 @@
         "handedOver": "{entity} मसुदा सुपूर्द केला: {owner}",
         "tookOver": "{entity} मसुदा ताब्यात घेतला",
         "requested": "{entity} मसुद्यासाठी विनंती केली ({owner})"
-      }
+      },
+      "signIn": {
+        "failed": "{surface} मध्ये साइन-इन करताना {factor} अयशस्वी झाले",
+        "stepUpFailed": "{factor} स्टेप-अप अयशस्वी झाले",
+        "stepUp": "{factor} ने पुष्टी केली (स्टेप-अप)",
+        "order": "साइन-इन क्रम: {order}",
+        "orderDefault": "साइन-इन क्रम: डिफॉल्ट",
+        "passkeyAdded": "पासकी \"{name}\" जोडली",
+        "passkeyRenamed": "एका पासकीचे नाव बदलले",
+        "passkeyRemoved": "पासकी \"{name}\" काढली",
+        "totpReplaced": "ऑथेंटिकेटर अ‍ॅप बदलले",
+        "totpSetUp": "ऑथेंटिकेटर अ‍ॅप सेट अप केले",
+        "totpRemoved": "ऑथेंटिकेटर अ‍ॅप काढले",
+        "recoveryCodes": "नवीन रिकव्हरी कोड तयार केले",
+        "reset": "{target} च्या साइन-इन पद्धती रीसेट केल्या",
+        "signedIn": "{factors} ने {surface} मध्ये साइन इन केले",
+        "reviewCode": "रिव्ह्यू कोडने अ‍ॅडमिन पॅनेलमध्ये साइन इन केले",
+        "recoveryUsed": "साइन इन करण्यासाठी रिकव्हरी कोड वापरला",
+        "passkeyAddedAtSignIn": "साइन-इन करताना पासकी \"{name}\" जोडली",
+        "totpSetUpAtSignIn": "साइन-इन करताना ऑथेंटिकेटर अ‍ॅप सेट अप केले"
+      },
+      "adsAccountUnlinked": "Google Ads {account} प्लॅटफॉर्म मॅनेजरपासून अनलिंक केले",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} प्लॅटफॉर्म मॅनेजरपासून अनलिंक केले; डिस्कनेक्ट केलेले: {names}",
+      "certIssued": "{tenant} साठी अ‍ॅडमिन प्रमाणपत्र {serial} {email} ला जारी केले",
+      "certIssuedRevoked": "{tenant} साठी अ‍ॅडमिन प्रमाणपत्र {serial} {email} ला जारी केले; रद्द केलेले: {revoked}",
+      "billingReconciled": "{tenant} साठी Delhivery बिलिंगचा मेळ घातला ({period}): {summary}",
+      "walletCredited": "{tenant} स्टोअरच्या वॉलेटमध्ये ₹{amount} जमा केले",
+      "walletUnlimitedOn": "{tenant} स्टोअरला अमर्याद वॉलेट दिले",
+      "walletUnlimitedOff": "{tenant} स्टोअरकडून अमर्याद वॉलेट काढून घेतले",
+      "exported": "{rows} {entity} {format} मध्ये एक्सपोर्ट केले",
+      "exportedCancelled": "{rows} {entity} {format} मध्ये एक्सपोर्ट केले (रद्द केले)",
+      "adsAccountCreated": "प्लॅटफॉर्म मॅनेजरअंतर्गत Google Ads खाते {account} तयार केले",
+      "adsAccountCreatedInvited": "प्लॅटफॉर्म मॅनेजरअंतर्गत Google Ads खाते {account} तयार केले आणि {email} ला आमंत्रित केले",
+      "bulkMail": "ऑर्डर यादी ईमेल \"{subject}\": {total} ऑर्डरपैकी {sent} ना ईमेल पाठवला{reasons}."
+    },
+    "factor": {
+      "passkey": "पासकी",
+      "totp": "ऑथेंटिकेटर अ‍ॅप",
+      "phone": "टेक्स्ट किंवा WhatsApp कोड",
+      "email_otp": "ईमेल कोड",
+      "recovery_code": "रिकव्हरी कोड"
+    },
+    "surface": {
+      "admin": "अ‍ॅडमिन पॅनेल",
+      "controller": "कंट्रोलर"
+    },
+    "reason": {
+      "noEmail": "{count} ना ईमेल नाही",
+      "missing": "{count} मध्ये ईमेलमधील टोकनसाठी मूल्य नाही",
+      "failed": "{count} अयशस्वी"
     }
   },
   "dataSource": {

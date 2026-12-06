@@ -2059,7 +2059,56 @@
         "handedOver": "{entity} డ్రాఫ్ట్ అప్పగించారు: {owner}",
         "tookOver": "{entity} డ్రాఫ్ట్‌ను స్వాధీనం చేసుకున్నారు",
         "requested": "{entity} డ్రాఫ్ట్ కోసం అభ్యర్థించారు ({owner})"
-      }
+      },
+      "signIn": {
+        "failed": "{surface}కు సైన్-ఇన్ సమయంలో {factor} విఫలమైంది",
+        "stepUpFailed": "{factor} స్టెప్-అప్ విఫలమైంది",
+        "stepUp": "{factor}తో నిర్ధారించబడింది (స్టెప్-అప్)",
+        "order": "సైన్-ఇన్ క్రమం: {order}",
+        "orderDefault": "సైన్-ఇన్ క్రమం: డిఫాల్ట్",
+        "passkeyAdded": "పాస్‌కీ \"{name}\" జోడించబడింది",
+        "passkeyRenamed": "ఒక పాస్‌కీ పేరు మార్చబడింది",
+        "passkeyRemoved": "పాస్‌కీ \"{name}\" తొలగించబడింది",
+        "totpReplaced": "ఆథెంటికేటర్ యాప్ మార్చబడింది",
+        "totpSetUp": "ఆథెంటికేటర్ యాప్ సెటప్ చేయబడింది",
+        "totpRemoved": "ఆథెంటికేటర్ యాప్ తొలగించబడింది",
+        "recoveryCodes": "కొత్త రికవరీ కోడ్‌లు రూపొందించబడ్డాయి",
+        "reset": "{target} సైన్-ఇన్ పద్ధతులు రీసెట్ చేయబడ్డాయి",
+        "signedIn": "{factors}తో {surface}కు సైన్ ఇన్ చేశారు",
+        "reviewCode": "రివ్యూ కోడ్‌తో అడ్మిన్ ప్యానెల్‌కు సైన్ ఇన్ చేశారు",
+        "recoveryUsed": "సైన్ ఇన్ కోసం రికవరీ కోడ్ ఉపయోగించారు",
+        "passkeyAddedAtSignIn": "సైన్-ఇన్ సమయంలో పాస్‌కీ \"{name}\" జోడించబడింది",
+        "totpSetUpAtSignIn": "సైన్-ఇన్ సమయంలో ఆథెంటికేటర్ యాప్ సెటప్ చేయబడింది"
+      },
+      "adsAccountUnlinked": "Google Ads {account} ప్లాట్‌ఫామ్ మేనేజర్ నుండి అన్‌లింక్ చేయబడింది",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} ప్లాట్‌ఫామ్ మేనేజర్ నుండి అన్‌లింక్ చేయబడింది; డిస్‌కనెక్ట్ చేసినవి: {names}",
+      "certIssued": "{tenant} కోసం అడ్మిన్ సర్టిఫికెట్ {serial} {email}కు జారీ చేయబడింది",
+      "certIssuedRevoked": "{tenant} కోసం అడ్మిన్ సర్టిఫికెట్ {serial} {email}కు జారీ చేయబడింది; రద్దు చేసినవి: {revoked}",
+      "billingReconciled": "{tenant} కోసం Delhivery బిల్లింగ్ సరిచేయబడింది ({period}): {summary}",
+      "walletCredited": "{tenant} స్టోర్ వాలెట్‌కు ₹{amount} జమ చేయబడింది",
+      "walletUnlimitedOn": "{tenant} స్టోర్‌కు అపరిమిత వాలెట్ ఇవ్వబడింది",
+      "walletUnlimitedOff": "{tenant} స్టోర్ నుండి అపరిమిత వాలెట్ ఉపసంహరించబడింది",
+      "exported": "{rows} {entity} {format}కి ఎగుమతి చేయబడ్డాయి",
+      "exportedCancelled": "{rows} {entity} {format}కి ఎగుమతి చేయబడ్డాయి (రద్దు చేయబడింది)",
+      "adsAccountCreated": "ప్లాట్‌ఫామ్ మేనేజర్ కింద Google Ads ఖాతా {account} సృష్టించబడింది",
+      "adsAccountCreatedInvited": "ప్లాట్‌ఫామ్ మేనేజర్ కింద Google Ads ఖాతా {account} సృష్టించబడి {email}ను ఆహ్వానించారు",
+      "bulkMail": "ఆర్డర్ జాబితా ఇమెయిల్ \"{subject}\": {total} ఆర్డర్లలో {sent}కు ఇమెయిల్ పంపబడింది{reasons}."
+    },
+    "factor": {
+      "passkey": "పాస్‌కీ",
+      "totp": "ఆథెంటికేటర్ యాప్",
+      "phone": "టెక్స్ట్ లేదా WhatsApp కోడ్",
+      "email_otp": "ఇమెయిల్ కోడ్",
+      "recovery_code": "రికవరీ కోడ్"
+    },
+    "surface": {
+      "admin": "అడ్మిన్ ప్యానెల్",
+      "controller": "కంట్రోలర్"
+    },
+    "reason": {
+      "noEmail": "{count}కు ఇమెయిల్ లేదు",
+      "missing": "{count}లో ఇమెయిల్ ఉపయోగించే టోకెన్‌కు విలువ లేదు",
+      "failed": "{count} విఫలం"
     }
   },
   "dataSource": {

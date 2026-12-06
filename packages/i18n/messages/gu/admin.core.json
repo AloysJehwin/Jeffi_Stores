@@ -2059,7 +2059,56 @@
         "handedOver": "{entity} ડ્રાફ્ટ સોંપ્યો: {owner}",
         "tookOver": "{entity} ડ્રાફ્ટ હાથમાં લીધો",
         "requested": "{entity} ડ્રાફ્ટ માટે વિનંતી કરી ({owner})"
-      }
+      },
+      "signIn": {
+        "failed": "{surface} માં સાઇન-ઇન વખતે {factor} નિષ્ફળ ગયું",
+        "stepUpFailed": "{factor} સ્ટેપ-અપ નિષ્ફળ ગયું",
+        "stepUp": "{factor} થી પુષ્ટિ કરી (સ્ટેપ-અપ)",
+        "order": "સાઇન-ઇન ક્રમ: {order}",
+        "orderDefault": "સાઇન-ઇન ક્રમ: ડિફૉલ્ટ",
+        "passkeyAdded": "પાસકી \"{name}\" ઉમેરી",
+        "passkeyRenamed": "એક પાસકીનું નામ બદલ્યું",
+        "passkeyRemoved": "પાસકી \"{name}\" દૂર કરી",
+        "totpReplaced": "ઑથેન્ટિકેટર ઍપ બદલી",
+        "totpSetUp": "ઑથેન્ટિકેટર ઍપ સેટ અપ કરી",
+        "totpRemoved": "ઑથેન્ટિકેટર ઍપ દૂર કરી",
+        "recoveryCodes": "નવા રિકવરી કોડ બનાવ્યા",
+        "reset": "{target} ની સાઇન-ઇન પદ્ધતિઓ રીસેટ કરી",
+        "signedIn": "{factors} થી {surface} માં સાઇન ઇન કર્યું",
+        "reviewCode": "રિવ્યૂ કોડથી એડમિન પેનલમાં સાઇન ઇન કર્યું",
+        "recoveryUsed": "સાઇન ઇન માટે રિકવરી કોડ વાપર્યો",
+        "passkeyAddedAtSignIn": "સાઇન-ઇન વખતે પાસકી \"{name}\" ઉમેરી",
+        "totpSetUpAtSignIn": "સાઇન-ઇન વખતે ઑથેન્ટિકેટર ઍપ સેટ અપ કરી"
+      },
+      "adsAccountUnlinked": "Google Ads {account} પ્લૅટફૉર્મ મેનેજરથી અનલિંક કર્યું",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} પ્લૅટફૉર્મ મેનેજરથી અનલિંક કર્યું; ડિસ્કનેક્ટ કરેલા: {names}",
+      "certIssued": "{tenant} માટે એડમિન પ્રમાણપત્ર {serial} {email} ને જારી કર્યું",
+      "certIssuedRevoked": "{tenant} માટે એડમિન પ્રમાણપત્ર {serial} {email} ને જારી કર્યું; રદ કરેલા: {revoked}",
+      "billingReconciled": "{tenant} માટે Delhivery બિલિંગનો મેળ કર્યો ({period}): {summary}",
+      "walletCredited": "{tenant} સ્ટોરના વૉલેટમાં ₹{amount} જમા કર્યા",
+      "walletUnlimitedOn": "{tenant} સ્ટોરને અમર્યાદિત વૉલેટ આપ્યું",
+      "walletUnlimitedOff": "{tenant} સ્ટોરમાંથી અમર્યાદિત વૉલેટ પાછું ખેંચ્યું",
+      "exported": "{rows} {entity} {format} માં એક્સપોર્ટ કર્યા",
+      "exportedCancelled": "{rows} {entity} {format} માં એક્સપોર્ટ કર્યા (રદ કર્યું)",
+      "adsAccountCreated": "પ્લૅટફૉર્મ મેનેજર હેઠળ Google Ads ખાતું {account} બનાવ્યું",
+      "adsAccountCreatedInvited": "પ્લૅટફૉર્મ મેનેજર હેઠળ Google Ads ખાતું {account} બનાવ્યું અને {email} ને આમંત્રણ આપ્યું",
+      "bulkMail": "ઑર્ડર યાદી ઇમેઇલ \"{subject}\": {total} ઑર્ડરમાંથી {sent} ને ઇમેઇલ મોકલ્યો{reasons}."
+    },
+    "factor": {
+      "passkey": "પાસકી",
+      "totp": "ઑથેન્ટિકેટર ઍપ",
+      "phone": "ટેક્સ્ટ અથવા WhatsApp કોડ",
+      "email_otp": "ઇમેઇલ કોડ",
+      "recovery_code": "રિકવરી કોડ"
+    },
+    "surface": {
+      "admin": "એડમિન પેનલ",
+      "controller": "કંટ્રોલર"
+    },
+    "reason": {
+      "noEmail": "{count} પાસે ઇમેઇલ નથી",
+      "missing": "{count} માં ઇમેઇલમાં વપરાતા ટોકન માટે મૂલ્ય નથી",
+      "failed": "{count} નિષ્ફળ"
     }
   },
   "dataSource": {

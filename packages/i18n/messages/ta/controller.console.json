@@ -1235,7 +1235,49 @@
       "userAgent": "User agent",
       "eventId": "நிகழ்வு ID"
     },
-    "atIst": "{time} IST"
+    "atIst": "{time} IST",
+    "factor": {
+      "passkey": "பாஸ்கீ",
+      "totp": "அங்கீகரிப்பு செயலி",
+      "phone": "உரை அல்லது WhatsApp குறியீடு",
+      "email_otp": "மின்னஞ்சல் குறியீடு",
+      "recovery_code": "மீட்புக் குறியீடு"
+    },
+    "surface": {
+      "admin": "நிர்வாகப் பலகை",
+      "controller": "கண்ட்ரோலர்"
+    },
+    "summary": {
+      "signIn": {
+        "failed": "{surface}-இல் உள்நுழையும்போது {factor} தோல்வியடைந்தது",
+        "stepUpFailed": "{factor} கூடுதல் சரிபார்ப்பு தோல்வியடைந்தது",
+        "stepUp": "{factor} மூலம் உறுதிசெய்யப்பட்டது (கூடுதல் சரிபார்ப்பு)",
+        "order": "உள்நுழைவு வரிசை: {order}",
+        "orderDefault": "உள்நுழைவு வரிசை: இயல்புநிலை",
+        "passkeyAdded": "பாஸ்கீ \"{name}\" சேர்க்கப்பட்டது",
+        "passkeyRenamed": "ஒரு பாஸ்கீயின் பெயர் மாற்றப்பட்டது",
+        "passkeyRemoved": "பாஸ்கீ \"{name}\" நீக்கப்பட்டது",
+        "totpReplaced": "அங்கீகரிப்பு செயலி மாற்றப்பட்டது",
+        "totpSetUp": "அங்கீகரிப்பு செயலி அமைக்கப்பட்டது",
+        "totpRemoved": "அங்கீகரிப்பு செயலி நீக்கப்பட்டது",
+        "recoveryCodes": "புதிய மீட்புக் குறியீடுகள் உருவாக்கப்பட்டன",
+        "reset": "{target}-இன் உள்நுழைவு முறைகள் மீட்டமைக்கப்பட்டன",
+        "signedIn": "{factors} மூலம் {surface}-இல் உள்நுழைந்தார்",
+        "reviewCode": "மதிப்பாய்வுக் குறியீட்டுடன் நிர்வாகப் பலகையில் உள்நுழைந்தார்",
+        "recoveryUsed": "உள்நுழைய மீட்புக் குறியீடு பயன்படுத்தப்பட்டது",
+        "passkeyAddedAtSignIn": "உள்நுழையும்போது பாஸ்கீ \"{name}\" சேர்க்கப்பட்டது",
+        "totpSetUpAtSignIn": "உள்நுழையும்போது அங்கீகரிப்பு செயலி அமைக்கப்பட்டது"
+      },
+      "adsAccountUnlinked": "Google Ads {account} பிளாட்ஃபார்ம் மேலாளரிடமிருந்து இணைப்பு நீக்கப்பட்டது",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} பிளாட்ஃபார்ம் மேலாளரிடமிருந்து இணைப்பு நீக்கப்பட்டது; துண்டிக்கப்பட்டவை: {names}",
+      "certIssued": "{tenant}-க்கான நிர்வாகச் சான்றிதழ் {serial} {email}-க்கு வழங்கப்பட்டது",
+      "certIssuedRevoked": "{tenant}-க்கான நிர்வாகச் சான்றிதழ் {serial} {email}-க்கு வழங்கப்பட்டது; ரத்துசெய்யப்பட்டவை: {revoked}",
+      "billingReconciled": "{tenant}-க்கான Delhivery பில்லிங் சரிசெய்யப்பட்டது ({period}): {summary}",
+      "walletCredited": "{tenant} கடையின் வாலட்டில் ₹{amount} சேர்க்கப்பட்டது",
+      "walletUnlimitedOn": "{tenant} கடைக்கு வரம்பற்ற வாலட் வழங்கப்பட்டது",
+      "walletUnlimitedOff": "{tenant} கடையிலிருந்து வரம்பற்ற வாலட் திரும்பப்பெறப்பட்டது",
+      "anotherAdmin": "மற்றொரு நிர்வாகி"
+    }
   },
   "storeStatus": {
     "title": "கடை நிலை",

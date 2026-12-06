@@ -1235,7 +1235,49 @@
       "userAgent": "यूज़र एजेंट",
       "eventId": "इवेंट ID"
     },
-    "atIst": "{time} IST"
+    "atIst": "{time} IST",
+    "factor": {
+      "passkey": "पासकी",
+      "totp": "ऑथेंटिकेटर ऐप",
+      "phone": "टेक्स्ट या WhatsApp कोड",
+      "email_otp": "ईमेल कोड",
+      "recovery_code": "रिकवरी कोड"
+    },
+    "surface": {
+      "admin": "एडमिन पैनल",
+      "controller": "कंट्रोलर"
+    },
+    "summary": {
+      "signIn": {
+        "failed": "{surface} में साइन-इन पर {factor} विफल रहा",
+        "stepUpFailed": "{factor} स्टेप-अप विफल रहा",
+        "stepUp": "{factor} से पुष्टि की गई (स्टेप-अप)",
+        "order": "साइन-इन क्रम: {order}",
+        "orderDefault": "साइन-इन क्रम: डिफ़ॉल्ट",
+        "passkeyAdded": "पासकी \"{name}\" जोड़ी गई",
+        "passkeyRenamed": "एक पासकी का नाम बदला गया",
+        "passkeyRemoved": "पासकी \"{name}\" हटाई गई",
+        "totpReplaced": "ऑथेंटिकेटर ऐप बदला गया",
+        "totpSetUp": "ऑथेंटिकेटर ऐप सेट अप किया गया",
+        "totpRemoved": "ऑथेंटिकेटर ऐप हटाया गया",
+        "recoveryCodes": "नए रिकवरी कोड बनाए गए",
+        "reset": "{target} के साइन-इन तरीके रीसेट किए गए",
+        "signedIn": "{factors} से {surface} में साइन इन किया",
+        "reviewCode": "रिव्यू कोड से एडमिन पैनल में साइन इन किया",
+        "recoveryUsed": "साइन इन के लिए रिकवरी कोड इस्तेमाल किया गया",
+        "passkeyAddedAtSignIn": "साइन-इन के दौरान पासकी \"{name}\" जोड़ी गई",
+        "totpSetUpAtSignIn": "साइन-इन के दौरान ऑथेंटिकेटर ऐप सेट अप किया गया"
+      },
+      "adsAccountUnlinked": "Google Ads {account} को प्लैटफ़ॉर्म मैनेजर से अनलिंक किया गया",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} को प्लैटफ़ॉर्म मैनेजर से अनलिंक किया गया; डिस्कनेक्ट किए गए: {names}",
+      "certIssued": "{tenant} के लिए एडमिन सर्टिफ़िकेट {serial} {email} को जारी किया गया",
+      "certIssuedRevoked": "{tenant} के लिए एडमिन सर्टिफ़िकेट {serial} {email} को जारी किया गया; रद्द किए गए: {revoked}",
+      "billingReconciled": "{tenant} के लिए Delhivery बिलिंग का मिलान हुआ ({period}): {summary}",
+      "walletCredited": "स्टोर {tenant} के वॉलेट में ₹{amount} जमा किए गए",
+      "walletUnlimitedOn": "स्टोर {tenant} को असीमित वॉलेट दिया गया",
+      "walletUnlimitedOff": "स्टोर {tenant} से असीमित वॉलेट वापस लिया गया",
+      "anotherAdmin": "किसी अन्य एडमिन"
+    }
   },
   "storeStatus": {
     "title": "स्टोर की स्थिति",

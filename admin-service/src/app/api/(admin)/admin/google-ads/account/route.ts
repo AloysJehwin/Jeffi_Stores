@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
       entityType: 'system',
       entityId: null,
       summary: `Created Google Ads account ${formatCustomerId(result.customerId)} under the platform manager${result.invitation?.sent ? ` and invited ${result.invitation.email}` : ''}`,
+      i18n: { key: result.invitation?.sent ? 'adsAccountCreatedInvited' : 'adsAccountCreated', params: { account: formatCustomerId(result.customerId), email: result.invitation?.email } },
       request,
     })
     return NextResponse.json({

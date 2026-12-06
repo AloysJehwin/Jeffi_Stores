@@ -51,6 +51,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant_admin_cert',
     entityId: r.serial ?? null,
     summary: `Issued admin certificate ${r.serial} for ${tenant.slug} to ${r.email}${r.revoked.length ? `; revoked ${r.revoked.join(', ')}` : ''}`,
+    i18n: { key: r.revoked.length ? 'certIssuedRevoked' : 'certIssued', params: { serial: r.serial, tenant: tenant.slug, email: r.email, revoked: r.revoked.join(', ') } },
     metadata: { tenantId, email: r.email, revoked: r.revoked, emailed: r.emailed },
     request,
   })

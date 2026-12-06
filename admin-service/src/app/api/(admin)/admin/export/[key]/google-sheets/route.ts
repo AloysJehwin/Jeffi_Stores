@@ -61,6 +61,7 @@ export async function POST(request: NextRequest, ctx: Params) {
       action: 'export',
       entityType: def.key,
       summary: `Exported ${sheet.rowCount.toLocaleString('en-IN')} ${def.noun.toLowerCase()} to Google Sheets`,
+      i18n: { key: 'exported', params: { rows: sheet.rowCount.toLocaleString('en-IN'), format: 'Google Sheets' } },
       metadata: { mode: body.mode, scope: prepared.ctx.scope, rows: sheet.rowCount },
       request,
     }).catch(() => {})

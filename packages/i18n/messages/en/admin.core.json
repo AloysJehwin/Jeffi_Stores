@@ -2059,7 +2059,56 @@
         "handedOver": "Handed {entity} draft to {owner}",
         "tookOver": "Took over {entity} draft",
         "requested": "Requested {owner}'s {entity} draft"
-      }
+      },
+      "signIn": {
+        "failed": "Failed {factor} at sign-in to {surface}",
+        "stepUpFailed": "Failed {factor} step-up",
+        "stepUp": "Confirmed with {factor} (step-up)",
+        "order": "Sign-in order: {order}",
+        "orderDefault": "Sign-in order: default",
+        "passkeyAdded": "Added passkey \"{name}\"",
+        "passkeyRenamed": "Renamed a passkey",
+        "passkeyRemoved": "Removed passkey \"{name}\"",
+        "totpReplaced": "Replaced the authenticator app",
+        "totpSetUp": "Set up an authenticator app",
+        "totpRemoved": "Removed the authenticator app",
+        "recoveryCodes": "Generated new recovery codes",
+        "reset": "Reset the sign-in methods of {target}",
+        "signedIn": "Signed in to {surface} with {factors}",
+        "reviewCode": "Signed in to the admin panel with the review code",
+        "recoveryUsed": "Used a recovery code to sign in",
+        "passkeyAddedAtSignIn": "Added passkey \"{name}\" at sign-in",
+        "totpSetUpAtSignIn": "Set up an authenticator app at sign-in"
+      },
+      "adsAccountUnlinked": "Unlinked Google Ads {account} from the platform manager",
+      "adsAccountUnlinkedDisconnected": "Unlinked Google Ads {account} from the platform manager; disconnected {names}",
+      "certIssued": "Issued admin certificate {serial} for {tenant} to {email}",
+      "certIssuedRevoked": "Issued admin certificate {serial} for {tenant} to {email}; revoked {revoked}",
+      "billingReconciled": "Delhivery billing reconciled for {tenant} ({period}): {summary}",
+      "walletCredited": "Wallet credited ₹{amount} for tenant {tenant}",
+      "walletUnlimitedOn": "Unlimited wallet granted to tenant {tenant}",
+      "walletUnlimitedOff": "Unlimited wallet withdrawn from tenant {tenant}",
+      "exported": "Exported {rows} {entity} to {format}",
+      "exportedCancelled": "Exported {rows} {entity} to {format} (cancelled)",
+      "adsAccountCreated": "Created Google Ads account {account} under the platform manager",
+      "adsAccountCreatedInvited": "Created Google Ads account {account} under the platform manager and invited {email}",
+      "bulkMail": "Order list email \"{subject}\": Emailed {sent} of {total, plural, one {{total} order} other {{total} orders}}{reasons}."
+    },
+    "factor": {
+      "passkey": "Passkey",
+      "totp": "Authenticator app",
+      "phone": "Text or WhatsApp code",
+      "email_otp": "Email code",
+      "recovery_code": "Recovery code"
+    },
+    "surface": {
+      "admin": "the admin panel",
+      "controller": "the controller"
+    },
+    "reason": {
+      "noEmail": "{count} without an email",
+      "missing": "{count} with nothing for a token the email uses",
+      "failed": "{count} failed"
     }
   },
   "dataSource": {

@@ -1235,7 +1235,49 @@
       "userAgent": "യൂസർ ഏജന്റ്",
       "eventId": "ഇവന്റ് ID"
     },
-    "atIst": "{time} IST"
+    "atIst": "{time} IST",
+    "factor": {
+      "passkey": "പാസ്‌കീ",
+      "totp": "ഓതന്റിക്കേറ്റർ ആപ്പ്",
+      "phone": "ടെക്സ്റ്റ് അല്ലെങ്കിൽ WhatsApp കോഡ്",
+      "email_otp": "ഇമെയിൽ കോഡ്",
+      "recovery_code": "റിക്കവറി കോഡ്"
+    },
+    "surface": {
+      "admin": "അഡ്മിൻ പാനൽ",
+      "controller": "കൺട്രോളർ"
+    },
+    "summary": {
+      "signIn": {
+        "failed": "{surface}-ലേക്ക് സൈൻ-ഇൻ ചെയ്യുമ്പോൾ {factor} പരാജയപ്പെട്ടു",
+        "stepUpFailed": "{factor} സ്റ്റെപ്പ്-അപ്പ് പരാജയപ്പെട്ടു",
+        "stepUp": "{factor} ഉപയോഗിച്ച് സ്ഥിരീകരിച്ചു (സ്റ്റെപ്പ്-അപ്പ്)",
+        "order": "സൈൻ-ഇൻ ക്രമം: {order}",
+        "orderDefault": "സൈൻ-ഇൻ ക്രമം: ഡിഫോൾട്ട്",
+        "passkeyAdded": "പാസ്‌കീ \"{name}\" ചേർത്തു",
+        "passkeyRenamed": "ഒരു പാസ്‌കീയുടെ പേര് മാറ്റി",
+        "passkeyRemoved": "പാസ്‌കീ \"{name}\" നീക്കം ചെയ്തു",
+        "totpReplaced": "ഓതന്റിക്കേറ്റർ ആപ്പ് മാറ്റി",
+        "totpSetUp": "ഓതന്റിക്കേറ്റർ ആപ്പ് സജ്ജീകരിച്ചു",
+        "totpRemoved": "ഓതന്റിക്കേറ്റർ ആപ്പ് നീക്കം ചെയ്തു",
+        "recoveryCodes": "പുതിയ റിക്കവറി കോഡുകൾ സൃഷ്ടിച്ചു",
+        "reset": "{target}-ന്റെ സൈൻ-ഇൻ രീതികൾ റീസെറ്റ് ചെയ്തു",
+        "signedIn": "{factors} ഉപയോഗിച്ച് {surface}-ലേക്ക് സൈൻ ഇൻ ചെയ്തു",
+        "reviewCode": "റിവ്യൂ കോഡ് ഉപയോഗിച്ച് അഡ്മിൻ പാനലിലേക്ക് സൈൻ ഇൻ ചെയ്തു",
+        "recoveryUsed": "സൈൻ ഇൻ ചെയ്യാൻ റിക്കവറി കോഡ് ഉപയോഗിച്ചു",
+        "passkeyAddedAtSignIn": "സൈൻ-ഇൻ സമയത്ത് പാസ്‌കീ \"{name}\" ചേർത്തു",
+        "totpSetUpAtSignIn": "സൈൻ-ഇൻ സമയത്ത് ഓതന്റിക്കേറ്റർ ആപ്പ് സജ്ജീകരിച്ചു"
+      },
+      "adsAccountUnlinked": "Google Ads {account} പ്ലാറ്റ്ഫോം മാനേജരിൽ നിന്ന് അൺലിങ്ക് ചെയ്തു",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} പ്ലാറ്റ്ഫോം മാനേജരിൽ നിന്ന് അൺലിങ്ക് ചെയ്തു; വിച്ഛേദിച്ചവ: {names}",
+      "certIssued": "{tenant}-ന്റെ അഡ്മിൻ സർട്ടിഫിക്കറ്റ് {serial} {email}-ന് നൽകി",
+      "certIssuedRevoked": "{tenant}-ന്റെ അഡ്മിൻ സർട്ടിഫിക്കറ്റ് {serial} {email}-ന് നൽകി; റദ്ദാക്കിയവ: {revoked}",
+      "billingReconciled": "{tenant}-ന്റെ Delhivery ബില്ലിംഗ് പൊരുത്തപ്പെടുത്തി ({period}): {summary}",
+      "walletCredited": "{tenant} സ്റ്റോറിന്റെ വാലറ്റിൽ ₹{amount} ക്രെഡിറ്റ് ചെയ്തു",
+      "walletUnlimitedOn": "{tenant} സ്റ്റോറിന് പരിധിയില്ലാത്ത വാലറ്റ് നൽകി",
+      "walletUnlimitedOff": "{tenant} സ്റ്റോറിൽ നിന്ന് പരിധിയില്ലാത്ത വാലറ്റ് പിൻവലിച്ചു",
+      "anotherAdmin": "മറ്റൊരു അഡ്മിൻ"
+    }
   },
   "storeStatus": {
     "title": "സ്റ്റോർ നില",

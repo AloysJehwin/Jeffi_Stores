@@ -5,6 +5,7 @@ import { authenticateAdmin, authenticateServiceAccount } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { cleanAuditI18n } from '@/lib/admin/audit-summary'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { AUDIT_ENTITY } from '@/lib/filters/entities/audit'
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
@@ -123,9 +124,10 @@ export async function POST(req: NextRequest) {
     entityType: body.entity_type,
     entityId: body.entity_id ?? null,
     summary: body.summary,
+    i18n: cleanAuditI18n(body.i18n),
     diff: body.diff ?? null,
     metadata: {
-      ...(body.metadata ?? {}),
+      ...(({ i18n: _client, ...rest }) => rest)((body.metadata ?? {}) as Record<string, unknown>),
       ...(sa ? { service_account: sa.name } : {}),
       ...(cronOk ? { source: 'cron' } : {}),
     },

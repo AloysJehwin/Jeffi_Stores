@@ -30,6 +30,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       entityType: 'system',
       entityId: null,
       summary: `Unlinked Google Ads ${formatCustomerId(customerId)} from the platform manager${disconnected.length ? `; disconnected ${disconnected.map(s => s.name).join(', ')}` : ''}`,
+      i18n: { key: disconnected.length ? 'adsAccountUnlinkedDisconnected' : 'adsAccountUnlinked', params: { account: formatCustomerId(customerId), names: disconnected.map(s => s.name).join(', ') } },
       request,
     })
     return NextResponse.json({ ok: true, disconnected })

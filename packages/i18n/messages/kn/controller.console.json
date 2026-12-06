@@ -1235,7 +1235,49 @@
       "userAgent": "ಯೂಸರ್ ಏಜೆಂಟ್",
       "eventId": "ಈವೆಂಟ್ ID"
     },
-    "atIst": "{time} IST"
+    "atIst": "{time} IST",
+    "factor": {
+      "passkey": "ಪಾಸ್‌ಕೀ",
+      "totp": "ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್",
+      "phone": "ಟೆಕ್ಸ್ಟ್ ಅಥವಾ WhatsApp ಕೋಡ್",
+      "email_otp": "ಇಮೇಲ್ ಕೋಡ್",
+      "recovery_code": "ರಿಕವರಿ ಕೋಡ್"
+    },
+    "surface": {
+      "admin": "ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್",
+      "controller": "ಕಂಟ್ರೋಲರ್"
+    },
+    "summary": {
+      "signIn": {
+        "failed": "{surface} ಗೆ ಸೈನ್-ಇನ್ ಮಾಡುವಾಗ {factor} ವಿಫಲವಾಯಿತು",
+        "stepUpFailed": "{factor} ಸ್ಟೆಪ್-ಅಪ್ ವಿಫಲವಾಯಿತು",
+        "stepUp": "{factor} ನಿಂದ ದೃಢೀಕರಿಸಲಾಗಿದೆ (ಸ್ಟೆಪ್-ಅಪ್)",
+        "order": "ಸೈನ್-ಇನ್ ಕ್ರಮ: {order}",
+        "orderDefault": "ಸೈನ್-ಇನ್ ಕ್ರಮ: ಡೀಫಾಲ್ಟ್",
+        "passkeyAdded": "ಪಾಸ್‌ಕೀ \"{name}\" ಸೇರಿಸಲಾಗಿದೆ",
+        "passkeyRenamed": "ಒಂದು ಪಾಸ್‌ಕೀ ಹೆಸರು ಬದಲಾಯಿಸಲಾಗಿದೆ",
+        "passkeyRemoved": "ಪಾಸ್‌ಕೀ \"{name}\" ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
+        "totpReplaced": "ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಬದಲಾಯಿಸಲಾಗಿದೆ",
+        "totpSetUp": "ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಸೆಟಪ್ ಮಾಡಲಾಗಿದೆ",
+        "totpRemoved": "ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
+        "recoveryCodes": "ಹೊಸ ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ರಚಿಸಲಾಗಿದೆ",
+        "reset": "{target} ಅವರ ಸೈನ್-ಇನ್ ವಿಧಾನಗಳನ್ನು ರೀಸೆಟ್ ಮಾಡಲಾಗಿದೆ",
+        "signedIn": "{factors} ಮೂಲಕ {surface} ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಲಾಗಿದೆ",
+        "reviewCode": "ರಿವ್ಯೂ ಕೋಡ್‌ನೊಂದಿಗೆ ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್‌ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಲಾಗಿದೆ",
+        "recoveryUsed": "ಸೈನ್ ಇನ್‌ಗೆ ರಿಕವರಿ ಕೋಡ್ ಬಳಸಲಾಗಿದೆ",
+        "passkeyAddedAtSignIn": "ಸೈನ್-ಇನ್ ಸಮಯದಲ್ಲಿ ಪಾಸ್‌ಕೀ \"{name}\" ಸೇರಿಸಲಾಗಿದೆ",
+        "totpSetUpAtSignIn": "ಸೈನ್-ಇನ್ ಸಮಯದಲ್ಲಿ ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಸೆಟಪ್ ಮಾಡಲಾಗಿದೆ"
+      },
+      "adsAccountUnlinked": "Google Ads {account} ಅನ್ನು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಮ್ಯಾನೇಜರ್‌ನಿಂದ ಅನ್‌ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ",
+      "adsAccountUnlinkedDisconnected": "Google Ads {account} ಅನ್ನು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಮ್ಯಾನೇಜರ್‌ನಿಂದ ಅನ್‌ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ; ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡವು: {names}",
+      "certIssued": "{tenant} ಗಾಗಿ ಅಡ್ಮಿನ್ ಪ್ರಮಾಣಪತ್ರ {serial} ಅನ್ನು {email} ಗೆ ನೀಡಲಾಗಿದೆ",
+      "certIssuedRevoked": "{tenant} ಗಾಗಿ ಅಡ್ಮಿನ್ ಪ್ರಮಾಣಪತ್ರ {serial} ಅನ್ನು {email} ಗೆ ನೀಡಲಾಗಿದೆ; ರದ್ದುಗೊಳಿಸಿದವು: {revoked}",
+      "billingReconciled": "{tenant} ಗಾಗಿ Delhivery ಬಿಲ್ಲಿಂಗ್ ಹೊಂದಾಣಿಕೆ ಮಾಡಲಾಗಿದೆ ({period}): {summary}",
+      "walletCredited": "{tenant} ಸ್ಟೋರ್‌ನ ವಾಲೆಟ್‌ಗೆ ₹{amount} ಜಮೆ ಮಾಡಲಾಗಿದೆ",
+      "walletUnlimitedOn": "{tenant} ಸ್ಟೋರ್‌ಗೆ ಅನಿಯಮಿತ ವಾಲೆಟ್ ನೀಡಲಾಗಿದೆ",
+      "walletUnlimitedOff": "{tenant} ಸ್ಟೋರ್‌ನಿಂದ ಅನಿಯಮಿತ ವಾಲೆಟ್ ಹಿಂಪಡೆಯಲಾಗಿದೆ",
+      "anotherAdmin": "ಇನ್ನೊಬ್ಬ ಅಡ್ಮಿನ್"
+    }
   },
   "storeStatus": {
     "title": "ಸ್ಟೋರ್ ಸ್ಥಿತಿ",

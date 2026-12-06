@@ -84,6 +84,15 @@ export async function POST(request: NextRequest) {
       action: 'create',
       entityType: 'orders',
       summary: `Order list email "${mail.subject.trim().slice(0, 80)}": ${bulkMailSummary(result)}`,
+      i18n: {
+        key: 'bulkMail',
+        params: {
+          subject: mail.subject.trim().slice(0, 80),
+          sent: result.sent,
+          total: result.total,
+          reasons: [['noEmail', result.noEmail], ['missing', result.missing], ['failed', result.failed]].filter(([, n]) => n).map(([code, n]) => `${code}:${n}`).join(','),
+        },
+      },
       metadata: { query, ...result },
       request,
     }).catch(() => {})

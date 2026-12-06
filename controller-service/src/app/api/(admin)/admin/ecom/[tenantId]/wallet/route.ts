@@ -56,6 +56,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Wallet credited ₹${amountInr} for tenant ${g.tenant.slug}`,
+    i18n: { key: 'walletCredited', params: { amount: amountInr, tenant: g.tenant.slug } },
     metadata: { tenantId, amountInr, note, source: 'platform-admin' },
     request,
   }).catch(() => {})
@@ -91,6 +92,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     entityType: 'tenant',
     entityId: tenantId,
     summary: `Unlimited wallet ${unlimited ? 'granted to' : 'withdrawn from'} tenant ${g.tenant.slug}`,
+    i18n: { key: unlimited ? 'walletUnlimitedOn' : 'walletUnlimitedOff', params: { tenant: g.tenant.slug } },
     metadata: { tenantId, unlimited, source: 'platform-admin' },
     request,
   }).catch(() => {})
