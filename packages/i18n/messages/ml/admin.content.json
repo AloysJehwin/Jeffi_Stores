@@ -32,7 +32,12 @@
       "meta_description": "SEO വിവരണം",
       "short_name": "ചെറു പേര്",
       "tagline": "ടാഗ്‌ലൈൻ",
-      "seo_content": "SEO ഉള്ളടക്കം"
+      "seo_content": "SEO ഉള്ളടക്കം",
+      "title": "തലക്കെട്ട്",
+      "subtitle": "ഉപതലക്കെട്ട്",
+      "badge_text": "ബാഡ്ജ്",
+      "cta_label": "ബട്ടൺ ലേബൽ",
+      "title_override": "ഓഫർ തലക്കെട്ട്"
     },
     "footer": {
       "pending": "{count, plural, one {# വിവർത്തനം നടക്കുന്നു} other {# വിവർത്തനങ്ങൾ നടക്കുന്നു}}",

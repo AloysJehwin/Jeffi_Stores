@@ -32,7 +32,12 @@
       "meta_description": "SEO বিবরণ",
       "short_name": "সংক্ষিপ্ত নাম",
       "tagline": "ট্যাগলাইন",
-      "seo_content": "SEO কনটেন্ট"
+      "seo_content": "SEO কনটেন্ট",
+      "title": "শিরোনাম",
+      "subtitle": "উপশিরোনাম",
+      "badge_text": "ব্যাজ",
+      "cta_label": "বোতামের লেবেল",
+      "title_override": "অফারের শিরোনাম"
     },
     "footer": {
       "pending": "{count, plural, one {# টি অনুবাদ চলছে} other {# টি অনুবাদ চলছে}}",

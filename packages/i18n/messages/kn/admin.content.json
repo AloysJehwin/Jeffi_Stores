@@ -32,7 +32,12 @@
       "meta_description": "SEO ವಿವರಣೆ",
       "short_name": "ಸಣ್ಣ ಹೆಸರು",
       "tagline": "ಟ್ಯಾಗ್‌ಲೈನ್",
-      "seo_content": "SEO ವಿಷಯ"
+      "seo_content": "SEO ವಿಷಯ",
+      "title": "ಶೀರ್ಷಿಕೆ",
+      "subtitle": "ಉಪಶೀರ್ಷಿಕೆ",
+      "badge_text": "ಬ್ಯಾಡ್ಜ್",
+      "cta_label": "ಬಟನ್ ಲೇಬಲ್",
+      "title_override": "ಆಫರ್ ಶೀರ್ಷಿಕೆ"
     },
     "footer": {
       "pending": "{count, plural, one {# ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ} other {# ಅನುವಾದಗಳು ನಡೆಯುತ್ತಿವೆ}}",

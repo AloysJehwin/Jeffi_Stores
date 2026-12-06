@@ -32,7 +32,12 @@
       "meta_description": "SEO వివరణ",
       "short_name": "చిన్న పేరు",
       "tagline": "ట్యాగ్‌లైన్",
-      "seo_content": "SEO కంటెంట్"
+      "seo_content": "SEO కంటెంట్",
+      "title": "శీర్షిక",
+      "subtitle": "ఉపశీర్షిక",
+      "badge_text": "బ్యాడ్జ్",
+      "cta_label": "బటన్ లేబుల్",
+      "title_override": "ఆఫర్ శీర్షిక"
     },
     "footer": {
       "pending": "{count, plural, one {# అనువాదం జరుగుతోంది} other {# అనువాదాలు జరుగుతున్నాయి}}",

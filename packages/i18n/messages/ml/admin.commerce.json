@@ -5751,7 +5751,8 @@
       "overrideWording": "സ്വന്തം വാചകം നൽകുക",
       "reset": "Razorpay വാചകത്തിലേക്ക് മാറ്റുക",
       "order": "ക്രമം",
-      "terms": "Razorpay നിബന്ധനകൾ"
+      "terms": "Razorpay നിബന്ധനകൾ",
+      "translations": "വിവർത്തനങ്ങൾ"
     },
     "list": {
       "loadFailed": "ഓഫറുകൾ ലോഡ് ചെയ്യാനായില്ല",

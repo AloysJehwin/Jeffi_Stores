@@ -93,8 +93,8 @@
       "failed": "failed",
       "refunded": "refunded",
       "partial": "partial",
-      "codPending": "cod_pending",
-      "codCollected": "cod_collected",
+      "codPending": "COD pending",
+      "codCollected": "COD collected",
       "cancelled": "cancelled",
       "confirming": "confirming"
     },
@@ -680,7 +680,13 @@
     },
     "loadFailed": "Could not load your rewards",
     "unavailable": "Rewards are not available for this account",
-    "back": "Back to my account"
+    "back": "Back to my account",
+    "tierNames": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    }
   },
   "coupons": {
     "status": {

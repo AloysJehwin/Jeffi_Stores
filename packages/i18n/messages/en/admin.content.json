@@ -32,7 +32,12 @@
       "meta_description": "SEO description",
       "short_name": "Short name",
       "tagline": "Tagline",
-      "seo_content": "SEO content"
+      "seo_content": "SEO content",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "badge_text": "Badge",
+      "cta_label": "Button label",
+      "title_override": "Offer title"
     },
     "footer": {
       "pending": "{count, plural, one {# translation in progress} other {# translations in progress}}",

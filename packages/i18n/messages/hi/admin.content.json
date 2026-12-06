@@ -32,7 +32,12 @@
       "meta_description": "SEO विवरण",
       "short_name": "छोटा नाम",
       "tagline": "टैगलाइन",
-      "seo_content": "SEO सामग्री"
+      "seo_content": "SEO सामग्री",
+      "title": "शीर्षक",
+      "subtitle": "उपशीर्षक",
+      "badge_text": "बैज",
+      "cta_label": "बटन का लेबल",
+      "title_override": "ऑफ़र का शीर्षक"
     },
     "footer": {
       "pending": "{count, plural, one {# अनुवाद जारी है} other {# अनुवाद जारी हैं}}",

@@ -32,7 +32,12 @@
       "meta_description": "SEO விளக்கம்",
       "short_name": "சுருக்கப் பெயர்",
       "tagline": "டேக்லைன்",
-      "seo_content": "SEO உள்ளடக்கம்"
+      "seo_content": "SEO உள்ளடக்கம்",
+      "title": "தலைப்பு",
+      "subtitle": "துணைத் தலைப்பு",
+      "badge_text": "பேட்ஜ்",
+      "cta_label": "பொத்தான் லேபிள்",
+      "title_override": "சலுகைத் தலைப்பு"
     },
     "footer": {
       "pending": "{count, plural, one {# மொழிபெயர்ப்பு நடக்கிறது} other {# மொழிபெயர்ப்புகள் நடக்கின்றன}}",

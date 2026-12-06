@@ -63,6 +63,33 @@
     "invalidRequest": "Invalid request",
     "validationFailed": "Validation failed",
     "notAvailable": "Not available",
-    "logoutFailed": "Logout failed"
+    "logoutFailed": "Logout failed",
+    "drive": {
+      "notAllowed": "This file type is not allowed",
+      "empty": "The file is empty",
+      "tooBig": "Files can be up to {mb} MB",
+      "mismatch": "The file content does not match its type",
+      "heic": "This HEIC image could not be read; please send a JPEG",
+      "unreadable": "The image could not be read",
+      "quota": "Storage quota exceeded"
+    },
+    "fields": {
+      "sixDigits": "Must be exactly 6 digits",
+      "notEmpty": "Must not be empty",
+      "mobile": "Must be a 10-digit Indian mobile number",
+      "productOrVariant": "Choose a product or variant",
+      "product": "Choose a product",
+      "autoDebitTerms": "Please accept the auto-debit terms",
+      "messageOrFile": "Write a message or attach a file",
+      "atLeastOne": "At least one field must be provided"
+    }
+  },
+  "apiMessages": {
+    "loginSuccessful": "Login successful",
+    "loggedOut": "Logged out successfully",
+    "accountCreated": "Account created successfully",
+    "businessAccountCreated": "Business account created successfully",
+    "otpSent": "OTP sent",
+    "mobileVerified": "Mobile number verified"
   }
 }
