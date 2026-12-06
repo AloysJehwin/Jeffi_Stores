@@ -3,7 +3,7 @@
 import type { Locale } from '@jeffi/i18n'
 import { normalizeDoc, type PageDoc } from '@jeffi/site-blocks'
 import { queryMany } from '@/lib/shared/db'
-import type { StorefrontContent } from '@/lib/catalog/site-controls'
+import { getStorefrontContent, type StorefrontContent } from '@/lib/catalog/site-controls'
 import {
   collect,
   replaceFrom,
@@ -96,19 +96,14 @@ export function localizeSectionRows<S extends { id: string; type?: string; confi
 
 // ── Store texts (Site Controls) ──────────────────────────────────────────────────────────────────
 
-async function storefrontContent(): Promise<StorefrontContent> {
-  const { getStorefrontContent } = await import('@/lib/catalog/site-controls')
-  return getStorefrontContent()
-}
-
 export async function storeTextIds(): Promise<string[]> {
-  const content = await storefrontContent()
+  const content = await getStorefrontContent()
   return collect(v => walkStoreTexts(content, v)).length ? [STORE_TEXT_ID] : []
 }
 
 export async function loadStoreTexts(ids: readonly string[]): Promise<LoadedSource[]> {
   if (!ids.includes(STORE_TEXT_ID)) return []
-  const content = await storefrontContent()
+  const content = await getStorefrontContent()
   return [toSource(STORE_TEXT_ID, collect(v => walkStoreTexts(content, v)))]
 }
 
@@ -119,7 +114,7 @@ export async function localizeStorefrontContent<T extends StorefrontContent>(con
 
 /** The storefront texts as this request's shopper reads them. */
 export async function shopperStorefrontContent(): Promise<StorefrontContent> {
-  const [content, locale] = await Promise.all([storefrontContent(), contentLocaleForRequest()])
+  const [content, locale] = await Promise.all([getStorefrontContent(), contentLocaleForRequest()])
   return localizeStorefrontContent(content, locale)
 }
 
