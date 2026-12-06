@@ -6728,6 +6728,51 @@
       "audio": "{amount} நிமிட ஆடியோ",
       "chars": "{amount} எழுத்துகள்",
       "calls": "{count, plural, one {{count} அழைப்பு} other {{count} அழைப்புகள்}}"
+    },
+    "entry": {
+      "shippingForward": "ஷிப்பிங் — அனுப்புதல்",
+      "shippingRvp": "ஷிப்பிங் — ரிட்டர்ன் பிக்கப்",
+      "shippingCorrection": "ஷிப்பிங் — திருத்தம்",
+      "shippingCancelCredit": "ஷிப்பிங் — ரத்து (வரவு)",
+      "recharge": "ரீசார்ஜ்",
+      "goodwillCredit": "நல்லெண்ண வரவு",
+      "campaign": "பிரச்சாரம்",
+      "email": "மின்னஞ்சல்",
+      "media": "மீடியா",
+      "adFree": "விளம்பரமில்லா",
+      "messagingAddon": "SMS & WhatsApp ஆட்-ஆன்",
+      "domain": "டொமைன்",
+      "infra": "சர்வர்கள்",
+      "showcase": "ஷோகேஸ் தளம்",
+      "adjustment": "சரிசெய்தல்",
+      "debit": "கட்டணம்",
+      "ai": "AI பயன்பாடு",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "மின்னஞ்சல்"
+    },
+    "status": {
+      "ok": "சரி",
+      "sent": "அனுப்பப்பட்டது",
+      "delivered": "வழங்கப்பட்டது",
+      "read": "படிக்கப்பட்டது",
+      "pending": "நிலுவையில்",
+      "queued": "வரிசையில்",
+      "unpaid": "செலுத்தப்படவில்லை",
+      "paid": "செலுத்தப்பட்டது",
+      "failed": "தோல்வி",
+      "undelivered": "வழங்கப்படவில்லை",
+      "error": "பிழை",
+      "received": "பெறப்பட்டது",
+      "skipped": "தவிர்க்கப்பட்டது",
+      "accepted": "ஏற்கப்பட்டது",
+      "sending": "அனுப்பப்படுகிறது",
+      "bounced": "திரும்பியது",
+      "complained": "புகார்"
     }
   },
   "suggest": {

@@ -6728,6 +6728,51 @@
       "audio": "{amount} મિનિટ ઑડિઓ",
       "chars": "{amount} અક્ષર",
       "calls": "{count, plural, one {{count} કૉલ} other {{count} કૉલ}}"
+    },
+    "entry": {
+      "shippingForward": "શિપિંગ — ફોરવર્ડ",
+      "shippingRvp": "શિપિંગ — રિટર્ન પિકઅપ",
+      "shippingCorrection": "શિપિંગ — સુધારો",
+      "shippingCancelCredit": "શિપિંગ — રદ (ક્રેડિટ)",
+      "recharge": "રિચાર્જ",
+      "goodwillCredit": "ગુડવિલ ક્રેડિટ",
+      "campaign": "કેમ્પેઇન",
+      "email": "ઈમેલ",
+      "media": "મીડિયા",
+      "adFree": "જાહેરાત-મુક્ત",
+      "messagingAddon": "SMS અને WhatsApp ઍડ-ઑન",
+      "domain": "ડોમેન",
+      "infra": "સર્વર",
+      "showcase": "શોકેસ સાઇટ",
+      "adjustment": "એડજસ્ટમેન્ટ",
+      "debit": "ચાર્જ",
+      "ai": "AI વપરાશ",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ઇમેઇલ"
+    },
+    "status": {
+      "ok": "બરાબર",
+      "sent": "મોકલાયું",
+      "delivered": "પહોંચાડાયું",
+      "read": "વાંચ્યું",
+      "pending": "બાકી",
+      "queued": "કતારમાં",
+      "unpaid": "ચૂકવાયું નથી",
+      "paid": "ચૂકવાયું",
+      "failed": "નિષ્ફળ",
+      "undelivered": "પહોંચ્યું નથી",
+      "error": "ભૂલ",
+      "received": "પ્રાપ્ત થયું",
+      "skipped": "છોડી દીધું",
+      "accepted": "સ્વીકારાયું",
+      "sending": "મોકલાઈ રહ્યું છે",
+      "bounced": "બાઉન્સ થયું",
+      "complained": "ફરિયાદ"
     }
   },
   "suggest": {

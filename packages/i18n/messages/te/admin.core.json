@@ -6728,6 +6728,51 @@
       "audio": "{amount} నిమిషాల ఆడియో",
       "chars": "{amount} అక్షరాలు",
       "calls": "{count, plural, one {{count} కాల్} other {{count} కాల్స్}}"
+    },
+    "entry": {
+      "shippingForward": "షిప్పింగ్ — ఫార్వర్డ్",
+      "shippingRvp": "షిప్పింగ్ — రిటర్న్ పికప్",
+      "shippingCorrection": "షిప్పింగ్ — సవరణ",
+      "shippingCancelCredit": "షిప్పింగ్ — రద్దు (క్రెడిట్)",
+      "recharge": "రీఛార్జ్",
+      "goodwillCredit": "గుడ్‌విల్ క్రెడిట్",
+      "campaign": "ప్రచారం",
+      "email": "ఈమెయిల్",
+      "media": "మీడియా",
+      "adFree": "ప్రకటనలు లేని",
+      "messagingAddon": "SMS & WhatsApp యాడ్-ఆన్",
+      "domain": "డొమైన్",
+      "infra": "సర్వర్లు",
+      "showcase": "షోకేస్ సైట్",
+      "adjustment": "సర్దుబాటు",
+      "debit": "ఛార్జ్",
+      "ai": "AI వాడకం",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ఇమెయిల్"
+    },
+    "status": {
+      "ok": "సరే",
+      "sent": "పంపబడింది",
+      "delivered": "డెలివరీ అయింది",
+      "read": "చదివారు",
+      "pending": "పెండింగ్‌లో",
+      "queued": "క్యూలో ఉంది",
+      "unpaid": "చెల్లించలేదు",
+      "paid": "చెల్లించారు",
+      "failed": "విఫలమైంది",
+      "undelivered": "డెలివరీ కాలేదు",
+      "error": "లోపం",
+      "received": "స్వీకరించారు",
+      "skipped": "దాటవేశారు",
+      "accepted": "ఆమోదించారు",
+      "sending": "పంపుతున్నారు",
+      "bounced": "బౌన్స్ అయింది",
+      "complained": "ఫిర్యాదు"
     }
   },
   "suggest": {

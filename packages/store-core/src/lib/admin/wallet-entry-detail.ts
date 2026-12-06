@@ -20,6 +20,8 @@ export interface WalletEntryDetail {
   prefixed?: boolean
   /** a label that is one fixed phrase */
   labelKey?: 'aiUsage' | 'email'
+  /** the label is the English spelling of this stored code (a message kind, a channel, a ledger category) */
+  named?: { from: 'kind' | 'channel' | 'category'; code: string }
   unitParts?: AiUnitPart[]
   model?: string
   units?: string
@@ -81,12 +83,13 @@ const refId = (ref: string | null, prefix: string) => (ref && ref.startsWith(pre
 
 function fallback(e: DetailInput): WalletEntryDetail {
   const cat = e.category || e.entry_type
-  if (cat.startsWith('shipping_')) return { kind: 'shipping', label: e.note || human(cat.replace('shipping_', 'shipping ')) }
+  const named = e.note ? {} : { named: { from: 'category' as const, code: cat } }
+  if (cat.startsWith('shipping_')) return { kind: 'shipping', label: e.note || human(cat.replace('shipping_', 'shipping ')), ...named }
   if (cat === 'ai') {
     const feature = e.note?.match(/^AI[: ]\s*([a-z0-9_]+)$/)?.[1]
     return { kind: 'note', label: aiLedgerNote(e.note), ...(feature ? { feature, prefixed: true } : e.note ? {} : { labelKey: 'aiUsage' as const }) }
   }
-  return { kind: 'note', label: e.note || human(cat) }
+  return { kind: 'note', label: e.note || human(cat), ...named }
 }
 
 // Returns a detail per entry id. A missing source row (purged log, other service's DB) falls back to the note.
@@ -133,13 +136,13 @@ export async function walletEntryDetails(entries: DetailInput[]): Promise<Map<st
     }
     const m = msgBy.get(refId(e.external_ref, 'msg:') ?? '')
     if (m) {
-      out.set(e.id, { kind: 'message', channel: m.channel, label: m.kind ? human(m.kind) : human(m.channel), status: m.delivery_status || m.status })
+      out.set(e.id, { kind: 'message', channel: m.channel, label: m.kind ? human(m.kind) : human(m.channel), named: m.kind ? { from: 'kind', code: m.kind } : { from: 'channel', code: m.channel }, status: m.delivery_status || m.status })
       continue
     }
     const mail = mailBy.get(refId(e.external_ref, 'mail:') ?? '')
     if (mail) {
       const name = mail.kind || mail.template_name
-      out.set(e.id, { kind: 'email', channel: 'email', label: name ? human(name) : 'Email', ...(name ? {} : { labelKey: 'email' as const }), status: mail.status })
+      out.set(e.id, { kind: 'email', channel: 'email', label: name ? human(name) : 'Email', ...(name ? { named: { from: 'kind' as const, code: name } } : { labelKey: 'email' as const }), status: mail.status })
     }
   }
   return out

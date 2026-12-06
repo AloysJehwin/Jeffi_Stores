@@ -6728,6 +6728,51 @@
       "audio": "{amount} मिनिटे ऑडिओ",
       "chars": "{amount} अक्षरे",
       "calls": "{count, plural, one {{count} कॉल} other {{count} कॉल}}"
+    },
+    "entry": {
+      "shippingForward": "शिपिंग — फॉरवर्ड",
+      "shippingRvp": "शिपिंग — रिटर्न पिकअप",
+      "shippingCorrection": "शिपिंग — दुरुस्ती",
+      "shippingCancelCredit": "शिपिंग — रद्द (क्रेडिट)",
+      "recharge": "रीचार्ज",
+      "goodwillCredit": "गुडविल क्रेडिट",
+      "campaign": "मोहीम",
+      "email": "ईमेल",
+      "media": "मीडिया",
+      "adFree": "जाहिरातमुक्त",
+      "messagingAddon": "SMS आणि WhatsApp अॅड-ऑन",
+      "domain": "डोमेन",
+      "infra": "सर्व्हर",
+      "showcase": "शोकेस साइट",
+      "adjustment": "समायोजन",
+      "debit": "शुल्क",
+      "ai": "AI वापर",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ईमेल"
+    },
+    "status": {
+      "ok": "ठीक",
+      "sent": "पाठवले",
+      "delivered": "पोहोचले",
+      "read": "वाचले",
+      "pending": "प्रलंबित",
+      "queued": "रांगेत",
+      "unpaid": "न भरलेले",
+      "paid": "भरले",
+      "failed": "अयशस्वी",
+      "undelivered": "पोहोचले नाही",
+      "error": "त्रुटी",
+      "received": "प्राप्त झाले",
+      "skipped": "वगळले",
+      "accepted": "स्वीकारले",
+      "sending": "पाठवत आहे",
+      "bounced": "बाउन्स झाले",
+      "complained": "तक्रार"
     }
   },
   "suggest": {

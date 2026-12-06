@@ -6728,6 +6728,51 @@
       "audio": "{amount} min audio",
       "chars": "{amount} chars",
       "calls": "{count, plural, one {{count} call} other {{count} calls}}"
+    },
+    "entry": {
+      "shippingForward": "Shipping — forward",
+      "shippingRvp": "Shipping — return pickup",
+      "shippingCorrection": "Shipping — correction",
+      "shippingCancelCredit": "Shipping — cancelled (credit)",
+      "recharge": "Recharge",
+      "goodwillCredit": "Goodwill credit",
+      "campaign": "Campaign",
+      "email": "Email",
+      "media": "Media",
+      "adFree": "Ad-free",
+      "messagingAddon": "SMS & WhatsApp add-on",
+      "domain": "Domain",
+      "infra": "Servers",
+      "showcase": "Showcase site",
+      "adjustment": "Adjustment",
+      "debit": "Charge",
+      "ai": "AI usage",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "Email"
+    },
+    "status": {
+      "ok": "OK",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "pending": "Pending",
+      "queued": "Queued",
+      "unpaid": "Unpaid",
+      "paid": "Paid",
+      "failed": "Failed",
+      "undelivered": "Undelivered",
+      "error": "Error",
+      "received": "Received",
+      "skipped": "Skipped",
+      "accepted": "Accepted",
+      "sending": "Sending",
+      "bounced": "Bounced",
+      "complained": "Complaint"
     }
   },
   "suggest": {

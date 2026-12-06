@@ -6728,6 +6728,51 @@
       "audio": "{amount} ನಿಮಿಷ ಆಡಿಯೊ",
       "chars": "{amount} ಅಕ್ಷರಗಳು",
       "calls": "{count, plural, one {{count} ಕರೆ} other {{count} ಕರೆಗಳು}}"
+    },
+    "entry": {
+      "shippingForward": "ಶಿಪ್ಪಿಂಗ್ — ಫಾರ್ವರ್ಡ್",
+      "shippingRvp": "ಶಿಪ್ಪಿಂಗ್ — ರಿಟರ್ನ್ ಪಿಕಪ್",
+      "shippingCorrection": "ಶಿಪ್ಪಿಂಗ್ — ತಿದ್ದುಪಡಿ",
+      "shippingCancelCredit": "ಶಿಪ್ಪಿಂಗ್ — ರದ್ದು (ಕ್ರೆಡಿಟ್)",
+      "recharge": "ರೀಚಾರ್ಜ್",
+      "goodwillCredit": "ಗುಡ್‌ವಿಲ್ ಕ್ರೆಡಿಟ್",
+      "campaign": "ಅಭಿಯಾನ",
+      "email": "ಇಮೇಲ್",
+      "media": "ಮೀಡಿಯಾ",
+      "adFree": "ಜಾಹೀರಾತು-ರಹಿತ",
+      "messagingAddon": "SMS & WhatsApp ಆಡ್-ಆನ್",
+      "domain": "ಡೊಮೇನ್",
+      "infra": "ಸರ್ವರ್‌ಗಳು",
+      "showcase": "ಶೋಕೇಸ್ ಸೈಟ್",
+      "adjustment": "ಹೊಂದಾಣಿಕೆ",
+      "debit": "ಶುಲ್ಕ",
+      "ai": "AI ಬಳಕೆ",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ಇಮೇಲ್"
+    },
+    "status": {
+      "ok": "ಸರಿ",
+      "sent": "ಕಳುಹಿಸಲಾಗಿದೆ",
+      "delivered": "ತಲುಪಿಸಲಾಗಿದೆ",
+      "read": "ಓದಲಾಗಿದೆ",
+      "pending": "ಬಾಕಿ ಇದೆ",
+      "queued": "ಸರದಿಯಲ್ಲಿದೆ",
+      "unpaid": "ಪಾವತಿಸಿಲ್ಲ",
+      "paid": "ಪಾವತಿಸಲಾಗಿದೆ",
+      "failed": "ವಿಫಲವಾಗಿದೆ",
+      "undelivered": "ತಲುಪಿಲ್ಲ",
+      "error": "ದೋಷ",
+      "received": "ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+      "skipped": "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ",
+      "accepted": "ಅಂಗೀಕರಿಸಲಾಗಿದೆ",
+      "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ",
+      "bounced": "ಬೌನ್ಸ್ ಆಗಿದೆ",
+      "complained": "ದೂರು"
     }
   },
   "suggest": {

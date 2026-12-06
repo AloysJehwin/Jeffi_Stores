@@ -6728,6 +6728,51 @@
       "audio": "{amount} मिनट ऑडियो",
       "chars": "{amount} अक्षर",
       "calls": "{count, plural, one {{count} कॉल} other {{count} कॉल}}"
+    },
+    "entry": {
+      "shippingForward": "शिपिंग — फ़ॉरवर्ड",
+      "shippingRvp": "शिपिंग — रिटर्न पिकअप",
+      "shippingCorrection": "शिपिंग — सुधार",
+      "shippingCancelCredit": "शिपिंग — रद्द (क्रेडिट)",
+      "recharge": "रीचार्ज",
+      "goodwillCredit": "गुडविल क्रेडिट",
+      "campaign": "कैंपेन",
+      "email": "ईमेल",
+      "media": "मीडिया",
+      "adFree": "बिना विज्ञापन",
+      "messagingAddon": "SMS और WhatsApp ऐड-ऑन",
+      "domain": "डोमेन",
+      "infra": "सर्वर",
+      "showcase": "शोकेस साइट",
+      "adjustment": "समायोजन",
+      "debit": "शुल्क",
+      "ai": "AI इस्तेमाल",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ईमेल"
+    },
+    "status": {
+      "ok": "ठीक",
+      "sent": "भेजा गया",
+      "delivered": "डिलीवर हुआ",
+      "read": "पढ़ा गया",
+      "pending": "लंबित",
+      "queued": "कतार में",
+      "unpaid": "अवैतनिक",
+      "paid": "भुगतान किया गया",
+      "failed": "विफल",
+      "undelivered": "डिलीवर नहीं हुआ",
+      "error": "त्रुटि",
+      "received": "प्राप्त हुआ",
+      "skipped": "छोड़ा गया",
+      "accepted": "स्वीकार किया गया",
+      "sending": "भेजा जा रहा है",
+      "bounced": "बाउंस हुआ",
+      "complained": "शिकायत"
     }
   },
   "suggest": {

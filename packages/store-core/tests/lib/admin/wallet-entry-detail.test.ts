@@ -44,8 +44,8 @@ describe('walletEntryDetails', () => {
     ])
     expect(db.queryMany).toHaveBeenCalledTimes(3)
     expect(m.get('a')).toEqual({ kind: 'ai', label: 'Admin agent', feature: 'admin_agent', model: 'claude-sonnet-5-5', units: '28.8k in', unitParts: [{ type: 'token_1k_in', qty: 28.8 }], status: 'ok' })
-    expect(m.get('b')).toEqual({ kind: 'message', channel: 'whatsapp', label: 'Order confirmed', status: 'delivered' })
-    expect(m.get('c')).toMatchObject({ kind: 'email', label: 'Invoice', status: 'sent' })
+    expect(m.get('b')).toEqual({ kind: 'message', channel: 'whatsapp', label: 'Order confirmed', named: { from: 'kind', code: 'order_confirmed' }, status: 'delivered' })
+    expect(m.get('c')).toMatchObject({ kind: 'email', label: 'Invoice', named: { from: 'kind', code: 'invoice' }, status: 'sent' })
   })
 
   it('never reads cost_inr', async () => {
@@ -63,7 +63,7 @@ describe('walletEntryDetails', () => {
     expect(m.get('a')).toEqual({ kind: 'note', label: 'AI: Admin agent', feature: 'admin_agent', prefixed: true })
     expect(m.get('b')).toEqual({ kind: 'note', label: 'AI usage', labelKey: 'aiUsage' })
     expect(m.get('c')).toEqual({ kind: 'note', label: 'Image 1024px' })
-    expect(m.get('d')).toMatchObject({ kind: 'shipping' })
+    expect(m.get('d')).toMatchObject({ kind: 'shipping', named: { from: 'category', code: 'shipping_forward' } })
     expect(db.queryMany).toHaveBeenCalledTimes(1)
   })
 

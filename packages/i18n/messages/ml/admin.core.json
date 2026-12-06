@@ -6728,6 +6728,51 @@
       "audio": "{amount} മിനിറ്റ് ഓഡിയോ",
       "chars": "{amount} അക്ഷരങ്ങൾ",
       "calls": "{count, plural, one {{count} കോൾ} other {{count} കോളുകൾ}}"
+    },
+    "entry": {
+      "shippingForward": "ഷിപ്പിംഗ് — ഫോർവേഡ്",
+      "shippingRvp": "ഷിപ്പിംഗ് — റിട്ടേൺ പിക്കപ്പ്",
+      "shippingCorrection": "ഷിപ്പിംഗ് — തിരുത്തൽ",
+      "shippingCancelCredit": "ഷിപ്പിംഗ് — റദ്ദാക്കി (ക്രെഡിറ്റ്)",
+      "recharge": "റീചാർജ്",
+      "goodwillCredit": "ഗുഡ്‌വിൽ ക്രെഡിറ്റ്",
+      "campaign": "ക്യാമ്പെയ്ൻ",
+      "email": "ഇമെയിൽ",
+      "media": "മീഡിയ",
+      "adFree": "പരസ്യരഹിതം",
+      "messagingAddon": "SMS & WhatsApp ആഡ്-ഓൺ",
+      "domain": "ഡൊമെയ്ൻ",
+      "infra": "സെർവറുകൾ",
+      "showcase": "ഷോകേസ് സൈറ്റ്",
+      "adjustment": "ക്രമീകരണം",
+      "debit": "ചാർജ്",
+      "ai": "AI ഉപയോഗം",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp",
+      "email": "ഇമെയിൽ"
+    },
+    "status": {
+      "ok": "ശരി",
+      "sent": "അയച്ചു",
+      "delivered": "ഡെലിവർ ചെയ്തു",
+      "read": "വായിച്ചു",
+      "pending": "തീർപ്പാക്കാത്തത്",
+      "queued": "ക്യൂവിൽ",
+      "unpaid": "പണമടച്ചിട്ടില്ല",
+      "paid": "പണമടച്ചു",
+      "failed": "പരാജയപ്പെട്ടു",
+      "undelivered": "ഡെലിവർ ആയില്ല",
+      "error": "പിശക്",
+      "received": "ലഭിച്ചു",
+      "skipped": "ഒഴിവാക്കി",
+      "accepted": "സ്വീകരിച്ചു",
+      "sending": "അയയ്ക്കുന്നു",
+      "bounced": "ബൗൺസ് ആയി",
+      "complained": "പരാതി"
     }
   },
   "suggest": {
