@@ -46,6 +46,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       entityType: 'order',
       entityId: id,
       summary: `Invoice ${order.order_number} cancelled`,
+      i18n: { key: 'invoiceCancelled', params: { number: order.order_number } },
       diff: { status: { from: order.status, to: 'cancelled' } },
       metadata: { source: 'offline', payment_status: order.payment_status },
       request,

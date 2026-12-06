@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant ಸಿಂಕ್ ವರದಿ",
       "amazon_alert": "Amazon ಅಲರ್ಟ್",
       "abandoned_cart": "ಕೈಬಿಟ್ಟ ಕಾರ್ಟ್"
+    },
+    "summary": {
+      "anotherAdmin": "ಇನ್ನೊಬ್ಬ ಅಡ್ಮಿನ್",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {ರಚಿಸಲಾಗಿದೆ} update {ನವೀಕರಿಸಲಾಗಿದೆ} delete {ಅಳಿಸಲಾಗಿದೆ} other {ಬದಲಾಯಿಸಲಾಗಿದೆ}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {ರಚಿಸಲಾಗಿದೆ} update {ನವೀಕರಿಸಲಾಗಿದೆ} delete {ಅಳಿಸಲಾಗಿದೆ} other {ಬದಲಾಯಿಸಲಾಗಿದೆ}}",
+        "image": "\"{name}\" ಕುರಿತ ಚಿತ್ರ {action, select, create {ರಚಿಸಲಾಗಿದೆ} update {ನವೀಕರಿಸಲಾಗಿದೆ} delete {ಅಳಿಸಲಾಗಿದೆ} other {ಬದಲಾಯಿಸಲಾಗಿದೆ}}",
+        "variantImage": "\"{product}\" / {variant} ವೇರಿಯಂಟ್ ಚಿತ್ರ {action, select, create {ರಚಿಸಲಾಗಿದೆ} update {ನವೀಕರಿಸಲಾಗಿದೆ} delete {ಅಳಿಸಲಾಗಿದೆ} other {ಬದಲಾಯಿಸಲಾಗಿದೆ}}"
+      },
+      "customerErased": "ಗ್ರಾಹಕರ ಖಾತೆ ಮತ್ತು ವೈಯಕ್ತಿಕ ಡೇಟಾ ಅಳಿಸಲಾಗಿದೆ",
+      "siteBuilderOn": "ಸೈಟ್ ಬಿಲ್ಡರ್ ಆನ್ ಮಾಡಲಾಗಿದೆ ({count, plural, one {{count} ಲೇಔಟ್} other {{count} ಲೇಔಟ್‌ಗಳು}} ಆಮದು ಮಾಡಲಾಗಿದೆ)",
+      "siteBuilderOff": "ಸೈಟ್ ಬಿಲ್ಡರ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ",
+      "siteBuilderPublished": "ಸೈಟ್ ಬಿಲ್ಡರ್ ಡ್ರಾಫ್ಟ್ ಪ್ರಕಟಿಸಲಾಗಿದೆ ({pages, plural, one {{pages} ಪುಟ} other {{pages} ಪುಟಗಳು}}{theme, select, yes {, ಥೀಮ್} other {}})",
+      "rolledBack": "{key}: ಆವೃತ್ತಿ {version}ಕ್ಕೆ ಹಿಂತಿರುಗಿಸಲಾಗಿದೆ",
+      "adminThemeOn": "ಅಡ್ಮಿನ್ ಪ್ಯಾನಲ್ ಈಗ ಸೈಟ್ ಥೀಮ್ ಬಳಸುತ್ತದೆ",
+      "adminThemeOff": "ಅಡ್ಮಿನ್ ಪ್ಯಾನಲ್ ಮತ್ತೆ ತನ್ನದೇ ಆದ ನೋಟಕ್ಕೆ",
+      "offerUpdated": "ಆಫರ್ ಪ್ರದರ್ಶನ ನವೀಕರಿಸಲಾಗಿದೆ: {title}",
+      "adsConversionApi": "Google Ads ಕನ್ವರ್ಶನ್ ಅಪ್‌ಲೋಡ್‌ಗಳು ಈಗ {api, select, ads_api {Google Ads API} other {Data Manager API}} ಬಳಸುತ್ತವೆ",
+      "sheetImportQueued": "Google Sheet ಉತ್ಪನ್ನ ಆಮದು ಸರದಿಗೆ ಸೇರಿಸಲಾಗಿದೆ ({rows, plural, one {{rows} ಸಾಲು} other {{rows} ಸಾಲುಗಳು}})",
+      "sheetDisconnected": "Google Sheet ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಲಾಗಿದೆ; ಸಿಂಕ್ ಆದ {count, plural, one {{count} ಉತ್ಪನ್ನ} other {{count} ಉತ್ಪನ್ನಗಳು}} ಈಗ ಕೈಯಾರೆ ನಿರ್ವಹಿಸಲಾಗುತ್ತದೆ",
+      "sheetCreated": "ಉತ್ಪನ್ನ ಆಮದು ಟೆಂಪ್ಲೇಟ್‌ನಿಂದ Google Sheet ರಚಿಸಲಾಗಿದೆ",
+      "sheetConnected": "Google Sheet ಸಿಂಕ್ ಅನ್ನು {mode, select, oauth {ಸ್ವಂತ OAuth ಕ್ಲೈಂಟ್‌ನೊಂದಿಗೆ} other {ಸರ್ವಿಸ್ ಅಕೌಂಟ್‌ನೊಂದಿಗೆ}} ಸಂಪರ್ಕಿಸಲಾಗಿದೆ",
+      "templateDownloaded": "ಉತ್ಪನ್ನ ಬಲ್ಕ್-ಇಂಪೋರ್ಟ್ ಟೆಂಪ್ಲೇಟ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಿದೆ ({format})",
+      "importQueued": "ಉತ್ಪನ್ನಗಳ ಬಲ್ಕ್ ಆಮದನ್ನು ಸರದಿಗೆ ಸೇರಿಸಲಾಗಿದೆ ({rows, plural, one {{rows} ಸಾಲು} other {{rows} ಸಾಲುಗಳು}})",
+      "stockAdjusted": "\"{product}\" ಸ್ಟಾಕ್ ಅನ್ನು {before} ರಿಂದ {after} ಕ್ಕೆ ಹೊಂದಿಸಲಾಗಿದೆ{entered, select, none {} other { (ನಮೂದಿಸಿದ್ದು: {entered})}}{scope, select, sub { (ಉಪ-ವೇರಿಯಂಟ್)} variant { (ವೇರಿಯಂಟ್)} other {}}",
+      "invoiceCancelled": "ಇನ್‌ವಾಯ್ಸ್ {number} ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ",
+      "paymentStatus": "{override, select, yes {{number} ಪಾವತಿ ಸ್ಥಿತಿ ಓವರ್‌ರೈಡ್: {before} → {after}} other {{number} ಪಾವತಿ ಸ್ಥಿತಿ: {before} → {after}}}",
+      "vaultAccess": "{number} ಮೇಲಿನ ವಾಲ್ಟ್ ಪ್ರವೇಶ {action, select, grant {ಮತ್ತೆ ನೀಡಲಾಗಿದೆ} other {ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ}} ({count, plural, one {{count} ಸಾಲು} other {{count} ಸಾಲುಗಳು}})",
+      "deliveryCharge": "ಡೆಲಿವರಿ ಶುಲ್ಕ {kind, select, corrected {ಸರಿಪಡಿಸಲಾಗಿದೆ} other {ನಿಗದಿಪಡಿಸಲಾಗಿದೆ}}: ₹{total} (ಉಲ್ಲೇಖಿತ ₹{quoted}) — {basis, select, entered {ನಮೂದಿಸಲಾಗಿದೆ} other {{kg} ಕೆಜಿಗೆ ಲೆಕ್ಕಹಾಕಲಾಗಿದೆ}}",
+      "homepageDraftDiscarded": "ಮುಖಪುಟ ಡ್ರಾಫ್ಟ್ ತ್ಯಜಿಸಲಾಗಿದೆ",
+      "homepageDraftPublished": "ಮುಖಪುಟ ಡ್ರಾಫ್ಟ್ ಪ್ರಕಟಿಸಲಾಗಿದೆ",
+      "draft": {
+        "started": "{entity} ಡ್ರಾಫ್ಟ್ ಸಂಪಾದನೆ ಪ್ರಾರಂಭಿಸಿದರು",
+        "discarded": "{entity} ಡ್ರಾಫ್ಟ್ ತ್ಯಜಿಸಲಾಯಿತು ({owner})",
+        "released": "{entity} ಡ್ರಾಫ್ಟ್ ಬಿಡುಗಡೆ ಮಾಡಲಾಯಿತು",
+        "handedOver": "{entity} ಡ್ರಾಫ್ಟ್ ಹಸ್ತಾಂತರಿಸಲಾಯಿತು: {owner}",
+        "tookOver": "{entity} ಡ್ರಾಫ್ಟ್ ಅನ್ನು ವಹಿಸಿಕೊಂಡರು",
+        "requested": "{entity} ಡ್ರಾಫ್ಟ್‌ಗಾಗಿ ವಿನಂತಿಸಿದರು ({owner})"
+      }
     }
   },
   "dataSource": {

@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant ஒத்திசைவு அறிக்கை",
       "amazon_alert": "Amazon எச்சரிக்கை",
       "abandoned_cart": "கைவிடப்பட்ட கார்ட்"
+    },
+    "summary": {
+      "anotherAdmin": "மற்றொரு நிர்வாகி",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "image": "\"{name}\" தொடர்பான படம் {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}",
+        "variantImage": "\"{product}\" / {variant} மாறுபாட்டின் படம் {action, select, create {உருவாக்கப்பட்டது} update {புதுப்பிக்கப்பட்டது} delete {நீக்கப்பட்டது} other {மாற்றப்பட்டது}}"
+      },
+      "customerErased": "வாடிக்கையாளர் கணக்கு மற்றும் தனிப்பட்ட தரவு அழிக்கப்பட்டது",
+      "siteBuilderOn": "சைட் பில்டர் இயக்கப்பட்டது ({count, plural, one {{count} லேஅவுட்} other {{count} லேஅவுட்கள்}} இறக்குமதி செய்யப்பட்டன)",
+      "siteBuilderOff": "சைட் பில்டர் அணைக்கப்பட்டது",
+      "siteBuilderPublished": "சைட் பில்டர் வரைவு வெளியிடப்பட்டது ({pages, plural, one {{pages} பக்கம்} other {{pages} பக்கங்கள்}}{theme, select, yes {, தீம்} other {}})",
+      "rolledBack": "{key}: பதிப்பு {version}க்கு மீட்டமைக்கப்பட்டது",
+      "adminThemeOn": "நிர்வாகப் பலகம் இப்போது தளத்தின் தீமைப் பயன்படுத்துகிறது",
+      "adminThemeOff": "நிர்வாகப் பலகம் மீண்டும் தனது சொந்தத் தோற்றத்தில்",
+      "offerUpdated": "சலுகைக் காட்சி புதுப்பிக்கப்பட்டது: {title}",
+      "adsConversionApi": "Google Ads கன்வர்ஷன் பதிவேற்றங்கள் இப்போது {api, select, ads_api {Google Ads API} other {Data Manager API}} ஐப் பயன்படுத்துகின்றன",
+      "sheetImportQueued": "Google Sheet தயாரிப்பு இறக்குமதி வரிசையில் சேர்க்கப்பட்டது ({rows, plural, one {{rows} வரிசை} other {{rows} வரிசைகள்}})",
+      "sheetDisconnected": "Google Sheet துண்டிக்கப்பட்டது; ஒத்திசைக்கப்பட்ட {count, plural, one {{count} தயாரிப்பு} other {{count} தயாரிப்புகள்}} இப்போது கைமுறையாக நிர்வகிக்கப்படுகின்றன",
+      "sheetCreated": "தயாரிப்பு இறக்குமதி டெம்ப்ளேட்டிலிருந்து Google Sheet உருவாக்கப்பட்டது",
+      "sheetConnected": "Google Sheet ஒத்திசைவு {mode, select, oauth {சொந்த OAuth கிளையன்ட்} other {சர்வீஸ் அக்கவுண்ட்}} மூலம் இணைக்கப்பட்டது",
+      "templateDownloaded": "தயாரிப்பு மொத்த இறக்குமதி டெம்ப்ளேட் பதிவிறக்கப்பட்டது ({format})",
+      "importQueued": "தயாரிப்புகளின் மொத்த இறக்குமதி வரிசையில் சேர்க்கப்பட்டது ({rows, plural, one {{rows} வரிசை} other {{rows} வரிசைகள்}})",
+      "stockAdjusted": "\"{product}\" இருப்பு {before} இலிருந்து {after} ஆக மாற்றப்பட்டது{entered, select, none {} other { (உள்ளிட்டது: {entered})}}{scope, select, sub { (துணை மாறுபாடு)} variant { (மாறுபாடு)} other {}}",
+      "invoiceCancelled": "இன்வாய்ஸ் {number} ரத்து செய்யப்பட்டது",
+      "paymentStatus": "{override, select, yes {{number} இல் கட்டண நிலை மேலெழுதல்: {before} → {after}} other {{number} இல் கட்டண நிலை: {before} → {after}}}",
+      "vaultAccess": "{number} இல் வால்ட் அணுகல் {action, select, grant {மீண்டும் வழங்கப்பட்டது} other {திரும்பப் பெறப்பட்டது}} ({count, plural, one {{count} வரி} other {{count} வரிகள்}})",
+      "deliveryCharge": "டெலிவரி கட்டணம் {kind, select, corrected {திருத்தப்பட்டது} other {நிர்ணயிக்கப்பட்டது}}: ₹{total} (மேற்கோள் ₹{quoted}) — {basis, select, entered {உள்ளிடப்பட்டது} other {{kg} கிலோவில் கணக்கிடப்பட்டது}}",
+      "homepageDraftDiscarded": "முகப்புப் பக்க வரைவு நிராகரிக்கப்பட்டது",
+      "homepageDraftPublished": "முகப்புப் பக்க வரைவு வெளியிடப்பட்டது",
+      "draft": {
+        "started": "{entity} வரைவைத் திருத்தத் தொடங்கினார்",
+        "discarded": "{entity} வரைவு நிராகரிக்கப்பட்டது ({owner})",
+        "released": "{entity} வரைவு விடுவிக்கப்பட்டது",
+        "handedOver": "{entity} வரைவு ஒப்படைக்கப்பட்டது: {owner}",
+        "tookOver": "{entity} வரைவின் பொறுப்பை ஏற்றார்",
+        "requested": "{entity} வரைவுக்கு அணுகல் கோரப்பட்டது ({owner})"
+      }
     }
   },
   "dataSource": {

@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant sync report",
       "amazon_alert": "Amazon alert",
       "abandoned_cart": "Abandoned cart"
+    },
+    "summary": {
+      "anotherAdmin": "another admin",
+      "auto": {
+        "entity": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} {entity} \"{name}\"",
+        "child": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} {entity} \"{name}\" on \"{product}\"",
+        "image": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} image for \"{name}\"",
+        "variantImage": "{action, select, create {Created} update {Updated} delete {Deleted} other {Changed}} variant image for \"{product}\" / {variant}"
+      },
+      "customerErased": "Erased customer account and personal data",
+      "siteBuilderOn": "Turned Site Builder on ({count, plural, one {{count} layout} other {{count} layouts}} imported)",
+      "siteBuilderOff": "Turned Site Builder off",
+      "siteBuilderPublished": "Published a Site Builder draft ({pages, plural, one {{pages} page} other {{pages} pages}}{theme, select, yes {, theme} other {}})",
+      "rolledBack": "Rolled {key} back to version {version}",
+      "adminThemeOn": "Admin panel now uses the site theme",
+      "adminThemeOff": "Admin panel back to its own look",
+      "offerUpdated": "Offer display updated: {title}",
+      "adsConversionApi": "Google Ads conversion uploads now use the {api, select, ads_api {Google Ads API} other {Data Manager API}}",
+      "sheetImportQueued": "Queued Google Sheet product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
+      "sheetDisconnected": "Disconnected the Google Sheet; {count, plural, one {{count} synced product is} other {{count} synced products are}} now managed manually",
+      "sheetCreated": "Created a Google Sheet from the product import template",
+      "sheetConnected": "Connected the Google Sheet sync with {mode, select, oauth {its own OAuth client} other {a service account}}",
+      "templateDownloaded": "Downloaded product bulk-import template ({format})",
+      "importQueued": "Queued bulk product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
+      "stockAdjusted": "Adjusted stock for \"{product}\" from {before} to {after}{entered, select, none {} other { (entered {entered})}}{scope, select, sub { (sub-variant)} variant { (variant)} other {}}",
+      "invoiceCancelled": "Invoice {number} cancelled",
+      "paymentStatus": "{override, select, yes {Payment status override on {number}: {before} → {after}} other {Payment status on {number}: {before} → {after}}}",
+      "vaultAccess": "{action, select, grant {Re-granted} other {Revoked}} vault access on {number} ({count, plural, one {{count} line} other {{count} lines}})",
+      "deliveryCharge": "Delivery charge {kind, select, corrected {corrected} other {set}} to ₹{total} (quoted ₹{quoted}) — {basis, select, entered {entered} other {calculated at {kg} kg}}",
+      "homepageDraftDiscarded": "Discarded a homepage draft",
+      "homepageDraftPublished": "Published a homepage draft",
+      "draft": {
+        "started": "Started editing {entity} draft",
+        "discarded": "Discarded {owner}'s {entity} draft",
+        "released": "Released {entity} draft",
+        "handedOver": "Handed {entity} draft to {owner}",
+        "tookOver": "Took over {entity} draft",
+        "requested": "Requested {owner}'s {entity} draft"
+      }
     }
   },
   "dataSource": {

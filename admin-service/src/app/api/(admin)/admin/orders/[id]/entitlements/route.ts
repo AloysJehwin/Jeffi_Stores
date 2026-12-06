@@ -76,6 +76,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       entityType: 'order',
       entityId: id,
       summary: `${action === 'grant' ? 'Re-granted' : 'Revoked'} vault access on ${order.order_number} (${count} line${count === 1 ? '' : 's'})`,
+      i18n: { key: 'vaultAccess', params: { action, number: order.order_number, count } },
       metadata: { orderItemIds: orderItemIds ?? null },
       request,
     }).catch(() => {})

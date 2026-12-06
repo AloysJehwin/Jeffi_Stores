@@ -10,6 +10,9 @@ import { statusMap } from './status'
 import { KIND_NOUN, VERB, fieldLabel, formatWhen, headline, showValue, textOf, timeAgo, type ShownValue } from '@/lib/admin/change-log-format'
 import type { ChangeActor, ChangeItem, ChangePart, FieldChange } from '@/lib/admin/change-log'
 import { useChangeLog, type ChangeLogState } from './useChangeLog'
+import { auditSummaryText } from '@/lib/admin/audit-summary'
+
+type Translator = ReturnType<typeof useTranslations>
 
 // A record's change log: who changed what, and when. One component in four shapes, so each view page
 // can place it to fit: a card in the main column, a compact card in the aside, a collapsible section,
@@ -95,7 +98,13 @@ function FieldRow({ entityType, c }: { entityType: string; c: FieldChange }) {
 }
 
 /** One line for the compact card: "Status → Shipped", else the headline. */
-function oneLine(item: ChangeItem, noun: string): string {
+function lineOf(t: Translator, item: ChangeItem, noun: string): string {
+  if (!item.summary) return headline(item, noun)
+  const parent = item.parts.find(p => !p.child)
+  return auditSummaryText(t, { action: parent?.action ?? 'update', entity_type: parent?.entityType ?? '', summary: item.summary, metadata: item.i18n ? { i18n: item.i18n } : null })
+}
+
+function oneLine(t: Translator, item: ChangeItem, noun: string): string {
   const parent = item.parts.find(p => !p.child)
   if (!item.summary && parent?.action === 'update' && parent.changes.length) {
     const c = parent.changes[0]
@@ -104,7 +113,7 @@ function oneLine(item: ChangeItem, noun: string): string {
     const text = to.kind === 'status' ? (statusMap(to.domain)?.[to.status]?.label ?? textOf(to)) : textOf(to)
     return `${fieldLabel(c.field)} → ${text}${more > 0 ? ` +${more}` : ''}`
   }
-  const h = headline(item, noun)
+  const h = lineOf(t, item, noun)
   return h.charAt(0).toUpperCase() + h.slice(1)
 }
 
@@ -145,7 +154,7 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
       </span>
       <div className="basis-full sm:basis-auto min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
         {rows.length === 0 || !parent || parent.action !== 'update' ? (
-          <span className="text-xs text-foreground-secondary break-words">{headline(item, noun)}</span>
+          <span className="text-xs text-foreground-secondary break-words">{lineOf(t, item, noun)}</span>
         ) : null}
         {shown}
         {rows.length > SHOW_FIELDS && (
@@ -162,7 +171,8 @@ function filterItems(items: ChangeItem[], match?: (p: ChangePart) => boolean): C
   if (!match) return items
   return items.flatMap(i => {
     const parts = i.parts.filter(match)
-    return parts.length ? [{ ...i, parts, summary: parts.length === i.parts.length ? i.summary : null }] : []
+    const whole = parts.length === i.parts.length
+    return parts.length ? [{ ...i, parts, summary: whole ? i.summary : null, i18n: whole ? i.i18n : undefined }] : []
   })
 }
 
@@ -304,7 +314,7 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
               <li key={i.id} className="flex items-start gap-2 min-w-0">
                 <ActorIcon actor={i.actor} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-foreground break-words">{oneLine(i, noun)}</p>
+                  <p className="text-xs text-foreground break-words">{oneLine(t, i, noun)}</p>
                   <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at)}`}>
                     {i.actor.name} · {timeAgo(i.at)}
                   </p>

@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     entityType: 'system',
     entityId: null,
     summary: `Google Ads conversion uploads now use the ${api === 'ads_api' ? 'Google Ads API' : 'Data Manager API'}`,
+    i18n: { key: 'adsConversionApi', params: { api } },
     request,
   })
   return NextResponse.json({ ok: true, uploadApi: api })

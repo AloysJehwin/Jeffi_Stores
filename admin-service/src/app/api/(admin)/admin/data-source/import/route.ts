@@ -94,6 +94,7 @@ export async function POST(request: NextRequest) {
     entityType: 'product',
     entityId: result.job.id,
     summary: `Queued bulk product import (${summary.units} rows)`,
+    i18n: { key: 'importQueued', params: { rows: summary.units } },
     metadata: { jobId: result.job.id, source: 'upload', rows: summary.units, file: safeName },
     request,
   })

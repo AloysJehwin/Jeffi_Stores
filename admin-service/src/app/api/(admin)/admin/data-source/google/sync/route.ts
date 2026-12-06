@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
       entityType: 'product',
       entityId: out.jobId,
       summary: `Queued Google Sheet product import (${out.totalRows} rows)`,
+      i18n: { key: 'sheetImportQueued', params: { rows: out.totalRows } },
       metadata: { jobId: out.jobId, source: 'google_sheet', spreadsheetId: out.spreadsheetId, rows: out.totalRows },
       request,
     })

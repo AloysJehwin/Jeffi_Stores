@@ -62,6 +62,7 @@ import {
   MESSAGE_LOG_FIELDS,
   MESSAGE_LOG_SEARCH,
 } from '@/lib/filters/fields/audit'
+import { auditSummaryText } from '@/lib/admin/audit-summary'
 
 interface AuditEvent {
   id: string
@@ -1485,7 +1486,7 @@ export default function AdminAuditClient() {
                                 </button>
                               )}
                             </div>
-                            <p className="text-sm text-foreground mt-1 break-words">{repr.summary}</p>
+                            <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, repr)}</p>
                             {tally.length > 0 && (
                               <p className="text-[11px] text-foreground-muted mt-0.5">
                                 {t('audit.diff.alsoTouched', { list: tally.join(' · ') })}
@@ -1539,7 +1540,7 @@ export default function AdminAuditClient() {
                                   </span>
                                   <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
                                 </div>
-                                <p className="text-sm text-foreground mt-0.5">{child.summary}</p>
+                                <p className="text-sm text-foreground mt-0.5">{auditSummaryText(t, child)}</p>
                                 {child.diff && (
                                   <div className="mt-0.5 font-mono text-foreground-muted break-all">
                                     {Object.entries(child.diff).map(([k, v]) => {
@@ -1599,7 +1600,7 @@ export default function AdminAuditClient() {
                             </span>
                             <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, locale)}</span>
                           </div>
-                          <p className="text-sm text-foreground mt-1 break-words">{e.summary}</p>
+                          <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, e)}</p>
                           <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
                             <span className="text-foreground-muted">{t('audit.actor.changedBy')}</span>
                             <ActorChip e={e} />

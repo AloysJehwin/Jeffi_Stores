@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant സിങ്ക് റിപ്പോർട്ട്",
       "amazon_alert": "Amazon അലർട്ട്",
       "abandoned_cart": "ഉപേക്ഷിച്ച കാർട്ട്"
+    },
+    "summary": {
+      "anotherAdmin": "മറ്റൊരു അഡ്മിൻ",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "image": "\"{name}\" എന്നതിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}",
+        "variantImage": "\"{product}\" / {variant} വേരിയന്റിന്റെ ചിത്രം {action, select, create {സൃഷ്ടിച്ചു} update {അപ്ഡേറ്റ് ചെയ്തു} delete {ഇല്ലാതാക്കി} other {മാറ്റി}}"
+      },
+      "customerErased": "ഉപഭോക്താവിന്റെ അക്കൗണ്ടും വ്യക്തിഗത ഡാറ്റയും മായ്ച്ചു",
+      "siteBuilderOn": "സൈറ്റ് ബിൽഡർ ഓണാക്കി ({count, plural, one {{count} ലേഔട്ട്} other {{count} ലേഔട്ടുകൾ}} ഇറക്കുമതി ചെയ്തു)",
+      "siteBuilderOff": "സൈറ്റ് ബിൽഡർ ഓഫാക്കി",
+      "siteBuilderPublished": "സൈറ്റ് ബിൽഡർ ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു ({pages, plural, one {{pages} പേജ്} other {{pages} പേജുകൾ}}{theme, select, yes {, തീം} other {}})",
+      "rolledBack": "{key}: പതിപ്പ് {version}-ലേക്ക് തിരികെ മാറ്റി",
+      "adminThemeOn": "അഡ്മിൻ പാനൽ ഇപ്പോൾ സൈറ്റ് തീം ഉപയോഗിക്കുന്നു",
+      "adminThemeOff": "അഡ്മിൻ പാനൽ വീണ്ടും സ്വന്തം രൂപത്തിൽ",
+      "offerUpdated": "ഓഫർ പ്രദർശനം പുതുക്കി: {title}",
+      "adsConversionApi": "Google Ads കൺവേർഷൻ അപ്‌ലോഡുകൾ ഇപ്പോൾ {api, select, ads_api {Google Ads API} other {Data Manager API}} ഉപയോഗിക്കുന്നു",
+      "sheetImportQueued": "Google Sheet ഉൽപ്പന്ന ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "sheetDisconnected": "Google Sheet വിച്ഛേദിച്ചു; സമന്വയിപ്പിച്ച {count, plural, one {{count} ഉൽപ്പന്നം} other {{count} ഉൽപ്പന്നങ്ങൾ}} ഇപ്പോൾ സ്വമേധയാ കൈകാര്യം ചെയ്യുന്നു",
+      "sheetCreated": "ഉൽപ്പന്ന ഇറക്കുമതി ടെംപ്ലേറ്റിൽ നിന്ന് Google Sheet സൃഷ്ടിച്ചു",
+      "sheetConnected": "Google Sheet സമന്വയം {mode, select, oauth {സ്വന്തം OAuth ക്ലയന്റ്} other {സർവീസ് അക്കൗണ്ട്}} ഉപയോഗിച്ച് ബന്ധിപ്പിച്ചു",
+      "templateDownloaded": "ഉൽപ്പന്ന ബൾക്ക്-ഇംപോർട്ട് ടെംപ്ലേറ്റ് ഡൗൺലോഡ് ചെയ്തു ({format})",
+      "importQueued": "ഉൽപ്പന്നങ്ങളുടെ ബൾക്ക് ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
+      "stockAdjusted": "\"{product}\" സ്റ്റോക്ക് {before}-ൽ നിന്ന് {after} ആയി ക്രമീകരിച്ചു{entered, select, none {} other { (നൽകിയത്: {entered})}}{scope, select, sub { (സബ്-വേരിയന്റ്)} variant { (വേരിയന്റ്)} other {}}",
+      "invoiceCancelled": "ഇൻവോയ്സ് {number} റദ്ദാക്കി",
+      "paymentStatus": "{override, select, yes {{number} പേയ്‌മെന്റ് നില ഓവർറൈഡ്: {before} → {after}} other {{number} പേയ്‌മെന്റ് നില: {before} → {after}}}",
+      "vaultAccess": "{number}-ലെ വോൾട്ട് ആക്സസ് {action, select, grant {വീണ്ടും നൽകി} other {പിൻവലിച്ചു}} ({count, plural, one {{count} വരി} other {{count} വരികൾ}})",
+      "deliveryCharge": "ഡെലിവറി ചാർജ് {kind, select, corrected {തിരുത്തി} other {നിശ്ചയിച്ചു}}: ₹{total} (ക്വോട്ട് ചെയ്തത് ₹{quoted}) — {basis, select, entered {നൽകിയത്} other {{kg} കിലോയ്ക്ക് കണക്കാക്കിയത്}}",
+      "homepageDraftDiscarded": "ഹോംപേജ് ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു",
+      "homepageDraftPublished": "ഹോംപേജ് ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിച്ചു",
+      "draft": {
+        "started": "{entity} ഡ്രാഫ്റ്റ് എഡിറ്റ് ചെയ്യാൻ തുടങ്ങി",
+        "discarded": "{entity} ഡ്രാഫ്റ്റ് ഉപേക്ഷിച്ചു ({owner})",
+        "released": "{entity} ഡ്രാഫ്റ്റ് റിലീസ് ചെയ്തു",
+        "handedOver": "{entity} ഡ്രാഫ്റ്റ് കൈമാറി: {owner}",
+        "tookOver": "{entity} ഡ്രാഫ്റ്റ് ഏറ്റെടുത്തു",
+        "requested": "{entity} ഡ്രാഫ്റ്റിന് അഭ്യർത്ഥിച്ചു ({owner})"
+      }
     }
   },
   "dataSource": {

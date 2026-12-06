@@ -325,6 +325,7 @@ export async function PATCH(request: NextRequest) {
         entityType: 'inventory',
         entityId: product_id,
         summary: `Adjusted stock for "${product?.name || 'product'}" from ${currentQty} to ${newQuantityBase}${quantityInUnit !== null ? ` (entered ${quantityInUnit} ${unitLabel})` : ''}${sub_variant_id ? ' (sub-variant)' : variant_id ? ' (variant)' : ''}`,
+        i18n: { key: 'stockAdjusted', params: { product: product?.name || 'product', before: currentQty, after: newQuantityBase, entered: quantityInUnit !== null ? `${quantityInUnit} ${unitLabel}` : 'none', scope: sub_variant_id ? 'sub' : variant_id ? 'variant' : 'product' } },
         diff: { quantity: { from: currentQty, to: newQuantityBase } },
         metadata: {
           product_id,

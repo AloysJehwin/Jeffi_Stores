@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant సింక్ రిపోర్ట్",
       "amazon_alert": "Amazon అలర్ట్",
       "abandoned_cart": "వదిలేసిన కార్ట్"
+    },
+    "summary": {
+      "anotherAdmin": "మరొక అడ్మిన్",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {సృష్టించబడింది} update {నవీకరించబడింది} delete {తొలగించబడింది} other {మార్చబడింది}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {సృష్టించబడింది} update {నవీకరించబడింది} delete {తొలగించబడింది} other {మార్చబడింది}}",
+        "image": "\"{name}\" కోసం చిత్రం {action, select, create {సృష్టించబడింది} update {నవీకరించబడింది} delete {తొలగించబడింది} other {మార్చబడింది}}",
+        "variantImage": "\"{product}\" / {variant} వేరియంట్ చిత్రం {action, select, create {సృష్టించబడింది} update {నవీకరించబడింది} delete {తొలగించబడింది} other {మార్చబడింది}}"
+      },
+      "customerErased": "కస్టమర్ ఖాతా మరియు వ్యక్తిగత డేటా తొలగించబడ్డాయి",
+      "siteBuilderOn": "సైట్ బిల్డర్ ఆన్ చేశారు ({count, plural, one {{count} లేఅవుట్} other {{count} లేఅవుట్‌లు}} దిగుమతి చేయబడ్డాయి)",
+      "siteBuilderOff": "సైట్ బిల్డర్ ఆఫ్ చేశారు",
+      "siteBuilderPublished": "సైట్ బిల్డర్ డ్రాఫ్ట్ ప్రచురించారు ({pages, plural, one {{pages} పేజీ} other {{pages} పేజీలు}}{theme, select, yes {, థీమ్} other {}})",
+      "rolledBack": "{key}: వెర్షన్ {version}కు వెనక్కి మార్చారు",
+      "adminThemeOn": "అడ్మిన్ ప్యానెల్ ఇప్పుడు సైట్ థీమ్‌ను ఉపయోగిస్తోంది",
+      "adminThemeOff": "అడ్మిన్ ప్యానెల్ తిరిగి దాని స్వంత రూపంలో",
+      "offerUpdated": "ఆఫర్ ప్రదర్శన నవీకరించబడింది: {title}",
+      "adsConversionApi": "Google Ads కన్వర్షన్ అప్‌లోడ్‌లు ఇప్పుడు {api, select, ads_api {Google Ads API} other {Data Manager API}} ను ఉపయోగిస్తున్నాయి",
+      "sheetImportQueued": "Google Sheet ఉత్పత్తి దిగుమతి క్యూలో చేర్చారు ({rows, plural, one {{rows} వరుస} other {{rows} వరుసలు}})",
+      "sheetDisconnected": "Google Sheet డిస్‌కనెక్ట్ చేశారు; సింక్ చేసిన {count, plural, one {{count} ఉత్పత్తి} other {{count} ఉత్పత్తులు}} ఇప్పుడు మాన్యువల్‌గా నిర్వహించబడుతున్నాయి",
+      "sheetCreated": "ఉత్పత్తి దిగుమతి టెంప్లేట్ నుండి Google Sheet సృష్టించారు",
+      "sheetConnected": "Google Sheet సింక్ {mode, select, oauth {సొంత OAuth క్లయింట్‌తో} other {సర్వీస్ అకౌంట్‌తో}} కనెక్ట్ చేశారు",
+      "templateDownloaded": "ఉత్పత్తి బల్క్-ఇంపోర్ట్ టెంప్లేట్ డౌన్‌లోడ్ చేశారు ({format})",
+      "importQueued": "ఉత్పత్తుల బల్క్ దిగుమతి క్యూలో చేర్చారు ({rows, plural, one {{rows} వరుస} other {{rows} వరుసలు}})",
+      "stockAdjusted": "\"{product}\" స్టాక్ {before} నుండి {after}కు సర్దుబాటు చేశారు{entered, select, none {} other { (నమోదు చేసినది: {entered})}}{scope, select, sub { (సబ్-వేరియంట్)} variant { (వేరియంట్)} other {}}",
+      "invoiceCancelled": "ఇన్‌వాయిస్ {number} రద్దు చేయబడింది",
+      "paymentStatus": "{override, select, yes {{number}పై చెల్లింపు స్థితి ఓవర్‌రైడ్: {before} → {after}} other {{number}పై చెల్లింపు స్థితి: {before} → {after}}}",
+      "vaultAccess": "{number}పై వాల్ట్ యాక్సెస్ {action, select, grant {మళ్లీ ఇచ్చారు} other {రద్దు చేశారు}} ({count, plural, one {{count} లైన్} other {{count} లైన్లు}})",
+      "deliveryCharge": "డెలివరీ ఛార్జ్ {kind, select, corrected {సరిదిద్దారు} other {నిర్ణయించారు}}: ₹{total} (కోట్ చేసినది ₹{quoted}) — {basis, select, entered {నమోదు చేసినది} other {{kg} కిలోలకు లెక్కించినది}}",
+      "homepageDraftDiscarded": "హోమ్‌పేజీ డ్రాఫ్ట్ రద్దు చేశారు",
+      "homepageDraftPublished": "హోమ్‌పేజీ డ్రాఫ్ట్ ప్రచురించారు",
+      "draft": {
+        "started": "{entity} డ్రాఫ్ట్‌ను సవరించడం ప్రారంభించారు",
+        "discarded": "{entity} డ్రాఫ్ట్ రద్దు చేశారు ({owner})",
+        "released": "{entity} డ్రాఫ్ట్‌ను విడుదల చేశారు",
+        "handedOver": "{entity} డ్రాఫ్ట్ అప్పగించారు: {owner}",
+        "tookOver": "{entity} డ్రాఫ్ట్‌ను స్వాధీనం చేసుకున్నారు",
+        "requested": "{entity} డ్రాఫ్ట్ కోసం అభ్యర్థించారు ({owner})"
+      }
     }
   },
   "dataSource": {

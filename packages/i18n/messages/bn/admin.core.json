@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant সিঙ্ক রিপোর্ট",
       "amazon_alert": "Amazon অ্যালার্ট",
       "abandoned_cart": "পরিত্যক্ত কার্ট"
+    },
+    "summary": {
+      "anotherAdmin": "অন্য একজন অ্যাডমিন",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {তৈরি করা হয়েছে} update {আপডেট করা হয়েছে} delete {মুছে ফেলা হয়েছে} other {পরিবর্তন করা হয়েছে}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {তৈরি করা হয়েছে} update {আপডেট করা হয়েছে} delete {মুছে ফেলা হয়েছে} other {পরিবর্তন করা হয়েছে}}",
+        "image": "\"{name}\"-এর ছবি {action, select, create {তৈরি করা হয়েছে} update {আপডেট করা হয়েছে} delete {মুছে ফেলা হয়েছে} other {পরিবর্তন করা হয়েছে}}",
+        "variantImage": "\"{product}\" / {variant} ভ্যারিয়েন্টের ছবি {action, select, create {তৈরি করা হয়েছে} update {আপডেট করা হয়েছে} delete {মুছে ফেলা হয়েছে} other {পরিবর্তন করা হয়েছে}}"
+      },
+      "customerErased": "গ্রাহকের অ্যাকাউন্ট ও ব্যক্তিগত তথ্য মুছে ফেলা হয়েছে",
+      "siteBuilderOn": "সাইট বিল্ডার চালু করা হয়েছে ({count, plural, one {{count}টি লেআউট} other {{count}টি লেআউট}} আমদানি করা হয়েছে)",
+      "siteBuilderOff": "সাইট বিল্ডার বন্ধ করা হয়েছে",
+      "siteBuilderPublished": "সাইট বিল্ডারের খসড়া প্রকাশ করা হয়েছে ({pages, plural, one {{pages}টি পেজ} other {{pages}টি পেজ}}{theme, select, yes {, থিম} other {}})",
+      "rolledBack": "{key}: সংস্করণ {version}-এ ফিরিয়ে আনা হয়েছে",
+      "adminThemeOn": "অ্যাডমিন প্যানেল এখন সাইটের থিম ব্যবহার করছে",
+      "adminThemeOff": "অ্যাডমিন প্যানেল আবার নিজস্ব চেহারায়",
+      "offerUpdated": "অফারের প্রদর্শন আপডেট করা হয়েছে: {title}",
+      "adsConversionApi": "Google Ads কনভার্সন আপলোড এখন {api, select, ads_api {Google Ads API} other {Data Manager API}} ব্যবহার করে",
+      "sheetImportQueued": "Google Sheet থেকে পণ্য আমদানি সারিতে যোগ করা হয়েছে ({rows, plural, one {{rows}টি সারি} other {{rows}টি সারি}})",
+      "sheetDisconnected": "Google Sheet বিচ্ছিন্ন করা হয়েছে; সিঙ্ক করা {count, plural, one {{count}টি পণ্য} other {{count}টি পণ্য}} এখন ম্যানুয়ালি পরিচালিত হচ্ছে",
+      "sheetCreated": "পণ্য আমদানি টেমপ্লেট থেকে একটি Google Sheet তৈরি করা হয়েছে",
+      "sheetConnected": "Google Sheet সিঙ্ক {mode, select, oauth {নিজস্ব OAuth ক্লায়েন্ট} other {একটি সার্ভিস অ্যাকাউন্ট}} দিয়ে সংযুক্ত করা হয়েছে",
+      "templateDownloaded": "পণ্য বাল্ক-ইমপোর্ট টেমপ্লেট ডাউনলোড করা হয়েছে ({format})",
+      "importQueued": "পণ্যের বাল্ক আমদানি সারিতে যোগ করা হয়েছে ({rows, plural, one {{rows}টি সারি} other {{rows}টি সারি}})",
+      "stockAdjusted": "\"{product}\"-এর স্টক {before} থেকে {after}-এ সমন্বয় করা হয়েছে{entered, select, none {} other { (প্রবেশ করানো: {entered})}}{scope, select, sub { (সাব-ভ্যারিয়েন্ট)} variant { (ভ্যারিয়েন্ট)} other {}}",
+      "invoiceCancelled": "ইনভয়েস {number} বাতিল করা হয়েছে",
+      "paymentStatus": "{override, select, yes {{number}-এ পেমেন্ট স্ট্যাটাস ওভাররাইড: {before} → {after}} other {{number}-এ পেমেন্ট স্ট্যাটাস: {before} → {after}}}",
+      "vaultAccess": "{number}-এ ভল্ট অ্যাক্সেস {action, select, grant {আবার দেওয়া হয়েছে} other {প্রত্যাহার করা হয়েছে}} ({count, plural, one {{count} লাইন} other {{count} লাইন}})",
+      "deliveryCharge": "ডেলিভারি চার্জ {kind, select, corrected {সংশোধন করা হয়েছে} other {নির্ধারণ করা হয়েছে}}: ₹{total} (উদ্ধৃত ₹{quoted}) — {basis, select, entered {হাতে দেওয়া} other {{kg} কেজির জন্য গণনা করা}}",
+      "homepageDraftDiscarded": "হোমপেজের খসড়া বাতিল করা হয়েছে",
+      "homepageDraftPublished": "হোমপেজের খসড়া প্রকাশ করা হয়েছে",
+      "draft": {
+        "started": "{entity} খসড়া সম্পাদনা শুরু করেছেন",
+        "discarded": "{entity} খসড়া বাতিল করা হয়েছে ({owner})",
+        "released": "{entity} খসড়া ছেড়ে দেওয়া হয়েছে",
+        "handedOver": "{entity} খসড়া হস্তান্তর করা হয়েছে: {owner}",
+        "tookOver": "{entity} খসড়ার দায়িত্ব নিয়েছেন",
+        "requested": "{entity} খসড়ার জন্য অনুরোধ করেছেন ({owner})"
+      }
     }
   },
   "dataSource": {

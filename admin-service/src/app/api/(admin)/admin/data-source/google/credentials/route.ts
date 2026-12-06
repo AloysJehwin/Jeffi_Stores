@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
     entityType: 'product',
     entityId: null,
     summary: `Connected the Google Sheet sync with ${body.mode === 'oauth' ? 'its own OAuth client' : 'a service account'}`,
+    i18n: { key: 'sheetConnected', params: { mode: body.mode } },
     request,
   })
   return NextResponse.json({ ok: true })

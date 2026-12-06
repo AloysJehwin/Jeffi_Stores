@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant સિંક રિપોર્ટ",
       "amazon_alert": "Amazon એલર્ટ",
       "abandoned_cart": "છોડેલી કાર્ટ"
+    },
+    "summary": {
+      "anotherAdmin": "બીજો એડમિન",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {બનાવ્યું} update {અપડેટ કર્યું} delete {કાઢી નાખ્યું} other {બદલ્યું}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {બનાવ્યું} update {અપડેટ કર્યું} delete {કાઢી નાખ્યું} other {બદલ્યું}}",
+        "image": "\"{name}\" માટેની છબી {action, select, create {બનાવી} update {અપડેટ કરી} delete {કાઢી નાખી} other {બદલી}}",
+        "variantImage": "\"{product}\" / {variant} ની વેરિઅન્ટ છબી {action, select, create {બનાવી} update {અપડેટ કરી} delete {કાઢી નાખી} other {બદલી}}"
+      },
+      "customerErased": "ગ્રાહકનું ખાતું અને અંગત ડેટા ભૂંસી નાખ્યો",
+      "siteBuilderOn": "સાઇટ બિલ્ડર ચાલુ કર્યું ({count, plural, one {{count} લેઆઉટ} other {{count} લેઆઉટ}} આયાત કર્યા)",
+      "siteBuilderOff": "સાઇટ બિલ્ડર બંધ કર્યું",
+      "siteBuilderPublished": "સાઇટ બિલ્ડરનો ડ્રાફ્ટ પ્રકાશિત કર્યો ({pages, plural, one {{pages} પેજ} other {{pages} પેજ}}{theme, select, yes {, થીમ} other {}})",
+      "rolledBack": "{key}: આવૃત્તિ {version} પર પાછું લઈ ગયા",
+      "adminThemeOn": "એડમિન પૅનલ હવે સાઇટની થીમ વાપરે છે",
+      "adminThemeOff": "એડમિન પૅનલ ફરી પોતાના દેખાવમાં",
+      "offerUpdated": "ઑફરનું પ્રદર્શન અપડેટ કર્યું: {title}",
+      "adsConversionApi": "Google Ads કન્વર્ઝન અપલોડ હવે {api, select, ads_api {Google Ads API} other {Data Manager API}} વાપરે છે",
+      "sheetImportQueued": "Google Sheet ઉત્પાદન આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
+      "sheetDisconnected": "Google Sheet ડિસ્કનેક્ટ કર્યું; સિંક થયેલ {count, plural, one {{count} ઉત્પાદન} other {{count} ઉત્પાદનો}} હવે મેન્યુઅલી મેનેજ થાય છે",
+      "sheetCreated": "ઉત્પાદન આયાત ટેમ્પ્લેટમાંથી Google Sheet બનાવી",
+      "sheetConnected": "Google Sheet સિંક {mode, select, oauth {પોતાના OAuth ક્લાયન્ટથી} other {સર્વિસ એકાઉન્ટથી}} જોડ્યું",
+      "templateDownloaded": "ઉત્પાદન બલ્ક-ઇમ્પોર્ટ ટેમ્પ્લેટ ડાઉનલોડ કર્યું ({format})",
+      "importQueued": "ઉત્પાદનોની બલ્ક આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
+      "stockAdjusted": "\"{product}\" નો સ્ટૉક {before} થી {after} કર્યો{entered, select, none {} other { (દાખલ કરેલ: {entered})}}{scope, select, sub { (સબ-વેરિઅન્ટ)} variant { (વેરિઅન્ટ)} other {}}",
+      "invoiceCancelled": "ઇન્વૉઇસ {number} રદ કર્યું",
+      "paymentStatus": "{override, select, yes {{number} પર પેમેન્ટ સ્ટેટસ ઓવરરાઇડ: {before} → {after}} other {{number} નું પેમેન્ટ સ્ટેટસ: {before} → {after}}}",
+      "vaultAccess": "{number} પર વૉલ્ટ એક્સેસ {action, select, grant {ફરી આપ્યો} other {રદ કર્યો}} ({count, plural, one {{count} લાઇન} other {{count} લાઇન}})",
+      "deliveryCharge": "ડિલિવરી ચાર્જ {kind, select, corrected {સુધારવામાં આવ્યો} other {નક્કી કરવામાં આવ્યો}}: ₹{total} (ઉલ્લેખિત ₹{quoted}) — {basis, select, entered {દાખલ કરેલ} other {{kg} કિગ્રા માટે ગણતરી કરેલ}}",
+      "homepageDraftDiscarded": "હોમપેજનો ડ્રાફ્ટ રદ કર્યો",
+      "homepageDraftPublished": "હોમપેજનો ડ્રાફ્ટ પ્રકાશિત કર્યો",
+      "draft": {
+        "started": "{entity} ડ્રાફ્ટનું સંપાદન શરૂ કર્યું",
+        "discarded": "{entity} ડ્રાફ્ટ રદ કર્યો ({owner})",
+        "released": "{entity} ડ્રાફ્ટ છોડ્યો",
+        "handedOver": "{entity} ડ્રાફ્ટ સોંપ્યો: {owner}",
+        "tookOver": "{entity} ડ્રાફ્ટ હાથમાં લીધો",
+        "requested": "{entity} ડ્રાફ્ટ માટે વિનંતી કરી ({owner})"
+      }
     }
   },
   "dataSource": {

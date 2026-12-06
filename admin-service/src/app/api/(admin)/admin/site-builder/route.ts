@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
     entityType: 'site_builder',
     entityId: 'site',
     summary: parsed.data.enabled ? `Turned Site Builder on (${imported} layouts imported)` : 'Turned Site Builder off',
+    i18n: parsed.data.enabled ? { key: 'siteBuilderOn', params: { count: imported } } : { key: 'siteBuilderOff' },
     request,
   }).catch(() => {})
   return NextResponse.json({ enabled: parsed.data.enabled, imported })

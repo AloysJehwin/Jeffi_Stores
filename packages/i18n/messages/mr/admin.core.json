@@ -2010,6 +2010,45 @@
       "merchant_sync_report": "Merchant सिंक अहवाल",
       "amazon_alert": "Amazon अलर्ट",
       "abandoned_cart": "सोडलेली कार्ट"
+    },
+    "summary": {
+      "anotherAdmin": "दुसरा अ‍ॅडमिन",
+      "auto": {
+        "entity": "{entity} \"{name}\" {action, select, create {तयार केले} update {अद्ययावत केले} delete {हटवले} other {बदलले}}",
+        "child": "{entity} \"{name}\" ({product}) {action, select, create {तयार केले} update {अद्ययावत केले} delete {हटवले} other {बदलले}}",
+        "image": "\"{name}\" साठीची प्रतिमा {action, select, create {तयार केली} update {अद्ययावत केली} delete {हटवली} other {बदलली}}",
+        "variantImage": "\"{product}\" / {variant} ची व्हेरियंट प्रतिमा {action, select, create {तयार केली} update {अद्ययावत केली} delete {हटवली} other {बदलली}}"
+      },
+      "customerErased": "ग्राहकाचे खाते आणि वैयक्तिक डेटा मिटवला",
+      "siteBuilderOn": "साइट बिल्डर चालू केले ({count, plural, one {{count} लेआउट} other {{count} लेआउट}} आयात केले)",
+      "siteBuilderOff": "साइट बिल्डर बंद केले",
+      "siteBuilderPublished": "साइट बिल्डरचा मसुदा प्रकाशित केला ({pages, plural, one {{pages} पान} other {{pages} पाने}}{theme, select, yes {, थीम} other {}})",
+      "rolledBack": "{key}: आवृत्ती {version} वर परत नेले",
+      "adminThemeOn": "अ‍ॅडमिन पॅनल आता साइटची थीम वापरते",
+      "adminThemeOff": "अ‍ॅडमिन पॅनल पुन्हा स्वतःच्या रूपात",
+      "offerUpdated": "ऑफरचे प्रदर्शन अपडेट केले: {title}",
+      "adsConversionApi": "Google Ads कन्व्हर्जन अपलोड आता {api, select, ads_api {Google Ads API} other {Data Manager API}} वापरतात",
+      "sheetImportQueued": "Google Sheet मधील उत्पादन आयात रांगेत ({rows, plural, one {{rows} ओळ} other {{rows} ओळी}})",
+      "sheetDisconnected": "Google Sheet डिस्कनेक्ट केले; सिंक केलेले {count, plural, one {{count} उत्पादन} other {{count} उत्पादने}} आता मॅन्युअली व्यवस्थापित आहेत",
+      "sheetCreated": "उत्पादन आयात टेम्पलेटवरून Google Sheet तयार केली",
+      "sheetConnected": "Google Sheet सिंक {mode, select, oauth {स्वतःच्या OAuth क्लायंटने} other {सर्व्हिस अकाउंटने}} जोडले",
+      "templateDownloaded": "उत्पादन बल्क-इम्पोर्ट टेम्पलेट डाउनलोड केले ({format})",
+      "importQueued": "उत्पादनांचे बल्क आयात रांगेत ({rows, plural, one {{rows} ओळ} other {{rows} ओळी}})",
+      "stockAdjusted": "\"{product}\" चा स्टॉक {before} वरून {after} केला{entered, select, none {} other { (नोंदवलेले: {entered})}}{scope, select, sub { (सब-व्हेरियंट)} variant { (व्हेरियंट)} other {}}",
+      "invoiceCancelled": "इनव्हॉइस {number} रद्द केले",
+      "paymentStatus": "{override, select, yes {{number} वरील पेमेंट स्थिती ओव्हरराइड: {before} → {after}} other {{number} ची पेमेंट स्थिती: {before} → {after}}}",
+      "vaultAccess": "{number} वरील व्हॉल्ट अ‍ॅक्सेस {action, select, grant {पुन्हा दिला} other {रद्द केला}} ({count, plural, one {{count} ओळ} other {{count} ओळी}})",
+      "deliveryCharge": "डिलिव्हरी शुल्क {kind, select, corrected {दुरुस्त केले} other {ठरवले}}: ₹{total} (उद्धृत ₹{quoted}) — {basis, select, entered {नोंदवलेले} other {{kg} किलोसाठी मोजलेले}}",
+      "homepageDraftDiscarded": "होमपेजचा मसुदा रद्द केला",
+      "homepageDraftPublished": "होमपेजचा मसुदा प्रकाशित केला",
+      "draft": {
+        "started": "{entity} मसुद्याचे संपादन सुरू केले",
+        "discarded": "{entity} मसुदा रद्द केला ({owner})",
+        "released": "{entity} मसुदा सोडला",
+        "handedOver": "{entity} मसुदा सुपूर्द केला: {owner}",
+        "tookOver": "{entity} मसुदा ताब्यात घेतला",
+        "requested": "{entity} मसुद्यासाठी विनंती केली ({owner})"
+      }
     }
   },
   "dataSource": {
