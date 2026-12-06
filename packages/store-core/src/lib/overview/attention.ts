@@ -5,4 +5,9 @@ export interface AttentionItem {
   title: string
   sub?: string
   href?: string
+  /** The parts `title` and `sub` were built from, so a reader can word them in their own language. */
+  count?: number
+  percent?: number
+  names?: string
+  more?: number
 }

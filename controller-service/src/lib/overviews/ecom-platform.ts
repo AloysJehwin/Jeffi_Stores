@@ -405,6 +405,10 @@ export function buildAttention(rows: AttentionRow[], area: PlatformArea, kinds: 
         title: k.title(list.length),
         sub: list.length > 3 ? `${names} and ${list.length - 3} more` : names,
         href: k.href(list.length === 1 ? list[0] : null),
+        count: list.length,
+        names,
+        ...(list.length > 3 ? { more: list.length - 3 } : {}),
+        ...(kind === 'storage_near_quota' ? { percent: Math.round(STORAGE_WARN * 100) } : {}),
       }
     })
     .sort((a, b) => order[a.severity] - order[b.severity])
