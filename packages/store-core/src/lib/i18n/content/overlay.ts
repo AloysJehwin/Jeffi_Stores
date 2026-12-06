@@ -7,6 +7,7 @@ import { currentApp } from '@/lib/service-routing'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
 import { queuedFields, type ContentEntityName } from './registry'
 import { getContentLocales } from './source'
+import { isPreviewRequest } from './preview-scope'
 
 export type LocalizeSpec = {
   entity: ContentEntityName
@@ -201,6 +202,8 @@ export async function contentLocaleForRequest(explicit?: string | null): Promise
   const app = currentApp()
   // Staff edit the source; their screens never show a translation in its place.
   if (app === 'admin' || app === 'controller') return null
+  // An admin preview shows the draft as the owner wrote it.
+  if (isPreviewRequest()) return null
   try {
     const { targets } = await getContentLocales()
     if (!targets.length) return null

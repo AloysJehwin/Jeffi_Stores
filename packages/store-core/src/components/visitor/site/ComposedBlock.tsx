@@ -82,7 +82,7 @@ function Categories({ n, path, ctx }: { n: NodeOf<'categories'>; path: string; c
   return (
     <Items layout={n.layout} cols={n.cols} label={ctx.t('labels.categories')}>
       {rows.map(c => (
-        <Link key={c.id} href={`/categories/${c.slug}`} className="group block">
+        <Link key={c.id} href={`/categories/${encodeURIComponent(c.link_slug ?? c.slug)}`} className="group block">
           <div className={`relative overflow-hidden rounded-lg bg-surface-secondary ${aspectClass(n.aspect)}`}>
             {c.image_url && (
               // eslint-disable-next-line @next/next/no-img-element

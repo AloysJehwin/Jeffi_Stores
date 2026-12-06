@@ -283,6 +283,12 @@ keys stored are the keys looked up).
   loaders overlay products, the product page (and its attribute names and values through catalog terms),
   categories, category pages and FAQs, brand pages and the brand index, reviews and offers. Slugs stay the store's
   own there: its links and lookups go by them.
+- **Composed blocks**: `loadComposedData` lays the language over each data node (cards with their own slugs,
+  categories with a `link_slug` the grid links by, review quotes and their product's name, offers), reading the
+  locale once per block. The homepage's data sections (`loadSectionExtras`) overlay their own rows.
+- **Previews**: verifying a preview token marks the render (`preview-scope.ts`, React's per-request cache), and
+  `contentLocaleForRequest` and `readerLocale` then return null: an admin preview on the storefront shows the draft,
+  its data sections and the page around it in the store's own words.
   `resolvePageSections` (the Redis layout cache behind the skeletons) stays untranslated: it carries types only.
 - **Writes**: `publishSiteDraft` and `rollbackPage` queue the pages they wrote; the homepage publish route queues
   every live section and slide; the settings route queues `store_text` when one of its keys changes, and every policy
@@ -294,9 +300,8 @@ keys stored are the keys looked up).
   and slides, when no draft is open) and Site Controls' storefront tab (store texts and policies). A page's fields
   sit under their block's name. Scope `settings:read` / `settings:write`.
 - Not here: offers (`product_offers`, the commerce entities), the policy PDF (the messaging work, with its Indic
-  font), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages), the data of composed blocks
-  and the homepage's own data sections (`loadComposedData`, `loadSectionExtras`), and search (site content is not
-  searched by shoppers).
+  font), `site_pages.seo` (shoppers never read it), Showcase sites (no store languages), and search (site content is
+  not searched by shoppers).
 
 ## Adding an entity
 

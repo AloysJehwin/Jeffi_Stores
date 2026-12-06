@@ -6,7 +6,7 @@ import { storeAddressLine } from '@/lib/catalog/brand'
 import { productCardProps } from '@/lib/catalog/product-card-props'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
 import { offerHref } from '@/lib/catalog/product-offers-shared'
-import { brandsFor, categoriesFor, productsFor, reviewsFor } from '../composed-data'
+import { REVIEW_QUOTE_PRODUCT, brandsFor, categoriesFor, productsFor, reviewsFor } from '../composed-data'
 import { ProductQuery as ProductQuerySchema } from '../composed'
 import { money, stars } from './format'
 import { categoryPhotos, loadBrandIndex, loadBrandPage, loadCategoryIndex, loadCategoryPage } from './taxonomy'
@@ -16,6 +16,7 @@ import { mapsUrl, parseHours, phoneUrl } from '@/lib/site/hours'
 import { CATEGORY, contentLocaleForRequest, localizeOne, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
 import { OFFER } from '@/lib/i18n/content/entities/commerce'
 import { termLabel, termTranslations } from '@/lib/i18n/content/entities/catalog-terms'
+import { localizeReviews, readerLocale } from '@/lib/i18n/content/entities/catalog-read'
 
 // The live store as a SiteData source: the composed block's bound-parameter queries, mapped to views.
 
@@ -24,7 +25,6 @@ const NEW_DAYS = 30
 // The visitor's language over the text (none in admin, previews or a one-language store). Slugs stay the store's
 // own: the links and the lookups here go by them.
 const PRODUCT_TEXT: LocalizeSpec[] = [{ entity: 'product' }, { entity: 'category', at: 'categories', fields: ['name'] }]
-const REVIEW_TEXT: LocalizeSpec[] = [{ entity: 'review' }]
 
 async function ratingsFor(ids: string[]): Promise<Map<string, { rating: number; count: number }>> {
   if (!ids.length) return new Map()
@@ -134,8 +134,13 @@ export function dbSiteData(): SiteData {
     allCategories: loadCategoryIndex,
     allBrands: loadBrandIndex,
     async reviews(q) {
-      const [found, locale] = await Promise.all([reviewsFor({ productSlug: q.productSlug, minRating: q.minRating, limit: q.limit }), contentLocaleForRequest()])
-      const rows = await localizeRows(found, locale, REVIEW_TEXT)
+      const [found, locale, reader] = await Promise.all([
+        reviewsFor({ productSlug: q.productSlug, minRating: q.minRating, limit: q.limit }),
+        contentLocaleForRequest(),
+        readerLocale(),
+      ])
+      // The review in its reader's language, the product's name in the visitor's; the link keeps the store's slug.
+      const rows = await localizeRows(await localizeReviews(found, reader), locale, REVIEW_QUOTE_PRODUCT)
       return rows.map(r => ({ ...r, stars: stars(r.rating), productUrl: `/products/${r.productSlug}` }))
     },
     async offers(q) {

@@ -8,6 +8,7 @@ import { detectScriptLocale } from '../language'
 import { PRODUCT_FAQ, PRODUCT_MEDIA, type SlugEntity } from './catalog'
 import { termLabel, termRecord, termTranslations } from './catalog-terms'
 import { ORDER_ITEM } from './mobile'
+import { isPreviewRequest } from '../preview-scope'
 
 type Row = Record<string, any>
 
@@ -115,7 +116,7 @@ export async function readerLocale(explicit?: string | null): Promise<Locale | n
   const overlay = await contentLocaleForRequest(explicit)
   if (overlay) return overlay
   const app = currentApp()
-  if (app === 'admin' || app === 'controller') return null
+  if (app === 'admin' || app === 'controller' || isPreviewRequest()) return null
   const { source, targets } = await getContentLocales().catch(() => ({ source: null, targets: [] as Locale[] }))
   return targets.length ? source : null
 }

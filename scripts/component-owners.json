@@ -1400,6 +1400,7 @@
   "packages/store-core/src/lib/i18n/content/on-demand-shared.ts": ["storefront","admin","business"],
   "packages/store-core/src/lib/i18n/content/on-demand.ts": ["storefront","admin"],
   "packages/store-core/src/lib/i18n/content/overlay.ts": ["controller","storefront","admin","business","showcase"],
+  "packages/store-core/src/lib/i18n/content/preview-scope.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/queue.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/registry.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/i18n/content/search.ts": ["controller","storefront","admin","business","showcase"],
