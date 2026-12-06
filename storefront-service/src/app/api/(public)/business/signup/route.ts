@@ -44,7 +44,7 @@ async function post(request: NextRequest) {
     )
     if (existingUser) {
       await deleteOTP(email)
-      return NextResponse.json({ error: 'A business account with this email already exists' }, { status: 400 })
+      return NextResponse.json({ error: 'A business account with this email already exists', code: 'ACCOUNT_EXISTS' }, { status: 400 })
     }
 
     const newUser = await queryOne<any>(

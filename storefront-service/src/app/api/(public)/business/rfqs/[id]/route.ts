@@ -16,7 +16,7 @@ async function get(request: NextRequest, { params }: { params: Promise<{ id: str
      WHERE r.id = $1 AND r.user_id = $2`,
     [id, user.userId]
   )
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
 
   const items = await queryMany<any>(
     `SELECT ri.id, ri.description, ri.quantity, ri.unit, ri.requested_price, ri.notes,
@@ -78,7 +78,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     id,
     user.userId,
   ])
-  if (!rfq) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!rfq) return NextResponse.json({ error: 'Not found', code: 'NOT_FOUND' }, { status: 404 })
   if (!['pending', 'reviewed', 'negotiating'].includes(rfq.status)) {
     return NextResponse.json({ error: 'Cannot edit this quote' }, { status: 400 })
   }
