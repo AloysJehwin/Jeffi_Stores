@@ -1,11 +1,17 @@
 // What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
+import { MESSAGING_ENTITIES } from './entities/messaging'
 
 export type FieldPolicy = 'translate' | 'transliterate' | 'keep'
 /** short: a name or label; long: plain paragraphs; html: rich text whose tags are kept. */
 export type FieldKind = 'short' | 'long' | 'html'
 
-export type ContentField = { policy: FieldPolicy; kind: FieldKind }
+export type ContentField = {
+  policy: FieldPolicy
+  kind: FieldKind
+  /** SQL reading the source text when it is not a column of the field's name (a jsonb path). */
+  column?: string
+}
 
 export type ContentEntity = {
   table: string
@@ -54,6 +60,7 @@ export const CONTENT_ENTITIES = {
       seo_content: translate('html'),
     },
   },
+  ...MESSAGING_ENTITIES,
 } satisfies Record<string, ContentEntity>
 
 export type ContentEntityName = keyof typeof CONTENT_ENTITIES
@@ -80,6 +87,12 @@ export function queuedFields(name: ContentEntityName): string[] {
 export function fieldOf(name: ContentEntityName, field: string): ContentField | null {
   const fields = CONTENT_ENTITIES[name].fields as Record<string, ContentField>
   return Object.prototype.hasOwnProperty.call(fields, field) ? fields[field] : null
+}
+
+/** SQL for a field's source text on its table; `alias` qualifies a plain column ('s.'). */
+export function fieldSql(name: ContentEntityName, field: string, alias = ''): string {
+  const column = fieldOf(name, field)?.column
+  return column ? `(${column})` : `${alias}"${field}"`
 }
 
 export const CONTENT_ENTITY_NAMES = Object.keys(CONTENT_ENTITIES) as ContentEntityName[]

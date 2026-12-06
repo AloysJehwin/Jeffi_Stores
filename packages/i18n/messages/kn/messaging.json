@@ -25,6 +25,7 @@
     "offer": "{headline} — {code} ಕೋಡ್ ಬಳಸಿ.",
     "offerWithDiscount": "{headline} — {discount} ಪಡೆಯಲು {code} ಕೋಡ್ ಬಳಸಿ.",
     "percentOff": "{percent}% ರಿಯಾಯಿತಿ",
+    "amountOff": "{amount} ರಿಯಾಯಿತಿ",
     "reviewRequest": "ಆರ್ಡರ್ {orderNumber} ಹೇಗಿತ್ತು? ಒಂದು ಕಿರು ವಿಮರ್ಶೆ ಹಂಚಿಕೊಳ್ಳಿ: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "{productName} ಹೇಗೆ ಕಾಣುತ್ತದೆ ಎಂದು ಇತರರಿಗೆ ತೋರಿಸಿ. ವಿಮರ್ಶೆಗೆ ಫೋಟೋ ಸೇರಿಸಿ."
       }
     }
+  },
+  "items": {
+    "more": "{list} ಮತ್ತು ಇನ್ನೂ {count}"
   }
 }

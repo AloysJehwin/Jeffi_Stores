@@ -25,6 +25,7 @@
     "offer": "{headline} — use code {code}.",
     "offerWithDiscount": "{headline} — use code {code} for {discount}.",
     "percentOff": "{percent}% off",
+    "amountOff": "{amount} off",
     "reviewRequest": "How was order {orderNumber}? Share a quick review: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "Show other shoppers how {productName} looks. Add a photo to your review."
       }
     }
+  },
+  "items": {
+    "more": "{list} and {count} more"
   }
 }

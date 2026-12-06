@@ -25,6 +25,7 @@
     "offer": "{headline} — {code} কোড ব্যবহার করুন।",
     "offerWithDiscount": "{headline} — {discount} পেতে {code} কোড ব্যবহার করুন।",
     "percentOff": "{percent}% ছাড়",
+    "amountOff": "{amount} ছাড়",
     "reviewRequest": "অর্ডার {orderNumber} কেমন ছিল? ছোট একটি রিভিউ দিন: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "{productName} দেখতে কেমন অন্যদের দেখান। রিভিউতে ছবি যোগ করুন।"
       }
     }
+  },
+  "items": {
+    "more": "{list} এবং আরও {count}টি"
   }
 }

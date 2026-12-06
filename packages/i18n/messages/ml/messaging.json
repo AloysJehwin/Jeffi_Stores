@@ -25,6 +25,7 @@
     "offer": "{headline} — {code} കോഡ് ഉപയോഗിക്കൂ.",
     "offerWithDiscount": "{headline} — {discount} നേടാൻ {code} കോഡ് ഉപയോഗിക്കൂ.",
     "percentOff": "{percent}% കിഴിവ്",
+    "amountOff": "{amount} കിഴിവ്",
     "reviewRequest": "ഓർഡർ {orderNumber} എങ്ങനെയുണ്ടായിരുന്നു? ഒരു ചെറിയ റിവ്യൂ പങ്കിടൂ: {url}"
   },
   "outreach": {
@@ -195,5 +196,8 @@
         "body": "{productName} എങ്ങനെയുണ്ടെന്ന് മറ്റുള്ളവരെ കാണിക്കൂ. റിവ്യൂവിൽ ഫോട്ടോ ചേർക്കൂ."
       }
     }
+  },
+  "items": {
+    "more": "{list} എന്നിവയും മറ്റ് {count} എണ്ണവും"
   }
 }
