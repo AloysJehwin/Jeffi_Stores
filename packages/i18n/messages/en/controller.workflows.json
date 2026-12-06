@@ -3066,7 +3066,49 @@
     "admitted": "Admitted",
     "execution": "Execution",
     "reruns": "Re-runs",
-    "inputs": "Inputs"
+    "inputs": "Inputs",
+    "notice": {
+      "aria": "Why no call went out",
+      "held": "{name} has not run yet.",
+      "nextTry": "It tries again on its own at {when}.",
+      "paused": "The run is paused until {when}.",
+      "overdue": "That time has passed and nothing picked the run up: the workflow worker runs every minute in production, but a local dev server never runs it. Use Try again now.",
+      "tryNow": "Try again now",
+      "trying": "Trying…",
+      "tryNowFailed": "Could not try again",
+      "dryWaiting": "Dry run: {name} placed no call. Pick the call's result in the bar below to go on, or cancel the run.",
+      "dryDone": "Dry run: {name} placed no call. Turn off Dry run in the test form for a real call.",
+      "noCall": "{name} placed no call.",
+      "endedHeld": "The run ended while {name} was held, so no call went out."
+    },
+    "why": {
+      "phoneBusy": "The number is busy: another AI conversation, agent job or call is open on it. A test on a test number closes leftover conversations by itself; a live call still holds it.",
+      "outsideWindow": "It is outside the calling window (Executions › Settings, at most 09:30 to 20:30 IST). Live numbers are only called inside it; test numbers at any hour.",
+      "programDisabled": "Live outreach is off and this number is not one of the allowed test numbers (Executions › Settings).",
+      "dailyCap": "Today's call limit for the program is used up (Executions › Settings › Daily call cap).",
+      "concurrency": "The program is already on as many calls at once as it allows (Executions › Settings › Concurrency).",
+      "callInProgress": "This contact is already on a call.",
+      "contactInAgentRun": "This contact is already in another AI conversation.",
+      "voiceNotConfigured": "The voice service is not set up: the controller has no VOICE_SERVICE_URL.",
+      "dialFailed": "The phone provider refused the call.",
+      "dnd": "The number is on the DND list, so it is never called.",
+      "suppressed": "The number is suppressed (opted out or blocked), so it is never called.",
+      "optedOut": "The person opted out, so they are never called.",
+      "notTestNumber": "A live test only calls the allowed test numbers (Executions › Settings), and this number is not one of them.",
+      "callLimit": "This contact has had today's allowed calls from this agent.",
+      "agentNotFound": "The call node's agent no longer exists. Pick an agent in the node.",
+      "noRecipient": "There is no number to call: set the node's To, or give the trigger a phone input.",
+      "jobNotCreated": "The agent job for the call could not be made.",
+      "timeout": "No result came back from the call in time.",
+      "rateLimited": "The workflow's runs-per-hour limit is reached.",
+      "held": "A check in front of the node held it.",
+      "other": "Reason: {reason}"
+    },
+    "holder": {
+      "agentRun": "Held by an earlier AI conversation ({what}), open since {since}.",
+      "job": "Held by an agent job ({what}), open since {since}.",
+      "call": "Held by a call in progress since {since}."
+    }
   },
   "executions": {
     "title": "Executions",

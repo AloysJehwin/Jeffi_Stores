@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   refusal: vi.fn(),
   isTest: vi.fn(),
   upsert: vi.fn(),
-  cancelJob: vi.fn(),
+  cancelJob: vi.fn(async () => undefined),
 }))
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
@@ -37,7 +37,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
   return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null, getVersion: async (id: string) => h.versions.get(id) ?? null }
 })
 
-import { cancelRun, listRuns, rerunRun, startRun } from '@controller/lib/outreach/workflows/runs'
+import { cancelRun, continueRun, listRuns, rerunRun, startRun } from '@controller/lib/outreach/workflows/runs'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position: { x: 0, y: 0 } })
@@ -246,6 +246,44 @@ describe('cancelRun', () => {
     h.query.mockResolvedValueOnce({ rows: [insertRow({ id: 'x', status: 'cancelled' })] })
     await cancelRun('x', { id: null, label: 'admin' })
     expect(h.query.mock.calls[0][1]).toEqual(['x', null])
+    expect(h.cancelJob).not.toHaveBeenCalled()
+  })
+
+  it('ends the job of a call node it waited on, which a call.ended wait does not name', async () => {
+    const prior_wait = { event: 'call.ended', match: { callId: 'k1' }, nodeId: 'call' }
+    h.query.mockResolvedValueOnce({ rows: [insertRow({ id: 'x', status: 'cancelled', context: { nodes: { call: { callId: 'k1', jobId: 'j1' } } }, prior_wait })] })
+    await cancelRun('x', { id: null, label: 'admin:a1' })
+    expect(h.cancelJob).toHaveBeenCalledWith('j1', 'admin:a1', 'workflow_cancelled')
+  })
+
+  it('ends the job an agent node waited on', async () => {
+    h.query.mockResolvedValueOnce({ rows: [insertRow({ id: 'x', status: 'cancelled', prior_wait: { event: 'agent.finished', match: { jobId: 'j2' }, nodeId: 'agent' } })] })
+    await cancelRun('x', { id: null, label: 'admin' })
+    expect(h.cancelJob).toHaveBeenCalledWith('j2', 'admin', 'workflow_cancelled')
+  })
+})
+
+describe('continueRun', () => {
+  it('wakes a held or paused run now and advances it', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ workflow_id: 'w1' }] })
+    expect(await continueRun('x', { id: 'a1', label: 'admin:a1' })).toEqual({ status: 'waiting' })
+    const [sql, params] = h.query.mock.calls[0]
+    expect(sql).toContain('wake_at = now()')
+    expect(sql).toContain('wait IS NULL')
+    expect(params).toEqual(['x'])
+    expect(h.advance).toHaveBeenCalledWith('x')
+  })
+
+  it('leaves a run that is not parked on a hold or a pause alone', async () => {
+    h.query.mockResolvedValueOnce({ rows: [] })
+    expect(await continueRun('x', { id: 'a1', label: 'admin:a1' })).toBeNull()
+    expect(h.advance).not.toHaveBeenCalled()
+  })
+
+  it('reads a run another advancer holds as still waiting', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ workflow_id: 'w1' }] })
+    h.advance.mockResolvedValueOnce(null)
+    expect(await continueRun('x', { id: 'a1', label: 'admin:a1' })).toEqual({ status: 'waiting' })
   })
 })
 
