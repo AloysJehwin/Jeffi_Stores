@@ -13,6 +13,8 @@ import type { CatalogMatch } from '@/lib/support/inbox-types'
 import { productLink } from './products'
 import { getTranslator } from '@jeffi/i18n/load'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { oneForRecipient } from '@/lib/messaging/content'
+import { ITEM_NAME } from '@/lib/i18n/content/entities/messaging'
 
 // "Notify when back in stock" from a chat, and the sweep that finally sends them. A row is claimed (notified = true)
 // before anything is sent, so two overlapping sweeps never message twice; rows nothing could be sent for are released.
@@ -129,7 +131,12 @@ async function openChatFor(c: Claimed): Promise<SessionRow | null> {
 }
 
 async function sendOne(c: Claimed, p: { id: string; name: string; slug: string }, variantName: string | null, base: string): Promise<boolean> {
-  const label = variantName ? `${p.name} (${variantName})` : p.name
+  // The product's name in one language (the store's translation, else as written).
+  const labelIn = async (locale: string) => {
+    const { name } = await oneForRecipient({ product_id: p.id, name: p.name }, locale, ITEM_NAME)
+    return variantName ? `${name} (${variantName})` : name
+  }
+  const label = await labelIn('en')
   const link = productLink(`${base}/products/${encodeURIComponent(p.slug)}`)
   let sent = false
   if (c.phone) {
@@ -138,10 +145,13 @@ async function sendOne(c: Claimed, p: { id: string; name: string; slug: string }
       if (chat) {
         const locale = await recipientLocale({ userId: chat.user_id, phone: c.phone })
         const t = await getTranslator(locale, 'messaging')
-        const m = await postMessage({ session: chat, sender: 'admin', text: `${t('stock.backInStock', { product: label })}\n${link}`, lang: locale, entityType: 'product', entityId: p.id })
+        const m = await postMessage({ session: chat, sender: 'admin', text: `${t('stock.backInStock', { product: await labelIn(locale) })}\n${link}`, lang: locale, entityType: 'product', entityId: p.id })
         sent = (await getMessage(m.id))?.message.status !== 'failed'
       } else {
-        sent = await sendBackInStockWhatsApp({ phone: c.phone, product: label, entity: { entityType: 'product', entityId: p.id } })
+        // The approved English template takes the English name; their language's template, theirs.
+        const locale = await recipientLocale({ phone: c.phone })
+        const localized = locale === 'en' ? undefined : await labelIn(locale)
+        sent = await sendBackInStockWhatsApp({ phone: c.phone, product: label, localized, entity: { entityType: 'product', entityId: p.id } })
       }
     } catch (err) {
       console.error('[stock-alerts] whatsapp', err instanceof Error ? err.message : err)
@@ -157,10 +167,11 @@ async function sendOne(c: Claimed, p: { id: string; name: string; slug: string }
         const brand = await currentBrandNameAsync().catch(() => '')
         const { mailFor } = await import('@/lib/email/recipient')
         const m = await mailFor('email.stockAlert', { kind: 'customer', userId: user?.id, email: c.email })
-        const values = { product: esc(label), brand: esc(brand), strong: (chunks: string) => `<strong>${chunks}</strong>` }
+        const named = await labelIn(m.locale)
+        const values = { product: esc(named), brand: esc(brand), strong: (chunks: string) => `<strong>${chunks}</strong>` }
         await sendAuditedMail({
           to: c.email,
-          subject: m.t('subject', { product: label }),
+          subject: m.t('subject', { product: named }),
           html: `<p>${m.t.markup(brand ? 'bodyAt' : 'body', values)}</p><p><a href="${esc(await m.url(link))}">${m.t('view')}</a></p>`,
           locale: m.locale,
           kind: 'automation',

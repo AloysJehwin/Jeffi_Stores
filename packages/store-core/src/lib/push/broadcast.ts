@@ -3,6 +3,7 @@ import { disableTokens } from '@/lib/push/devices'
 import { pushReady, sendToTokens } from '@/lib/push/send'
 import { claimPushSlot, marketingPushOn, pushImage, quietUntil, storefrontPath, writeInbox } from '@/lib/push/marketing'
 import { pushCopyProblem, type PushChannel } from '@/lib/push/copy'
+import { recipientLocale } from '@/lib/messaging/recipient-locale'
 
 // Mailer push: one email_campaign_logs row per app install. Rows start 'queued'; the drain sends
 // them, holds a quiet-hours device as 'deferred' until send_after, and ends each row as sent,
@@ -69,6 +70,8 @@ interface Device {
   email: string | null
   first_name: string | null
   last_name: string | null
+  preferred_locale: string | null
+  device_locale: string | null
 }
 type Outcome = { status: 'sent' | 'failed' | 'skipped' | 'deferred'; error?: string | null; sendAfter?: Date | null }
 export type DrainTotals = Record<Outcome['status'], number>
@@ -84,6 +87,31 @@ async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Prom
 
 const BATCH = 500
 
+type PushCopy = { title: string; body: string; there: string }
+
+// A campaign's push title and body in one language (the store's translation, else as written), cached per drain.
+function pushCopyIn() {
+  const cache = new Map<string, Promise<PushCopy>>()
+  return (campaignId: string, copy: PushChannel, locale: string): Promise<PushCopy> => {
+    const key = `${campaignId}|${locale}`
+    let hit = cache.get(key)
+    if (!hit) {
+      hit = (async () => {
+        const [{ oneForRecipient }, { BROADCAST_COPY }, { getTranslator }] = await Promise.all([
+          import('@/lib/messaging/content'), import('@/lib/i18n/content/entities/messaging'), import('@jeffi/i18n/load'),
+        ])
+        const [own, t] = await Promise.all([
+          oneForRecipient({ id: campaignId, push_title: copy.title, push_body: copy.body }, locale, BROADCAST_COPY),
+          locale === 'en' ? null : getTranslator(locale, 'messaging').catch(() => null),
+        ])
+        return { title: own.push_title, body: own.push_body, there: t ? t('fallback.name') : 'there' }
+      })()
+      cache.set(key, hit)
+    }
+    return hit
+  }
+}
+
 /** Send due Mailer push rows (one campaign, or every campaign from the cron) within a time budget. */
 export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: number } = {}): Promise<DrainTotals> {
   const totals: DrainTotals = { sent: 0, failed: 0, skipped: 0, deferred: 0 }
@@ -91,6 +119,7 @@ export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: 
   const { createTemplateVariableResolver } = await import('@/lib/templates/variables')
   const { renderCampaignTemplate } = await import('@/lib/shared/automation-emails')
   const resolveVars = await createTemplateVariableResolver()
+  const copyIn = pushCopyIn()
   const flagOn = await marketingPushOn()
   const ready = pushReady()
 
@@ -119,7 +148,8 @@ export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: 
     const [devices, campaigns] = await Promise.all([
       queryMany<Device>(
         `SELECT d.id, d.token, d.user_id, d.timezone, d.disabled_at IS NOT NULL AS disabled, d.offers_opt_in,
-                u.is_active, u.marketing_opt_out, p.push AS offers_push, u.email, u.first_name, u.last_name
+                u.is_active, u.marketing_opt_out, p.push AS offers_push, u.email, u.first_name, u.last_name,
+                u.preferred_locale, d.locale AS device_locale
            FROM push_devices d
            LEFT JOIN users u ON u.id = d.user_id
            LEFT JOIN notification_preferences p ON p.user_id = d.user_id AND p.category = 'offers'
@@ -175,9 +205,12 @@ export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: 
       const registered = resolveVars({
         recipient: { email: first.email ?? '', first_name: first.first_name, last_name: first.last_name },
       })
-      const render = (t: string) => renderCampaignTemplate(t, { firstName: (g.userId && first.first_name) || 'there' }, registered, false).trim()
-      const title = render(copy.title)
-      const body = render(copy.body)
+      // Signed in: their chosen language, like every other channel; a signed-out install: its phone's.
+      const locale = await recipientLocale({ preferred: g.userId ? first.preferred_locale : first.device_locale })
+      const own = await copyIn(g.campaignId, copy, locale)
+      const render = (t: string) => renderCampaignTemplate(t, { firstName: (g.userId && first.first_name) || own.there }, registered, false).trim()
+      const title = render(own.title)
+      const body = render(own.body)
       const link = storefrontPath(copy.link)
       const image = pushImage(copy.image_url)
       let notificationId: string | null = null
@@ -203,9 +236,10 @@ export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: 
         return set(now.map(x => x.row.id), { status: 'skipped', error: 'frequency_cap' })
       }
       if (!g.userId) {
-        const list = signedOutBatches.get(g.campaignId) ?? []
+        const key = `${g.campaignId}|${locale}`
+        const list = signedOutBatches.get(key) ?? []
         list.push(...now)
-        signedOutBatches.set(g.campaignId, list)
+        signedOutBatches.set(key, list)
         return
       }
       const results = await sendToTokens(
@@ -223,10 +257,12 @@ export async function drainCampaignPush(opts: { campaignId?: string; budgetMs?: 
       sendGroup(g).catch(e => set(g.rows.map(x => x.row.id), { status: 'failed', error: String(e?.message ?? e) }))
     )
 
-    for (const [campaignId, list] of signedOutBatches) {
-      const copy = byCampaign.get(campaignId)!
+    for (const [key, list] of signedOutBatches) {
+      const [campaignId, locale] = key.split('|')
+      const own = await copyIn(campaignId, byCampaign.get(campaignId)!, locale)
+      const copy = { ...byCampaign.get(campaignId)!, title: own.title, body: own.body }
       const registered = resolveVars({ recipient: { email: '' } })
-      const render = (t: string) => renderCampaignTemplate(t, { firstName: 'there' }, registered, false).trim()
+      const render = (t: string) => renderCampaignTemplate(t, { firstName: own.there }, registered, false).trim()
       for (let i = 0; i < list.length; i += BATCH) {
         const chunk = list.slice(i, i + BATCH)
         const results = await sendToTokens(
