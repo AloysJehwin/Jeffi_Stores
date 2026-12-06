@@ -1,0 +1,29 @@
+{
+  "_phase": "rates",
+  "Name": "rate-auth",
+  "Priority": 40,
+  "Statement": {
+    "RateBasedStatement": {
+      "Limit": 100,
+      "EvaluationWindowSec": 300,
+      "AggregateKeyType": "IP",
+      "ScopeDownStatement": {
+        "RegexMatchStatement": {
+          "RegexString": "^/api/(auth/|forms/|admin/(auth|mfa|cli-auth|account/mobile)|business/(login|signup)|staff/auth|controller/auth|certportal/auth|ecom/(auth/|claim|account/(email|phone))|dev-cli)",
+          "FieldToMatch": { "UriPath": {} },
+          "TextTransformations": [{ "Priority": 0, "Type": "LOWERCASE" }]
+        }
+      }
+    }
+  },
+  "Action": {
+    "Block": {
+      "CustomResponse": {
+        "ResponseCode": 429,
+        "CustomResponseBodyKey": "rate-json",
+        "ResponseHeaders": [{ "Name": "Retry-After", "Value": "300" }, { "Name": "Cache-Control", "Value": "no-store" }]
+      }
+    }
+  },
+  "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "jeffi-rate-auth" }
+}
