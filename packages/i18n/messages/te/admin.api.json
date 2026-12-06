@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "సబ్-వేరియంట్ \"{name}\": {field, select, price {అమ్మకపు ధర} mrp {MRP} priceExGst {అమ్మకపు ధర (GST లేకుండా)} mrpExGst {MRP (GST లేకుండా)} cost {ఖర్చు ధర} other {ఖర్చు ధర}} చాలా పెద్దది.",
   "subVariantDiscountRange": "సబ్-వేరియంట్ \"{name}\": తగ్గింపు 0 నుండి 100% మధ్య ఉండాలి.",
   "subVariantPriceAboveMrp": "సబ్-వేరియంట్ \"{name}\": అమ్మకపు ధర (₹{price}) MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
-  "subVariantPriceExGstAboveMrp": "సబ్-వేరియంట్ \"{name}\": GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు."
+  "subVariantPriceExGstAboveMrp": "సబ్-వేరియంట్ \"{name}\": GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+  "cannotPublishYet": "ఇంకా ప్రచురించలేము: {first} పూర్తి చేయడానికి డ్రాఫ్ట్ తెరవండి.",
+  "failedToPublishDraft": "డ్రాఫ్ట్‌ను ప్రచురించడం విఫలమైంది",
+  "failedToCreateDraft": "డ్రాఫ్ట్‌ను సృష్టించడం విఫలమైంది",
+  "autosaveFailed": "ఆటోసేవ్ విఫలమైంది",
+  "failedToDiscardDraft": "డ్రాఫ్ట్‌ను తొలగించడం విఫలమైంది",
+  "failedToCreateDraftProduct": "డ్రాఫ్ట్ ఉత్పత్తిని సృష్టించడం విఫలమైంది"
 }

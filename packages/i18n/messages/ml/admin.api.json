@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "സബ്-വേരിയന്റ് \"{name}\": {field, select, price {വിൽപ്പന വില} mrp {MRP} priceExGst {വിൽപ്പന വില (GST ഒഴികെ)} mrpExGst {MRP (GST ഒഴികെ)} cost {ചെലവ് വില} other {ചെലവ് വില}} വളരെ വലുതാണ്.",
   "subVariantDiscountRange": "സബ്-വേരിയന്റ് \"{name}\": കിഴിവ് 0 മുതൽ 100% വരെ ആയിരിക്കണം.",
   "subVariantPriceAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": വിൽപ്പന വില (₹{price}) MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്.",
-  "subVariantPriceExGstAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": GST ഒഴികെയുള്ള വിൽപ്പന വില (₹{price}) GST ഒഴികെയുള്ള MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്."
+  "subVariantPriceExGstAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": GST ഒഴികെയുള്ള വിൽപ്പന വില (₹{price}) GST ഒഴികെയുള്ള MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്.",
+  "cannotPublishYet": "ഇതുവരെ പ്രസിദ്ധീകരിക്കാനാകില്ല: {first} പൂർത്തിയാക്കാൻ ഡ്രാഫ്റ്റ് തുറക്കുക.",
+  "failedToPublishDraft": "ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിക്കാൻ കഴിഞ്ഞില്ല",
+  "failedToCreateDraft": "ഡ്രാഫ്റ്റ് സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല",
+  "autosaveFailed": "ഓട്ടോസേവ് പരാജയപ്പെട്ടു",
+  "failedToDiscardDraft": "ഡ്രാഫ്റ്റ് ഒഴിവാക്കാൻ കഴിഞ്ഞില്ല",
+  "failedToCreateDraftProduct": "ഡ്രാഫ്റ്റ് ഉൽപ്പന്നം സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല"
 }

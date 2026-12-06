@@ -145,5 +145,11 @@
   "subVariantPriceTooLarge": "துணை வேரியண்ட் \"{name}\": {field, select, price {விற்பனை விலை} mrp {MRP} priceExGst {விற்பனை விலை (GST தவிர)} mrpExGst {MRP (GST தவிர)} cost {கொள்முதல் விலை} other {கொள்முதல் விலை}} மிகவும் பெரியது.",
   "subVariantDiscountRange": "துணை வேரியண்ட் \"{name}\": தள்ளுபடி 0 முதல் 100% வரை இருக்க வேண்டும்.",
   "subVariantPriceAboveMrp": "துணை வேரியண்ட் \"{name}\": விற்பனை விலை (₹{price}) MRP-ஐ (₹{mrp}) விட அதிகமாக இருக்கக் கூடாது.",
-  "subVariantPriceExGstAboveMrp": "துணை வேரியண்ட் \"{name}\": GST தவிர விற்பனை விலை (₹{price}) GST தவிர MRP-ஐ (₹{mrp}) விட அதிகமாக இருக்கக் கூடாது."
+  "subVariantPriceExGstAboveMrp": "துணை வேரியண்ட் \"{name}\": GST தவிர விற்பனை விலை (₹{price}) GST தவிர MRP-ஐ (₹{mrp}) விட அதிகமாக இருக்கக் கூடாது.",
+  "cannotPublishYet": "இன்னும் வெளியிட முடியாது: {first} அதை முடிக்க வரைவைத் திறக்கவும்.",
+  "failedToPublishDraft": "வரைவை வெளியிட முடியவில்லை",
+  "failedToCreateDraft": "வரைவை உருவாக்க முடியவில்லை",
+  "autosaveFailed": "தானியங்கிச் சேமிப்பு தோல்வியடைந்தது",
+  "failedToDiscardDraft": "வரைவை நிராகரிக்க முடியவில்லை",
+  "failedToCreateDraftProduct": "வரைவுப் பொருளை உருவாக்க முடியவில்லை"
 }

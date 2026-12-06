@@ -46,7 +46,7 @@ import { applyDiscount } from '@/lib/catalog/pricing'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
-import { gstError, paiseString, priceErrors, publishShippingError, samePrices } from '@/lib/catalog/product-validation'
+import { gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices } from '@/lib/catalog/product-validation'
 import { useEditSession } from '@/hooks/useEditSession'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -2494,33 +2494,33 @@ export default function ProductForm({
     // Prices: always sane (non-negative, selling ≤ MRP); a price is required only to publish.
     {
       const errs: string[] = []
-      const gstErr = gstError(String(gstRate))
-      if (gstErr) errs.push(gstErr)
+      const gstErr = gstMsg(String(gstRate))
+      if (gstErr) errs.push(msgText(t, gstErr))
       if (!hasVariants) {
         errs.push(
-          ...priceErrors(
-            'Pricing',
+          ...priceMsgs(
+            productScope.pricing(),
             { price: basePrice, mrp, priceExGst: salePrice, mrpExGst, cost: costPrice, discountPct },
             { requirePrice: isPublishIntent }
-          )
+          ).map(m => msgText(t, m))
         )
       } else {
-        errs.push(...priceErrors('Pricing', { cost: costPrice, discountPct }))
+        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }).map(m => msgText(t, m)))
         for (const v of sellableVariants) {
           if (!v.variant_name?.trim()) {
             if (isPublishIntent) errs.push(hinted(t('productForm.errors.variantNames'), 'variants'))
             continue
           }
           errs.push(
-            ...priceErrors(
-              `Variant "${v.variant_name}"`,
+            ...priceMsgs(
+              productScope.variant(v.variant_name),
               { price: v.price, mrp: v.mrp, priceExGst: v.price_ex_gst, mrpExGst: v.mrp_ex_gst },
               {
                 requirePrice: isPublishIntent && !v.sub_variant_type_on,
                 // Prices as loaded are not re-judged; the server checks against the live row.
                 skipMrpCheck: samePrices(v, loadedVariantPrices.current?.get(v.id || '')),
               }
-            )
+            ).map(m => msgText(t, m))
           )
         }
         if (isPublishIntent && sellableVariants.length === 0)
@@ -2535,7 +2535,7 @@ export default function ProductForm({
     // Weight & packaging — publish only, same shared rules as the server actions and publish route.
     if (isPublishIntent && !isDigital) {
       const dim = (n: string) => (formRef.current?.elements.namedItem(n) as HTMLInputElement | null)?.value ?? ''
-      const shipErr = publishShippingError({
+      const shipErr = publishShippingMsg({
         isDigital: false,
         hasVariants,
         product: {
@@ -2554,7 +2554,7 @@ export default function ProductForm({
         })),
       })
       if (shipErr) {
-        const shipping = t('productForm.errors.shippingPrefixed', { message: shipErr })
+        const shipping = t('productForm.errors.shippingPrefixed', { message: msgText(t, shipErr) })
         reportError(hinted(shipping, hasVariants ? 'variants' : 'pricing'))
         return
       }
