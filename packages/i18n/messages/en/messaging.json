@@ -207,6 +207,53 @@
     "yourItems": "your items"
   },
   "support": {
-    "assistantUnavailable": "Our assistant is unavailable right now, so your message has gone to our team. A person will reply here."
+    "assistantUnavailable": "Our assistant is unavailable right now, so your message has gone to our team. A person will reply here.",
+    "handingOver": "I am bringing in a specialist from our team. They will join this chat shortly, and you can keep writing here meanwhile.",
+    "bot": {
+      "noOrders": "You haven't placed any orders yet.",
+      "lastOrders": "Here {count, plural, one {is your last order} other {are your last {count} orders}}. Tap one to see the details.",
+      "digitalOrder": "Order #{number} is a digital order. Access is already granted, so there's nothing to ship or track.",
+      "whichTrack": "Which order would you like to track?",
+      "whichPayment": "Which order's payment details do you need?",
+      "noneCancellable": "None of your recent orders are eligible for cancellation. Orders can only be cancelled before they ship.",
+      "whichCancel": "Which order would you like to cancel?",
+      "noneReturnable": "You don't have any delivered orders eligible for return right now.",
+      "whichReturn": "Which order would you like to return? Refunds go back to your original payment method in 5–7 business days.",
+      "deliveryTime": "Delivery usually takes 3–7 business days depending on your location. Express delivery is available for select pincodes.",
+      "accountLinks": "Here's what you can manage in your account:",
+      "addressLinks": "You can manage your delivery addresses here:",
+      "products": "Browse our product catalogue here. If something's out of stock, our agents can help with availability timelines.",
+      "connectAgent": "Sure! Let me connect you to a live support agent.",
+      "greeting": "Hey! I'm {name}. What can I help you with today?",
+      "fallback": "Got your message! Our team will get back to you shortly. In the meantime, can I help with any of these?",
+      "orderNumber": "Order #{number}",
+      "connecting": "Connecting you to a person from our team. They will reply here shortly.",
+      "assistantName": "{brand} Assistant",
+      "theAssistant": "the assistant",
+      "action": {
+        "browseProducts": "Browse Products",
+        "viewOrder": "View Order",
+        "viewOrders": "View Orders",
+        "myOrders": "My Orders",
+        "trackShipment": "Track Shipment",
+        "trackMyOrder": "Track my order",
+        "viewInvoice": "View Invoice",
+        "allTransactions": "All Transactions",
+        "transactions": "Transactions",
+        "paymentStatus": "Payment status",
+        "requestCancellation": "Request Cancellation",
+        "cancelOrder": "Cancel Order",
+        "requestReturn": "Request Return",
+        "returnOrder": "Return Order",
+        "returnRefund": "Return / Refund",
+        "checkPincode": "Check Pincode",
+        "addresses": "Addresses",
+        "manageAddresses": "Manage Addresses",
+        "accountSettings": "Account Settings",
+        "contactAgent": "Contact Agent",
+        "talkToAgent": "Talk to Agent",
+        "connectToAgent": "Connect to Agent"
+      }
+    }
   }
 }

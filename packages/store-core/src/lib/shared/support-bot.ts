@@ -1,3 +1,4 @@
+import type { Translate } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 
 export interface SupportOrder {
@@ -106,11 +107,14 @@ const CANCELLABLE = ['pending', 'confirmed', 'processing']
 // 'granted' (digital, access granted) is deliberately absent: digital items are never returnable.
 const RETURNABLE = ['delivered']
 
+// `t` is the messaging catalog in the customer's language. Chip queries stay English: they come back as the
+// customer's next message, which the keywords below read.
 export function getBotPayload(
   msg: string,
   orders: SupportOrder[],
-  history: HistoryMessage[] = [],
-  botName = 'the assistant'
+  history: HistoryMessage[],
+  t: Translate,
+  botName = t('support.bot.theAssistant')
 ): BotPayload {
   const m = msg.toLowerCase()
   const latest = orders[0]
@@ -132,13 +136,13 @@ export function getBotPayload(
     if (!orders.length) {
       return {
         type: 'text_actions',
-        text: "you haven't placed any orders yet.",
-        actions: [{ label: 'Browse Products', url: '/products' }],
+        text: t('support.bot.noOrders'),
+        actions: [{ label: t('support.bot.action.browseProducts'), url: '/products' }],
       }
     }
     return {
       type: 'order_list',
-      text: `here are your last ${orders.length} orders — tap one to see details`,
+      text: t('support.bot.lastOrders', { count: orders.length }),
       orders: orders.map(toCard),
       context: 'view',
     }
@@ -149,22 +153,22 @@ export function getBotPayload(
     if (!contextOrder) {
       return {
         type: 'text_actions',
-        text: "you don't have any orders yet.",
-        actions: [{ label: 'Browse Products', url: '/products' }],
+        text: t('support.bot.noOrders'),
+        actions: [{ label: t('support.bot.action.browseProducts'), url: '/products' }],
       }
     }
     if (contextOrder.status === 'granted' && (selectedOrder || orders.length === 1)) {
       return {
         type: 'text_actions',
-        text: `order #${contextOrder.order_number} is a digital order — access is already granted, so there's nothing to ship or track.`,
-        actions: [{ label: 'View Order', url: `/account/orders/${contextOrder.id}` }],
+        text: t('support.bot.digitalOrder', { number: contextOrder.order_number }),
+        actions: [{ label: t('support.bot.action.viewOrder'), url: `/account/orders/${contextOrder.id}` }],
       }
     }
     // If a specific order was picked, always show its detail (don't re-prompt).
     if (!selectedOrder && !contextOrder.tracking_number && orders.length > 1) {
       return {
         type: 'order_list',
-        text: 'which order would you like to track?',
+        text: t('support.bot.whichTrack'),
         orders: orders.map(toCard),
         context: 'track',
       }
@@ -176,12 +180,12 @@ export function getBotPayload(
         ...(contextOrder.tracking_number
           ? [
               {
-                label: 'Track Shipment',
+                label: t('support.bot.action.trackShipment'),
                 url: `https://www.delhivery.com/track/package/${contextOrder.tracking_number}`,
               },
             ]
           : []),
-        { label: 'View Order', url: `/account/orders/${contextOrder.id}` },
+        { label: t('support.bot.action.viewOrder'), url: `/account/orders/${contextOrder.id}` },
       ],
     }
   }
@@ -197,14 +201,14 @@ export function getBotPayload(
     if (!contextOrder) {
       return {
         type: 'text_actions',
-        text: "you don't have any orders yet.",
-        actions: [{ label: 'Browse Products', url: '/products' }],
+        text: t('support.bot.noOrders'),
+        actions: [{ label: t('support.bot.action.browseProducts'), url: '/products' }],
       }
     }
     if (!selectedOrder && orders.length > 1 && !extractOrderFromHistory(history, orders)) {
       return {
         type: 'order_list',
-        text: "which order's payment details do you need?",
+        text: t('support.bot.whichPayment'),
         orders: orders.map(toCard),
         context: 'payment',
       }
@@ -213,8 +217,8 @@ export function getBotPayload(
       type: 'order_detail',
       order: toCard(contextOrder),
       actions: [
-        { label: 'View Invoice', url: `/account/orders/${contextOrder.id}` },
-        { label: 'All Transactions', url: '/account/transactions' },
+        { label: t('support.bot.action.viewInvoice'), url: `/account/orders/${contextOrder.id}` },
+        { label: t('support.bot.action.allTransactions'), url: '/account/transactions' },
       ],
     }
   }
@@ -228,10 +232,10 @@ export function getBotPayload(
         type: 'order_detail',
         order: toCard(selectedOrder),
         actions: eligible
-          ? [{ label: 'Request Cancellation', url: `/account/orders/${selectedOrder.id}` }]
+          ? [{ label: t('support.bot.action.requestCancellation'), url: `/account/orders/${selectedOrder.id}` }]
           : [
-              { label: 'View Order', url: `/account/orders/${selectedOrder.id}` },
-              { label: 'Contact Agent', query: 'connect to agent' },
+              { label: t('support.bot.action.viewOrder'), url: `/account/orders/${selectedOrder.id}` },
+              { label: t('support.bot.action.contactAgent'), query: 'connect to agent' },
             ],
       }
     }
@@ -239,16 +243,16 @@ export function getBotPayload(
     if (!cancellable.length) {
       return {
         type: 'text_actions',
-        text: 'none of your recent orders are eligible for cancellation — orders can only be cancelled before they ship.',
+        text: t('support.bot.noneCancellable'),
         actions: [
-          { label: 'View Orders', url: '/account/orders' },
-          { label: 'Contact Agent', query: 'connect to agent' },
+          { label: t('support.bot.action.viewOrders'), url: '/account/orders' },
+          { label: t('support.bot.action.contactAgent'), query: 'connect to agent' },
         ],
       }
     }
     return {
       type: 'order_list',
-      text: 'which order would you like to cancel?',
+      text: t('support.bot.whichCancel'),
       orders: cancellable.map(toCard),
       context: 'cancel',
     }
@@ -263,10 +267,10 @@ export function getBotPayload(
         type: 'order_detail',
         order: toCard(selectedOrder),
         actions: eligible
-          ? [{ label: 'Request Return', url: `/account/orders/${selectedOrder.id}` }]
+          ? [{ label: t('support.bot.action.requestReturn'), url: `/account/orders/${selectedOrder.id}` }]
           : [
-              { label: 'View Order', url: `/account/orders/${selectedOrder.id}` },
-              { label: 'Contact Agent', query: 'connect to agent' },
+              { label: t('support.bot.action.viewOrder'), url: `/account/orders/${selectedOrder.id}` },
+              { label: t('support.bot.action.contactAgent'), query: 'connect to agent' },
             ],
       }
     }
@@ -274,16 +278,16 @@ export function getBotPayload(
     if (!returnable.length) {
       return {
         type: 'text_actions',
-        text: "you don't have any delivered orders eligible for return right now.",
+        text: t('support.bot.noneReturnable'),
         actions: [
-          { label: 'View Orders', url: '/account/orders' },
-          { label: 'Contact Agent', query: 'connect to agent' },
+          { label: t('support.bot.action.viewOrders'), url: '/account/orders' },
+          { label: t('support.bot.action.contactAgent'), query: 'connect to agent' },
         ],
       }
     }
     return {
       type: 'order_list',
-      text: 'which order would you like to return? refunds go back to your original payment method in 5–7 business days.',
+      text: t('support.bot.whichReturn'),
       orders: returnable.map(toCard),
       context: 'return',
     }
@@ -296,20 +300,20 @@ export function getBotPayload(
       type: 'order_detail',
       order: toCard(selectedOrder),
       actions: [
-        { label: 'View Order', url: `/account/orders/${selectedOrder.id}` },
+        { label: t('support.bot.action.viewOrder'), url: `/account/orders/${selectedOrder.id}` },
         ...(selectedOrder.tracking_number
           ? [
               {
-                label: 'Track Shipment',
+                label: t('support.bot.action.trackShipment'),
                 url: `https://www.delhivery.com/track/package/${selectedOrder.tracking_number}`,
               },
             ]
           : []),
         ...(CANCELLABLE.includes(selectedOrder.status)
-          ? [{ label: 'Cancel Order', query: `i want to cancel order #${selectedOrder.order_number}` }]
+          ? [{ label: t('support.bot.action.cancelOrder'), query: `i want to cancel order #${selectedOrder.order_number}` }]
           : []),
         ...(RETURNABLE.includes(selectedOrder.status)
-          ? [{ label: 'Return Order', query: `i want to return order #${selectedOrder.order_number}` }]
+          ? [{ label: t('support.bot.action.returnOrder'), query: `i want to return order #${selectedOrder.order_number}` }]
           : []),
       ],
     }
@@ -326,20 +330,20 @@ export function getBotPayload(
     if (!latest) {
       return {
         type: 'text_actions',
-        text: "you haven't placed any orders yet.",
-        actions: [{ label: 'Browse Products', url: '/products' }],
+        text: t('support.bot.noOrders'),
+        actions: [{ label: t('support.bot.action.browseProducts'), url: '/products' }],
       }
     }
     return {
       type: 'order_detail',
       order: toCard(latest),
       actions: [
-        { label: 'View Order', url: `/account/orders/${latest.id}` },
+        { label: t('support.bot.action.viewOrder'), url: `/account/orders/${latest.id}` },
         ...(latest.tracking_number
-          ? [{ label: 'Track Shipment', url: `https://www.delhivery.com/track/package/${latest.tracking_number}` }]
+          ? [{ label: t('support.bot.action.trackShipment'), url: `https://www.delhivery.com/track/package/${latest.tracking_number}` }]
           : []),
         ...(CANCELLABLE.includes(latest.status)
-          ? [{ label: 'Cancel Order', url: `/account/orders/${latest.id}` }]
+          ? [{ label: t('support.bot.action.cancelOrder'), url: `/account/orders/${latest.id}` }]
           : []),
       ],
     }
@@ -355,10 +359,10 @@ export function getBotPayload(
   ) {
     return {
       type: 'text_actions',
-      text: 'delivery usually takes 3–7 business days depending on your location. express delivery is available for select pincodes.',
+      text: t('support.bot.deliveryTime'),
       actions: [
-        { label: 'My Orders', url: '/account/orders' },
-        { label: 'Check Pincode', query: 'check delivery pincode' },
+        { label: t('support.bot.action.myOrders'), url: '/account/orders' },
+        { label: t('support.bot.action.checkPincode'), query: 'check delivery pincode' },
       ],
     }
   }
@@ -367,12 +371,12 @@ export function getBotPayload(
   if (m.includes('account') || m.includes('profile') || m.includes('setting')) {
     return {
       type: 'nav',
-      text: "here's what you can manage in your account:",
+      text: t('support.bot.accountLinks'),
       links: [
-        { label: 'My Orders', url: '/account/orders', icon: 'orders' },
-        { label: 'Addresses', url: '/account/addresses', icon: 'addresses' },
-        { label: 'Transactions', url: '/account/transactions', icon: 'invoices' },
-        { label: 'Account Settings', url: '/account', icon: 'account' },
+        { label: t('support.bot.action.myOrders'), url: '/account/orders', icon: 'orders' },
+        { label: t('support.bot.action.addresses'), url: '/account/addresses', icon: 'addresses' },
+        { label: t('support.bot.action.transactions'), url: '/account/transactions', icon: 'invoices' },
+        { label: t('support.bot.action.accountSettings'), url: '/account', icon: 'account' },
       ],
     }
   }
@@ -381,8 +385,8 @@ export function getBotPayload(
   if (m.includes('address') || m.includes('pincode') || m.includes('location')) {
     return {
       type: 'nav',
-      text: 'you can manage your delivery addresses here:',
-      links: [{ label: 'Manage Addresses', url: '/account/addresses', icon: 'addresses' }],
+      text: t('support.bot.addressLinks'),
+      links: [{ label: t('support.bot.action.manageAddresses'), url: '/account/addresses', icon: 'addresses' }],
     }
   }
 
@@ -390,10 +394,10 @@ export function getBotPayload(
   if (m.includes('product') || m.includes('available') || m.includes('stock') || m.includes('price')) {
     return {
       type: 'nav',
-      text: "browse our product catalogue here. if something's out of stock, our agents can help with availability timelines.",
+      text: t('support.bot.products'),
       links: [
-        { label: 'Browse Products', url: '/products', icon: 'orders' },
-        { label: 'Talk to Agent', query: 'connect to agent' },
+        { label: t('support.bot.action.browseProducts'), url: '/products', icon: 'orders' },
+        { label: t('support.bot.action.talkToAgent'), query: 'connect to agent' },
       ],
     }
   }
@@ -409,8 +413,8 @@ export function getBotPayload(
   ) {
     return {
       type: 'text_actions',
-      text: 'sure! let me connect you to a live support agent.',
-      actions: [{ label: 'Connect to Agent', query: '__connect_agent__' }],
+      text: t('support.bot.connectAgent'),
+      actions: [{ label: t('support.bot.action.connectToAgent'), query: '__connect_agent__' }],
     }
   }
 
@@ -418,14 +422,14 @@ export function getBotPayload(
   if (m.includes('hello') || m.includes('hi') || m.includes('hey') || m.includes('hiya')) {
     return {
       type: 'chips',
-      text: `hey! i'm ${botName}. what can i help you with today?`,
+      text: t('support.bot.greeting', { name: botName }),
       chips: [
-        { label: 'Track my order', query: 'track my order' },
-        { label: 'My orders', query: 'all my orders' },
-        { label: 'Cancel order', query: 'cancel an order' },
-        { label: 'Return / Refund', query: 'return an order' },
-        { label: 'Payment status', query: 'payment status' },
-        { label: 'Talk to agent', query: 'connect to agent' },
+        { label: t('support.bot.action.trackMyOrder'), query: 'track my order' },
+        { label: t('support.bot.action.myOrders'), query: 'all my orders' },
+        { label: t('support.bot.action.cancelOrder'), query: 'cancel an order' },
+        { label: t('support.bot.action.returnRefund'), query: 'return an order' },
+        { label: t('support.bot.action.paymentStatus'), query: 'payment status' },
+        { label: t('support.bot.action.talkToAgent'), query: 'connect to agent' },
       ],
     }
   }
@@ -433,17 +437,17 @@ export function getBotPayload(
   // ── Fallback ──────────────────────────────────────────────────────────────
   return {
     type: 'text_actions',
-    text: 'got your message! our team will get back to you shortly. in the meantime, can i help with any of these?',
+    text: t('support.bot.fallback'),
     actions: [
-      { label: 'My Orders', url: '/account/orders' },
-      { label: 'Track Order', query: 'track my order' },
-      { label: 'Talk to Agent', query: 'connect to agent' },
+      { label: t('support.bot.action.myOrders'), url: '/account/orders' },
+      { label: t('support.bot.action.trackMyOrder'), query: 'track my order' },
+      { label: t('support.bot.action.talkToAgent'), query: 'connect to agent' },
     ],
   }
 }
 
 // Legacy plain-text fallback used by the live-mode DB insert (still works for basic replies)
-export function getBotReply(msg: string, orders: SupportOrder[], history: HistoryMessage[] = []): string {
-  const payload = getBotPayload(msg, orders, history)
+export function getBotReply(msg: string, orders: SupportOrder[], history: HistoryMessage[], t: Translate): string {
+  const payload = getBotPayload(msg, orders, history, t)
   return JSON.stringify(payload)
 }
