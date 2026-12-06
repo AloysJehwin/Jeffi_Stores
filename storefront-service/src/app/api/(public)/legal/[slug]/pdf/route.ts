@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 // The app opens this in the phone's browser, which has no language cookie, so it names its language in ?locale=.
 async function readerLocale(asked: string | null): Promise<string | null> {
-  const enabled = await getStoreLocales().then(l => l.enabled, () => [])
+  const enabled: readonly string[] = await getStoreLocales().then(l => l.enabled, () => [])
   if (isLocale(asked) && enabled.includes(asked)) return asked
   return getLocale().catch(() => null)
 }
