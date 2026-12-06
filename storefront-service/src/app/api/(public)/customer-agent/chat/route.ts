@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { aiChat, type AiToolDef, type AiChatMessage } from '@/lib/shared/ai-client'
 import { storefrontAiGate } from '@/lib/shared/storefront-ai'
-import { ASSISTANT_UNAVAILABLE } from '@/lib/shared/ai-unavailable'
+import { getTranslations } from 'next-intl/server'
 import { CUSTOMER_TOOLS, getCustomerTool, type CustomerToolContext } from '@/lib/customer-agent/tools'
 import { z } from 'zod'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
@@ -141,7 +141,8 @@ async function unavailable(query: string, ctx: CustomerToolContext): Promise<Nex
     const out = (await getCustomerTool('search_products')?.handler({ query, limit: 5 }, ctx)) as { products?: ProductRow[] } | undefined
     searchResults = (out?.products ?? []).map(p => ({ name: p.name, slug: p.slug, price: p.price }))
   } catch {}
-  return NextResponse.json({ unavailable: true, message: ASSISTANT_UNAVAILABLE, searchResults }, { status: 503 })
+  const message = (await getTranslations('common'))('apiErrors.assistantUnavailable')
+  return NextResponse.json({ unavailable: true, message, searchResults }, { status: 503 })
 }
 
 async function post(req: NextRequest) {
