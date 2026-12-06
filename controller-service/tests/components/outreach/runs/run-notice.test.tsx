@@ -53,7 +53,7 @@ describe('RunNotice', () => {
     expect(screen.getByText(/The number is busy/)).toBeTruthy()
     expect(screen.getByText(/Held by an earlier AI conversation \(showcase-offer@v2\)/)).toBeTruthy()
     expect(screen.getByText(/It tries again on its own at/)).toBeTruthy()
-    expect(screen.queryByText(/a local dev server never runs it/)).toBeNull()
+    expect(screen.queryByText(/a local dev server moves only test runs/)).toBeNull()
     vi.restoreAllMocks()
   })
 
@@ -61,7 +61,7 @@ describe('RunNotice', () => {
     const onChanged = vi.fn()
     render(<RunNotice runId="r1" run={{ ...waiting, wake_at: '2026-12-01T00:00:00Z' }} steps={[held('outside_window')]} labelOf={labelOf} onChanged={onChanged} />)
     expect(screen.getByText(/outside the calling window/)).toBeTruthy()
-    expect(screen.getByText(/a local dev server never runs it/)).toBeTruthy()
+    expect(screen.getByText(/a local dev server moves only test runs/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again now' }))
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(calls[0].url).toBe('/api/admin/ecom/outreach/workflows/runs/r1')

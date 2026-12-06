@@ -3072,7 +3072,7 @@
       "held": "{name} has not run yet.",
       "nextTry": "It tries again on its own at {when}.",
       "paused": "The run is paused until {when}.",
-      "overdue": "That time has passed and nothing picked the run up: the workflow worker runs every minute in production, but a local dev server never runs it. Use Try again now.",
+      "overdue": "That time has passed and nothing picked the run up: the workflow worker runs every minute in production, but a local dev server moves only test runs, and only with LOCAL_WORKFLOW_WORKER=1. Use Try again now.",
       "tryNow": "Try again now",
       "trying": "Trying…",
       "tryNowFailed": "Could not try again",
