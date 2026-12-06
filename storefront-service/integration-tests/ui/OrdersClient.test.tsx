@@ -167,9 +167,9 @@ describe('OrdersClient', () => {
     load([order('1')])
     render(<OrdersClient />)
     await screen.findAllByText('ORD-1')
-    const last = register.mock.calls.at(-1)![0]
-    expect(last.placeholder).toBe('Search orders…')
-    expect(last.suggestions).toEqual(expect.arrayContaining(['ORD-1', 'Confirmed', 'Halo Speaker']))
+    // Suggestions are registered in an effect after the orders render.
+    await waitFor(() => expect(register.mock.calls.at(-1)![0].suggestions).toEqual(expect.arrayContaining(['ORD-1', 'Confirmed', 'Halo Speaker'])))
+    expect(register.mock.calls.at(-1)![0].placeholder).toBe('Search orders…')
   })
 
   it('shows a Load more control when there are further pages and fetches the next page', async () => {

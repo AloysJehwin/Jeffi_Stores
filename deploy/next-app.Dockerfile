@@ -70,7 +70,9 @@ RUN mkdir -p /db && for d in database *-service/database packages/*/database; do
     done
 
 # Only the storefront has public/ files; the others get an empty one so the runner's COPY holds.
-RUN test -n "$APP" && mkdir -p "$APP/public" && npx next build "$APP"
+# The same heap the CI build job gives next build: Node's default ran out on admin and controller.
+ARG NEXT_BUILD_HEAP_MB=12288
+RUN test -n "$APP" && mkdir -p "$APP/public" && NODE_OPTIONS="--max-old-space-size=$NEXT_BUILD_HEAP_MB" npx next build "$APP"
 
 # ---- Runner ----
 FROM base AS runner
