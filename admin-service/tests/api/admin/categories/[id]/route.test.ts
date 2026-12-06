@@ -85,10 +85,32 @@ describe('PATCH /api/admin/categories/[id]', () => {
 
   // ── Validation ───────────────────────────────────────────────────────────
 
-  it('returns 400 when name is missing', async () => {
+  it('keeps the stored name and slug when the body leaves the name out', async () => {
     const res = await PATCH(makeReq({ description: 'desc' }), { params: Promise.resolve({ id: CAT_ID }) })
-    expect(res.status).toBe(400)
-    expect((await res.json()).error).toMatch(/name required/i)
+    expect(res.status).toBe(200)
+    const params = mockQuery.mock.calls[0][1] as unknown[]
+    expect(params.slice(0, 3)).toEqual(['Fasteners', 'fasteners', 'desc'])
+  })
+
+  it('a status toggle sends only is_active and every other column keeps its value', async () => {
+    const stored = { ...UPDATED_CAT, display_order: 4, icon_name: 'Bolt', return_allowed: true, return_window_days: 10 }
+    mockQueryOne.mockReset().mockResolvedValueOnce(stored as any).mockResolvedValueOnce({ ...stored, is_active: false } as any)
+    const res = await PATCH(makeReq({ is_active: false }), { params: Promise.resolve({ id: CAT_ID }) })
+    expect(res.status).toBe(200)
+    const params = mockQuery.mock.calls[0][1] as unknown[]
+    expect(params.slice(0, 3)).toEqual(['Fasteners', 'fasteners', 'All fasteners'])
+    expect(params[5]).toBe(4)
+    expect(params[6]).toBe(false)
+    expect(params[8]).toBe('Bolt')
+    expect(params.slice(9, 11)).toEqual([true, 10])
+    expect(mockSuggestIcon).not.toHaveBeenCalled()
+  })
+
+  it('returns 404 when the category does not exist', async () => {
+    mockQueryOne.mockReset().mockResolvedValueOnce(null)
+    const res = await PATCH(makeReq({ is_active: true }), { params: Promise.resolve({ id: CAT_ID }) })
+    expect(res.status).toBe(404)
+    expect(mockQuery).not.toHaveBeenCalled()
   })
 
   it('returns 400 when name is empty string', async () => {

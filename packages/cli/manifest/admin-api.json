@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "39236a285bdeb0b9994391283ccb477a2eb8eb2191c59c694e18d5fb0892194c",
+ "manifestHash": "3ea21b14e78f239af69b0ab68c991e11e44e13035fecd15e1224e6c4977569fc",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -6766,10 +6766,7 @@
      "reorder_interval_days": {
       "type": "string"
      }
-    },
-    "required": [
-     "name"
-    ]
+    }
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
